@@ -9,14 +9,14 @@ import Tabs from '../components/ui/Tabs';
 import InlineList from '../components/ui/InlineList';
 import { STORY_CHART_PANEL } from './pageStyles';
 import { countText, percentText } from '../../shared/numberText';
-import { MCP_CHECKS_KEY, mcpClientAppName, mcpClientKey, type TallyRow } from '../../shared/mcpTestTally';
+import { MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientAppName, mcpClientKey } from '../../shared/mcpTestTally';
 import { callTotals, MCP_OTHER_APPS_KEY, withOtherApps, type McpCallTotal, type McpCallsResponse } from '../../shared/mcpCallLog';
 import { dateRange, localDayText } from '../../shared/dateText';
 import McpPageLayout from './McpPageLayout';
 import { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import CodeBlock, { CODE } from '../components/ui/CodeBlock';
-import DataTable, { PAGE_FIGURE_COLUMN_REM, type DataTableColumn } from '../components/ui/DataTable';
+import DataTable, { figureColumn, nameColumn, type DataTableColumn } from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
 import ExpandDialog from '../components/ui/ExpandDialog';
 import Pill from '../components/ui/Pill';
@@ -32,6 +32,7 @@ import { SERVER_VERSION, TOOL_SUMMARIES } from '../../mcp/toolDefs';
 import { MCP_DOCS as C, MCP_TESTERS_SECTION_ID } from '../../shared/mcpDocsCopy';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_DATA_KINDS, MCP_LINK_KINDS, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_ROW_CITY_MAX, type McpAgencyCall, type McpDataKind, type McpLinkChange, type McpLinkKind } from '../../shared/mcpLinks';
 import { tabTitle } from '../../shared/pageNames';
+import { included, MCP_INCLUDES, usageDaysFor, type McpInclude } from '../../shared/mcpInclude';
 import { changeLink } from './mcpLinkChange';
 import { truncateAtWord } from '../../shared/seoText';
 
@@ -48,6 +49,7 @@ export const SECTIONS = [
   { id: MCP_TESTERS_SECTION_ID, label: C.contents.testers },
   { id: 'mcp-usage', label: C.contents.usage },
   { id: 'mcp-rounds', label: C.contents.tests },
+  { id: 'mcp-questions', label: C.contents.questions },
   { id: 'mcp-calls', label: C.contents.calls },
 ] as const;
 
@@ -303,9 +305,9 @@ export function Testers() {
   // last 7 days (calls, and questions: CIV-5324) and Status; the other figures are at the top of the link's card.
   const testerColumns: DataTableColumn<McpTester>[] = [
     { key: 'name', header: T.name, rowHeader: true, className: 'font-normal', cell: t => <span className="whitespace-nowrap"><button type="button" className="whitespace-nowrap text-left underline" aria-haspopup="dialog" onClick={() => { setOpen(t.name); setCardTab('permissions'); }}>{t.name}</button>{t.automated && <Tag className="ml-2">{T.automated}</Tag>}</span> },
-    { key: 'lastWeek', header: T.lastWeek, width: PAGE_FIGURE_COLUMN_REM, cell: t => t.calls_7d ?? MISSING_VALUE },
+    figureColumn({ key: 'lastWeek', header: T.lastWeek, cell: t => t.calls_7d ?? MISSING_VALUE }),
     // CIV-5324 (Ryan: "should this also say the number of questions too besides calls"): distinct question_id, the card's own figure.
-    { key: 'questionsLastWeek', header: T.questionsLastWeek, width: PAGE_FIGURE_COLUMN_REM, cell: t => t.questions_7d ?? MISSING_VALUE },
+    figureColumn({ key: 'questionsLastWeek', header: T.questionsLastWeek, cell: t => t.questions_7d ?? MISSING_VALUE }),
     { key: 'status', header: T.status, cell: t => (t.revoked_at ? T.revoked : T.active) },
     // CIV-4992: when the link stops working; a link with none (every link made before expiry) reads Never.
     { key: 'expires', header: T.newLink.expires, cell: t => (t.expires_at ? shortDate(t.expires_at) ?? MISSING_VALUE : T.newLink.expiryChoice(null)) },
@@ -423,7 +425,8 @@ function AgencyCalls() {
 const U = C.usage;
 
 /** Questions per day, all testers together, read through the local API (`?usage`), at the bottom of the page. */
-export function Usage() {
+/** CIV-5502: `include`, the groups the page's Include menu picks (every group when not given). */
+export function Usage({ include = MCP_INCLUDES }: { include?: readonly McpInclude[] }) {
   const [usage, setUsage] = useState<McpUsageResponse | null>(null);
   const [days, setDays] = useState<McpUsageDayChoice>(MCP_USAGE_DAYS_DEFAULT);
   useEffect(() => {
@@ -432,7 +435,7 @@ export function Usage() {
   if (usage == null) return <p className={PARAGRAPH}>{T.loading}</p>;
   if (!usage.available) return <p className={PARAGRAPH}>{T.unavailable}</p>;
   if (!usage.days.length) return <p className={PARAGRAPH}>{U.none}</p>;
-  const shown = usage.days.slice(-days);
+  const shown = usageDaysFor(usage, include).slice(-days);
   return (
     <>
       <p className={PARAGRAPH}>{U.intro}</p>
@@ -453,32 +456,25 @@ export function Usage() {
         />
       </div>
       {!usage.complete && <p className={PARAGRAPH}>{U.partial}</p>}
+      {!usage.byTags && <p className={PARAGRAPH}>{C.include.notSplit}</p>}
     </>
   );
 }
 
 export const TT = C.tests;
-/** CIV-4221: per AI app, the questions asked in test rounds and, where a round was scored, how many passed. */
-const scoredCell = (r: TallyRow, value: string) => (r.scored ? value : <span className="text-[var(--text-muted)]">{TT.notScored}</span>);
-/** The pass rate reads against Scored, not Questions (CIV-4221: "649 asked" beside "69%" read as 69% of all 649). */
-export const testColumns: DataTableColumn<TallyRow>[] = [
-  { key: 'app', header: TT.app, rowHeader: true, className: 'font-normal', cell: r => r.app },
-  { key: 'rounds', header: TT.rounds, cell: r => countText(r.rounds) },
-  { key: 'questions', header: TT.questions, cell: r => countText(r.questions) },
-  { key: 'scored', header: TT.scored, cell: r => scoredCell(r, countText(r.scored)) },
-  { key: 'passed', header: TT.passed, cell: r => scoredCell(r, countText(r.passed)) },
-  { key: 'failed', header: TT.failed, cell: r => scoredCell(r, countText(r.failed)) },
-  { key: 'rate', header: TT.rate, cell: r => scoredCell(r, percentText(r.passed / r.scored)) },
-  { key: 'last', header: TT.lastRound, cell: r => dateRange(r.lastRound, r.lastRound) },
-];
 
 const CL = C.calls;
 /** CIV-4622: an app's friendly name with its raw client name beside it, muted; a client with no friendly name shows just the raw one. */
+/**
+ * CIV-5501 (Ryan: "then is there not a better way to name it"): an app's plain name, with the raw client name it logged as
+ * the hover text; a client with no plain name shows the raw one.
+ */
 function clientCell(t: McpCallTotal) {
   if (t.key == null) return CL.unknownApp;
   if (t.key === MCP_OTHER_APPS_KEY) return CL.otherApps;
+  if (t.key === MCP_UNKNOWN_APP_KEY) return CL.unnamedApp;
   const name = t.key === MCP_CHECKS_KEY ? CL.checksApp : mcpClientAppName(t.key);
-  return name && name !== t.key ? <>{name}{t.key !== MCP_CHECKS_KEY && <span className="text-[var(--text-muted)]"> · {t.key}</span>}</> : t.key;
+  return name && name !== t.key ? <span title={t.key === MCP_CHECKS_KEY ? undefined : t.key}>{name}</span> : t.key;
 }
 /** CIV-4222: every call, hosted and local together, per app and per tool (slowest on average first). */
 /** CIV-4928: how many tools the scatter plot shows ("the top 10 or smth"); the rest are in the full list. */
@@ -522,30 +518,43 @@ function ToolScatter({ tools, columns }: { tools: McpCallTotal[]; columns: DataT
   );
 }
 
-export function Calls() {
+/** CIV-5502: `include`, the groups the page's Include menu picks (every group when not given). */
+export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclude[] }) {
   const [res, setRes] = useState<McpCallsResponse | null>(null);
+  const [view, setView] = useState<'app' | 'version'>('app');
   useEffect(() => {
     fetch(`${MCP_TESTERS_API_URL}?calls=1`).then(r => r.json() as Promise<McpCallsResponse>).then(setRes).catch(() => setRes({ hosted: null, local: null }));
   }, []);
   if (res == null) return <p className={PARAGRAPH}>{T.loading}</p>;
   if (!res.hosted && !res.local) return <p className={PARAGRAPH}>{CL.unavailable}</p>;
-  const groups = [...(res.hosted ?? []), ...(res.local ?? [])];
+  const groups = [...(res.hosted ?? []), ...(res.local ?? [])].filter(g => included(include, g.tags));
+  const hostedNotSplit = (res.hosted ?? []).some(g => g.tags == null);
   if (!groups.length) return <p className={PARAGRAPH}>{CL.none}</p>;
   const rate = (t: McpCallTotal) => percentText(t.calls ? t.errors / t.calls : 0);
-  const appColumns: DataTableColumn<McpCallTotal>[] = [
-    { key: 'app', header: CL.app, rowHeader: true, className: 'font-normal', cell: clientCell },
-    { key: 'calls', header: CL.calls, cell: t => countText(t.calls) },
-    { key: 'errors', header: CL.errors, cell: t => countText(t.errors) },
+  // CIV-5501: the App and Version tabs share their figure columns; every figure sits at the page's one shared width.
+  const totalColumns: DataTableColumn<McpCallTotal>[] = [
+    { key: 'calls', header: CL.calls, cell: (t: McpCallTotal) => countText(t.calls) },
+    { key: 'errors', header: CL.errors, cell: (t: McpCallTotal) => countText(t.errors) },
     { key: 'rate', header: CL.errorRate, cell: rate },
-    { key: 'badInput', header: CL.badInput, cell: t => countText(t.badInput) },
+    { key: 'badInput', header: CL.badInput, cell: (t: McpCallTotal) => countText(t.badInput) },
+  ].map(figureColumn);
+  const appColumns: DataTableColumn<McpCallTotal>[] = [
+    nameColumn({ key: 'app', header: CL.app, rowHeader: true, className: 'font-normal', cell: clientCell }),
+    ...totalColumns,
+  ];
+  const versionColumns: DataTableColumn<McpCallTotal>[] = [
+    nameColumn({ key: 'version', header: TT.version, rowHeader: true, className: 'font-normal', cell: t => t.key ?? CL.beforeVersion }),
+    ...totalColumns,
   ];
   const toolColumns: DataTableColumn<McpCallTotal>[] = [
-    { key: 'tool', header: CL.tool, rowHeader: true, className: 'font-normal', cell: t => t.key },
-    { key: 'calls', header: CL.calls, cell: t => countText(t.calls) },
-    { key: 'rate', header: CL.errorRate, cell: rate },
-    { key: 'badInput', header: CL.badInput, cell: t => countText(t.badInput) },
-    { key: 'average', header: CL.average, cell: t => CL.ms(t.averageMs) },
-    { key: 'slowest', header: CL.slowest, cell: t => CL.ms(t.maxMs) },
+    nameColumn({ key: 'tool', header: CL.tool, rowHeader: true, className: 'font-normal', cell: t => t.key }),
+    ...[
+      { key: 'calls', header: CL.calls, cell: (t: McpCallTotal) => countText(t.calls) },
+      { key: 'rate', header: CL.errorRate, cell: rate },
+      { key: 'badInput', header: CL.badInput, cell: (t: McpCallTotal) => countText(t.badInput) },
+      { key: 'average', header: CL.average, cell: (t: McpCallTotal) => CL.ms(t.averageMs) },
+      { key: 'slowest', header: CL.slowest, cell: (t: McpCallTotal) => CL.ms(t.maxMs) },
+    ].map(figureColumn),
   ];
   const byTool = callTotals(groups, 'tool').sort((a, b) => b.averageMs - a.averageMs);
   return (
@@ -553,7 +562,12 @@ export function Calls() {
       <p className={PARAGRAPH}>{CL.intro}</p>
       {!res.hosted && <p className={PARAGRAPH}>{CL.partial('hosted')}</p>}
       {!res.local && <p className={PARAGRAPH}>{CL.partial('local')}</p>}
-      <div className="mt-4"><ScrollX><DataTable layout="page" columns={appColumns} rows={withOtherApps(callTotals(groups.map(g => ({ ...g, client: mcpClientKey(g.client) })), 'client'))} rowKey={t => t.key ?? ''} caption={CL.app} /></ScrollX></div>
+      {hostedNotSplit && <p className={PARAGRAPH}>{C.include.notSplit}</p>}
+      <Tabs label={CL.tabsLabel} value={view} onChange={setView} options={[['app', CL.tabs.app], ['version', CL.tabs.version]] as const} />
+      <div className="mt-4"><ScrollX>
+        {view === 'app' && <DataTable layout="page" columns={appColumns} rows={withOtherApps(callTotals(groups.map(g => ({ ...g, client: mcpClientKey(g.client) })), 'client'))} rowKey={t => t.key ?? ''} caption={CL.app} />}
+        {view === 'version' && <DataTable layout="page" columns={versionColumns} rows={callTotals(groups, 'version')} rowKey={t => t.key ?? ''} caption={TT.version} />}
+      </ScrollX></div>
       {/* CIV-4928 (Ryan: "a graph w the top 10 or smth in a scatter plot format then u can click to see the full list in a popup"):
           the most-used tools as dots, calls across and average time up; the full table opens in the shared dialog. */}
       <div className="mt-6"><ToolScatter tools={byTool} columns={toolColumns} /></div>

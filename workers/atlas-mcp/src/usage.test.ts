@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { USAGE_SQL, usageByDay, usageSince } from './usage';
+import { readUsage, USAGE_SQL, usageByDay, usageSince } from './usage';
+import { TAGS_SQL } from '../../../shared/mcpInclude';
 
 // The MCP page's usage chart (Ryan, 2026-11-22): calls and questions per day, every tester together; CIV-4621: Toronto days.
 describe('usage per day', () => {
@@ -26,5 +27,21 @@ describe('usage per day', () => {
       { date: '2026-11-23', calls: 1, questions: 0 },
     ]);
     expect(bind).toHaveBeenCalledWith('2026-10-26T00:00:00.000Z');
+  });
+  it('CIV-5502: reads each call\'s Include tags and counts every tag set on its own too', async () => {
+    expect(USAGE_SQL).toContain(TAGS_SQL);
+    expect(USAGE_SQL).toContain('LEFT JOIN testers t ON t.name = c.tester');
+    const all = vi.fn().mockResolvedValue({ results: [
+      { at: '2026-11-22T10:00:00Z', question_id: 'a', tags: 'external' },
+      { at: '2026-11-22T11:00:00Z', question_id: 'b', tags: 'internal,automation' },
+      { at: '2026-11-22T12:00:00Z', question_id: 'b', tags: 'internal,automation' },
+    ] });
+    const db = { prepare: vi.fn().mockReturnValue({ bind: vi.fn().mockReturnValue({ all }) }) } as unknown as D1Database;
+    const u = await readUsage(db, new Date('2026-11-23T12:00:00Z'), 28);
+    expect(u.days).toEqual([{ date: '2026-11-22', calls: 3, questions: 2 }]);
+    expect(u.byTags).toEqual({
+      external: [{ date: '2026-11-22', calls: 1, questions: 1 }],
+      'internal,automation': [{ date: '2026-11-22', calls: 2, questions: 1 }],
+    });
   });
 });

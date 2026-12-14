@@ -125,6 +125,9 @@ export const SPARKLINE_EXPAND_ENABLED = BETA_BUILD;
 // (Ryan, 2026-11-15, CIV-1704: "then make the for planners page local only"): on the Vite dev server, as the connections
 // bar is, never on beta or public builds.
 export const PLANNERS_LINK_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// CIV-5376 (Ryan, 2026-12-13): the MCP page's "Tested with" mock, each planner AI app with its latest round's score. Local
+// only until Ryan approves it: on the Vite dev server, never on beta or public builds.
+export const MCP_TESTED_WITH_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 // The "For Researchers" page (CIV-1709): its route, prerendered page and link preview (no footer link, CIV-4352). Local only, like the
 // planners page, until History goes public: on the Vite dev server, never on beta or public builds.
 export const RESEARCHERS_LINK_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;

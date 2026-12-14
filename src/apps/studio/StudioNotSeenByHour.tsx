@@ -1,10 +1,7 @@
-import { FIGURE_HEAD, FIGURE_MAIN, FIGURE_OTHER, FIGURE_ROW_LABEL, FIGURE_SCOPE_HEAD, FigureNotes, FiguresCard } from '../live/components/FiguresCard';
-import DataTable from '../../components/ui/DataTable';
-import { HOUR_COLUMN, LAST_WEEK_COLUMN, THIS_WEEK_COLUMN } from '../../../shared/noticeCopy';
-import { MISSING_VALUE } from '../../../shared/missingValue';
-import { hourTime } from '../../../shared/timeText';
+import { FigureNotes, FiguresCard } from '../live/components/FiguresCard';
+import HourSpark, { type HourValue } from '../../components/charts/HourSpark';
+import { countText } from '../../../shared/numberText';
 import { NOT_SEEN_BY_HOUR_TEXT as T } from '../../../shared/liveWording';
-import { TRIP_STOP_STATUS_LABELS } from '../../../shared/segmentTripStatus';
 import { weekForBand, type DashboardBand, type LiveV3 } from '../../../shared/liveDashboard';
 import type { DeliveredHourDirection } from '../../../shared/routeMetrics';
 
@@ -33,21 +30,19 @@ export function notSeenByHourRows(v3: LiveV3, band: DashboardBand, dir: number):
 export default function StudioNotSeenByHour({ v3, band, dir }: { v3: LiveV3; band: DashboardBand; dir: number }) {
   const rows = notSeenByHourRows(v3, band, dir);
   if (!rows?.length) return null;
-  const value = (c: Cell | undefined) => (c ? T.cell(c.notSeen, c.seen + c.notSeen) : MISSING_VALUE);
-  const none = rows.every(r => !r.now?.notSeen);
+  // CIV-5472 (Ryan picked 1, "but only when there are trips missed"): with every trip seen, the one line says so and nothing more.
+  // Ryan: "why is there a heading for a hidden chart", then "too" for the line: with every trip seen, the section is left out
+  // (the week table's "service delivered 100%" already says so).
+  if (rows.every(r => !r.now?.notSeen)) return null;
+  // Otherwise one bar per hour, in the route card's hour-chart shape (HourSpark), "N of M" on hover.
+  const values: HourValue[] = rows.filter(r => r.now).map(r => ({ hour: r.hour % 24, value: r.now!.notSeen, n: r.now!.seen + r.now!.notSeen }));
+  const top = Math.max(1, ...values.map(v => v.value));
   return (
     <FiguresCard label={T.title}>
-      <DataTable
-        caption={T.title}
-        rows={rows}
-        rowKey={r => String(r.hour)}
-        columns={[
-          { key: 'hour', header: <span className={FIGURE_SCOPE_HEAD}>{HOUR_COLUMN}</span>, rowHeader: true, className: FIGURE_ROW_LABEL, cell: r => hourTime(r.hour) },
-          { key: 'now', header: <span className={FIGURE_HEAD}>{THIS_WEEK_COLUMN}</span>, className: FIGURE_MAIN, cell: r => value(r.now) },
-          { key: 'last', header: <span className={FIGURE_HEAD}>{LAST_WEEK_COLUMN}</span>, className: FIGURE_OTHER, cell: r => value(r.last) },
-        ]}
-      />
-      <FigureNotes lines={[TRIP_STOP_STATUS_LABELS.not_seen, T.hourNote, ...(none ? [T.noneNote] : [])]} />
+      <HourSpark values={values} hours={values.map(v => v.hour)} scale={{ min: 0, max: top }} color="var(--status-negative-text)" minN={0}
+        format={n => countText(n)} unit={T.unit} valueHeader={T.title} hoverLine={(clock, v) => `${clock} ${T.cell(v.value, v.n)}`}
+        ariaLabel={T.ariaLabel(values.reduce((n, v) => n + v.value, 0), values.reduce((n, v) => n + v.n, 0))} />
+      <FigureNotes lines={[T.hourShort]} />
     </FiguresCard>
   );
 }

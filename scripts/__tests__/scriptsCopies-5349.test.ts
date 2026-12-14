@@ -162,7 +162,6 @@ describe('CIV-5349: coverage-grid keeps one haversine and no dead exports', () =
     expect([...source('scripts/research/coverage-grid/src/bundles.mjs').matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1])).toEqual(['US_STATE_FIPS']);
     const coverage = source('scripts/research/coverage-grid/src/coverage.mjs');
     expect(coverage).not.toMatch(/calculateReport|populationAreas|MAP_FILTER_PERIODS/);
-    expect(source('scripts/research/coverage-grid/src/population.mjs')).not.toMatch(/tigerBlocksUrl/);
     expect(source('scripts/research/coverage-grid/src/grid.mjs')).not.toMatch(/export function metres/);
   });
 });

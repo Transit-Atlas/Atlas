@@ -15,37 +15,35 @@
     -122.3
   ],
   "feedUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
-  "lastFeedExpiry": "20270117",
-  "lastFeedVersion": "PST: 03-Dec-2026 11:02",
-  "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedExpiry": "20270131",
+  "lastFeedVersion": "PST: 11-Dec-2026 12:02",
+  "lastRefreshedAt": "2026-12-13",
+  "lastFeedCheckAt": "20261213",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "review",
-    "score": 87,
+    "score": 91,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
       "1 route shape needed adjustment before display.",
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 2,
-      "featureCount": 114,
-      "feedExpiry": "20270117",
-      "routeCount": 38,
+      "featureCount": 66,
+      "feedExpiry": "20270131",
+      "routeCount": 11,
       "problemShapes": 1,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-13"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -53,19 +51,18 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
-  "lastPeekedExpiry": "20270117",
-  "lastServiceWeek": "5b121fb0fa59447b",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261125",
-  "lastRawArchiveKey": "20270117-9f5ea80416c9922f",
-  "lastFeedContentKey": "2a89c435c9706f8b",
-  "lastTimetableKey": "07e6affcb9be962d",
-  "timetableChangedAt": "20261208",
+  "lastPeekedExpiry": "20270131",
+  "lastServiceWeek": "bb062d0909d971e8",
+  "feedObtainedAt": "20261213",
+  "lastFeedStart": "20261208",
+  "lastRawArchiveKey": "20270131-8b7b6856f1243c18",
+  "lastFeedContentKey": "c9b033aa884f848d",
+  "lastTimetableKey": "259fbe5a74037329",
+  "timetableChangedAt": "20261213",
   "dataLicense": {
     "url": "https://www.soundtransit.org/help-contacts/business-information/open-transit-data-otd/transit-data-terms-use",
     "attribution": "none",
     "name": "Transit Data Terms of Use",
     "checkedOn": "2026-12-09"
-  },
-  "refusedFeedSha256": "c5bae5b835f56b75cfa37eee8d31f51772bc9685fe433dcee0fde949025b1f3e"
+  }
 }

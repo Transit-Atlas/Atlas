@@ -194,6 +194,18 @@ export const FIXED_FIRST_COLUMN_REM = 16;
 export const FIXED_COLUMN_REM = 8;
 /** Width of a short figure column in a `page` table (a count, a percentage, minutes): the area page's mode columns and the Live tables' figures. */
 export const PAGE_FIGURE_COLUMN_REM = 5.5;
+/**
+ * CIV-5501 (Ryan: "coloums should be the same width in all the chats on the page should they not"): a figure column (a count,
+ * a rate, a time, a cost) at the one shared width, so every figure on a page lines up at the table's right edge.
+ */
+export const figureColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_FIGURE_COLUMN_REM });
+/**
+ * CIV-5501 (Ryan: "these columns are not the same wdith too"): the names column of a `page` table with many figure
+ * columns. From sm up it still takes the width the figures leave; this smaller floor keeps a 7-figure table from counting
+ * as too wide for its box, which drops every set width (CIV-4891) and left its figures narrow and uneven.
+ */
+export const PAGE_NAME_COLUMN_REM = 10;
+export const nameColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_NAME_COLUMN_REM });
 
 /**
  * A click anywhere on a linked row follows its link, and a middle, Cmd or Ctrl click opens it in a new tab. A click on a

@@ -1,4 +1,5 @@
 import type { GtfsData, GtfsStopTime } from '../../types/gtfs.js';
+import { stopTimesByTripId } from '../stopTimesByTripId.js';
 
 /**
  * GTFS lets a feed leave arrival and departure times blank at stops that are not timepoints;
@@ -10,12 +11,7 @@ import type { GtfsData, GtfsStopTime } from '../../types/gtfs.js';
  * "interpolate-untimed-stops").
  */
 export function interpolateUntimedStops(gtfs: GtfsData): { gtfs: GtfsData; filled: number } {
-  const byTrip = new Map<string, GtfsStopTime[]>();
-  for (const st of gtfs.stopTimes ?? []) {
-    const list = byTrip.get(st.trip_id);
-    if (list) list.push(st);
-    else byTrip.set(st.trip_id, [st]);
-  }
+  const byTrip = stopTimesByTripId(gtfs.stopTimes ?? []);
   const filledTimes = new Map<GtfsStopTime, string>();
   for (const stops of byTrip.values()) {
     const sorted = [...stops].sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));

@@ -664,12 +664,13 @@
       "slug": "eastern-sierra",
       "check": "line-lost",
       "firstHeld": "2026-12-08",
-      "lastHeld": "2026-12-11",
-      "runs": 3,
+      "lastHeld": "2026-12-13",
+      "runs": 4,
       "message": "6 lines live has are gone, with no later service in this feed (395 N/MMX not in the feed; 395 North not in the feed; 395 S/MMX not in the feed; 395 South not in the feed; Purple not in the feed; Teal not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 6 lines live has are gone, with no later service in this feed (395 N/MMX not in the feed; 395 North not in the feed; 395 S/MMX not in the feed; 395 South not in the feed; Purple not in the feed; Teal not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-13"
     },
     {
       "slug": "embark",
@@ -834,45 +835,49 @@
       "slug": "citibus",
       "check": "drop",
       "firstHeld": "2026-12-11",
-      "lastHeld": "2026-12-11",
-      "runs": 2,
+      "lastHeld": "2026-12-13",
+      "runs": 3,
       "message": "output would drop sharply against live data (lines 16 -> 7, Weekday departures 1032 -> 229) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (lines 16 -> 7, Weekday departures 1032 -> 229) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-13"
     },
     {
       "slug": "citibus",
       "check": "line-lost",
       "firstHeld": "2026-12-11",
-      "lastHeld": "2026-12-11",
-      "runs": 2,
+      "lastHeld": "2026-12-13",
+      "runs": 3,
       "message": "9 lines live has are gone, with no later service in this feed (41 not in the feed; 42 not in the feed; 44 not in the feed; 45 not in the feed; 46 not in the feed; 47 not in the feed; 48 not in the feed; 49 not in the feed; 50 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 9 lines live has are gone, with no later service in this feed (41 not in the feed; 42 not in the feed; 44 not in the feed; 45 not in the feed; 46 not in the feed; 47 not in the feed; 48 not in the feed; 49 not in the feed; 50 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-13"
     },
     {
       "slug": "fort-mcmurray",
       "check": "drop",
       "firstHeld": "2026-12-11",
       "lastHeld": "2026-12-13",
-      "runs": 4,
+      "runs": 5,
       "message": "output would drop sharply against live data (Saturday stopsServed 106 -> 72, Sunday stopsServed 106 -> 72) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Saturday stopsServed 106 -> 72, Sunday stopsServed 106 -> 72) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-13"
     },
     {
       "slug": "fort-mcmurray",
       "check": "line-lost",
       "firstHeld": "2026-12-11",
       "lastHeld": "2026-12-13",
-      "runs": 4,
+      "runs": 5,
       "message": "2 lines live has are gone, with no later service in this feed (Rte 6 not in the feed; Rte 9 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 2 lines live has are gone, with no later service in this feed (Rte 6 not in the feed; Rte 9 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-13"
     },
     {
       "slug": "hart",
@@ -933,12 +938,25 @@
       "slug": "wsf",
       "check": "drop",
       "firstHeld": "2026-12-11",
-      "lastHeld": "2026-12-11",
-      "runs": 2,
+      "lastHeld": "2026-12-13",
+      "runs": 3,
       "message": "output would drop sharply against live data (stops 17 -> 7, lines 37 -> 22, Saturday stopsServed 17 -> 7, Sunday stopsServed 17 -> 7, Weekday stopsServed 17 -> 7, Saturday departures 508 -> 149, Sunday departures 492 -> 138, Weekday departures 517 -> 149) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (stops 17 -> 7, lines 37 -> 22, Saturday stopsServed 17 -> 7, Sunday stopsServed 17 -> 7, Weekday stopsServed 17 -> 7, Saturday departures 508 -> 149, Sunday departures 492 -> 138, Weekday departures 517 -> 149) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-13"
+    },
+    {
+      "slug": "wsf",
+      "check": "line-lost",
+      "firstHeld": "2026-12-13",
+      "lastHeld": "2026-12-13",
+      "runs": 1,
+      "message": "18 lines live has are gone, with no later service in this feed (110 not in the feed; 131 not in the feed; 1310 not in the feed; 151 not in the feed; 1510 not in the feed; 1513 not in the feed; 1711 not in the feed; 181 not in the feed; 1810 not in the feed; 1813 not in the feed; ...)",
+      "outcome": "let-through",
+      "cause": "needs Ryan: line-lost: 18 lines live has are gone, with no later service in this feed (110 not in the feed; 131 not in the feed; 1310 not in the feed; 151 not in the feed; 1510 not in the feed; 1513 not in the feed; 1711 not in the feed; 181 not in the feed; 1810 not in the feed; 1813 not in the feed; ...)",
+      "sort": "ryan",
+      "outcomeOn": "2026-12-13"
     }
   ]
 }

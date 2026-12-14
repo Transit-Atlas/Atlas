@@ -47,8 +47,12 @@ permissions:
 env:
   TZ: America/Toronto
 
+# A publish (scheduled, or dispatched as publish) queues in live-report-refresh, one at a time. A no-publish run (read-only
+# keys, an artifact only) gets a group of its own run, keyed by ref and run id: GitHub keeps one pending run per group, so a
+# shared group let four dispatches replace each other and a pending publish (2026-12-13: the CIV-5237 trial, the CIV-5478
+# study and CIV-5435's before run were cancelled unstarted).
 concurrency:
-  group: live-report-refresh
+  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && 'live-report-refresh' || format('live-report-no-publish-{0}-{1}', github.ref, github.run_id) }}
   cancel-in-progress: false
 
 jobs:

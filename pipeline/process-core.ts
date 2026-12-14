@@ -28,7 +28,7 @@ import { isPoolablePattern, READ_ONLY_POOL_STOP_FIELDS, readsPoolReadOnly } from
 import { readServiceWeek } from './serviceWeek.js';
 import { dropNoLocationStopTimes } from './noLocationStops.js';
 import { applyLoneTripStops, loneStopDepartures } from './loneTripStops.js';
-import { runFeatureDedupe, type AbsorbedPatterns } from './featureDedupe.js';
+import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
 import { applyFullRouteBoardings } from './fullRouteBoardings.js';
@@ -242,6 +242,7 @@ export async function processGtfsBuffer(
   // stops join its stop values: the stretch stamp reads a row's stops from stopPeriodCoverageHeadways, and the absorbed stops
   // must not move a row's stretch role, piece reading or route values.
   const absorbedShapesOf = new Map<GeoJsonFeature, AbsorbedPatterns>();
+  const headlineStretchEndOf = new Map<GeoJsonFeature, HeadlineStretch>();
   const ownCoverageStopsOf = new Map<GeoJsonFeature, string[]>();
   const shortTurnStopsOf = new Map<GeoJsonFeature, Set<string>>();
   // #897: a feature's own overnight value withheld as a sparse window (Step 5 still weighs it).
@@ -294,7 +295,7 @@ export async function processGtfsBuffer(
     results, gtfs, options, routeById, stopsById, stopTimesByTripId, shapeById, headsignDisplayShape,
     headsignDisplayShapeByDay, routeDirToHeadsign, routeDirToDisplayShape, dayPickShapes, representativeWeekday,
     weekdayCounts, metricHeadsign, featureMetricHeadsign, routeBaseFares, addsToSharedPool, readsRushPool,
-    maplessStopSequence, featureShapeId, absorbedShapesOf, sparseOvernightBranchHw, featureGroupName,
+    maplessStopSequence, featureShapeId, absorbedShapesOf, headlineStretchEndOf, sparseOvernightBranchHw, featureGroupName,
     shortTurnShapesOf: key => shortTurnShapes(shapes, key),
     featureBranchTripCount, partialWeekdayFeatures, rushHourOnlyFeatures, featureStopHeadwaySlots,
     sharedEligibleHeadsigns, rushEligibleHeadsigns, readOnlyEligibleHeadsigns,
@@ -319,6 +320,14 @@ export async function processGtfsBuffer(
   for (const stop of gtfs.stops ?? []) {
     if (stop.parent_station) childToParent.set(stop.stop_id, stop.parent_station);
   }
+  /** CIV-4916: the stretch a row's headline reads, to the short turn's last boardable stop; its stops less the last. */
+  const readStretchOf = (stretch: HeadlineStretch | undefined, day: string): HeadlineStretch | undefined => {
+    if (!stretch) return undefined;
+    const boardable = stretch.shortShape ? boardableStopsByShape.get(`${stretch.shortShape}::${day}`) : undefined;
+    const before = stretch.stops.at(-2);
+    const end = boardable && !boardable.has(stretch.end) && before != null ? before : stretch.end;
+    return { ...stretch, end, stops: stretch.stops.slice(0, -1) };
+  };
 
   // The stop_times pass (stopDepartureIndex.ts): routes by stop, every stop departure list and twin, and each trip's start.
   // It runs after the feature dedupe has filled the eligible-headsign sets the pool member keys read.
@@ -582,15 +591,22 @@ export async function processGtfsBuffer(
     } = rowStopValues;
     // The line readers, the stop-grade tier settle and the published stop grades (rowHeadline.ts, CIV-4156). The stop data
     // publish below writes the grades through the readers' setter, so terminalReadsSibling reads the same value.
+    // CIV-4916: on a full line drawn over its short turn, the destination pool is scoped to the stretch both serve, so the
+    // short turn's trips join it (OC Transpo 86 weekday to Antares: 38 trips at the short turn's end, not the full line's 11).
+    // The stretch is read to the short turn's last stop riders can board: where its trips only drop off there (RTC 82
+    // weekday to Lac-Saint-Charles: stop 2772, pickup_type 1), the departures read at that stop are the full line's alone
+    // (every 117, not the stretch's 59), so it ends a stop earlier. That last stop is never graded for the tier either.
+    const headlineStretch = readStretchOf(headlineStretchEndOf.get(feature), day);
+    const stretchEndAt = headlineStretch ? coverageStops.findIndex(p => p.stopId === headlineStretch.end) : -1;
     const lineReaders = makeRowLineReaders({
       feature, shortName, dirId, day, poolKey, featureHeadsign, headsignMap, featureRoute, metricStopMap, ownMetricStopMap,
-      stopMetricMap, pooled, platformStations, coverageStops, allStopHw, allStopPeriodHw, ownFallbackHw, ownFallbackPeriodHw,
+      stopMetricMap, pooled, platformStations, coverageStops: stretchEndAt >= 0 ? coverageStops.slice(0, stretchEndAt + 1) : coverageStops, allStopHw, allStopPeriodHw, ownFallbackHw, ownFallbackPeriodHw,
       thinPoolFallbackPeriodHw, dropOffOnlyStops, isMapless, maplessStopProjection, stopsById, shapePts, MAX_STOP_DEV2, readStop,
       branchTerminalTimes, branchPoolTrips, getStopTimeIdxByTrip: () => branchIndex().stopTimeIdxByTrip, getTripsByHsKey: () => branchIndex().tripsByHsKey,
       buildBranchIndex: () => { branchIndex(); }, gtfs, childToParent, ownMember, middayMembers, drawnMembers, drawnHeadsigns, stopDepsByHeadsignGroup,
       MIN_POOLED_TIER_DEPARTURES, SIBLING_TERMINAL_MAX_METERS, SIBLING_TERMINAL_MIN_STOPS,
     });
-    const { terminalReadTimes, pooledHeadlineTimes, drawnPatternStops, terminalReadsSibling, floorStopsOf, servedByFewerTrips } = lineReaders;
+    const { terminalReadTimes, pooledHeadlineTimes, drawnPatternStops, terminalReadsSibling, floorStopsOf } = lineReaders;
     // CIV-3920 (#2138): the night-only test and the published stop data live in stopDataPublish.ts (CIV-4116).
     const nightOnlyLine = isNightOnlyLine({ allStopHw, stopMap, runsNightOnly });
     const stopListHw = stopListHwFor(nightOnlyLine, allStopPeriodHw, allStopHw);
@@ -600,7 +616,7 @@ export async function processGtfsBuffer(
       ownCoverageStopsOf, shortTurnStopsOf, computeStopValues,
     });
     const publishStopData = () => publishStopDataFor({
-      feature, isMapless, maplessStopProjection, stopListHw, stopsById, shapePts, MAX_STOP_DEV2, options, allStopHw, nightOnlyLine,
+      feature, isMapless, maplessStopProjection, stopListHw, allStopPeriodHw, stopsById, shapePts, MAX_STOP_DEV2, options, allStopHw, nightOnlyLine,
       departureValues, loneDepartureValues, arrivalOnlyStops, rushPeriodOverlay, siblingRushOverlay, pieceReading, departurePooled, ownMember, childToParent, stopSharersFor,
       poolKey, departureMetricMap, stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop, absorbedStopValues, headsignMap,
       stopDeparturesToward: (stopIds, published) => stopDeparturesToward(gKey, featureMetricHeadsign(feature), stopIds, published),
@@ -614,6 +630,7 @@ export async function processGtfsBuffer(
       stopMetricMap, featureBranchTripCount, shapeMap, headsignMap, stopMap, stopDepsByHeadsignGroup, headsignTripStarts,
       withheldOvernightFeatures, publishStopData, isMapless, allStopHw, allStopHwPlain, allStopMiddayHwPlain, ownFallbackHw,
       dropOffOnlyStops, readStop, branchTerminalTimes, branchPoolTimesAt, otherWeekdayPools, nextMorningAt, MIN_POOLED_TIER_DEPARTURES,
+      headlineStretch,
     });
     if (!headline) return;
     const { onShape } = headline;
@@ -622,7 +639,7 @@ export async function processGtfsBuffer(
     applyRowPeriodValues({
       feature, shortName, dirId, day, onShape, featureHeadsign, featureMetricHeadsign, stopDepsByHeadsignGroup,
       shapeMap, metricStopMap, stopMetricMap, terminalReadsSibling, terminalReadTimes, pooledHeadlineTimes,
-      selectTerminalDepartureTimes, floorStopsOf, servedByFewerTrips, nextMorningAt, mergedDepartureSpan, allStopHw,
+      selectTerminalDepartureTimes, floorStopsOf, servedByFewerTrips: headline.servedByFewerTrips, nextMorningAt, mergedDepartureSpan, allStopHw,
       allStopPeriodHw, ownStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw, allStopPeriodMaxGaps,
       allStopPeriodSustained, allStopHourHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw, sparseOvernightBranchHw,
       withheldOvernightFeatures, rowOwnLists,

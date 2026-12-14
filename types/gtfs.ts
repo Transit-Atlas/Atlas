@@ -160,6 +160,8 @@ export interface GtfsData {
     skipClosedLastStops?: boolean;
     /** Routes whose direction_id was synthesized from shapes/headsigns (no direction_id in the feed). */
     synthesizedDirectionRouteIds?: Set<string>;
+    /** CIV-5490: letter-suffix branch routes folded into their parent (mergeLetterSuffixBranches), by route id, so the agency file can say where each went. */
+    letterBranchMerges?: Array<{ branch: string; parent: string }>;
     /** Routes with no direction_id in the feed whose directions were read from stop order (CIV-1500); treated as the feed's. */
     inferredDirectionRouteIds?: Set<string>;
     agencies: GtfsAgency[];
@@ -370,19 +372,4 @@ export interface CorridorResult {
     avgHeadway: number;
     peakHeadway: number;
     reliabilityScore: number;
-}
-
-export interface SpacingResult {
-    route: string;
-    direction: string;
-    avgSpacing: number;
-    medianSpacing: number;
-    totalStops: number;
-    redundantPairs: Array<{
-        stopA: string;
-        stopAName: string;
-        stopB: string;
-        stopBName: string;
-        distance: number;
-    }>;
 }

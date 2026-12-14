@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { directionHeadlineWork } from '../../../shared/routeCardDirectionReadings';
+import { periodEdgeText } from '../../../shared/periodEdgeWords';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 
 const fc = JSON.parse(readFileSync(join(__dirname, 'fixtures/civ-5418/rtd-15-weekday.json'), 'utf8')) as GeoJSON.FeatureCollection;
@@ -16,8 +17,11 @@ const headlineOf = (dirId: number) => {
 };
 
 describe('the Shared stretch line is held to its best route (CIV-5418)', () => {
-  it('RTD 15 westbound Late reads its branch\'s 15, not 89', () => {
-    expect(headlineOf(1)).toEqual({ headway: 15 });
+  // Ryan's word-for-word OK (2026-12-14): "if service ends early in a period, it reads 'every N until [time]'": the stretch's last
+  // departure, 12:31 AM, in the shared edge words.
+  it('RTD 15 westbound Late reads its branch\'s 15 until its last bus, 12:31 AM, not 89', () => {
+    expect(headlineOf(1)).toEqual({ headway: 15, edge: { until: 24 * 60 + 31, every: 15 } });
+    expect(periodEdgeText(headlineOf(1)!.edge!)).toBe(periodEdgeText({ until: 24 * 60 + 31, every: 15 }));
   });
 
   it('a line with its own edge words keeps them (RTD 15 eastbound Late)', () => {

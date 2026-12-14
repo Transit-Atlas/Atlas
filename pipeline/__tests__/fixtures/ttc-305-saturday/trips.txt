@@ -1,0 +1,19 @@
+trip_id,route_id,service_id,trip_headsign,trip_short_name,direction_id,block_id,shape_id,wheelchair_accessible
+71929070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,50523230,shp-305-01,2
+76020070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,50527270,shp-305-01,2
+30626070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,50519190,shp-305-01,2
+40587070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,50520200,shp-305-01,2
+54997070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,5050660,shp-305-01,2
+73426070,305,2,East - 305 Dundas Short Turn towards Broadview,S,0,5050110,shp-305-01,2
+623070,305,2,East - 305 Dundas towards Broadview Station,,0,5050660,shp-305-03,2
+28500070,305,2,East - 305 Dundas towards Broadview Station,,0,50525250,shp-305-03,2
+49120070,305,2,East - 305 Dundas towards Broadview Station,,0,50515150,shp-305-03,2
+1824070,305,2,East - 305 Dundas towards Broadview Station,,0,50515150,shp-305-03,2
+72739070,305,2,East - 305 Dundas towards Broadview Station,,0,50510100,shp-305-03,2
+67858070,305,2,East - 305 Dundas towards Broadview Station,,0,50520200,shp-305-03,2
+22601070,305,2,East - 305 Dundas towards Broadview Station,,0,50525250,shp-305-03,2
+68541070,305,2,East - 305 Dundas towards Broadview Station,,0,50510100,shp-305-03,2
+16931070,305,2,East - 305 Dundas towards Broadview Station,,0,50520200,shp-305-03,2
+83319070,305,2,East - 305 Dundas towards Broadview Station,,0,50525250,shp-305-03,2
+52828070,305,2,East - 305 Dundas towards Broadview Station,,0,50524240,shp-305-03,2
+99447070,305,2,East - 305 Dundas towards Broadview Station,,0,5050660,shp-305-03,2

@@ -1,5 +1,5 @@
 import { AnalysisCriteria } from '../types/gtfs';
-import { GRACE_MINUTES, GRACE_PERCENT, TIER_MAXES, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../shared/rules/frequency.js';
+import { GRACE_MINUTES, GRACE_PERCENT, MAX_GRACE_VIOLATIONS, TIER_MAXES, VIOLATION_PERCENT, VIOLATION_PERCENT_BY_TIER } from '../shared/rules/frequency.js';
 import { SATURDAY_GRADING_WINDOW, SUNDAY_GRADING_WINDOW, WEEKDAY_GRADING_WINDOW } from '../shared/rules/periods.js';
 
 /**
@@ -30,7 +30,7 @@ export const DEFAULT_CRITERIA: AnalysisCriteria = {
     },
     graceMinutes: GRACE_MINUTES,
     gracePercent: GRACE_PERCENT,
-    maxGraceViolations: 0,
+    maxGraceViolations: MAX_GRACE_VIOLATIONS,
     violationPercent: VIOLATION_PERCENT,
     violationPercentByTier: { ...VIOLATION_PERCENT_BY_TIER },
     isDefault: true,
