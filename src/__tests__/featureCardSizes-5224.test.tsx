@@ -44,16 +44,17 @@ describe('feature card sizes and content (CIV-5224)', () => {
 
   const shown = Object.values(PRODUCT_CARDS).filter(c => c.show).length;
 
-  it('About shows every product as the shared card at Mini, in the Mini row', () => {
+  // CIV-5752 (Ryan picked 1): About's product cards are Full, one per row, picture sides alternating.
+  it('About shows every product as the shared card at Full, in the Full list', () => {
     const { container } = render(<AboutPage />);
     const row = container.querySelector<HTMLElement>('[data-product-row]')!;
-    expect(row.className).toContain(FEATURE_CARD_SIZES.mini.list);
+    expect(row.className).toContain(FEATURE_CARD_SIZES.full.list);
     const cards = [...row.children] as HTMLElement[];
     expect(cards).toHaveLength(shown);
-    for (const c of cards) {
-      expect(c.dataset.cardSize).toBe('mini');
-      for (const cls of FEATURE_CARD_SIZES.mini.card.split(' ')) expect(c.classList).toContain(cls);
-    }
+    cards.forEach((c, i) => {
+      expect(c.dataset.cardSize).toBe('full');
+      expect(c.dataset.pictureSide).toBe(i % 2 ? 'left' : 'right');
+    });
   });
 
   it('the Mini row fits all four at every width: four equal columns, and nothing in a card can widen its column', () => {
