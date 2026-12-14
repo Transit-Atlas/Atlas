@@ -168,6 +168,12 @@ export const MCP_ANSWER_NOTES = {
   closestNames: (names: readonly string[]) => (names.length ? ` Closest: ${names.join('; ')}. Call again with one of them if it's the one meant.` : ''),
   noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   // #1670 (CIV-5359): an agency left out or sent empty.
+  // #1707: a value a tool can't use is an error that names the argument and what it takes, never replaced or clamped.
+  badArgument: (arg: string, value: unknown, takes: string, leaveOut = true) => `${arg} ${JSON.stringify(value)} can't be used: ${arg} takes ${takes}. Call again with a value it takes${leaveOut ? `, or leave ${arg} out` : ''}.`,
+  // #1709 (CIV-5506): what a conflicting argument changed, said in the answer.
+  conflictNowDay: (day: string) => `day ${day} was used for the figures; "now" gave only the part of the day and the time. Say so, and that today's own day type may differ.`,
+  conflictIgnored: (args: readonly string[], why: string) => `${args.join(' and ')} ${args.length === 1 ? 'was' : 'were'} not used: ${why}. Say so if the question relied on ${args.length === 1 ? 'it' : 'them'}.`,
+  dayAsPeriod: (day: string, periods: readonly string[]) => `"${day}" is a day type, not a part of the day: pass it as day, and period as one of: ${periods.join(', ')}.`,
   giveAgency: 'No agency was given. Call again with agency set to the agency\'s name or short name, such as "TTC"; list_agencies finds it.',
   // #1634: an argument the tool doesn't take.
   ignoredArguments: (names: readonly string[]) => `${names.map(n => `"${n}"`).join(', ')} ${names.length > 1 ? 'aren\'t arguments' : 'isn\'t an argument'} of this tool, so the answer doesn't use ${names.length > 1 ? 'them' : 'it'}. Say so if it mattered to the question, and call again with the tool's own arguments.`,
