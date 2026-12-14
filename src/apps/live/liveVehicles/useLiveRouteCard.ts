@@ -5,7 +5,7 @@ import { periodKeyForHour } from '../../../../shared/config';
 import { routeDirectionOverrides, buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
 import { buildCurrentRoute, routeCardFeedDates, routeVariantFamily } from '../../../../shared/routeCardRoute';
 import { scheduleEndedLong } from '../../../../shared/feedAvailability';
-import { routeKeyForShortName } from '../../../../shared/routeKey';
+import { liveRouteKeyNow } from './liveRouteKeyNow';
 import { liveAgencyDayHour, liveScheduledRowsNow } from '../../../../shared/liveScheduledHeadway';
 import { agencyHour } from '../components/LiveRoutePerformance';
 import type { RouteGroup, RouteLayerFn } from './types';
@@ -28,7 +28,7 @@ export function useLiveRouteCard(selectedGroup: Pick<RouteGroup, 'agencySlug' | 
     const slug = selectedGroup.agencySlug;
     const fc = routeLayer(slug);
     const { day } = liveAgencyDayHour(slug);
-    const key = fc ? routeKeyForShortName(slug, fc.features, selectedGroup.routeShortName, day) : null;
+    const key = liveRouteKeyNow(slug, fc, selectedGroup.routeShortName);
     if (!fc || !key) return null;
     const layer = { [slug]: fc };
     const currentRoute = buildCurrentRoute(key, layer, day, cardPeriod);
