@@ -118,4 +118,5 @@ fi
 # The agency page (/apps/live/ttc) reads one summary of every route's analysis. Other agencies have no agency page
 # (live-segment-delay.ts still rebuilds <slug>-agency.json after each route).
 [ "$AGENCY" = "ttc" ] || exit 0
-npx tsx scripts/live/live-agency-summary.ts ttc --check-share || exit 1
+# CIV-5681: the share is of the routes this run set out to analyse (Studio fetches only the followed ones).
+npx tsx scripts/live/live-agency-summary.ts ttc --check-share --attempted "${#ROUTES[@]}" || exit 1
