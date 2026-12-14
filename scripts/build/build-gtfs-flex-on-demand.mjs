@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
+import { addWindow } from './gtfs-flex-windows.mjs';
 
 const [inputPath, agencySlug, outputPath] = process.argv.slice(2);
 if (!inputPath || !agencySlug || !outputPath) {
@@ -44,15 +45,6 @@ function formatTime(hour) {
   const minutes = Math.round(hour * 60);
   const normalizedHour = Math.floor(minutes / 60) % 24;
   return `${normalizedHour % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${normalizedHour >= 12 ? 'p.m.' : 'a.m.'}`;
-}
-
-function addWindow(target, day, startHour, endHour) {
-  const windows = target[day] ?? [];
-  if (!windows.some(window => window.startHour === startHour && window.endHour === endHour)) {
-    windows.push({ startHour, endHour });
-    windows.sort((a, b) => a.startHour - b.startHour || a.endHour - b.endHour);
-  }
-  target[day] = windows;
 }
 
 function formatAvailability(availability) {

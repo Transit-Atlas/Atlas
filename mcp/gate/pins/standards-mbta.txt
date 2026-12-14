@@ -406,7 +406,7 @@ ok: true
    "name": "29 — Mattapan Station - Jackson Square Station",
    "why": [
     "Midday: every 90 min (Irregular), not every 15 min or better",
-    "Evening: every 75 min (every 70–75 min), not every 15 min or better"
+    "Evening: every 75 min (every 70 min), not every 15 min or better"
    ],
    "first": "6:20 AM",
    "last": "1 AM (after midnight)"

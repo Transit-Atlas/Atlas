@@ -63,7 +63,7 @@ const NOW_MEANING = {
   stopNames: "Each bunchedNow, gappedNow and noneSeen stretch lists every stop in it, in order (stopNames): a stop is inside the stretch when it is in that list. A stretch on a branch or short turn can hold stops that stopsInOrder doesn't.",
   vehicles: `vehiclesNow counts the vehicles on this direction now, as the Live map's route card counts them; standingNow, of the vehicles seen on it, those that haven't moved in ${NOW_RECENT_MIN} minutes (at a terminal, held, out of service).`,
   vehiclesWhere: `Where each vehicle on this direction is now, front of the line first (by how close each is to the end of its own trip's line, so a branch or short turn that ends elsewhere mixes in by that measure): the last stop it was seen passing in the last ${NOW_WINDOW_MIN} minutes and how many minutes ago (passedMinAgo), and its number and stop as the Live map's vehicle card shows them (nextStop for the card's "${NEXT_STOP_LABEL}", atStop for "${AT_STOP_LABEL}"; left out when the feed gives none or the map doesn't show the vehicle now). stopsNotSeenPassed: how many of the line's stops lie between the last stop passed and that next stop, which Atlas didn't see it pass: say the next stop is that many stops on, never that it comes right after the last stop passed. standing: it hasn't moved in ${NOW_RECENT_MIN} minutes. Atlas gives a passing time only for that last stop: asked when a vehicle passed any other stop, say Atlas has no time for it rather than estimate one (#2217). Each vehicle is under the direction the Live map's card gives its trip, so a car that has just turned at a terminal is at the back of its new direction; the list can differ by one or two from vehiclesNow while cars turn.`,
-  gapsNow: "The gaps between this direction's vehicles now, in the Live map's route card's own words (\"live 3–5 min\"): how long ago the vehicle ahead passed the spot where the one behind is. Missing when too few were measured. This is the vehicles' spacing along the line, not a verdict: whether gaps are too far apart or bunched comes from bunchedNow and gappedNow, measured where vehicles pass stops.",
+  gapsNow: "The gaps between this direction's vehicles now, in the Live map's route card's own words (\"3–5 min apart now\"): how long ago the vehicle ahead passed the spot where the one behind is. Missing when too few were measured. This is the vehicles' spacing along the line, not a verdict: whether gaps are too far apart or bunched comes from bunchedNow and gappedNow, measured where vehicles pass stops.",
   lastHalfHour: `Every gap at every stop in the last ${NOW_WINDOW_MIN} minutes, and the shares bunched and gapped. A wait since the last vehicle already long enough to count as gapped (gappedNow) is counted as a gapped gap (CIV-5277).`,
 };
 
@@ -84,17 +84,17 @@ function localStamp(sec: number, timeZone: string) {
  * CIV-4002: a route's directions named as the Live map names them. The map reads the whole route file, every day's
  * shapes, so this reads the route's rows for every day type.
  */
-async function liveNames(a: Parameters<typeof data.routeList>[0], route: { name: string; shortName?: string | null }, stops: ReadonlyMap<string, { lat: number; lon: number }>) {
+async function liveNames(a: Parameters<typeof data.routeList>[0], route: { name: string; shortName?: string | null }, stops: ReadonlyMap<string, { lat: number; lon: number }> | Promise<ReadonlyMap<string, { lat: number; lon: number }>>) {
   const short = route.shortName || route.name;
   // CIV-4019: a store with the route file (local) names directions from the shapes, as the map does; the split release
   // (hosted) has no shapes, so its rows carry the map's label, stamped when the release is built.
   const features = await data.currentStore().routeFeatures(a.slug);
   if (features) return liveDirectionNamesFromFeatures(features as unknown as GeoJSON.Feature[], short);
-  const rows = (await Promise.all(DAY_TYPES.map(async day => {
+  const [rows, stopsById] = await Promise.all([Promise.all(DAY_TYPES.map(async day => {
     const r = data.findRoute(await data.routeList(a, day), short);
     return r ? (await data.routeWithRows(a, day, r)).rows as unknown as NowRouteRow[] : [];
-  }))).flat();
-  return liveDirectionNamesFromRows(rows, stops, short);
+  })).then(x => x.flat()), stops]);
+  return liveDirectionNamesFromRows(rows, stopsById, short);
 }
 
 /** The route's Live analysis (its line, timetable and trips), the file the Live card reads; null where Live has none. */
@@ -301,20 +301,30 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     if (!timeZone) return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.routesUnreadable(a) };
 
     const now = nowSec();
+    // CIV-5193: the half hour's readings and the map's vehicles don't depend on the schedule files, so they are read while
+    // those load, not after (a cold hosted call waited on each in turn). A failed read surfaces where it is awaited.
+    const snapshotsRead = source.snapshots(a.slug, now - NOW_WINDOW_MIN * 60, now);
+    snapshotsRead.catch(() => {});
+    const vehiclesRead = readLiveVehicles(a.slug);
     const clock = localClock(now, timeZone);
     // #1690: the same service day as the schedule tools' "now": after midnight, the previous day's late period.
     const { day } = serviceDayOf(clock.dow, clock.hour);
     const period = periodKeyForHour(clock.hour);
     const s = data.findRoute(await data.routeList(a, day), String(route ?? ''));
     if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route ?? ''), day))}`);
-    const rows = (await data.routeWithRows(a, day, s)).rows;
-    const stops = new Map((await data.stopsOf(a)).map(x => [x.id, x]));
+    const analysisRead = routeAnalysis(a.slug, s.shortName || s.name);
+    const stopsRead = data.stopsOf(a).then(list => new Map(list.map(x => [x.id, x])));
+    const namesRead = liveNames(a, s, stopsRead);
+    namesRead.catch(() => {});
+    const routeIdsRead = period ? data.routeIdNames(a) : null;
+    routeIdsRead?.catch(() => {});
+    const [{ rows }, stops] = await Promise.all([data.routeWithRows(a, day, s), stopsRead]);
     // CIV-4002: each direction named as the Live map names it ("to Finch & Morningside").
-    const directions = nowDirections(rows as unknown as NowRouteRow[], stops, period, await liveNames(a, s, stops));
+    const directions = nowDirections(rows as unknown as NowRouteRow[], stops, period, await namesRead);
     // CIV-5163 (#1594): each stop's scheduled gap is the stop card's figure there, as stop_now reads it (CIV-4975), never one
     // row's raw stop value (TTC 501 west at Gladstone, PM peak: its rows hold 17 and 10, so one stop read both).
     if (period) {
-      const names = await data.routeIdNames(a);
+      const names = await (routeIdsRead ?? data.routeIdNames(a));
       const ids = new Set(rows.map(x => String(x.routeId)));
       const card = await data.stopCardGapsAt(a, day, period, [...new Set(directions.flatMap(d => d.patterns.flat().map(st => st.stopId)))], ids, names);
       for (const d of directions) for (const st of d.patterns.flat()) st.scheduledGapMin = card.get(st.stopId)?.get(s.name)?.get(d.directionId) ?? null;
@@ -323,13 +333,13 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const routeIds = [...new Set(rows.map(x => String(x.routeId)))];
     // A route Atlas Live doesn't record has no readings at all, which is not the same as a recorded route with no vehicles on it.
     if (!routeIsRecorded(a.slug, routeIds)) return { agency: a.name, route: routeName(a, s.name, s.longName), live: null, note: MCP_ANSWER_NOTES.routeNotRecorded };
-    const snapshots = await source.snapshots(a.slug, now - NOW_WINDOW_MIN * 60, now);
+    const snapshots = await snapshotsRead;
     // CIV-3242: each vehicle's number and next stop as the Live map's vehicle card shows them, from the map's own reader.
     // CIV-4314, CIV-4350: read first, so each vehicle's last stop passed comes before the next stop the map gives it.
-    const mapVehicles = new Map((await readLiveVehicles(a.slug) ?? []).map(v => [v.id, v]));
+    const mapVehicles = new Map((await vehiclesRead ?? []).map(v => [v.id, v]));
     const r = routeNow({ snapshots, routeIds, directions, nowSec: now, cutoffs, nextStopOf: id => mapVehicles.get(id)?.nextStop });
     // CIV-3173: the Live map card's own reading, from the same recordings, where Live has the route's analysis.
-    const analysis = await routeAnalysis(a.slug, s.shortName || s.name);
+    const analysis = await analysisRead;
     const ids = new Set(routeIds);
     const newest = snapshots.at(-1);
     // Each vehicle's direction, as the map gives the core its own: the feed's, else where route_now placed it (the pattern it

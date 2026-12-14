@@ -31,3 +31,10 @@ describe('Studio: trips not seen, by hour (CIV-5242)', () => {
     expect(html.replace('Not a count of cancellations', '')).not.toMatch(/cancel|missed|didn.t run/i);
   });
 });
+
+// CIV-5472 follow-up (Ryan: "why is there a heading for a hidden chart", then "too"): with every trip seen, no section at all.
+describe('Trips not seen with none missed (CIV-5472)', () => {
+  it('renders nothing', () => {
+    expect(renderToStaticMarkup(<StudioNotSeenByHour v3={v3([{ hour: 9, directionId: 0, seen: 10, notSeen: 0 }])} band="all" dir={0} />)).toBe('');
+  });
+});

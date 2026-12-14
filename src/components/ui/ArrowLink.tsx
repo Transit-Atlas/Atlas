@@ -40,7 +40,9 @@ export default function ArrowLink<T extends ElementType = 'a'>(props: ArrowLinkP
   const xs = size === 'xs';
   const Icon = external ? ExternalLink : back ? ArrowLeft : ArrowRight;
   const sized = xs ? t.link.replace('text-sm', 'text-xs') : t.link;
-  const linkClass = wrap ? sized.replace(/^inline-flex items-center gap-\d /, '') : sized;
+  // A wrapping link flows as text (display inline): a button is inline-block by default, which gave a Learn more on its own
+  // line a taller line box than the sentence's (Ryan: "why does the line break seem bigger than usual here", CIV-5473).
+  const linkClass = wrap ? `inline ${sized.replace(/^inline-flex items-center gap-\d /, '')}` : sized;
   const icon = (
     <Icon className={`${xs ? 'h-3 w-3' : t.icon}${wrap ? ` inline-block align-[-2px] ${back ? 'mr-1' : 'ml-1'}` : ''}${nudge ? ' transition-transform group-hover:translate-x-1' : ''}`} aria-hidden="true" />
   );

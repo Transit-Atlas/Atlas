@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { existsSync, statSync, createReadStream, readFileSync } from 'fs';
 import { resolve } from 'path';
+import { buildIdFromEnv } from './shared/buildId.ts';
 import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL } from './shared/config.ts';
 import { historyYearCounts } from './shared/historyEligibility.ts';
 import { STUDIO_COVERAGE_DEV_URL, STUDIO_MANIFEST_DEV_URL, studioAgenciesFromFiles } from './shared/studioAgencies.ts';
@@ -394,7 +395,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       // Vercel provides the commit that produced each deployment. The beta client uses this
       // value to tell whether an already-open tab is running an older build.
       __ATLAS_BUILD_ID__: JSON.stringify(
-        process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || 'local',
+        buildIdFromEnv(process.env) ?? 'local',
       ),
     },
     base: process.env.GITHUB_ACTIONS ? '/Atlas/' : '/',

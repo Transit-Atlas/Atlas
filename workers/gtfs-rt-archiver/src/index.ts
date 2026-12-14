@@ -499,20 +499,15 @@ async function runShard(shard: Shard, env: Env, scheduledTime: number): Promise<
   return [...tripResults, ...positionResult];
 }
 
-/**
- * CIV-2073: the shards one Worker runs. "all" (wrangler.recorder.toml, the one Worker the Workers Paid plan allows) runs
- * every shard marked recording in shared/liveArchiveFeeds.ts; any other value runs that one shard (the free plan's split).
- */
+/** CIV-2073: the shard one Worker runs, by its id (the free plan's split; wrangler.recorder.toml runs the live-v2 shard). */
 export function shardsToRun(archiveShard: string): Shard[] {
-  if (archiveShard === ALL_SHARDS) return LIVE_ARCHIVE_SHARDS.filter(s => 'recording' in s && s.recording);
   return LIVE_ARCHIVE_SHARDS.filter(s => s.id === archiveShard);
 }
-export const ALL_SHARDS = 'all';
 
 export default {
   async scheduled(event: ScheduledEvent, env: Env): Promise<void> {
     const shards = shardsToRun(env.ARCHIVE_SHARD);
-    if (shards.length === 0 && env.ARCHIVE_SHARD !== ALL_SHARDS) {
+    if (shards.length === 0) {
       console.error(`unknown archive shard: ${env.ARCHIVE_SHARD}`);
       return;
     }

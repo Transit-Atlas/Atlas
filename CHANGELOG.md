@@ -5,13 +5,26 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio Live's week-by-week trend says when a route's recordings start**: TTC routes first recorded on Nov 24 showed a short trend with no word of why the earlier weeks were blank.
+- **Atlas Studio's route standards check the covered hours of a part of the day**: a 7 AM–7 PM "every 10" check skipped the AM peak's 7–9 AM, so TTC 504 (every 13 then) passed; the covered hours are now graded, each direction alone.
 
 - **"Combine shared stretches" is a Settings switch on the map**: where several routes run the same street, it colours the street by their combined service, so a planner sees the real wait there; it shows only where an agency in view has the data, and starts off.
+- **Live route rows say what their figures are**: "live 27 min" over "schedule 21 min" didn't say what was measured; rows now read "27 min apart now" over "scheduled 21 min apart" in Live, Atlas Studio and its AI tools alike.
+- **Live's route card shows each destination like Studio does**: buses, the gap now and the timetable's gap on each destination's row, in place of the Vehicles / Longest gap / Shortest gap grid.
+- **Studio Live's route card is shorter**: trips not seen show as a bar per hour only when some were missed, unchanged weeks fold into one line, the left-out days say why, and the fine print moved behind Learn more.
+- **Studio Live names its agency once**: the back link already says "York Region Transit", so the heading under it is gone, and the Views chip names the view shown ("Late").
+- **The home page's product cards read Map, Live, Studio and MCP**: the cards drop "Atlas" from their names and links, matching the footer, and each card takes its own clearly different pale colour.
+
+- **Atlas Studio's right-now answers come back faster**: a TTC route took 6 to 40 seconds on the hosted server, because each answer re-read the last half hour of the whole network's vehicle readings and measured every piece of the line for each one
+- **Atlas Studio's late-stop list covers every part of the day again when one part is asked about**: it listed only that part's stops, so assistants called stops late "in the evening only" that are late at midday too.
+- **Atlas Studio's right-now answers no longer call a stop a long wait when vehicles have gone past it**: Hamilton's B-Line read a 24-minute wait at Queenston at Nash though a bus had since passed stops beyond it; stops vehicles went around (a diversion or lost readings) are now listed apart ([#1573](https://github.com/Transit-Atlas/Atlas-Internal/issues/1573))
+- **Atlas Studio's AI tools no longer call a part-day schedule change better or worse**: HSR 03's AM peak, every 20 min to every 15 min from 6:29 AM, was called worse because the earlier start was counted as a long wait.
 - **A stop keeps a destination's occasional trips beside another destination's row**: TTC 320's two early trips to Eglinton at a Steeles-bound stop dropped off the stop card; they now keep their own row.
 
 - **A route starts where its trips start**: GO Barrie's southbound trains read "from Aurora GO" though eight a weekday leave Allandale Waterfront; stops with service in only part of the day now start the route's stop list.
 - **Chart labels match the rest of the app's text**: axis numbers, axis titles and point labels on Atlas's charts were drawn larger than the app's own small text; they now use its size.
 - **Atlas Studio's AI tools ask which route is meant when two share a name**: asking about GO's "Lakeshore West" answered for bus 18, not the train of the same name, because it came first in the list.
+- **A route card's Shared stretch line gives a range where its trips come unevenly, and Atlas Studio's AI tools give the same**: the 504 King between Spadina and Sumach read "every 5 min" on the card and "every 3 min" in the AI tool for the same trips, which come about 2.5, 2.5, then 5 minutes apart; it now reads "every 3–5 min" in both.
 -- **Atlas Studio names the stop a route card's start or end time is read at**: Kingston 2's AM peak "every 30 min from 6:56 AM" gave no stop, so the time read like the first bus anywhere on the route; it now names Guthrie / Joyce, where the 6:56 AM is read.
 - **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
 - **The pointer shows over routes on the Live map**: moving the mouse over a route on Live kept the hand cursor, because the vehicle hover cleared the pointer the map had just set.
@@ -26,6 +39,11 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A route's direction words no longer flip on days with a rare branch**: GO Lakeshore West read Westbound on weekdays but Southbound on Sundays, when 4 Niagara Falls trips joined; each branch now counts by its trips.
 - **A change to an agency's settings reaches the map at the next refresh**: TTC 63's join at Ossington Station was set on December 9 but never drawn, because an unchanged feed wasn't reprocessed.
 - **Route lists say when a faster branch stops or starts**: YRT 85's weekday evening reads "every 16 min until 8:17 PM, then every 27–30 min", as its card does, not "every 16–30 min" as if the 16 held all evening.
+- **Studio Live colours branch routes the map draws as part of their main line**: YRT's Viva Blue B and Purple A still drew grey, because the map shows them on the Blue and Purple lines while Live records them separately.
+-- **Atlas Studio names the stop a route card's start or end time is read at**: Kingston 2's AM peak "every 30 min from 6:56 AM" gave no stop, so the time read like the first bus anywhere on the route; it now names Guthrie / Joyce, where the 6:56 AM is read.
+- **Atlas Studio's route history reads today the way it reads past schedules**: TTC 29's today row said "every 8" beside last month's "every 8–16", which read as a change that wasn't one; today now gives the same range. A change on a streetcar or train route now says "between streetcars" or "between trains", not "between buses".
+- **The pointer shows over routes on the Live map**: moving the mouse over a route on Live kept the hand cursor, because the vehicle hover cleared the pointer the map had just set.
+- **Studio Live colours every agency's routes again**: with no measure picked, YRT, MBTA, Hamilton, Burlington and Edmonton routes drew grey because their route ids differ from their route numbers; the colours also follow the part of the day shown and today's day.
 - **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
 -- **The agencies list has fewer links**: its province and state headings are plain text, so the page reads as a list of agencies; each province and state page stays, linked from its agencies' pages.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
@@ -363,6 +381,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A route card's hour chart fills its height on routes with branches (TTC 927 among them, about 2% of charts)**: the chart left room for the branches' trips added together, a busier hour than any bar it draws, so the bars sat short
 - **King County Metro 7 reads about every 10 min midday, not every 30**: its Prentice St side stretch, which runs every 30, set the whole route's figure; at KCM only, that stretch no longer counts for it (#2040)
 - **NJ Transit stop cards show the real wait for buses to one destination, "every 35" rather than "every 37" (bus 40 to North Arlington)**: buses that start at the stop were counted, but the card still showed the route's slower figure (#2144)
+- **A one-off rush-hour pattern no longer shows "every N" on its route card while the map leaves it grey (Caltrain Express, CARTA XP1)**: about 1,700 rows read a number the map and Atlas Studio both call irregular; they now say so, in place (CIV-4190).
+- **Denver's Limited routes get their own card (15L apart from 15)**: the 15 card counted the 15L Limited's trips as a branch of the local, mixing two services (CIV-4163).
+- **Clicking Live or History while search results are open closes the results at once**: for a moment both panels showed on top of each other (#2189).
+- **The map legend says "in minutes" once, in its heading, with plain numbers under the colour bar**: "min" beside every step crowded the key.
 - **Atlas Studio's stop answer can read one side of the street alone (TTC's Broadview at Langley, stop 1759 or 1760)**: two stops with the same name were always read together, with no way to ask about just one.
 - **Atlas Studio names a branch's destination as the cards do: no destination that only repeats the route's name, and a stop's every-route destinations without "West:" or route-number prefixes**: its own cleanup skipped steps the cards take, so the two could read differently.
 - **Atlas Studio's right-now answers name every direction as the Live map does (TTC 501 "to Long Branch", not "to Humber")**: without the map's route shapes, it sometimes picked a different branch to name 36 directions by.

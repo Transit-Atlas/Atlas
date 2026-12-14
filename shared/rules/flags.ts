@@ -5,6 +5,7 @@
  * docs/FEATURE_FLAGS.md.
  */
 import { ANALYTICS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, INTERNAL_FEATURES_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
+import { resolveAtlasMode, type AtlasMode } from '../atlasMode.ts';
 
 // Live and History cover a tiny sliver of agencies with no scaling plan yet (Ryan, 2026-07-29) --
 // off by default until that's resolved. Env-driven rather than a hardcoded constant so production
@@ -36,18 +37,12 @@ export const BRANCH_READINGS_ENABLED = true;
 // shared/routeReadingFields.ts. On since Ryan's go for the Phase 4 batch (2026-12-08, picked 1). A constant, not an env switch, for the #1825
 // reason above: the MCP and agency pages run in Node and must read what the cards read.
 export const MAIN_STRETCH_READINGS_ENABLED = true;
-export type AtlasMode = 'public' | 'preview' | 'beta' | 'dev';
+export type { AtlasMode } from '../atlasMode.ts';
 
 function getAtlasMode(): AtlasMode {
   // Plain import.meta.env (not import.meta?.env) so Vite and Vitest both resolve it; the
   // guard covers tsx scripts, where import.meta.env is undefined.
-  const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : undefined;
-  const configured = env?.VITE_ATLAS_MODE;
-  if (configured === 'public' || configured === 'preview' || configured === 'beta' || configured === 'dev') return configured;
-  // Preserve the existing defaults when the explicit mode is not configured yet.
-  if (env?.DEV) return 'dev';
-  if (envFlag('VITE_PREVIEW_BUILD')) return 'preview';
-  return envFlag('VITE_BETA_BUILD') ? 'beta' : 'public';
+  return resolveAtlasMode(typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : undefined);
 }
 
 export const ATLAS_MODE = getAtlasMode();
@@ -125,6 +120,9 @@ export const SPARKLINE_EXPAND_ENABLED = BETA_BUILD;
 // (Ryan, 2026-11-15, CIV-1704: "then make the for planners page local only"): on the Vite dev server, as the connections
 // bar is, never on beta or public builds.
 export const PLANNERS_LINK_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// CIV-5376 (Ryan, 2026-12-13): the MCP page's "Tested with" mock, each planner AI app with its latest round's score. Local
+// only until Ryan approves it: on the Vite dev server, never on beta or public builds.
+export const MCP_TESTED_WITH_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 // The "For Researchers" page (CIV-1709): its route, prerendered page and link preview (no footer link, CIV-4352). Local only, like the
 // planners page, until History goes public: on the Vite dev server, never on beta or public builds.
 export const RESEARCHERS_LINK_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;

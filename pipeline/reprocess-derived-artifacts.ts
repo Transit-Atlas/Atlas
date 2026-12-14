@@ -59,7 +59,7 @@ import { archiveLister } from './archiveListingPin.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import './loadEnv.js';
-import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
+import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { loadFareOverrides, manualBaseFareFor, type FareOverrides } from './fareOverrides.js';
 import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects, r2Put } from './r2.js';
 import { feedPeriodStart, recordedFeedExpiry, stampReprocessedFeedExpiry } from './refreshMeta.js';
@@ -134,6 +134,8 @@ interface Agency extends AgencyProcessingOptions {
   lastPeekedExpiry?: string | null;
   lastFeedStart?: string | null;
   lastRawArchiveKey?: string | null;
+  /** CIV-5516 (a): the processing-settings key these files were built with (processConfigKey, CIV-5468). */
+  lastProcessConfigKey?: string | null;
   sameWeekDrop?: RecordedSameWeek | null;
   lastRefreshedAt?: string | null;
   /** When Atlas first obtained the current main feed file (YYYYMMDD). */
@@ -423,6 +425,10 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
   if (!dates) return;
   const expiryChanged = stampReprocessedFeedExpiry(agency, { ...dates, todayYmd });
   agency.feedQuality = dates.feedQuality;
+  // CIV-5516 (a): the settings these files were built with, so the refresh's settings-key check (CIV-5468) has a baseline
+  // for agencies no refresh has processed since (TTC was last processed by the 12-12 full rebuild).
+  const configKey = processConfigKey(agency);
+  agency.lastProcessConfigKey = configKey;
   // CIV-4814: the same-week reading that let this output through, for publish-data-release's gate (acceptRecordedSameWeek).
   const input = gateInputs.get(row.slug);
   const sameWeek = input?.sameWeek && !outputDropRefusal(input.sameWeek.counts, input.candidate.next.counts)
@@ -436,6 +442,7 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
     const source = JSON.parse(readFileSync(configPath, 'utf8')) as Agency;
     if (expiryChanged) stampReprocessedFeedExpiry(source, { ...dates, todayYmd });
     source.feedQuality = dates.feedQuality;
+    source.lastProcessConfigKey = configKey;
     recordSameWeek(source);
     writeFileSync(configPath, `${JSON.stringify(source, null, 2)}\n`);
   }
