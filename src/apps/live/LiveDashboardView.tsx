@@ -1,7 +1,6 @@
 import DataTable from '../../components/ui/DataTable';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { useMemo, useState, type ReactNode } from 'react';
-import { DAYTIME_PERIOD_KEYS } from '../../../shared/rules/periods';
 import { PERIOD_IN_SENTENCE } from '../../../shared/periodWords';
 import { joinList } from '../../../shared/overflowText';
 import { weekDailyValues, type DashboardBand, type DashboardBandData, type LiveV3, type UncertainStart } from '../../../shared/liveDashboard';
@@ -22,7 +21,7 @@ import Section from './components/sections/Section';
 import LateByHourSection from './components/sections/LateByHourSection';
 import RunTimeSection from './components/sections/RunTimeSection';
 import WorstStopsSection from './components/sections/WorstStopsSection';
-import { dirsOf } from './components/sections/figures';
+import { dirsOf, periodBandsShown } from './components/sections/figures';
 import { ALONG_ROUTE_TITLE, DELAY_STARTS_LABEL, LATE_BY_HOUR_TITLE, LATE_STOPS_TITLE, TRIP_TIME_LABEL, WEEK_COMPARE_TITLE, BUNCHING_FORMS_LABEL, bunchingSplitNote, OPEN_LATE_LIMIT_EVENT } from '../../../shared/liveWording';
 import { LIVE_FEW_MEASUREMENTS, LIVE_NO_STOPS_MEASURED, LIVE_NO_WEEK_COMPARISON, liveDrawError, DIRECTION_SHOWN_LABEL, LIVE_FULL_REPORT_VIEW, LIVE_EVERY_STOP_LINK, MEASURES_COLUMN_LABEL, THIS_WEEK_COLUMN, LAST_WEEK_COLUMN, LIVE_ALONG_ROUTE_INTRO, LIVE_DIRECTION_PICK_NOTE, LEARN_MORE_LABEL } from '../../../shared/noticeCopy';
 import { countText } from '../../../shared/numberText';
@@ -164,8 +163,8 @@ export function KpiTiles({ tiles, caption }: { tiles: Kpi[]; caption?: string | 
 
 /** Run time against the schedule by the hour a trip starts, one chart per direction on one scale. */
 /** Each direction as a line of stops coloured by typical delay or by bunching, with where it starts marked. */
-/** The four daytime periods with their names in a sentence ("AM peak near King", "midday near Bay"), from the one list (CIV-3947). */
-const PERIODS: [DashboardBand, string][] = DAYTIME_PERIOD_KEYS.map(k => [k, PERIOD_IN_SENTENCE[k]]);
+/** The route's shown periods with their names in a sentence ("AM peak near King", "midday near Bay"), from the one list (CIV-3947, CIV-5478). */
+const periodsOf = (v3: LiveV3): [DashboardBand, string][] => periodBandsShown(v3).map(([k]) => [k, PERIOD_IN_SENTENCE[k]]);
 /** A period's marked stretch counts as "elsewhere" when it ends this many stops or more from the all-day one. */
 const ELSEWHERE_STOPS = 3;
 
@@ -177,7 +176,7 @@ export function periodNote(v3: LiveV3, directionId: number, uncertain: Uncertain
   const day = routeStripFromV3(v3, directionId, 'all', uncertain);
   const at = (id: string | undefined) => (id ? day.stops.findIndex(s => s.stopId === id) : -1);
   const dayEnd = at(day[kind]?.toStopId);
-  const parts = PERIODS.flatMap(([band, label]) => {
+  const parts = periodsOf(v3).flatMap(([band, label]) => {
     if (!v3.bands?.[band]) return [];
     const p = routeStripFromV3(v3, directionId, band, uncertain)[kind];
     const end = at(p?.toStopId);

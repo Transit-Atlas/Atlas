@@ -14,6 +14,7 @@ import { NIGHT_HOURS_LABEL } from '../shared/nightService';
 import { ALONG_ROUTE_METRES, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { longDate } from '../shared/dateText';
+import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
@@ -268,6 +269,8 @@ export const MCP_ANSWER_NOTES = {
   lateMoreThanLastWeek: 'Every route here that was late more often this week than last week, at the standard cut-offs. Name each of them before saying a route was the only one; figures for one route at another cut-off can differ.',
   // #2320 (CIV-4540): an assistant said every late Kingston 2 stop was on Division Street and about a minute late, from one part of the day's list and the direction's name.
   /** CIV-4902 (round 5 L5): a one-period answer's late stops are that period's only, not the route's. */
+  // CIV-5478: a part of the day the route has too few trips in (fewer than MIN_SCHEDULE_DEPARTURES on its busiest day).
+  fewTripsParts: (parts: string) => `Atlas shows no figures for ${parts} on this route: it has fewer than ${MIN_SCHEDULE_DEPARTURES} trips there on any recorded day. Say so; don't give figures for it.`,
   reliabilityOnePart: (part: string) => `This answer reads ${part} only, as asked: its late stops are ${part}'s. Atlas records late stops for every part of the day; called without a period, route_reliability lists them all. Don't say a stop is late only in ${part}.`,
   // CIV-4902 (round 5 L9): a midday late share was given as "weekday midday"; the figures count every recorded day.
   reliabilityDays: 'Every figure here counts every day of the recorded weeks (the dates listed), weekends included: Atlas has no weekday-only figure. Say so when you give a part of the day.',
