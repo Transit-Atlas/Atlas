@@ -592,6 +592,20 @@ jobs:
           echo "::error::The refresh pull request didn't open, so this week's feed versions and dates aren't on main. The data release still published. Apply refresh-metadata.patch from this run's artifacts on a branch."
           exit 1
 
+      # CIV-5461 (Strategy's CIV-5454 review, gap 3): a write run's release-gate report and each agency's outcome
+      # (processed, unchanged, stale, refused, failed, skipped) lived only on the runner, so a hold's evidence was gone by the
+      # time anyone reviewed it. Kept 90 days, whatever the run's outcome.
+      - name: Keep the release-gate report and agency outcomes
+        if: ${{ always() && env.MODE == 'write' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: refresh-gate-report-${{ github.run_id }}
+          path: |
+            tmp/release-diff
+            tmp/atlas-refresh-result.json
+          if-no-files-found: ignore
+          retention-days: 90
+
       # CIV-4139: what a no-write run would have published, for review before merge.
       - name: Summarize the no-write run
         if: ${{ always() && env.MODE == 'no-write' }}
