@@ -18,7 +18,7 @@ import {
 import { ATLAS_MODE } from '../../shared/config';
 import { applySeoToDocument, seoOrigin } from '../lib/seoDom';
 import { readEmbeddedJson } from '../lib/embeddedData';
-import { UNDERLINED_LINK } from './pageStyles';
+import { UNDERLINED_LINK, PAGE_TITLE_LEAD } from './pageStyles';
 import AgencyGroupSection from './AgencyGroupSection';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import ArrowLink from '../components/ui/ArrowLink';
@@ -68,7 +68,7 @@ export default function AreaPage({ data: dataProp }: { data?: AreaPageData }) {
             </div>
             <ArrowLink className="shrink-0 whitespace-nowrap" href={areaMapHref(data)}>{VIEW_ON_MAP}</ArrowLink>
           </div>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--text-muted)]">
+          <p className={PAGE_TITLE_LEAD}>
             {intro.lead}{joiners.opener}
             {intro.named.map((a, i) => <span key={a.slug}>{agencyArticle(areaIntroName(data, a))}<AppLink className={UNDERLINED_LINK} to={areaAgencyRowHref(a)}>{areaIntroName(data, a)}</AppLink>{joiners.separators[i]}</span>)}
             {joiners.tail}

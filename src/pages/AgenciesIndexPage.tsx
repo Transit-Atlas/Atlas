@@ -17,7 +17,7 @@ import type { HistoryAgencyList } from '../../shared/historyEligibility';
 import { LIVE_AGENCY_SLUGS } from '../../shared/livePollingConfig';
 import { applySeoToDocument, seoOrigin } from '../lib/seoDom';
 import { readEmbeddedJson } from '../lib/embeddedData';
-import { LINK, UNDERLINED_LINK } from './pageStyles';
+import { LINK, UNDERLINED_LINK, PAGE_TITLE_LEAD } from './pageStyles';
 import Tag from '../components/ui/Tag';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import PageShell from '../components/ui/PageShell';
@@ -78,7 +78,7 @@ export default function AgenciesIndexPage({ data: dataProp }: { data?: AgencyInd
   return (
     <DocsPageLayout width="wide">
           <PageTitle>{PAGE_NAMES.agencyIndex}</PageTitle>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--text-muted)]">{agencyIndexDescription(data)}</p>
+          <p className={PAGE_TITLE_LEAD}>{agencyIndexDescription(data)}</p>
 
           {areas.length > 0 && (
             <section className="mt-12" aria-labelledby="index-regions">

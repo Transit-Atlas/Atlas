@@ -44,7 +44,7 @@ import DataTable from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
 import { applySeoToDocument, seoOrigin } from '../lib/seoDom';
 import { readEmbeddedJson } from '../lib/embeddedData';
-import { LINK, UNDERLINED_LINK } from './pageStyles';
+import { LINK, UNDERLINED_LINK, PAGE_TITLE_LEAD } from './pageStyles';
 import { FrequencyBar, RouteNameCell } from './pageParts';
 import { endedScheduleHidden, agencyTodayYmd } from '../../shared/feedAvailability';
 import { shortDate } from '../../shared/dateText';
@@ -82,7 +82,7 @@ function LinkedNames({ items, others, counted }: { items: ReadonlyArray<{ name: 
  */
 function Intro({ data, figuresHidden }: { data: AgencyPageData; figuresHidden: boolean }) {
   const { intro, introLead, place, places, connections } = data;
-  const sentence = 'mt-4 max-w-2xl text-base leading-7 text-[var(--text-muted)]';
+  const sentence = PAGE_TITLE_LEAD;
   const placeAt = introLead.length;
   // CIV-4443: a long-ended schedule states no frequency, so the midday remark goes too.
   const noMidday = !figuresHidden && data.agency.routes.length > 0 && data.agency.routes.every(r => r.midday == null)

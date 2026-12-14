@@ -29,4 +29,12 @@ describe('docs paragraph gap (CIV-5761)', () => {
       expect(src, f).not.toMatch(/space-y-\d/);
     }
   });
+  it('the lead under a page title is PAGE_TITLE_LEAD, never typed out again (CIV-5766)', () => {
+    const typed = 'mt-4 max-w-2xl text-base leading-7';
+    for (const f of ['src/components/ui/EmptyPage.tsx', 'src/pages/RegionPage.tsx', 'src/pages/AgencyPage.tsx', 'src/pages/AgenciesIndexPage.tsx', 'src/pages/AreaPage.tsx']) {
+      const src = read(f);
+      expect(src, f).toMatch(/PAGE_TITLE_LEAD/);
+      expect(src, f).not.toContain(typed);
+    }
+  });
 });

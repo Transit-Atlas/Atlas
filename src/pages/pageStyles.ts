@@ -8,6 +8,8 @@ export const UNDERLINED_LINK = `${LINK} underline underline-offset-2`;
 /** @public Read by the Atlas-Editorial research drafts (CIV-5082). */
 export const STORY_HEADING = 'text-3xl sm:text-4xl font-black tracking-tight';
 /** @public Read by the Atlas-Editorial research drafts (CIV-5082). */
+/** CIV-5766: the lead sentence under a page's title on the agency, area, region and empty pages, one place for its gap and type. */
+export const PAGE_TITLE_LEAD = 'mt-4 max-w-2xl text-base leading-7 text-[var(--text-muted)]';
 /** CIV-5761 follow-up: the gap between a research story's paragraphs, in its intro, body and method alike (STORY_PARAGRAPH's mt-5). */
 export const STORY_PARAGRAPH_GAP = 'space-y-5';
 export const STORY_PARAGRAPH = 'mt-5 text-base leading-8 text-[var(--text-muted)]';
