@@ -147,6 +147,7 @@ scripts/__tests__/moveTeamIssue-5399.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
 scripts/__tests__/periodWordCopies.test.ts
+scripts/__tests__/prFreshBase-5672.test.ts
 scripts/__tests__/prerenderLiveSummary.test.ts
 scripts/__tests__/publicTierGuard.test.ts
 scripts/__tests__/publishFlags.test.ts
