@@ -1,6 +1,5 @@
-import { Clock, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { FEATURES } from '../../shared/config';
-import { SCHEDULES_HOLD_STORY, type ResearchStoryText } from '../../shared/researchStories';
 
 /** One piece of Atlas research: the /research index lists them all, and the About page's "Explore our research" the newest (CIV-1205). */
 export interface ResearchEntry {
@@ -16,29 +15,17 @@ export interface ResearchEntry {
   published: string;
   /**
    * Its share picture, as `${picture}-light.${pictureExt}` and `${picture}-dark.${pictureExt}` (CIV-1167): the About page's story tiles
-   * show it (CIV-1206). A story with no share picture has none, and its tile shows none.
+   * show it (CIV-1206).
    */
-  picture?: string;
+  picture: string;
   /** The picture's file type: 'svg' unless it is a photo ('png'). */
   pictureExt?: 'svg' | 'png';
-}
-
-/** A card's words and address, from the story's one entry (shared/researchStories.ts, CIV-1629). */
-function card(story: ResearchStoryText): Pick<ResearchEntry, 'href' | 'title' | 'body' | 'linkText'> {
-  return { href: story.path, title: story.cardTitle, body: story.cardBody, linkText: story.cardLink };
 }
 
 /** Every research page, in the /research index's order. A new page is added here and shows up on both pages. */
 // CIV-5082: Overnight service, Frequent service and Free child fares went back to drafts in Atlas-Editorial (Ryan's pick,
 // CIV-5145); a story published again gets its entry here (scripts/ops/publish-story.mjs lists the step).
-export const RESEARCH: readonly ResearchEntry[] = [
-  {
-    ...card(SCHEDULES_HOLD_STORY),
-    Icon: Clock,
-    kind: 'Story',
-    published: '2026-12-12',
-  },
-];
+export const RESEARCH: readonly ResearchEntry[] = [];
 
 /** The newest research, newest first. */
 export function newestResearch(count: number, entries: readonly ResearchEntry[] = RESEARCH): ResearchEntry[] {
