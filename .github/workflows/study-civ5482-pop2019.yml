@@ -5,7 +5,8 @@
 # left out and named (not a failed job), an area with no agency to read is skipped with a note, and the catalog's
 # splitAreas (California) run in latitude bands that the summary adds together.
 # Runs only on a pushed study/civ-5482-pop* tag (never on main): a tag with "smoke" in it runs the catalog's smoke
-# agencies, any other runs them all. Results never land in this public repo: artifacts keep for 1 day, nothing goes on
+# agencies, one with "areas" runs only the catalog's rerunAreas (the summary merges with the full run's other rows),
+# any other runs them all. Results never land in this public repo: artifacts keep for 1 day, nothing goes on
 # the run page, and the workflow can't commit or push. Secrets: the read-only R2 keys, the R2 public URL and the
 # Mobility Database token (read-only lists).
 name: "Study: CIV-5482 population near frequent service, 2019 and now"
@@ -47,7 +48,7 @@ jobs:
           REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          mode=full; [[ "$REF" == *smoke* ]] && mode=smoke
+          mode=full; [[ "$REF" == *smoke* ]] && mode=smoke; [[ "$REF" == *areas* ]] && mode=areas
           plan=$(cd $STUDY && node src/pop-2019-plan.mjs --mode "$mode" --index ../../../public/data/index.json)
           echo "agencies=$(node -e 'console.log(JSON.stringify(JSON.parse(process.argv[1]).agencies))' "$plan")" >> "$GITHUB_OUTPUT"
           echo "areas=$(node -e 'console.log(JSON.stringify(JSON.parse(process.argv[1]).areas))' "$plan")" >> "$GITHUB_OUTPUT"

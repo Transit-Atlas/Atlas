@@ -18,9 +18,9 @@ test('the terms: a 10-minute walk at the Pop Study speed is 840 m; every 15 acro
   assert.equal(t.rule, 'window-frequent');
 });
 
-test('the catalog: 60 two-snapshot feeds plus every History agency, smoke agencies readable', async () => {
+test('the catalog: 62 two-snapshot feeds plus every History agency, smoke agencies readable', async () => {
   const history = JSON.parse(await readFile(new URL('../../../../shared/data/history-agencies.json', import.meta.url), 'utf8')).slugs;
-  assert.equal(catalog.twoSnapshot.length, 60);
+  assert.equal(catalog.twoSnapshot.length, 62);
   assert.deepEqual(Object.keys(catalog.feeds).sort(), [...new Set([...catalog.twoSnapshot, ...history])].sort());
   for (const s of catalog.smoke) assert.ok(['url', 'auto'].includes(catalog.feeds[s].source), s);
   for (const [s, f] of Object.entries(catalog.feeds)) assert.ok(f.source === 'auto' || (f.source === 'url' && f.url), s);
@@ -32,6 +32,13 @@ test('the plan: smoke runs its agencies by state or province; full runs every fe
   const full = planPop2019(catalog, index, 'full');
   assert.equal(full.agencies.length, Object.keys(catalog.feeds).length);
   assert.deepEqual(full.areas.filter(a => a.part).map(a => a.part), ['1/4', '2/4', '3/4', '4/4']);
+});
+
+test('the plan: areas runs only the rerun areas, with the same agencies and bands as full for them', () => {
+  const part = planPop2019(catalog, index, 'areas'), full = planPop2019(catalog, index, 'full');
+  assert.deepEqual(part.areas.map(a => a.area), catalog.rerunAreas);
+  assert.ok(part.agencies.includes('ctran') && part.agencies.includes('nice'));
+  for (const a of part.areas) assert.deepEqual(a, full.areas.find(f => f.area === a.area));
 });
 
 test('the read day: refDate when covered, else the first weekday of the first full Mon-Fri week in fall 2019', () => {
