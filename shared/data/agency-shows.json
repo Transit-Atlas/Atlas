@@ -10,9 +10,6 @@
     "kingston": {
       "liveMap": "mac"
     },
-    "miway": {
-      "liveMap": "nowhere"
-    },
     "gost": "mac",
     "cata-lansing": {
       "default": "public",
