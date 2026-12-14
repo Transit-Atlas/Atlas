@@ -3,7 +3,7 @@ import { useElementWidth } from '../../../hooks/useElementWidth';
 import DataTable from '../../../components/ui/DataTable';
 import { NARROW_PHONE_MEDIA_QUERY, useMediaQuery } from '../../../hooks/useMediaQuery';
 import { isMajorStop, shortStopName, stripStopName } from '../../../../shared/stopLabel';
-import { MIN_N, NOT_MEASURED_CELL, SHOW_KEY_STOPS, STRIP_COLUMNS, TRACK_NAME, bunchParts, delayText, labelFits, labelWidth, shownDelayMin, stopDetail, isFadedStop, stopStep, stretchSpan, showAllStopsText, stripTableCaption, type RouteStripMode, type RouteStripStop, stripLegendFlags } from './routeStripModel';
+import { MIN_N, NOT_MEASURED_CELL, SHOW_KEY_STOPS, nearestFree, STRIP_COLUMNS, TRACK_NAME, bunchParts, delayText, labelFits, labelWidth, shownDelayMin, stopDetail, isFadedStop, stopStep, stretchSpan, showAllStopsText, stripTableCaption, type RouteStripMode, type RouteStripStop, stripLegendFlags } from './routeStripModel';
 import { COL_X, NAME_LEFT, StretchBracketPiece, StretchNote, phoneDotSize, phoneRowHeight, PHONE_TAP_ROW, StripFrame, StripLegend, Tooltip, swatchStyle } from './RouteStrip';
 import { allBranchStops, columnsOf, phoneSections, phoneStretchRows, type BranchModel } from './branchStripModel';
 import { countOf } from '../../../../shared/overflowText';
@@ -76,7 +76,7 @@ function fitLabels(items: ReadonlyArray<{ x: number; text: string }>, want: read
   const rest = items.map((_, i) => i).filter(i => !want.includes(i));
   for (let k = 1; k <= majors && rest.length; k++) {
     const target = Math.round((k * (rest.length - 1)) / (majors + 1));
-    for (const d of [0, 1, -1, 2, -2]) if (tryAdd(rest[target + d] ?? -1)) break;
+    nearestFree(target, i => tryAdd(rest[i] ?? -1));
   }
   return placed;
 }
