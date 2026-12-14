@@ -148,7 +148,7 @@ export const MCP_DOCS = {
     options: { external: EXTERNAL, internal: HEADER_TAG_INTERNAL, automation: 'Automation' },
     button: (picks: string) => `Include: ${picks}`,
     noExternalTests: `Test rounds are all ours, so none count as ${EXTERNAL}. Pick ${HEADER_TAG_INTERNAL} or Automation to see them.`,
-    notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily deploy, so its figures here count every link.',
+    notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily update, so its figures here count every link.',
   },
   // CIV-5591 (Ryan, 2026-12-14: "should we add smth like this to the mcp page at the top too"): the site Overview's tiles with
   // the call log's equivalents; the change, shorter-period and no-earlier lines are the site's own (ANALYTICS_COPY). Not asked
