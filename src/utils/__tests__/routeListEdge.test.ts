@@ -33,13 +33,13 @@ describe('a time read on a tail says it is for part of the route (#1510, CIV-160
     headwayByPeriod: { midday: 30 }, stretchPeriodEdge: { midday: edge },
   }) as any;
   it('TTC 169 midday: "until 1:51 PM" read on its 3.9 km tail', async () => {
-    const { routeListFilterDisplay } = await import('../../../shared/effectiveHeadway');
+    const { routeListFilterDisplay } = await import('../../../shared/routeListDisplay');
     const d = routeListFilterDisplay([row({ until: 831, every: 30, stretch: 1 })], 'midday');
     expect(d.edgeText).toBe('every 30 min until 1:51 PM on part of the route');
     expect(d.edge).toEqual({ until: 831, every: 30, partOfRoute: true });
   });
   it("legitimate: a time read on the main stretch keeps its plain words (Whitehorse 101's 7:16 AM start)", async () => {
-    const { routeListFilterDisplay } = await import('../../../shared/effectiveHeadway');
+    const { routeListFilterDisplay } = await import('../../../shared/routeListDisplay');
     const d = routeListFilterDisplay([row({ from: 436, every: 30, stretch: 'main' })], 'midday');
     expect(d.edgeText).toBe('every 30 min from 7:16 AM');
     expect(d.edge).toEqual({ from: 436, every: 30 });
