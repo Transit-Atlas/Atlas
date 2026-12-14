@@ -34,6 +34,7 @@ import { resolveAgencyTimezone } from '../shared/agencyTimezone.js';
 import { configFromIndexEntry } from '../shared/agencyRegistryName.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { timetableUploadOn } from './runArtifacts.js';
+import { agencyStretchesKey } from '../shared/rules/paths.js';
 
 interface Agency extends FeedAvailabilityEntry, AgencyProcessingOptions {
   slug: string;
@@ -108,6 +109,7 @@ async function restoreAgency(agency: Agency, candidate: Candidate): Promise<{ ag
     r2Put(`atlas/${agency.slug}-stops-meta.json`, result.stopsMetaJson),
     r2Put(`atlas/${agency.slug}-sections.json`, result.sectionsJson),
     r2Put(`atlas/${agency.slug}-stop-edges.json`, result.stopEdgesJson),
+    r2Put(agencyStretchesKey(agency.slug), result.stretchesJson),
     // CIV-3205, CIV-5095: on unless ATLAS_TIMETABLE_UPLOAD=0 (runArtifacts.ts).
     ...(timetableUploadOn() ? [r2Put(`atlas/${agency.slug}-timetable.json`, result.timetableJson)] : []),
   ]);

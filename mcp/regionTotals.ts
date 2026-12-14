@@ -36,6 +36,13 @@ export async function unknownRegion(reg: string): Promise<{ regionNote: string }
   return all.some(a => sameRegion(a.region, reg)) ? null : { regionNote: MCP_ANSWER_NOTES.noRegion(reg) };
 }
 
+/** CIV-5509 (#1711 E6): a country no agency in Atlas has (by any of its names) says so and names the countries it does cover. */
+export async function unknownCountry(ctry: string): Promise<{ countryNote: string } | null> {
+  if (!ctry) return null;
+  const all = [...await data.publicAgencies(), ...await data.excludedCatalog()];
+  return all.some(a => data.sameCountry(countryForRegion(a.region), ctry)) ? null : { countryNote: MCP_ANSWER_NOTES.noCountry(ctry, siteCoverage.public.byCountry.map(c => c.country)) };
+}
+
 /**
  * CIV-4790 (CIV-4770: Marketing hand-summed "16,205 routes"): the agencies and routes Atlas has in a country or region, and
  * overall by country. The totals are the site's own (shared/data/atlas-coverage.json, written by coverageTotals in

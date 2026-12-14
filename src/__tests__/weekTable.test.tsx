@@ -21,8 +21,8 @@ describe('WeekTable', () => {
     // The scope and the days left out sit top right beside the title, as on the late-by-hour chart (Ryan, 2026-11-27).
     // CIV-5473: the note shows the reason (excludingTitle) where a caller passes it.
     expect(screen.getByTestId('section-notes').textContent).toBe('TTC·Oct 4 and 11 left out because of gaps in the recordings those days');
-    // CIV-5471: only the measures that moved are rows; the three that match fold into the line under the table.
-    expect(within(table).getAllByRole('rowheader').map(h => h.textContent)).toEqual(['Late', 'Bunching']);
+    // CIV-5554 (Ryan: "4 different notices"): every measure is a row (supersedes CIV-5471's "Same as last week" line).
+    expect(within(table).getAllByRole('rowheader').map(h => h.textContent)).toEqual(['Late', 'Trip time', 'Extra wait', 'Bunching', 'Service delivered']);
   });
   it('puts this week and last week in their own columns, bunching in two parts that add up to the total', () => {
     view();
@@ -30,14 +30,11 @@ describe('WeekTable', () => {
     expect(row('Late')).toEqual(['7%', '▲12%']);
     expect(row('Bunching')).toEqual(['20% · 10%', '▼14% · 8%']); // 21.5% rounds to 22%: 14 + 8; it fell from 30%
   });
-  it('shows the arrow only where the rounded values differ; equal values fold into the "Same as last week" line instead of a row', () => {
+  it('shows the arrow only where the rounded values differ; equal values are rows with no arrow, never a sentence (CIV-5554)', () => {
     const { container } = view();
     expect(container.querySelectorAll('[data-tone]').length).toBe(2); // late and bunching moved; the other three match
-    // CIV-5471: equal values are no longer rows; each label is lower-cased at its first letter in the one line.
-    expect(screen.queryByRole('row', { name: /^Trip time/ })).toBeNull();
-    const line = screen.getByText(/^Same as last week: /).textContent!;
-    expect(line).toMatch(/^Same as last week: trip time .+, extra wait .+, service delivered .+$/);
-    expect(line).not.toMatch(/late|bunching/i);
+    expect(screen.getByRole('row', { name: /^Trip time/ })).toBeTruthy();
+    expect(screen.queryByText(/^Same as last week: /)).toBeNull();
   });
   it('keeps the notes, the colour caption with its rule, and the days left out under the table', () => {
     view();
@@ -59,10 +56,8 @@ describe('one arrow rule for all five rows', () => {
     render(<WeekTable tiles={kpiTiles(w, noisy)} />);
     const arrows = Object.fromEntries(screen.getAllByRole('row').slice(1).map(r => [r.querySelector('th')!.textContent, r.querySelector('[data-tone]')?.textContent ?? '']));
     // Late 7% and 7%, Extra wait 1.2 and 1.2 and Bunching 21% (14% · 7% against 12% · 9%: the same total) show no arrow; Run time 31 against 32 and Delivered 99.8 against 99.9 always do.
-    // CIV-5471: Late and Extra wait read the same both weeks, so they are in the "Same as last week" line, not rows. Bunching stays a row
-    // with no arrow: its two parts read differently (14% · 7% against 12% · 9%) though the total matches.
-    expect(arrows).toEqual({ 'Trip time': '▼', Bunching: '', 'Service delivered': '▼' });
-    expect(screen.getByText(/^Same as last week: late .+, extra wait .+$/)).toBeTruthy();
+    // CIV-5554: every measure is a row; Late, Extra wait and Bunching (its total matches) show no arrow.
+    expect(arrows).toEqual({ Late: '', 'Trip time': '▼', 'Extra wait': '', Bunching: '', 'Service delivered': '▼' });
     // None of them beats the day-to-day spread here, so every arrow is grey.
     expect([...document.querySelectorAll('[data-tone]')].every(a => a.getAttribute('data-tone') === 'same')).toBe(true);
   });

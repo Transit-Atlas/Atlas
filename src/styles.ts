@@ -79,10 +79,14 @@ export const SEARCH_BAR_WIDTH = 'w-full sm:w-72 xl:w-80';
 /** A chart's wide view (ExpandDialog): its widest size. The route card's full-day view, two charts side by side, takes the
  *  wider one so every clock label fits, the last column's "5 AM" included (CIV-3754). */
 export const EXPAND_DIALOG_WIDTH = 'max-w-[900px]';
+/** CIV-5530 (Ryan picked 1): a dialog of one column (the MCP link's settings), no wider than its content needs. */
+export const EXPAND_DIALOG_NARROW_WIDTH = 'max-w-[560px]';
 export const EXPAND_DIALOG_WIDE_WIDTH = 'max-w-6xl';
 
 /** Width constant for panels and cards; matches the responsive search bar on desktop. */
-export const SIDEBAR_PANEL_WIDTH = 'w-[calc(100vw-3rem)] sm:w-72 lg:w-72 xl:w-80 max-w-sm';
+/** CIV-5477: the card column's width from the sm breakpoint up, for a panel that keeps its own phone layout (What's New). */
+export const SIDEBAR_PANEL_WIDTH_SM_UP = 'sm:w-72 lg:w-72 xl:w-80 max-w-sm';
+export const SIDEBAR_PANEL_WIDTH = `w-[calc(100vw-3rem)] ${SIDEBAR_PANEL_WIDTH_SM_UP}`;
 
 /** #1917: every left card's left edge on sm and up: the search bar's own left edge (--sidebar-left, useSidebarAnchor). The
  *  only place a card's left offset is written; its width comes from sidebarFrameStyle. */

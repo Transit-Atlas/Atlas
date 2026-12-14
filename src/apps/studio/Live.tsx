@@ -8,16 +8,18 @@ import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { MapNote } from '../../components/ui/MapNote';
 import { STUDIO_MAP_MEASURES, type MapMeasure } from '../live/components/routeMapModel';
-import { liveFrequencySegments, type LiveRowLine } from '../../utils/liveFrequencyColours';
+import { liveFrequencySegments, networkFrequencySegments, type LiveRowLine } from '../../utils/liveFrequencyColours';
+import { useLiveGapsNow } from '../../hooks/useLiveGapsNow';
 import { MAP_KEY_FREQUENCY } from '../../../shared/noticeCopy/mapKeys';
 import { useColorMode } from '../../hooks/useColorMode';
 import { periodChoices, timeChipLabel } from '../../components/Interval/pickers';
 import { useStudioTimeSetting, type StudioTime } from './useStudioTime';
-import { LIVE_BAND_KEYS, useLiveBand, type LiveBandSetting } from '../live/components/liveBandNow';
+import { LIVE_BAND_KEYS, livePeriodChoices, useLiveBand, type LiveBandSetting } from '../live/components/liveBandNow';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import WidgetPanel from '../live/components/tool/WidgetPanel';
 import { useLiveBody } from '../live/components/tool/useLiveBody';
-import { SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
+import { AgencyCardTop, SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
+import { agencyWeekScope } from '../../utils/liveAgencyKpi';
 import { usePageMapOverlay, type MapPick } from '../../context/PageMapOverlay';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { useAgencies } from '../../hooks/useAgencies';
@@ -73,7 +75,7 @@ export default function Live({ vehiclesOnly, frameTo, ...props }: LiveProps) {
 function LiveWithFigures({ slug, route, setRoute, state, agencyMenu, headerPortal, frameStyle, time, setTime, showTime }: Omit<LiveProps, 'vehiclesOnly' | 'frameTo'>) {
   const agencyName = useLiveAgencyName(slug);
   const { agencies } = useAgencies();
-  // CIV-4422: Time opens on Now, which follows the clock (Late and Overnight read as Evening, liveBandNow); picking a band holds it.
+  // CIV-4422: Time opens on Now, which follows the clock (CIV-5478: the real period, Late and Overnight too, liveBandNow); picking a band holds it.
   const [bandSetting, setBand] = useStudioTimeSetting<DashboardBand>({ time, setTime, showTime }, LIVE_BAND_KEYS);
   const band = useLiveBand(bandSetting, agencies.find(a => a.slug === slug)?.timezone);
   if (state.kind !== 'done' || state.data.status !== 'ready') {
@@ -98,11 +100,11 @@ type ViewOptions = ReadonlyArray<readonly [StudioView, string]>;
 function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBand, agencyMenu, headerPortal, frameStyle }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo' | 'time' | 'setTime' | 'showTime'> & {
   agencyName: string; s: Parameters<typeof useLiveBody>[0]['s']; route: string | null; band: DashboardBand; bandSetting: LiveBandSetting; setBand: (b: LiveBandSetting) => void;
 }) {
-  // CIV-5476 (Ryan picked 1): a Frequency view, the line coloured by the real gaps between vehicles on the main map's tiers,
-  // shown first and by default at Now on an open route; elsewhere (the network, past periods) no view, as before. Undefined
-  // until the planner picks; their pick (or clearing it) then stands.
+  // CIV-5476 (Ryan picked 1): a Frequency view, the lines coloured by the real gaps between vehicles on the main map's tiers,
+  // shown first and by default at Now, for an open route (its card rows) and the network (phase 2: each route's gaps now
+  // from the cloud reader); past periods keep no view, as before. Undefined until the planner picks; their pick then stands.
   const [picked, setPicked] = useState<StudioView | null | undefined>(undefined);
-  const frequencyHere = bandSetting === NOW_PERIOD && !!route;
+  const frequencyHere = bandSetting === NOW_PERIOD;
   const view = picked === undefined ? (frequencyHere ? FREQUENCY_VIEW : null) : picked;
   const frequencyOn = view === FREQUENCY_VIEW && frequencyHere;
   const measure: MapMeasure | null = view === FREQUENCY_VIEW ? null : view;
@@ -120,7 +122,11 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
   const m = useLiveBody({ agency: slug, agencyName, s, route, setRoute: pickRoute, dir, setDir, band, measure, pick, setPick, inStudio: true });
   const shownRows = rowLines.route === route ? rowLines.byDir.get(m.shown) : undefined;
-  const mapModel = useMemo(() => (frequencyOn ? { ...m.model, segments: liveFrequencySegments(m.model.segments, shownRows, colorMode) } : m.model), [frequencyOn, m.model, shownRows, colorMode]);
+  const networkGaps = useLiveGapsNow(slug, frequencyOn && !route);
+  const mapModel = useMemo(() => {
+    if (!frequencyOn) return m.model;
+    return { ...m.model, segments: route ? liveFrequencySegments(m.model.segments, shownRows, colorMode) : networkFrequencySegments(m.model.segments, networkGaps, colorMode) };
+  }, [frequencyOn, m.model, route, shownRows, networkGaps, colorMode]);
 
   // The page overlay: the map draws Live's segments, the pick's card follows its anchor. The overlay's pick callback is kept
   // in a ref: a new one each render would redraw the map every time.
@@ -159,7 +165,7 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
     agencyMenu,
     // CIV-2001 (Ryan chose 1): no Route chip; the top bar's search box finds a route (StudioSearch.tsx). Supersedes CIV-1878's pick.
     directionMenu,
-    { key: 'band', label: timeChipLabel(bandSetting === NOW_PERIOD, band), value: bandSetting, options: periodChoices(LIVE_BAND_KEYS, band), onPick: k => setBand(k as LiveBandSetting), panelClassName: 'w-56' },
+    { key: 'band', label: timeChipLabel(bandSetting === NOW_PERIOD, band), value: bandSetting, options: periodChoices(livePeriodChoices(s.periodTrips, band), band), onPick: k => setBand(k as LiveBandSetting), panelClassName: 'w-56' },
   ];
 
   // CIV-1828 (Ryan picked option A with B's chart: "in A the chart is bad in B the chart is good"): Right now first with
@@ -208,15 +214,20 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
         </StudioPanel>
       ) : (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName}>
-          <PanelBody className="px-4 pt-3 pb-3">
+          <PanelBody className="px-4 pt-4 pb-2">
             {/* CIV-1878 (Ryan, "1"): one route selector, the top bar's Route chip (its list scrolls inside the chip); the panel opens with the at-a-glance lines and the week table. */}
-            {/* CIV-3098 (Ryan: "Why do we have cards inside cards, which we don't use as a visual style anywhere else"): the
-                agency view is one panel of sections too, as the route view is (CIV-2021); each part keeps its own title. */}
-            {/* No header sits above the first section here, so it drops its top rule. */}
-            <PanelSectionsProvider headings={false} atTop>
-              <LiveGlance s={s} band={band} />
-              <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
-            </PanelSectionsProvider>
+            {/* CIV-5554 (Ryan: "it does not look like an agency card whatsoever"): the main map's agency card top (AgencyCardTop,
+                the agency's name with its place) in the shared card shell, as Studio's route view uses, with the scope and time of
+                day said once, on its facts line; Live's figures are the card's sections under it. */}
+            <SidebarCardShell>
+              <SidebarCardHeaderBlock>
+                <AgencyCardTop name={agencyName} facts={agencyWeekScope(band)} />
+              </SidebarCardHeaderBlock>
+              <PanelSectionsProvider headings={false}>
+                <LiveGlance s={s} band={band} />
+                <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
+              </PanelSectionsProvider>
+            </SidebarCardShell>
           </PanelBody>
         </StudioPanel>
       )}

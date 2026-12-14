@@ -10,7 +10,10 @@ import { type CardRow, type CardSharedRow, type CardGroup } from './routeCardRow
 
 export function matchesHoveredBranch(hoveredBranch: HoveredBranch | null, headsign: string | null | undefined, routeVariant: string | null | undefined): boolean {
   return (hoveredBranch?.headsign === headsign || hoveredBranch?.headsigns?.includes(headsign ?? '') === true)
-    && (!hoveredBranch?.routeVariant || (routeVariant ?? '') === hoveredBranch.routeVariant);
+    // CIV-5558 (#1728, after #586 and #694): a card row's hover always names its pattern, '' for the row with none, so a
+    // plain "to Highway 407 Carpool" row never lights the "from Church St. + Dunn St." row sharing its destination.
+    // Only a hover with no pattern at all (a map or chart hover) means every pattern to that destination.
+    && (hoveredBranch?.routeVariant == null || (routeVariant ?? '') === hoveredBranch.routeVariant);
 }
 
 /** The row is the hovered one (the Shared stretch row's hover lights only itself, not the rows it combines). */
@@ -38,7 +41,7 @@ export function withBranchCode(label: string, code: string | null): string {
 
 export function rowHover(dirId: number, headsign: string | null | undefined, routeVariant?: string | null): HoveredBranch | null {
   if (!headsign) return null;
-  return { directionId: dirId, headsign, ...(routeVariant ? { routeVariant } : {}) };
+  return { directionId: dirId, headsign, routeVariant: routeVariant ?? '' };
 }
 
 /**

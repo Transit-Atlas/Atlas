@@ -3,13 +3,14 @@ import { MISSING_VALUE } from '../../shared/missingValue';
 import { dateTimeText, recentDateTimeText, shortDate } from '../../shared/dateText';
 import { listIn, MCP_TESTERS_API_URL, MCP_DAILY_CALL_CAP_DEFAULT, MCP_CALL_TOOLS_SHOWN, MCP_USAGE_DAY_CHOICES, MCP_USAGE_DAYS_DEFAULT, type McpUsageDayChoice, type McpTester, groupCallsByQuestion, type McpQuestionCalls, type McpTesterCall, type McpUsageResponse } from '../../shared/mcpTesters';
 import LineChart from '../components/charts/LineChart';
+import SparkTile from '../components/charts/SparkTile';
 import ScatterPlot from '../components/charts/ScatterPlot';
 import PillGroup from '../components/ui/PillGroup';
 import Tabs from '../components/ui/Tabs';
 import InlineList from '../components/ui/InlineList';
 import { STORY_CHART_PANEL } from './pageStyles';
 import { countText, percentText } from '../../shared/numberText';
-import { MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientAppName, mcpClientKey } from '../../shared/mcpTestTally';
+import { linkAppShares, MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientAppName, mcpClientKey } from '../../shared/mcpTestTally';
 import { callTotals, MCP_OTHER_APPS_KEY, withOtherApps, type McpCallTotal, type McpCallsResponse } from '../../shared/mcpCallLog';
 import { dateRange, localDayText } from '../../shared/dateText';
 import McpPageLayout from './McpPageLayout';
@@ -24,7 +25,7 @@ import ArrowLink from '../components/ui/ArrowLink';
 import Toggle from '../components/ui/Toggle';
 import Tag from '../components/ui/Tag';
 import { CardDivider, CardSectionLabel } from '../components/Interval/cardUi';
-import { CARD_NOTE, CARD_NOTICE, EXPAND_DIALOG_WIDTH, FORM_FIELD } from '../styles';
+import { CARD_NOTE, CARD_NOTICE, EXPAND_DIALOG_NARROW_WIDTH, EXPAND_DIALOG_WIDTH, FORM_FIELD } from '../styles';
 import { closeLabel, LIVE_FEED_STATE_LABEL } from '../../shared/noticeCopy';
 import { LiveStatusDot } from '../apps/live/components/LiveStatusPill';
 import { useMcpDataFreshness, type McpDataFreshness } from '../hooks/useMcpDataFreshness';
@@ -165,6 +166,22 @@ function LinkSettings({ tester, onSaved }: { tester: McpTester; onSaved: () => v
 }
 
 /** CIV-4618: the figures the links table no longer shows, as one compact line at the top of the card, under the table's own labels. */
+/**
+ * CIV-5529 (Ryan: "for each mcp url can we track where ppl use it", picked 1): the link's calls per app, from the calls
+ * already logged ("Claude · Web 80%, Codex · CLI 20%"). No location and nothing new collected. Hidden before the server sends it.
+ */
+function LinkApps({ tester }: { tester: McpTester }) {
+  const shares = tester.apps ? linkAppShares(tester.apps) : [];
+  if (!shares.length) return null;
+  return (
+    // The same figure line as LinkFigures above it.
+    <dl className="flex gap-1.5 text-xs">
+      <dt className="text-[var(--text-muted)]">{T.apps}</dt>
+      <dd className="text-[var(--text-primary)]">{shares.map(s => T.appShare(clientName(s.key), percentText(s.share))).join(', ')}</dd>
+    </dl>
+  );
+}
+
 function LinkFigures({ tester }: { tester: McpTester }) {
   const figures: [string, string][] = [
     [T.since, localDayText(tester.created_at) ?? MISSING_VALUE],
@@ -176,6 +193,30 @@ function LinkFigures({ tester }: { tester: McpTester }) {
     <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
       {figures.map(([label, value]) => <div key={label} className="flex gap-1.5"><dt className="text-[var(--text-muted)]">{label}</dt><dd className="text-[var(--text-primary)]">{value}</dd></div>)}
     </dl>
+  );
+}
+
+/**
+ * CIV-5530 (Ryan: "what if we do a sparkline or two in here too like its so wide and so much blank space", picked 1): the link's
+ * Questions and Calls over the last 7 days, two shared sparkline tiles side by side at the top of its dialog.
+ */
+function LinkUsage({ name }: { name: string }) {
+  const [usage, setUsage] = useState<McpUsageResponse | null>(null);
+  useEffect(() => {
+    setUsage(null);
+    fetch(`${MCP_TESTERS_API_URL}?usage=1&name=${encodeURIComponent(name)}`).then(r => r.json() as Promise<McpUsageResponse>).then(setUsage).catch(() => setUsage({ available: false }));
+  }, [name]);
+  if (!usage?.available) return null;
+  const L = T.linkUsage;
+  const tile = (label: string, key: 'questions' | 'calls') => (
+    <SparkTile label={label} days={usage.days.map(d => ({ date: d.date, value: d[key] }))} totalLabel={L.total} latestLabel={L.latest}
+      dayText={d => L.day(localDayText(d.date) ?? d.date, d.value)} />
+  );
+  return (
+    <div className="mt-4">
+      <div className="grid grid-cols-2 gap-3">{tile(T.questions, 'questions')}{tile(T.calls, 'calls')}</div>
+      {!usage.complete && <p className={`mt-1 ${CARD_NOTE}`}>{L.partial}</p>}
+    </div>
   );
 }
 
@@ -205,6 +246,23 @@ function FullLink({ tester, onSaved }: { tester: McpTester; onSaved: () => void 
 }
 
 /** CIV-4237: a link's rows (one city each, with the data kinds it opens), with Add row and Remove. */
+/**
+ * CIV-5531: a row's city and its data kinds, the one set of controls the link dialog and the Generate page share. Not a
+ * form of its own, so it can sit inside Generate's form.
+ */
+export function RowFields({ city, onCity, kinds, onKinds }: { city: string; onCity: (c: string) => void; kinds: McpDataKind[]; onKinds: (k: McpDataKind[]) => void }) {
+  const R = T.rows;
+  const toggle = (k: McpDataKind) => onKinds(kinds.includes(k) ? kinds.filter(x => x !== k) : MCP_DATA_KINDS.filter(x => x === k || kinds.includes(x)));
+  return (
+    <>
+      <input type="text" value={city} onChange={e => onCity(e.target.value)} aria-label={R.city} placeholder={R.city} maxLength={MCP_ROW_CITY_MAX} className={FORM_INPUT} />
+      <div className="flex flex-wrap gap-x-5 gap-y-2" role="group" aria-label={R.heading}>
+        {MCP_DATA_KINDS.map(k => <div key={k} className="flex items-center gap-2"><Toggle on={kinds.includes(k)} onToggle={() => toggle(k)} label={R.dataKinds[k]} /><span className={CARD_NOTE}>{R.dataKinds[k]}</span></div>)}
+      </div>
+    </>
+  );
+}
+
 function LinkRows({ tester, onSaved }: { tester: McpTester; onSaved: () => void }) {
   const R = T.rows;
   const [city, setCity] = useState('');
@@ -218,7 +276,6 @@ function LinkRows({ tester, onSaved }: { tester: McpTester; onSaved: () => void 
     if (r.ok) { setCity(''); setKinds([]); onSaved(); }
     return r.ok;
   };
-  const toggle = (k: McpDataKind) => setKinds(ks => (ks.includes(k) ? ks.filter(x => x !== k) : MCP_DATA_KINDS.filter(x => x === k || ks.includes(x))));
   return (
     <CardSection label={R.heading}>
       {!rows.length ? <p className={CARD_NOTICE}>{R.none}</p> : (
@@ -235,10 +292,7 @@ function LinkRows({ tester, onSaved }: { tester: McpTester; onSaved: () => void 
         </>
       )}
       <form className="mt-3 flex flex-col items-start gap-3" onSubmit={e => { e.preventDefault(); void run({ action: 'addRow', name: tester.name, city: city.trim(), kinds }); }}>
-        <input type="text" value={city} onChange={e => setCity(e.target.value)} aria-label={R.city} placeholder={R.city} maxLength={MCP_ROW_CITY_MAX} className={FORM_INPUT} />
-        <div className="flex flex-wrap gap-x-5 gap-y-2" role="group" aria-label={R.heading}>
-          {MCP_DATA_KINDS.map(k => <div key={k} className="flex items-center gap-2"><Toggle on={kinds.includes(k)} onToggle={() => toggle(k)} label={R.dataKinds[k]} /><span className={CARD_NOTE}>{R.dataKinds[k]}</span></div>)}
-        </div>
+        <RowFields city={city} onCity={setCity} kinds={kinds} onKinds={setKinds} />
         <div className="flex flex-wrap items-center gap-3">
           <Pill {...ACTION_PILL} submit disabled={state === 'busy' || !city.trim() || !kinds.length}>{R.add}</Pill>
           {state === 'failed' && <span className={CARD_NOTICE} role="alert">{R.failed}</span>}
@@ -361,24 +415,23 @@ export function Testers() {
       {/* Ryan, 2026-12-05: "maybe instead of this opening in a drop down it opens in a pop up panel or smth bc this is too
           much too long idk": a link's latest questions and settings open in the shared dialog, so the table stays short. */}
       {openLink && (
-        <ExpandDialog fixedHeight title={openLink.name} ariaLabel={openLink.name} closeLabel={closeLabel(openLink.name)} onClose={closeOpen} width={EXPAND_DIALOG_WIDTH}>
+        <ExpandDialog fixedHeight title={openLink.name} ariaLabel={openLink.name} closeLabel={closeLabel(openLink.name)} onClose={closeOpen} width={cardTab === 'permissions' ? EXPAND_DIALOG_NARROW_WIDTH : EXPAND_DIALOG_WIDTH}>
           <div className="mt-4">
             {/* CIV-4623 (Ryan: "How are these tabs lmfao"): the shared underlined Tabs, not pills. */}
             <Tabs label={openLink.name} value={cardTab} onChange={setCardTab} options={[['permissions', T.tabs.permissions], ['calls', T.tabs.calls]] as const} />
             {cardTab === 'permissions' ? (
               <>
+                <LinkUsage name={openLink.name} />
+                {/* CIV-5529: the app breakdown under the two tiles (CIV-5530's layout). */}
+                <div className="mt-2"><LinkApps tester={openLink} /></div>
                 <div className="mt-4"><LinkFigures tester={openLink} /></div>
                 <FullLink tester={openLink} onSaved={refresh} />
-                {/* CIV-4926 (Ryan: "so much white space"): the settings sit in two columns, so a row doesn't end halfway across. */}
-                <div className="grid gap-x-10 md:grid-cols-2">
-                  <div className="min-w-0">
-                    <LinkSettings tester={openLink} onSaved={refresh} />
-                    <RenameLink tester={openLink} onRenamed={to => { setOpen(to); refresh(); }} />
-                    {/* CIV-2944: Stop link sits in the tester's own view, not beside every row. */}
-                    {!openLink.revoked_at && <CardSection><Pill {...ACTION_PILL} disabled={stopping != null} onClick={() => void stop(openLink.name)}>{T.stop}</Pill></CardSection>}
-                  </div>
-                  <div className="min-w-0"><LinkRows tester={openLink} onSaved={refresh} /></div>
-                </div>
+                {/* CIV-5530 (Ryan picked 1: a narrower dialog): the settings in one column under the sparklines. */}
+                <LinkSettings tester={openLink} onSaved={refresh} />
+                <LinkRows tester={openLink} onSaved={refresh} />
+                <RenameLink tester={openLink} onRenamed={to => { setOpen(to); refresh(); }} />
+                {/* CIV-2944: Stop link sits in the tester's own view, not beside every row. */}
+                {!openLink.revoked_at && <CardSection><Pill {...ACTION_PILL} disabled={stopping != null} onClick={() => void stop(openLink.name)}>{T.stop}</Pill></CardSection>}
               </>
             ) : calls === null ? <p className={PARAGRAPH}>{T.loading}</p> : !calls.length ? <p className={PARAGRAPH}>{T.noCalls}</p> : (
               // CIV-4623 (Ryan: "i dont like having to scroll here"): the card fits the window. CIV-4926: the fixed-height panel scrolls
@@ -469,12 +522,16 @@ const CL = C.calls;
  * CIV-5501 (Ryan: "then is there not a better way to name it"): an app's plain name, with the raw client name it logged as
  * the hover text; a client with no plain name shows the raw one.
  */
+/** An app key's name as the App list shows it (CIV-5529 shares it with each link's app breakdown). */
+function clientName(key: string | null): string {
+  if (key == null) return CL.unknownApp;
+  if (key === MCP_OTHER_APPS_KEY) return CL.otherApps;
+  if (key === MCP_UNKNOWN_APP_KEY) return CL.unnamedApp;
+  return (key === MCP_CHECKS_KEY ? CL.checksApp : mcpClientAppName(key)) ?? key;
+}
 function clientCell(t: McpCallTotal) {
-  if (t.key == null) return CL.unknownApp;
-  if (t.key === MCP_OTHER_APPS_KEY) return CL.otherApps;
-  if (t.key === MCP_UNKNOWN_APP_KEY) return CL.unnamedApp;
-  const name = t.key === MCP_CHECKS_KEY ? CL.checksApp : mcpClientAppName(t.key);
-  return name && name !== t.key ? <span title={t.key === MCP_CHECKS_KEY ? undefined : t.key}>{name}</span> : t.key;
+  const name = clientName(t.key);
+  return t.key != null && name !== t.key && t.key !== MCP_CHECKS_KEY && t.key !== MCP_OTHER_APPS_KEY && t.key !== MCP_UNKNOWN_APP_KEY ? <span title={t.key}>{name}</span> : name;
 }
 /** CIV-4222: every call, hosted and local together, per app and per tool (slowest on average first). */
 /** CIV-4928: how many tools the scatter plot shows ("the top 10 or smth"); the rest are in the full list. */

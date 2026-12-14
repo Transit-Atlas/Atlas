@@ -7,7 +7,8 @@ import ProfileBars, { sharedScale, type ProfilePoint } from '../../../../compone
 import DirectionStrip, { StripsLegend } from '../DirectionStrip';
 import { branchNamesWrap } from '../BranchStrip';
 import { allBranchStops, branchStripFromV3, columnsOf } from '../branchStripModel';
-import PerPeriod, { PERIOD_BANDS_ONLY } from './PerPeriod';
+import PerPeriod from './PerPeriod';
+import { periodBandsShown } from './figures';
 import Section from './Section';
 import Tag from '../../../../components/ui/Tag';
 import { LIVE_NOTHING_LINKED, GAPS_THROUGH_DAY_HEADING, STOP_COLUMN, LIVE_BUNCHING_INTRO, LIVE_BUNCHING_CHART_CAPTION, SHARE_OF_GAPS_AXIS, FORMS_HERE_MARK, BIGGEST_RISE_MARK } from '../../../../../shared/noticeCopy';
@@ -129,7 +130,7 @@ export default function BunchingSection({ v3, dir, band, gaps, detail, boundary,
               {full && (
                 <PerPeriod
                   title={BY_TIME_OF_DAY_TITLE}
-                  rows={PERIOD_BANDS_ONLY.flatMap(([k, name]) => {
+                  rows={periodBandsShown(v3).flatMap(([k, name]) => {
                     const pb = b.bands[k];
                     if (!pb || pb.kind == null) return [];
                     const text = pb.kind === 'forms' && pb.forms ? `forms by ${shortStopName(pb.forms.toName)}` : pb.kind === 'gradual' ? 'builds slowly, no single stretch' : 'stays close to the schedule';

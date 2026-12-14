@@ -19,12 +19,20 @@ export const MCP_TESTERS_API_URL = apiPath('mcp-testers');
 export const MCP_TESTERS_CHANGE_HEADER = 'x-atlas-mcp-page';
 /** How many of a tester's most recent calls the page shows. */
 export const MCP_TESTER_CALLS_SHOWN = 50;
+/** CIV-5530: the days a link's dialog sparklines cover (Ryan picked option 1: "Questions and Calls, 7 days"). */
+export const MCP_LINK_USAGE_DAYS = 7;
 
-export interface McpTester { name: string; created_at: string; revoked_at: string | null; calls: number; /** Calls in the last 7 days (CIV-2063); missing from a server deployed before it. */ calls_7d?: number; /** Distinct question IDs, all time and in the last 7 days; missing from a server deployed before them. */ questions?: number; questions_7d?: number; /** CIV-4222: the link's own daily cap (null: the shared one); missing before it. */ daily_cap?: number | null; /** CIV-4237: the link's kind, its rows, and an Internal link's full link (null until stored); missing before it. */ kind?: McpLinkKind; rows?: McpLinkRow[]; full_link?: string | null; /** CIV-4992: when the link stops working (ISO), null for never; missing before it. */ expires_at?: string | null; /** CIV-5323: run by a script, not a person (set on the MCP page); missing before it, read as no. */ automated?: boolean }
+export interface McpTester { name: string; created_at: string; revoked_at: string | null; calls: number; /** Calls in the last 7 days (CIV-2063); missing from a server deployed before it. */ calls_7d?: number; /** Distinct question IDs, all time and in the last 7 days; missing from a server deployed before them. */ questions?: number; questions_7d?: number; /** CIV-4222: the link's own daily cap (null: the shared one); missing before it. */ daily_cap?: number | null; /** CIV-4237: the link's kind, its rows, and an Internal link's full link (null until stored); missing before it. */ kind?: McpLinkKind; rows?: McpLinkRow[]; full_link?: string | null; /** CIV-4992: when the link stops working (ISO), null for never; missing before it. */ expires_at?: string | null; /** CIV-5323: run by a script, not a person (set on the MCP page); missing before it, read as no. */ automated?: boolean; /** CIV-5529: the link's calls per app (client name as logged); missing before it. */ apps?: { client: string | null; calls: number }[] }
 export interface McpTesterCall { id: number; at: string; tool: string; question: string | null; question_id?: string | null; ok: number; ms: number }
 
 /** CIV-4626: the calls a day a link gets when it has no cap of its own; the deploy configs' DAILY_CALL_CAP says the same (guard: dailyCap.test.ts). */
 export const MCP_DAILY_CALL_CAP_DEFAULT = 300;
+/**
+ * CIV-5531: the calls a day Generate fills in for each kind, in one place. Defaults only (Ryan: "Keep in mind those limits
+ * are defaults only and can be changed for all 3 tiers"): Calls a day stays editable for every kind. Internal is blank, as an
+ * Internal link with no cap of its own is unlimited (CIV-4347); External and Agency get the shared cap.
+ */
+export const MCP_DAILY_CAP_BY_KIND: Readonly<Record<McpLinkKind, number | null>> = { internal: null, tester: MCP_DAILY_CALL_CAP_DEFAULT, agency: MCP_DAILY_CALL_CAP_DEFAULT };
 /** CIV-4819 (Ryan: "why not put tools the first 2 then +X more", then "first 3 actually the +x more after that"): the call log's Tools column shows this many tools, then "+X more". */
 export const MCP_CALL_TOOLS_SHOWN = 3;
 /** The MCP page's usage chart: the days it can show, ending today (UTC). The local API reads the longest. */

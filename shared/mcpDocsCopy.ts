@@ -2,7 +2,7 @@ import { countText, decimalText } from './numberText';
 import { HEADER_TAG_INTERNAL } from './siteMode';
 import { LOADING_LABEL } from './noticeCopy/emptyStates';
 import { MCP_PRODUCT_NAME, MCP_SERVER_TITLE, PAGE_NAMES } from './pageNames';
-import { mcpTesterLink } from './mcpTesters';
+import { MCP_LINK_USAGE_DAYS, mcpTesterLink } from './mcpTesters';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
 import { namedAiText, type TallyApp } from './mcpTestTally';
@@ -64,6 +64,13 @@ export const MCP_DOCS = {
     notActive: (n: number) => `Not active (${countText(n)})`,
     name: 'Name', since: 'Since', calls: 'Calls', lastWeek: 'Calls, last 7 days', questions: 'Questions', questionsLastWeek: 'Questions, last 7 days', status: 'Status',
     active: 'Active', revoked: 'Link stopped',
+    /** CIV-5530 (Ryan picked 1): the link dialog's two sparkline tiles. Not asked for: these words. */
+    linkUsage: {
+      total: () => `in ${MCP_LINK_USAGE_DAYS} days`,
+      latest: (n: number) => `${countText(n)} today`,
+      day: (date: string, n: number) => `${date}: ${countText(n)}`,
+      partial: 'Only the latest calls are counted for this link.',
+    },
     question: 'Question', tool: 'Tool', tools: 'Tools', when: 'When',
     // CIV-4623 (Ryan: "should we add tabs for permissions and for calls/questions instead"): the tab labels are the manager's
     // examples until Editorial settles them. A call count reads "route_history ×3"; a failed call keeps its mark.
@@ -83,6 +90,9 @@ export const MCP_DOCS = {
     settings: { dailyCap: 'Calls a day', save: 'Save', failed: 'Not saved.' },
     // CIV-5323 (Ryan: "should we have an automated pill beside some of these?"): his word, as the pill and the setting.
     automated: 'Automated',
+    // CIV-5529 (Ryan: "for each mcp url can we track where ppl use it", picked 1; the example "Claude · Web 80%, Codex · CLI 20%"). Not asked for: the "Used in" lead.
+    apps: 'Used in',
+    appShare: (app: string, share: string) => `${app} ${share}`,
     // CIV-4237 (CIV-4228's plan; Ryan: "Then group them by internal external etc too maybe idk"). Not asked for: these
     // words, the kind's keep-time beside its heading, and Internal reading the site-mode word.
     kind: 'Kind',
@@ -119,6 +129,8 @@ export const MCP_DOCS = {
       shownOnce: (name: string) => `${name}’s link. Copy it now, as it is shown only once.`,
       kept: (name: string) => `${name}’s link. It is kept on the link’s record, so it shows here again.`,
       failed: 'The link wasn’t made.',
+      // CIV-5531: the link was made but Automated or the extra-access row didn't save. Not asked for: these words.
+      extrasFailed: (name: string) => `${name}’s link was made, but Automated or Extra access wasn’t saved. Set them in its card on Users.`,
     },
   },
   // CIV-4237 (Ryan: "seeing what a transit agency employee actually used the MCP for would be useful (in a non-deceptive
