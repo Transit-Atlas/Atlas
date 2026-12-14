@@ -403,7 +403,7 @@ export function startsAfterClock(first: number, startsAfter: number): number {
   return first >= MINUTES_PER_DAY && startsAfter < TIME_PERIODS[0].startHour * 60 ? first - MINUTES_PER_DAY : first;
 }
 
-export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span) {
+export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span, endsAfter: number | null = null) {
   const out: Array<{ route: string; name: string | null; first: string | null; last: string | null }> = [];
   for (const r of await routeList(agency, day)) {
     if (!r.bounds) continue;
@@ -416,6 +416,8 @@ export async function routesByHours(agency: CatalogAgency, day: DayType, endsBef
     const exactLast = span?.last != null ? serviceClockMinutes(span.last) : null;
     const first = exactFirst ?? r.bounds.first, last = exactLast ?? r.bounds.last;
     if (endsBefore != null && !(last != null && last < endsBefore)) continue;
+    // CIV-5536 (Atlas-Internal#1721): "which routes run later than 1:30 AM" reads the last trip, as the answer gives it.
+    if (endsAfter != null && !(last != null && last > endsAfter)) continue;
     if (startsAfter != null && !(first != null && startsAfterClock(first, startsAfter) > startsAfter)) continue;
     out.push({ route: r.name, name: mapRouteName(agency, r.name, r.longName), first: span?.first ?? null, last: span?.last ?? null });
   }
