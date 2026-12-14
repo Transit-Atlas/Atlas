@@ -34,6 +34,10 @@ export function loneStopDepartures<F extends Feature>(
   }
   for (const { route, dir, dayType, headsign, tripIds } of tripsByGroup.values()) {
     const candidates = rows.filter(([feature, slot]) => feature.properties.routeId === route && slot.dirId === dir && slot.day === dayType);
+    // CIV-5483: where the feed has no direction_id, directions are inferred and a lone trip can land in the other one from its
+    // destination's row (Kingston 2's 04:42 to the Bus Terminal is direction 0, the Bus Terminal row direction 1). Its headsign
+    // names the destination, so the route's other directions that day are searched before the first row.
+    const otherDirections = rows.filter(([feature, slot]) => feature.properties.routeId === route && slot.dirId !== dir && slot.day === dayType);
     // CIV-5483 (#1414): rows carry the display headsign (resolveDisplayHeadsign, as featureDedupe names them) and a lone group
     // the feed's raw one, so the raw one alone missed: Kingston 2's 04:42 "B - Bus Terminal" trip fell to the first row, Division
     // Street, and the stop card and stop_frequency filed it there while Bus Terminal had no row. The first row stays only for a
@@ -44,7 +48,7 @@ export function loneStopDepartures<F extends Feature>(
       const longName = (feature.properties.routeLongName ?? feature.properties.longName ?? null) as string | null;
       return feature.properties.headsign === resolveDisplayHeadsign(headsign, slot.shortName, longName);
     };
-    const target = (candidates.find(rawMatch) ?? candidates.find(displayMatch) ?? candidates[0])?.[0];
+    const target = (candidates.find(rawMatch) ?? candidates.find(displayMatch) ?? otherDirections.find(rawMatch) ?? otherDirections.find(displayMatch) ?? candidates[0])?.[0];
     if (!target) continue;
     const byStop = out.get(target) ?? {};
     for (const tripId of tripIds) {

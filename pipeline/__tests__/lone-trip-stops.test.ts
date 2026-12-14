@@ -47,6 +47,15 @@ describe('applyLoneTripStops', () => {
     expect(terminal.properties.stopLoneDepartures).toEqual({ S1: [282], S2: [290] });
   });
 
+  it('CIV-5483: with inferred directions, the destination row in the other direction takes the trip before the first row', () => {
+    // Kingston has no direction_id: the 04:42 lone trip was direction 0, its Bus Terminal row direction 1, so it fell to Division Street.
+    const division = row('Division Street');
+    const terminal = { properties: { routeId: '2', directionId: 1, headsign: 'Bus Terminal' } as Record<string, unknown> };
+    applyLoneTripStops([[division, slot], [terminal, { ...slot, dirId: '1' }]], lone, stopTimes);
+    expect(division.properties.stopLoneDepartures).toBeUndefined();
+    expect(terminal.properties.stopLoneDepartures).toEqual({ S1: [282], S2: [290] });
+  });
+
   it('falls back to the first row of the direction and day, and never touches another day', () => {
     const main = row('Bus Terminal');
     const saturday = row('Bus Terminal');
