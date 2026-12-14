@@ -8,6 +8,7 @@ import { delivered, deliveredByHourDirection, goodDayTotals, runTimeStat, trendW
 import { regularPatterns } from '../../../shared/mainStretch.js';
 import { median } from '../../../shared/segmentStats.js';
 import { isWeekendDate } from '../../../shared/liveDashboard.js';
+import { periodTripsByDay } from '../../../shared/livePeriods.js';
 import { DAYS, EXCLUDE_HEADSIGN, LIVE, WINDOW } from './setup.js';
 import { directionLabels, patterns, stopsById, tripsPerShape } from './gtfs.js';
 import { delaysExcluded, runDelays, tripOutcomes } from './runs.js';
@@ -172,6 +173,10 @@ for (const [d, ps] of Object.entries(patternsV3)) {
   }
 }
 
+// CIV-5478: the timetable's trips per period and service date over the window, so a period with too few trips is hidden.
+const periodTripsV3 = periodTripsByDay(tripOutcomes, inWindow);
+console.log(`CIV-5478 period trips (busiest day): ${Object.entries(periodTripsV3).map(([k, byDate]) => `${k} ${Math.max(...Object.values(byDate ?? {}))}`).join(', ') || 'none'}`);
+
 export const v3 = {
   schema: 3,
   window: { days: windowDates.length, dates: windowDates, requestedDays: DAYS, goodDates: goodWindowDates },
@@ -201,8 +206,9 @@ export const v3 = {
   // The headline adherence counts each trip's departure from the end of the line (its first stop), as the TTC does; the
   // key stays 'timepoints' for older readers. allStops counts every stop.
   adherence: bandsV3.all.adherence,
-  // Everything above filtered to one time of day (keys: all, amPeak, midday, pmPeak, evening); `adherence`, `stops` and `buildup` are the 'all' entry.
+  // Everything above filtered to one time of day (keys: all and Live's six periods); `adherence`, `stops` and `buildup` are the 'all' entry.
   bands: bandsV3,
+  periodTrips: periodTripsV3,
   runningTime: runningTimeV3,
   patterns: patternsV3,
   segmentLines: segmentLinesV3,

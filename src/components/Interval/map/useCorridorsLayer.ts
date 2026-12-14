@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { Agency } from '../../../App';
 import { getAgencyBbox } from '../../../hooks/useAgencyData';
 import type { PeriodKey } from '../../../../shared/rules/periods';
+import { fetchAgencyStretches } from '../../../lib/agencyGeo';
 import { localCorridorsPath } from '../../../../shared/rules/paths';
 import type { DayType } from '../../../../shared/dayTypes';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
@@ -124,10 +125,12 @@ export function corridorFeaturesFor(
 }
 
 /**
- * The agency's stretch lines from the local public/data only (scripts/corridors/build-local-stretches.ts), never the
- * release: nothing of this prototype is published. No local file, no lines.
+ * The agency's stretch lines from its published file (`<slug>-stretches.json`). The dev server alone falls back to the
+ * local public/data copy (scripts/corridors/build-local-stretches.ts) when the release has none yet.
  */
-async function loadCorridors(agency: Agency): Promise<GeoJSON.Feature[]> {
+export async function loadCorridors(agency: Agency): Promise<GeoJSON.Feature[]> {
+  const published = await fetchAgencyStretches(agency).catch(() => []);
+  if (published.length || !import.meta.env.DEV) return published;
   const res = await fetch(localCorridorsPath(agency.slug));
   if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return [];
   return ((await res.json()) as GeoJSON.FeatureCollection).features;

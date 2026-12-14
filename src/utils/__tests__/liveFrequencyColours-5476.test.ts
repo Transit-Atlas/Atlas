@@ -2,7 +2,7 @@
 // on the main map's tier colours (the row dot's colour), and leaves a stretch with no live figure uncoloured (grey, dashed).
 import { describe, expect, it } from 'vitest';
 import { headwayToTierColor } from '../../../shared/colors';
-import { liveFrequencySegments, stretchLiveGap, type LiveRowLine } from '../liveFrequencyColours';
+import { liveFrequencySegments, networkFrequencySegments, stretchLiveGap, type LiveRowLine } from '../liveFrequencyColours';
 import type { MapSegment } from '../../apps/live/components/routeMapModel';
 
 const seg = (coordinates: [number, number][]): MapSegment => ({ fromStopId: 'a', toStopId: 'b', coordinates, value: 1, step: 1 });
@@ -42,3 +42,20 @@ describe('Frequency view: a stretch takes its card row\'s live gap (CIV-5476)', 
     expect(liveFrequencySegments([seg(trunk)], undefined, 'default')[0].color).toBeUndefined();
   });
 });
+
+describe('Frequency view on the network: each route and direction by its gaps now (CIV-5476 phase 2)', () => {
+  it('colours a direction with a reading, leaves the other direction and unknown routes not measured', () => {
+    const gaps = { agency: 'ttc', now: 0, routes: { '504': [{ directionId: 0, gap: gap(6) }, { directionId: 1, gap: null }] } };
+    const segs: MapSegment[] = [
+      { ...seg(trunk), route: '504', directionId: 0 },
+      { ...seg(trunk), route: '504', directionId: 1 },
+      { ...seg(trunk), route: '505', directionId: 0 },
+    ];
+    const [a, b, c] = networkFrequencySegments(segs, gaps, 'default');
+    expect(a.color).toBe(headwayToTierColor(6, 'default'));
+    expect(b.color).toBeUndefined();
+    expect(c.color).toBeUndefined();
+    expect(networkFrequencySegments(segs, null, 'default').every(x => x.color === undefined && x.step === null)).toBe(true);
+  });
+});
+

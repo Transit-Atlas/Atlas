@@ -30,6 +30,7 @@ import type { GtfsTransformOptions } from './preprocess/run.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../shared/artifactSchema.js';
 import { extractAgencySections } from '../shared/agencySections.js';
 import { extractStopEdges } from '../shared/stopEdges.js';
+import { agencyStretches, type RouteLineFeature } from './combinedStretches.js';
 import { applyOnDemandRoutes } from './onDemandRoutes.js';
 import type { EndedRoute } from './seasonalPause.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
@@ -149,6 +150,8 @@ export interface AgencyFeedResult extends ProcessResult {
   sectionsJson: string;
   /** CIV-4437: each row's per-stop first / last / count, moved off the route features (`{slug}-stop-edges.json`). */
   stopEdgesJson: string;
+  /** CIV-1092: the "Combine shared stretches" lines of every day type, built from the merged timetable and route lines (`{slug}-stretches.json`). */
+  stretchesJson: string;
 }
 
 /**
@@ -392,6 +395,9 @@ export async function processAgencyFeeds(
   const { stamped, skippedRoutes } = stampDirectionReadings(features as never, agency.slug, { directionLabels: agency.directionLabels, directionHeadsigns: agency.directionHeadsigns });
   onProgress?.(`Direction readings stamped on ${stamped} feature(s)${skippedRoutes ? `; ${skippedRoutes} route(s) left to the card` : ''}`);
 
+  // CIV-1092: the shared-stretch lines, from the merged timetable and the route lines as published.
+  const stretches = agencyStretches(timetable, features as unknown as RouteLineFeature[]);
+
   // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
@@ -408,6 +414,7 @@ export async function processAgencyFeeds(
     featureSources,
     sectionsJson: storedJson(sections),
     stopEdgesJson: storedJson(stopEdges),
+    stretchesJson: storedJson(stretches),
     noTripPeriodsByRoute: Object.fromEntries(Object.entries(noTripPeriodsByRoute).filter(([routeId]) => !sharedRouteIds.has(routeId))),
   };
 }

@@ -69,6 +69,7 @@ import {
 } from './releaseGuard.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { pinnedFeedExpiry, type ExpiredFeedPin } from './archiveSelection.js';
+import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 assertKnownFlags(process.argv.slice(2), { '--allow-drop': 'flag', '--prune-dry-run': 'flag', '--prune-search': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
@@ -125,6 +126,9 @@ for (const slug of sampleAgencySlugs()) {
   // CIV-4437: the per-stop edges file, likewise this release's when copied in.
   const stopEdges = await fetchJson(`${manifest.agencyPrefix}/${slug}-stop-edges.json`);
   if (stopEdges) agencyStamps[`${slug}-stop-edges`] = stopEdges[RELEASE_STAMP_FIELD];
+  // CIV-1092: the stretch lines, likewise.
+  const stretches = await fetchJson(`${manifest.agencyPrefix}/${slug}${STRETCHES_SUFFIX}.json`);
+  if (stretches) agencyStamps[`${slug}${STRETCHES_SUFFIX}`] = stretches[RELEASE_STAMP_FIELD];
 }
 
 const error = releasePublishError({

@@ -16,7 +16,7 @@ export const FIGURE_HEAD = 'block text-right font-normal whitespace-nowrap text-
 /** The row-name column's header when it only names the rows ("Direction"). */
 export const FIGURE_ROW_HEAD = 'font-normal text-[var(--text-dim)]';
 /** A row's name (the row header cell). */
-export const FIGURE_ROW_LABEL = 'font-bold text-[var(--text-muted)]';
+export const FIGURE_ROW_LABEL = 'font-bold text-[var(--text-muted)] whitespace-normal break-words';
 /** The main figure, bold. */
 export const FIGURE_MAIN = 'text-right text-sm font-black tracking-tight whitespace-nowrap';
 /** The figure it is compared with, muted. */

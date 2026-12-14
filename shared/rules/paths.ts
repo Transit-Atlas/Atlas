@@ -144,7 +144,10 @@ export const BETA_R2_BUCKET = 'atlas-staging';
 
 /** The data release pointer the app reads, and the data version the browsers' caches follow (keys in the bucket). */
 export const RELEASE_POINTER_KEY = 'atlas/release.json';
-/** CIV-1092: the corridors prototype's stretch lines, built into the local public/data only (scripts/corridors/build-local-stretches.ts) and served by the dev server at this path. */
+/** CIV-1092: an agency's shared-stretch lines are published as `atlas/<slug>-stretches.json` (pipeline/combinedStretches.ts). Never the retired '-corridors' key: that file has another format. */
+export const STRETCHES_SUFFIX = '-stretches';
+export const agencyStretchesKey = (slug: string) => `atlas/${slug}${STRETCHES_SUFFIX}.json`;
+/** CIV-1092: the dev server's local copy of the stretch lines (scripts/corridors/build-local-stretches.ts), read only when the published file is missing. */
 export const localCorridorsFile = (slug: string) => `${slug}-corridors.json`;
 export const localCorridorsPath = (slug: string) => `/data/${localCorridorsFile(slug)}`;
 export const DATA_VERSION_KEY = 'atlas/data-version.json';
