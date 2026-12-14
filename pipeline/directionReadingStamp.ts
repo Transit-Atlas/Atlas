@@ -100,7 +100,7 @@ export function stampDirectionReadings(features: StampFeature[], slug: string, c
             const dir = dirIdNum((copies[index].properties as unknown as ShapeProperties).directionId);
             const reading = readings.headlineIn(dir, period as never);
             const entry = perDirection.get(dir) ?? {};
-            perDirection.set(dir, { ...entry, [period]: reading ? { headway: reading.headway, ...(reading.edge ? { edge: reading.edge } : {}) } : null });
+            perDirection.set(dir, { ...entry, [period]: reading ? { headway: reading.headway, ...(reading.edge ? { edge: reading.edge } : {}), ...(reading.words ? { words: reading.words } : {}) } : null });
           }
         }
       } catch (e) {

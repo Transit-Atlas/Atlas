@@ -111,7 +111,9 @@ export function directionHeadlineWork(group: RouteCardDirectionGroup, period: Ti
   const best = readings.length ? heldToBestPart(raw!.headway, readings.map(r => r.wait)) : null;
   // CIV-5418 (Ryan's word-for-word OK, 2026-12-14): "if service ends early in a period, it reads 'every N until [time]'": where
   // the stretch's last (or first) departure falls inside the period, the held figure carries that time, in the shared edge words.
-  const held = best?.fromPart && best.wait != null ? { headway: best.wait, ...heldEdge(group, period, best.wait, readings.find(r => r.wait === best.wait)?.edge) } : null;
+  const part = best?.fromPart && best.wait != null ? readings.find(r => r.wait === best.wait) : undefined;
+  const edged = part ? heldEdge(group, period, best!.wait!, part.edge) : {};
+  const held = part ? { headway: best!.wait!, ...('edge' in edged ? edged : part.words ? { words: part.words } : {}) } : null;
   const headline: SharedStretchReading | null = held ?? raw;
   // CIV-3777 (Brampton and TransLink 314 only, CIV-4956; feature branchLinesUnderNoNumberTrunk): where the trunk has no number, the card's rows still
   // read each branch's own line; the headline above never does.
@@ -137,8 +139,10 @@ function stretchSpanEdge(group: RouteCardDirectionGroup, period: TimePeriod, eve
   if (period === 'all') return {};
   const span = (group.realTier.map(d => directionStretch(d)).find(m => m?.span) as { span?: { first?: number; last?: number } } | null | undefined)?.span;
   const { start, end } = PERIOD_MINUTES[period as PeriodKey];
-  if (span?.last != null && span.last > start && span.last < end) return { edge: { until: span.last, every } };
-  if (span?.first != null && span.first > start && span.first < end) return { edge: { from: span.first, every } };
+  // Only an end (or start) more than one wait from the period's edge is early: a last bus at 10:56 PM in an evening that ends at
+  // 11 PM isn't an early end, and 145 of the first dry run's 428 edges were that close.
+  if (span?.last != null && span.last > start && span.last < end - every) return { edge: { until: span.last, every } };
+  if (span?.first != null && span.first > start + every && span.first < end) return { edge: { from: span.first, every } };
   return {};
 }
 
@@ -147,15 +151,16 @@ function stretchSpanEdge(group: RouteCardDirectionGroup, period: TimePeriod, eve
  * its own start or end time (partPeriodEdge, kept to word the held line); a row with other words counts by the figure its words
  * give ("every 15 min, with one 30 min gap": 15), never a number it doesn't show.
  */
-function wholeStretchReadings(group: RouteCardDirectionGroup, period: TimePeriod): { wait: number; edge?: PeriodEdge }[] {
+function wholeStretchReadings(group: RouteCardDirectionGroup, period: TimePeriod): { wait: number; edge?: PeriodEdge; words?: string }[] {
   return group.realTier
     .filter(d => d.stretchRole === 'main' || (d.stretchCovers ?? []).includes('main'))
-    .flatMap(d => {
+    .flatMap((d): { wait: number; edge?: PeriodEdge; words?: string }[] => {
       const t = rowTrips(d, period, { ownTrips: true });
       if (t.partPeriodEdge && edgeHasTimes(t.partPeriodEdge) && t.partPeriodEvery != null) return [{ wait: t.partPeriodEvery, edge: copyPeriodEdge(t.partPeriodEdge) }];
       // The figure the row shows: its words' own "every" where it has words ("every 15 min, with one 30 min gap": 15).
       const shown = t.partPeriodEvery ?? t.value;
-      return shown != null ? [{ wait: shown }] : [];
+      // GO 21 eastbound weekday midday: held to "every 23 min, with one 55 min gap", the words come too (accuracy first).
+      return shown != null ? [{ wait: shown, ...(t.partPeriod ? { words: t.partPeriod } : {}) }] : [];
     });
 }
 
@@ -175,7 +180,7 @@ export function stampedHeadline(
   const stamped = [...(group.directionFeatures ?? []), ...group.realTier, ...group.span].find(f => f.directionReading)?.directionReading;
   if (!stamped || !(period in stamped)) return undefined;
   const s = stamped[period as PeriodKey | 'all'];
-  return s ? { headway: s.headway, ...(s.edge ? { edge: copyPeriodEdge(s.edge) } : {}) } : null;
+  return s ? { headway: s.headway, ...(s.edge ? { edge: copyPeriodEdge(s.edge) } : {}), ...(s.words ? { words: s.words } : {}) } : null;
 }
 
 /** A direction's reading for a period (see DirectionReading). Each part is worked out when first read. */

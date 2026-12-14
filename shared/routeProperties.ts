@@ -277,7 +277,7 @@ export interface RouteProperties {
    * figure and its late start or early end, or null where the card has none. On every feature of the direction for the day,
    * or only its first; absent on older releases. The card reads it through stampedHeadline (CIV-3886).
    */
-  directionReading?: Partial<Record<PeriodKey | 'all', { headway: number; edge?: PeriodEdge } | null>>;
+  directionReading?: Partial<Record<PeriodKey | 'all', { headway: number; edge?: PeriodEdge; words?: string } | null>>;
   /** The row's night grade (pipeline/process-core.ts): it passes the 2am to 5am check at 30, 60 or 90 minutes; nightService is the older 60. 90 is for the Night Service page only (CIV-1329); the Overnight mode counts 30 and 60. */
   nightService30?: boolean;
   nightService60?: boolean;

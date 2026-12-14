@@ -38,4 +38,14 @@ describe('the Shared stretch line is held to its best route (CIV-5418)', () => {
     const m = buildRouteCardModel({ ...route, directionGroups: buildDirectionGroups(route as never, 'late'), agencyFeatures: undefined, period: 'late', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false } as never);
     expect(m.groups.find(g => g.dirId === 1)?.shared?.edgeText).toBe(periodEdgeText({ until: 24 * 60 + 31, every: 15 }));
   });
+
+  // Accuracy first: a line held to a route whose own words aren't an edge carries those words whole (GO 21 eastbound weekday midday,
+  // release-mxmlccrp: the main row reads "every 23 min, with one 55 min gap").
+  it('GO 21 eastbound midday carries its best route\'s gap words, not a bare 23', () => {
+    const go = JSON.parse(readFileSync(join(__dirname, 'fixtures/civ-5418/go-21-weekday.json'), 'utf8')) as GeoJSON.FeatureCollection;
+    const dirs = go.features.map(f => f.properties as unknown as ShapeProperties);
+    const group = buildDirectionGroups({ routeShortName: '21', routeLongName: null, directions: dirs } as never, 'midday').find(g => g.dirId === 0)!;
+    const headline = directionHeadlineWork(group as never, 'midday', { agencyFeatures: go.features, maxHeadway: Infinity, stretchMode: true, nightView: false } as never).headline;
+    expect(headline).toEqual({ headway: 23, words: 'every 23 min, with one 55 min gap' });
+  });
 });
