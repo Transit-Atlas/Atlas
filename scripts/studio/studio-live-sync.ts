@@ -16,10 +16,9 @@ import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { parseSegmentsFileName } from '../../shared/liveStudioAgencies';
 import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, type StudioLivePointer } from '../studioLiveRun';
 import { getR2Client, requireEnv } from '../../pipeline/r2';
+import { arg } from '../lib/cliArg';
 
-const argv = process.argv.slice(2);
-const opt = (name: string) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
-const only = opt('--only')?.split(',');
+const only = arg('--only')?.split(',');
 const bucket = requireEnv('MCP_LIVE_BUCKET');
 const s3 = getR2Client();
 const get = async (Key: string) => (await s3.send(new GetObjectCommand({ Bucket: bucket, Key }))).Body!.transformToString();

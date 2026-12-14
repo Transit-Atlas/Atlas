@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "tested": 154,
  "pass": 32,
  "fail": 122,

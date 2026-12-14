@@ -7,7 +7,7 @@
 import { periodWithHours } from '../shared/config';
 import { SPEED_MINIMUMS } from '../shared/rules/live';
 import { SPEED_LIST_DEFAULT, SPEED_LIST_MAX } from '../shared/rules/limits';
-import { DAYTIME_PERIOD_KEYS, type DaytimePeriodKey } from '../shared/rules/periods';
+import { LIVE_PERIOD_KEYS, type LivePeriodKey } from '../shared/rules/periods';
 import { SPEED_FILE_SCHEMA, SPEED_FILE_SUFFIX, speedFileName, speedNetworkFileName, type SpeedFile, type SpeedNetworkFile } from '../shared/liveSpeed';
 import { rankNetworkStretches, rankRouteStretches, type SlowStretch } from '../shared/liveSpeedRank';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
@@ -88,9 +88,9 @@ const row = (f: Pick<SpeedFile, 'directionLabels'>, s: SlowStretch, minWeekdays?
   partOfDay: periodWithHours(s.period), kmh: s.kmh, trips: s.trips,
   ...(minWeekdays != null ? { basedOn: STUDIO_LIVE_PENDING.speedBasedOnWeekdays(s.weekdays) } : {}),
 });
-const measuredText = (band: DaytimePeriodKey | null) => (band
+const measuredText = (band: LivePeriodKey | null) => (band
   ? `${periodWithHours(band)}, slowest first.`
-  : `Each stretch at its slowest part of the day (${DAYTIME_PERIOD_KEYS.map(k => periodWithHours(k)).join(', ')}), slowest first.`);
+  : `Each stretch at its slowest part of the day (${LIVE_PERIOD_KEYS.map(k => periodWithHours(k)).join(', ')}), slowest first.`);
 
 /** The agency, or the answer saying Atlas has no Speed figures for it. */
 async function speedAgency(q: unknown, found?: LiveAgency) {
@@ -105,7 +105,7 @@ async function speedAgency(q: unknown, found?: LiveAgency) {
 
 export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   route_speed: async ({ agency: q, route, period: p, limit }) => {
-    const band = liveBand(p) as DaytimePeriodKey | null;
+    const band = liveBand(p) as LivePeriodKey | null;
     const n = listLimit(limit);
     const got = await speedAgency(q);
     if ('none' in got) return got.none;
@@ -136,11 +136,12 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       slowest: slowest.slice(0, n).map(s => row(f, s, f.minWeekdays)),
       ...(slowest.length > n ? { more: `${slowest.length - n} more stretches with a figure; ask with a higher limit (at most ${SPEED_LIST_MAX}).` } : {}),
       ...(notMeasured.length ? { withoutFigure: notMeasured.slice(0, n).map(s => ({ direction: directionName(f, s.directionId), from: s.fromName, to: s.toName, why: s.reason })) } : {}),
+      ...(notMeasured.length > n ? { withoutFigureMore: MCP_ANSWER_NOTES.moreLeftOut(notMeasured.length - n, 'stretches without a figure', `ask with a higher limit (at most ${SPEED_LIST_MAX})`) } : {}),
       definitions: definitionsFor(f.minWeekdays), scheduleValidThrough: validThrough(a), source: SPEED_SOURCE,
     };
   },
   network_slow_spots: async ({ agency: q, period: p, limit }) => {
-    const band = liveBand(p) as DaytimePeriodKey | null;
+    const band = liveBand(p) as LivePeriodKey | null;
     const n = listLimit(limit);
     const a = await liveAgencyFor(q);
     // One read for the whole network (Live's network Speed file), within the hosted MCP's reads a call.
@@ -158,6 +159,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       agency: a.name, routesWithFigures: net.routes.length, weekdays: weekdaysOf(net),
       measured: measuredText(band), stretchesWithFigure: ranked.length, lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
       slowest: ranked.slice(0, n).map(s => { const r = byRoute.get(s.route)!; const n = named.get(s.route)!; const label = n.shortName !== s.route || n.longName ? speedLabel(a, n) : r.title; return { route: n.shortName, ...(label ? { name: label } : {}), ...row(r, s, net.minWeekdays) }; }),
+      ...(ranked.length > n ? { more: MCP_ANSWER_NOTES.moreLeftOut(ranked.length - n, 'stretches with a figure', `ask with a higher limit (at most ${SPEED_LIST_MAX})`) } : {}),
       ownCountNote: MCP_ANSWER_NOTES.ownCountRows,
       definitions: definitionsFor(net.minWeekdays), scheduleValidThrough: validThrough(a), source: SPEED_SOURCE,
       note: MCP_ANSWER_NOTES.speedWeekdays,

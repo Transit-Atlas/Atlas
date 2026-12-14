@@ -9,7 +9,7 @@
  * `tsx scripts/audit/reading-parity.mts <agency json>...` over a whole release.
  */
 import type { ShapeProperties, TimePeriod } from '../../src/hooks/useIntervalStats';
-import { SPARKLINE_HOURS, TIME_PERIODS, periodKeyForHour } from '../../shared/config';
+import { PERIOD_KEYS, SPARKLINE_HOURS, periodKeyForHour } from '../../shared/config';
 import { toGtfsHour } from '../../shared/rules/periods';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRows';
@@ -26,8 +26,6 @@ export interface ReadingDisagreement {
   /** hour -> the chart's value where it differs from the card's */
   hours: Record<number, number>;
 }
-
-const PERIODS = TIME_PERIODS.map(p => p.key as TimePeriod);
 
 /**
  * CIV-3853: an hour whose bar differs from the card's number by a settled rule is not a disagreement.
@@ -65,7 +63,7 @@ export function cardChartDisagreements(slug: string, features: readonly ShapePro
     const routeFor = (p: TimePeriod) => { const directions = directionsFor(p); return { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions }; };
     const groupsFor = (p: TimePeriod) => buildDirectionGroups(routeFor(p), p);
     const readings = directionReadings({ directions: feats, maxHeadway: Infinity, nightView: false, groupsFor, hours: SPARKLINE_HOURS });
-    for (const period of PERIODS) {
+    for (const period of PERIOD_KEYS) {
       if (period === 'all') continue;
       let model;
       try {

@@ -9,6 +9,7 @@ import { DEPARTURE_OFFSET_M, firstDepartures, stopDepartureDelays, type RunDelay
 import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
+import { serviceDateAtLocal } from '../../../shared/liveAgencyConfig.js';
 import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
 import { activeServices, excludedTripIds, patternFor, pieceHeadRaw, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
@@ -66,11 +67,11 @@ export function scheduleKeyForDate(date: string): string | null {
   return dateOk.get(date)!;
 }
 
-/** GTFS service date: trips after midnight (before the agency's service-day end, 4 a.m. for the TTC) belong to the previous day. */
-export const serviceDateOf = (t: number) => { const l = local(t); return l.hour < LIVE.serviceDayEndHour ? prevDate(l.date) : l.date; };
+/** GTFS service date: trips after midnight (before the service-day end, 6 a.m., CIV-5478) belong to the previous day. */
+export const serviceDateOf = (t: number) => { const l = local(t); return serviceDateAtLocal(l.date, l.hour, LIVE.serviceDayEndHour); };
 /**
  * #1858: a run's service date comes from its own trip, not the clock alone. A trip timetabled before the service-day
- * end (the TTC's first 501/504 cars at 03:51) belongs to the day it starts, so a car out before 4 a.m. on it was put on
+ * end (the TTC's first 501/504 cars at 03:51) belongs to the day it starts, so a car out before the day's end on it was put on
  * the previous day and read 24 h late. Of the clock's local date and the day before, take the one that puts the trip's
  * scheduled start nearest the run's first report.
  */

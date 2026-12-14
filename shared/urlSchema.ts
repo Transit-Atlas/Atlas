@@ -1,11 +1,11 @@
 import { PERIOD_KEYS } from './config';
-import { DAYTIME_PERIOD_KEYS } from './rules/periods';
+import { LIVE_PERIOD_KEYS } from './rules/periods';
 import type { DayType } from './rules/days';
 import { NOW_PERIOD, type PeriodSetting } from './nowPeriod';
 import { DAY_TYPES } from './dayTypes';
 import type { DashboardBand } from './liveDashboard';
-import { NIGHT_GRADE_STRICTEST, NIGHT_GRADE_WIDEST, type NightServiceFrequency } from './nightService';
-import { parseFrequentServiceDays, type FrequentServiceFrequency, type FrequentServiceWindow } from './frequentService';
+import { DEFAULT_NIGHT_GRADE, NIGHT_GRADE_STRICTEST, NIGHT_GRADE_WIDEST, type NightServiceFrequency } from './nightService';
+import { DEFAULT_FREQUENT_GRADE, FREQUENT_GRADES, parseFrequentServiceDays, type FrequentServiceFrequency, type FrequentServiceWindow } from './frequentService';
 import type { MapMeasure } from './liveTypes';
 import { currentAgencyKey } from './formerSlugs';
 import { AREA_PARAM } from './areaIndex';
@@ -61,8 +61,8 @@ const direction: UrlParam<number> = {
   serialize: value => String(value),
 };
 
-/** Live's time bands in links: the four daytime periods (late night and overnight have too few trips). No All day (CIV-1097, CIV-1451). */
-export const LIVE_BAND_IDS: readonly DashboardBand[] = DAYTIME_PERIOD_KEYS;
+/** Live's time bands in links: its six periods (CIV-5478). No All day (CIV-1097, CIV-1451). */
+export const LIVE_BAND_IDS: readonly DashboardBand[] = LIVE_PERIOD_KEYS;
 export const LIVE_MEASURE_IDS: readonly MapMeasure[] = ['late', 'runTime', 'extraWait', 'bunching'];
 export const LIVE_SORT_IDS = ['late', 'runTime', 'bunching', 'delivered'] as const;
 export type LiveSort = typeof LIVE_SORT_IDS[number];
@@ -150,7 +150,7 @@ export const NIGHT_URL = {
   frequency: {
     key: 'nightFrequency', presence: 'nonEmpty',
     parse: (raw): NightServiceFrequency | undefined => (raw === String(NIGHT_GRADE_STRICTEST) ? NIGHT_GRADE_STRICTEST : raw === String(NIGHT_GRADE_WIDEST) ? NIGHT_GRADE_WIDEST : undefined),
-    serialize: value => (value === 60 ? null : String(value)),
+    serialize: value => (value === DEFAULT_NIGHT_GRADE ? null : String(value)),
   } satisfies UrlParam<NightServiceFrequency>,
 } as const;
 
@@ -163,8 +163,8 @@ export const FREQUENT_URL = {
   } satisfies UrlParam<DayType[]>,
   frequency: {
     key: 'frequency', presence: 'nonEmpty',
-    parse: (raw): FrequentServiceFrequency | undefined => (raw === '30' ? 30 : undefined),
-    serialize: value => (value === 15 ? null : String(value)),
+    parse: (raw): FrequentServiceFrequency | undefined => FREQUENT_GRADES.find(g => g !== DEFAULT_FREQUENT_GRADE && String(g) === raw),
+    serialize: value => (value === DEFAULT_FREQUENT_GRADE ? null : String(value)),
   } satisfies UrlParam<FrequentServiceFrequency>,
   window: oneOf<FrequentServiceWindow>('window', ['daytime', 'extended'], 'daytime'),
 } as const;

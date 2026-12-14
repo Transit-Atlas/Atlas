@@ -70,7 +70,7 @@ describe('the route card reads the map\'s stop (CIV-3676)', () => {
     const src = readFileSync(`${__dirname}/../../../shared/routeCardMapStop.ts`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     expect(src).toMatch(/rowStretch\(/);
     expect(src).not.toMatch(/stretchMeta/);
-    for (const other of ['effectiveHeadway.ts', 'stopRoutes.ts', 'routeHeadwayFilter.ts', 'tileFilterExprs.ts', 'worstDirection.ts', '../pipeline/historyV2.ts']) {
+    for (const other of ['effectiveHeadway.ts', 'routeListDisplay.ts', 'stopRoutes.ts', 'routeHeadwayFilter.ts', 'tileFilterExprs.ts', 'worstDirection.ts', '../pipeline/historyV2.ts']) {
       expect(readFileSync(`${__dirname}/../../../shared/${other}`, 'utf8')).not.toMatch(/readCardAtMapStop/);
     }
     // CIV-4374: History's stored weeks are rebuilt under the main-stretch rule, so its low end no longer asks for the published rows.

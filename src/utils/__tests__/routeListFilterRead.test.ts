@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { routeListDisplay } from '../../../shared/effectiveHeadway';
+import { routeListDisplay } from '../../../shared/routeListDisplay';
 import { routeFilterContract } from '../../../shared/stretchCard';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 

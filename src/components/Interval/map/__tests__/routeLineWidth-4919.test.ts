@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ROUTE_LINE_WIDTH_STOPS, OVERVIEW_ROUTE_WIDTH_BY_ZOOM, ROUTE_LINE_WIDTH_BY_ZOOM, ROUTE_LINE_OPACITY_BY_ZOOM, OVERVIEW_ROUTE_OPACITY_BY_ZOOM } from '../routeStyle';
 import { focusAgenciesInView } from '../useFocusAgencyInView';
-import { ROUTE_DETAIL_MIN_ZOOM } from '../useOverviewHandoff';
+import { ROUTE_DETAIL_MIN_ZOOM } from '../routeStyle';
 
 describe('route line width (CIV-4919)', () => {
   it('a line keeps its width through the overview-to-detail swap', () => {

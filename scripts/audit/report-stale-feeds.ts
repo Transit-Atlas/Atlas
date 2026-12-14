@@ -9,6 +9,7 @@
  *   npx tsx scripts/audit/report-stale-feeds.ts [--count]   (reads public/data/index.json)
  */
 import { readFileSync } from 'node:fs';
+import { markdownCell } from './markdownCell';
 import { agencyTodayYmd, earliestFeedExpiry, isStaleProductionFeed, todayUtcYmd, type FeedAvailabilityEntry } from '../../shared/feedAvailability';
 
 export interface StaleFeedAgency extends FeedAvailabilityEntry {
@@ -52,7 +53,7 @@ export function staleFeedRows(agencies: StaleFeedAgency[], today?: string): Stal
     .sort((x, y) => y.daysExpired - x.daysExpired || x.slug.localeCompare(y.slug));
 }
 
-const cell = (s: string) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+const cell = (s: string) => markdownCell(s).replace(/\s+/g, ' ').trim();
 
 /** The issue body: what to do, then one row per agency. */
 export function staleFeedReport(rows: StaleFeedRow[], today = todayUtcYmd()): string {

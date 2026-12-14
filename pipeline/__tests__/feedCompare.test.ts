@@ -4,7 +4,7 @@ import {
   compareFeedSides, comparisonMarkdown, periodFigures, dateInWeek, dateReadProblem, dayCoverage, DateNotReadError, headwayText, lengthRole, readFeedSide, routeLines, servicesListedOn,
 } from '../feedCompare';
 import { processGtfsBuffer } from '../process-core';
-import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { periodFigure } from '../../mcp/atlasData';
 import { PERIOD_KEYS } from '../../shared/config';
 

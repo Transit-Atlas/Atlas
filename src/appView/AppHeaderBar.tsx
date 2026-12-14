@@ -13,6 +13,7 @@ import { SEARCH_SHORT_PLACEHOLDER, HISTORY_BUTTON_ACTIVE_LABEL, HISTORY_BUTTON_L
 import { type AppId } from '../../shared/appGate';
 import { preloadHistory } from '../utils/historyConfig';
 import { HOME_PATH } from '../../shared/rules/paths';
+import { ABOUT_PANEL_TOGGLE, PANEL_TOGGLE_ATTR } from '../utils/cardLayer';
 
 type PortalRef = (el: HTMLDivElement | null) => void;
 
@@ -227,6 +228,7 @@ export function AppHeaderBar({
         <button
           type="button"
           onClick={toggleInfo}
+          {...{ [PANEL_TOGGLE_ATTR]: ABOUT_PANEL_TOGGLE }}
           aria-label={ABOUT_ATLAS}
           aria-expanded={infoOpen}
           className={TOP_BAR_ICON_BTN}

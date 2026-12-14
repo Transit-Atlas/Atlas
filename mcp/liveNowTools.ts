@@ -244,6 +244,9 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       agency: a.name, stop: m.matched, ...others, asOf: localStamp(now, timeZone), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       sides: sidesOut,
+      // #1710 (D7, D8): stops of this name read but not listed (no arrivals or no reading), and ones past the cap, are counted.
+      ...(read.length > sidesOut.length ? { stopsWithoutArrivals: MCP_ANSWER_NOTES.stopsNoArrivals(read.length - sidesOut.length) } : {}),
+      ...(m.at.length > sides.length ? { stopsNotRead: MCP_ANSWER_NOTES.stopsNotRead(m.at.length - sides.length, STOP_NOW_MAX_SIDES) } : {}),
       definitions: {
         arrivals: `The agency's own live predictions for when each vehicle reaches this stop in the next hour, as ${PRODUCT_NAMES.live}'s stop card shows them (inMin from now, at the agency's local time). Predictions, not guarantees.`,
         gapsMin: 'The minutes between one predicted arrival and the next on the same route at this stop. kind: bunched under the bunched cut-off, gapped over the gapped cut-off times the scheduled gap at this stop, else even. Where the stop has no scheduled gap, only a bunched gap has a kind.',

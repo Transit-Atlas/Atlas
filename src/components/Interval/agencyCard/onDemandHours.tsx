@@ -2,6 +2,7 @@ import React from 'react';
 import type { Agency } from '../../../App';
 import type { DayType } from '../../../hooks/useIntervalStats';
 import { SPARKLINE_HOUR_LABELS } from '../../../../shared/config';
+import { SPARKLINE_END_HOUR, SPARKLINE_START_HOUR } from '../../../../shared/rules/periods';
 import {
   formatOnDemandHoursLines,
   formatOnDemandHoursRange,
@@ -98,8 +99,8 @@ export function OnDemandHoursText(props: OnDemandHoursProps) {
 }
 
 /** The hours rows' scale: 6 a.m. to 2 a.m. like the route card's chart, stretched for service outside it. */
-const HOURS_SCALE_START = 6;
-const HOURS_SCALE_END = 26;
+const HOURS_SCALE_START = SPARKLINE_START_HOUR + 1;
+const HOURS_SCALE_END = SPARKLINE_END_HOUR;
 // The route card chart's hour labels ("6 AM"), never a hand-typed copy (CIV-4005).
 const HOURS_TICKS: [number, string][] = Object.entries(SPARKLINE_HOUR_LABELS).map(([hour, label]) => [Number(hour), label]);
 

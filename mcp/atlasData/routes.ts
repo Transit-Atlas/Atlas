@@ -12,7 +12,8 @@ import { headwayEvery } from '../../shared/headwayText';
 import { MCP_ANSWER_NOTES as N } from '../answerNotes';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';
 import { routeGroupKey } from '../../shared/routeGroupKey';
-import { normalizeRouteFilterFeatures, readingPassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import { readingPassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { modeLabel, effectiveMode } from '../../shared/modes';
 import type { ShapeProperties } from '../../shared/cardTypes';
@@ -341,16 +342,23 @@ export const parsePeriod = (period: unknown): PeriodKey | null => {
  * Other routes of the agency with the same long name as this one (TTC 510 and its night 310, both "Spadina"), each with
  * its first and last trips, so a question about a street's service can include the night route that takes over.
  */
-export async function sameNameRoutes(agency: CatalogAgency, day: DayType, r: Pick<RouteRows, 'name' | 'longName'>) {
-  return Promise.all(sameNameMatches(agency.slug, r, await routeList(agency, day)).map(async o => ({ route: o.name, mode: o.mode, service: await sameNameService(agency, o) })));
+export async function sameNameRoutes(agency: CatalogAgency, day: DayType, r: Pick<RouteRows, 'name' | 'longName'>, spanOf: SpanOf) {
+  return Promise.all(sameNameMatches(agency.slug, r, await routeList(agency, day)).map(async o => ({ route: o.name, mode: o.mode, service: await sameNameService(agency, o, spanOf) })));
 }
+
+/**
+ * #1720 (CIV-5535): a route's first and last trips as every tool gives them, from the shared routeServiceSpan (the timetable's
+ * first and last departure, CIV-4464, CIV-5164), passed in by the tool, so no reader takes the published span on its own:
+ * HSR 05's last trip read 1:40 AM in routes_near and 1:57 AM in routes_by_hours.
+ */
+export type SpanOf = (r: RouteSummary) => Promise<RouteSummary['span']>;
 
 /**
  * CIV-4969 (Transit-Atlas/Atlas-Internal#1530): a same-name route's service as route_frequency gives it for that route, so
  * an all-night route says so ("Runs overnight only" for TTC 329 beside the 29), never its daytime off-hours as a break (#1867).
  */
-export const sameNameService = (agency: CatalogAgency, o: Pick<RouteSummary, 'key' | 'name' | 'figures' | 'span' | 'night'>) =>
-  runsThroughNight(o.night) ? allNightServiceOf(agency, o) : Promise.resolve(o.span);
+export const sameNameService = (agency: CatalogAgency, o: RouteSummary, spanOf: SpanOf) =>
+  runsThroughNight(o.night) ? allNightServiceOf(agency, o) : spanOf(o);
 
 /** The routes of `list` that sameNameRoutes names for `r`: the same long name, with the agency's SAME_STREET_ROUTES exceptions. */
 export function sameNameMatches<T extends { name: string; longName?: string | null }>(slug: string, r: Pick<RouteRows, 'name' | 'longName'>, list: readonly T[]): T[] {
@@ -403,7 +411,7 @@ export function startsAfterClock(first: number, startsAfter: number): number {
   return first >= MINUTES_PER_DAY && startsAfter < TIME_PERIODS[0].startHour * 60 ? first - MINUTES_PER_DAY : first;
 }
 
-export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span) {
+export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span, endsAfter: number | null = null) {
   const out: Array<{ route: string; name: string | null; first: string | null; last: string | null }> = [];
   for (const r of await routeList(agency, day)) {
     if (!r.bounds) continue;
@@ -416,6 +424,8 @@ export async function routesByHours(agency: CatalogAgency, day: DayType, endsBef
     const exactLast = span?.last != null ? serviceClockMinutes(span.last) : null;
     const first = exactFirst ?? r.bounds.first, last = exactLast ?? r.bounds.last;
     if (endsBefore != null && !(last != null && last < endsBefore)) continue;
+    // CIV-5536 (Atlas-Internal#1721): "which routes run later than 1:30 AM" reads the last trip, as the answer gives it.
+    if (endsAfter != null && !(last != null && last > endsAfter)) continue;
     if (startsAfter != null && !(first != null && startsAfterClock(first, startsAfter) > startsAfter)) continue;
     out.push({ route: r.name, name: mapRouteName(agency, r.name, r.longName), first: span?.first ?? null, last: span?.last ?? null });
   }

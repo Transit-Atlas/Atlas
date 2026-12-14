@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ROUTE_DETAIL_MIN_ZOOM } from '../useOverviewHandoff';
+import { ROUTE_DETAIL_MIN_ZOOM } from '../routeStyle';
 
 /**
  * CIV-4756: every map layer that draws route lines (the PMTiles `routes` source-layer or the `route-segments` source) starts at
- * the one shared ROUTE_DETAIL_MIN_ZOOM (useOverviewHandoff.ts), where the overview hands off to the detail tiles. A number
+ * the one shared ROUTE_DETAIL_MIN_ZOOM (routeStyle.ts), where the overview hands off to the detail tiles. A number
  * typed in its place would let one map's lines appear or vanish at a different zoom from the others.
  */
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');

@@ -34,7 +34,6 @@ export const showsWhereOfMode = (mode: keyof typeof WHERE_OF_MODE): ShowsWhere =
 // the local dev MCP set "mac" by importing shared/agencyShowsMac.ts before anything else.
 let runningWhere: ShowsWhere = 'public';
 export const setShowsWhere = (where: ShowsWhere): void => { runningWhere = where; };
-export const showsWhere = (): ShowsWhere => runningWhere;
 
 const SETTINGS = (generated as { byAgency: Record<string, ShowsSetting> }).byAgency;
 
@@ -47,13 +46,6 @@ const wordOf = (setting: ShowsSetting | undefined, place: ShowsPlace): ShowsWord
 /** The word an agency's setting gives a place (for the Status page); "public" when the agency has no setting. */
 export function agencyShowsValue(slug: string, place: ShowsPlace): ShowsWord {
   return wordOf(SETTINGS[slug], place);
-}
-
-/** The agency's own default word (the setting's `default`, or its single word), to mark a place that differs from it. */
-export function agencyShowsDefault(slug: string): ShowsWord {
-  const setting = SETTINGS[slug];
-  if (setting === undefined) return 'public';
-  return typeof setting === 'string' ? setting : setting.default ?? 'public';
 }
 
 /** The slugs whose setting gives a place this word (the AI Assistant page's count), in config order. */

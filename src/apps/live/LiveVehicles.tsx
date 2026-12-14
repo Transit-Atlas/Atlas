@@ -24,13 +24,14 @@ import { vehicleStatus } from '../../../shared/colors';
 import { useColorVision } from '../../context/ColorVisionContext';
 import { vehicleModeCount, formatBranchLabel } from '../../../shared/format';
 import { agencyNameBySlug } from '../../../shared/agencyName';
-import { liveAgencyDayHour, liveCardModelNow, liveCardRowKeys } from '../../../shared/liveScheduledHeadway';
+import { liveCardModelNow, liveCardRowKeys } from '../../../shared/liveScheduledHeadway';
 import { countOf } from '../../../shared/overflowText';
 import { liveAgencyStatus, newestReportSec, worstLiveStatus, type LiveAgencyFeed } from '../../../shared/liveStatus';
 import { resolveLiveVehicles } from '../../utils/liveResolveVehicles';
 import { DIRECTION_UNCLEAR, rowlessGroupShown, focusDirectionKey, groupVehiclesByDirection, mergeIntoCardRows, orderDirectionGroups, splitGroupsByDirection, routeDirectionLabels, rowDirectionKey, type CardRowKey } from '../../../shared/liveGrouping';
 import { CardDirectionRow, SidebarCardSection, SIDEBAR_CARD_BODY } from '../../components/Interval/cardUi';
-import { buildRouteKey, routeFeatureForShortName, routeKeyForShortName, splitRouteKey } from '../../../shared/routeKey';
+import { buildRouteKey, routeFeatureForShortName, splitRouteKey } from '../../../shared/routeKey';
+import { liveRouteKeyNow } from './liveVehicles/liveRouteKeyNow';
 import type { MapFocus } from '../../utils/routeFocus';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
@@ -186,7 +187,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     if (!selectedRoute) return null;
     const { agencySlug: slug, routeId: rsn } = splitRouteKey(selectedRoute);
     const fc = slug ? routeLayer(slug) : undefined;
-    return fc && rsn ? routeKeyForShortName(slug, fc.features, rsn, liveAgencyDayHour(slug).day) : null;
+    return liveRouteKeyNow(slug, fc, rsn);
   }, [routeLayer, selectedRoute]);
 
   // A vehicle's card, from a dot click, the overlapping-dots pick list, or a shared link.
@@ -336,8 +337,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     if (!selectedGroup) return [];
     const slug = selectedGroup.agencySlug;
     const fc = routeLayer(slug);
-    const { day } = liveAgencyDayHour(slug);
-    const key = fc ? routeKeyForShortName(slug, fc.features, selectedGroup.routeShortName, day) : null;
+    const key = liveRouteKeyNow(slug, fc, selectedGroup.routeShortName);
     // Only the rows the card draws now (the same model Studio draws). The whole day's shapes also name "Broadview Ave"
     // (505's short trips), a row the card doesn't draw, so a group by that name matched it and stayed a row of its own.
     return fc && key ? liveCardRowKeys(liveCardModelNow(fc, agencies, slug, selectedGroup.routeShortName), selectedGroup.routeShortName) : [];

@@ -597,7 +597,7 @@ jobs:
       - name: Collect every agency's route JSON
         if: always()
         run: |
-          mkdir -p tmp/agency-json/stops-meta tmp/agency-json/stop-edges
+          mkdir -p tmp/agency-json/stops-meta tmp/agency-json/stop-edges tmp/agency-json/sections tmp/agency-json/stretches
           for dir in tmp/derived-reprocess/*/; do
             slug="$(basename "$dir")"
             [ -f "$dir$slug.json" ] && cp "$dir$slug.json" "tmp/agency-json/$slug.json"
@@ -605,6 +605,9 @@ jobs:
             [ -f "$dir$slug-stops-meta.json" ] && cp "$dir$slug-stops-meta.json" "tmp/agency-json/stops-meta/$slug-stops-meta.json"
             # CIV-4437: each row's per-stop first / last / count, so the compare reads its content and size.
             [ -f "$dir$slug-stop-edges.json" ] && cp "$dir$slug-stop-edges.json" "tmp/agency-json/stop-edges/$slug-stop-edges.json"
+            # CIV-5556: the section colours and the combined stretches (CIV-1092), so the compare counts their changes.
+            [ -f "$dir$slug-sections.json" ] && cp "$dir$slug-sections.json" "tmp/agency-json/sections/$slug-sections.json"
+            [ -f "$dir$slug-stretches.json" ] && cp "$dir$slug-stretches.json" "tmp/agency-json/stretches/$slug-stretches.json"
           done
           # CIV-4317: a feed switch the full reprocess skips (hidden, or new in the change) comes from its own step's output.
           for dir in tmp/feed-switch/out/derived/*/; do
@@ -613,6 +616,8 @@ jobs:
             [ -f "$dir$slug.json" ] && [ ! -f "tmp/agency-json/$slug.json" ] && cp "$dir$slug.json" "tmp/agency-json/$slug.json"
             [ -f "$dir$slug-stops-meta.json" ] && [ ! -f "tmp/agency-json/stops-meta/$slug-stops-meta.json" ] && cp "$dir$slug-stops-meta.json" "tmp/agency-json/stops-meta/$slug-stops-meta.json"
             [ -f "$dir$slug-stop-edges.json" ] && [ ! -f "tmp/agency-json/stop-edges/$slug-stop-edges.json" ] && cp "$dir$slug-stop-edges.json" "tmp/agency-json/stop-edges/$slug-stop-edges.json"
+            [ -f "$dir$slug-sections.json" ] && [ ! -f "tmp/agency-json/sections/$slug-sections.json" ] && cp "$dir$slug-sections.json" "tmp/agency-json/sections/$slug-sections.json"
+            [ -f "$dir$slug-stretches.json" ] && [ ! -f "tmp/agency-json/stretches/$slug-stretches.json" ] && cp "$dir$slug-stretches.json" "tmp/agency-json/stretches/$slug-stretches.json"
           done
           # CIV-4240: stamp the copies as the app loads them, with this side's own code, so the dry-run compare sees a
           # change to load-time stamps (a base built before this script existed is stamped by the compare instead).
@@ -630,6 +635,8 @@ jobs:
             tmp/agency-json/*.json
             tmp/agency-json/stops-meta/*.json
             tmp/agency-json/stop-edges/*.json
+            tmp/agency-json/sections/*.json
+            tmp/agency-json/stretches/*.json
           if-no-files-found: warn
           retention-days: 2
           compression-level: 9
@@ -904,6 +911,15 @@ jobs:
           path: tmp/rebuild-state
           retention-days: 14
 
+      # CIV-5672 (Atlas-Internal#1735): this checkout is the commit the run started on, maybe hours ago. Move the stamps
+      # onto main as it is now, so a workflow file merged meanwhile can't come back in the bot's commit (GitHub refuses
+      # that push).
+      - name: Move the stamps onto current main
+        id: reprocess-onto
+        if: always() && steps.stamps.outcome == 'success'
+        continue-on-error: true
+        run: node .github/scripts/onto-fresh-main.mjs onto
+
       - name: Clear a stale automation/reprocess-metadata branch
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
         if: always() && steps.stamps.outcome == 'success'
@@ -960,13 +976,19 @@ jobs:
           exit 1
 
       # create-pull-request resets this checkout to origin/main; put the stamped files back so the
-      # tiles and the release are built from what the reprocess wrote.
+      # tiles and the release are built from what the reprocess wrote. CIV-5672: when the stamps were moved onto current
+      # main, go back to the run's own commit with them, so the rest of the run keeps the code it started with.
       - name: Restore the stamped files after the pull request step
         if: inputs.start_at == 'reprocess'
         env:
           REPROCESS_HEAD_SHA: ${{ steps.reprocess-pr.outputs.pull-request-head-sha }}
+          ONTO_BASE: ${{ steps.reprocess-onto.outputs.base }}
+          ONTO_SNAP: ${{ steps.reprocess-onto.outputs.snap }}
+          ONTO_BRANCH: ${{ steps.reprocess-onto.outputs.branch }}
         run: |
-          if [ -n "$REPROCESS_HEAD_SHA" ]; then
+          if [ -n "$ONTO_SNAP" ]; then
+            node .github/scripts/onto-fresh-main.mjs back "$ONTO_BASE" "$ONTO_SNAP" "$ONTO_BRANCH"
+          elif [ -n "$REPROCESS_HEAD_SHA" ]; then
             git checkout "$REPROCESS_HEAD_SHA" -- .
             git reset --quiet
           fi
@@ -1139,6 +1161,16 @@ jobs:
         if: inputs.start_at != 'promote'
         run: >-
           bash .github/scripts/keep-only-paths.sh
+          shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json
+          shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
+
+      # CIV-5672: as for the stamps, onto main as it is now.
+      - name: Move the agency pages files onto current main
+        id: agency-pages-onto
+        if: inputs.start_at != 'promote'
+        continue-on-error: true
+        run: >-
+          node .github/scripts/onto-fresh-main.mjs onto
           shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json
           shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
 

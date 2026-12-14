@@ -1,0 +1,18 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,block_id,shape_id,wheelchair_accessible
+98,SE,98_1_R_SE_1068_mtro_07:47,Parent,0,1068_4,98_1_R,2
+98,SE,98_1_A_SE_1126_pare_17:17,Terminus Longueuil,1,1126_2,98_1_A,2
+98,SE,98_1_R_SE_1206_mtro_07:11,Parent,0,1206_3,98_1_R,2
+98,SE,98_1_R_SE_1238_mtro_09:17,Parent,0,1238_5,98_1_R,2
+98,SE,98_1_A_SE_2014_pare_17:45,Terminus Longueuil,1,2014_3,98_1_A,2
+98,SE,98_1_A_SE_2037_pare_16:20,Terminus Longueuil,1,2037_1,98_1_A,2
+98,SE,98_1_A_SE_2042_pare_16:46,Terminus Longueuil,1,2042_2,98_1_A,2
+98,SE,98_1_R_SE_2089_mtro_08:15,Parent,0,2089_4,98_1_R,2
+98,SE,98_1_A_SE_2170_pare_18:15,Terminus Longueuil,1,2170_4,98_1_A,2
+98,SE,98_1_R_SE_2223_mtro_08:45,Parent,0,2223_4,98_1_R,2
+98,SE,98_1_R_SE_2245_mtro_14:40,Parent,0,2245_1,98_1_R,2
+98,SE,98_1_R_SE_2248_mtro_06:14,Parent,0,2248_1,98_1_R,2
+98,SE,98_1_A_SE_2248_pare_07:15,Terminus Longueuil,1,2248_2,98_1_A,2
+98,SE,98_1_A_SE_2249_pare_15:47,Terminus Longueuil,1,2249_2,98_1_A,2
+98,SE,98_2_R_SE_2250_mtro_23:06,Parent,0,2250_1,98_2_R,2
+98,SE,98_2_A_SE_2250_pare_24:15,Terminus Longueuil,1,2250_2,98_2_A,2
+98,SE,98_1_R_SE_2260_mtro_06:48,Parent,0,2260_1,98_1_R,2

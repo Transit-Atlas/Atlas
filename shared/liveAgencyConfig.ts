@@ -7,13 +7,16 @@
  * the TTC entry here, not in the scripts. Other agencies get none of it.
  */
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_BUCKET_BY_SLUG } from './rules/live.js';
-import { DEFAULT_SERVICE_DAY_END_HOUR } from './rules/periods.js';
+import { SERVICE_DAY_END_HOUR } from './serviceDay.js';
 
 /** The default archive bucket: shared/rules/live.ts. */
 export { DEFAULT_LIVE_ARCHIVE_BUCKET };
 
-/** GTFS service days run past midnight; a position before this local hour belongs to the previous service date (shared/rules/periods.ts). */
-export { DEFAULT_SERVICE_DAY_END_HOUR };
+/**
+ * GTFS service days run past midnight; a position before this local hour belongs to the previous service date. CIV-5478: Live's
+ * day ends at 6 AM, the service day every "now" tool counts (shared/serviceDay.ts), so Late and Overnight stay on their own day.
+ */
+export const DEFAULT_SERVICE_DAY_END_HOUR = SERVICE_DAY_END_HOUR;
 
 export type LatLon = [number, number];
 
@@ -24,7 +27,7 @@ export interface LiveAgencyExtras {
   notDiversions?: LatLon[];
   /** How a direction is named: TTC headsigns start with the direction word ("East - 504A King ..."). */
   directionLabels?: 'headsignFirstWordBound' | 'mostCommonHeadsign';
-  /** Local hour that ends a service date. */
+  /** Local hour that ends a service date: only ever later than DEFAULT_SERVICE_DAY_END_HOUR (CIV-5478), never earlier. */
   serviceDayEndHour?: number;
   /** The agency's name in method notes ("the TTC feed has no delay values"). */
   shortName?: string;
@@ -45,7 +48,6 @@ export const LIVE_AGENCY_EXTRAS: Readonly<Record<string, LiveAgencyExtras>> = {
     ],
     notDiversions: [[43.6337, -79.4246]], // Dufferin Gate loop
     directionLabels: 'headsignFirstWordBound',
-    serviceDayEndHour: 4,
     shortName: 'TTC',
   },
   kingston: { shortName: 'Kingston Transit' },
@@ -87,7 +89,8 @@ export function liveAgencyConfig(slug: string, timeZone: string | undefined, set
   return {
     slug,
     timeZone,
-    serviceDayEndHour: x.serviceDayEndHour ?? DEFAULT_SERVICE_DAY_END_HOUR,
+    // CIV-5478: an agency's own end only moves the day's end later, never earlier.
+    serviceDayEndHour: Math.max(x.serviceDayEndHour ?? DEFAULT_SERVICE_DAY_END_HOUR, DEFAULT_SERVICE_DAY_END_HOUR),
     bucket: LIVE_ARCHIVE_BUCKET_BY_SLUG[slug] ?? DEFAULT_LIVE_ARCHIVE_BUCKET,
     positionsPrefix: (day: string) => `positions/${slug}/${day}/`,
     carhouses,
@@ -122,6 +125,14 @@ export function localHour(ms: number, timeZone: string | undefined): number {
 /** Local day of the week (0 Sunday to 6 Saturday, as Date.getDay() numbers it) at an instant (ms). With no zone, the runtime's own clock. */
 export function localDow(ms: number, timeZone: string | undefined): number {
   return new Date(`${localDate(ms, timeZone)}T12:00:00Z`).getUTCDay();
+}
+
+/**
+ * CIV-5478: the service date a local date and hour belong to. Before the day's end (6 AM, shared/serviceDay.ts) is the previous
+ * date's service, so 4:30 AM Sunday is Saturday's Overnight.
+ */
+export function serviceDateAtLocal(date: string, hour: number, endHour: number = DEFAULT_SERVICE_DAY_END_HOUR): string {
+  return hour < endHour ? new Date(Date.parse(`${date}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : date;
 }
 
 /** Epoch seconds when `hour`:00 local time starts on `day`: the end of the previous service date. */

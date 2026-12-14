@@ -48,7 +48,7 @@ describe('frequent_coverage', () => {
     const r = await call({ country: 'Canada' });
     const canada = coverageMetros.countries.find(c => c.country === 'canada')!;
     expect(r.countries[0]).toMatchObject({ metrosCounted: canada.metroCount, metrosListed: canada.metros.length });
-    expect(r.source.whichMetros).toBe(COVERAGE_METROS_RULE_TEXT);
+    expect(r.source.whichMetrosNote).toBe(COVERAGE_METROS_RULE_TEXT);
     expect(COVERAGE_METROS_RULE_TEXT).not.toMatch(/0% at 15 min/);
     expect(COVERAGE_METROS_RULE_TEXT).toContain('not only the ones listed');
   });
