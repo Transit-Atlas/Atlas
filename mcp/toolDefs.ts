@@ -173,10 +173,12 @@ export const SERVER_VERSION = '0.33.8';
  * CIV-5498: with the build's MCP code hash (mcpCodeHash: a hash of the MCP's code files, tests and notes left out), the
  * version leads with it ("0.33.8+c.4d5e6f7.1a2b3c4"), so two builds whose MCP code differs never report the same version.
  */
-export function stampedVersion(sha: string | null | undefined, codeHash?: string | null): string {
+export function stampedVersion(sha: string | null | undefined, codeHash?: string | null, release?: string | null): string {
+  // CIV-5773: the hosted Worker's own number when the deploy bumped it (MCP_VERSION, deployVersion.ts).
+  const base = release || SERVER_VERSION;
   const code = codeHash ? `c.${codeHash.slice(0, 7)}` : null;
   const parts = [code, sha ? sha.slice(0, 7) : null].filter(Boolean);
-  return parts.length ? `${SERVER_VERSION}+${parts.join('.')}` : SERVER_VERSION;
+  return parts.length ? `${base}+${parts.join('.')}` : base;
 }
 
 /** A stamped version's release part ("0.33.8+1a2b3c4" -> "0.33.8"), the part the TEST-LOG version rule counts by. */

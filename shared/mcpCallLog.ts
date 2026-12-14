@@ -104,3 +104,38 @@ export function withOtherApps(rows: readonly McpCallTotal[]): McpCallTotal[] {
   };
   return [...rows.filter(r => r.calls > MCP_OTHER_APPS_MAX_CALLS), other];
 }
+
+/**
+ * CIV-5773 (Ryan: "we still have the same versionmultiple times omfg"): one row per version ("0.33.8"), its builds
+ * ("0.33.8+eca491f", ...) folded inside, newest version first. Built from the hosted server's calls only: the local test
+ * log's builds never reach it (one per chat's worktree, CIV-5773's 85 builds of 0.33.7).
+ */
+export interface McpVersionBuild extends McpCallTotal { built: string | null }
+export interface McpVersionRow extends McpCallTotal { builds: McpVersionBuild[]; built: string | null }
+/** "0.33.8" newest first, by each number in turn; null (calls before version tracking) last. */
+export function compareVersionsNewestFirst(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (y[i] ?? 0) - (x[i] ?? 0);
+  return 0;
+}
+export function hostedVersionRows(hosted: readonly McpCallGroup[], builtOn: Record<string, string> = {}): McpVersionRow[] {
+  const byVersion = new Map<string | null, McpVersionBuild[]>();
+  for (const b of callTotals(hosted, 'version')) {
+    const v = b.key == null ? null : b.key.split('+')[0];
+    byVersion.set(v, [...(byVersion.get(v) ?? []), { ...b, built: b.key ? builtOn[b.key] ?? null : null }]);
+  }
+  return [...byVersion].map(([key, builds]) => {
+    const calls = builds.reduce((n, b) => n + b.calls, 0);
+    const built = builds.map(b => b.built).filter((d): d is string => d != null).sort().at(-1) ?? null;
+    return {
+      key, calls, built,
+      errors: builds.reduce((n, b) => n + b.errors, 0), badInput: builds.reduce((n, b) => n + b.badInput, 0),
+      averageMs: calls ? builds.reduce((n, b) => n + b.averageMs * b.calls, 0) / calls : 0, maxMs: Math.max(0, ...builds.map(b => b.maxMs)),
+      builds: builds.sort((a, b) => (b.built ?? '').localeCompare(a.built ?? '') || b.calls - a.calls),
+    };
+  }).sort((a, b) => compareVersionsNewestFirst(a.key, b.key));
+}
+

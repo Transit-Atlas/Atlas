@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { MCP_TESTERS_API_URL } from '../../../shared/mcpTesters';
 import { countText, percentText } from '../../../shared/numberText';
 import { MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientKey } from '../../../shared/mcpTestTally';
-import { callTotals, MCP_OTHER_APPS_KEY, withOtherApps, type McpCallTotal, type McpCallsResponse } from '../../../shared/mcpCallLog';
+import { callTotals, hostedVersionRows, MCP_OTHER_APPS_KEY, withOtherApps, type McpCallTotal, type McpCallsResponse, type McpVersionRow } from '../../../shared/mcpCallLog';
+import { MCP_VERSIONS_SHOWN } from '../../../shared/rules/limits';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { included, MCP_INCLUDES, type McpInclude } from '../../../shared/mcpInclude';
 import { closeLabel } from '../../../shared/noticeCopy';
@@ -73,6 +74,8 @@ function ToolScatter({ tools, columns }: { tools: McpCallTotal[]; columns: DataT
 export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclude[] }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?calls=1`, d => d as McpCallsResponse);
   const [view, setView] = useState<'app' | 'version'>('app');
+  const [allVersions, setAllVersions] = useState(false);
+  const [openVersion, setOpenVersion] = useState<string | null>(null);
   if (load.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
   const res = load.data;
   if (!res || (!res.hosted && !res.local)) return <p className={PARAGRAPH}>{CL.unavailable}</p>;
@@ -91,12 +94,27 @@ export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclud
     nameColumn({ key: 'app', header: CL.app, rowHeader: true, className: 'font-normal', cell: clientCell }),
     ...totalColumns,
   ];
-  const versionColumns: DataTableColumn<McpCallTotal>[] = [
-    nameColumn({ key: 'version', header: TT.version, rowHeader: true, className: 'font-normal', cell: t => t.key ?? CL.beforeVersion }),
-    // CIV-5498: the build date beside each version, so two builds of one number read apart.
-    figureColumn({ key: 'built', header: CL.buildDate, cell: (t: McpCallTotal) => (t.key && res?.builtOn?.[t.key] ? shortDate(res.builtOn[t.key]) ?? MISSING_VALUE : MISSING_VALUE) }),
-    ...totalColumns,
+  // CIV-5773 (Ryan: "we still have the same versionmultiple times omfg"): one row per version from the hosted calls only,
+  // newest first, its builds folded inside (open a row to list them); the latest MCP_VERSIONS_SHOWN, then "Show all versions".
+  const hostedGroups = (res.hosted ?? []).filter(g => included(include, g.tags));
+  const versions = hostedVersionRows(hostedGroups, res.builtOn ?? {});
+  const localCalls = (res.local ?? []).filter(g => included(include, g.tags)).reduce((n, g) => n + Number(g.calls), 0);
+  const dateCell = (built: string | null) => (built ? shortDate(built) ?? MISSING_VALUE : MISSING_VALUE);
+  const versionColumns: DataTableColumn<McpVersionRow>[] = [
+    nameColumn({ key: 'version', header: TT.version, rowHeader: true, className: 'font-normal', cell: t => (
+      <button type="button" className="text-left hover:underline" aria-expanded={openVersion === (t.key ?? '')} onClick={() => setOpenVersion(o => (o === (t.key ?? '') ? null : t.key ?? ''))}>
+        {t.key ?? CL.beforeVersion} <span className="text-[var(--text-dim)]">· {CL.builds(t.builds.length)}</span>
+      </button>
+    ) }),
+    // CIV-5498: the build date (the newest build's), on one line (CIV-5773).
+    figureColumn({ key: 'built', header: CL.buildDate, className: 'whitespace-nowrap', cell: (t: McpVersionRow) => dateCell(t.built) }),
+    ...(totalColumns as unknown as DataTableColumn<McpVersionRow>[]),
   ];
+  const buildList = (t: McpVersionRow) => openVersion === (t.key ?? '') && (
+    <ul className="m-0 list-none p-0 text-sm text-[var(--text-muted)]">
+      {t.builds.map(b => <li key={b.key ?? ''}><span className="whitespace-nowrap">{b.key ?? CL.beforeVersion}</span> · <span className="whitespace-nowrap">{dateCell(b.built)}</span> · {countText(b.calls)} {CL.calls.toLowerCase()}</li>)}
+    </ul>
+  );
   const toolColumns: DataTableColumn<McpCallTotal>[] = [
     nameColumn({ key: 'tool', header: CL.tool, rowHeader: true, className: 'font-normal', cell: t => t.key }),
     ...[
@@ -117,8 +135,14 @@ export function Calls({ include = MCP_INCLUDES }: { include?: readonly McpInclud
       <Tabs label={CL.tabsLabel} value={view} onChange={setView} options={[['app', CL.tabs.app], ['version', CL.tabs.version]] as const} />
       <div className="mt-4"><ScrollX>
         {view === 'app' && <DataTable layout="page" columns={appColumns} rows={withOtherApps(callTotals(groups.map(g => ({ ...g, client: mcpClientKey(g.client) })), 'client'))} rowKey={t => t.key ?? ''} caption={CL.app} />}
-        {view === 'version' && <DataTable layout="page" columns={versionColumns} rows={callTotals(groups, 'version')} rowKey={t => t.key ?? ''} caption={TT.version} />}
+        {view === 'version' && <DataTable layout="page" columns={versionColumns} rows={allVersions ? versions : versions.slice(0, MCP_VERSIONS_SHOWN)} rowKey={t => t.key ?? ''} caption={TT.version} rowDetail={buildList} />}
       </ScrollX></div>
+      {view === 'version' && (
+        <>
+          {versions.length > MCP_VERSIONS_SHOWN && <p className="mt-3"><button type="button" className="text-sm text-[var(--accent)] hover:underline" onClick={() => setAllVersions(a => !a)}>{allVersions ? CL.showFewerVersions : CL.showAllVersions}</button></p>}
+          <p className={PARAGRAPH}>{CL.hostedOnly}{localCalls > 0 ? ` ${CL.localTotal(countText(localCalls))}` : ''}</p>
+        </>
+      )}
       {/* CIV-4928 (Ryan: "a graph w the top 10 or smth in a scatter plot format then u can click to see the full list in a popup"):
           the most-used tools as dots, calls across and average time up; the full table opens in the shared dialog. */}
       <div className="mt-6"><ToolScatter tools={byTool} columns={toolColumns} /></div>

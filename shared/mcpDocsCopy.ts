@@ -225,6 +225,12 @@ export const MCP_DOCS = {
     beforeVersion: 'Before version tracking',
     // CIV-5498, in Ryan's words ("show the build date beside the version"): the day the version's code was committed.
     buildDate: 'Build date',
+    // CIV-5773: Ryan's words "Show all versions"; the rest not asked for.
+    showAllVersions: 'Show all versions',
+    showFewerVersions: 'Show the latest versions',
+    builds: (n: number) => (n === 1 ? '1 build' : `${n} builds`),
+    hostedOnly: 'Calls to the hosted server only.',
+    localTotal: (calls: string) => `This Mac’s local test server also answered ${calls} calls, not counted in this table.`,
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
     ms: (ms: number) => (ms < 1000 ? `${countText(ms)} ms` : `${decimalText(ms / 1000, 1)} s`),
