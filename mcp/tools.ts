@@ -72,6 +72,48 @@ export { historyShowsRange, routeServiceSpan };
 
 export { COMPARISON_STALE_DAYS, mapGradeOf, scheduleSideText, staleComparisonNote } from './scheduleChangesTools';
 
+/** CIV-5616: list_agencies near a place: the agencies by distance, with the ones this server can't answer for and the ones held. */
+async function agenciesNearAnswer(near: string, km: number) {
+  const res = await data.agenciesNear(near, km);
+  if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
+  const { serverHas, atlasHas, held, ...rest } = res;
+  // #1687: a server with only some of Atlas's agencies (the hosted pilot) marks the ones it can't answer for.
+  const partial = serverHas < atlasHas;
+  const missing = res.agencies.slice(0, 40).filter(a => !a.here);
+  const pilotNote = partial && missing.length ? await data.notOnThisServerNote(missing.length <= 3 ? missing.map(a => a.name) : ['The agencies marked "not on this server"']) : null;
+  return {
+    ...rest, ...(pilotNote ? { note: [rest.note, pilotNote].filter(Boolean).join(' ') } : {}),
+    agencies: res.agencies.slice(0, 40).map(a => `${a.name} | ${a.region ?? ''} | ${a.km} km${partial && !a.here ? ' | not on this server' : ''}`),
+    columns: `name | region | distance from ${res.centredOn} to each agency's nearest stop or route end (its area centre where Atlas has no stops for it)${partial ? ' | "not on this server" where this server has no schedules for it' : ''}`,
+    // CIV-5440 (Atlas-Internal#1691): the agencies nearby left out by their data terms, in the name search's words (#2135).
+    ...heldNote(held, 'Also nearby'),
+  };
+}
+
+/** CIV-5616: list_agencies with no filter: the total Atlas covers and why this server answers for fewer. */
+async function allAgenciesAnswer(entries: ReadonlyArray<AgencyGroup<Awaited<ReturnType<typeof data.availableAgencies>>[number]>>) {
+  // #2070: the total is what the Agencies page counts (agencyCount), never only the ones this server answers for.
+  const covered = agencyCount(await data.coveredAgencies());
+  const byTerms = covered - agencyCount(await data.publicAgencies());
+  const notHere = covered - byTerms - entries.length;
+  // CIV-5280 (Atlas-Internal#1639): the agencies over 90 days ended are counted apart, as totals.answeredHere counts
+  // them, so the two counts in one answer agree (626 here beside 619 in totals).
+  const ends = await scheduleEnds();
+  const endedLong = entries.filter(e => endedLongEntry(e.members, ends)).length;
+  const answered = entries.length - endedLong;
+  const why = [
+    byTerms ? `${byTerms} left out because their data terms don't allow Atlas to serve their data to other tools (the Atlas map still shows them)` : '',
+    notHere ? `${notHere} with no schedules on this server` : '',
+    endedLong ? `${endedLong} whose schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago, with no figures until a new one is published` : '',
+  ].filter(Boolean);
+  return {
+    agencies: covered,
+    ...(why.length ? { answeredHere: answered, notAnsweredHere: `This server answers for ${answered} of them: ${why.join('; ')}.` } : {}),
+    ...(await networkTotals('', '').then(t => (t ? { totals: t } : {}))),
+    note: MCP_ANSWER_NOTES.filterAgencies,
+  };
+}
+
 export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   ...liveHandlers,
   // CIV-4073: route_speed and network_slow_spots, from Live's Speed files.
@@ -130,22 +172,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     return guessed ? withoutCredit(answer) : answer;
   },
   list_agencies: async ({ query, region, country, near, km, include_parts, history, live }) => {
-    if (near != null) {
-      const res = await data.agenciesNear(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
-      if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
-      const { serverHas, atlasHas, held, ...rest } = res;
-      // #1687: a server with only some of Atlas's agencies (the hosted pilot) marks the ones it can't answer for.
-      const partial = serverHas < atlasHas;
-      const missing = res.agencies.slice(0, 40).filter(a => !a.here);
-      const pilotNote = partial && missing.length ? await data.notOnThisServerNote(missing.length <= 3 ? missing.map(a => a.name) : ['The agencies marked "not on this server"']) : null;
-      return {
-        ...rest, ...(pilotNote ? { note: [rest.note, pilotNote].filter(Boolean).join(' ') } : {}),
-        agencies: res.agencies.slice(0, 40).map(a => `${a.name} | ${a.region ?? ''} | ${a.km} km${partial && !a.here ? ' | not on this server' : ''}`),
-        columns: `name | region | distance from ${res.centredOn} to each agency's nearest stop or route end (its area centre where Atlas has no stops for it)${partial ? ' | "not on this server" where this server has no schedules for it' : ''}`,
-        // CIV-5440 (Atlas-Internal#1691): the agencies nearby left out by their data terms, in the name search's words (#2135).
-        ...heldNote(held, 'Also nearby'),
-      };
-    }
+    if (near != null) return agenciesNearAnswer(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
     const q = String(query ?? '').trim().toLowerCase(), reg = String(region ?? '').trim().toLowerCase(), ctry = String(country ?? '').trim();
     const all = await data.availableAgencies();
     // CIV-5382, CIV-5274: History's and Live's lists narrow by query, region and country as the agency list does.
@@ -156,28 +183,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (history === true) return historyAgencyList(all, narrowed);
     // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row under its name.
     const entries = groupAgencies(all);
-    if (!q && !reg && !ctry) {
-      // #2070: the total is what the Agencies page counts (agencyCount), never only the ones this server answers for.
-      const covered = agencyCount(await data.coveredAgencies());
-      const byTerms = covered - agencyCount(await data.publicAgencies());
-      const notHere = covered - byTerms - entries.length;
-      // CIV-5280 (Atlas-Internal#1639): the agencies over 90 days ended are counted apart, as totals.answeredHere counts
-      // them, so the two counts in one answer agree (626 here beside 619 in totals).
-      const ends = await scheduleEnds();
-      const endedLong = entries.filter(e => endedLongEntry(e.members, ends)).length;
-      const answered = entries.length - endedLong;
-      const why = [
-        byTerms ? `${byTerms} left out because their data terms don't allow Atlas to serve their data to other tools (the Atlas map still shows them)` : '',
-        notHere ? `${notHere} with no schedules on this server` : '',
-        endedLong ? `${endedLong} whose schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago, with no figures until a new one is published` : '',
-      ].filter(Boolean);
-      return {
-        agencies: covered,
-        ...(why.length ? { answeredHere: answered, notAnsweredHere: `This server answers for ${answered} of them: ${why.join('; ')}.` } : {}),
-        ...(await networkTotals('', '').then(t => (t ? { totals: t } : {}))),
-        note: MCP_ANSWER_NOTES.filterAgencies,
-      };
-    }
+    if (!q && !reg && !ctry) return allAgenciesAnswer(entries);
     // #1681: an operator's name (Metrolinx) lists the agencies it runs, which Atlas lists under their own names.
     const operator = q ? data.operatorNamed(q, all) : null;
     // #1705: an agency's short name (HSR) finds it, as it does in the route tools.
