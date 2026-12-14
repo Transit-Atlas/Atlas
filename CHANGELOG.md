@@ -18,6 +18,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **New on Research: "Schedules mostly hold"**: across 12 of the agencies Atlas Live records, someone who turns up without checking the time waits less than a minute longer than the schedule promises.
 - **Map and data load failures are now reported**: when the agency list, a route file or map tiles fail to load for a visitor, Atlas hears about it.
 - **Atlas Studio's AI tools ask apps to answer in plain words**: Gemini showed internal field names like "waitMinutes" as table headings; every tool now tells the app to say what each figure is, and the lines apps repeat carry no field names. An Overnight line now reads "None run through the night" instead of "All 3 start the morning".
+
+- **A route's hourly chart and service hours count every trip its day total counts**: a late trip that skips the row's last stop (RTL 98's 11 PM run to Parent) was in the day's total but missing from the hours.
 - **Atlas Studio's AI tools say when two things asked for conflict**: asking for "now" on a Saturday, or a time window from now to 10 AM, quietly dropped one of them; the answer now says what it used.
 - **Atlas Studio's AI tools refuse a value they can't use instead of guessing**: asking for a "Holiday" or "Friday" schedule quietly gave weekday figures, and limits like every 0 or 20 arrivals were changed without saying so.
 - **Live measures late night and overnight too**: Late (11 PM–2 AM) and Overnight (2–6 AM) now have their own figures, and Now shows the real period instead of Evening; a period shows only where there are at least 3 trips in it.

@@ -148,6 +148,12 @@ export function withPeriods<T extends Partial<Record<PeriodKey, unknown>>>(asIs:
  * Sets the row's period, hour and edge values from its terminal stop (Step 5). Reads the row's stop values
  * through `ctx` and writes them onto `ctx.feature.properties`, `withheldOvernightFeatures` and `rowOwnLists`.
  */
+/**
+ * CIV-5487 (#1701): each row's end-stop list as its hour counts and span read it (next morning included), kept beside the
+ * row so the lone-row trip count (addOffEndTripsToDayCounts) can add the trips that list misses to the hours and span too.
+ */
+export const rowEndStopTimes = new WeakMap<GeoJsonFeature, readonly number[]>();
+
 export function applyRowPeriodValues(ctx: RowPeriodContext): void {
   const {
     feature,
@@ -517,6 +523,7 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
         feature.properties.departuresByHour = terminalHourDepartures;
         feature.properties.departuresInDay = countDayDepartures(terminalDepartureList);
         feature.properties.departureSpan = terminalNight!.span;
+        rowEndStopTimes.set(feature, terminalNight!.times);
       } else {
         // #1873: the merged hours, plus the row's own trips outside them (a night trip written before 5 AM).
         const hourTotal = (byHour: Record<number, number> | undefined) => totalDepartures(Object.values(byHour ?? {}));
@@ -532,6 +539,7 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
         feature.properties.departuresByHour = terminalHourDepartures;
         feature.properties.departuresInDay = terminalDepartureList ? countDayDepartures(terminalDepartureList) : undefined;
         feature.properties.departureSpan = terminalNight?.span;
+        if (terminalNight) rowEndStopTimes.set(feature, terminalNight.times);
       }
     }
 }
