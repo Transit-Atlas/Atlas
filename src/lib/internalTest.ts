@@ -1,3 +1,4 @@
+import { trafficGroupOfVisit } from '../../shared/trafficGroup';
 /** `?atlas_internal=1` marks a visit as Atlas's own: no analytics (GA, Umami, Vercel Analytics, Speed Insights) counts it. */
 export const INTERNAL_TEST_PARAM = 'atlas_internal';
 const INTERNAL_TEST_KEY = 'atlas.internal-test';
@@ -27,7 +28,12 @@ export function isLocalHost(hostname: string = typeof window === 'undefined' ? '
  */
 export function isInternalTestSession(): boolean {
   if (typeof window === 'undefined') return false;
-  if (isLocalHost()) return true;
+  // CIV-5774: shared/trafficGroup's rule decides what is Internal; this reads the two things it asks about.
+  return trafficGroupOfVisit({ local: isLocalHost(), marked: internalMarked() }) === 'internal';
+}
+
+/** The ?atlas_internal=1 marker, kept in localStorage once seen. */
+function internalMarked(): boolean {
   const params = new URLSearchParams(window.location.search);
   try {
     if (params.get(INTERNAL_TEST_PARAM) === '1') {

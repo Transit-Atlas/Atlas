@@ -363,6 +363,7 @@ src/pages/__tests__/mcpColumnWidths-5501.test.ts
 src/pages/__tests__/mcpQuestions-5500.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
 src/pages/__tests__/pageShell-5347.test.tsx
+src/pages/__tests__/trafficSplit-5774.test.ts
 src/styles/__tests__/cssColourParity.test.ts
 src/styles/__tests__/logoDisc.test.ts
 src/styles/__tests__/rootFontSize-5394.test.ts

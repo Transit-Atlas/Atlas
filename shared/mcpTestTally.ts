@@ -7,6 +7,7 @@ import tally from './data/mcp-test-tally.json';
 import { joinList } from './overflowText';
 import { tagsKey, type McpTagsKey } from './mcpInclude';
 import { MCP_APP_LABELS } from './mcpAppLabels';
+import { LOCAL_LOG_GROUP } from './trafficGroup';
 
 export type TallyApp = 'Claude' | 'Claude Code' | 'Gemini' | 'Codex' | 'Cursor' | 'Claude API';
 /**
@@ -160,7 +161,7 @@ export function namedAiText(apps: readonly string[] = supportedAiApps().map(a =>
 }
 
 /** CIV-5502: a local server call's tags: every local call is ours (Internal), and Atlas's check clients are Automation too. */
-export const tagsOfLocalClient = (client: string | null | undefined): McpTagsKey => tagsKey(client && MCP_CHECK_CLIENTS.includes(client) ? ['internal', 'automation'] : ['internal']);
+export const tagsOfLocalClient = (client: string | null | undefined): McpTagsKey => tagsKey(client && MCP_CHECK_CLIENTS.includes(client) ? [LOCAL_LOG_GROUP, 'automation'] : [LOCAL_LOG_GROUP]);
 
 /** CIV-5502: whether a test round is Automation too (asked through the Claude API harness). Every round is Internal, none External. */
 export const automatedTallyApp = (app: TallyApp): boolean => TALLY_HARNESS_APPS.includes(app);
