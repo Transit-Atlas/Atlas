@@ -2,6 +2,7 @@
  * CIV-1840: the same agency read through the disk store and the in-memory store must give equal tool results, so a
  * hosted store (R2) can be swapped in without the answers changing.
  */
+import { NEARBY_SEARCH_METERS } from '../shared/rules/limits';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,7 +33,7 @@ async function results(data: typeof import('./atlasData')) {
     branches: await data.branchesOf(a, 'Weekday', r),
     meeting: await data.routesMeeting(a, 'Weekday', 'midday', 20),
     byHours: await data.routesByHours(a, 'Weekday', 1320, null),
-    near: await data.routesNear(a, 'Dufferin'),
+    near: await data.routesNear(a, 'Dufferin', NEARBY_SEARCH_METERS, async r => r.span),
     stopChoices: await data.stopFrequency(a, 'Dufferin', 'Weekday'),
     stop: await data.stopFrequency(a, 'Dufferin Station', 'Weekday'),
     agenciesNear: await data.agenciesNear('Toronto', 60),

@@ -13,5 +13,6 @@ describe('a missing part of the day says why (CIV-5534)', () => {
   it('says nothing when the part asked has a figure, or none was asked', () => {
     expect(partOfDayMissing('midday', bands)).toEqual({});
     expect(partOfDayMissing(null, bands)).toEqual({});
+    expect(partOfDayMissing('late', bands, ['late'])).toEqual({}); // CIV-5478's fewTrips note gives that reason
   });
 });

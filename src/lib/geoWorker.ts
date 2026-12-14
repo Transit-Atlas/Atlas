@@ -1,5 +1,4 @@
-import { idbGet, idbSet } from './idbCache.js';
-import { withVersionParam } from './versionedUrl.js';
+import { readCachedOrFetch } from './cachedFetch.js';
 import { normalizeRouteFilterFeatures } from '../../shared/routeHeadwayFilter';
 import { joinAgencyDays } from '../../shared/agencyDayFiles';
 
@@ -25,17 +24,6 @@ function send(slug: string, type: string, data: GeoJSON.FeatureCollection, key?:
 /** Features per message: small enough that reading one part stays a short task on a slow phone. */
 const FEATURES_PER_MESSAGE = 150;
 
-/** A file's JSON, from this browser's stored copy or the network; null with the status when it isn't there. */
-async function readFile(url: string, idbKey: string, weekVer: string): Promise<{ data: GeoJSON.FeatureCollection } | { status: number }> {
-  const cached = await idbGet<GeoJSON.FeatureCollection>(idbKey);
-  if (cached) return { data: cached };
-  const r = await fetch(withVersionParam(url, weekVer), { cache: 'default', signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(60_000) : undefined });
-  if (!r.ok) return { status: r.status };
-  const data = await r.json() as GeoJSON.FeatureCollection;
-  await idbSet(idbKey, data);
-  return { data };
-}
-
 /**
  * CIV-5061: an agency's day files. `parts` are [url, name] pairs; with a shared file first ('shared') the answer is the
  * shared file joined with the day files, else the day files' routes alone (the other days, read after the first view).
@@ -44,7 +32,7 @@ async function readDays(e: MessageEvent): Promise<void> {
   const { slug, key, name, weekVer, parts } = e.data as { slug: string; key: string; name: string; weekVer: string; parts: Array<[string, string]> };
   const files: GeoJSON.FeatureCollection[] = [];
   for (const [url, part] of parts) {
-    const got = await readFile(url, `${slug}-day-${part}-${weekVer}`, weekVer);
+    const got = await readCachedOrFetch<GeoJSON.FeatureCollection>(url, `${slug}-day-${part}-${weekVer}`, weekVer);
     if ('status' in got) {
       self.postMessage({ slug, key, type: 'geo', success: false, error: `HTTP ${got.status}`, status: got.status });
       return;
@@ -68,35 +56,24 @@ self.addEventListener('message', async (e: MessageEvent) => {
   try {
     if (type === 'geo-days') { await readDays(e); return; }
     const idbKey = type === 'corridors' ? `${slug}-corridors-${weekVer}` : `${slug}-${weekVer}`;
-    const cached = await idbGet<GeoJSON.FeatureCollection>(idbKey);
-
-    if (cached) {
-      send(slug, type, cached);
-      return;
-    }
-
-    const r = await fetch(withVersionParam(url, weekVer), { cache: 'default', signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(60_000) : undefined });
-    if (!r.ok) {
-      // The status goes back with the error so a missing file (404) can be told apart from a failed load (#1899).
-      self.postMessage({ slug, type, success: false, error: `HTTP ${r.status}`, status: r.status });
-      return;
-    }
-
-    const data = await r.json() as GeoJSON.FeatureCollection;
-
-    for (const f of data.features) {
-      const p = f.properties as Record<string, unknown> | null;
-      if (p) {
-        if (type === 'corridors') {
-          p.agencySlug = slug;
-        } else {
-          p.agencyName = name;
+    const got = await readCachedOrFetch<GeoJSON.FeatureCollection>(url, idbKey, weekVer, data => {
+      for (const f of data.features) {
+        const p = f.properties as Record<string, unknown> | null;
+        if (p) {
+          if (type === 'corridors') {
+            p.agencySlug = slug;
+          } else {
+            p.agencyName = name;
+          }
         }
       }
+    });
+    if ('status' in got) {
+      // The status goes back with the error so a missing file (404) can be told apart from a failed load (#1899).
+      self.postMessage({ slug, type, success: false, error: `HTTP ${got.status}`, status: got.status });
+      return;
     }
-
-    await idbSet(idbKey, data);
-    send(slug, type, data);
+    send(slug, type, got.data);
   } catch (err: any) {
     self.postMessage({ slug, key: e.data.key, type: type === 'geo-days' ? 'geo' : type, success: false, error: err.message || String(err) });
   }

@@ -80,6 +80,19 @@ export function outsidePeriodsNote(runs: ReadonlyArray<{ start: number }>): { ou
   const outside = runs.map(r => r.start).filter(m => trips.onPeriodClock(m) < first || trips.onPeriodClock(m) >= last).sort((x, y) => x - y);
   return outside.length ? { outsidePeriods: MCP_ANSWER_NOTES.tripsOutsidePeriods([...new Set(outside)].map(clockTime), clockTime(first), clockTime(last % MINUTES_PER_DAY)) } : {};
 }
+/**
+ * CIV-5509 (#1711 E1): trip_time with `routes` that no trip matches says which filter emptied it. The routes that do go between
+ * the stops come from the same read without the filter; a name Atlas has no route for gets the closest route names.
+ */
+async function noRouteBetween(args: Args, ags: Awaited<ReturnType<typeof agenciesOf>>, dayType: ReturnType<typeof data.parseDay>, read: Awaited<ReturnType<typeof trips.tripTimes>>): Promise<string | null> {
+  const asked = Array.isArray(args.routes) ? args.routes.map(String).filter(x => x.trim()) : [];
+  if (!asked.length || read.byRoute.size || read.noTimetable.length) return null;
+  const any = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, []);
+  if (!any.byRoute.size) return null;
+  const a = await needAgency(args.agency), list = await data.routeList(a, dayType);
+  const near = (await Promise.all(asked.filter(r => !data.findRoute(list, r)).map(r => data.closestRouteNames(a, r, dayType)))).flat();
+  return MCP_ANSWER_NOTES.tripTimeNoRoute(asked, [...any.byRoute.keys()], [...new Set(near)]);
+}
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
 
 type CardDiffers = { route: string; routeCard: string; here: string; note: string };
@@ -139,6 +152,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const w = window(args);
     const ags = await agenciesOf(args);
     const t = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, Array.isArray(args.routes) ? args.routes.map(String) : []);
+    const emptiedByRoutes = await noRouteBetween(args, ags, dayType, t);
     const answered: Array<{ flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
     const routes = [...t.byRoute.entries()].map(([route, runs]) => {
       const inWindow = w ? runs.filter(x => windowHas(x.start, w)) : runs;
@@ -155,7 +169,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     return {
       agency: ags.map(x => x.label).join(', '), from: t.from, to: t.to, day: dayType, scheduleRead: t.readOn, scheduleValidThrough: t.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
       ...(w ? { window: w.label, windowNote: windowNote(w) } : {}), ...noTimetable(t.noTimetable),
-      ...(t.noDirectTrip && !t.noTimetable.length ? { answer: NO_DIRECT } : {}),
+      ...(t.noDirectTrip && !t.noTimetable.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
       ...flaggedTripsWarning(answered),
       routes, note: MCP_ANSWER_NOTES.tripTime(TRIP_TIME_ONE_WAY), source: SOURCE,
     };
@@ -186,6 +200,14 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const pairs = pairsNote(listedRoutes, modes);
     const ranges = new Map<string, Map<string, string>>();
     const cardDiffers = w ? new Map<string, CardDiffers[]>() : await routeCardDiffers(a, dayType, c, windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, ranges);
+    const byWindow = windows.map(win => ({
+      window: win.name,
+      combined: trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))),
+      eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, withStretchRange(reading(runs, win), ranges.get(win.name)?.get(route))]).filter(([, r]) => (r as { departures: number }).departures > 0)),
+      ...(cardDiffers.get(win.name)?.length ? { routeCardDiffers: cardDiffers.get(win.name) } : {}),
+    })).filter(x => x.combined.departures > 0);
+    // CIV-5509 (#1711 E2): a window with no trip says so, and where the nearest trip is, instead of an empty list.
+    const after = all.filter(x => x >= (w?.end ?? 0)), nearest = after.length ? { word: 'next' as const, at: Math.min(...after) } : { word: 'last' as const, at: Math.max(...all, 0) };
     return {
       ...(now ? nowBlock(now, !inWin(all, w!).length) : {}),
       agency: ags.map(x => x.label).join(', '), from: c.from, to: c.to, day: dayType, scheduleRead: c.readOn, scheduleValidThrough: c.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
@@ -194,12 +216,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...(modes.size ? { modes: Object.fromEntries(listedRoutes.filter(r => modes.has(r)).map(r => [r, modes.get(r)!])) } : {}),
       ...(pairs ? { pairsNote: pairs } : {}),
       ...(asked ? { mode: asked, ...(leftOutByMode.length ? { leftOutOtherModes: leftOutByMode } : {}), ...(!kept.size && read.byRoute.size ? { answer: `No route of that mode goes between these stops; ${[...read.byRoute.keys()].join(', ')} ${read.byRoute.size === 1 ? 'does' : 'do'}.` } : {}) } : {}),
-      byWindow: windows.map(win => ({
-        window: win.name,
-        combined: trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))),
-        eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, withStretchRange(reading(runs, win), ranges.get(win.name)?.get(route))]).filter(([, r]) => (r as { departures: number }).departures > 0)),
-        ...(cardDiffers.get(win.name)?.length ? { routeCardDiffers: cardDiffers.get(win.name) } : {}),
-      })).filter(x => x.combined.departures > 0),
+      byWindow,
+      ...(w && !byWindow.length && all.length ? { answer: MCP_ANSWER_NOTES.combinedNoTripsInWindow(w.label, listedRoutes, { word: nearest.word, at: clockTime(nearest.at % MINUTES_PER_DAY) }) } : {}),
       ...(w ? { windowNote: windowNote(w) } : {}),
       leaveTogether: windows.map(win => trips.leaveTogether(win.name, inWin(all, win), win.start, win.end)).filter(x => x.departuresCountedAsOne > 0),
       leaveTogetherNote: trips.LEAVE_TOGETHER_NOTE,
