@@ -277,7 +277,7 @@ export async function peekFeedDates(buf: Buffer, excludeRouteShortNames?: readon
       feedInfoStart: isYmd(feedInfo.feed_start_date) ? feedInfo.feed_start_date : null,
       feedInfoEnd: feedInfo.feed_end_date || null,
       calendarOnlyEnd,
-      blanketYearEnd: calendarBlanketYearEnd(calendar, calendarOnlyEnd),
+      ...(calendarBlanketYearEnd(calendar, calendarOnlyEnd) ? { blanketYearEnd: true } : {}),
       feedContact: feedInfo.feed_contact_email?.trim() || feedInfo.feed_contact_url?.trim() || null,
     };
   } catch {
