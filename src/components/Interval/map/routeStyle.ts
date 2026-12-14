@@ -97,9 +97,13 @@ export const SELECTED_ROUTE_HALO_WIDTH_PX = SELECTED_ROUTE_WIDTH_PX + 2;
 export const SELECTED_ROUTE_GLOW_WIDTH_PX = SELECTED_ROUTE_WIDTH_PX * 2;
 /** The invisible click target over a route line, px. */
 export const ROUTE_HIT_WIDTH_PX = 18;
-/** Route lines on the overview map (below zoom 8). */
-/** CIV-4919: it ends at the detailed lines' first width at the handover zoom, so the swap never changes a line's width. */
-export const OVERVIEW_ROUTE_WIDTH_BY_ZOOM = ['interpolate', ['linear'], ['zoom'], 0, 1.0, ROUTE_DETAIL_MIN_ZOOM, ROUTE_LINE_WIDTH_STOPS[1]] as const;
+/**
+ * Route lines on the overview map (below zoom 8). CIV-4919 (Ryan, 2026-12-09: "the zoom line thickness issue iss till
+ * happening"): the detailed lines' own curve, so the two layers never drift apart. It was its own 1.0-to-1.8 ramp, but
+ * every route paint after load sets all route layers to ROUTE_LINE_WIDTH_BY_ZOOM (flat 1.8 below zoom 8), so a line's
+ * width at a regional zoom depended on whether a paint had run yet.
+ */
+export const OVERVIEW_ROUTE_WIDTH_BY_ZOOM = ROUTE_LINE_WIDTH_BY_ZOOM;
 /** On-demand zone outlines, px, at the regional and street zooms. */
 export const ON_DEMAND_OUTLINE_WIDTH_PX = { regional: 0.75, street: 2 } as const;
 /** The debug highlight over a route (the debug panel). */
@@ -395,12 +399,11 @@ export function buildFriendlyRouteWidthExpression(headwayExpr: unknown): any {
     ['<=', headwayExpr, 20], base + 0.25,
     base,
   ];
-  return ['interpolate', ['linear'], ['zoom'],
-    8, widthForZoom(1.5),
-    11, widthForZoom(2),
-    14, widthForZoom(2.5),
-    17, widthForZoom(3.5),
-  ];
+  // CIV-4919: the base at each zoom is the route lines' own (ROUTE_LINE_WIDTH_STOPS); it kept CIV-4919's old 1.5 px at
+  // zoom 8, so in this mode a line thinned where the default map's held 1.8.
+  const out: unknown[] = ['interpolate', ['linear'], ['zoom']];
+  for (let i = 0; i < ROUTE_LINE_WIDTH_STOPS.length; i += 2) out.push(ROUTE_LINE_WIDTH_STOPS[i], widthForZoom(ROUTE_LINE_WIDTH_STOPS[i + 1]));
+  return out;
 }
 
 // Beta-only agencies are rendered from the local GeoJSON layer until their routes are in the
