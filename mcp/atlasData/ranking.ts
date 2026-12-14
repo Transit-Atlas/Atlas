@@ -100,6 +100,32 @@ export const routeNameLine = (agency: { slug: string; name: string }, [route, na
 const lineLabel = (line: string) => line.split('\t')[0];
 const lineMatches = (line: string, q: string) => hasWholeWords(line.includes('\t') ? line.split('\t')[1] : line, q);
 
+/** CIV-5764: whether a route-name line (routeNameLine) is a route whose short name is exactly this one ("29", not "129" or "29A"). */
+export function lineRunsRoute(line: string, route: string): boolean {
+  const raw = line.includes('\t') ? line.split('\t')[1] : line;
+  const want = route.trim().toLowerCase(), got = raw.toLowerCase();
+  return want !== '' && (got === want || got.startsWith(`${want} `));
+}
+
+/**
+ * CIV-5764: every agency this server has schedules for that runs a weekday route with exactly this short name, biggest
+ * network first, each with the route as the map names it; for a route number asked with no agency (CIV-5695: ask which).
+ */
+export async function agenciesRunningRoute(route: string): Promise<Array<{ agency: string; region: string | null; route: string }>> {
+  const have = new Set((await availableAgencies()).map(a => a.slug));
+  const pick = (a: { name: string; region: string | null }, lines: readonly string[]) => {
+    const line = lines.find(l => l && lineRunsRoute(l, route));
+    return line ? [{ agency: a.name, region: a.region, route: lineLabel(line) }] : [];
+  };
+  if (store.routeNameText) {
+    const [agencies, texts] = await Promise.all([rankAgencies(), store.routeNameText()]);
+    return (agencies ?? []).filter(a => have.has(a.slug)).sort((x, y) => y.weekdayRoutes - x.weekdayRoutes)
+      .flatMap(a => pick(a, (texts?.[a.slug] ?? '').split('\n')));
+  }
+  return ((await agencyIndex()) ?? []).filter(a => have.has(a.slug)).sort((x, y) => (y.days.Weekday?.length ?? 0) - (x.days.Weekday?.length ?? 0))
+    .flatMap(a => pick({ name: a.name, region: a.region ?? null }, (a.days.Weekday ?? []).map(r => routeNameLine(a, [r.route, r.name ?? null]))));
+}
+
 /** Agencies with a weekday route whose name holds the text as whole words (#1682), each with up to six of those routes' names (finding a service brand such as Viva). */
 export async function agenciesWithRouteName(text: string): Promise<Array<{ agency: string; routes: string[] }>> {
   const q = text.trim().toLowerCase();

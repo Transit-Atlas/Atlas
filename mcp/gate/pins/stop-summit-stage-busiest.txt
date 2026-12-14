@@ -24,7 +24,25 @@ ok: true
       "PM peak (3–7 PM)": "every 105 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "3 trips from 7⁠–⁠9 AM",
+    "Midday (9 AM–3 PM)": "1 trip from 1⁠–⁠2 PM",
+    "Evening (7–11 PM)": "2 trips from 7⁠–⁠8 PM and 10⁠–⁠11 PM",
+    "Late (11 PM–2 AM)": "1 trip from 12⁠–⁠1 AM"
+   }
+  },
+  {
+   "route": "15694",
+   "name": "15694 — Park County Commuter",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠9 AM",
+    "Midday (9 AM–3 PM)": "2 trips from 12⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "2 trips from 3⁠–⁠4 PM and 5⁠–⁠7 PM",
+    "Evening (7–11 PM)": "2 trips from 7⁠–⁠8 PM and 9⁠–⁠11 PM",
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠1 AM"
+   }
   },
   {
    "route": "15695",
@@ -50,7 +68,10 @@ ok: true
       "Evening (7–11 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠1 AM"
+   }
   },
   {
    "route": "15697",
@@ -76,7 +97,10 @@ ok: true
       "Evening (7–11 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠1 AM"
+   }
   },
   {
    "route": "15704",
@@ -96,7 +120,11 @@ ok: true
       "Midday (9 AM–3 PM)": "every 120 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "1 trip from 8⁠–⁠9 AM",
+    "PM peak (3–7 PM)": "2 trips from 3⁠–⁠6 PM"
+   }
   },
   {
    "route": "77403",
@@ -110,13 +138,12 @@ ok: true
       "PM peak (3–7 PM)": "3 trips from 3⁠–⁠6 PM"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM"
+   }
   }
  ],
- "noCardRow": [
-  "Park County Commuter"
- ],
- "noCardRowNote": "The map's stop card has no row for route Park County Commuter at this stop, so Atlas gives no figure for it here, but the timetable lists its departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
  "allRoutes": {
   "stops": [
    {

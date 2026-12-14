@@ -89,7 +89,9 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 30 min"
+    "AM peak (6–9 AM)": "every 30 min",
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM",
+    "Overnight (2–6 AM)": "Irregular"
    }
   },
   {
@@ -107,7 +109,10 @@ ok: true
       "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Irregular"
+   }
   },
   {
    "route": "4",
@@ -195,7 +200,11 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "502",
@@ -221,7 +230,11 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM",
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "601",
@@ -251,7 +264,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
+   }
   },
   {
    "route": "602",
@@ -273,7 +289,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
+   }
   },
   {
    "route": "701",
@@ -300,7 +319,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min; every 15 min until 8:45 PM, then every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "702",
@@ -335,7 +357,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min until 9:24 PM"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
+   }
   },
   {
    "route": "801",
@@ -395,7 +420,10 @@ ok: true
       "Late (11 PM–2 AM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "1 trip from 2⁠–⁠3 AM"
+   }
   }
  ],
  "allRoutes": {

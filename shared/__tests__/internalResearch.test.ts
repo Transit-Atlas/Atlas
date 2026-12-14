@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDITORIAL_RESEARCH_BASE, newestFirst, parseEditorialIndex, statusLine, titleNote } from '../internalResearch';
+import { EDITORIAL_RESEARCH_BASE, newestFirst, parseEditorialIndex, statusLine, storyLinks, titleNote } from '../internalResearch';
 
 /** CIV-5123: the /internal Research page's rows come from the Editorial index's own shape, not a hand-typed list (CIV-5232: Editorial only). */
 const EDITORIAL = `# Atlas research
@@ -54,5 +54,23 @@ describe('Research index rows (CIV-5123)', () => {
     const base = parseEditorialIndex(EDITORIAL)[0];
     const rows = newestFirst([{ ...base, date: '2026-09-26' }, { ...base, date: null, title: 'x' }, { ...base, date: '2026-12-11' }]);
     expect(rows.map(r => r.date)).toEqual(['2026-12-11', '2026-09-26', null]);
+  });
+});
+
+// CIV-5749 (Ryan: "why does opening airports here open github like when i click it instead of the actual story"): a public
+// story with a page on the site opens it; a row with none keeps its write-up.
+describe('storyLinks (CIV-5749)', () => {
+  const rows = [
+    { title: 'Airports', href: 'https://github.com/Transit-Atlas/Atlas-Airports' },
+    { title: 'What Counts as Late', href: `${EDITORIAL_RESEARCH_BASE}late.md` },
+  ];
+  it('opens the story page when a story names the entry, matched without regard to case', () => {
+    const out = storyLinks(rows, [{ href: '/research/airports/story', research: 'airports' }, { href: '/research/night' }]);
+    expect(out[0]).toMatchObject({ href: '/research/airports/story', story: true });
+    expect(out[1]).toMatchObject({ href: `${EDITORIAL_RESEARCH_BASE}late.md`, story: false });
+  });
+  it('never sends a story with a page to GitHub', () => {
+    const out = storyLinks(rows, [{ href: '/research/airports/story', research: 'Airports' }, { href: '/research/late', research: 'What Counts as Late' }]);
+    expect(out.every(r => r.story && !/^https?:/.test(r.href))).toBe(true);
   });
 });

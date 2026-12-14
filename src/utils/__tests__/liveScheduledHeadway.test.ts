@@ -37,3 +37,16 @@ describe('liveScheduledHeadway', () => {
     expect(liveScheduledHeadway(ttc29, 'ttc::999', 'Weekday', 'midday', null)).toBeNull();
   });
 });
+
+// CIV-5747 (Ryan, 2026-12-14: "why would we shown numbers in live when they dont run"): Live's scheduled figure is the
+// route card's for the part of the day it is, so a rush-hour-only route has none at midday and one in the peak it runs.
+// MiWay 108 (release-mxn9eixw, weekday): northbound in the AM peak, southbound in the PM peak, nothing at midday.
+import miway108json from './fixtures/miway-108-weekday.json';
+const miway108 = miway108json as unknown as GeoJSON.FeatureCollection;
+describe('no scheduled figure in a part of the day a route does not run (CIV-5747)', () => {
+  it('MiWay 108 has none at midday or late, and one in the AM peak', () => {
+    expect(liveScheduledHeadway(miway108, 'miway::108', 'Weekday', 'midday', null)).toBeNull();
+    expect(liveScheduledHeadway(miway108, 'miway::108', 'Weekday', 'late', null)).toBeNull();
+    expect(liveScheduledHeadway(miway108, 'miway::108', 'Weekday', 'amPeak', null)).toEqual(expect.any(Number));
+  });
+});

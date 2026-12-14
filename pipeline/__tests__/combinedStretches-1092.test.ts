@@ -90,7 +90,7 @@ describe('the stretches file an agency publishes (CIV-1092)', () => {
     expect(agencyStretchesKey('ttc')).toBe('atlas/ttc-stretches.json');
     expect(AGENCY_ARTIFACT_SUFFIXES).toContain(STRETCHES_SUFFIX);
     const files = Object.fromEntries(AGENCY_ARTIFACT_SUFFIXES.map(suffix => [suffix, `body${suffix}`])) as Parameters<typeof agencyUploadList>[1];
-    const list = Object.fromEntries(agencyUploadList('ttc', files, null, {}));
+    const list = Object.fromEntries(agencyUploadList('ttc', files, {}));
     expect(list['atlas/ttc-stretches.json']).toBe('body-stretches');
     expect(list['atlas/ttc-corridors.json']).toBe('body-corridors');
   });

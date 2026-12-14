@@ -25,7 +25,10 @@ ok: true
       "PM peak (3–7 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "21C",
@@ -39,7 +42,10 @@ ok: true
       "PM peak (3–7 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular"
+   }
   },
   {
    "route": "31",
@@ -54,7 +60,10 @@ ok: true
       "PM peak (3–7 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "32",
@@ -69,7 +78,10 @@ ok: true
       "PM peak (3–7 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Irregular"
+   }
   },
   {
    "route": "52",
@@ -84,7 +96,10 @@ ok: true
       "PM peak (3–7 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Irregular"
+   }
   },
   {
    "route": "61",
@@ -99,7 +114,10 @@ ok: true
       "PM peak (3–7 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "62",

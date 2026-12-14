@@ -57,7 +57,18 @@ describe('supplemental routes in the v2 snapshot', () => {
   it('weekend periods are on only for listed slugs (CIV-1425)', () => {
     expect(historyWeekendPeriodsFor('mbta', 'mbta')).toBe(true);
     expect(historyWeekendPeriodsFor('mbta', ' ttc , mbta ')).toBe(true);
-    for (const v of [undefined, '', 'ttc', 'mbta-x']) expect(historyWeekendPeriodsFor('mbta', v)).toBe(false);
+    for (const v of ['', 'ttc', 'mbta-x']) expect(historyWeekendPeriodsFor('mbta', v)).toBe(false);
+  });
+
+  it('unset, the weekend-periods list is the shared one (CIV-5110)', () => {
+    const saved = process.env.ATLAS_HISTORY_WEEKEND_PERIODS;
+    delete process.env.ATLAS_HISTORY_WEEKEND_PERIODS;
+    try {
+      expect(historyWeekendPeriodsFor('mbta')).toBe(true);
+      for (const slug of ['ttc', 'nashvillemta', 'kingston', 'indygo', 'yrt']) expect(historyWeekendPeriodsFor(slug)).toBe(false);
+    } finally {
+      if (saved !== undefined) process.env.ATLAS_HISTORY_WEEKEND_PERIODS = saved;
+    }
   });
 });
 
