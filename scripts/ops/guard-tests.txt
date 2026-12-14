@@ -276,6 +276,7 @@ src/components/Interval/map/__tests__/routeMinZoomGuard.test.ts
 src/components/__tests__/PageContents.test.tsx
 src/components/__tests__/SlowConnectionPrompt.test.tsx
 src/components/__tests__/analyticsConsentCopy.test.ts
+src/components/__tests__/cardColoursGuard-5550.test.ts
 src/components/__tests__/glossaryOrder.test.ts
 src/components/__tests__/infoPanelFooter.test.ts
 src/components/__tests__/measurementsLateRow.test.ts

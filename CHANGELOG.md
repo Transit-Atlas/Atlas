@@ -6,6 +6,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Stop cards name University of Toronto Mississauga in full and count only the routes they list**: MiWay 126 read "to At Mississauga Campus", and Kipling's route count included an express with no row there.
+
+- **Each product keeps its own pastel colour everywhere**: Map, Live, Studio and the MCP each have one card colour on every page, and cards next to each other never share one; Map and Live no longer look alike.
 - **Atlas Studio's AI tools say when two things asked for conflict**: asking for "now" on a Saturday, or a time window from now to 10 AM, quietly dropped one of them; the answer now says what it used.
 - **Atlas Studio's AI tools refuse a value they can't use instead of guessing**: asking for a "Holiday" or "Friday" schedule quietly gave weekday figures, and limits like every 0 or 20 arrivals were changed without saying so.
 - **Live measures late night and overnight too**: Late (11 PM–2 AM) and Overnight (2–6 AM) now have their own figures, and Now shows the real period instead of Evening; a period shows only where there are at least 3 trips in it.
