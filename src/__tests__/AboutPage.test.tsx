@@ -54,7 +54,8 @@ describe('About page (CIV-1206 D)', () => {
 
   // CIV-5750 (Ryan, 2026-12-14: "like the homepage should have any actual stories that basically need no more edits so that
   // might mean we dont show any on the homepage right now idk"): the research row shows only stories published into Atlas
-  // (src/data/research.ts), never a draft, even on the dev server where the drafts load.
+  // (src/data/research.ts), never a draft, even on the dev server where the drafts load. Ryan, the same day, on Schedules
+  // Mostly Hold's home card: "this is defintiely a fuckn draft look at it": it went back to drafts, so the row hides.
   it('never shows a draft story in the research row (CIV-5750)', () => {
     render(<AboutPage />);
     const shown = (screen.queryByRole('region', { name: 'Explore Our Research' }) ? within(screen.getByRole('region', { name: 'Explore Our Research' })).queryAllByRole('link') : []).map(a => a.getAttribute('href'));

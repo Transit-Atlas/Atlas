@@ -490,14 +490,6 @@
       "destination": "/research/index.html"
     },
     {
-      "source": "/research/schedules-mostly-hold",
-      "destination": "/research/schedules-mostly-hold/index.html"
-    },
-    {
-      "source": "/research/schedules-mostly-hold/",
-      "destination": "/research/schedules-mostly-hold/index.html"
-    },
-    {
       "source": "/research/frequent-service",
       "destination": "/research/frequent-service/index.html"
     },
