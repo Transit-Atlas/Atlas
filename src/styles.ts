@@ -301,8 +301,18 @@ export const SIDEBAR_CARD_MIN_WIDTH = `min(${SEARCH_BAR_MIN_WIDTH}, calc(100vw -
 export const TOP_BAR_KEEP_WIDTH = 'min-w-0 sm:min-w-fit';
 
 /**
+ * CIV-5736 (Ryan, on Studio Live Halifax: "and in studio live why are there dotted lines idgi"; picked 1, plain faint grey):
+ * a Live stretch or stop with no reading is step 0's grey token, faint and plain (never dashed), on every Live map, strip
+ * and key. Faint keeps it apart from step 0's full grey ("Under 0.5 min"; CIV-2912's concern); noReadingTest guards it.
+ */
+export const NO_READING_COLOUR_VAR = '--strip-delay-0';
+export const NO_READING_OPACITY = 0.35;
+/** The no-reading colour as CSS (the strips' swatches and the keys): the token at NO_READING_OPACITY. */
+export const NO_READING_CSS = `color-mix(in srgb, var(${NO_READING_COLOUR_VAR}) calc(${NO_READING_OPACITY} * 100%), transparent)`;
+
+/**
  * A dashed line's swatch, the key for a line the map draws dashed: its `color` and its `swatchClassName`. One look for every
- * dashed key (Studio Fleet's earlier schedule, Studio Live's not-measured stretches, CIV-2912).
+ * dashed key (Studio Fleet's earlier schedule).
  */
 export const dashedLineSwatch = (color: string) => ({
   color: `repeating-linear-gradient(90deg, ${color} 0 4px, transparent 4px 7px)`,

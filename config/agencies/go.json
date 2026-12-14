@@ -32,9 +32,20 @@
   ],
   "timezone": "America/Toronto",
   "directionLabels": {
+    "LW": {
+      "0": "Westbound",
+      "1": "Eastbound"
+    },
     "47": {
       "0": "Eastbound",
       "1": "Westbound"
+    }
+  },
+  "exceptionNotes": {
+    "directionLabels": {
+      "reason": "GO Lakeshore West (LW) runs west to West Harbour, Aldershot and Niagara Falls (direction 0) and east to Union (1), GO's own Westbound and Eastbound. The shape-made labels read Southbound and Northbound on Sundays, when the Niagara Falls trips pull direction 0's ends south.",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1623",
+      "date": "2026-12-14"
     }
   },
   "lastFeedCheckAt": "20261211",

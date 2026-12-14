@@ -9,8 +9,7 @@ import PanelEmpty from '../../components/ui/PanelEmpty';
 import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { LIVE_NOTHING_ACTIVE, LIVE_NOTHING_ACTIVE_HINT } from '../../../shared/noticeCopy';
 import { usePageMapOverlay } from '../../context/PageMapOverlay';
-import { useLiveVehiclesMapOverlay, type LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
-import { useLiveFeeds } from '../../hooks/useLiveFeeds';
+import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 import { liveFollowsRoute } from '../../../shared/livePollingConfig';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
@@ -32,10 +31,11 @@ import RouteRightNow from './RouteRightNow';
  * card's own rows (RouteRightNow: each destination with its live vehicles and live ranges), and a route's panel is that
  * same card. Guarded by liveVehiclesOnlyPanel.test.tsx.
  */
-const NO_VEHICLES: LiveVehicle[] = [];
 
-export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, headerPortal, frameStyle, frameTo }: {
+export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, headerPortal, frameStyle, frameTo, live }: {
   slug: string;
+  /** The agency's current vehicles, drawn on the map by Live (useStudioLiveVehicles, CIV-5723). */
+  live: StudioLiveVehicles;
   route: string | null;
   setRoute: (r: string | null) => void;
   agencyMenu: StudioMenu | null;
@@ -68,19 +68,12 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
   useEffect(() => () => setOverlay(null), [setOverlay]);
   // The live vehicles on the map, drawn by the map's own Live vehicle layer (the Live map's dots); an open route stays at
   // full strength and the others fade, as on the Live map.
-  const { vehiclesBySlug, errorBySlug } = useLiveFeeds(true, [slug], slug);
-  const feedError = errorBySlug[slug] ?? null;
-  const vehicles = vehiclesBySlug[slug] ?? NO_VEHICLES;
+  const { vehicles, answered, feedError } = live;
   // The routes running now, in route order, each drawn with the Live route card's own rows.
   const running = useMemo(() => {
     const live = new Set(vehicles.map(v => v.routeShortName));
     return routes.filter(r => live.has(r.route)).sort((a, b) => compareRouteNumber(a.route, b.route, a.longName, b.longName));
   }, [routes, vehicles]);
-  const { setOverlay: setVehicleOverlay } = useLiveVehiclesMapOverlay();
-  useEffect(() => {
-    setVehicleOverlay({ vehicles, focus: route ? { agencySlug: slug, routeShortName: route } : null });
-  }, [setVehicleOverlay, vehicles, slug, route]);
-  useEffect(() => () => setVehicleOverlay(null), [setVehicleOverlay]);
 
   const searchOpen = useStudioSearchOpen();
   return (
@@ -102,7 +95,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
             </SidebarCardShell>
           </PanelBody>
         </StudioPanel>
-      ) : !vehiclesBySlug[slug] && !feedError ? (
+      ) : !answered ? (
         <ViewLoadingPill what={agencyName} />
       ) : !vehicles.length ? (
         // A feed that isn't answering, or no vehicle running: the Live map's own lines (LiveVehicles), never an empty panel.

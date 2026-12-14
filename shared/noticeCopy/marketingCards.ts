@@ -3,7 +3,7 @@ import { PAGE_NAMES } from '../pageNames';
 import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
-import { AI_EXAMPLE_ANSWER, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
+import { AI_EXAMPLE_EXCHANGE, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
  * Every marketing-style card's words, in one file (CIV-4304, Ryan 2026-12-06: "should we centralize the wording we use in
@@ -29,7 +29,7 @@ import type { FeatureCardCopy } from '../featureInventory';
 
 /** The About page's headline (CIV-1206 D), a sentence, so it stays sentence case. CIV-4684 question A (accuracy first, AGENTS.md,
  *  Ryan 2026-12-09): Atlas maps schedules, so it no longer says "actually runs". */
-export const ABOUT_HEADLINE = 'Find out how often transit is scheduled to run.';
+export const ABOUT_HEADLINE = 'See how often every route is scheduled to run, across every agency.';
 
 /** What Atlas is, in one line: the About page's hero. Its home is shared/pageNames, so the search descriptions use it too. */
 export { ATLAS_MAP_SUMMARY } from '../pageNames';
@@ -78,15 +78,14 @@ export const RESEARCHERS_COPY = {
 
 /**
  * Atlas Studio for AI assistants (CIV-3254): the feature page and its About card. Every word is proposed, waiting on
- * Ryan's word-for-word OK (Strategy's contents list: examples, coverage, exclusions, hosted only, the privacy line,
- * never overstated). Counts come from their shared sources: `agencies` from coverageAgenciesText, `excluded` from
- * the MCP settings (redistributionExcludedSlugs).
+ * Ryan's word-for-word OK (Strategy's contents list: examples, coverage, hosted only, the privacy line,
+ * never overstated). Counts come from their shared sources: `agencies` from coverageAgenciesText.
  */
 
 export const AI_ASSISTANT_COPY = {
   // CIV-4633 (Editorial, 2026-12-08, CIV-4304 rule; Ryan: "but ai sounds like we offer a ai assistant"): the reader's own
   // AI tool, in the words of Ryan's hosted card ("your existing workplace AI solutions"), never "your AI assistant".
-  intro: 'Ask the AI tool you already use how often a route runs, and it answers with Atlas’s own figures from the published schedules on the Atlas map, with the hours each answer covers and the date the schedule runs to.',
+  intro: 'Add Atlas to the AI tools your team already uses. Ask how often a route is scheduled to run and get figures from the same published schedules as the map, with the hours they cover and the date the schedule runs to.',
   cards: {
     ask: W.mcp.mcpAsk,
     example: W.mcp.mcpExample,
@@ -94,7 +93,10 @@ export const AI_ASSISTANT_COPY = {
     hosted: W.mcp.mcpHosted,
     privacy: W.mcp.mcpPrivacy,
   } satisfies Record<string, FeatureCardCopy>,
-  coverage: (agencies: string, excluded: string): FeatureCardCopy => ({ title: 'Every Agency on the Map, With a Few Exceptions', text: `Answers cover the ${agencies} agencies on the Atlas map, except ${excluded} whose data terms don’t allow Atlas to pass their data on to other tools.` }),
+  // CIV-5713 (Ryan, 2026-12-14: "the fact we ever said "except 26 agencies whose data terms don't allow Atlas to pass their
+  // data on to other tools" in a actual marketing card is insane"): a marketing card never names left-out agencies or data
+  // terms; "most of" keeps it true. The exclusions stay in the Docs and the tool's own answers.
+  coverage: (agencies: string): FeatureCardCopy => ({ title: 'Answers for Most of the Map', text: `Answers cover most of the ${agencies} agencies on the Atlas map.` }),
   /**
    * CIV-4220 (Ryan, 2026-12-05: "should we list what AIs it works with based on what we have tested"): the AI apps it has
    * been tested with, each with its questions asked, read from the CIV-4221 tally (MCP_TEST_TALLY), never typed here.
@@ -112,9 +114,7 @@ export const AI_ASSISTANT_COPY = {
     title: 'Tested With',
     text: `Our latest test round in each AI app: ${joinList(apps.map(a => `${a.app}, ${a.passed} of ${a.scored} answers right (${longDate(a.date)})`))}. We add an app here once we’ve tested it.`,
   }),
-  /** CIV-4543: the real answer alone, for the product page's Ask card, which already asks the question. */
-  exampleAnswer: `The answer said that ${AI_EXAMPLE_ANSWER}`,
-  access: 'The tool is open by invitation while we test it. Ask for a link and we’ll set it up with you.',
+  access: 'It’s open by invitation while we test it. Ask us for a link and we’ll help you connect your AI tool.',
   /** The About page's card, on the same switch as the page (FEATURES.aiAssistant). */
   aboutCard: W.mcp.about,
 };
@@ -129,7 +129,8 @@ export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCop
   // dated answer, What You Can Ask the coverage line, and the tested card follows Works with Your AI Tools.
   const cards = PAGE_CARDS.mcp.flatMap((card): FeatureCardCopy[] => {
     const words = cardWords(card);
-    if (card.way === 'mcpAsk') return [{ title: words.title, text: `${words.text} ${AI_ASSISTANT_COPY.exampleAnswer}` }];
+    // CIV-5712: the real question and answer shown as asked, never told in a sentence about them.
+    if (card.way === 'mcpAsk') return [{ title: words.title, text: words.text, exchange: AI_EXAMPLE_EXCHANGE }];
     if (card.way === 'mcpCovers') return [{ title: words.title, text: `${words.text} ${coverage.text}` }];
     if (card.way === 'mcpHosted') return [words, ...(tested ? [tested] : [])];
     return [words];
@@ -180,3 +181,32 @@ export const STUDIO_PRODUCT_COPY = {
   } satisfies Record<string, FeatureCardCopy>,
   demo: 'We’ll walk through your agency’s schedules with you and show how many vehicles each route needs and where they lose time.',
 };
+
+/**
+ * CIV-5325 (Ryan, 2026-12-14): two lines on the AI assistant's product page he flagged, "could be better worded too", shown on
+ * /internal/features with today's wording and Editorial's versions, the first recommended. Today's text is read from where the
+ * page reads it, so the comparison can't drift.
+ */
+export const PRODUCT_LINE_VERSIONS: readonly { key: string; where: string; today: string; versions: readonly string[] }[] = [
+  {
+    key: 'mcpAccess',
+    where: `${PAGE_NAMES.aiAssistant} product page, the line on how to get access`,
+    today: AI_ASSISTANT_COPY.access,
+    versions: [
+      'The tool is open by invitation while we test it. Ask for a link and we’ll set it up with you.',
+      'We’re testing it with a small group for now. Ask for an invitation and we’ll help you connect.',
+      'Open by invitation during testing. Ask for a link and we’ll set it up with you.',
+    ],
+  },
+  {
+    key: 'mcpAsk',
+    where: `${PAGE_NAMES.aiAssistant} product page, the “${W.mcp.mcpAsk.title}” card`,
+    today: W.mcp.mcpAsk.text,
+    versions: [
+      `Ask in plain words, such as “${AI_EXAMPLE_QUESTION}” The answer gives Atlas’s figures and says where each one comes from.`,
+      `Type the question as you’d say it, such as “${AI_EXAMPLE_QUESTION}” You get the figures and where they come from.`,
+      `No special commands. Ask something like “${AI_EXAMPLE_QUESTION}” and the answer names its figures and sources.`,
+    ],
+  },
+];
+

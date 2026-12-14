@@ -2,7 +2,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildDirectionGroups } from './routeCardDirectionGroups';
 import { buildRouteCardModel } from './routeCardRows';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
-import { periodShapeGap } from './headwayText';
+import { periodShapeGap, untilRangeShape } from './headwayText';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import { rowOwnTripsEven } from './rowTrips';
 import { tierOfHeadway } from './colors';
@@ -29,6 +29,8 @@ export interface RouteCardRange {
    * with one 32 min gap"; "every 9 min from 7:12 AM"). Undefined when the row reads its plain number.
    */
   words?: string;
+  /** CIV-5689: `words` is a range of end times combined from rows that stop at different times. */
+  untilRange?: true;
   /** #1946: the direction of the high number's words reads it plainly too, so the list reads the number alone, never edge words (the card's or the filter's). */
   plain?: true;
   /** Whether the list reads low–high as a range (frequencyShown, or wider where the slow line has its own number: CIV-2909). */
@@ -142,7 +144,11 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
   // gap's words, as a list row is the route's slowest showing (#1771); words naming a time stay on the number.
   const atHigh = worded.worded.filter(w => w.h === Math.max(...worded.shown));
   const gapOnly = atHigh.length > 1 && atHigh.every(w => w.gap != null);
-  const said = new Set(gapOnly ? [atHigh.reduce((a, b) => (b.gap! > a.gap! ? b : a)).words] : atHigh.map(w => w.words));
+  const said0 = new Set(gapOnly ? [atHigh.reduce((a, b) => (b.gap! > a.gap! ? b : a)).words] : atHigh.map(w => w.words));
+  // CIV-5689 (Ryan, 2026-12-14, picked 1): rows at one spacing that stop at different times read one range of end times
+  // ("every 8 min until 1:19–1:22 AM", TTC 505 Saturday Late), where the list read the bare number.
+  const untilRange = said0.size > 1 ? untilRangeShape([...said0]) : undefined;
+  const said = untilRange ? new Set([untilRange]) : said0;
   // #1825: a list that shows a range drops the words (routeListDisplay), so it reads the bare numbers (#1771), never the first part of
   // a row that changes partway. CTA 53 Saturday late read "every 7–18" beside "every 7 min until 11:33 PM, then every 31 min".
   const rangeShown = listRangeShown(worded);
@@ -165,7 +171,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
   const partWords = shownRange.range ? partPeriodWords(bare.parts) : undefined;
   return {
     ...(partWords ? { partWords } : {}),
-    low: Math.min(...shown), high, color: Math.max(color, high), ...(words ? { words } : {}), ...(plainOverWords ? { plain: true as const } : {}), range: shownRange.range,
+    low: Math.min(...shown), high, color: Math.max(color, high), ...(words ? { words } : {}), ...(words && untilRange ? { untilRange: true as const } : {}), ...(plainOverWords ? { plain: true as const } : {}), range: shownRange.range,
     ...(shownRange.wide ? { wide: true as const } : {}), ...(gaps.length ? { gap: Math.max(...gaps) } : {}),
   };
 }

@@ -80,10 +80,13 @@ def claude(prompt: str, flags: list, stream: bool) -> subprocess.CompletedProces
 
 def ask(question: str, config: str, model: str, redact) -> dict:
     p = claude(question, ['--strict-mcp-config', '--mcp-config', config, '--tools', '', '--allowedTools', 'mcp__atlas-studio__*', '--model', model], True)
-    calls, by_id, answer = [], {}, None
+    calls, by_id, answer, mcp = [], {}, None, 'no init event'
     for line in p.stdout.splitlines():
         try: ev = json.loads(line)
         except ValueError: continue
+        # CIV-5714: the chat's start says whether the Atlas server connected; without it every answer is from memory.
+        if ev.get('type') == 'system' and ev.get('subtype') == 'init':
+            mcp = next((s.get('status') for s in ev.get('mcp_servers') or [] if s.get('name') == 'atlas-studio'), 'not listed')
         content = (ev.get('message') or {}).get('content') or []
         if ev.get('type') == 'assistant':
             for c in content:
@@ -98,7 +101,7 @@ def ask(question: str, config: str, model: str, redact) -> dict:
                     calls[by_id[c['tool_use_id']]]['answer'] = redact(text[:RAW_LIMIT])
         if ev.get('type') == 'result':
             answer = ev.get('result')
-    return {'calls': calls, 'answer': redact(answer or ''), 'error': redact(p.stderr[-800:]) if not answer else ''}
+    return {'calls': calls, 'answer': redact(answer or ''), 'error': redact(p.stderr[-800:]) if not answer else '', 'mcp': mcp}
 
 
 GRADE = """You grade one answer from an AI assistant that used Atlas Studio, a transit-schedule tool, to answer a planner's question.
@@ -148,6 +151,11 @@ def run(args) -> int:
                 q = qs[qid]
                 t = time.time()
                 result = ask(q['question'], config, args.model, redact)
+                # CIV-5714 (2026-12-14: a run whose server never connected scored 0 of 47 and filed a drop): a question
+                # asked without the Atlas server stops the run with an error, so no score is recorded for it.
+                if result['mcp'] != 'connected':
+                    print(f"::error::The Atlas MCP server didn't connect for {qid} (status: {result['mcp']}), so no score is recorded. {redact(result['error'])[-300:]}", flush=True)
+                    return 3
                 verdict = grade(q, result, args.grader_model) if result['answer'] else {'pass': False, 'why': 'No answer.'}
                 row = {'id': qid, 'question': q['question'], 'mustInclude': q['mustInclude'], **result, **verdict, 'secs': round(time.time() - t)}
                 log.write(json.dumps(row) + '\n'); log.flush()
@@ -155,6 +163,9 @@ def run(args) -> int:
                 print(f"{i}/{len(ids)} {qid} {'pass' if verdict['pass'] else 'FAIL' if verdict['pass'] is False else 'ungraded'} ({row['secs']}s)", flush=True)
     finally:
         os.remove(config)
+    if rows and not any(r['calls'] for r in rows):
+        print('::error::No question made an Atlas tool call, so no score is recorded (CIV-5714).', flush=True)
+        return 3
     graded = [r for r in rows if r['pass'] is not None]
     passed = sum(1 for r in graded if r['pass'])
     core = set(core_ids())

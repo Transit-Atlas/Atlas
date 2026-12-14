@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react';
-import Card, { CARD_TITLE, cardTint } from './ui/Card';
+import Card, { CARD_TITLE } from './ui/Card';
 import Tag from './ui/Tag';
+import ChatExchange from './ui/ChatExchange';
 import { BETA_TAG } from '../../shared/siteMode';
 import type { FeatureCardCopy } from '../../shared/noticeCopy';
 import { RESEARCH_ROW_COLUMNS } from './ResearchTile';
-
-/** @public The card tint, under its older name (CIV-1789: it lives in the base Card). Kept while open branches
- * (civ-1709, civ-1721, civ-1768) still import it from here; remove once they merge. */
-export const featureTint = cardTint;
 
 /**
  * CIV-5224 (Ryan picked 1 on CIV-5108: one card, "multiple sizes … but pull from the same info/code/editorial"; then "We could
@@ -107,9 +104,13 @@ export default function FeatureCard({ title, color, picture, size = 'full', flip
   );
 }
 
-/** A card's text with its `emphasis` word in italics (CIV-4287: Ryan's own card text italicises "existing"). */
-export function FeatureCardText({ text, emphasis }: FeatureCardCopy) {
+/**
+ * A card's text with its `emphasis` word in italics (CIV-4287: Ryan's own card text italicises "existing"), then its real
+ * question and answer where it has one (CIV-5712: shown as asked; text that is only the answer isn't repeated above it).
+ */
+export function FeatureCardText({ text, emphasis, exchange }: FeatureCardCopy) {
   const at = emphasis ? text.indexOf(emphasis) : -1;
-  if (!emphasis || at < 0) return <p>{text}</p>;
-  return <p>{text.slice(0, at)}<em>{emphasis}</em>{text.slice(at + emphasis.length)}</p>;
+  const words = !emphasis || at < 0 ? <p>{text}</p> : <p>{text.slice(0, at)}<em>{emphasis}</em>{text.slice(at + emphasis.length)}</p>;
+  if (!exchange) return words;
+  return <>{text !== exchange.answer && words}<ChatExchange {...exchange} /></>;
 }

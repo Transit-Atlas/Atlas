@@ -497,7 +497,9 @@ export const ROUTES_HEADING = 'Routes';
 
 export const DIRECTION_SHOWN_LABEL = 'Direction shown';
 
-export const MEASURE_LABEL = 'Views';
+// CIV-5722 (Ryan, 2026-12-14: "This should be renamed to "View" then in light text like beside live here we can put the name
+// of the view"): the bottom view chip reads "View", the shown view's name after it in the light count style.
+export const MEASURE_LABEL = 'View';
 
 /** The week table's screen-reader header for its measures column (Late, Trip time…); not the Views pill (CIV-3163). */
 export const MEASURES_COLUMN_LABEL = 'Measure';

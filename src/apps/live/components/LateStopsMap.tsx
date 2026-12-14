@@ -8,6 +8,7 @@ import { BasemapCredit } from '../../../components/BasemapCredit';
 import MapZoomButtons from '../../../components/MapZoomButtons';
 import { MAP_CONTROLS_SLOT } from '../../../mapOverlayLayout';
 import { lateStopDotPaint } from '../../../components/Interval/map/stopStyle';
+import { addMapPointerTest } from '../../../components/Interval/map/mapPointer';
 import { lateShareColor } from './lateShare';
 import LiveMapKey from './LiveMapKey';
 import { contextLinePaint, cssVarColour } from '../../../components/Interval/map/routeStyle';
@@ -90,10 +91,11 @@ export default function LateStopsMap({ spots, routes, label, mapClassName = 'h-8
         }
       });
       // The dots are small: a stop answers within 8 px of the pointer.
-      const hitAt = (p: maplibregl.Point) => m.getLayer('late-stops') ? m.queryRenderedFeatures([[p.x - 8, p.y - 8], [p.x + 8, p.y + 8]], { layers: ['late-stops'] })[0] : undefined;
+      const hitAt = (p: { x: number; y: number }) => m.getLayer('late-stops') ? m.queryRenderedFeatures([[p.x - 8, p.y - 8], [p.x + 8, p.y + 8]], { layers: ['late-stops'] })[0] : undefined;
+      // CIV-5734: the stop dots add their test to the map's one cursor (mapPointer.ts).
+      addMapPointerTest(m, p => hitAt(p) != null);
       m.on('mousemove', e => {
         const hit = hitAt(e.point);
-        m.getCanvas().style.cursor = hit ? 'pointer' : '';
         setTip(hit ? { x: e.point.x, y: e.point.y, text: String(hit.properties?.name ?? '') } : null);
       });
       m.on('mouseout', () => setTip(null));

@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import { EXPORT_CASING_WIDTH_PX, EXPORT_ROUTE_WIDTH_PX } from './routeStyle';
+import { EXPORT_CASING_WIDTH_PX, EXPORT_ROUTE_WIDTH_PX, lineWidthOf, lineWidthPaint, setLineWidth } from './routeStyle';
 import { queryDrawnRouteFeatures } from './drawnRoutes';
 import type { Agency } from '../../../App';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
@@ -41,17 +41,17 @@ function emphasizeSelectedRouteForExport(map: maplibregl.Map, lightMode: boolean
   const saved = new Map<string, unknown>();
   for (const id of layers) {
     const layer = map.getLayer(id)!;
-    saved.set(id, map.getPaintProperty(id, 'line-width'));
+    saved.set(id, lineWidthOf(map, id));
     map.addLayer({
       id: `${id}${EXPORT_CASING_SUFFIX}`,
       type: 'line',
       source: layer.source,
       ...(layer.sourceLayer ? { 'source-layer': layer.sourceLayer } : {}),
       filter: map.getFilter(id) as any,
-      paint: { 'line-color': lightMode ? '#ffffff' : '#0b0b0d', 'line-width': EXPORT_CASING_WIDTH_PX, 'line-opacity': 0.95 },
+      paint: { 'line-color': lightMode ? '#ffffff' : '#0b0b0d', ...lineWidthPaint(EXPORT_CASING_WIDTH_PX), 'line-opacity': 0.95 },
       layout: { 'line-cap': 'round', 'line-join': 'round' },
     }, id);
-    map.setPaintProperty(id, 'line-width', EXPORT_ROUTE_WIDTH_PX);
+    setLineWidth(map, id, EXPORT_ROUTE_WIDTH_PX);
   }
   exportSavedWidths.set(map, saved);
   return true;
@@ -62,7 +62,7 @@ function restoreSelectedRouteAfterExport(map: maplibregl.Map) {
   if (!saved) return;
   for (const [id, width] of saved) {
     if (map.getLayer(`${id}${EXPORT_CASING_SUFFIX}`)) map.removeLayer(`${id}${EXPORT_CASING_SUFFIX}`);
-    if (map.getLayer(id)) map.setPaintProperty(id, 'line-width', width as any);
+    if (map.getLayer(id)) setLineWidth(map, id, width);
   }
   exportSavedWidths.delete(map);
 }

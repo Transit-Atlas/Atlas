@@ -54,7 +54,7 @@ const CARD_STRINGS: Record<string, string> = {
     ...Object.fromEntries(Object.entries(RESEARCHERS_COPY.cards).map(([k, c]) => [`RESEARCHERS_COPY.cards.${k}`, c])),
     ...Object.fromEntries(Object.entries(AI_ASSISTANT_COPY.cards).map(([k, c]) => [`AI_ASSISTANT_COPY.cards.${k}`, c])),
     ...Object.fromEntries(Object.entries(LIVE_PRODUCT_COPY.cards).map(([k, c]) => [`LIVE_PRODUCT_COPY.cards.${k}`, c])),
-    'AI_ASSISTANT_COPY.coverage': AI_ASSISTANT_COPY.coverage('100', 'two agencies'),
+    'AI_ASSISTANT_COPY.coverage': AI_ASSISTANT_COPY.coverage('100'),
   }).flatMap(([key, c]) => [[`${key}.title`, c.title], [`${key}.text`, c.text]])),
   'AI_ASSISTANT_COPY.aboutCard.title': AI_ASSISTANT_COPY.aboutCard.title,
   'AI_ASSISTANT_COPY.aboutCard.text': AI_ASSISTANT_COPY.aboutCard.text,
@@ -102,5 +102,30 @@ describe('marketing card words (CIV-4304)', () => {
 describe('marketing cards have no colons or semicolons (CIV-4364)', () => {
   it.each(Object.entries(CARD_STRINGS))('%s', (_key, text) => {
     expect(String(text).replace(/\d:\d\d/g, '')).not.toMatch(/[:;]/);
+  });
+});
+
+// CIV-5713 (Ryan, 2026-12-14, on the AI tool page's What You Can Ask card: "the fact we ever said "except 26 agencies whose
+// data terms don't allow Atlas to pass their data on to other tools" in a actual marketing card is insane"): no marketing
+// card names agencies left out, or data terms. The Docs, the legal pages and the tool's own answers may still say it.
+const LEFT_OUT = /data terms|terms (?:don|do not|of use)|licen[cs]e|left out|exclu(?:de|sion)|except\b[^.]{0,40}\bagenc|pass (?:their|its) data|redistribut|(?:not|n’t|n't) allow/i;
+
+describe('marketing cards never mention left-out agencies or data terms (CIV-5713)', () => {
+  it('every card string, as shown', () => {
+    const hits = Object.entries(CARD_STRINGS).filter(([, text]) => LEFT_OUT.test(String(text))).map(([key]) => key);
+    expect(hits).toEqual([]);
+  });
+
+  it('every string typed in the cards file and the inventory wording', () => {
+    const inventory = readFileSync(join(ROOT, INVENTORY_FILE), 'utf8');
+    const wording = inventory.slice(inventory.indexOf(INVENTORY_WORDING_START), inventory.indexOf(INVENTORY_WORDING_END));
+    const hits = typedLiterals(readFileSync(join(ROOT, CARDS_FILE), 'utf8') + wording).filter(l => LEFT_OUT.test(l));
+    expect(hits).toEqual([]);
+  });
+
+  it('catches what it is meant to catch', () => {
+    expect(LEFT_OUT.test('except 26 agencies whose data terms don’t allow Atlas to pass their data on to other tools')).toBe(true);
+    expect(LEFT_OUT.test('Every Agency on the Map, With a Few Exceptions')).toBe(false);
+    expect(LEFT_OUT.test('Answers cover most of the 1,200 agencies on the Atlas map.')).toBe(false);
   });
 });

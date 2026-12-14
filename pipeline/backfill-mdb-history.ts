@@ -14,7 +14,6 @@ import { mkdir, writeFile } from 'fs/promises';
 import { dirname, resolve } from 'path';
 import { config } from 'dotenv';
 config({ path: resolve('.env.local') });
-import JSZip from 'jszip';
 import { weekdayHeadlines } from './historyHeadlinePick.js';
 import { writeChangedSnapshots } from './historyBackfillSnapshot.js';
 import { historyNoTripPeriods, type NoTripPeriodsByRoute } from './noTripPeriods.js';
@@ -23,6 +22,7 @@ import { backfillRouteKey } from './historyRouteKey.js';
 import { r2PutArchive } from './r2.js';
 import { writeHistoryCoverage } from './historyCoverage.js';
 import { assertKnownFlags } from './cliFlags.js';
+import { peekFeedInfoRow } from './feedPeek.js';
 import { exchangeMdbToken, fetchMdbDatasets, mdbRefreshTokenFromEnv } from './mdbApi.js';
 
 async function getAccessToken(): Promise<string> {
@@ -59,24 +59,6 @@ function pickOnePerYear(datasets: MdbDataset[], startYear: number): MdbDataset[]
     picks.push(group[0]);
   }
   return picks;
-}
-
-async function peekFeedInfo(buf: Buffer): Promise<{ feedExpiry: string | null; feedVersion: string | null }> {
-  try {
-    const zip = await JSZip.loadAsync(buf);
-    const entry = zip.file('feed_info.txt') ??
-      zip.file(Object.keys(zip.files).find(f => f.endsWith('/feed_info.txt') && !zip.files[f].dir) ?? '');
-    if (!entry) return { feedExpiry: null, feedVersion: null };
-    const text = await entry.async('text');
-    const lines = text.trim().split(/\r?\n/);
-    if (lines.length < 2) return { feedExpiry: null, feedVersion: null };
-    const headers = lines[0].split(',').map((h: string) => h.trim());
-    const values = lines[1].split(',').map((v: string) => v.trim());
-    const get = (col: string) => { const i = headers.indexOf(col); return i >= 0 ? (values[i] || null) : null; };
-    return { feedExpiry: get('feed_end_date'), feedVersion: get('feed_version') };
-  } catch {
-    return { feedExpiry: null, feedVersion: null };
-  }
 }
 
 interface SnapshotWriteOptions {
@@ -142,7 +124,7 @@ async function main() {
       const buf = Buffer.from(await res.arrayBuffer());
       console.log(`  Downloaded ${(buf.length / 1024 / 1024).toFixed(1)} MB`);
 
-      const { feedExpiry, feedVersion } = await peekFeedInfo(buf);
+      const { feedExpiry, feedVersion } = await peekFeedInfoRow(buf);
       const periodKey = feedExpiry ?? feedVersion ?? dateStr.replace(/-/g, '');
       // Coverage is based on the selected source year, not feed_end_date:
       // agencies often publish a fall feed that ends in the following year.

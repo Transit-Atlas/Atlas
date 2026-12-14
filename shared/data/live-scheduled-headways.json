@@ -1,6 +1,14 @@
 {
-  "releaseId": "release-mwvbser2",
   "period": "midday",
+  "atTargetStops": true,
+  "feeds": {
+    "hamilton": "https://opendata.hamilton.ca/GTFS-Static/google_transit.zip, read on 20261215",
+    "burlington": "https://opendata.burlington.ca/gtfs-rt/GTFS_Data.zip, read on 20270112",
+    "yrt": "https://files.mobilitydatabase.org/mdb-728/latest.zip, read on 20261215",
+    "brampton": "https://www.arcgis.com/sharing/rest/content/items/a355aabd5a8c490186bdce559c9c75fb/data, read on 20261215",
+    "drt": "https://maps.durham.ca/OpenDataGTFS/GTFS_Durham_TXT.zip, read on 20261215",
+    "miway": "https://www.miapp.ca/GTFS/google_transit.zip, read on 20261215"
+  },
   "headways": {
     "hamilton": {
       "10": 12,
@@ -14,8 +22,8 @@
       "10": 15
     },
     "yrt": {
-      "blue": 16,
-      "purple": 17,
+      "blue": 8,
+      "purple": 11,
       "orange": 20,
       "yellow": 15
     },
@@ -30,10 +38,27 @@
       "900": 13,
       "901": 10,
       "902": 20,
-      "905": 16,
+      "905": 15,
       "915": 20,
       "916": 20,
       "917": 30
+    },
+    "miway": {
+      "101": 15,
+      "103": 26,
+      "107": 15,
+      "108": 32,
+      "109": 15,
+      "110": 12,
+      "126": 77,
+      "135": 15
+    }
+  },
+  "peakOnly": {
+    "miway": {
+      "108": "amPeak",
+      "126": "amPeak",
+      "135": "amPeak"
     }
   }
 }

@@ -76,7 +76,7 @@ type Card = {
 // One map treatment for every picture: the same zoom offset, the same faded basemap without place names.
 const DAY = { p: 'midday', day: 'Weekday' };
 const CARD_PICTURES: Record<string, Card> = {
-  // For Planners: See Frequency, Not Just Routes. Only the routes every 15 min or better stay on.
+  // For Planners: Check Routes Against Your Standard. Only the routes every 15 min or better stay on.
   frequency: { view: { lat: 43.6555, lon: -79.3925, z: 12, ...DAY, h: 15 }, label: 'Every 15 min or better', dot: '15' },
   // For Planners: Service by Day, Time and Span. One time of day's own map: owl service.
   dayweek: { view: { lat: 41.8835, lon: -87.6528, z: 12, p: 'overnight', day: 'Weekday', h: 60 }, label: 'Weekday · Overnight' },
@@ -84,7 +84,7 @@ const CARD_PICTURES: Record<string, Card> = {
   agency: { view: { lat: 37.4135, lon: -121.8935, z: 12, ...DAY, h: 60 }, label: 'VTA · BART · AC Transit' },  // the three agencies this view draws
   // For Planners: Share What You Find. The link that opens this view.
   export: { view: { lat: 43.6700, lon: -79.4100, z: 12, ...DAY, h: 60 }, label: 'transitatlas.fyi/?lat=43.67&lon=-79.41…' },
-  // For Researchers: Compare Cities on One Map. Compare's two maps side by side, weekday against Sunday.
+  // For Researchers: Compare Places on One Scale. Compare's two maps side by side, weekday against Sunday.
   compare: { view: { lat: 43.6555, lon: -79.3925, z: 11.5, ...DAY, h: 60, cday: 'Sunday', cp: 'midday', ch: 60 }, path: '/apps/compare', label: 'Weekday · Sunday' },
   // For Researchers: Maps You Can Cite. The citation line every exported map carries.
   cite: { view: { lat: 43.6700, lon: -79.4100, z: 12, ...DAY, h: 60 }, label: 'Schedules from TTC · transitatlas.fyi' },

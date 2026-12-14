@@ -96,8 +96,8 @@ export const ANALYTICS_SETTING_NOTE = 'Optional analytics help us understand whi
 // diversion line already had)
 export const ANALYTICS_SETTINGS_INTRO = 'When enabled, Atlas sends page views and basic usage information to Google Analytics. Atlas doesn’t use this information for advertising or account profiling.';
 
-// N132 umami-note (CIV-2023: Umami runs for everyone, Google Analytics only after accepting)
-export const UMAMI_NOTE = 'Atlas also counts page views with Umami, which sets no cookies and runs for every visitor.';
+// N132 umami-note (CIV-2023: Umami runs for everyone, Google Analytics only after accepting; CIV-5693: map actions too)
+export const UMAMI_NOTE = 'Atlas also counts page views and map actions with Umami, which sets no cookies and runs for every visitor.';
 
 // N68 view-error
 export const VIEW_ERROR_TEXT = "This view couldn’t load because of an error.";

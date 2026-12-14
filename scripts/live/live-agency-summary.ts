@@ -138,10 +138,14 @@ export function summaryTimetable(data: string): string {
  * Why the refresh must not publish, or null (2026-12-13): fewer than LIVE_MIN_ANALYSED_SHARE of the timetable's routes
  * analysed (ranked or held) means the analysis broke, not that the routes went quiet.
  */
-export function analysedShareProblem(summary: { totalRoutes: number; routes: unknown[]; held: unknown[] }): string | null {
+export function analysedShareProblem(summary: { totalRoutes: number; routes: unknown[]; held: unknown[] }, attempted?: number): string | null {
   const analysed = summary.routes.length + summary.held.length;
-  if (summary.totalRoutes > 0 && analysed >= LIVE_MIN_ANALYSED_SHARE * summary.totalRoutes) return null;
-  return `live-agency-summary: only ${analysed} of ${summary.totalRoutes} routes were analysed (under ${Math.round(LIVE_MIN_ANALYSED_SHARE * 100)}%); the analysis broke, so nothing is published.`;
+  // CIV-5681: the share is of the routes the run set out to analyse (live-analyze.sh passes how many), where it says: Studio's
+  // run fetches only the followed routes (33 of the TTC's 225), so against the timetable it read "broke" every time and TTC's
+  // Studio files stayed at Dec 13. Without the count, the timetable's routes, as before.
+  const base = attempted != null && attempted > 0 ? Math.min(attempted, summary.totalRoutes || attempted) : summary.totalRoutes;
+  if (base > 0 && analysed >= LIVE_MIN_ANALYSED_SHARE * base) return null;
+  return `live-agency-summary: only ${analysed} of ${base} routes were analysed (under ${Math.round(LIVE_MIN_ANALYSED_SHARE * 100)}%); the analysis broke, so nothing is published.`;
 }
 
 function main() {
@@ -150,7 +154,9 @@ function main() {
   const out = resolve(data, 'out');
   console.log(writeAgencySummary(agency, summaryTimetable(data), out));
   if (process.argv.includes('--check-share')) {
-    const problem = analysedShareProblem(JSON.parse(readFileSync(resolve(out, `${agency}-agency.json`), 'utf8')));
+    const at = process.argv.indexOf('--attempted');
+    const attempted = at > 0 ? Number(process.argv[at + 1]) : undefined;
+    const problem = analysedShareProblem(JSON.parse(readFileSync(resolve(out, `${agency}-agency.json`), 'utf8')), Number.isFinite(attempted) ? attempted : undefined);
     if (problem) { console.error(problem); process.exit(1); }
   }
 }
