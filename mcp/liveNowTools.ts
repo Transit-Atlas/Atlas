@@ -172,7 +172,8 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // CIV-5278: a station's stops can be more than are read; the ones the route asked for stops at come first (Spadina
     // Station's streetcar platform is its seventh stop).
     const servesWanted = (x: { routeIds: string[] }) => !!wanted && x.routeIds.some(id => names.get(id)?.name === wanted.name);
-    const sides = [...m.at].sort((x, y) => Number(servesWanted(y)) - Number(servesWanted(x))).slice(0, STOP_NOW_MAX_SIDES);
+    const sidesAll = [...m.at].sort((x, y) => Number(servesWanted(y)) - Number(servesWanted(x)));
+    const sides = sidesAll.slice(0, STOP_NOW_MAX_SIDES);
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
     // CIV-5278 (Atlas-Internal#1637): a route asked for that doesn't stop here says so, with the closest stops it does use,

@@ -20,7 +20,14 @@ import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 const LIVE = PAGE_NAMES.liveProduct;
 
 
+const askHigherLimit = (max: number) => `ask with a higher limit (at most ${max}) for more`;
+
 export const MCP_ANSWER_NOTES = {
+  // CIV-5508 (#1710): the one place a cut list says what it left out, "N of M shown; <how to get the rest>", as route_speed's
+  // `more` line does. Every capped or filtered list builds its note here; mcp/cutNotes-5508.test.ts keeps the wording in one place.
+  shownOf: (shown: number, total: number, how: string) => `${shown} of ${total} shown; ${how}`,
+  limitClamped: (asked: number, max: number) => `limit ${asked} is more than the most a list gives; ${max} is the most, so at most ${max} are listed.`,
+  askHigherLimit,
   // CIV-5153 (#1584): the API connector drops the server instructions, so the end-date rule rides beside the date in every
   // answer (r1808: 35 of 124 answers gave it). A dated end reads as the site's "Runs until" date; an undated one says so.
   giveEndDate: (end: string) => longDate(end)
@@ -363,6 +370,9 @@ export const MCP_ANSWER_NOTES = {
   speedRoutesOnly: (a: { name: string }, route: unknown, count: number) => count === 1
     ? `Atlas has speed figures for ${a.name} on one route only, listed in routesWithFigures; "${route}" is not it. Say so and give that route.`
     : `Atlas has speed figures for ${a.name} on ${count} routes only, listed in routesWithFigures; "${route}" is not one of them. Say so and give the ${count} routes.`,
+  // CIV-5508 (D4): "network" is the routes with a Speed file, said with how many routes Live recorded.
+  speedCoverage: (withFigures: number, recorded: number, minimums: string) => `${withFigures} of ${recorded} routes Live analysed have Speed figures; the other ${recorded - withFigures} are not in this list. ${minimums}`,
+  speedStretchesHow: (max: number) => `${askHigherLimit(max)}, or ask route_speed for one route's stretches.`,
   noSpeedRoute: (id: unknown) => `Atlas has no speed figures for route ${id} yet.`,
   noNetworkSpeed: (a: { name: string }) => `Atlas has no network speed figures for ${a.name} yet. Ask about one route (route_speed).`,
   speedWeekdays: 'Weekdays can differ by route; each route\'s own are in route_speed. For one route\'s every stretch, use route_speed.',
@@ -396,6 +406,8 @@ export const MCP_ANSWER_NOTES = {
   transferSameRoute: 'Both names are the same route. Ask for two different routes.',
   // #1617 (CIV-5425): the route often stops at the same corner under another name; nearestStops says where.
   transferRouteNotHere: 'The routes in routeNotHere don\'t stop at a stop of this name; routesHere are the ones that do. nearestStops gives, for each, its closest stops and how far they are from this one: one a few metres away is the same corner under another name, so say the route stops there and call transfer_waits again with that stop\'s name if both routes serve it. Never say the route doesn\'t serve the corner.',
+  // CIV-5508 (D10, D11): what the arrivals and departures leave out, and a part of the day with none said as such.
+  transferLeftOut: (from: string, to: string) => `Left out: a ${from} trip that starts at this stop doesn't arrive here, and a ${to} trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no ${from} arrival ("none" when every part has one): never say a part of the day with no row has a wait.`,
   transferOwnStops: "Each route is read at the stops it serves here (fromStops, toStops): one station's street stops and platforms, or the other agency's stops at the place. Atlas counts no walking time between them, so say the wait is from the schedule only.",
   transferOtherTimeZone: (a: string, b: string) => `The two agencies keep different time zones (${a}, ${b}), so Atlas gives no wait between their schedules.`,
   transferNoTimetable: 'Atlas has no trip times for this stop yet; say so rather than estimating.',
