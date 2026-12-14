@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ROUTE_LINE_WIDTH_STOPS, SELECTED_ROUTE_HALO_WIDTH_PX, SELECTED_ROUTE_WIDTH_PX, pageLineHaloWidth, pageLineWidth } from '../routeStyle';
 
 /**
  * CIV-2057 (Ryan: "Why do the lines still look so thick here"; #1661 fixed Live's): every map draws its lines at widths from
@@ -119,5 +120,43 @@ describe('every map line width comes from routeStyle.ts (CIV-2057)', () => {
     expect(check(`let w = 2; map.setPaintProperty(id, 'line-width', w);`)[0]).toMatch(/w is set from a number/);
     expect(check(`const zoomed = (a, b) => [a, b]; paint: { 'line-width': zoomed(2, 3) }`)[0]).toMatch(/number of its own in zoomed/);
     expect(check(`import { ROUTE_HIT_WIDTH_PX } from './routeStyle';\npaint: { 'line-width': ROUTE_HIT_WIDTH_PX, 'line-opacity': 0 }`)[0]).toBeNull();
+  });
+});
+
+/**
+ * CIV-5717 (Ryan: "Why are these route lines so thick?"): Studio's page layer drew every network line at the picked route's
+ * width with its halo. A page map (PageMapLayer, Studio's pages) takes its line widths from the page-line helpers, which
+ * keep the picked width and halo for the picked line alone; the picked width or halo set straight on a layer fails here.
+ */
+const PAGE_FILES = FILES.filter(f => f.endsWith('/PageMapLayer.tsx') || f.startsWith('src/apps/studio/'));
+const PICKED_ONLY = /(?<![\w$])(SELECTED_ROUTE_WIDTH_PX|SELECTED_ROUTE_HALO_WIDTH_PX|SELECTED_ROUTE_WIDTH_BY_ZOOM)(?![\w$])/;
+
+describe('a page map draws network lines at the network width (CIV-5717)', () => {
+  it('sets no line-width on a page layer from the picked width or halo alone', () => {
+    expect(PAGE_FILES.some(f => f.endsWith('/PageMapLayer.tsx'))).toBe(true);
+    const found = PAGE_FILES.flatMap(f => {
+      const text = readFileSync(join(ROOT, f), 'utf8');
+      return [...text.matchAll(/['"]line-width['"]\s*[:,]\s*/g)].flatMap(m => {
+        const expr = expressionAt(text, m.index! + m[0].length);
+        // A local's value is checked where it is set.
+        const local = /^\s*([a-z][\w$]*)\s*$/.exec(expr)?.[1];
+        const set = local ? [...text.matchAll(new RegExp(`(?<![\\w$.])${local}\\s*=(?![=>])`, 'g'))].map(s => expressionAt(text, s.index! + s[0].length)) : [];
+        return [expr, ...set].some(e => PICKED_ONLY.test(e)) ? [`${f}:${text.slice(0, m.index).split('\n').length}`] : [];
+      });
+    });
+    expect(found).toEqual([]);
+  });
+
+  it('draws the picked line at the picked width with its halo, a network line at the route width with none', () => {
+    const at = (expr: unknown[], picked: boolean, dimmed = false) => {
+      // Each zoom stop's case: ['case', picked, px, faded, px, base].
+      const stops = expr.slice(3) as unknown[];
+      return stops.filter((_, i) => i % 2 === 1).map(c => { const k = c as unknown[]; return picked ? k[2] : dimmed ? k[4] : k[5]; });
+    };
+    const w = pageLineWidth('P', 'D');
+    expect(at(w, true).every(px => px === SELECTED_ROUTE_WIDTH_PX)).toBe(true);
+    expect(at(w, false)).toEqual(ROUTE_LINE_WIDTH_STOPS.filter((_, i) => i % 2 === 1));
+    expect(at(w, false, true).every(px => (px as number) < SELECTED_ROUTE_WIDTH_PX)).toBe(true);
+    expect(pageLineHaloWidth('P')).toEqual(['case', 'P', SELECTED_ROUTE_HALO_WIDTH_PX, 0]);
   });
 });
