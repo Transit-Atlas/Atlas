@@ -134,6 +134,7 @@ scripts/__tests__/mcpReleaseStudioFiles.test.ts
 scripts/__tests__/mcpScheduleEndEveryTool.test.ts
 scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
+scripts/__tests__/mergeCloudPoll.test.ts
 scripts/__tests__/mergeReady.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
 scripts/__tests__/moveTeamIssue-5399.test.ts

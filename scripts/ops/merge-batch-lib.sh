@@ -23,7 +23,27 @@
 # merge-check-tag.yml (the one cloud run of the list below, CIV-4856) and downloads its result file. Shared by
 # merge-ready.sh --cloud and worker-merge-check.sh (CIV-5075), so a worker's check is the merge's check. Sets CLOUD_URL
 # and CLOUD_RESULT (a file the caller removes). Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
-# MERGE_CLOUD_WAIT_MIN caps the wait (120); MERGE_CLOUD_POLL_SEC sets the poll (30). The tag deletes itself on GitHub.
+# MERGE_CLOUD_WAIT_MIN caps the wait (120). The poll (cloud_poll_sec) is 30 s for the first 2 minutes, then 120 s; set
+# MERGE_CLOUD_POLL_SEC to poll at one fixed rate. The tag deletes itself on GitHub.
+# 2026-12-14 (GitHub API limit hit, 0/5000): about 20 checks polling every 30 s used up the hourly limit for every chat. A
+# rate-limit answer now waits until GitHub's reset (cloud_rate_limit_wait), and that wait doesn't count toward the cap.
+# cloud_poll_sec <seconds waited>: how long to sleep before the next poll.
+cloud_poll_sec() {
+  if [ -n "${MERGE_CLOUD_POLL_SEC:-}" ]; then echo "$MERGE_CLOUD_POLL_SEC"; return; fi
+  if [ "$1" -lt "${MERGE_CLOUD_FAST_SEC:-120}" ]; then echo "${MERGE_CLOUD_FAST_POLL_SEC:-30}"; else echo "${MERGE_CLOUD_SLOW_POLL_SEC:-120}"; fi
+}
+# cloud_rate_limited <gh stderr text>: true when GitHub refused for the API rate limit.
+cloud_rate_limited() { printf '%s' "$1" | grep -qiE 'rate limit|secondary rate|HTTP 429|API rate'; }
+# cloud_rate_limit_wait: sleep until the core limit resets (plus a few seconds); 15 minutes when the reset can't be read.
+cloud_rate_limit_wait() {
+  local reset now secs
+  reset="$(gh api rate_limit -q .resources.core.reset 2>/dev/null)"
+  now="$(date +%s)"
+  if [[ "$reset" =~ ^[0-9]+$ ]] && [ "$reset" -gt "$now" ]; then secs=$((reset - now + 10)); else secs=900; fi
+  echo "GitHub's API rate limit is used up: waiting $((secs / 60)) minutes for the reset (not counted toward the wait cap)." >&2
+  sleep "$secs"
+}
+
 cloud_run_tag() {
   local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir
   CLOUD_URL="" CLOUD_RESULT=""
@@ -31,14 +51,20 @@ cloud_run_tag() {
   if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
   echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
   limit=$(( ${MERGE_CLOUD_WAIT_MIN:-120} * 60 ))
+  local poll err errfile
+  errfile="$(mktemp "${TMPDIR:-/tmp}/merge-cloud-err.XXXXXX")"
   while [ "$waited" -lt "$limit" ]; do
-    sleep "${MERGE_CLOUD_POLL_SEC:-30}"; waited=$((waited + ${MERGE_CLOUD_POLL_SEC:-30} + 1))
+    poll="$(cloud_poll_sec "$waited")"
+    sleep "$poll"; waited=$((waited + poll + 1))
     line="$(gh run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
-      -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' 2>/dev/null | head -1)"
+      -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' 2>"$errfile" | head -1)"
+    err="$(cat "$errfile" 2>/dev/null)"
+    if [ -z "$line" ] && cloud_rate_limited "$err"; then cloud_rate_limit_wait; continue; fi
     [ -n "$line" ] || continue
     read -r run_id status CLOUD_URL <<<"$line"
     [ "$status" = completed ] && break
   done
+  rm -f "$errfile"
   if [ "$status" != completed ]; then
     echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${CLOUD_URL:+ ($CLOUD_URL)}." >&2
     git push --quiet origin --delete "refs/tags/$name" 2>/dev/null
