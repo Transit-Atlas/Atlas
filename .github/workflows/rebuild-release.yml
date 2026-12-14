@@ -1101,6 +1101,16 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
+      # CIV-5570: the change record of this release (lines added, removed, changed per agency), committed to Atlas-Internal.
+      # Never allowed to fail or slow the publish: continue-on-error, a short timeout, and a warning-and-skip without the token.
+      - name: Record what this release changed
+        if: inputs.start_at != 'promote'
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: ./.github/actions/change-record
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+
       # Only now, with the release public, do the top-level agency files (local dev and beta-only
       # agencies read them) take this run's copies (CIV-522). A failed promote is rerun alone with
       # start_at=promote; it never touches the public release.

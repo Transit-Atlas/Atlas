@@ -166,6 +166,7 @@ scripts/audit/find-expired-feed-links.test.ts
 scripts/audit/lineGuardLogic.test.ts
 scripts/build/build-agency-page-summaries.test.ts
 scripts/ops/guardTests.test.ts
+scripts/records/changeRecordWorkflow.test.ts
 scripts/vercel-asset-cache.test.ts
 scripts/vercelignore-build-graph.test.ts
 shared/__tests__/agencyShows.test.ts
