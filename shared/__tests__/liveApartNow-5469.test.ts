@@ -11,6 +11,11 @@ describe('Live rows say the space between vehicles (CIV-5469)', () => {
     expect(liveLineText({ from: null, longest: 27, median: 27 })).toBe('27 min apart now');
     expect(liveLineText({ from: 12, longest: 27, median: 20 })).toBe('12–27 min apart now');
     expect(scheduleLineText('21 min')).toBe('scheduled 21 min apart');
+    // Follow-up (UX critic on TTC 504C): a later figure reads the same way, never "apart" then "every".
+    expect(scheduleLineText('6 min until 7:25 PM, then every 12 min')).toBe('scheduled 6 min apart until 7:25 PM, then 12 min apart');
+    expect(scheduleLineText('15 min until 8:57 PM, then every 30 min, with one 45 min gap')).toBe('scheduled 15 min apart until 8:57 PM, then 30 min apart, with one 45 min gap');
+    expect(scheduleLineText('32 min, then every 17 from 4:37 PM')).toBe('scheduled 32 min apart, then 17 min apart from 4:37 PM');
+    expect(scheduleLineText('15 min, with one 32 min gap')).toBe('scheduled 15 min apart, with one 32 min gap');
   });
 
   it('no source writes the old "live N min" or "schedule N min" words', () => {
