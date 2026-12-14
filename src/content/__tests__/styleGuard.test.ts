@@ -236,8 +236,6 @@ const APPROVED_TEXT: Record<string, string[]> = {
   'shared/featureInventory.ts': ['each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route'],
   // The no-end-date warning, approved word for word by Ryan (CIV-3115, DECISIONS 2026-11-27): "The agency hasn't changed its timetable since February 2022, so it may be out of date."
   'shared/agencyPages/dates.ts': ['The agency hasn’t changed its timetable since'],
-  // CIV-5482: the "Schedules mostly hold" page, Ryan's word-for-word OK; these are the parts of its text the rules above would catch.
-  'src/research/schedules-mostly-hold/copy.ts': ['published timetable', 'timetable in force', 'every 10 minutes', 'from November 29 to December 12, 2026', 'week of December 6 to 12'],
 };
 
 // Block comments, and line comments that don't start inside a string or a URL.

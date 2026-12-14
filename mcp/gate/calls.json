@@ -27,6 +27,7 @@
  {"id": "find-kingston-2", "tool": "find_route", "args": {"agency": "Kingston Transit", "route": "2"}, "why": "find a route"},
  {"id": "find-mbta-red", "tool": "find_route", "args": {"agency": "MBTA", "route": "Red"}, "why": "find a rail line by name"},
  {"id": "find-ferry", "tool": "find_route", "args": {"agency": "BC Ferries"}, "why": "an agency's routes"},
+ {"id": "find-route-no-agency", "tool": "find_route", "args": {"route": "29"}, "why": "a route asked with no agency lists the agencies that run it (CIV-5764)"},
  {"id": "route-mbta-1", "tool": "route_frequency", "args": {"agency": "Massachusetts Bay Transportation Authority", "route": "1"}, "why": "a route, weekday"},
  {"id": "route-mbta-2", "tool": "route_frequency", "args": {"agency": "Massachusetts Bay Transportation Authority", "route": "4"}, "why": "a route, weekday"},
  {"id": "route-mbta-1-sun", "tool": "route_frequency", "args": {"agency": "Massachusetts Bay Transportation Authority", "route": "1", "day": "Sunday"}, "why": "Sunday"},

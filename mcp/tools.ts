@@ -12,7 +12,7 @@ import * as data from './atlasData';
 import { cardLinesFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
 import { headwayEvery, headwayEveryToSecond } from '../shared/headwayText';
-import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
+import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, FIND_ROUTE_NUMBER_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { findRouteList } from './findRouteList';
 import { DAY_TYPES } from '../shared/rules/days';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
@@ -131,7 +131,18 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   find_route: async ({ agency, route }) => {
     const q = String(agency ?? '').trim();
     let r = String(route ?? '').trim();
-    if (!q) throw inputError('Give the agency name as asked (and the route, if one was named).');
+    if (!q && !r) throw inputError('Give the agency name as asked (and the route, if one was named), or the route alone to list the agencies that run it.');
+    // CIV-5764 (after CIV-5695: never answer for a guessed agency): a route asked with no agency lists every agency that
+    // runs a weekday route of exactly that name, biggest first, so the person can say which one they meant.
+    if (!q) {
+      const running = await data.agenciesRunningRoute(r);
+      return withoutCredit({
+        asked: { route: r }, result: MCP_ANSWER_NOTES.routeNumberAgencies(r, running.length),
+        matches: running.slice(0, FIND_ROUTE_NUMBER_SHOWN),
+        ...(running.length > FIND_ROUTE_NUMBER_SHOWN ? { more: running.length - FIND_ROUTE_NUMBER_SHOWN } : {}),
+        note: running.length ? MCP_ANSWER_NOTES.routeNumberAsk : MCP_ANSWER_NOTES.findRouteNoAgency,
+      });
+    }
     let found: Awaited<ReturnType<typeof data.closestAgencies>>, how: string;
     let guessed = false;
     try {

@@ -1,0 +1,20 @@
+ok: true
+{
+ "asked": {
+  "route": "29"
+ },
+ "result": "2 agencies in Atlas run a weekday route named \"29\" (the biggest networks first).",
+ "matches": [
+  {
+   "agency": "Massachusetts Bay Transportation Authority",
+   "region": "Massachusetts",
+   "route": "29 — Mattapan Station - Jackson Square Station"
+  },
+  {
+   "agency": "GO Transit",
+   "region": "Ontario",
+   "route": "29 — Guelph / Mississauga"
+  }
+ ],
+ "note": "Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. If the conversation already named a city or agency, call find_route again with it."
+}

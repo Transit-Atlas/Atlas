@@ -10,7 +10,7 @@ import { PageHero } from '../components/FeaturePageSections';
 import { newestResearch, showResearchLinks } from '../data/research';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { DOCS_PATH } from '../../shared/pagePaths';
-import { aboutProductsHeading, ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
+import { aboutProductsHeading, ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_INTRO, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
 import FeatureCard, { FEATURE_CARD_SIZES } from '../components/FeatureCard';
 import { productCardColours, productColour, questionCardColours } from '../components/cardColours';
 import { PRODUCT_CARDS, productCardPicture } from '../content/productCards';
@@ -71,7 +71,7 @@ export default function AboutPage() {
             Toronto's routes in their frequency colours, without the base map's street names. */}
         <PageHero
           title={ABOUT_HEADLINE}
-          intro={ATLAS_MAP_SUMMARY}
+          intro={ABOUT_INTRO}
           picture="/assets/about/atlas-routes-toronto"
           actions={showResearchLinks() && <AppLink to={FEATURE_ROUTES.research} className="inline-flex h-11 items-center rounded-full border border-[var(--border-primary)] px-5 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)]">{EXPLORE_RESEARCH_LABEL}</AppLink>}
         />
