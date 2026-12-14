@@ -24,5 +24,12 @@
     -72.9601
   ],
   "feedUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/omitsju/google_transit.zip",
-  "timezone": "America/Montreal"
+  "timezone": "America/Montreal",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-1562 metro gate): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5757",
+      "date": "2026-12-14"
+    }
+  }
 }

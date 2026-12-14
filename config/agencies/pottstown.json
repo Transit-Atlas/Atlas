@@ -23,5 +23,12 @@
   ],
   "feedUrl": "https://part.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7025/latest.zip",
-  "timezone": "America/New_York"
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-1562 metro gate): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5758",
+      "date": "2026-12-14"
+    }
+  }
 }

@@ -22,5 +22,12 @@
   ],
   "feedUrl": "https://www.cecilcountymd.gov/DocumentCenter/View/5246/Cecil-County-MD---GTFS",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3178/latest.zip",
-  "timezone": "America/New_York"
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-1562 metro gate): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5759",
+      "date": "2026-12-14"
+    }
+  }
 }

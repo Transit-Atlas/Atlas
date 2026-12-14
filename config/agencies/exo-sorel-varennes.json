@@ -25,5 +25,12 @@
   ],
   "feedUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/citsv/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-741/latest.zip",
-  "timezone": "America/Montreal"
+  "timezone": "America/Montreal",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-1562 metro gate): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5756",
+      "date": "2026-12-14"
+    }
+  }
 }
