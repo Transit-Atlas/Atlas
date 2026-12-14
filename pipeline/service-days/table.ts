@@ -1,7 +1,5 @@
 // buildServiceDayTable: the service_ids and trips per route for each real date around the anchor. Split out of serviceDays.ts (CIV-4132).
-import { CALENDAR_DAY_FIELDS } from '../../shared/rules/days.js';
-import { DAY_NAMES, WINDOW_DAYS_BEFORE, HISTORY_DAYS_BEFORE, WINDOW_WEEKS_AFTER, dayNumber, ymdOf, dayIndex, runningServices } from './days.js';
-import { isYmd } from '../../shared/feedAvailability.js';
+import { DAY_NAMES, WINDOW_DAYS_BEFORE, HISTORY_DAYS_BEFORE, WINDOW_WEEKS_AFTER, dayNumber, ymdOf, dayIndex, runningServices, calendarRowsAndChanges } from './days.js';
 import { type ServiceDay, type ServiceDayTable, type ServiceDayTableInput } from './types.js';
 
 /**
@@ -23,15 +21,7 @@ export function buildServiceDayTable(input: ServiceDayTableInput): ServiceDayTab
     byRoute.set(t.route_id, (byRoute.get(t.route_id) ?? 0) + 1);
     tripsByService.set(t.service_id, byRoute);
   }
-  const rows = calendar
-    .filter(c => isYmd(c.start_date) && isYmd(c.end_date))
-    .map(c => ({ id: c.service_id, start: dayNumber(c.start_date), end: dayNumber(c.end_date), flags: CALENDAR_DAY_FIELDS.map(f => c[f] === '1') }));
-  const changesByDay = new Map<number, Array<{ id: string; add: boolean }>>();
-  for (const cd of calendarDates) {
-    if (!isYmd(cd.date) || (cd.exception_type !== '1' && cd.exception_type !== '2')) continue;
-    const n = dayNumber(cd.date);
-    changesByDay.set(n, [...(changesByDay.get(n) ?? []), { id: cd.service_id, add: cd.exception_type === '1' }]);
-  }
+  const { rows, changesByDay } = calendarRowsAndChanges(calendar, calendarDates);
 
   const servicesOn = (n: number): string[] => runningServices(rows, changesByDay, n);
   const signatureOf = (services: readonly string[]): string => {
