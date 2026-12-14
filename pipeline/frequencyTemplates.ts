@@ -270,7 +270,15 @@ export function servesMostOfLine(servedStops: number, lineStops: number): boolea
  * the CIV-1069 rule that a row never takes another pattern's trips. `trips` holds each trip's stops (with parents).
  */
 export function offEndTripsPerRow(rowStops: ReadonlyArray<readonly string[]>, trips: Iterable<ReadonlySet<string>>): number[] {
-  const added = rowStops.map(() => 0);
+  return offEndTripRows(rowStops, trips).map(list => list.length);
+}
+
+/**
+ * CIV-5487 (#1701): offEndTripsPerRow's assignment, listing each row's trips (as given) instead of counting them, so the
+ * same trips that raise a row's day count reach its hour counts and span (offEndTimesPerRow).
+ */
+export function offEndTripRows<T extends ReadonlySet<string>>(rowStops: ReadonlyArray<readonly string[]>, trips: Iterable<T>): T[][] {
+  const added: T[][] = rowStops.map(() => []);
   const lines = rowStops.map(order => [...new Set(order)]);
   const ends = new Set(rowStops.filter(order => order.length > 0).map(order => order[order.length - 1]));
   for (const served of trips) {
@@ -283,9 +291,23 @@ export function offEndTripsPerRow(rowStops: ReadonlyArray<readonly string[]>, tr
       const share = hit / line.length;
       if (servesMostOfLine(hit, line.length) && share > bestShare) { best = i; bestShare = share; }
     });
-    if (best >= 0) added[best] += 1;
+    if (best >= 0) added[best].push(served);
   }
   return added;
+}
+
+/**
+ * CIV-5487 (#1701), accuracy first (Ryan, 2026-12-09): the off-end trips offEndTripsPerRow adds to a row's day count, each
+ * read at the last of the row's stops it serves, so they count in the row's hours and span as well. RTL 98 Parent's
+ * 23:06 skips the row's end stop: its day count read 9 while its hours held 8 and no 11 PM trip. `times` maps each
+ * trip's stops (with parents) to its minutes there.
+ */
+export function offEndTimesPerRow(rowStops: ReadonlyArray<readonly string[]>, trips: ReadonlyArray<ReadonlyMap<string, number>>): number[][] {
+  const served = trips.map(at => Object.assign(new Set(at.keys()), { at }));
+  return offEndTripRows(rowStops, served).map((list, i) => list.flatMap(({ at }) => {
+    const last = [...rowStops[i]].reverse().find(id => at.has(id));
+    return last == null ? [] : [at.get(last)!];
+  }));
 }
 
 /**
@@ -294,7 +316,7 @@ export function offEndTripsPerRow(rowStops: ReadonlyArray<readonly string[]>, tr
  * row's line is the row's own (a trip under another headsign is left out, as it may be a pattern Atlas doesn't draw), so its trip count is never lower than the number of those trips (distinct start times, as countDayDepartures
  * reads distinct times). The end-stop list the count reads drops trips that skip stops near the end (Danville VA North
  * Main: 7 of 17 weekday loops skip Squire Armory and Social Security, so the row read 11). Only the count: the hour
- * counts, span and every frequency value keep reading the end stop. Rows that share a group are left alone, since a
+ * counts, span and every frequency value keep reading the end stop (the off-end trips above reach the hours and span, CIV-5487). Rows that share a group are left alone, since a
  * trip there may belong to a sibling (CIV-1069). `trips` holds each trip's stops (with parents) and its first time.
  */
 export function loneRowTripCount(rowStops: readonly string[], trips: Iterable<{ served: ReadonlySet<string>; start: number }>): number {

@@ -11,6 +11,34 @@ ok: true
  "routesOnDay": 24,
  "routes": [],
  "routesNotMeetingGrade": 5,
+ "routesWithSomeTripsNoRegularFrequency": [
+  {
+   "route": "11",
+   "name": "11",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "17",
+   "name": "17",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "81",
+   "name": "81",
+   "overnight": "some trips (4), but no regular frequency"
+  },
+  {
+   "route": "90",
+   "name": "90",
+   "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "92",
+   "name": "92",
+   "overnight": "some trips (3), but no regular frequency"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 5 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 19 routes have no Overnight service.",
  "note": "No Tompkins Consolidated Area Transit route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2026-12-19",

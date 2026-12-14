@@ -26,7 +26,7 @@ export type ReadWeekFeed = Pick<GtfsData, 'calendar' | 'calendarDates' | 'trips'
  */
 export function readWeekOf(
   gtfs: ReadWeekFeed,
-  opts: { anchor?: string; fileDate?: string | null } = {},
+  opts: { anchor?: string; fileDate?: string | null; anchorWeekWhenRoutesDrop?: boolean } = {},
 ): ReadWeek {
   const calendar = gtfs.calendar ?? [];
   const calendarDates = gtfs.calendarDates ?? [];
@@ -37,6 +37,7 @@ export function readWeekOf(
     trips: gtfs.trips ?? [],
     routes: gtfs.routes ?? [],
     anchor: opts.anchor ?? serviceAnchor(),
+    anchorWeekWhenRoutesDrop: opts.anchorWeekWhenRoutesDrop,
     fileDate: [opts.fileDate, feedVersionDate(gtfs.feedInfo?.[0]?.feed_version)].filter((d): d is string => !!d && /^\d{8}$/.test(d)).sort()[0] ?? null,
   });
   return { calendar: riderWeek.calendar, calendarDates: [], referenceDate: riderWeek.referenceDate, riderWeek };

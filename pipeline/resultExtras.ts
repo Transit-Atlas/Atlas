@@ -10,7 +10,7 @@ import { calculateCorridors } from './transit-logic.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { clipLineBetweenPositions, clipLineBetweenStops } from './geometry.js';
 import { headwayToTier } from './headway-utils.js';
-import { calendarWithTrips, latestAdvertisedServiceDate } from './feedFreshness.js';
+import { calendarBlanketYearEnd, calendarWithTrips, latestAdvertisedServiceDate } from './feedFreshness.js';
 import { assessFeedQuality } from '../shared/feedQuality.js';
 import { recordedFeedExpiry } from './refreshMeta.js';
 import { pipelineRunDateYmd } from './pipelineTimeZone.js';
@@ -125,7 +125,7 @@ export function feedEndDates(gtfs: GtfsData, feedCalendar: GtfsData['calendar'],
     calendarEnds: servedCalendar.calendar.map(calendar => calendar.end_date),
     calendarDates: servedCalendar.calendarDates,
   });
-  return { feedInfo, calendarExpiry, calendarOnlyEnd };
+  return { feedInfo, calendarExpiry, calendarOnlyEnd, blanketYearEnd: calendarBlanketYearEnd(servedCalendar.calendar, calendarOnlyEnd) };
 }
 
 /** The feed quality summary over the route rows. */

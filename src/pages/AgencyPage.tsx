@@ -18,6 +18,7 @@ import {
   connectionNames,
   PART_OF,
   PLACE_OTHERS,
+  type AgencyPageColumn,
   type AgencyPageData,
   type AgencyPageRoute,
 } from '../../shared/agencyPages';
@@ -126,7 +127,7 @@ function PeriodCell({ text }: { text: string }) {
   return <>{main}{note && <span className="block text-xs text-[var(--text-muted)]">{note}</span>}</>;
 }
 
-function cell(col: 'am' | 'midday' | 'pm' | 'evening' | 'overnight', r: AgencyPageRoute): string {
+function cell(col: AgencyPageColumn, r: AgencyPageRoute): string {
   const v = r[col];
   // CIV-1300 (#1311): the route card's own reading, as the map's lists show it.
   const shown = r.text?.[col];

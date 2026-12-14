@@ -10,33 +10,34 @@
   ],
   "feedUrl": "https://ride.vail.gov/gtfs",
   "lastFeedExpiry": "20270418",
-  "lastFeedVersion": "10/24/2026 (Summer 10/24/2026-12/6/2026),12/3/2026 Winter (12/7/2026-4/18/2027)",
-  "lastRefreshedAt": "2026-12-03",
+  "lastFeedVersion": "12/11/2026 (Winter 12/11/2026-4/18/2027)",
+  "lastRefreshedAt": "2026-12-14",
   "cities": [
     "Vail, Colorado"
   ],
   "timezone": "America/Denver",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "review",
+    "score": 89,
+    "reasons": [
+      "1 route has stops whose frequency differs from the overall route schedule."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 0,
-      "featureCount": 27,
+      "routeHeadwayMismatches": 3,
+      "featureCount": 30,
       "feedExpiry": "20270418",
-      "routeCount": 8,
+      "routeCount": 9,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 0,
+      "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-14"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261214",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270418",
@@ -47,12 +48,17 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://ride.vail.gov/gtfs",
   "lastPeekedExpiry": "20270418",
-  "lastServiceWeek": "7a9913d8996e8d7e",
-  "feedObtainedAt": "20261203",
-  "lastFeedStart": "20261023",
-  "lastRawArchiveKey": "20270418-f5272602667cbd54",
-  "lastFeedContentKey": "14a306104b359ceb",
-  "lastTimetableKey": "8fcf73e37805bd59",
-  "timetableChangedAt": "20261203",
-  "refusedFeedSha256": "1e8da4acc9ea335af93efa7fe8396b3736f1cfe0daf874874e5b96b0a3459860"
+  "lastServiceWeek": "66bf50e70b916694",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261210",
+  "lastRawArchiveKey": "20270418-0208d80ab0db0051",
+  "lastFeedContentKey": "fcb155990e55e8a4",
+  "lastTimetableKey": "483840a3e6d71ef6",
+  "timetableChangedAt": "20261214",
+  "newPeriodMatch": {
+    "live": "20261207-20270418",
+    "next": "20261211-20270418",
+    "refreshedAt": "2026-12-14"
+  },
+  "lastProcessConfigKey": "6341f53448117048"
 }

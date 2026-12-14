@@ -70,6 +70,8 @@ export function parentSummary(parent: ParentAgency, members: readonly AgencyPage
     validThrough: earliest(members.map(m => m.validThrough)),
     // CIV-3115: no end date only when no member gives one; the earliest timetable change speaks for them.
     ...(members.length > 0 && members.every(m => m.noFeedEnd) ? { noFeedEnd: true } : {}),
+    // CIV-5548: the rolling wording only when every member's no end date is the rolling kind.
+    ...(members.length > 0 && members.every(m => m.noFeedEnd && m.noFeedEndRolling) ? { noFeedEndRolling: true } : {}),
     ...(earliest(members.map(m => m.timetableChangedAt)) ? { timetableChangedAt: earliest(members.map(m => m.timetableChangedAt)) } : {}),
     ...(home.timezone ? { timezone: home.timezone } : {}),
     sat: members.some(m => m.sat),

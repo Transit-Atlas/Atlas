@@ -10,6 +10,7 @@ import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
 import { dirIdNum } from '../../shared/routeCardTrunk';
 import { directionStretch, rowReadStop } from '../../shared/measuringStop';
 import { directionOrigins } from '../../shared/rowOriginLabel';
+import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { PERIOD_KEYS } from '../../shared/config';
 import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './figures';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
@@ -152,7 +153,7 @@ const towardsOf = (rows: ReadonlyArray<{ headsign?: string | null }>): string | 
   return ends.length === 1 ? `to ${ends[0]}` : null;
 };
 
-export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null): DirectionSpan[] {
+export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null, startsByDirection?: ReadonlyMap<number, readonly number[]> | null): DirectionSpan[] {
   const feats = cardRows(r.rows);
   const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
   if (dirs.length < 2) return [];
@@ -165,11 +166,19 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
   const key = (h: string) => h.trim().toLowerCase().replace(/^[a-z0-9]{1,3} - /, '');
   const headsignsOf = (d: number) => new Set(feats.filter(p => Number(p.directionId ?? 0) === d).flatMap(p => [p.headsign, ...((p as { headsigns?: string[] }).headsigns ?? [])]).filter((h): h is string => !!h).map(key));
   const dirHeadsigns = new Map(dirs.map(d => [d, headsignsOf(d)]));
+  const first = feats[0];
+  // CIV-5164 (#1595): a timetable whose trips carry their direction is read by it, the id the rows are grouped by: a headsign
+  // can name the other way's end (Kingston 2's 4:42 AM "B - Bus Terminal" runs the Division Street way) or words no row has
+  // (YRT 85 Sunday's "Napa Valley Drive - WB", so westbound's 8:51 PM last trip was dropped). Headsigns only on older timetables.
   const startsOf = (d: number): number[] => {
+    if (startsByDirection) return [...(startsByDirection.get(d) ?? [])];
     if (!startsByHeadsign) return [];
     const own = dirHeadsigns.get(d)!;
     const others = dirs.filter(o => o !== d).map(o => dirHeadsigns.get(o)!);
-    return [...startsByHeadsign].filter(([h]) => own.has(key(h)) && !others.some(o => o.has(key(h)))).flatMap(([, s]) => s);
+    // CIV-5164 (#1595): a timetable headsign is also read as its row's would be (resolveDisplayHeadsign: YRT 85's "Napa Valley
+    // Drive - WB" is the row's "Napa Valley Drive"), so an older timetable still finds the trips (CIV-5483's lone-trip match).
+    const keysOf = (h: string) => { const shown = resolveDisplayHeadsign(h, first?.routeShortName ?? null, first?.routeLongName ?? null); return shown ? [key(h), key(shown)] : [key(h)]; };
+    return [...startsByHeadsign].filter(([h]) => keysOf(h).some(k => own.has(k)) && !keysOf(h).some(k => others.some(o => o.has(k)))).flatMap(([, s]) => s);
   };
   return dirs.map(d => {
     const rows = feats.filter(p => Number(p.directionId ?? 0) === d);

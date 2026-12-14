@@ -4,7 +4,7 @@
  */
 import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
-import { calendarWithTrips, latestAdvertisedServiceDate, effectiveFeedStart } from './feedFreshness.js';
+import { calendarWithTrips, latestAdvertisedServiceDate, effectiveFeedStart, calendarBlanketYearEnd } from './feedFreshness.js';
 import { isYmd } from '../shared/feedAvailability.js';
 
 export interface FeedDates {
@@ -20,6 +20,8 @@ export interface FeedDates {
   calendarOnlyEnd?: string | null;
   /** CIV-3979: feed_info.txt feed_contact_email (or feed_contact_url), who a held feed's email goes to. */
   feedContact?: string | null;
+  /** CIV-5548: the calendar runs to a blanket year end (calendarBlanketYearEnd), for isRollingFeedEnd. */
+  blanketYearEnd?: boolean;
 }
 
 /**
@@ -93,6 +95,10 @@ export async function peekFeedDates(buf: Buffer, excludeRouteShortNames?: readon
     let { calendar, calendarDates } = tables;
     // #1768: only services some trip runs on set the archive's dates, as processing records them.
     ({ calendar, calendarDates } = calendarWithTrips(calendar, calendarDates, trips.map(t => t.service_id)));
+    const calendarOnlyEnd = latestAdvertisedServiceDate({
+      calendarEnds: calendar.map(row => row.end_date),
+      calendarDates,
+    });
     return {
       feedStart: effectiveFeedStart({
         feedInfoStart: feedInfo.feed_start_date,
@@ -107,10 +113,8 @@ export async function peekFeedDates(buf: Buffer, excludeRouteShortNames?: readon
       feedVersion: feedInfo.feed_version || null,
       feedInfoStart: isYmd(feedInfo.feed_start_date) ? feedInfo.feed_start_date : null,
       feedInfoEnd: feedInfo.feed_end_date || null,
-      calendarOnlyEnd: latestAdvertisedServiceDate({
-        calendarEnds: calendar.map(row => row.end_date),
-        calendarDates,
-      }),
+      calendarOnlyEnd,
+      ...(calendarBlanketYearEnd(calendar, calendarOnlyEnd) ? { blanketYearEnd: true } : {}),
       feedContact: feedInfo.feed_contact_email?.trim() || feedInfo.feed_contact_url?.trim() || null,
     };
   } catch {

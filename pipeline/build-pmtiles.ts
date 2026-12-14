@@ -22,6 +22,7 @@ import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searc
 import { consumeDataRefreshMarker, dataRefreshGuardError, readDataRefreshMarker } from './dataRefreshMarker.js';
 import { assertKnownFlags } from './cliFlags.js';
 import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
+import { fetchJsonWithRetry } from './fetchJsonRetry.js';
 
 console.log(`env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'})`);
 
@@ -88,28 +89,14 @@ export function buildOverviewRoutes(routes: Feature[]): Feature[] {
   }));
 }
 
-async function fetchJson(url: string, retries = 5, missingOk = false): Promise<FeatureCollection | null> {
-  for (let i = 0; i < retries; i++) {
-    try {
-      const res = await fetch(url);
-      // An optional artifact (CIV-321 sections) that is not published yet: no retries.
-      if (missingOk && res.status === 404) return null;
-      if (!res.ok) {
-        console.warn(`fetch ${url} not ok ${res.status}, retry ${i+1}`);
-        const retryAfter = Number(res.headers.get('retry-after'));
-        const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
-          ? retryAfter * 1000
-          : 1000 * 2 ** i;
-        await new Promise(r => setTimeout(r, delayMs));
-        continue;
-      }
-      return await res.json() as FeatureCollection;
-    } catch (e) {
-      console.error(`Error fetching ${url} (try ${i+1}):`, e);
-      await new Promise(r => setTimeout(r, 1000 * 2 ** i));
-    }
-  }
-  return null;
+/** Retry-After when the response gives one, else 1 s doubling (CIV-5603: the old local loop's backoff). */
+const retryAfterOrDoubling = (attempt: number, res?: Response): number => {
+  const retryAfter = Number(res?.headers.get('retry-after'));
+  return Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt;
+};
+
+function fetchJson(url: string, retries = 5, missingOk = false): Promise<FeatureCollection | null> {
+  return fetchJsonWithRetry<FeatureCollection>(url, { retries, missingOk, delayMs: retryAfterOrDoubling });
 }
 
 async function main() {

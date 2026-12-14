@@ -167,7 +167,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       };
     }).sort((x, y) => (x.typicalMinutes ?? 1e9) - (y.typicalMinutes ?? 1e9));
     return {
-      agency: ags.map(x => x.label).join(', '), from: t.from, to: t.to, day: dayType, scheduleRead: t.readOn, scheduleValidThrough: t.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
+      agency: ags.map(x => x.label).join(', '), from: t.from, to: t.to, ...trips.stopsCut(t), day: dayType, scheduleRead: t.readOn, scheduleValidThrough: t.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
       ...(w ? { window: w.label, windowNote: windowNote(w) } : {}), ...noTimetable(t.noTimetable),
       ...(t.noDirectTrip && !t.noTimetable.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
       ...flaggedTripsWarning(answered),
@@ -210,7 +210,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const after = all.filter(x => x >= (w?.end ?? 0)), nearest = after.length ? { word: 'next' as const, at: Math.min(...after) } : { word: 'last' as const, at: Math.max(...all, 0) };
     return {
       ...(now ? nowBlock(now, !inWin(all, w!).length) : {}),
-      agency: ags.map(x => x.label).join(', '), from: c.from, to: c.to, day: dayType, scheduleRead: c.readOn, scheduleValidThrough: c.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
+      agency: ags.map(x => x.label).join(', '), from: c.from, to: c.to, ...trips.stopsCut(c), day: dayType, scheduleRead: c.readOn, scheduleValidThrough: c.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
       ...noTimetable(c.noTimetable), ...(c.noDirectTrip && !c.noTimetable.length ? { answer: NO_DIRECT } : {}),
       routes: listedRoutes,
       ...(modes.size ? { modes: Object.fromEntries(listedRoutes.filter(r => modes.has(r)).map(r => [r, modes.get(r)!])) } : {}),

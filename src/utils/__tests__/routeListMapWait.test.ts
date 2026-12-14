@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 // for the route is the one its slowest part sets.
 vi.mock('../../../shared/config', async importOriginal => ({ ...(await importOriginal<object>()), TRUNK_FILTER_ENABLED: false }));
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
-import { routeListCellText, routeListDisplay, routeListFilterDisplay } from '../../../shared/effectiveHeadway';
+import { routeListCellText } from '../../../shared/effectiveHeadway';
+import { routeListDisplay, routeListFilterDisplay } from '../../../shared/routeListDisplay';
 import { routeCardRange } from '../../../shared/routeListRange';
 import { PERIOD_KEYS } from '../../../shared/rules/periods';
 import { PUBLIC_TIER_MAXES } from '../../../shared/rules/frequency';

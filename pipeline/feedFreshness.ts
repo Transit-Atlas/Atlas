@@ -67,3 +67,12 @@ export function effectiveFeedStart(opts: {
   if (dates.length) return dates.sort()[0];
   return isYmd(opts.feedInfoStart) ? opts.feedInfoStart : null;
 }
+
+/**
+ * CIV-5548: whether a calendar is a blanket year (a service starting January 1 and the calendar's last date December 31),
+ * the placeholder Passio-hosted feeds publish while feed_info's end rolls about a month ahead (NCSU Wolfline: 20250101 to
+ * 20271231, feed_info 20270112). `calendarOnlyEnd` is the calendar's last date (calendar.txt and added dates).
+ */
+export function calendarBlanketYearEnd(calendar: ReadonlyArray<{ start_date?: string }>, calendarOnlyEnd: string | null | undefined): boolean {
+  return !!calendarOnlyEnd && /^\d{4}1231$/.test(calendarOnlyEnd) && calendar.some(row => /^\d{4}0101$/.test(row.start_date ?? ''));
+}

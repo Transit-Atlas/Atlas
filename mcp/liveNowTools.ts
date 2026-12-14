@@ -172,7 +172,8 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // CIV-5278: a station's stops can be more than are read; the ones the route asked for stops at come first (Spadina
     // Station's streetcar platform is its seventh stop).
     const servesWanted = (x: { routeIds: string[] }) => !!wanted && x.routeIds.some(id => names.get(id)?.name === wanted.name);
-    const sides = [...m.at].sort((x, y) => Number(servesWanted(y)) - Number(servesWanted(x))).slice(0, STOP_NOW_MAX_SIDES);
+    const sidesAll = [...m.at].sort((x, y) => Number(servesWanted(y)) - Number(servesWanted(x)));
+    const sides = sidesAll.slice(0, STOP_NOW_MAX_SIDES);
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
     // CIV-5278 (Atlas-Internal#1637): a route asked for that doesn't stop here says so, with the closest stops it does use,
@@ -244,6 +245,9 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       agency: a.name, stop: m.matched, ...others, asOf: localStamp(now, timeZone), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       sides: sidesOut,
+      // #1710 (D7, D8): stops of this name read but not listed (no arrivals or no reading), and ones past the cap, are counted.
+      ...(read.length > sidesOut.length ? { stopsWithoutArrivals: MCP_ANSWER_NOTES.stopsNoArrivals(read.length - sidesOut.length) } : {}),
+      ...(m.at.length > sides.length ? { stopsNotRead: MCP_ANSWER_NOTES.stopsNotRead(m.at.length - sides.length, STOP_NOW_MAX_SIDES) } : {}),
       definitions: {
         arrivals: `The agency's own live predictions for when each vehicle reaches this stop in the next hour, as ${PRODUCT_NAMES.live}'s stop card shows them (inMin from now, at the agency's local time). Predictions, not guarantees.`,
         gapsMin: 'The minutes between one predicted arrival and the next on the same route at this stop. kind: bunched under the bunched cut-off, gapped over the gapped cut-off times the scheduled gap at this stop, else even. Where the stop has no scheduled gap, only a bunched gap has a kind.',

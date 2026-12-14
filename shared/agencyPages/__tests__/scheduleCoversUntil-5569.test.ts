@@ -16,3 +16,15 @@ describe('scheduleCoversUntilText (CIV-5569)', () => {
     expect(scheduleCoversUntilText({ lastFeedExpiry: null }, today)).toBe('unknown');
   });
 });
+
+// CIV-5548 (Editorial's words): a rolling feed end over a blanket-year calendar reads as no fixed end date.
+describe('rolling no end date wording (CIV-5548)', () => {
+  it('the cards, the MCP and the agency page say no fixed end date', async () => {
+    const { ROLLING_END_SHORT, ROLLING_END_LEAD, noEndDateValidThrough, agencyDatesText } = await import('../dates');
+    const wolfline = { lastFeedExpiry: '20271231', noFeedEnd: true, noFeedEndRolling: true };
+    expect(scheduleCoversUntilText(wolfline, '20261214')).toBe(ROLLING_END_SHORT);
+    expect(noEndDateValidThrough(wolfline, '20261214')).toBe(ROLLING_END_SHORT);
+    expect(agencyDatesText({ validThrough: '20271231', noFeedEnd: true, noFeedEndRolling: true, lastRefreshedAt: null, listingEndedOn: null, timezone: null, timetableChangedAt: null }, null, '20261214')).toBe(ROLLING_END_LEAD);
+    expect(scheduleCoversUntilText({ lastFeedExpiry: '20991231' }, '20261214')).toBe(NO_END_DATE_SHORT);
+  });
+});

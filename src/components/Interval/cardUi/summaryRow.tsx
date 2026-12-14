@@ -1,7 +1,7 @@
 import React from 'react';
 import { CARD_LIST_ROUTE } from './cardStyles';
 import { HeadwayBadge } from './badges';
-import { keyboardFocusHover } from '../RouteDirectionRow';
+import { keyboardFocusHover } from './focusHover';
 import { TRANSITION_FAST } from '../../../styles';
 
 /** Route label + headway on one row (stop card groups). */

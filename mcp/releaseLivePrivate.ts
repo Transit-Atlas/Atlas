@@ -30,7 +30,7 @@ import { liveReliabilityFile } from '../shared/liveReliability';
 import { liveRouteKey, type LiveV3 } from '../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../pipeline/r2';
 import type { AgencySummary } from '../shared/liveAgency';
-import { liveIndexPath, liveSplitPaths, slimRanking, type LiveIndex, type LiveManifest } from './liveData';
+import { liveIndexPath, liveSplitPaths, manifestWeeks, slimRanking, type LiveIndex, type LiveManifest } from './liveData';
 import { liveRunOptions, liveStepRunner } from '../scripts/lib/liveStepRunner';
 
 const { dryRun, days, work, log, only } = liveRunOptions(process.argv.slice(2), 'mcp-live-private');
@@ -110,9 +110,8 @@ function fromArchive(slug: string): Built {
     const ranking = slimRanking({ ...summary, routes: summary.routes.filter(x => ready.has(x.route)) });
     files.set(liveSplitPaths.ranking(slug), { ...ranking, covered: ranking.covered.map(short), held: ranking.held.map(h => ({ ...h, route: short(h.route) })), routes: ranking.routes.map(x => ({ ...x, route: short(x.route) })) });
   }
-  const span = (d: string[]) => d.length ? { from: [...d].sort()[0], to: [...d].sort().at(-1)! } : null;
-  const w = [...ready.values()][0].v3.weekly!;
-  const manifest: LiveManifest = { agency: slug, generatedAt: [...ready.values()][0].generatedAt, thisWeek: span(w.thisWeek.dates), lastWeek: span(w.lastWeek.dates), routes };
+  // CIV-5688: the agency's combined week, not whichever route was ready first.
+  const manifest: LiveManifest = { agency: slug, generatedAt: [...ready.values()][0].generatedAt, ...manifestWeeks(summary, [...ready.values()][0].v3.weekly), routes };
   return { files, routes, manifest };
 }
 

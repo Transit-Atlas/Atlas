@@ -40,12 +40,12 @@ describe('schedule_changes for one route (CIV-5243)', () => {
   it('a route that moved a step gives only its own changes', async () => {
     const r = await handlers.schedule_changes({ agency: 'TTC', route: '504' });
     expect(r.routes).toHaveLength(1);
-    expect(r.routes[0].result).toBe(MCP_ANSWER_NOTES.changesRouteChanged(1));
+    expect(r.routes[0].result).toBe(MCP_ANSWER_NOTES.changesRouteChanged(1, 'Weekday'));
     expect(r.routes[0].frequencyChanges.every((c: { route: string }) => c.route === '504')).toBe(true);
   });
   it('a route whose figures changed without moving a step says so', async () => {
     const r = await handlers.schedule_changes({ agency: 'TTC', route: '41' });
-    expect(r.routes[0].result).toBe(MCP_ANSWER_NOTES.changesRouteNoStep);
+    expect(r.routes[0].result).toBe(MCP_ANSWER_NOTES.changesRouteNoStep('Weekday'));
   });
   it('added and removed routes say so', async () => {
     expect((await handlers.schedule_changes({ agency: 'TTC', route: '300' })).routes[0].result).toBe(MCP_ANSWER_NOTES.changesRouteAdded);

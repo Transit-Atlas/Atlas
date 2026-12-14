@@ -59,7 +59,7 @@ describe('CIV-3159 Studio and map parity', () => {
   });
 
   it('reads the vehicles behind the gaps through one resolver on the map card and in Studio (same route, same figures)', () => {
-    const map = read('src/apps/live/LiveVehicles.tsx');
+    const map = ['src/apps/live/LiveVehicles.tsx', 'src/apps/live/liveVehicles/useLiveResolvedVehicles.ts', 'src/apps/live/liveVehicles/useLiveSelectedRoute.ts'].map(read).join('\n');
     const studio = read('src/apps/studio/RouteRightNow.tsx');
     expect(map).toContain('resolveLiveVehicles(');
     expect(studio).toContain('resolveLiveVehicles(');
@@ -81,7 +81,7 @@ describe('CIV-3159 Studio and map parity', () => {
     expect(body.match(/period=\{inStudio \? studioScope\(band\) : undefined\}/g)).toHaveLength(2);
     const late = read('src/apps/live/components/sections/LateByHourSection.tsx');
     expect(late).toContain('<Widget title={LATE_BY_HOUR_TITLE} size="medium" end={period}');
-    expect(read('src/apps/live/LiveDashboardView.tsx')).toContain('end={period}');
+    expect(read('src/apps/live/components/WeekTable.tsx')).toContain('end={period}');
     // Both reach the one section heading (SidebarCardSection's end, in SectionHeaderEnd).
     expect(read('src/apps/live/components/tool/Widget.tsx')).toContain('end={end}');
     expect(read('src/apps/live/components/FiguresCard.tsx')).toContain('end={end}');
@@ -89,7 +89,7 @@ describe('CIV-3159 Studio and map parity', () => {
   });
 
   it('leaves the Bunching note off the week table (CIV-5473)', () => {
-    const week = read('src/apps/live/LiveDashboardView.tsx');
+    const week = read('src/apps/live/components/WeekTable.tsx');
     // CIV-5473 (Ryan: "the amount of fine print here too omfg"): Bunching's definition left the week table for Learn more and the glossary.
     expect(week).not.toMatch(/bunchingShortNote/);
     expect(read('src/components/Interval/cardUi/notices.tsx')).toMatch(/export function CardHelpNotice[\s\S]*?<p className=\{`\$\{CARD_NOTICE\}/);

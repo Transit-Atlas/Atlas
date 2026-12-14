@@ -179,7 +179,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         // CIV-1251: one name for the shared part of a route; how its number was worked out belongs in the glossary.
         label: SHARED_STRETCH_LABEL,
         headway: rowHeadline.headway,
-        ...(rowHeadline.edge ? { edgeText: periodEdgeText(rowHeadline.edge) } : sharedGap ? { edgeText: headwayPeriodShape(sharedGap) } : {}),
+        ...(rowHeadline.edge ? { edgeText: periodEdgeText(rowHeadline.edge) } : rowHeadline.words ? { edgeText: rowHeadline.words } : sharedGap ? { edgeText: headwayPeriodShape(sharedGap) } : {}),
         ...(unevenTop != null && !sharedGap ? { unevenTop } : {}),
         // CIV-5368 (Ryan, 2026-12-13, "1"): a stretch whose trips come unevenly reads as a range, combined_frequency's reading to its number.
         ...(unevenLow != null ? { unevenLow } : {}),
@@ -255,7 +255,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       shared = trunkValue == null ? shared : mainRowIsTrunk ? null : {
         label: SHARED_STRETCH_LABEL,
         headway: trunkValue,
-        ...(pieces.trunk.t === 'tail' ? { edgeText: tailText(pieces.trunk), edgeEvery: pieces.trunk.every } : (() => {
+        ...(pieces.trunk.t === 'tail' ? { edgeText: tailText(pieces.trunk), edgeEvery: pieces.trunk.every }
+          // CIV-5418 (CIV-5287 case 2): a line held to its best route carries its edge here too ("every 15 min until 12:31 AM").
+          : (headline ?? work.headline)?.edge ? { edgeText: periodEdgeText((headline ?? work.headline)!.edge!), edgeEvery: (headline ?? work.headline)!.edge!.every }
+          : (headline ?? work.headline)?.words ? { edgeText: (headline ?? work.headline)!.words! } : (() => {
           // CIV-3491: the trunk line reads like its stops too.
           const top = period !== 'all' ? sharedStretchStopsTop(agencyFeatures, group, period, trunkValue) : null;
           if (top != null) return { unevenTop: top };

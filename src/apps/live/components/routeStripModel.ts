@@ -188,9 +188,16 @@ export function pickLabels({ xs, widths, width, priority = [], majors = 5, gap =
   for (const i of priority) tryAdd(i);
   for (let k = 1; k <= majors; k++) {
     const target = Math.round((k * last) / (majors + 1));
-    for (const d of [0, 1, -1, 2, -2]) if (tryAdd(target + d)) break;
+    nearestFree(target, tryAdd);
   }
   return placed.sort((a, b) => a - b);
+}
+
+/** CIV-5587: the spots tried around a target, nearest first (the target, then one either side, then two). */
+export const NEAREST_OFFSETS = [0, 1, -1, 2, -2] as const;
+/** The first spot around `target`, nearest first, that `tryAdd` takes; false when none does. */
+export function nearestFree(target: number, tryAdd: (i: number) => boolean): boolean {
+  return NEAREST_OFFSETS.some(d => tryAdd(target + d));
 }
 
 /**
@@ -205,7 +212,7 @@ export function keyStops(stops: readonly RouteStripStop[], stretch: { from: numb
   const major = (i: number) => /\b(station|loop)\b/i.test(stops[i]?.name ?? '');
   for (let k = 1; k <= majors; k++) {
     const target = Math.round((k * last) / (majors + 1));
-    const near = [0, 1, -1, 2, -2].map(d => target + d).filter(i => i > 0 && i < last);
+    const near = NEAREST_OFFSETS.map(d => target + d).filter(i => i > 0 && i < last);
     const pick = near.find(major) ?? near[0];
     // Skip a spot right next to a stop already named, so names never sit on adjacent rows.
     if (pick != null && ![...keep].some(j => Math.abs(j - pick) < 2)) keep.add(pick);

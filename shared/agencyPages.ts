@@ -5,7 +5,7 @@
  * scripts/build/build-agency-page-summaries.ts); nothing here measures anything new.
  */
 export { AGENCY_PATH_PREFIX, agencyPagePath } from './pagePaths';
-export type { AgencyPageRoute, AgencyPageIdentity, AgencyPageSummary, AgencyPageSummaries, AgencyPageData } from './agencyPages/types';
+export type { AgencyPageColumn, AgencyPageRoute, AgencyPageIdentity, AgencyPageSummary, AgencyPageSummaries, AgencyPageData } from './agencyPages/types';
 export { agencySpansArea, connectionNames, CONNECTS_WITH, PART_OF, namesList, PLACE_OTHERS, agencyPlaces } from './agencyPages/places';
 export { agencyTitle, sharedOfficialNames, agencyMention, agencyPageTitle, agencyPageH1, agencyShortLabel, trimRedundantCity } from './agencyPages/titles';
 export { agencyIntroSentence, introLead, modesText, agencyLeadSentence } from './agencyPages/intro';

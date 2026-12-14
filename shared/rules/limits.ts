@@ -94,6 +94,11 @@ export const EARTH_RADIUS_KM = EARTH_RADIUS_M / 1000;
 /** route_speed and network_slow_spots (CIV-4073): stretches listed when no limit is asked for, and at most. */
 export const SPEED_LIST_DEFAULT = 10;
 export const SPEED_LIST_MAX = 50;
+/** CIV-5508 (#1710): the cuts the MCP's lists make, each named so the answer's "N of M shown" line reads the same number the cut uses. */
+/** combined_frequency and trip_time: the from and to stop names listed. */
+export const TRIP_STOPS_SHOWN = 8;
+/** route_bunching: the worst stops listed for each direction. */
+export const BUNCHING_WORST_STOPS_SHOWN = 3;
 /** The MCP's paged lists (route_standards, schedule_changes; CIV-5339): the rows one page lists when no limit is asked for, and at most. */
 export const LIST_PAGE_DEFAULT = 40;
 export const LIST_PAGE_MAX = 200;
