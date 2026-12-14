@@ -8,7 +8,7 @@ import { weekWindowParts } from '../../../../utils/liveKpi';
 import ArrowLink from '../../../../components/ui/ArrowLink';
 import MethodFootnote, { Term } from '../MethodFootnote';
 import { phoneMethodLines, aheadLine, bunchingLine, colourLine, deliveredLine, extraWaitLine, lateLineFor, networkFiguresLine, positionsLine, recordingGapsLine, runTimeLine, stopsLine, tripMatchLine } from '../methodLines';
-import type { Ready } from '../../LiveRoutePage';
+import type { Ready } from '../../routeReport';
 import { percentText, countText } from '../../../../../shared/numberText';
 import { DOCS_PATH } from '../../../../../shared/pagePaths';
 import { METHOD_TERMS_LINK } from '../../../../../shared/liveGlossary';

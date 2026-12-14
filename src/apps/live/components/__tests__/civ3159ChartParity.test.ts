@@ -81,7 +81,7 @@ describe('CIV-3159 Studio and map parity', () => {
     expect(body.match(/period=\{inStudio \? studioScope\(band\) : undefined\}/g)).toHaveLength(2);
     const late = read('src/apps/live/components/sections/LateByHourSection.tsx');
     expect(late).toContain('<Widget title={LATE_BY_HOUR_TITLE} size="medium" end={period}');
-    expect(read('src/apps/live/LiveDashboardView.tsx')).toContain('end={period}');
+    expect(read('src/apps/live/components/WeekTable.tsx')).toContain('end={period}');
     // Both reach the one section heading (SidebarCardSection's end, in SectionHeaderEnd).
     expect(read('src/apps/live/components/tool/Widget.tsx')).toContain('end={end}');
     expect(read('src/apps/live/components/FiguresCard.tsx')).toContain('end={end}');
@@ -89,7 +89,7 @@ describe('CIV-3159 Studio and map parity', () => {
   });
 
   it('leaves the Bunching note off the week table (CIV-5473)', () => {
-    const week = read('src/apps/live/LiveDashboardView.tsx');
+    const week = read('src/apps/live/components/WeekTable.tsx');
     // CIV-5473 (Ryan: "the amount of fine print here too omfg"): Bunching's definition left the week table for Learn more and the glossary.
     expect(week).not.toMatch(/bunchingShortNote/);
     expect(read('src/components/Interval/cardUi/notices.tsx')).toMatch(/export function CardHelpNotice[\s\S]*?<p className=\{`\$\{CARD_NOTICE\}/);
