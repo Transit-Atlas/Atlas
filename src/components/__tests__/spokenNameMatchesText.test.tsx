@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AtlasLogo from '../AtlasLogo';
 import ModeTab from '../ModeTab';
 import { ATLAS_HOME_LABEL, ATLAS_HOME_PURPOSE, HISTORY_BUTTON_ACTIVE_LABEL, MORE_APPS_LABEL } from '../../../shared/noticeCopy';
@@ -26,6 +26,16 @@ const expectNameHoldsText = (el: Element) => {
 };
 
 describe("buttons' spoken names hold their visible words (CIV-3838)", () => {
+  // The bar tab shows its words only on a wide screen (NARROW_TOP_BAR_QUERY collapses it). jsdom 31.2 answers
+  // matchMedia, at its 1024px default width, so the test pins a wide screen rather than relying on jsdom having none.
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: false, media, onchange: null,
+      addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+    }));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
   it('the map logo says its wordmark, then what it does', () => {
     render(<AtlasLogo ariaLabel={ATLAS_HOME_LABEL} purpose={ATLAS_HOME_PURPOSE} onClick={() => {}} />);
     const logo = screen.getByRole('button');
