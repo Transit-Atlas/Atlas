@@ -15,9 +15,9 @@ export interface ResearchEntry {
   published: string;
   /**
    * Its share picture, as `${picture}-light.${pictureExt}` and `${picture}-dark.${pictureExt}` (CIV-1167): the About page's story tiles
-   * show it (CIV-1206).
+   * show it (CIV-1206). A story with no share picture has none, and its tile shows none.
    */
-  picture: string;
+  picture?: string;
   /** The picture's file type: 'svg' unless it is a photo ('png'). */
   pictureExt?: 'svg' | 'png';
 }
