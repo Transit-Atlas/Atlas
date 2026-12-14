@@ -138,3 +138,14 @@ describe('weekly refresh workflow contract', () => {
     expect(publishSrc.indexOf('build-agency-page-summaries.ts')).toBeGreaterThan(publishSrc.indexOf('Published Atlas data release'));
   });
 });
+
+// Run 49171304509 (2026-12-13): the TTC refresh ran out of Node's default ~4 GB heap. The refresh step gets 8 GB, as the
+// PMTiles step does, and reports its peak memory.
+describe('the refresh step has room for TTC (heap)', () => {
+  it('sets an 8 GB heap and reports peak memory', () => {
+    const wf = readFileSync('.github/workflows/refresh-feeds.yml', 'utf8');
+    const step = wf.slice(wf.indexOf('- name: Refresh agency feeds'), wf.indexOf('\n      - name:', wf.indexOf('- name: Refresh agency feeds') + 10));
+    expect(step).toContain('NODE_OPTIONS: --max-old-space-size=8192');
+    expect(step).toMatch(/scripts\/ci\/peak-memory\.sh "Refresh" npm run refresh/);
+  });
+});

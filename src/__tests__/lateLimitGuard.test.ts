@@ -30,10 +30,10 @@ describe('late limit words (CIV-3220)', () => {
 
   it('the stop card says the agency’s own late limit where it publishes one', () => {
     expect(vehicleLines({ lateAtOrAboveMin: 5, onTimeWindowPublished: true })).toContain(`12% are ${lateKeyLimit({ lateAtOrAboveMin: 5 })} late`);
-    expect(lateKeyLimit({ lateAtOrAboveMin: 5 })).toBe('5+ min');
+    expect(lateKeyLimit({ lateAtOrAboveMin: 5 })).toBe('more than 5 min') // CIV-5473: the same words as lateLimitText;
   });
   it('and Atlas’s own limit otherwise', () => {
     expect(vehicleLines()).toContain(`12% are ${lateKeyLimit()} late`);
-    expect(lateKeyLimit()).toBe('5½+ min');
+    expect(lateKeyLimit()).toBe('more than 5½ min');
   });
 });

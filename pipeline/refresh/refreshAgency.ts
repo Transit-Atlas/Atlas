@@ -4,7 +4,7 @@ import '../loadEnv.js';
 import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
-import { loadSupplementalFeeds, processAgencyFeeds, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
+import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
 import { serviceWeekKey } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
@@ -14,7 +14,7 @@ import { clearOverrideUserFacingOnFeedChange, formatOverrideUserFacingClearedLog
 import { configNames } from '../agencyIdentity.js';
 import { readFeedReviewHistory, reviewStatusForNewFeed } from '../feedReview.js';
 import { compareStopSnapshots, formatStopAuditLog, type AuditedStop } from '../stopAudit.js';
-import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
+import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
 import { buildHiddenRoutesForAgency } from '../hiddenRoutes.js';
 import { historyV2Enabled } from '../historyV2.js';
 import { historyV2InputFor } from '../historyRefreshSidecar.js';
@@ -184,6 +184,8 @@ export async function refreshAgency(
   const baseWeek = await serviceWeekKey(buf);
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
+  // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
+  const configKey = processConfigKey(agency);
   const skipDecision = decideRefreshSkipUnchanged({
     forceRefresh,
     hasSupplementals,
@@ -201,6 +203,8 @@ export async function refreshAgency(
     archivedRawKey: rawArchiveKeyDigest(agency.lastRawArchiveKey) ? null : await newestArchivedRawKey(agency, expiryToday),
     contentKey: feedContentKey,
     lastFeedContentKey: agency.lastFeedContentKey,
+    configKey,
+    lastConfigKey: agency.lastProcessConfigKey,
   });
   if (skipDecision.skip) {
     // A current feed can still have a legacy processed artifact. Do not let
@@ -352,6 +356,8 @@ export async function refreshAgency(
     for (const key of Object.keys(agency)) delete (agency as unknown as Record<string, unknown>)[key];
     Object.assign(agency, agencyBeforeRebuild);
     agency.refusedFeedSha256 = feedSetSha256([buf, ...supplementalFeeds.map(feed => feed.buf)]);
+    // CIV-5462: say so in the status, and whether the kept timetable has already ended.
+    markFeedHeld(agency, expiryToday);
     writeLog(`  [warn] refused: ${dropRefusal} — retaining the live artifact\n`);
     // CIV-5219: keep the held zip in the private archive, apart from the published ones, so a hold can be read later.
     const heldKey = heldFeedArchiveKey(agency.slug, rawFeedArchiveKey(feedExpiry ?? peekedExpiry, feedVersion ?? peekedVersion, buf));
@@ -417,6 +423,7 @@ export async function refreshAgency(
       calendarExpiry: keptCalendarExpiry,
       calendarOnlyEnd,
       listingEnd: primary.listingEnd,
+      resumeDate: primary.resumeDate,
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,
@@ -424,6 +431,7 @@ export async function refreshAgency(
       runDate,
       rawArchiveKey: archiveKey,
       contentKey: feedContentKey,
+      configKey,
     });
     stampSupplementalFeedMeta(agency, supplementalMeta);
   }

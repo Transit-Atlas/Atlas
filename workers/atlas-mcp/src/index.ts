@@ -15,7 +15,8 @@ import { serverHandlers as handlers, SERVER_TOOLS } from '../../../mcp/serverToo
 import { linkToken } from './linkToken';
 import { listRow } from './listRow';
 import { deleteOldCalls } from './retention';
-import { usageByDay } from './usage';
+import { countBlockedCall, deleteOldBlocked } from './blockedCalls';
+import { readUsage } from './usage';
 import { CALL_GROUPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
 import { dailyCapFor, overDailyCap } from './dailyCap';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
@@ -219,13 +220,16 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const { success } = await env.TESTER_LIMIT.limit({ key: tester.name });
   // Said as a tool result, not a bare HTTP error, so the assistant can tell the person plainly.
   const limited = (message: string, retryAfter: string) => json({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: message }], isError: true } }, 200, { 'Retry-After': retryAfter });
-  if (!success) return limited('Too many requests in a short time. Wait a minute and try again.', '60');
+  // CIV-5453: every lookup turned away counts toward its link's blocked minute (blocked_calls), the limit or the cap.
+  const blocked = () => ctx.waitUntil(countBlockedCall(env.DB, tester.name));
+  if (!success) { blocked(); return limited('Too many requests in a short time. Wait a minute and try again.', '60'); }
   // CIV-4347: Internal links skip the daily cap (the 30-a-minute limit above still holds).
   if (overDailyCap(tester, env)) {
     const cap = dailyCapFor(tester.dailyCap, env);
     // CIV-4354: how long until it can be used again (the counted call whose ageing out brings the count under the cap),
     // the request tool, and the page as the fallback.
     const freeAt = await freeingCallTime(env.DB, tester.name, freeingCallOffset(tester.used, cap));
+    blocked();
     return limited(limitText(freeAt, requestMoreUrl(tester.ref)), retryAfterSeconds(freeAt));
   }
 
@@ -306,7 +310,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   const parts = url.pathname.split('/').filter(Boolean); // admin, testers, <name>, <what>, <row id>
   const [, area, rawName, what, rawId] = parts;
   const name = rawName ? decodeURIComponent(rawName) : null;
-  if (area === 'usage' && !rawName && request.method === 'GET') return json({ days: await usageByDay(env.DB) });
+  if (area === 'usage' && !rawName && request.method === 'GET') return json(await readUsage(env.DB));
   // CIV-4222: every call's totals per app and tool, for the MCP page.
   if (area === 'calls' && !rawName && request.method === 'GET') return json({ groups: (await env.DB.prepare(CALL_GROUPS_SQL).all()).results });
   // CIV-4237: the Agency links' latest calls, each with its question, tool and answer, for the MCP page's Agency list.
@@ -465,6 +469,8 @@ export default {
   // #1691: once a day, calls older than the retention period (12 months) are deleted; internal links' calls are kept (CIV-4222).
   async scheduled(_controller, env, ctx): Promise<void> {
     ctx.waitUntil(deleteOldCalls(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldCalls: n }))));
+    // CIV-5453: the blocked-minute counts age out the same way.
+    ctx.waitUntil(deleteOldBlocked(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldBlocked: n }))));
     // CIV-4354: the email on an answered request for more use is deleted (the form and the tool promise it).
     const key = (env as TestEnv).LINEAR_API_KEY_MCP_REQUESTS;
     if (key) ctx.waitUntil(deleteAnsweredEmails(new LinearClient(key)).then(n => console.log(JSON.stringify({ deletedRequestEmails: n })), e => console.error(JSON.stringify({ error: `request emails not deleted: ${e instanceof Error ? e.message : String(e)}` }))));

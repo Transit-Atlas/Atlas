@@ -238,9 +238,9 @@ describe('tally by Atlas Studio version (CIV-5231)', () => {
     round('2026-12-11-c-locked', { serverVersion: '0.10.0' }, { 1: 'pass', 2: null });
     round('2026-12-11-d-locked', {}, { 1: 'fail', 2: 'pass' });
     expect(buildTally(dir, '').versions).toEqual([
-      { version: '0.10.0', scored: 3, passed: 3, failed: 0 },
-      { version: '0.9.0', scored: 2, passed: 1, failed: 1 },
-      { version: null, scored: 2, passed: 1, failed: 1 },
+      { version: '0.10.0', questions: 4, scored: 3, passed: 3, failed: 0 },
+      { version: '0.9.0', questions: 2, scored: 2, passed: 1, failed: 1 },
+      { version: null, questions: 2, scored: 2, passed: 1, failed: 1 },
     ]);
   });
 });

@@ -80,7 +80,7 @@ Agency setup guide, recorded click by click in Claude in Chrome on 2026-12-05. *
 
 Still to record, once an account with the licence is available: saving the agent, adding the MCP server (Create, Create a new connection, Add to agent), one test question in the test pane, then **Channels > Teams and Microsoft 365 Copilot > Add channel**, and opening the agent in Copilot.
 
-## Adding Atlas to Claude (claude.ai and Claude Desktop) (CIV-4242)
+## Adding Atlas to Claude Web (claude.ai) (CIV-4242)
 
 Agency setup guide, 2026-12-05. The steps for adding the connector come from Anthropic's help page, [Get started with custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), because Claude in Chrome can't open claude.ai's Plugins or settings pages; Ryan checked them on 2026-12-05. The steps for using it in a chat were clicked through live in Claude in Chrome.
 
@@ -107,4 +107,4 @@ Agency setup guide, 2026-12-05. The steps for adding the connector come from Ant
 3. Turn **Atlas Studio** on. The toggle is per conversation. **Tool access** at the bottom of the submenu sets which tools Claude may use.
 4. Ask a route question, for example "How often does the 504 run right now?" The first time Claude uses an Atlas tool it asks "Claude wants to use How often a route runs from Atlas Studio", with **Deny**, **Always allow** and **Allow once**. If you skipped step 6, this comes up once for each tool: set them all at once under **Permissions** instead.
 
-Claude Desktop uses the same account, so a connector added on claude.ai shows up there too. In Claude Code, the same link is one command (see the MCP page in Atlas).
+These steps are Ryan's own test on claude.ai (2026-12-05). The Claude desktop app and Claude Code aren't covered until Ryan has set Atlas up in them himself (CIV-4922; checklists CIV-5520 and CIV-5002).

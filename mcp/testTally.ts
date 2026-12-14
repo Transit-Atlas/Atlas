@@ -12,7 +12,8 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { API_ROUND_CLIENT, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyModelRow, type TallyRow, type TallyVersionRow } from '../shared/mcpTestTally';
+import { API_ROUND_CLIENT, automatedTallyApp, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyModelRow, type TallyQuestionRow, type TallyRow, type TallyVersionRow } from '../shared/mcpTestTally';
+import { readBank, type BankQuestion } from './questionBank';
 
 /** TEST-LOG tallies are read only for sections dated before scores files began, so a round is never counted twice. */
 export const SCORES_FILES_FROM = '2026-12-06';
@@ -22,7 +23,9 @@ type Verdict = 'pass' | 'fail' | null;
  * CIV-3199: a round drawn from the bank keeps its question IDs in order in `<round>.ids.json` (["F7", "C14", ...]), so
  * scores "1", "2", ... are bank questions; the Atlas Studio version comes from the round's meta file (serverVersion).
  */
-interface Chat { date: string; /** The round it belongs to (roundOf). */ round: string; app: TallyApp; questions: number; verdicts: Verdict[]; graded: { id: string; version: string; verdict: 'pass' | 'fail' }[]; /** Bank IDs asked, graded or not. */ asked: string[]; version: string | null; /** CIV-5230: the model the round recorded (modelOf), null when it recorded none. */ model: string | null; /** CIV-5230: the cost the round logged, null when it logged none. */ costUsd: number | null }
+interface Chat { date: string; /** The round it belongs to (roundOf). */ round: string; app: TallyApp; questions: number; verdicts: Verdict[]; graded: { id: string; version: string; verdict: 'pass' | 'fail' }[]; /** Bank IDs asked, graded or not. */ asked: string[]; version: string | null; /** CIV-5230: the model the round recorded (modelOf), null when it recorded none. */ model: string | null; /** CIV-5230: the cost the round logged, null when it logged none. */ costUsd: number | null; /** CIV-5500: each bank question asked, with its verdict and what the chat's own line records (null when it records none). */ askings: Asking[] }
+/** CIV-5500: one asking of a bank question in a round. */
+interface Asking { id: string; verdict: Verdict; calls: number | null; costUsd: number | null }
 
 const readJson = (p: string): unknown => JSON.parse(readFileSync(p, 'utf8'));
 const jsonLines = (p: string): Record<string, unknown>[] => readFileSync(p, 'utf8').split('\n').flatMap(l => {
@@ -123,6 +126,20 @@ export function gradedOf(prefix: string, verdicts: Verdict[], meta: RoundMeta | 
   });
 }
 
+/**
+ * CIV-5500: each bank question a round asked (ids.json order, matching the scores), with the tool calls its chat line lists
+ * (a `tools` array, written by the by-hand runners) and a per-question `costUsd` if a line has one. Rounds whose lines hold
+ * neither (Claude Code's stream, the API rounds, which log one cost per round) give null, never a share worked out.
+ */
+export function askingsOf(prefix: string, verdicts: Verdict[], lines: Record<string, unknown>[]): Asking[] {
+  return idsOf(prefix).flatMap((id, i) => {
+    if (!id) return [];
+    const line = lines.find(l => l.q === i + 1 && typeof l.question === 'string');
+    const cost = line?.costUsd;
+    return [{ id, verdict: verdicts[i] ?? null, calls: Array.isArray(line?.tools) ? (line!.tools as unknown[]).length : null, costUsd: typeof cost === 'number' && Number.isFinite(cost) ? cost : null }];
+  });
+}
+
 const DATE = /^(\d{4}-\d{2}-\d{2})/;
 
 export function readChats(dir: string): { chats: Chat[]; notCounted: McpTestTally['notCounted'] } {
@@ -142,7 +159,7 @@ export function readChats(dir: string): { chats: Chat[]; notCounted: McpTestTall
       const questions = files.map(f => questionsIn(jsonLines(join(path, f)), null) ?? 0).reduce((a, b) => a + b, 0);
       if (!app || !questions) { notCounted.push({ file: name, why: app ? 'no questions' : 'app not recorded' }); continue; }
       const verdicts = scoresOf(`${path}.scores.json`);
-      chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(path, verdicts, meta), asked: askedOf(path), version: versionOf(meta), model: modelOf(meta), costUsd: costOf(meta) });
+      chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(path, verdicts, meta), asked: askedOf(path), version: versionOf(meta), model: modelOf(meta), costUsd: costOf(meta), askings: askingsOf(path, verdicts, lines) });
       continue;
     }
     if (!name.endsWith('.jsonl')) continue;
@@ -155,7 +172,7 @@ export function readChats(dir: string): { chats: Chat[]; notCounted: McpTestTall
     const app = appOf(name, meta, lines);
     if (!app) { notCounted.push({ file: name, why: 'app not recorded' }); continue; }
     const verdicts = scoresOf(`${prefix}.scores.json`);
-    chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(prefix, verdicts, meta), asked: askedOf(prefix), version: versionOf(meta), model: modelOf(meta), costUsd: costOf(meta) });
+    chats.push({ date, round: roundOf(name), app, questions, verdicts, graded: gradedOf(prefix, verdicts, meta), asked: askedOf(prefix), version: versionOf(meta), model: modelOf(meta), costUsd: costOf(meta), askings: askingsOf(prefix, verdicts, lines) });
   }
   return { chats, notCounted };
 }
@@ -222,8 +239,16 @@ export function roundOf(name: string): string {
     .replace(/-(opus|sonnet|haiku)$/, ''); // CIV-5226: an API round's one file per model
 }
 
-export function buildTally(dir: string, log: string): McpTestTally {
+export function buildTally(dir: string, log: string, bank: BankQuestion[] = readBank()): McpTestTally {
   const { chats, notCounted } = readChats(dir);
+  const ungraded = readLogUngraded(log), logTallies = readLogTallies(log);
+  // CIV-5502: the Automation rounds (Claude API) on their own too, for the Analytics page's Include menu with Automation
+  // picked and Internal not. Every round is Internal, so Internal shows them all.
+  const auto = (x: { app: TallyApp }) => automatedTallyApp(x.app);
+  return { ...tallyOf(chats, notCounted, ungraded, logTallies, bank), automation: tallyOf(chats.filter(auto), [], ungraded.filter(auto), logTallies.filter(auto), bank) };
+}
+
+function tallyOf(chats: Chat[], notCounted: McpTestTally['notCounted'], ungraded: ReturnType<typeof readLogUngraded>, logTalliesAll: ReturnType<typeof readLogTallies>, bank: BankQuestion[]): McpTestTally {
   const days = new Map<string, TallyDay>();
   const day = (date: string, app: TallyApp) => {
     const key = `${date}|${app}`;
@@ -236,9 +261,8 @@ export function buildTally(dir: string, log: string): McpTestTally {
     d.passed += c.verdicts.filter(v => v === 'pass').length;
     d.failed += c.verdicts.filter(v => v === 'fail').length;
   }
-  const ungraded = readLogUngraded(log);
   for (const u of ungraded) day(u.date, u.app).questions += u.questions;
-  for (const t of readLogTallies(log)) {
+  for (const t of logTalliesAll) {
     const d = days.get(`${t.date}|${t.app}`);
     if (!d) continue; // a tally with no saved chats behind it is not counted
     d.passed += t.passed;
@@ -246,7 +270,7 @@ export function buildTally(dir: string, log: string): McpTestTally {
   }
   for (const d of days.values()) d.scored = d.passed + d.failed;
   // A hand count with no saved chats behind it is not counted (above), here or in the model rows.
-  const logCounted = readLogTallies(log).filter(t => days.has(`${t.date}|${t.app}`));
+  const logCounted = logTalliesAll.filter(t => days.has(`${t.date}|${t.app}`));
   const dayList = [...days.values()].sort((a, b) => b.date.localeCompare(a.date) || a.app.localeCompare(b.app));
   // CIV-3199: each bank question counts once per Atlas Studio version; a later grade of the same pair replaces the earlier.
   const pairs = new Map<TallyApp, Map<string, 'pass' | 'fail'>>();
@@ -266,7 +290,7 @@ export function buildTally(dir: string, log: string): McpTestTally {
     if (d.date > a.lastRound) a.lastRound = d.date;
     apps.set(d.app, a);
   }
-  return { apps: [...apps.values()].sort((a, b) => b.questions - a.questions), days: dayList, notCounted, models: modelRows(chats, ungraded, logCounted), versions: versionRows(chats, logCounted) };
+  return { apps: [...apps.values()].sort((a, b) => b.questions - a.questions), days: dayList, notCounted, models: modelRows(chats, ungraded, logCounted), versions: versionRows(chats, ungraded, logCounted), questions: questionRows(chats, bank) };
 }
 
 const count = (verdicts: Verdict[], v: 'pass' | 'fail') => verdicts.filter(x => x === v).length;
@@ -296,17 +320,35 @@ function modelRows(chats: Chat[], ungraded: { questions: number }[], logTallies:
 
 /**
  * CIV-5231 (Ryan: "do we keep trac of the mcp version too for each version's accuracy"): per Atlas Studio version, the
- * questions graded and right, from each round's meta serverVersion as recorded. No version recorded is `version: null`
+ * questions asked (CIV-5499), graded and right, from each round's meta serverVersion as recorded. No version recorded is `version: null`
  * ("not recorded"), last. Newest version first.
  */
-function versionRows(chats: Chat[], logTallies: { passed: number; failed: number }[]): TallyVersionRow[] {
+function versionRows(chats: Chat[], ungraded: { questions: number }[], logTallies: { passed: number; failed: number }[]): TallyVersionRow[] {
   const rows = new Map<string | null, TallyVersionRow>();
   const row = (version: string | null) => {
-    if (!rows.has(version)) rows.set(version, { version, scored: 0, passed: 0, failed: 0 });
+    if (!rows.has(version)) rows.set(version, { version, questions: 0, scored: 0, passed: 0, failed: 0 });
     return rows.get(version)!;
   };
-  for (const c of chats) { const r = row(c.version); r.passed += count(c.verdicts, 'pass'); r.failed += count(c.verdicts, 'fail'); }
+  for (const c of chats) { const r = row(c.version); r.questions += c.questions; r.passed += count(c.verdicts, 'pass'); r.failed += count(c.verdicts, 'fail'); }
+  // CIV-5499: hand-run rounds have no meta file to read a version from, as in the model rows.
+  for (const u of ungraded) row(null).questions += u.questions;
   for (const t of logTallies) { const r = row(null); r.passed += t.passed; r.failed += t.failed; }
   for (const r of rows.values()) r.scored = r.passed + r.failed;
   return [...rows.values()].filter(r => r.scored > 0).sort((a, b) => Number(a.version === null) - Number(b.version === null) || String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));
+}
+
+/**
+ * CIV-5500 (Ryan: "So why the fuck would we not make this a section on the page"): one row per bank question asked in a
+ * saved round: how often, how it was graded, the average tool calls where chats list them, the average cost where a line
+ * logs one, and the last day asked. Most failed first. A question no longer in the bank has no text to show, so no row.
+ */
+function questionRows(chats: Chat[], bank: BankQuestion[]): TallyQuestionRow[] {
+  const mean = (xs: (number | null)[]) => { const k = xs.filter((x): x is number => x !== null); return k.length ? k.reduce((a, b) => a + b, 0) / k.length : null; };
+  const rows: TallyQuestionRow[] = [];
+  for (const q of bank) {
+    const hits = chats.flatMap(c => c.askings.filter(a => a.id === q.id).map(a => ({ ...a, date: c.date })));
+    if (!hits.length) continue;
+    rows.push({ id: q.id, text: q.question, area: q.group, asked: hits.length, passed: hits.filter(h => h.verdict === 'pass').length, failed: hits.filter(h => h.verdict === 'fail').length, avgCalls: mean(hits.map(h => h.calls)), avgCostUsd: mean(hits.map(h => h.costUsd)), lastAsked: hits.map(h => h.date).sort().at(-1)! });
+  }
+  return rows.sort((a, b) => b.failed - a.failed || b.asked - a.asked || a.id.localeCompare(b.id, undefined, { numeric: true }));
 }

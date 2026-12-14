@@ -354,7 +354,7 @@ ok: true
    "name": "55 — Stoney Creek Central",
    "why": [
     "Midday: every 30 min (every 15–30 min), not every 15 min or better",
-    "Evening: every 30 min (every 16–59 min), not every 15 min or better"
+    "Evening: every 30 min (every 16 min until 9:55 PM, then every 17–59 min), not every 15 min or better"
    ],
    "first": "5:02 AM",
    "last": "1:20 AM (after midnight)"

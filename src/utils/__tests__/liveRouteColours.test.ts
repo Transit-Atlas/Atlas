@@ -77,3 +77,27 @@ describe('Live route colours match route ids, the band shown and the day (CIV-54
     expect(saturday.get('605')).toBe(localRouteHeadwayColor(routeFilterHeadway(fc.features[1].properties!, 'midday'), 'default'));
   });
 });
+
+// CIV-5490: Live keeps a letter branch's own id (YRT 60102 "blue B"); the map folds it into its parent (601 "blue") and the
+// agency file records the fold, so the branch takes its parent line's colour instead of drawing grey.
+describe('a letter branch folded into its parent takes the parent line colour (CIV-5490)', () => {
+  const blue = (routeId: string, midday: number): GeoJSON.Feature => ({
+    type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
+    properties: { routeId, routeShortName: 'blue', day: 'Weekday', directionId: 0, tier: '10', headway: 10, headwayByPeriod: { midday } },
+  });
+  const at = { band: 'midday' as const, hour: 12, day: 'Weekday' as const };
+
+  it('colours 60102 from 601 when the file records the fold, and leaves it grey when it does not', () => {
+    const fc = { type: 'FeatureCollection', features: [blue('601', 7)], letterBranches: [{ branch: '60102', parent: '601' }] } as GeoJSON.FeatureCollection;
+    const colours = liveRouteColours(fc, ['601', '60102'], at, 'default');
+    expect(colours.get('60102')).toBe(colours.get('601'));
+    expect(colours.get('60102')).toBe(localRouteHeadwayColor(routeFilterHeadway(fc.features[0].properties!, 'midday'), 'default'));
+    const unrecorded = { type: 'FeatureCollection', features: [blue('601', 7)] } as GeoJSON.FeatureCollection;
+    expect(liveRouteColours(unrecorded, ['60102'], at, 'default').has('60102')).toBe(false);
+  });
+
+  it('a fold for a route Live does not record changes nothing', () => {
+    const fc = { type: 'FeatureCollection', features: [blue('601', 7)], letterBranches: [{ branch: '60102', parent: '601' }] } as GeoJSON.FeatureCollection;
+    expect([...liveRouteColours(fc, ['601'], at, 'default').keys()]).toEqual(['601']);
+  });
+});

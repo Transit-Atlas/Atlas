@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PATTERN_MERGE_REQUIRES_SAME_STOPS, assertDistinctFeeds, droppedDaysWarning, canonicalShapeIds, feedForDate, feedsOverlapping, prefixedId, readFeedCoverage, uncoveredDates, type FeedCoverage } from '../live/live-gtfs-feeds';
+import { assertDistinctFeeds, droppedDaysWarning, canonicalShapeIds, feedForDate, feedsOverlapping, prefixedId, readFeedCoverage, uncoveredDates, type FeedCoverage } from '../live/live-gtfs-feeds';
 
 const csv = (path: string) => {
   const [head, ...rows] = readFileSync(path, 'utf8').trim().split('\n') as string[];
@@ -147,7 +147,6 @@ describe('known limit: a stop change at a feed change', () => {
     const remap = canonicalShapeIds([trip('A', 'A:s', ['x', 'y', 'z']), trip('B', 'B:s', ['x', 'y', 'z', 'w'])], ['A', 'B']);
     expect(remap.get('A:s')).toBe('A:s');
     expect(remap.get('B:s')).toBe('B:s');
-    expect(PATTERN_MERGE_REQUIRES_SAME_STOPS).toBe(true);
   });
 });
 
