@@ -38,9 +38,6 @@ export const FOCUS_AGENCY_SLUGS: readonly string[] = FOCUS_AREAS.flatMap(a => a.
 
 const FOCUS_SET: ReadonlySet<string> = new Set(FOCUS_AGENCY_SLUGS);
 export const isFocusAgency = (slug: string): boolean => FOCUS_SET.has(slug);
-const LIVE_ONLY_SET: ReadonlySet<string> = new Set(LIVE_ONLY_FOCUS_AREAS.flatMap(a => a.agencies));
-/** Live may hold a focus agency or a Live-only one (CIV-3173). */
-export const isLiveFocusAgency = (slug: string): boolean => FOCUS_SET.has(slug) || LIVE_ONLY_SET.has(slug);
 
 /** The agency Studio opens on when the address names none: the demo agency. */
 export const STUDIO_DEFAULT_AGENCY = 'kingston';

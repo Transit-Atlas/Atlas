@@ -256,12 +256,16 @@ describe('item 4: one upper-middle median', () => {
     upperMedian(list);
     expect(list).toEqual([9, 2, 4]);
   });
-  it('both files import it and keep no copy; the shared averaging median is not used', () => {
-    for (const file of ['src/utils/servicePatterns.ts', 'src/components/charts/GapsChart.tsx']) {
-      const text = source(file);
-      expect(text).toMatch(/import \{ upperMedian \} from '(\.\.\/\.\.\/utils|\.)\/upperMedian'/);
-      expect(text).not.toMatch(/(function|const) median\b|segmentStats/);
-    }
+  it('servicePatterns imports it and keeps no copy; the shared averaging median is not used there', () => {
+    const text = source('src/utils/servicePatterns.ts');
+    expect(text).toMatch(/import \{ upperMedian \} from '\.\/upperMedian'/);
+    expect(text).not.toMatch(/(function|const) median\b|segmentStats/);
+  });
+  // CIV-5631 (accuracy first, DECISIONS 2026-12-14): the gaps chart reads the timetable's gap with the one median instead.
+  it('the gaps chart reads the one median (CIV-5631)', () => {
+    const text = source('src/components/charts/GapsChart.tsx');
+    expect(text).toMatch(/import \{ median \} from '\.\.\/\.\.\/\.\.\/shared\/segmentStats'/);
+    expect(text).not.toMatch(/upperMedian/);
   });
 });
 

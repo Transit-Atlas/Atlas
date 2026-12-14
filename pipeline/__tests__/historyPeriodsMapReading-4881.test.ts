@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { PeriodKey } from '../../shared/config';
 import { routeGradeByPeriod } from '../../shared/routeGradeByPeriod';
-import { normalizeRouteFilterFeatures, routeFilterReading } from '../../shared/routeHeadwayFilter';
+import { routeFilterReading } from '../../shared/routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { periodsOf } from '../historyRoutePeriods';
 
 // CIV-4881: History's per-period figures (periodsOf, weekday rep and weekend days) took the largest raw stamp across rows,

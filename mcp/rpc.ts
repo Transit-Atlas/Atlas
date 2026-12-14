@@ -5,6 +5,8 @@
  */
 
 /** The MCP protocol versions the servers answer to, newest first; a client asking for another gets the newest. */
+// CIV-5541 (CIV-5519): a description, so an app that shows one (ChatGPT's + menu) doesn't show the name twice.
+import { SERVER_DESCRIPTION } from './toolUseWhen';
 import { MCP_SERVER_TITLE } from '../shared/pageNames';
 import { isInputError } from '../shared/mcpInputError';
 
@@ -16,7 +18,7 @@ export const SERVER_TITLE = MCP_SERVER_TITLE;
 /** The answer to initialize, for the version the client asked for. */
 export function initializeResult(requested: string | undefined, version: string, instructions: string) {
   const protocolVersion = (PROTOCOL_VERSIONS as readonly string[]).includes(requested ?? '') ? requested! : PROTOCOL_VERSIONS[0];
-  return { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: SERVER_NAME, title: SERVER_TITLE, version }, instructions };
+  return { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: SERVER_NAME, title: SERVER_TITLE, version, description: SERVER_DESCRIPTION }, instructions };
 }
 
 /** A tool's answer as MCP text content. */

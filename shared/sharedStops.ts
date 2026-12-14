@@ -17,6 +17,7 @@
  */
 import { PERIOD_KEYS, type PeriodKey } from './config.js';
 import { latDegreesFor, metresBetween } from './geoDistance';
+import { dirIdNum } from './routeBranchGeometry.js';
 
 /** Pooled values at one shared stop. Arrays follow PERIOD_KEYS order; null or a missing tail = none. */
 export interface SharedStop {
@@ -203,11 +204,8 @@ export function pairOppositeStop(
  */
 export function oppositeSharedStops(features: readonly object[], feature: object): string[] {
   const p = propsOf(feature);
-  // A missing or non-numeric direction_id counts as 0, as processing files it.
-  const direction = (props: Props) => {
-    const n = Number(props.directionId);
-    return props.directionId == null || !Number.isFinite(n) ? 0 : n;
-  };
+  // A missing or non-numeric direction_id counts as 0, as processing files it (dirIdNum, CIV-5645).
+  const direction = (props: Props) => dirIdNum(props.directionId as number | string | null | undefined);
   const opposite = features
     .map(propsOf)
     .filter(q => q.routeId === p.routeId && (q.day ?? null) === (p.day ?? null)

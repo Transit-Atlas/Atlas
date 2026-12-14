@@ -8,11 +8,11 @@ import { AREA_INDEX } from './areaIndex';
 import { areaRegionName } from './areaRegions';
 import { countryForRegion } from './regionCountry';
 import { agencyGroupData, groupIntroParts, groupPageDescription, groupPageTitle, type AgencyGroupData, type AreaAgencyRow } from './areaPages';
-import { agencyIndexHeadingHref, regionPagePath, regionSlug } from './pagePaths';
+import { regionPagePath, regionSlug } from './pagePaths';
 import { parentMembers, parentRoutes } from './parentSummary';
 import { zoomForSpan } from './mapZoom';
-import { SITE_URL, resolvePageSeo, type PageSeo, type SeoMode } from './seo';
-import { SITE_NAME } from './pageNames';
+import { resolvePageSeo, type PageSeo, type SeoMode } from './seo';
+import { placePageJsonLd } from './placePageJsonLd';
 
 export { regionPagePath, regionSlug };
 
@@ -207,27 +207,7 @@ export function resolveRegionSeo(
   return resolvePageSeo(ctx, { title: regionPageTitle(d), description: regionPageDescription(d), path: regionPagePath(d.region.name) });
 }
 
-/** BreadcrumbList and Dataset, as on area pages; the breadcrumb is not shown on the page. */
+/** BreadcrumbList and Dataset, as on area pages (placePageJsonLd); the breadcrumb is not shown on the page. */
 export function regionPageJsonLd(d: RegionPageData, canonicalUrl: string, origin: string): object {
-  const crumbs = [{ name: SITE_NAME, item: `${origin}/` }, { name: d.region.country, item: `${origin}${agencyIndexHeadingHref(d.region.country)}` }, { name: d.region.name, item: canonicalUrl }];
-  const modified = formatIso(d.newestRefresh);
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, ...('item' in c ? { item: c.item } : {}) })),
-      },
-      {
-        '@type': 'Dataset',
-        name: `${d.region.name} transit frequency`,
-        description: regionPageDescription(d),
-        url: canonicalUrl,
-        isAccessibleForFree: true,
-        spatialCoverage: { '@type': 'Place', name: `${d.region.name}, ${d.region.country}` },
-        creator: { '@type': 'Organization', name: 'Civic Minds', url: `${SITE_URL}/` },
-        ...(modified ? { dateModified: modified } : {}),
-      },
-    ],
-  };
+  return placePageJsonLd({ title: d.region.name, country: d.region.country, description: regionPageDescription(d), modified: formatIso(d.newestRefresh) }, canonicalUrl, origin);
 }

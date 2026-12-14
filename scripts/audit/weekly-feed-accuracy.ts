@@ -19,13 +19,13 @@ import { fitIssueBody, weeklyAccuracyMarkdown, type ValidatorFinding, type Weekl
 import type { ValidationIssue } from '../../pipeline/validation.js';
 import { staleFeedRows, type StaleFeedAgency } from './report-stale-feeds.js';
 import { assertKnownFlags } from '../../pipeline/cliFlags.js';
+import { arg } from '../lib/cliArg.js';
 
 const args = process.argv.slice(2);
 assertKnownFlags(args, { '--dir': 'value', '--today': 'value', '--issue-body': 'flag' });
-const opt = (n: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
-const dir = opt('--dir');
+const dir = arg('--dir');
 if (!dir) throw new Error('Usage: weekly-feed-accuracy.ts --dir <folder> [--today YYYY-MM-DD]');
-const today = opt('--today') ?? new Date().toISOString().slice(0, 10);
+const today = arg('--today') ?? new Date().toISOString().slice(0, 10);
 const notRun: NonNullable<WeeklyAccuracyInput['notRun']> = {};
 
 /** A check's JSON output; its stdout may have log lines before the JSON, which starts at the first line that is "{". */

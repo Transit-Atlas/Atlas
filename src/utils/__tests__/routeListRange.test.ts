@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { routeListDisplay, routeListHeadwayText, routeListLowEnd } from '../../../shared/effectiveHeadway';
+import { routeListHeadwayText } from '../../../shared/effectiveHeadway';
+import { routeListDisplay, routeListLowEnd } from '../../../shared/routeListDisplay';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import ttc102json from './fixtures/ttc-102-weekday.json';
 import brampton1json from './fixtures/brampton-1-weekday.json';

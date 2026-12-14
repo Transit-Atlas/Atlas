@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useEscapeKey } from './useEscapeKey';
 
 /**
  * A dropdown panel's open state (CIV-4054: one copy for InfoPanel and FilterPanel): `visible` turns on the frame after the
@@ -6,9 +7,6 @@ import { useEffect, useRef, useState } from 'react';
  */
 export function usePanelOpen(open: boolean, onClose: () => void): boolean {
   const [visible, setVisible] = useState(false);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-
   useEffect(() => {
     if (open) {
       const id = requestAnimationFrame(() => setVisible(true));
@@ -17,12 +15,7 @@ export function usePanelOpen(open: boolean, onClose: () => void): boolean {
     setVisible(false);
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [open]);
+  useEscapeKey(onClose, open);
 
   return visible;
 }

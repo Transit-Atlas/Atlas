@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LIVE_ARCHIVE_SHARDS } from '../../liveArchiveFeeds';
-import { FOCUS_AGENCY_SLUGS, FOCUS_AREAS, LIVE_ONLY_FOCUS_AREAS, PRODUCT_FOCUS, STUDIO_DEFAULT_AGENCY, isFocusAgency, isLiveFocusAgency } from '../focus';
+import { FOCUS_AGENCY_SLUGS, FOCUS_AREAS, LIVE_ONLY_FOCUS_AREAS, PRODUCT_FOCUS, STUDIO_DEFAULT_AGENCY, isFocusAgency } from '../focus';
 import { atlasInternalForTests, atlasInternalPath } from '../../../scripts/lib/atlasInternal';
 
 describe('the focus list (CIV-1866)', () => {
@@ -23,6 +23,9 @@ describe('the focus list (CIV-1866)', () => {
 
   it('holds every product list inside the focus areas', () => {
     // CIV-3173: Live may also hold the Live-only cities; every other product stays inside the focus areas.
+    // CIV-5654: Live may hold a focus agency or a Live-only one (the check lived in focus.ts; only this test read it).
+    const liveOnly = new Set(LIVE_ONLY_FOCUS_AREAS.flatMap(a => a.agencies));
+    const isLiveFocusAgency = (slug: string) => isFocusAgency(slug) || liveOnly.has(slug);
     for (const [product, slugs] of Object.entries(PRODUCT_FOCUS)) {
       for (const slug of slugs) expect(product === 'live' ? isLiveFocusAgency(slug) : isFocusAgency(slug), `${product}: ${slug}`).toBe(true);
     }

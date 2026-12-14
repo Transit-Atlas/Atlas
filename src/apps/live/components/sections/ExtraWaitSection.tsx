@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { LIVE_MIN_SAMPLE } from '../../../../../shared/rules/live';
 import { type DashboardBand, type LiveV3 } from '../../../../../shared/liveDashboard';
 import { DIRECTION_LABEL, EXTRA_WAIT_LABEL, fadedNoteText } from '../../../../../shared/liveWording';
 import { isMajorStop, shortStopName } from '../../../../../shared/stopLabel';
@@ -19,7 +20,7 @@ export function extraWaitModel(v3: LiveV3, band: DashboardBand, dir: number | nu
   const dirs = dirsOf(v3, dir);
   const pointsOf = (d: number): ProfilePoint[] => all.filter(s => s.directionId === d).map(s => ({ label: s.name, short: shortStopName(s.name), major: isMajorStop(s.name), y: Math.max(0, s.extraWaitMin), n: s.gaps }));
   const scale = sharedScale(dirs.map(pointsOf));
-  const worst = all.filter(s => (dir == null || s.directionId === dir) && s.gaps >= 30).sort((a, b) => b.extraWaitMin - a.extraWaitMin).slice(0, 10);
+  const worst = all.filter(s => (dir == null || s.directionId === dir) && s.gaps >= LIVE_MIN_SAMPLE).sort((a, b) => b.extraWaitMin - a.extraWaitMin).slice(0, 10);
   return { all, dirs, pointsOf, scale, worst };
 }
 

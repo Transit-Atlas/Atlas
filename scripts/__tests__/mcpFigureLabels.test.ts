@@ -15,7 +15,7 @@ describe('figure labels', () => {
       changes: [{ route: '1', name: 'King', before: { headway: { amPeak: 15 }, trips: 100 }, after: { headway: { amPeak: 16 }, trips: 100 } }] } as unknown as StudioBeforeAfterFile;
     data.useStore(memoryStore({ catalog: [{ slug: 'hsr', name: 'Hamilton Street Railway' } as McpAgency], files: { hsr: [] }, comparisons: { hsr: comparison } }));
     const res = await handlers.schedule_changes({ agency: 'Hamilton Street Railway' }) as Record<string, unknown>;
-    expect(res.figure).toContain(FIGURE_LABELS.grade);
+    expect(res.figureNote).toContain(FIGURE_LABELS.grade);
   });
 
   // CIV-3731: History and Changes say it through one sentence (gradeFigure), word for word as before; no tool writes its own.

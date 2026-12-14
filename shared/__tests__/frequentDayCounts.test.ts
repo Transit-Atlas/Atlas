@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { frequentRouteCount, STORY_DAYTIME_PERIODS } from '../frequentDayCounts';
-import { normalizeRouteFilterFeatures } from '../routeHeadwayFilter';
+import { normalizeRouteFilterFeatures } from '../routeFilterNormalize';
 import { routeFeaturePassesMapFilter } from '../routeTileFilter';
 
 type Waits = { amPeak: number | null; midday: number | null; pmPeak: number | null };

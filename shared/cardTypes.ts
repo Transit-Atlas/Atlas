@@ -42,6 +42,11 @@ export interface HoveredBranch {
    * A card row always sets it, '' when its pattern has none (CIV-5558); left out, every pattern matches.
    */
   routeVariant?: string;
+  /**
+   * CIV-5564: the map line a row's trips ride when the row has no line of its own (a branch piece the card names from its
+   * pieces, Oakville 1 "from Church St. + Dunn St. (EB)"): the map lights this line; the card still matches the row itself.
+   */
+  mapLine?: { headsign: string; routeVariant: string };
   isCore?: boolean;
   /** On-shape stops shared by the hovered direction's branches. */
   sharedStopIds?: string[];

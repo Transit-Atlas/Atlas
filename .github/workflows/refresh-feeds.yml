@@ -118,7 +118,8 @@ jobs:
           # Node's default ~4 GB heap ran out processing TTC (write run 49171304509, 2026-12-13, about 3.9 GB at the
           # failure; the no-write TTC run on f13372213 that morning fit). The runner has 16 GB, as the PMTiles step below
           # uses; the wrapper puts the step's peak memory in the run summary, so growth shows before it fails.
-          NODE_OPTIONS: --max-old-space-size=8192
+          # CIV-5544: TTC then peaked at 6.8 of 8 GB, so 12 GB (of the runner's 16); the wrapper warns past 75% of it.
+          NODE_OPTIONS: --max-old-space-size=12288
           ALLOW_INPUT: ${{ inputs.allow }}
           FORCE_INPUT: ${{ inputs.force }}
           # CIV-1959 (#1620, #1086): the four pieces switches, set as repo variables so publish and the weekly refresh always agree. Unset = empty = off.
@@ -191,9 +192,18 @@ jobs:
         id: snapshot
         if: env.MODE == 'write'
         run: |
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git add -A
           echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
           git reset --quiet
+
+      # CIV-5672 (Atlas-Internal#1735): this checkout is main as it was when the run started, hours ago. Move the refreshed
+      # files onto main as it is now, so a workflow file merged meanwhile can't come back in the bot's commit (GitHub
+      # refuses that push: run 49220428837 lost both pull requests to it).
+      - name: Move the refreshed files onto current main
+        if: env.MODE == 'write'
+        continue-on-error: true
+        run: node .github/scripts/onto-fresh-main.mjs onto
 
       - name: Clear a stale automation/weekly-gtfs-refresh branch
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
@@ -245,14 +255,16 @@ jobs:
         run: gh pr merge "$PR_NUMBER" --auto --squash
 
       # create-pull-request moves the refreshed files onto its branch and
-      # hard-resets this checkout to origin/main. Put them back so PMTiles,
-      # History and the release are built from the refreshed index that the
-      # refresh marker was stamped with (HEAD stays on main).
+      # hard-resets this checkout to origin/main (current main, CIV-5672). Go back to the run's own commit and put the
+      # refreshed files back, so PMTiles, History and the release are built from the code the run started with and the
+      # refreshed index that the refresh marker was stamped with.
       - name: Restore refreshed files after the pull request step
         env:
+          SNAPSHOT_BASE: ${{ steps.snapshot.outputs.base }}
           SNAPSHOT_TREE: ${{ steps.snapshot.outputs.tree }}
         run: |
           if [ -n "$SNAPSHOT_TREE" ]; then
+            git reset --quiet --hard "$SNAPSHOT_BASE"
             git checkout "$SNAPSHOT_TREE" -- .
             git reset --quiet
           fi
@@ -434,6 +446,17 @@ jobs:
           shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json
           shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
 
+      # CIV-5672: as for the refresh pull request, onto main as it is now (run 49220428837's push was refused for
+      # history-rebuild.yml, merged on main while the run waited in the queue).
+      - name: Move the agency pages files onto current main
+        id: agency-pages-onto
+        if: env.MODE == 'write'
+        continue-on-error: true
+        run: >-
+          node .github/scripts/onto-fresh-main.mjs onto
+          shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json
+          shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json
+
       - name: Clear a stale automation/agency-pages branch
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
         if: env.MODE == 'write'
@@ -462,6 +485,15 @@ jobs:
           branch: automation/agency-pages
           delete-branch: true
           labels: data-quality,pipeline
+
+      # CIV-5672: back to the run's own commit, so the steps below run the code (and packages) the run started with.
+      - name: Return to the run's commit after the agency pages pull request
+        if: ${{ !cancelled() && steps.agency-pages-onto.outputs.snap != '' }}
+        env:
+          ONTO_BASE: ${{ steps.agency-pages-onto.outputs.base }}
+          ONTO_SNAP: ${{ steps.agency-pages-onto.outputs.snap }}
+          ONTO_BRANCH: ${{ steps.agency-pages-onto.outputs.branch }}
+        run: node .github/scripts/onto-fresh-main.mjs back "$ONTO_BASE" "$ONTO_SNAP" "$ONTO_BRANCH"
 
       # CIV-4914 (#2336): rewrite the files that follow from agency-pages.json with current main's code, on the branch,
       # before CI runs on it, so a run built on an older commit can't merge counts by older rules.
@@ -583,10 +615,12 @@ jobs:
       - name: Save the refreshed files when the pull request didn't open
         if: ${{ !cancelled() && env.MODE == 'write' && steps.refresh-pr.outcome == 'failure' }}
         env:
+          SNAPSHOT_BASE: ${{ steps.snapshot.outputs.base }}
           SNAPSHOT_TREE: ${{ steps.snapshot.outputs.tree }}
         run: |
           mkdir -p "$RUNNER_TEMP/refresh-metadata"
-          git diff --binary HEAD "$SNAPSHOT_TREE" > "$RUNNER_TEMP/refresh-metadata/refresh-metadata.patch"
+          # CIV-5672: against the run's own commit; HEAD is current main after the pull request steps.
+          git diff --binary "$SNAPSHOT_BASE" "$SNAPSHOT_TREE" > "$RUNNER_TEMP/refresh-metadata/refresh-metadata.patch"
 
       - name: Upload the refreshed files
         if: ${{ !cancelled() && env.MODE == 'write' && steps.refresh-pr.outcome == 'failure' }}

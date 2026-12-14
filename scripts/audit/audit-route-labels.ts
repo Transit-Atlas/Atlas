@@ -22,6 +22,7 @@ import { agencyNames, shortenedName } from '../../shared/agencyName';
 import { effectiveMode } from '../../shared/modes';
 import { configAgencyName } from '../../shared/agencyRegistryName';
 import { readCsv } from '../live/live-agency-summary';
+import { arg } from '../lib/cliArg';
 
 type Route = { slug: string; agencyName: string; short: string; long: string | null; type: number };
 type Site = { name: string; byDesign?: boolean; label: (r: Route) => string };
@@ -81,9 +82,8 @@ function main() {
   const args = process.argv.slice(2);
   const out = args[0];
   if (!out) { console.error('usage: audit-route-labels.ts <out.json> [--feeds dir] [--slugs a,b]'); process.exit(1); }
-  const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
-  const feeds = resolve(opt('--feeds') ?? '../_feeds');
-  const routes = readRoutes(feeds, opt('--slugs')?.split(','));
+  const feeds = resolve(arg('--feeds') ?? '../_feeds');
+  const routes = readRoutes(feeds, arg('--slugs')?.split(','));
   const rows = routes.map(r => {
     const labels = Object.fromEntries(SITES.map(s => [s.name, s.label(r)]));
     const differs = SITES.filter(s => !s.byDesign && labels[s.name].toLowerCase() !== labels.card.toLowerCase()).map(s => s.name);

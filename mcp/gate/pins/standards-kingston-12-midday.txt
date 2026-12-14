@@ -7,7 +7,7 @@ ok: true
  "periodsTested": [
   "Midday (9 AM–3 PM)"
  ],
- "figure": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait",
  "tested": 24,
  "pass": 0,
  "fail": 24,

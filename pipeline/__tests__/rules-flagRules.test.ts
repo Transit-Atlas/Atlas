@@ -30,7 +30,7 @@ describe('feature switches per build (rules audit move 10)', () => {
   it('keeps the feature routes', () => {
     expect(FEATURE_ROUTES).toEqual({
       research: '/research', studio: '/studio', studioVehicles: '/studio/vehicles', studioChanges: '/studio/changes', studioCoverage: '/studio/status', studioAi: '/studio/ai', liveProduct: '/products/live', studioProduct: '/products/studio', mcpProduct: '/products/mcp', internal: '/internal', mcpDocs: '/internal/mcp', mcpSetup: '/internal/mcp/setup', mcpGenerate: '/internal/mcp/generate', mcpUsers: '/internal/mcp/users', mcpAnalytics: '/internal/mcp/analytics', mcpTools: '/internal/mcp/tools', analytics: '/internal/analytics', internalResearch: '/internal/research', internalFeatures: '/internal/features',
-      nightService: '/research/night', freeChildFares: '/research/free-child-fares', bustangConnections: '/research/bustang-connections', falloffStory: '/research/weekday-to-sunday',
+      nightService: '/research/night', freeChildFares: '/research/free-child-fares', bustangConnections: '/research/bustang-connections', falloffStory: '/research/weekday-to-sunday', schedulesHold: '/research/schedules-mostly-hold',
       frequentService: { map: '/research/frequent-service', story: '/research/frequent-service/story' },
     });
   });
