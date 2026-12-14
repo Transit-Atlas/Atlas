@@ -4,7 +4,7 @@ import { TIER_RANK } from './headway-utils.js';
 import { type GateFlag, halvesOrDoubles, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, publicTier, ROUTE_SHIFT_MAX_LISTED, routeIdOfSignature, RENAME_END_METERS, RENAME_GENERIC_WORDS, LIVE_END_GAP_DAYS, GATE_DAYS, DAY_SHRUNK_RATIO, DAY_SHRUNK_MIN_LIVE } from './releaseDiffRules.js';
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
-import { outputDropRefusal, type ArtifactCounts } from './archiveSelection.js';
+import { outputDropRefusal, type ArtifactCounts } from './dropGuard.js';
 
 const signatureSets = new WeakMap<ArtifactSummary, Set<string>>();
 
@@ -145,6 +145,32 @@ export interface NewPeriodSource {
  */
 export function acceptNewPeriod(flags: GateFlag[], slug: string, source: NewPeriodSource): GateFlag[] {
   return headwayShiftToYellow(flags, slug, `the agency's new schedule (${source.next}, live ${source.live}) has started, let through as a new schedule`);
+}
+
+/**
+ * CIV-5547 (Strategy on CIV-5065, NC State Wolfline 2026-12-14: break service from Dec 10, weekday trips 678 -> 270, the
+ * term back Jan 11): the new zip is the very file the live figures were built from, so a headway-shift can only come from
+ * the feed's own calendar moving to other dated services (a university break or term, a season the agency wrote into the
+ * same file). Nothing in the data changed, so the agency's own schedule for the new week is the accurate one to show. The
+ * CIV-5219 period check can't see it: the calendar rows' date range is the same file's. Only a headway-shift turns
+ * yellow; a drop (lost routes, stops or trips) still holds.
+ * The same timetable counts as the same feed too (live2, CIV-5547): Passio republishes Wolfline about monthly with new
+ * calendar and feed_info dates, so the term's return on Jan 11 comes in a new file. Its trips and stop times
+ * (timetableContentKey, which leaves calendars out) are the live ones, so every dated service, the term's and the
+ * break's, is in both files and only the calendar's dates moved.
+ */
+export function isSameFeedCalendarSwitch(opts: {
+  liveDigest: string | null; nextDigest: string | null; liveWeek: string | null | undefined; nextWeek: string | null | undefined;
+  liveTimetableKey?: string | null; nextTimetableKey?: string | null;
+}): boolean {
+  const sameFile = !!opts.liveDigest && opts.liveDigest === opts.nextDigest;
+  const sameTimetable = !!opts.liveTimetableKey && opts.liveTimetableKey === opts.nextTimetableKey;
+  return Boolean((sameFile || sameTimetable) && opts.liveWeek && opts.nextWeek && opts.liveWeek !== opts.nextWeek);
+}
+
+/** CIV-5547: let a same-file calendar switch through as the agency's new schedule (yellow, listed). */
+export function acceptCalendarSwitch(flags: GateFlag[], slug: string, weeks: { live: string; next: string }): GateFlag[] {
+  return headwayShiftToYellow(flags, slug, `the same feed file switches to other dated service (week ${weeks.next}, live week ${weeks.live}), let through as the agency's own calendar`);
 }
 
 /** publish-data-release has no archive access: it lets through the new-schedule pass refresh recorded while that refresh's artifact is current. */
@@ -317,6 +343,8 @@ export interface LostLine {
    * Listed, not held.
    */
   pass?: string;
+  /** CIV-5675: the date the line runs again later in this feed, where it does (so the gate never says "no later service"). */
+  later?: string;
 }
 
 /** A long name without its own short-name prefix ("40x - Sonoma, Petaluma" is "sonoma, petaluma"), for the rename match. */
@@ -418,6 +446,10 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
     if (sameId) { out.push({ line, text: `${line} renamed ${newLineByRouteId.get(sameId)} (same route id ${sameId})`, pass: 'renamed' }); continue; }
     const renamed = renameOf(live, next, line, newLines);
     if (renamed) { out.push({ line, text: `${line} renamed ${renamed.line} (${renamed.how === 'same' ? 'same name' : 'similar name'}, same ends)`, pass: 'renamed' }); continue; }
+    // CIV-5675 (Atlas-Internal#1736): a line kept here only by CIV-5563's anchor-week rule runs again later in this feed
+    // (Intercity NL, Madison 81 and 82 after a campus break): it is in the feed, with no trips in the week read.
+    const resumes = ids.map(id => resumingIds[id]).filter((d): d is string => !!d).sort()[0];
+    if (resumes) { add(line, { line, text: `${line} has no trips in the week read; runs again later in this feed, first on ${resumes}`, later: resumes }); continue; }
     const last = ids.map(id => ended[id]).filter((e): e is EndedRoute => !!e).sort((a, b) => b.end.localeCompare(a.end))[0];
     if (!last) {
       // CIV-4398: a seasonal line: its own service in the live feed ended before that feed did, and before this one starts
@@ -454,8 +486,13 @@ const spanClock = (minutes: number): string => `${Math.floor(minutes / 60)}:${St
  * to the drop and headway-lost checks.
  */
 export function spanShifts(live: ArtifactSummary, next: ArtifactSummary): string[] {
+  return spanShiftEntries(live, next).map(({ routeId, dir, parts }) => `${routeId}${dir === '' ? '' : ` dir ${dir}`} ${parts.join(', ')}`);
+}
+
+/** CIV-5570: the same shifts as spanShifts, structured, so a caller can name the lines (route/directions are keyed by line). */
+export function spanShiftEntries(live: ArtifactSummary, next: ArtifactSummary): Array<{ routeId: string; dir: string; parts: string[] }> {
   if (!live.weekdaySpans || !next.weekdaySpans) return [];
-  const out: string[] = [];
+  const out: Array<{ routeId: string; dir: string; parts: string[] }> = [];
   for (const [key, [liveFirst, liveLast]] of Object.entries(live.weekdaySpans).sort(([a], [b]) => a.localeCompare(b))) {
     const now = next.weekdaySpans[key];
     if (!now) continue;
@@ -463,12 +500,10 @@ export function spanShifts(live: ArtifactSummary, next: ArtifactSummary): string
     if (Math.abs(now[0] - liveFirst) >= SPAN_SHIFT_MINUTES) parts.push(`first ${spanClock(liveFirst)} -> ${spanClock(now[0])}`);
     if (Math.abs(now[1] - liveLast) >= SPAN_SHIFT_MINUTES) parts.push(`last ${spanClock(liveLast)} -> ${spanClock(now[1])}`);
     if (!parts.length) continue;
-    const [routeId, dir] = [key.slice(0, key.lastIndexOf('|')), key.slice(key.lastIndexOf('|') + 1)];
-    out.push(`${routeId}${dir === '' ? '' : ` dir ${dir}`} ${parts.join(', ')}`);
+    out.push({ routeId: key.slice(0, key.lastIndexOf('|')), dir: key.slice(key.lastIndexOf('|') + 1), parts });
   }
   return out;
 }
-
 
 /**
  * CIV-4814: the live feed read again on the new output's own service week. The drop guard compares the published output,

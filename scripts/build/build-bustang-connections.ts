@@ -66,7 +66,7 @@ async function zipFor(c: AgencyConfig): Promise<Buffer> {
   if (existsSync(path)) return readFileSync(path);
   // Lazy: only reach R2 (read-only) when the cache lacks a zip.
   const { r2ListArchiveObjects, r2GetArchiveBuffer } = await import('../../pipeline/r2.js');
-  const { peekFeedDates } = await import('../../pipeline/archiveSelection.js');
+  const { peekFeedDates } = await import('../../pipeline/feedDates.js');
   await import('../../pipeline/loadEnv.js');
   const objs = (await r2ListArchiveObjects(`gtfs/archive/${c.slug}/`)).filter(o => o.key.endsWith('.zip'))
     .sort((a, b) => (b.lastModified?.getTime() ?? 0) - (a.lastModified?.getTime() ?? 0));

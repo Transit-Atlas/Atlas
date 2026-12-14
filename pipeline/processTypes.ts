@@ -127,6 +127,8 @@ export interface ProcessResult {
   calendarExpiry: string | null;
   /** Latest service date from calendar.txt and added calendar_dates alone (no feed_info); can only lower the recorded expiry (#1039). */
   calendarOnlyEnd: string | null;
+  /** CIV-5548: the calendar runs to a blanket year end (calendarBlanketYearEnd). */
+  blanketYearEnd?: boolean;
   /**
    * CIV-1011 safeguard: the date most routes stopped being listed with nothing replacing them
    * (findListingEnd); the map then reads the last full listed week. null otherwise, or on the old picker.

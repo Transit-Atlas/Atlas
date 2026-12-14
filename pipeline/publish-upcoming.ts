@@ -13,17 +13,12 @@
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { assertKnownFlags } from './cliFlags.js';
-
-function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-}
+import { assertKnownFlags, flagValue } from './cliFlags.js';
 
 async function main(): Promise<void> {
   assertKnownFlags(process.argv.slice(2), { '--write': 'flag', '--slug': 'value', '--zip': 'value', '--source-key': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
-  const slug = arg('--slug');
-  const zipPath = arg('--zip');
+  const slug = flagValue('--slug');
+  const zipPath = flagValue('--zip');
   if (!slug || !zipPath) throw new Error('Usage: publish-upcoming.ts --slug <slug> --zip <held zip> [--source-key <archive key>] [--write]');
   const write = process.argv.includes('--write');
   if (write) {
@@ -37,7 +32,7 @@ async function main(): Promise<void> {
   if (!agency) throw new Error(`unknown slug ${slug}`);
 
   const today = pipelineRunDateYmd();
-  const built = await buildUpcoming(readFileSync(resolve(zipPath)), agency as any, { todayYmd: today, sourceKey: arg('--source-key') ?? basename(zipPath), onProgress: m => process.stdout.write(`  ${m}`) });
+  const built = await buildUpcoming(readFileSync(resolve(zipPath)), agency as any, { todayYmd: today, sourceKey: flagValue('--source-key') ?? basename(zipPath), onProgress: m => process.stdout.write(`  ${m}`) });
   const e = built.entry;
   console.log(`\n${slug} upcoming: starts ${e.feedStart}, week of ${e.serviceWeekStart ?? '?'} (ref ${e.referenceDate}), ${e.routes} routes, ${e.stops} stops`);
 

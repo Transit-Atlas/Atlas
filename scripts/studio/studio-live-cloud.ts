@@ -38,7 +38,7 @@ import { LIVE_TTC_FOLLOWED_ROUTES } from '../../shared/rules/live';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
 import { analyseArchivedAgency, matchReportFile, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
-import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, goodDaysByWeek, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
+import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
 import type { AgencySummary } from '../../shared/liveAgency';
@@ -136,6 +136,10 @@ let failed = 0, thin = 0;
 // CIV-3866: why agencies kept their last files, as counts only (#1811: no names or per-agency figures in the public log),
 // so a run shows which side of the good-days rule held them back without the private log, which the job does not keep.
 let keptNoRoutes = 0, keptThisWeek = 0, keptLastWeek = 0, keptNotRecordedYet = 0;
+// CIV-5681: each thin-week agency's good days (this week / last week) and each failure's stage, as counts only, so a kept
+// agency (TTC, 2026-12-14) shows how far it is from LIVE_MIN_HEALTHY_DAYS_PER_WEEK without the private log.
+const keptGoodDays: string[] = [];
+const failedStages = new Map<string, number>();
 // CIV-4070: Speed files built, and stretches with a figure in them (counts only, #1811).
 const speedCounts = { routes: 0, measured: 0 };
 // CIV-2910: why each agency was rebuilt or not goes to the private log, with the minutes it took (#1811: agency names
@@ -159,6 +163,7 @@ for (const slug of building.filter(s => !only || only.includes(s))) {
       if (!a.routes.size) keptNoRoutes++;
       else if (!acceptStudioLiveBuild(weeks, null)) keptThisWeek++;
       else keptLastWeek++;
+      if (a.routes.size) keptGoodDays.push(`${weeks.thisWeek}/${weeks.lastWeek}`);
       reasons.push(`${slug}: kept its last files: ${a.routes.size ? `too few good days (this week ${weeks.thisWeek}, last week ${weeks.lastWeek})` : 'no route analysed'}${had ? '' : ' (none before)'}`);
       continue;
     }
@@ -188,7 +193,9 @@ for (const slug of building.filter(s => !only || only.includes(s))) {
       continue;
     }
     failed++;
-    reasons.push(`${slug}: failed: ${e instanceof LiveBuildFailed ? e.message : 'analysis'}`);
+    const stage = e instanceof LiveBuildFailed ? e.message : 'analysis';
+    failedStages.set(failedStageWord(stage), (failedStages.get(failedStageWord(stage)) ?? 0) + 1);
+    reasons.push(`${slug}: failed: ${stage}`);
     appendFileSync(log, `\n${slug}: ${(e as Error).stack ?? e}\n`);
   } finally {
     console.log(`  ${++agenciesDone} agencies done [${minutes()} min]`);
@@ -200,6 +207,7 @@ const pointer = nextStudioLivePointer(previous, runId, new Date().toISOString(),
 const fileCount = Object.values(built).reduce((n, b) => n + b.files.length, 0);
 console.log(`Studio Live: Speed files for ${speedCounts.routes} routes, ${speedCounts.measured} stretches with a figure.`);
 console.log(`Studio Live: of those kept, ${keptNoRoutes} had no route analysed, ${keptThisWeek} too few good days this week, ${keptLastWeek} too few last week, ${keptNotRecordedYet} not enough recording yet.`);
+console.log(keptCountsLine(keptGoodDays, failedStages));
 console.log(`Studio Live: ${Object.keys(built).length} agencies rebuilt (${fileCount} files), ${thin} kept their last files (thin week or no routes), ${failed} could not be built (see the private log); ${Object.keys(pointer.agencies).length} agencies in the new pointer.`);
 
 // #1811: agency names stay in the private log; the public log gets only the totals.
@@ -303,4 +311,11 @@ if (dryRun) {
   const stale = runsToPrune(await listKeys('studio-live/runs/'), pointer);
   await deleteKeys(stale);
   console.log(`Uploaded ${fileCount} files and switched the pointer; removed ${stale.length} old files.`);
+}
+// CIV-5681: the private log (agency names, reasons, stacks) is kept in the private bucket with its run, so a kept or failed
+// agency can be traced afterwards; the job's work dir is gone when it ends. Publish runs only; never in the public log.
+if (!dryRun) {
+  try {
+    await s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key: `${studioLiveRunPrefix(runId)}private.log`, Body: withoutSecrets(readFileSync(log, 'utf8'), process.env), ContentType: 'text/plain' }));
+  } catch { console.error('Keeping the private log in the private bucket failed.'); }
 }

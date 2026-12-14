@@ -71,6 +71,17 @@ export const liveSplitPaths = {
 };
 
 /** The slim ranking kept in the release: the route rows a ranking answer reads, from Live's agency.json. */
+/**
+ * CIV-5688 (Atlas-Internal#1771): the agency's weeks for its manifest, from the agency summary's combined week (every route's
+ * days, the 7 calendar days ending on the last, CIV-5181). Before, the manifest read the first ready route's own week, so
+ * the ranking's week depended on which route happened to come first. Without a summary, that route's week is all there is.
+ */
+export function manifestWeeks(summary: Pick<AgencySummary, 'weekly'> | null | undefined, firstRouteWeekly: { thisWeek: { dates: string[] }; lastWeek: { dates: string[] } } | null | undefined): Pick<LiveManifest, 'thisWeek' | 'lastWeek'> {
+  const span = (d: readonly string[] | undefined) => d?.length ? { from: [...d].sort()[0], to: [...d].sort().at(-1)! } : null;
+  const w = summary?.weekly ?? firstRouteWeekly;
+  return { thisWeek: span(w?.thisWeek.dates), lastWeek: span(w?.lastWeek.dates) };
+}
+
 export function slimRanking(summary: AgencySummary): LiveRanking {
   return { generatedAt: summary.generatedAt, covered: summary.covered, held: summary.held, routes: summary.routes.map(r => ({ route: r.route, titleLabel: r.titleLabel, lateShare: r.lateShare, lateN: r.lateN, lateLastWeek: r.lateLastWeek, bunchingShare: r.bunchingShare, bunchedShare: r.bunchedShare, gappedShare: r.gappedShare, deliveredShare: r.deliveredShare })) };
 }

@@ -59,7 +59,7 @@ describe('CIV-3159 Studio and map parity', () => {
   });
 
   it('reads the vehicles behind the gaps through one resolver on the map card and in Studio (same route, same figures)', () => {
-    const map = read('src/apps/live/LiveVehicles.tsx');
+    const map = ['src/apps/live/LiveVehicles.tsx', 'src/apps/live/liveVehicles/useLiveResolvedVehicles.ts', 'src/apps/live/liveVehicles/useLiveSelectedRoute.ts'].map(read).join('\n');
     const studio = read('src/apps/studio/RouteRightNow.tsx');
     expect(map).toContain('resolveLiveVehicles(');
     expect(studio).toContain('resolveLiveVehicles(');

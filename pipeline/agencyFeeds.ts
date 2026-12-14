@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import { storedJson } from './storedJson.js';
+import { zipContentKey } from './feedPeek.js';
 import { earliestResumeDate } from './resumeRerun.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { BranchReadCorrection } from './branchReadCorrections.js';
@@ -170,10 +171,18 @@ export function processConfigKey(agency: AgencyFeedConfig): string {
 /**
  * CIV-5516 (b): the commit (and workflow run, in the cloud) an agency file was built from, so "which code built this
  * agency" is read from the file, not from run logs. Empty when neither is known (a test).
+ * CIV-5570: and the feed it was built from: the main zip's content key (what refresh records as lastFeedContentKey) and
+ * each supplemental zip's, so two releases' files say whether the feed changed between them. Absent when the key can't be read.
  */
-export function buildStamp(env: Record<string, string | undefined> = process.env, head: () => string | null = gitHead): { builtFrom?: { commit: string; runId?: string } } {
+export interface BuiltFeed { feed?: string; supplementalFeeds?: string[] }
+export function buildStamp(env: Record<string, string | undefined> = process.env, head: () => string | null = gitHead, feeds: BuiltFeed = {}): { builtFrom?: { commit: string; runId?: string } & BuiltFeed } {
   const commit = env.GITHUB_SHA || head();
-  return commit ? { builtFrom: { commit, ...(env.GITHUB_RUN_ID ? { runId: env.GITHUB_RUN_ID } : {}) } } : {};
+  return commit ? { builtFrom: { commit, ...(env.GITHUB_RUN_ID ? { runId: env.GITHUB_RUN_ID } : {}), ...(feeds.feed ? { feed: feeds.feed } : {}), ...(feeds.supplementalFeeds?.length ? { supplementalFeeds: feeds.supplementalFeeds } : {}) } } : {};
+}
+/** CIV-5570: the content keys of the zips an agency was built from. */
+export function builtFeedOf(primaryBuf: Buffer, supplementalBufs: readonly Buffer[]): BuiltFeed {
+  const supplemental = supplementalBufs.map(buf => zipContentKey(buf)).filter((key): key is string => !!key);
+  return { ...(zipContentKey(primaryBuf) ? { feed: zipContentKey(primaryBuf)! } : {}), ...(supplemental.length > 0 && supplemental.length === supplementalBufs.length ? { supplementalFeeds: supplemental } : {}) };
 }
 function gitHead(): string | null {
   try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
@@ -407,7 +416,7 @@ export async function processAgencyFeeds(
   // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
-    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.size ? { anchorWeekRoutes: [...anchorWeekRoutes].sort() } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
+    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(process.env, gitHead, builtFeedOf(primaryBuf, supplementalFeeds.map(f => f.buf))), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.size ? { anchorWeekRoutes: [...anchorWeekRoutes].sort() } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
     corridorsGeojson: storedJson({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: storedJson(stopsIndex),
     tripsJson: storedJson(tripsIndex),

@@ -17,23 +17,29 @@ ok: true
     "wait": 31,
     "keptAt": 60
    },
+   "meaning": "Atlas colours and filters this route by every 31 min, the typical wait on its least frequent part or direction: here the card's line \"to Downtown\" (Eastbound, \"every 31 min\"). Every direction's main line on the card is more frequent. Give both, and say the map grades the route by the slower one.",
    "cardLines": [
     {
      "direction": "Westbound",
      "lines": [
       {
        "label": "Shared stretch",
-       "value": "every 31 min"
+       "value": "every 30 min from 6:48 AM"
       },
       {
        "label": "to St. Lawrence College",
        "value": "every 30 min"
       }
-     ]
+     ],
+     "readAt": "Union / Willingdon"
     },
     {
      "direction": "Eastbound",
      "lines": [
+      {
+       "label": "Shared stretch",
+       "value": "every 30 min from 6:31 AM"
+      },
       {
        "label": "to Downtown",
        "value": "every 31 min"
@@ -42,18 +48,16 @@ ok: true
        "label": "to CFB Kingston",
        "value": "every 30 min"
       }
-     ]
+     ],
+     "readAt": "Union / Beverley"
     }
    ],
    "branchShared": [
     {
      "from": "St. Lawrence College",
      "to": "Downtown",
-     "combinedAtStop": {
-      "at": "Union / Beverley",
-      "trips": 5,
-      "departures": 5,
-      "every": "every 31 min"
+     "combined": {
+      "every": "every 30 min from 6:31 AM"
      },
      "eachBranch": [
       {

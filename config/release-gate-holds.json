@@ -960,6 +960,30 @@
       "cause": "needs Ryan: line-lost: 18 lines live has are gone, with no later service in this feed (110 not in the feed; 131 not in the feed; 1310 not in the feed; 151 not in the feed; 1510 not in the feed; 1513 not in the feed; 1711 not in the feed; 181 not in the feed; 1810 not in the feed; 1813 not in the feed; ...)",
       "sort": "ryan",
       "outcomeOn": "2026-12-13"
+    },
+    {
+      "slug": "intercitytransit",
+      "check": "line-lost",
+      "firstHeld": "2026-12-14",
+      "lastHeld": "2026-12-14",
+      "runs": 1,
+      "message": "1 line live has is gone, with no later service in this feed (NL not in the feed)",
+      "outcome": "let-through",
+      "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (NL not in the feed)",
+      "sort": "ryan",
+      "outcomeOn": "2026-12-14"
+    },
+    {
+      "slug": "madison-metro",
+      "check": "line-lost",
+      "firstHeld": "2026-12-14",
+      "lastHeld": "2026-12-14",
+      "runs": 1,
+      "message": "2 lines live has are gone, with no later service in this feed (81 not in the feed; 82 not in the feed)",
+      "outcome": "let-through",
+      "cause": "needs Ryan: line-lost: 2 lines live has are gone, with no later service in this feed (81 not in the feed; 82 not in the feed)",
+      "sort": "ryan",
+      "outcomeOn": "2026-12-14"
     }
   ]
 }

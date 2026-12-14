@@ -149,42 +149,45 @@ function branchListKey(row: ShapeProperties, to: string | null, towards: string 
   return hasStops ? branchGroupKey(row, to) ?? `${direction}|to:${to}` : `${direction}|towards:${towards}`;
 }
 
+const rowHours = (row: ShapeProperties) => (row.departuresByHour as Record<string, number> | undefined) ?? {};
+const rowTrips = (row: ShapeProperties) => totalDepartures(Object.values(rowHours(row)));
+const rowDirection = (row: ShapeProperties) => String(row.directionId ?? '0');
+
 /**
- * A route's hour-by-hour frequency in a time window, per branch (each drawn pattern: direction and destination), from
- * the hourly chart data on the route's rows (headwayByHour: the typical wait for trips leaving that hour). Branches of
- * one direction can differ (TTC 29's Dufferin Gate and Princes' Gates ends), so each is listed; patterns with under a
- * tenth of their direction's trips are left out.
+ * The rows that get a column in hourlyFrequency, in column order: the day's rows (a tenth of their direction's trips), then the
+ * other rows with trips in the window.
  */
-export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?: (row: ShapeProperties) => string | null, nameOf?: (stopId: string) => string | null) {
-  const hoursOf = (row: ShapeProperties) => (row.departuresByHour as Record<string, number> | undefined) ?? {};
-  // CIV-4882: an hour's figure and the trips behind its "some trips (n)" both come from the card's reading at the map's stop,
-  // so an hour with trips there never says "no trips" (Kingston 1 at Montreal / Joseph, 8 and 9 AM: 2 trips each).
-  const cardHours = cardHourReader(r.rows);
-  const countsOf = (row: ShapeProperties) => cardHours(row).counts;
-  // #1868: an early-morning window reads the night's hours too (2 AM to 6 AM is 26:00 to 28:00 and 5 AM), in clock order.
-  const hourWindow = { start: Math.floor(start / 60) * 60, end };
+function keptRows(rows: ShapeProperties[], hourWindow: { start: number; end: number }): ShapeProperties[] {
   const inWindow = (h: number) => windowHas(h * 60, hourWindow);
-  const clockOrder = (h: number) => startsInWindow([h * 60], hourWindow)[0] ?? h * 60;
   // #1714: a row that carries a tenth of its direction's trips inside the asked window keeps its column too, after the
   // day's columns, so a branch that runs mostly late (TTC 501 Sunday westbound "towards Long Branch": 23 of 253 trips a
   // day, nearly all after 10 PM) is not left out. The day's columns and their order stay as they were.
-  const windowTrips = (row: ShapeProperties) => totalDepartures(Object.entries(hoursOf(row)).map(([h, n]) => (inWindow(+h) ? n : 0)));
-  const trips = (row: ShapeProperties) => totalDepartures(Object.values(hoursOf(row)));
-  const dirOf = (row: ShapeProperties) => String(row.directionId ?? '0');
-  const towardsOf = (row: ShapeProperties) => rowTowards(row, r.shortName, r.longName);
+  const windowTrips = (row: ShapeProperties) => totalDepartures(Object.entries(rowHours(row)).map(([h, n]) => (inWindow(+h) ? n : 0)));
   const dirTrips = new Map<string, number>(), dirWindow = new Map<string, number>();
-  for (const row of r.rows) {
-    dirTrips.set(dirOf(row), (dirTrips.get(dirOf(row)) ?? 0) + trips(row));
-    dirWindow.set(dirOf(row), (dirWindow.get(dirOf(row)) ?? 0) + windowTrips(row));
+  for (const row of rows) {
+    dirTrips.set(rowDirection(row), (dirTrips.get(rowDirection(row)) ?? 0) + rowTrips(row));
+    dirWindow.set(rowDirection(row), (dirWindow.get(rowDirection(row)) ?? 0) + windowTrips(row));
   }
-  const byDay = (row: ShapeProperties) => trips(row) >= 0.1 * (dirTrips.get(dirOf(row)) ?? 0);
-  const byWindow = (row: ShapeProperties) => (dirWindow.get(dirOf(row)) ?? 0) > 0 && windowTrips(row) >= 0.1 * dirWindow.get(dirOf(row))!;
-  const order = (a: ShapeProperties, b: ShapeProperties) => String(a.directionId).localeCompare(String(b.directionId)) || trips(b) - trips(a);
-  const dayKept = r.rows.filter(byDay).sort(order);
+  const byDay = (row: ShapeProperties) => rowTrips(row) >= 0.1 * (dirTrips.get(rowDirection(row)) ?? 0);
+  const byWindow = (row: ShapeProperties) => (dirWindow.get(rowDirection(row)) ?? 0) > 0 && windowTrips(row) >= 0.1 * dirWindow.get(rowDirection(row))!;
+  const order = (a: ShapeProperties, b: ShapeProperties) => String(a.directionId).localeCompare(String(b.directionId)) || rowTrips(b) - rowTrips(a);
+  const dayKept = rows.filter(byDay).sort(order);
   // #1788: any other row with a trip in the window keeps its column too, after those, so every branch route_frequency lists
   // that runs then has a row (RTD 31 weekday 3-7 PM: 106th & Melody, 9 trips a day, had none).
-  const windowKept = r.rows.filter(row => !byDay(row) && byWindow(row)).sort(order);
-  const kept = [...dayKept, ...windowKept, ...r.rows.filter(row => !byDay(row) && !byWindow(row) && windowTrips(row) > 0).sort(order)];
+  const windowKept = rows.filter(row => !byDay(row) && byWindow(row)).sort(order);
+  return [...dayKept, ...windowKept, ...rows.filter(row => !byDay(row) && !byWindow(row) && windowTrips(row) > 0).sort(order)];
+}
+
+/**
+ * The columns of hourlyFrequency: the kept rows, with rows that end at the same stop and read the same each hour as one column.
+ */
+function hourColumns(
+  kept: ShapeProperties[],
+  endOf: ((row: ShapeProperties) => string | null) | undefined,
+  shortName: string,
+  longName: string | null,
+  towardsOf: (row: ShapeProperties) => string | null,
+): Array<{ row: ShapeProperties; towards: string | null }> {
   // Rows that end at the same stop and read the same each hour are one way to the end (TTC 29 northbound, from either
   // loop to Wilson), as route_frequency's branches show it: one column, not one per starting loop.
   const columns: Array<{ row: ShapeProperties; towards: string | null }> = [];
@@ -196,12 +199,36 @@ export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?
     if (at != null) {
       const first = columns[at];
       const heads = new Set(kept.filter(k => String(k.directionId ?? '0') === String(row.directionId ?? '0') && endOf?.(k) === end).map(k => String(k.headsign ?? '')).filter(Boolean));
-      first.towards = heads.size === 1 ? towardsName([...heads][0], r.shortName, r.longName) : first.towards;
+      first.towards = heads.size === 1 ? towardsName([...heads][0], shortName, longName) : first.towards;
       continue;
     }
     if (sig != null) seen.set(sig, columns.length);
     columns.push({ row, towards: towardsOf(row) });
   }
+  return columns;
+}
+
+/**
+ * A route's hour-by-hour frequency in a time window, per branch (each drawn pattern: direction and destination), from
+ * the hourly chart data on the route's rows (headwayByHour: the typical wait for trips leaving that hour). Branches of
+ * one direction can differ (TTC 29's Dufferin Gate and Princes' Gates ends), so each is listed; patterns with under a
+ * tenth of their direction's trips are left out.
+ */
+export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?: (row: ShapeProperties) => string | null, nameOf?: (stopId: string) => string | null) {
+  const hoursOf = rowHours;
+  // CIV-4882: an hour's figure and the trips behind its "some trips (n)" both come from the card's reading at the map's stop,
+  // so an hour with trips there never says "no trips" (Kingston 1 at Montreal / Joseph, 8 and 9 AM: 2 trips each).
+  const cardHours = cardHourReader(r.rows);
+  const countsOf = (row: ShapeProperties) => cardHours(row).counts;
+  // #1868: an early-morning window reads the night's hours too (2 AM to 6 AM is 26:00 to 28:00 and 5 AM), in clock order.
+  const hourWindow = { start: Math.floor(start / 60) * 60, end };
+  const inWindow = (h: number) => windowHas(h * 60, hourWindow);
+  const clockOrder = (h: number) => startsInWindow([h * 60], hourWindow)[0] ?? h * 60;
+  const trips = rowTrips;
+  const dirOf = rowDirection;
+  const towardsOf = (row: ShapeProperties) => rowTowards(row, r.shortName, r.longName);
+  const kept = keptRows(r.rows, hourWindow);
+  const columns = hourColumns(kept, endOf, r.shortName, r.longName, towardsOf);
   // An hour with trips but no gap figure is listed too ("some trips (n)"), so no hour with buses is left out.
   const hours = (row: ShapeProperties) => Object.entries((({ hourly, counts }) => ({ ...Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0).map(([h]) => [h, null])), ...(hourly ?? {}) }))(cardHours(row)))
     .map(([h, v]) => [+h, v] as const).filter(([h]) => inWindow(h)).sort((a, b) => clockOrder(a[0]) - clockOrder(b[0]));

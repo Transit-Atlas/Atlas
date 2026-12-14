@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { publicTierOf } from '../../shared/rules/frequency';
 import { processGtfsBuffer } from '../process-core';
 import { oppositeSharedStops, pairOppositeStop } from '../../shared/sharedStops';
-import { alignedSharedRuns, qualifyingSharedRuns, SHARED_STRETCH_KEYS } from '../sharedStretch';
+import { SHARED_STRETCH_KEYS } from '../sharedStretch';
+import { alignedSharedRuns, qualifyingSharedRuns } from '../sharedRuns';
 import { prepareAgencyRouteFeaturesForTiles } from '../prepareAgencyRoutesForTiles';
 
 // CIV-82 / #690: a feature's stop values count every pattern that serves the stop. Two patterns

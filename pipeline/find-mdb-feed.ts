@@ -13,7 +13,7 @@
 
 import { config } from 'dotenv';
 import { resolve } from 'path';
-import { MDB_API, exchangeMdbToken, mdbRefreshTokenFromEnv } from './mdbApi.js';
+import { MDB_API, exchangeMdbToken, mdbLatestZipUrl, mdbRefreshTokenFromEnv } from './mdbApi.js';
 
 config({ path: resolve(process.cwd(), '.env.local') });
 
@@ -27,7 +27,7 @@ interface MdbFeed {
 
 /** Stable URL that always serves the newest dataset for an MDB feed id. */
 function stableLatestUrl(feed: MdbFeed): string {
-  return `https://files.mobilitydatabase.org/${feed.id}/latest.zip`;
+  return mdbLatestZipUrl(feed.id);
 }
 
 async function getMdbToken(): Promise<string> {

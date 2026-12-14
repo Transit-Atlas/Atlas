@@ -13,6 +13,7 @@ import { rankNetworkStretches, rankRouteStretches, type SlowStretch } from '../s
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
 import { STUDIO_LIVE_PENDING } from '../shared/liveWording';
 import { liveFiles } from '../local-api/liveFiles';
+import { liveReader } from './liveData';
 import { liveAgencyFor, liveBand, scheduleStopName } from './liveTools';
 import { withScheduleStopNames } from '../shared/liveStopIds';
 import { validThrough, type Args } from './toolHelpers';
@@ -37,10 +38,11 @@ function minimumsText(weekdays: number): string {
 /** CIV-4488: under a Mac-only demo weekdays minimum (the file's minWeekdays), the minimums say its number. */
 const definitionsFor = (minWeekdays?: number) => (minWeekdays == null ? SPEED_DEFINITIONS : { ...SPEED_DEFINITIONS, minimums: minimumsText(minWeekdays) });
 
-function listLimit(limit: unknown): number {
+/** CIV-5508 (D2): the limit used, and a note when the one asked for was more than the most. */
+function listLimit(limit: unknown): { n: number; clamped?: { limitNote: string } } {
   const n = limit == null || limit === '' ? SPEED_LIST_DEFAULT : Math.floor(Number(limit));
   if (!Number.isFinite(n) || n < 1) throw inputError(`limit must be a number from 1 to ${SPEED_LIST_MAX}.`);
-  return Math.min(n, SPEED_LIST_MAX);
+  return n > SPEED_LIST_MAX ? { n: SPEED_LIST_MAX, clamped: { limitNote: MCP_ANSWER_NOTES.limitClamped(n, SPEED_LIST_MAX) } } : { n };
 }
 
 /** The routes with a Speed file for an agency, by the route key the file name carries. */
@@ -106,7 +108,7 @@ async function speedAgency(q: unknown, found?: LiveAgency) {
 export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   route_speed: async ({ agency: q, route, period: p, limit }) => {
     const band = liveBand(p) as LivePeriodKey | null;
-    const n = listLimit(limit);
+    const { n, clamped } = listLimit(limit);
     const got = await speedAgency(q);
     if ('none' in got) return got.none;
     const { a, routes } = got;
@@ -137,12 +139,13 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       ...(slowest.length > n ? { more: `${slowest.length - n} more stretches with a figure; ask with a higher limit (at most ${SPEED_LIST_MAX}).` } : {}),
       ...(notMeasured.length ? { withoutFigure: notMeasured.slice(0, n).map(s => ({ direction: directionName(f, s.directionId), from: s.fromName, to: s.toName, why: s.reason })) } : {}),
       ...(notMeasured.length > n ? { withoutFigureMore: MCP_ANSWER_NOTES.moreLeftOut(notMeasured.length - n, 'stretches without a figure', `ask with a higher limit (at most ${SPEED_LIST_MAX})`) } : {}),
+      ...clamped,
       definitions: definitionsFor(f.minWeekdays), scheduleValidThrough: validThrough(a), source: SPEED_SOURCE,
     };
   },
   network_slow_spots: async ({ agency: q, period: p, limit }) => {
     const band = liveBand(p) as LivePeriodKey | null;
-    const n = listLimit(limit);
+    const { n, clamped } = listLimit(limit);
     const a = await liveAgencyFor(q);
     // One read for the whole network (Live's network Speed file), within the hosted MCP's reads a call.
     const read = await readNetworkFile(a.slug);
@@ -155,11 +158,15 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const byRoute = new Map(net.routes.map(r => [r.route, r]));
     const named = new Map((await speedRouteNames(a, net.routes.map(r => r.route))).map(r => [r.id, r]));
     const ranked = rankNetworkStretches(net.routes.map(r => ({ route: r.route, stretches: r.stretches })), band);
+    // CIV-5508 (D4): "network" is the routes with a Speed file; say how many routes Live analysed (route_reliability's list) beside them.
+    const recorded = (await liveReader().manifest(a.slug))?.routes;
     return {
       agency: a.name, routesWithFigures: net.routes.length, weekdays: weekdaysOf(net),
       measured: measuredText(band), stretchesWithFigure: ranked.length, lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
       slowest: ranked.slice(0, n).map(s => { const r = byRoute.get(s.route)!; const n = named.get(s.route)!; const label = n.shortName !== s.route || n.longName ? speedLabel(a, n) : r.title; return { route: n.shortName, ...(label ? { name: label } : {}), ...row(r, s, net.minWeekdays) }; }),
       ...(ranked.length > n ? { more: MCP_ANSWER_NOTES.moreLeftOut(ranked.length - n, 'stretches with a figure', `ask with a higher limit (at most ${SPEED_LIST_MAX})`) } : {}),
+      ...clamped,
+      ...(Array.isArray(recorded) && recorded.length > net.routes.length ? { routesCoverage: MCP_ANSWER_NOTES.speedCoverage(net.routes.length, recorded.length, definitionsFor(net.minWeekdays).minimums) } : {}),
       ownCountNote: MCP_ANSWER_NOTES.ownCountRows,
       definitions: definitionsFor(net.minWeekdays), scheduleValidThrough: validThrough(a), source: SPEED_SOURCE,
       note: MCP_ANSWER_NOTES.speedWeekdays,

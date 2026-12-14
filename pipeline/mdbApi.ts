@@ -6,6 +6,17 @@
 
 export const MDB_API = 'https://api.mobilitydatabase.org/v1';
 
+/** CIV-5607: the Mobility Database's file host (feed zips, latest.zip, feeds_v2.csv), next to the API origin. */
+export const MDB_FILES_HOST = 'files.mobilitydatabase.org';
+export const MDB_FILES_ORIGIN = `https://${MDB_FILES_HOST}`;
+const MDB_FILES_HOST_RE = MDB_FILES_HOST.replace(/\./g, '\\.');
+/** A dated snapshot zip, `${MDB_FILES_ORIGIN}/<id>/<id>-<n>/<id>-<n>.zip`; group 1 is the feed id. */
+export const MDB_DATED_SNAPSHOT_RE = new RegExp(`^https:\\/\\/${MDB_FILES_HOST_RE}\\/([^/]+)\\/\\1-\\d+\\/\\1-\\d+\\.zip$`);
+/** The mdb-NNN feed id in any file-host URL; group 1 is the id. */
+export const MDB_FILES_FEED_ID_RE = new RegExp(`${MDB_FILES_HOST_RE}\\/(mdb-\\d+)\\/`);
+/** The stable URL that always serves a feed's newest dataset. */
+export const mdbLatestZipUrl = (feedId: string): string => `${MDB_FILES_ORIGIN}/${feedId}/latest.zip`;
+
 /** Datasets per page of /datasets. */
 const MDB_DATASETS_PAGE_SIZE = 100;
 

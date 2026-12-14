@@ -15,7 +15,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import '../../pipeline/loadEnv.js';
 import { r2GetArchiveBuffer, r2ListArchiveObjects } from '../../pipeline/r2.js';
-import { peekFeedDates, selectArchiveForAgency, selectByFeedDates } from '../../pipeline/archiveSelection.js';
+import { selectArchiveForAgency, selectByFeedDates } from '../../pipeline/archiveSelection.js';
+import { peekFeedDates } from '../../pipeline/feedDates.js';
 import { agencyTodayYmd } from '../../shared/feedAvailability.js';
 
 export interface ResolvedArchiveZip { zip: string; key: string | null; reason: string; source: 'local' | 'r2-archive' }

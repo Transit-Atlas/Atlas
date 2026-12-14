@@ -92,7 +92,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     }
   }
 
-  const { feedInfo, calendarExpiry, calendarOnlyEnd } = feedEndDates(gtfs, feedCalendar, feedCalendarDates);
+  const { feedInfo, calendarExpiry, calendarOnlyEnd, blanketYearEnd } = feedEndDates(gtfs, feedCalendar, feedCalendarDates);
   const timezone = gtfs.agencies?.[0]?.agency_timezone?.trim() || null;
   // Scheduled running time (CIV-84): card data in its own top-level block of the agency JSON,
   // beside the features, so route features and map tiles are untouched.
@@ -133,6 +133,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     feedExpiry: feedInfo?.feed_end_date ?? null,
     calendarExpiry,
     calendarOnlyEnd,
+    blanketYearEnd,
     listingEnd: riderWeek?.listingEnd?.date ?? null,
     referenceDate: refDate,
     serviceWeekStart: riderWeek ? riderWeek.week.weekStart ?? riderWeek.week.dates.Monday ?? null : null,

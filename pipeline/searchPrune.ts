@@ -5,7 +5,7 @@
  * retention in releasePrune.ts. Pure selection logic; pruneSearchIndex does the R2 calls.
  */
 import { compareReleaseIds, releaseIdOfKey } from './releasePrune.js';
-import { releasePrefixOf } from '../shared/rules/paths.js';
+import { RELEASE_POINTER_KEY, releasePrefixOf } from '../shared/rules/paths.js';
 import {
   SEARCH_CONTENT_PREFIX,
   searchIndexKey,
@@ -87,7 +87,7 @@ export interface SearchPruneIo {
  */
 export async function pruneSearchIndex(opts: { dryRun: boolean }, io: SearchPruneIo): Promise<SearchPrunePlan & { deleted: number; deleteBytes: number }> {
   const log = io.log ?? console.log;
-  const liveText = await io.getText('atlas/release.json');
+  const liveText = await io.getText(RELEASE_POINTER_KEY);
   const liveId = liveText ? (JSON.parse(liveText) as { releaseId?: string }).releaseId : undefined;
   if (!liveId) throw new Error('atlas/release.json is missing or has no releaseId; not pruning search files.');
 

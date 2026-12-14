@@ -28,7 +28,7 @@ describe('a view closes its card when the map selection is dismissed (CIV-3816)'
     const app = src('App.tsx');
     expect(app).toMatch(/onMapDismiss=\{inHistory \|\| inLive \? handleMapDismiss : undefined\}/);
     expect(app.match(/dismissKey=\{mapDismissKey\}/g)).toHaveLength(2);
-    expect(src('apps/live/LiveVehicles.tsx')).toMatch(/useMapDismiss\(dismissKey, active,/);
+    expect(src('apps/live/liveVehicles/useLiveDirection.ts')).toMatch(/useMapDismiss\(dismissKey, active,/);
     expect(src('apps/History.tsx')).toMatch(/useMapDismiss\(dismissKey, active,/);
   });
 });

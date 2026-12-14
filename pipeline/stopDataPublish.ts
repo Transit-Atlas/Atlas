@@ -106,6 +106,17 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     // #1719: an agency's hand-checked end where the stop list stops short (TTC 501 toward Long Branch); the drawn stops don't change.
     const ownEnd = branchEndOverride(options?.branchEnds, feature.properties, feature.properties.stopOrder as string[]);
     if (ownEnd) feature.properties.endStopId = ownEnd;
+    // CIV-5684 (Atlas-Internal#1774): where the line runs on past its last stop with an all-day value to stops that have a
+    // value only in some parts of the day, the row's end is the last of those (RTL 98 Parent's list stopped at 5042, 62%
+    // along, as the 14:40 trip reaches the stops past it after 3 PM). Only the end the row names (endStopId, as #1719's
+    // hand-checked ends): the list and every reading stay on the stops with an all-day value, so no figure moves there.
+    else if (!isMapless && !nightOnlyLine && ctx.allStopPeriodHw && listed.length) {
+      const last = Math.max(...listed.map(p => p.t));
+      const past = projectStopsOntoShape(Object.keys(ctx.allStopPeriodHw).filter(id => stopListHw[id] == null && Object.values(ctx.allStopPeriodHw![id] ?? {}).some(v => typeof v === 'number')), stopsById, shapePts)
+        .filter(p => p.dev2 <= MAX_STOP_DEV2 && p.t > last)
+        .sort((x, y) => y.t - x.t)[0];
+      if (past) feature.properties.endStopId = past.stopId;
+    }
     feature.properties.stopPositions = onShape.map(p => Math.round(p.t * 10000) / 10000);
   }
 

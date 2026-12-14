@@ -21,6 +21,7 @@ import { VectorTile } from '@mapbox/vector-tile';
 import { getAgencyArtifactUrls, R2_PUBLIC_URL } from '../shared/config.js';
 import { isScheduleOnlyRouteArtifact, isSeasonalPauseRouteArtifact, mustAppearInTiles, tilesForAgency, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { runWithConcurrency } from './utils.js';
+import { getZxyWithRetry, type ZxyRetryOptions } from './pmtilesRead.js';
 import { livePmtilesUrl } from './livePmtiles.js';
 import { agencyTodayYmd, earliestFeedExpiry, type SupplementalFeedExpiryEntry } from '../shared/feedAvailability.js';
 
@@ -62,41 +63,17 @@ class NodeFileSource implements Source {
   }
 }
 
-async function getZxyWithRetry(
-  pmtiles: PMTiles,
-  zoom: number,
-  x: number,
-  y: number,
-  retries = 10,
-): Promise<Awaited<ReturnType<PMTiles['getZxy']>>> {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      return await Promise.race([
-        pmtiles.getZxy(zoom, x, y),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`PMTiles request timeout after ${REQUEST_TIMEOUT_MS}ms`)), REQUEST_TIMEOUT_MS),
-        ),
-      ]);
-    } catch (e) {
-      const isLast = attempt === retries;
-      const message = (e as Error).message || '';
-      // FetchSource can surface transient R2 connection failures as the very
-      // generic `fetch failed` message rather than preserving the HTTP status.
-      // Treat those network errors like 429/5xx responses so a large archive
-      // check does not turn a temporary socket failure into a false coverage
-      // failure.
-      const isTransient = /Bad response code: (429|5\d\d)|PMTiles request timeout|fetch failed|EADDRNOTAVAIL|ECONNRESET|ETIMEDOUT|socket hang up/i.test(message);
-      if (isLast || !isTransient) throw e;
-      // R2 can keep returning 429s briefly while a large archive is being
-      // checked. Give the request enough time to leave the rate-limit window
-      // without allowing one tile to stall the whole verification forever.
-      const delayMs = Math.min(15_000, 750 * 2 ** attempt) + Math.random() * 500;
-      await new Promise(r => setTimeout(r, delayMs));
-    }
-  }
-  // Unreachable — loop always returns or throws.
-  throw new Error('getZxyWithRetry: exhausted retries without result');
-}
+// FetchSource can surface transient R2 connection failures as the very generic `fetch failed` message rather than
+// preserving the HTTP status. Treat those network errors like 429/5xx responses so a large archive check does not turn a
+// temporary socket failure into a false coverage failure. R2 can keep returning 429s briefly while a large archive is
+// being checked: give the request enough time to leave the rate-limit window without allowing one tile to stall the
+// whole verification forever (CIV-5602: shared helper, same settings).
+const COVERAGE_ZXY_RETRY: ZxyRetryOptions = {
+  retries: 10,
+  timeoutMs: REQUEST_TIMEOUT_MS,
+  isTransient: message => /Bad response code: (429|5\d\d)|PMTiles request timeout|fetch failed|EADDRNOTAVAIL|ECONNRESET|ETIMEDOUT|socket hang up/i.test(message),
+  delayMs: attempt => Math.min(15_000, 750 * 2 ** attempt) + Math.random() * 500,
+};
 
 async function main() {
   console.log('Loading agency index from public/data/index.json...');
@@ -147,7 +124,7 @@ async function main() {
 
   const tasks = Array.from(tileKeys.values()).map(({ x, y }) => async () => {
     try {
-      const result = await getZxyWithRetry(pmtiles, zoom, x, y);
+      const result = await getZxyWithRetry(pmtiles, zoom, x, y, COVERAGE_ZXY_RETRY);
       fetched++;
       if (!result) {
         emptyTiles++;
@@ -189,7 +166,7 @@ async function main() {
       // bounded grid for unusually large service areas.
       for (const { x, y } of tilesForAgency(agency, zoom, 1000)) {
         try {
-          const result = await getZxyWithRetry(pmtiles, zoom, x, y);
+          const result = await getZxyWithRetry(pmtiles, zoom, x, y, COVERAGE_ZXY_RETRY);
           if (!result) continue;
           const routesLayer = new VectorTile(new PbfReader(new Uint8Array(result.data))).layers['routes'];
           if (!routesLayer) continue;

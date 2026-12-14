@@ -12,7 +12,7 @@ import { routeName } from './routeName';
 
 type FoundRoute = { route: string; name: string; mode: string };
 
-export function findRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string): { routes: FoundRoute[]; routesNote?: string } {
+export function findRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string): { routes: FoundRoute[]; routesNote?: string; routesMore?: string } {
   const shown = (x: data.RouteSummary): FoundRoute => ({ route: x.shortName || x.name, name: routeName(a, x.shortName || x.name, x.longName), mode: x.mode });
   const best = data.findRoute(all, r);
   const near = closestByName(all, x => [x.shortName, x.longName ?? ''], x => x.shortName, r, FIND_ROUTE_SHOWN);
