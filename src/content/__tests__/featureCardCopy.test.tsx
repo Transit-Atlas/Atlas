@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import AboutPage from '../../pages/AboutPage';
 import PlannersPage from '../../pages/PlannersPage';
 import ResearchersPage from '../../pages/ResearchersPage';
-import { ABOUT_HEADLINE, ATLAS_INTRO_TEXT, ATLAS_MAP_SUMMARY, DATA_SOURCE_TITLE, PLANNERS_COPY, REQUEST_DEMO_LABEL, RESEARCHERS_COPY, dataSourceText, type FeatureCardCopy } from '../../../shared/noticeCopy';
+import { ABOUT_HEADLINE, ATLAS_INTRO_TEXT, RESEARCHERS_INTRO_TEXT, ATLAS_MAP_SUMMARY, DATA_SOURCE_TITLE, PLANNERS_COPY, REQUEST_DEMO_LABEL, RESEARCHERS_COPY, dataSourceText, type FeatureCardCopy } from '../../../shared/noticeCopy';
 
 // Ryan's three rules for the feature cards and the pages that show them (CIV-1793; docs/style/TEXT.md, Words):
 // - "The titles should be relatively the same amount of words": at most TITLE_MAX_WORDS (the first card's title has 5).
@@ -49,7 +49,7 @@ describe('feature card copy (CIV-1793)', () => {
   it('says "vehicles", not "bus" or "buses", in the pages’ and cards’ copy', () => {
     const strings = [
       ...copyCards.flatMap(c => [c.title, c.text]), PLANNERS_COPY.intro, PLANNERS_COPY.demo, RESEARCHERS_COPY.demo,
-      ABOUT_HEADLINE, ATLAS_MAP_SUMMARY, ATLAS_INTRO_TEXT, DATA_SOURCE_TITLE, dataSourceText('1', 'Canada'), REQUEST_DEMO_LABEL,
+      ABOUT_HEADLINE, ATLAS_MAP_SUMMARY, ATLAS_INTRO_TEXT, RESEARCHERS_INTRO_TEXT, DATA_SOURCE_TITLE, dataSourceText('1', 'Canada'), REQUEST_DEMO_LABEL,
     ];
     expect(strings.filter(s => BUS.test(s))).toEqual([]);
     for (const [name, Page] of Object.entries({ ...PAGES, AboutPage })) {

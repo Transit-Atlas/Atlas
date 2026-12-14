@@ -55,7 +55,10 @@ ok: true
       "Evening (7–11 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular"
+   }
   },
   {
    "route": "5588",
@@ -88,7 +91,10 @@ ok: true
       "Evening (7–11 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular"
+   }
   },
   {
    "route": "5590",
@@ -104,7 +110,10 @@ ok: true
       "Evening (7–11 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM"
+   }
   },
   {
    "route": "5591",
@@ -120,7 +129,10 @@ ok: true
       "Evening (7–11 PM)": "every 60 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular"
+   }
   }
  ],
  "allRoutes": {

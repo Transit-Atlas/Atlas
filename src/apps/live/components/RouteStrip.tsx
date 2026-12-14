@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useId, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { NO_READING_CSS } from '../../../styles';
 import { useElementWidth } from '../../../hooks/useElementWidth';
 import DataTable from '../../../components/ui/DataTable';
 import { NARROW_PHONE_MEDIA_QUERY, useMediaQuery } from '../../../hooks/useMediaQuery';
@@ -66,7 +67,8 @@ export function StripFrame({ frameRef, summary, tableId, onKey, onLeave, liveId,
 }
 
 export function swatchStyle(mode: RouteStripMode, step: Step | null, uncertain: boolean): CSSProperties {
-  if (step == null) return { background: 'transparent', border: '1.5px dashed var(--text-dim)' };
+  // CIV-5736: no reading is plain faint grey, as on the map and in the key.
+  if (step == null) return { background: NO_READING_CSS };
   const c = stepColor(mode, step);
   if (uncertain) return { background: `repeating-linear-gradient(135deg, ${c} 0 1.5px, transparent 1.5px 3.5px)`, border: `1.5px solid ${c}` };
   return { background: c, outline: '1px solid var(--strip-ring)' };

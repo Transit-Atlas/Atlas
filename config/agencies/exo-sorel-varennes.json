@@ -1,0 +1,36 @@
+{
+  "slug": "exo-sorel-varennes",
+  "officialName": "exo",
+  "nameQualifier": "Sorel-Varennes",
+  "displayArea": "Sorel-Varennes",
+  "websiteUrl": "https://exo.quebec/fr/planifier-trajet/autobus/CITSV",
+  "dataLicense": {
+    "url": "https://exo.quebec/fr/a-propos/donnees-ouvertes",
+    "attribution": "required",
+    "name": "CC BY",
+    "checkedOn": "2026-12-14"
+  },
+  "region": "Quebec",
+  "shows": "mac",
+  "parentAgency": "exo",
+  "center": [
+    45.6833,
+    -73.4333
+  ],
+  "bbox": [
+    45.5243,
+    -73.5376,
+    46.0377,
+    -73.0882
+  ],
+  "feedUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/citsv/google_transit.zip",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-741/latest.zip",
+  "timezone": "America/Montreal",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-1562 metro gate): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5756",
+      "date": "2026-12-14"
+    }
+  }
+}

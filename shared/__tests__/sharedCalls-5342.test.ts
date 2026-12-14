@@ -27,7 +27,8 @@ const ROUTE_ORDER = [
     'lacmta:805', 'lacmta:807', 'hamilton:01', 'edmonton:004', 'yrt:blue', 'yrt:purple',
     'yrt:orange', 'yrt:yellow', 'brampton:501', 'brampton:502', 'brampton:505', 'brampton:511',
     'brampton:561', 'drt:900', 'drt:901', 'drt:902', 'drt:905', 'drt:915',
-    'drt:916', 'drt:917', 'halifax:1', 'halifax:2', 'halifax:4', 'halifax:5',
+    'drt:916', 'drt:917', 'miway:101', 'miway:103', 'miway:107', 'miway:108', 'miway:109', 'miway:110',
+    'miway:126', 'miway:135', 'halifax:1', 'halifax:2', 'halifax:4', 'halifax:5',
     'halifax:7A', 'halifax:7B', 'halifax:FerD', 'hamilton:10', 'hamilton:02', 'hamilton:20',
     'hamilton:51',
 ];
@@ -45,6 +46,7 @@ const TRIP_BY_SLUG = {
     yrt: 'https://rtu.york.ca/gtfsrealtime/TripUpdates',
     brampton: 'https://gtfs-rt-merge.prod.bt-cadavl.com/BramptonTransit/GTFS/merged_TripUpdate.pb',
     drt: 'https://drtonline.durhamregiontransit.com/gtfsrealtime/TripUpdates',
+    miway: 'https://www.miapp.ca/GTFS_RT/TripUpdate/TripUpdates.pb',
     halifax: 'https://gtfs.halifax.ca/realtime/TripUpdate/TripUpdates.pb',
 };
 const VEHICLE_BY_SLUG = {
@@ -59,6 +61,7 @@ const VEHICLE_BY_SLUG = {
     yrt: 'https://rtu.york.ca/gtfsrealtime/VehiclePositions',
     brampton: 'https://gtfs-rt-merge.prod.bt-cadavl.com/BramptonTransit/GTFS/merged_VehiclePosition.pb',
     drt: 'https://drtonline.durhamregiontransit.com/gtfsrealtime/VehiclePositions',
+    miway: 'https://www.miapp.ca/GTFS_RT/Vehicle/VehiclePositions.pb',
     halifax: 'https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb',
 };
 

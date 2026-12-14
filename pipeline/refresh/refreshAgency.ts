@@ -403,7 +403,7 @@ export async function refreshAgency(
     '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
     [STRETCHES_SUFFIX]: stretchesJson,
-  }, primary.livePollingSidecar).map(([key, body]) => r2Put(key, body));
+  }).map(([key, body]) => r2Put(key, body));
   // We no longer store the full artifact URLs in index.json (they are derived from slug + R2_PUBLIC_URL).
   // The uploads still happen so the files exist on R2.
   await Promise.all(uploads);

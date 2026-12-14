@@ -21,6 +21,12 @@ export interface EditorialDraft extends Pick<ResearchEntry, 'href' | 'Icon' | 'k
   mapView?: DraftMapView;
   /** Its study line and the date of its figures (YYYY-MM-DD); CIV-5122 removed the /research list that showed it, so nothing on the site reads it now. */
   index?: { line: string; date: string };
+  /**
+   * CIV-5749 (Ryan: "why does opening airports here open github like when i click it instead of the actual story"): the title
+   * of its entry in Atlas-Editorial research/INDEX.md's public section, without the "(story)" note, so /internal/research
+   * opens the story here rather than its write-up on GitHub (storyLinks, shared/internalResearch.ts).
+   */
+  research?: string;
 }
 
 export const RESEARCH_DRAFTS: readonly EditorialDraft[] = import.meta.env.DEV ? RESEARCH_EDITORIAL_DRAFTS : [];

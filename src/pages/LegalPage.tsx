@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import AppLink from '../components/ui/AppLink';
 import { CONTACT_EMAIL, mailto } from '../../shared/contact';
 import SiteContact from '../components/SiteContact';
-import DocsPageLayout from '../components/ui/DocsPageLayout';
+import DocsPageLayout, { DOCS_PARAGRAPH_GAP } from '../components/ui/DocsPageLayout';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import { parseLegalMarkdown, type LegalDoc, type LegalParagraph } from '../lib/legalMarkdown';
 import privacySource from '../../docs/legal/PRIVACY.md?raw';
@@ -20,7 +20,7 @@ export const LEGAL_DOCS: Record<LegalDocument, LegalDoc> = {
 const CONTACT_PREFIX = mailto('');
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return <section id={id} className={SCROLL_BELOW_HEADER}><SectionTitle level="item" className="mb-2">{title}</SectionTitle><div className="space-y-2">{children}</div></section>;
+  return <section id={id} className={SCROLL_BELOW_HEADER}><SectionTitle level="item" className="mb-2">{title}</SectionTitle><div className={DOCS_PARAGRAPH_GAP}>{children}</div></section>;
 }
 
 function Inline({ paragraph }: { paragraph: LegalParagraph }) {
@@ -54,7 +54,8 @@ export default function LegalPage({ document }: { document: LegalDocument }) {
       articleClassName="text-sm leading-relaxed text-[var(--text-dim)]"
     >
       <header><PageTitle className="text-[var(--text-primary)]">{doc.title}</PageTitle><p className="mt-3">{doc.updated}</p></header>
-      {doc.intro.map((paragraph, i) => <p key={i}><Inline paragraph={paragraph} /></p>)}
+      {/* CIV-5761: the intro is one block, its paragraphs as close as a section's, not a section gap apart. */}
+      <div className={DOCS_PARAGRAPH_GAP}>{doc.intro.map((paragraph, i) => <p key={i}><Inline paragraph={paragraph} /></p>)}</div>
       {doc.sections.map(section => section.id === 'contact'
         ? <Contact key={section.id} {...section} />
         : <Section key={section.id} id={section.id} title={section.title}>{section.paragraphs.map((paragraph, i) => <p key={i}><Inline paragraph={paragraph} /></p>)}</Section>)}

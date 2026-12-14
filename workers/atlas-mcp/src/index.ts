@@ -48,7 +48,7 @@ const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map(b => b.toString(1
 const sha256 = async (text: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 
 /** The calls table's insert, from its columns: a tool call's row (with bad_input), and a request for more use's (without). */
-const CALL_COLUMNS = ['at', 'tester', 'tool', 'args', 'question', 'question_id', 'ok', 'bad_input', 'result', 'ms', 'release_id', 'client_name', 'client_version', 'server_version'];
+const CALL_COLUMNS = ['at', 'tester', 'tool', 'args', 'question', 'question_id', 'ok', 'bad_input', 'result', 'ms', 'release_id', 'client_name', 'client_version', 'server_version', 'result_chars', 'cold', 'colo'];
 const insertCallSql = (columns: readonly string[]) => `INSERT INTO calls (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
 const INSERT_TOOL_CALL = insertCallSql(CALL_COLUMNS);
 const INSERT_REQUEST_CALL = insertCallSql(CALL_COLUMNS.filter(c => c !== 'bad_input'));
@@ -183,7 +183,7 @@ async function readBody(request: Request): Promise<string | null> {
   return text.length > MAX_BODY_BYTES ? null : text;
 }
 
-async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, tester: Tester): Promise<Response> {
+async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, tester: Tester, run: CallRun): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'Use POST for MCP requests.' }, 405, { Allow: 'POST' });
   const text = await readBody(request);
   if (text == null) return rpcError(null, -32600, 'Request too large.', 413);
@@ -207,19 +207,32 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
     case 'tools/call': {
       useLiveBucket(env);
       const session = request.headers.get(SESSION_HEADER);
-      return callTool(id, params ?? {}, env, ctx, tester, clientOfSession(session), clientInfoOfSession(session));
+      return callTool(id, params ?? {}, env, ctx, tester, clientOfSession(session), clientInfoOfSession(session), run);
     }
     default: return rpcError(id, -32601, `Method not found: ${method}`);
   }
 }
 
+/**
+ * CIV-5465: where and how a request ran, for its call row: cold is 1 on the first request this Worker instance served
+ * (its ms includes start-up), colo the Cloudflare data centre that answered.
+ */
+interface CallRun { cold: 0 | 1; colo: string | null }
+let servedBefore = false;
+function callRunOf(request: Request): CallRun {
+  const cold = servedBefore ? 0 : 1;
+  servedBefore = true;
+  const colo = (request as Request & { cf?: { colo?: unknown } }).cf?.colo;
+  return { cold, colo: typeof colo === 'string' ? colo.slice(0, 10) : null };
+}
+
 /** Live tools show on the hosted server where the LIVE_TOOLS var is "on" (CIV-1860; Ryan, 2026-11-21: "turn on live vehicles for cloud too"). */
 const served = (name: string, env: object) => !LIVE_TOOLS.includes(name) || (env as { LIVE_TOOLS?: string }).LIVE_TOOLS === 'on';
 
-async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env: TestEnv, ctx: ExecutionContext, tester: Tester, client: McpClient, info: McpClientInfo): Promise<Response> {
+async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env: TestEnv, ctx: ExecutionContext, tester: Tester, client: McpClient, info: McpClientInfo, run: CallRun): Promise<Response> {
   const name = params.name ?? '';
   // CIV-4354: asking for more works past the daily cap, so it skips it, with its own small rate limit instead.
-  if (name === REQUEST_MORE_TOOL_NAME) return callRequestTool(id, params.arguments ?? {}, env, ctx, tester, info);
+  if (name === REQUEST_MORE_TOOL_NAME) return callRequestTool(id, params.arguments ?? {}, env, ctx, tester, info, run);
   const handler = served(name, env) ? handlers[name] : undefined;
   if (!handler) return rpcError(id, -32602, `Unknown tool ${name}`);
   const { success } = await env.TESTER_LIMIT.limit({ key: tester.name });
@@ -246,7 +259,7 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const ms = Date.now() - started;
   const logged = text.length > MAX_LOGGED_RESULT ? `${text.slice(0, MAX_LOGGED_RESULT)}\n[cut: the answer was ${text.length} characters]` : text;
   ctx.waitUntil(env.DB.prepare(INSERT_TOOL_CALL)
-    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), questionText(question), questionIdOf(questionId), ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH)).run());
+    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), questionText(question), questionIdOf(questionId), ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH), text.length, run.cold, run.colo).run());
   return rpcResult(id, toolCallResult(outcome));
 }
 
@@ -254,7 +267,7 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
 const requestAllowed = async (env: TestEnv, name: string) => (await (env.REQUEST_MORE_LIMIT ?? env.TESTER_LIMIT).limit({ key: `more:${name}` })).success;
 
 /** CIV-4354: the request_more_use tool. Files the same Linear request as the form; logged like any call, without the email. */
-async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: TestEnv, ctx: ExecutionContext, tester: Tester, info: McpClientInfo): Promise<Response> {
+async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: TestEnv, ctx: ExecutionContext, tester: Tester, info: McpClientInfo, run: CallRun): Promise<Response> {
   const { question, question_id: questionId, ...args } = raw;
   const started = Date.now();
   const formUrl = requestMoreUrl(tester.ref);
@@ -265,7 +278,7 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
   const text = requestToolText(outcome, formUrl);
   const loggedArgs = { ...args, ...(typeof args.contact === 'string' && args.contact ? { contact: '(given)' } : {}) };
   ctx.waitUntil(env.DB.prepare(INSERT_REQUEST_CALL)
-    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), questionText(question), questionIdOf(questionId), ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH)).run());
+    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), questionText(question), questionIdOf(questionId), ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH), text.length, run.cold, run.colo).run());
   return rpcResult(id, toolCallResult({ ok, text }));
 }
 
@@ -430,7 +443,12 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   }
   if (name && what === 'log' && request.method === 'GET') {
     const limit = limitParam(url, 100);
-    const rows = await env.DB.prepare('SELECT id, at, tool, args, question, question_id, ok, result, ms, release_id FROM calls WHERE tester = ? ORDER BY id DESC LIMIT ?').bind(name, limit).all();
+    // CIV-5465: before=<id> pages back past the most one request returns (the weekly review reads every call in its
+    // period); each row carries what the review reads: release, client, server, latency, cold start, colo and size.
+    const before = Number(url.searchParams.get('before'));
+    const older = Number.isInteger(before) && before > 0 ? ' AND id < ?' : '';
+    const rows = await env.DB.prepare(`SELECT id, at, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo FROM calls WHERE tester = ?${older} ORDER BY id DESC LIMIT ?`)
+      .bind(...(older ? [name, before, limit] : [name, limit])).all();
     return json({ tester: name, calls: rows.results });
   }
   if (name && what === 'log' && request.method === 'DELETE') {
@@ -446,6 +464,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
 
 export default {
   async fetch(request, env, ctx): Promise<Response> {
+    const run = callRunOf(request);
     const url = new URL(request.url);
     try {
       if (url.pathname === WORKER_HEALTH_PATH) {
@@ -471,7 +490,7 @@ export default {
         if (!tester) { await refused(null, 'unknown link'); return json({ error: 'This link is not valid.' }, 401); }
         // CIV-4992: an expired link is refused, in plain words.
         if (mcpLinkExpired(tester.expiresAt, new Date())) { await refused(tester.name, 'expired link'); return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401); }
-        return await handleMcp(request, env, ctx, tester);
+        return await handleMcp(request, env, ctx, tester, run);
       }
       return json({ error: 'Not found' }, 404);
     } catch (e) {

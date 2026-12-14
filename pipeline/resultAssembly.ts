@@ -9,7 +9,7 @@ import { annotateShortTurnVariants } from './shape-selection.js';
 import { stampWorstDirectionHeadways, stampRouteIrregularDirection } from './worst-direction.js';
 import { combineRowNightDirections } from './terminalReadings.js';
 import { runStretchShadowPass, type StretchShadowContext } from './stretchShadowPass.js';
-import { buildCorridorFeatures, buildLivePollingSidecar, buildTripsLookup, feedEndDates, markBookedRoutes, resultFeedQuality } from './resultExtras.js';
+import { buildCorridorFeatures, buildTripsLookup, feedEndDates, markBookedRoutes, resultFeedQuality } from './resultExtras.js';
 import { buildStopsIndex, type buildStopFeatures } from './stopFeatures.js';
 import { simplifyLine } from './geometry.js';
 import { computeRunningTimes, runningTimePatternsJson, runningTimesJson, type RunningTimePatterns } from './runningTime.js';
@@ -112,8 +112,6 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
   const routeHeadwayMismatches = mismatchFeatures.length;
   const feedQuality = resultFeedQuality({ gtfs, routeFeatures, mismatchFeatures, routeHeadwayMismatches, featureShapeId, resumingRoutes, validation, feedInfo, calendarExpiry, calendarOnlyEnd });
 
-  const livePollingSidecar = buildLivePollingSidecar(options, gtfs, mainFeatures);
-
   const bookedRouteCount = markBookedRoutes(gtfs, mainFeatures, options?.bookingRequiredRoutes);
   if (bookedRouteCount > 0) onStatus?.(`Booking required: ${bookedRouteCount} route(s)`);
 
@@ -138,7 +136,6 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     referenceDate: refDate,
     serviceWeekStart: riderWeek ? riderWeek.week.weekStart ?? riderWeek.week.dates.Monday ?? null : null,
     feedVersion: feedInfo?.feed_version ?? null,
-    livePollingSidecar,
     shapeAnomalies: gtfs.shapeAnomalies,
     feedQuality,
     ...(directionSplit.merged.length > 0 ? { directionSplits: directionSplitsOf(directionSplit.merged) } : {}),
