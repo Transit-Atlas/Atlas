@@ -20,12 +20,18 @@
     {
       "shortName": "Green Line Shuttle",
       "longName": "Kenmore - Copley",
-      "name": "Kenmore–Copley Shuttle"
+      "name": "Kenmore–Copley Shuttle",
+      "reason": "The Winter 2024 feed (20231203) runs two Green Line shuttles under one short name.",
+      "issue": "CIV-5110",
+      "date": "2026-12-14"
     },
     {
       "shortName": "Green Line Shuttle",
       "longName": "Lechmere - North Station",
-      "name": "Lechmere–North Station Shuttle"
+      "name": "Lechmere–North Station Shuttle",
+      "reason": "The Winter 2024 feed (20231203) runs two Green Line shuttles under one short name.",
+      "issue": "CIV-5110",
+      "date": "2026-12-14"
     },
     {
       "shortName": "Shuttle",
