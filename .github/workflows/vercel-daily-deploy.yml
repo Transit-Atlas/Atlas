@@ -169,7 +169,10 @@ jobs:
         working-directory: workers/atlas-mcp
         env:
           BUILD_SHA: ${{ steps.site.outputs.sha }}
-        run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA"
+        # CIV-5498: the MCP code's own hash, so the reported version moves with any MCP code change.
+        run: |
+          code_hash="$(cd ../.. && npx tsx mcp/code-hash.ts)"
+          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash"
       # The new code is live (its BUILD_SHA answers) and the release still serves at least MIN_AGENCIES agencies.
       - name: Smoke check the live MCP
         if: ${{ !inputs.check_only }}
