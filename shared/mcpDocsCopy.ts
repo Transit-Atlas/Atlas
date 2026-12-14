@@ -2,7 +2,7 @@ import { countText, decimalText } from './numberText';
 import { HEADER_TAG_INTERNAL } from './siteMode';
 import { LOADING_LABEL } from './noticeCopy/emptyStates';
 import { MCP_PRODUCT_NAME, MCP_SERVER_TITLE, PAGE_NAMES } from './pageNames';
-import { mcpTesterLink } from './mcpTesters';
+import { MCP_LINK_USAGE_DAYS, mcpTesterLink } from './mcpTesters';
 import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
 import { namedAiText, type TallyApp } from './mcpTestTally';
@@ -61,6 +61,13 @@ export const MCP_DOCS = {
     notActive: (n: number) => `Not active (${countText(n)})`,
     name: 'Name', since: 'Since', calls: 'Calls', lastWeek: 'Calls, last 7 days', questions: 'Questions', questionsLastWeek: 'Questions, last 7 days', status: 'Status',
     active: 'Active', revoked: 'Link stopped',
+    /** CIV-5530 (Ryan picked 1): the link dialog's two sparkline tiles. Not asked for: these words. */
+    linkUsage: {
+      total: () => `in ${MCP_LINK_USAGE_DAYS} days`,
+      latest: (n: number) => `${countText(n)} today`,
+      day: (date: string, n: number) => `${date}: ${countText(n)}`,
+      partial: 'Only the latest calls are counted for this link.',
+    },
     question: 'Question', tool: 'Tool', tools: 'Tools', when: 'When',
     // CIV-4623 (Ryan: "should we add tabs for permissions and for calls/questions instead"): the tab labels are the manager's
     // examples until Editorial settles them. A call count reads "route_history ×3"; a failed call keeps its mark.

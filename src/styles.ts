@@ -79,6 +79,8 @@ export const SEARCH_BAR_WIDTH = 'w-full sm:w-72 xl:w-80';
 /** A chart's wide view (ExpandDialog): its widest size. The route card's full-day view, two charts side by side, takes the
  *  wider one so every clock label fits, the last column's "5 AM" included (CIV-3754). */
 export const EXPAND_DIALOG_WIDTH = 'max-w-[900px]';
+/** CIV-5530 (Ryan picked 1): a dialog of one column (the MCP link's settings), no wider than its content needs. */
+export const EXPAND_DIALOG_NARROW_WIDTH = 'max-w-[560px]';
 export const EXPAND_DIALOG_WIDE_WIDTH = 'max-w-6xl';
 
 /** Width constant for panels and cards; matches the responsive search bar on desktop. */
