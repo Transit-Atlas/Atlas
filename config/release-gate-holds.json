@@ -779,12 +779,13 @@
       "slug": "tarc",
       "check": "headway-shift",
       "firstHeld": "2026-12-08",
-      "lastHeld": "2026-12-11",
-      "runs": 3,
+      "lastHeld": "2026-12-14",
+      "runs": 4,
       "message": "6 of 11 lines' filter headway halves or doubles in some day and period (55%; 01 Weekday amPeak 64->15 min, 03 Weekday amPeak 60->15 min, 05 Weekday amPeak 60->30 min, 08 Weekday amPeak 60->30 min, 10 Weekday amPeak 30->15 min, 20 Weekday amPeak 62->30 min)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: headway-shift: 6 of 11 lines' filter headway halves or doubles in some day and period (55%; 01 Weekday amPeak 64->15 min, 03 Weekday amPeak 60->15 min, 05 Weekday amPeak 60->30 min, 08 Weekday amPeak 60->30 min, 10 Weekday amPeak 30->15 min, 20 Weekday amPeak 62->30 min)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-14"
     },
     {
       "slug": "tri-valley",
@@ -816,9 +817,10 @@
       "lastHeld": "2026-12-11",
       "runs": 3,
       "message": "4 of 8 lines' filter headway halves or doubles in some day and period (50%; EV Weekday all 20->10 min, GC Weekday all 60->30 min, INT Weekday evening 10->5 min, SS Weekday evening 71->20 min)",
-      "outcome": "held",
+      "outcome": "cleared",
       "cause": "needs Ryan: headway-shift: 4 of 8 lines' filter headway halves or doubles in some day and period (50%; EV Weekday all 20->10 min, GC Weekday all 60->30 min, INT Weekday evening 10->5 min, SS Weekday evening 71->20 min)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-14"
     },
     {
       "slug": "wvu-prt",
