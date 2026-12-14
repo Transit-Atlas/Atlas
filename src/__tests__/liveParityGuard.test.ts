@@ -20,6 +20,9 @@ import { RECENT_WINDOW_SEC } from '../../shared/liveCore';
  */
 const ROOT = join(import.meta.dirname, '..', '..');
 const read = (f: string) => readFileSync(join(ROOT, f), 'utf8');
+/** CIV-5579: main Live's code is LiveVehicles.tsx and the hooks split out of it. */
+const LIVE_MAP_FILES = ['src/apps/live/LiveVehicles.tsx', 'src/apps/live/liveVehicles/useLiveSelectionState.ts', 'src/apps/live/liveVehicles/useLiveFeedStatus.ts', 'src/apps/live/liveVehicles/useLiveResolvedVehicles.ts', 'src/apps/live/liveVehicles/useLiveMapActions.ts', 'src/apps/live/liveVehicles/useLiveRouteList.ts', 'src/apps/live/liveVehicles/useLiveSelectedRoute.ts', 'src/apps/live/liveVehicles/useLiveDirection.ts', 'src/apps/live/liveVehicles/useLiveDirectionModel.ts', 'src/apps/live/liveVehicles/useLiveCardSheet.ts', 'src/apps/live/liveVehicles/useLiveRowModel.ts', 'src/apps/live/liveVehicles/directionSummary.ts'];
+const readLiveMap = () => LIVE_MAP_FILES.map(read).join('\n');
 
 /** The files that work out a route's figures right now, for each of the three views. */
 const RIGHT_NOW_FILES = [
@@ -30,6 +33,7 @@ const RIGHT_NOW_FILES = [
   'local-api/live-recent.ts',
   'src/apps/live/components/LiveRoutePerformance.tsx',
   'src/apps/live/LiveVehicles.tsx',
+  'src/apps/live/liveVehicles/constants.ts',
   'src/apps/studio/RouteRightNow.tsx',
 ] as const;
 
@@ -45,7 +49,7 @@ const KNOWN: Record<string, string[]> = {
   'shared/liveNow.ts': ['SAME_VEHICLE_SEC'],
   // The gap strip's rows (a layout count) and how far apart two reports may be to place a passing between them.
   'shared/liveCore.ts': ['STRIP_ROWS'],
-  'src/apps/live/LiveVehicles.tsx': ['MIN_LIVE_ZOOM'],
+  'src/apps/live/liveVehicles/constants.ts': ['MIN_LIVE_ZOOM'],
   // How long the local server reuses a route's recorded half hour (a cache, not a figure).
   'local-api/live-recent.ts': ['CACHE_MS'],
 };
@@ -57,7 +61,7 @@ function handTyped(text: string): string[] {
 describe('Live right now: one way of reading a route (CIV-3177)', () => {
   it('Studio reads a route right now through the map card\'s own pieces, not a copy', () => {
     const studio = read('src/apps/studio/RouteRightNow.tsx');
-    const map = read('src/apps/live/LiveVehicles.tsx');
+    const map = readLiveMap();
     for (const piece of ['LiveRoutePerformance', 'resolveLiveVehicles', 'useLiveFeeds', 'useLiveTripDirections', 'mergeIntoCardRows', 'groupVehiclesByDirection', 'directionSummary']) {
       expect(studio, `Studio's route panel should use ${piece}`).toContain(piece);
       expect(map, `main Live should use ${piece}`).toContain(piece);
@@ -150,7 +154,7 @@ describe('Live map and Studio: one model (CIV-3173 part 2)', () => {
   });
   it('the map pairs trip directions from vehicles placed by shape alone, as Studio does', () => {
     // Fed its own resolved vehicles, a wrong pairing held itself in place on the map only.
-    expect(read('src/apps/live/LiveVehicles.tsx')).toMatch(/useLiveTripDirections\(pairingSlug, selectedGroup\?\.routeShortName \?\? null, guessedSelected\)/);
+    expect(readLiveMap()).toMatch(/useLiveTripDirections\(pairingSlug, selectedGroup\?\.routeShortName \?\? null, guessedSelected\)/);
     expect(read('src/apps/studio/RouteRightNow.tsx')).toMatch(/useLiveTripDirections\(slug, routeShortName, guessed, true\)/);
   });
 });

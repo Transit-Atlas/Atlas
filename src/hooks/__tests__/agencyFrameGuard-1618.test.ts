@@ -24,10 +24,11 @@ describe('agencyFrameBounds (#1618)', () => {
     expect(agencyFrameBounds([], 'nowhere')).toBeNull();
   });
   it('no Live or Studio camera request frames the Live polling area directly', () => {
-    for (const f of ['src/apps/live/LiveVehicles.tsx', 'src/apps/studio/Studio.tsx']) {
+    for (const f of ['src/apps/live/LiveVehicles.tsx', 'src/apps/live/liveVehicles/useLiveResolvedVehicles.ts', 'src/apps/live/liveVehicles/useLiveRouteList.ts', 'src/apps/studio/Studio.tsx']) {
       const src = readFileSync(resolve(__dirname, '../../..', f), 'utf8');
       expect(src, f).not.toMatch(/(?:const|let)\s+\w+\s*=\s*LIVE_AGENCY_BBOXES\[slug\]/);
-      expect(src, f).toMatch(/agencyFrameBounds\(/);
+      // CIV-5579: LiveVehicles.tsx's camera requests moved into the hooks split out of it.
+      if (f !== 'src/apps/live/LiveVehicles.tsx') expect(src, f).toMatch(/agencyFrameBounds\(/);
     }
   });
 });

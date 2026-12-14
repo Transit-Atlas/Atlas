@@ -38,3 +38,5 @@ export type ColorMode = 'friendly' | 'default';
 export type VehicleFly = { lat: number; lon: number; ts: number };
 export type FocusedVehicle = { id: string; lat: number; lon: number; ts: number };
 export type FocusArea = { bounds: [number, number, number, number]; minZoom?: number; ts: number };
+
+export type SetState<T> = React.Dispatch<React.SetStateAction<T>>;
