@@ -209,6 +209,9 @@ export const INSTRUCTIONS = [
   "Before a summary claim (only, every, none, the latest, the most), check it against every row the tool returned.",
   // CIV-4902 (round 5 AG28, AG3, L8): a question named two agencies or asked how late a route runs, and one call answered it.
   "Call the tools for everything the question names: each agency or route it names (one agency's answer never stands for another's), and route_reliability when it asks how late or reliable a route runs.",
+  // CIV-5695 (settled under accuracy first, 2026-12-14): a bare route number is ambiguous (53 agencies run a 29; every number
+  // 1–99 is run by several), so a guessed agency's figures can be another city's. Ask; never answer for a guessed agency.
+  "A route named with no agency or city, where the conversation hasn't named one, can be any of several agencies' routes: ask which agency or city is meant before giving a figure, and never answer for a guessed agency.",
   // CIV-4418 rounds 1–3 (L8, OD1, HD2, EM4, P5, N2, L9): a note the tool gave about what Atlas lacks or what else it found was dropped.
   "Pass on each note a tool gives about what Atlas has no figure for (no Live recordings for a route, a period with no service, departures it can't list) and the other matches it lists, even when the question didn't ask. Say a figure is past service when the tool says so, give the count and grade a tool states for a network, and give the latest week's figure when a tool gives weeks.",
   // CIV-4418 round 3 (SP7): parts of the day were named without their hours.
