@@ -19,7 +19,7 @@ export { edgeBehindWait, edgeOnlyInCards, edgeWait, exactFirstMinutes, gradeSlow
 export { parseClock, periodsIn, serviceNightClock, startsInWindow, windowHas } from './atlasData/timeWindows';
 export { HOURLY_NOTE, branchGroupKey, cardDirectionContext, branchesOf, endOfRows, hourlyFrequency, rowEndStop, stopCount, stopsInOrderOf, stopNameOfRows, stopsOf } from './atlasData/branches';
 export { CORNER_MAX_APART_M, agenciesNear, agencyPlacesOf, cornerSeeds, matchStopPlace, routeStopsNearest, matchForRoute, otherAgenciesAlong, placeStops, routesNear, stopCardGaps, stopCardGapsAt, stopFrequency, stopsNamed } from './atlasData/stopsNear';
-export { RAIL_MODE_LABELS, agenciesWithRouteName, agencyIndex, kindOfAgency, modesMaybeRun, labelsOf, rankAgencies, rankAgencyOf, rankLabels, rankWaitPasses, rankWaitReading, rankWaitRuns, rankWaitValue, rankWaits, routeLongNames, routeNameLine, waitsOf } from './atlasData/ranking';
+export { RAIL_MODE_LABELS, agenciesRunningRoute, agenciesWithRouteName, lineRunsRoute, agencyIndex, kindOfAgency, modesMaybeRun, labelsOf, rankAgencies, rankAgencyOf, rankLabels, rankWaitPasses, rankWaitReading, rankWaitRuns, rankWaitValue, rankWaits, routeLongNames, routeNameLine, waitsOf } from './atlasData/ranking';
 export { hasHistory, historyNetwork, historyYearsOf, historyNow, historyRouteIndex, isDoubtfulHistoryFigure, networkYears, routeHistory } from './atlasData/history';
 export { type BusesNeeded, busesNeeded, agencyBusesNeeded, comparisonRoutes, frequencyChanges, pairedChanges, scheduleComparison } from './atlasData/studio';
 export { sameCountry } from '../shared/regionCountry';
