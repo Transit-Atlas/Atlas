@@ -58,7 +58,7 @@ describe('MCP Include tags (CIV-5502)', () => {
   it('shows no test rounds for External alone, every round with Internal, the Claude API rounds with Automation alone', () => {
     expect(automatedTallyApp('Claude API')).toBe(true);
     expect(automatedTallyApp('Claude')).toBe(false);
-    const part = (q: number) => ({ apps: [], days: [], notCounted: [], models: [], versions: [{ version: '1', questions: q, scored: 0, passed: 0, failed: 0 }] });
+    const part = (q: number) => ({ apps: [], days: [], notCounted: [], models: [], questions: [], versions: [{ version: '1', questions: q, scored: 0, passed: 0, failed: 0 }] });
     const tally: McpTestTally = { ...part(3), automation: part(2) };
     expect(tallyFor(tally, ['external'])).toBeNull();
     expect(tallyFor(tally, ['external', 'internal'])).toBe(tally);
