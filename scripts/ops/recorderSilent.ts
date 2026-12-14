@@ -19,10 +19,13 @@ import { daysAfter } from '../../shared/routeMetrics.ts';
 import { keySec } from '../../shared/liveArchiveDay.ts';
 
 /**
- * A gzip snapshot at or under this many bytes has no vehicles: an empty one is about 190 B, and one vehicle's
- * record alone pushes it past 260 B (measured from the v2 snapshot shape, shared/liveContract.ts).
+ * A gzip snapshot at or under this many bytes has no vehicles. Measured over 3 local days of the recorder's own feeds
+ * (CIV-5463 size study): empty snapshots sit at 150-299 B (a few feeds' night snapshots also fill 300-349 B, which can
+ * be a lone night vehicle or an empty one), the first confirmed one-vehicle snapshots start at 350 B, and no feed's
+ * 11:00-13:00 snapshot is under 750 B. The cut sits at the top of the 300-349 bucket: wrongly calling a lone night
+ * vehicle empty only drops a night hour from service, while calling an empty one a vehicle would make night service.
  */
-export const EMPTY_SNAPSHOT_MAX_BYTES = 230;
+export const EMPTY_SNAPSHOT_MAX_BYTES = 349;
 export interface ListedSnapshot { key: string; size: number }
 export const hasVehicles = (o: ListedSnapshot): boolean => o.size > EMPTY_SNAPSHOT_MAX_BYTES;
 
