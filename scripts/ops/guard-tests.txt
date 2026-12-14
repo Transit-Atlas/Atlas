@@ -279,6 +279,7 @@ src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/sharedUiGuard.test.ts
+src/components/ui/__tests__/tagFaint-5528.test.tsx
 src/content/__tests__/atlasNameGuard.test.ts
 src/content/__tests__/cardWording.test.ts
 src/content/__tests__/curlyApostrophes.test.ts
