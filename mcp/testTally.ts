@@ -303,21 +303,10 @@ const count = (verdicts: Verdict[], v: 'pass' | 'fail') => verdicts.filter(x => 
  * `model: null` row, shown as "not recorded"; that row is last.
  */
 function modelRows(chats: Chat[], ungraded: { questions: number }[], logTallies: { passed: number; failed: number }[]): TallyModelRow[] {
-  const rows = new Map<string | null, TallyModelRow>();
-  const row = (model: string | null) => {
-    if (!rows.has(model)) rows.set(model, { model, questions: 0, scored: 0, passed: 0, failed: 0, costUsd: null });
-    return rows.get(model)!;
-  };
-  for (const c of chats) {
-    const r = row(c.model);
-    r.questions += c.questions; r.passed += count(c.verdicts, 'pass'); r.failed += count(c.verdicts, 'fail');
+  const rows = tallyBy(chats, ungraded, logTallies, c => c.model, model => ({ model, questions: 0, scored: 0, passed: 0, failed: 0, costUsd: null } as TallyModelRow), (r, c) => {
     if (c.costUsd !== null) r.costUsd = (r.costUsd ?? 0) + c.costUsd;
-  }
-  // Hand-run rounds and the old "N of M passed" counts have no saved chat to read a model from.
-  for (const u of ungraded) row(null).questions += u.questions;
-  for (const t of logTallies) { const r = row(null); r.passed += t.passed; r.failed += t.failed; }
-  for (const r of rows.values()) r.scored = r.passed + r.failed;
-  return [...rows.values()].sort((a, b) => Number(a.model === null) - Number(b.model === null) || b.questions - a.questions || String(a.model).localeCompare(String(b.model)));
+  });
+  return rows.sort((a, b) => Number(a.model === null) - Number(b.model === null) || b.questions - a.questions || String(a.model).localeCompare(String(b.model)));
 }
 
 /**
@@ -326,17 +315,26 @@ function modelRows(chats: Chat[], ungraded: { questions: number }[], logTallies:
  * ("not recorded"), last. Newest version first.
  */
 function versionRows(chats: Chat[], ungraded: { questions: number }[], logTallies: { passed: number; failed: number }[]): TallyVersionRow[] {
-  const rows = new Map<string | null, TallyVersionRow>();
-  const row = (version: string | null) => {
-    if (!rows.has(version)) rows.set(version, { version, questions: 0, scored: 0, passed: 0, failed: 0 });
-    return rows.get(version)!;
-  };
-  for (const c of chats) { const r = row(c.version); r.questions += c.questions; r.passed += count(c.verdicts, 'pass'); r.failed += count(c.verdicts, 'fail'); }
   // CIV-5499: hand-run rounds have no meta file to read a version from, as in the model rows.
+  const rows = tallyBy(chats, ungraded, logTallies, c => c.version, version => ({ version, questions: 0, scored: 0, passed: 0, failed: 0 } as TallyVersionRow));
+  return rows.filter(r => r.scored > 0).sort((a, b) => Number(a.version === null) - Number(b.version === null) || String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));
+}
+
+/**
+ * CIV-5619: one tally for the model and version rows, keyed by `keyOf`. Hand-run rounds and the old "N of M passed"
+ * counts have no saved chat to read a key from, so they go to the `null` row.
+ */
+function tallyBy<R extends { questions: number; scored: number; passed: number; failed: number }>(chats: Chat[], ungraded: { questions: number }[], logTallies: { passed: number; failed: number }[], keyOf: (c: Chat) => string | null, blank: (key: string | null) => R, extra?: (r: R, c: Chat) => void): R[] {
+  const rows = new Map<string | null, R>();
+  const row = (key: string | null) => {
+    if (!rows.has(key)) rows.set(key, blank(key));
+    return rows.get(key)!;
+  };
+  for (const c of chats) { const r = row(keyOf(c)); r.questions += c.questions; r.passed += count(c.verdicts, 'pass'); r.failed += count(c.verdicts, 'fail'); extra?.(r, c); }
   for (const u of ungraded) row(null).questions += u.questions;
   for (const t of logTallies) { const r = row(null); r.passed += t.passed; r.failed += t.failed; }
   for (const r of rows.values()) r.scored = r.passed + r.failed;
-  return [...rows.values()].filter(r => r.scored > 0).sort((a, b) => Number(a.version === null) - Number(b.version === null) || String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));
+  return [...rows.values()];
 }
 
 /**

@@ -8,6 +8,7 @@ import naPlaces from '../shared/data/na-places.json';
 // pipeline's city naming (pipeline/deriveCities.ts), which reads na-places.json alone, is unchanged.
 import naPlaces20k from '../shared/data/na-places-20k.json';
 import { REGION_TILES } from '../shared/regionTileGrid';
+import { countryForRegion, sameCountry } from '../shared/regionCountry';
 
 export interface Place { name: string; lat: number; lon: number; region: string; population: number }
 
@@ -28,6 +29,12 @@ function regionNames(region: string): string[] {
 }
 /** #1701: whether an agency's region is the one asked for, by its full name, another name or its short form. */
 export const sameRegion = (region: string | null | undefined, asked: string): boolean => !!region && regionNames(region).includes(plainText(asked));
+/**
+ * CIV-5612: whether a place is in the region and country asked for (either left blank matches all). The country is read
+ * from the region unless the row carries its own.
+ */
+export const inRegionAndCountry = (region: string | null | undefined, reg: string, ctry: string, country: string | null | undefined = countryForRegion(region)): boolean =>
+  (!reg || sameRegion(region, reg)) && (!ctry || sameCountry(country ?? null, ctry));
 
 /**
  * The places a name finds, largest first: "Arlington", "Arlington, Virginia", "Arlington VA", "Washington DC".

@@ -51,20 +51,27 @@ export function recordedDays(dates: readonly string[] | undefined): { from: stri
   return { from: sorted[0], to: sorted[sorted.length - 1], days: sorted.length };
 }
 
-export function lateStopsDaysOf(bands: Record<string, { lateStops?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { lateStopsDays?: { from: string; to: string; days: number }; lateStopsDaysNote?: string } {
+type RecordedDays = { from: string; to: string; days: number };
+
+/** CIV-5623: the recorded days a band list states, as `<key>Days` plus its note, when any band has `key` rows. */
+function daysOf<K extends 'lateStops' | 'byDirection'>(key: K, bands: Record<string, { [P in K]?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined) {
   const days = recordedDays(dates);
-  if (!days || !Object.values(bands).some(v => v?.lateStops?.length)) return {};
-  return { lateStopsDays: days, lateStopsDaysNote: MCP_ANSWER_NOTES.lateStopsDays };
+  if (!days || !Object.values(bands).some(v => (v?.[key] as readonly unknown[] | undefined)?.length)) return null;
+  return days;
+}
+
+export function lateStopsDaysOf(bands: Record<string, { lateStops?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { lateStopsDays?: RecordedDays; lateStopsDaysNote?: string } {
+  const days = daysOf('lateStops', bands, dates);
+  return days ? { lateStopsDays: days, lateStopsDaysNote: MCP_ANSWER_NOTES.lateStopsDays } : {};
 }
 
 /**
  * CIV-5362 (Atlas-Internal#1673): route_bunching's byDirection rows count every good recorded day of the window, not one week,
  * and stated no days at all; they now carry them, as lateStops do.
  */
-export function byDirectionDaysOf(bands: Record<string, { byDirection?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { byDirectionDays?: { from: string; to: string; days: number }; byDirectionDaysNote?: string } {
-  const days = recordedDays(dates);
-  if (!days || !Object.values(bands).some(v => v?.byDirection?.length)) return {};
-  return { byDirectionDays: days, byDirectionDaysNote: MCP_ANSWER_NOTES.byDirectionDays };
+export function byDirectionDaysOf(bands: Record<string, { byDirection?: readonly unknown[] } | null | undefined>, dates: readonly string[] | undefined): { byDirectionDays?: RecordedDays; byDirectionDaysNote?: string } {
+  const days = daysOf('byDirection', bands, dates);
+  return days ? { byDirectionDays: days, byDirectionDaysNote: MCP_ANSWER_NOTES.byDirectionDays } : {};
 }
 
 export function liveBand(p: unknown): string | null {

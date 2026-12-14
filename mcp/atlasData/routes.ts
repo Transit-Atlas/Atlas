@@ -1,6 +1,4 @@
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
-import { closestRouteNames } from './closestNames';
-import { todayIso } from '../nowClock';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
@@ -62,7 +60,7 @@ export async function routeInOtherFileNote(agency: CatalogAgency, route: string,
  * agency, instead of reading as a route the schedule doesn't have. Only a whole-name match: its name, its short name, or
  * its name before a bracketed place ("UP Express" of "UP Express (Toronto)").
  */
-async function agencyNamedAsRoute(agency: CatalogAgency, route: string): Promise<CatalogAgency | null> {
+export async function agencyNamedAsRoute(agency: CatalogAgency, route: string): Promise<CatalogAgency | null> {
   const q = route.trim().toLowerCase();
   if (!q) return null;
   const names = await agencyOwnNames();
@@ -80,7 +78,7 @@ async function agencyOwnNames(): Promise<(a: CatalogAgency) => string[]> {
  * CIV-5283 (Atlas-Internal#1642): a "route" that is the asked agency's own name (route "REM" at REM (Montréal), whose
  * lines are A1, A3-A1 and A4-A1) lists the agency's routes, instead of reading as a seasonal or ended route.
  */
-async function agencyOwnNameNote(agency: CatalogAgency, route: string): Promise<string | null> {
+export async function agencyOwnNameNote(agency: CatalogAgency, route: string): Promise<string | null> {
   const q = route.trim().toLowerCase();
   if (!q || !(await agencyOwnNames())(agency).includes(q)) return null;
   const seen = new Set<string>();
@@ -89,27 +87,6 @@ async function agencyOwnNameNote(agency: CatalogAgency, route: string): Promise<
   return N.routeIsAskedAgency(route, agency.name, names.length <= FIND_ROUTE_FAMILY_MAX ? names : [], names.length);
 }
 
-/**
- * #2273 (CIV-4431): the answer when a route isn't found on the day asked. A route that runs on other days says which; one
- * on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
- * or an ended one isn't in it, rather than reading as a route that doesn't exist.
- */
-export async function routeNotFoundNote(agency: CatalogAgency, route: string, day: DayType, validThrough: string | null): Promise<string> {
-  const other = await routeInOtherFileNote(agency, route, day);
-  if (other) return other;
-  const ownAgency = await agencyNamedAsRoute(agency, route);
-  if (ownAgency) return N.routeIsAgency(route, agency.name, ownAgency.name);
-  const ownName = await agencyOwnNameNote(agency, route);
-  if (ownName) return ownName;
-  const days: DayType[] = [];
-  for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
-  if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
-  // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
-  const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < todayIso();
-  const through = validThrough ? ` (valid through ${validThrough})` : '';
-  const near = await closestRouteNames(agency, route, day);
-  return `${agency.name}'s ${ended ? `latest schedule, which ended on ${validThrough},` : `current schedule${through}`} has no route matching "${route}" on any day.${near.length ? `${N.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;
-}
 
 export interface RouteRows { key: string; name: string; shortName: string; longName: string | null; mode: string; rows: ShapeProperties[] }
 
