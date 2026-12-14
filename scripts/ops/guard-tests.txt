@@ -32,6 +32,7 @@ mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/round3Tools-4418.test.ts
 mcp/routesByHoursFirst-2284.test.ts
+mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
 mcp/stampedVersion-5152.test.ts
 mcp/stationPlatforms-4982.test.ts
