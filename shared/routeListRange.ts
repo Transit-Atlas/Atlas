@@ -29,6 +29,8 @@ export interface RouteCardRange {
    * with one 32 min gap"; "every 9 min from 7:12 AM"). Undefined when the row reads its plain number.
    */
   words?: string;
+  /** CIV-5689: `words` is a range of end times combined from rows that stop at different times. */
+  untilRange?: true;
   /** #1946: the direction of the high number's words reads it plainly too, so the list reads the number alone, never edge words (the card's or the filter's). */
   plain?: true;
   /** Whether the list reads low–high as a range (frequencyShown, or wider where the slow line has its own number: CIV-2909). */
@@ -169,7 +171,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
   const partWords = shownRange.range ? partPeriodWords(bare.parts) : undefined;
   return {
     ...(partWords ? { partWords } : {}),
-    low: Math.min(...shown), high, color: Math.max(color, high), ...(words ? { words } : {}), ...(plainOverWords ? { plain: true as const } : {}), range: shownRange.range,
+    low: Math.min(...shown), high, color: Math.max(color, high), ...(words ? { words } : {}), ...(words && untilRange ? { untilRange: true as const } : {}), ...(plainOverWords ? { plain: true as const } : {}), range: shownRange.range,
     ...(shownRange.wide ? { wide: true as const } : {}), ...(gaps.length ? { gap: Math.max(...gaps) } : {}),
   };
 }
