@@ -23,7 +23,7 @@
     "Kelowna, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2555/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -47,10 +47,10 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/Vancouver",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -63,5 +63,7 @@
   "lastRawArchiveKey": "20270102-c432f0bcbbbc372c",
   "lastFeedContentKey": "658b26abb50543dc",
   "lastTimetableKey": "bc08706182bb1d86",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "refusedFeedSha256": "f21d391abb489ba22f6908b176d4f1146dff4bab71b8b8890f99904f58d9da64",
+  "refusedSince": "20261214"
 }

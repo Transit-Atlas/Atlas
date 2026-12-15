@@ -17,9 +17,10 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-178/latest.zip",
   "region": "Colorado",
+  "ntdId": "80006",
   "lastFeedExpiry": "20270327",
-  "lastFeedVersion": "Sep26-37419-23-24-20261203-104401",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "Sep26-37484-25-26-20261211-135420",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Denver, Colorado",
     "Aurora, Colorado",
@@ -32,7 +33,7 @@
     "Broomfield, Colorado",
     "Westminster, Colorado"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270327",
@@ -46,8 +47,8 @@
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 4,
-      "routeHeadwayMismatches": 1,
-      "featureCount": 723,
+      "routeHeadwayMismatches": 2,
+      "featureCount": 725,
       "feedExpiry": "20270327",
       "routeCount": 130,
       "problemShapes": 0,
@@ -55,8 +56,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Denver",
   "feedRefreshStatus": "current",
@@ -104,11 +104,13 @@
     }
   ],
   "lastPeekedExpiry": "20270327",
-  "lastServiceWeek": "6f1002e6e0df4d3a",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "1d232608d818ab26",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20260927",
-  "lastRawArchiveKey": "20270327-bad63717cd934350",
-  "lastFeedContentKey": "f5b14786f1cb91d6",
-  "lastTimetableKey": "9153ada9cf218d57",
-  "timetableChangedAt": "20261208"
+  "lastRawArchiveKey": "20270327-f10f761ad8f7a073",
+  "lastFeedContentKey": "dd50fde776a188bb",
+  "lastTimetableKey": "643837e88e3b52ad",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "02ee7f4f88983b75",
+  "nextResumeDate": "20270103"
 }

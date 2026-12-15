@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://transit.sunmetro.net/google_transit/google_transit.zip",
   "region": "Texas",
+  "ntdId": "60006",
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "September 20, 2026_20261012",
   "lastRefreshedAt": "2026-11-16",
@@ -24,7 +25,7 @@
   ],
   "timezone": "America/Detroit",
   "lastRawArchiveKey": "20270130-687217d8c61e6a4b",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -46,7 +47,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

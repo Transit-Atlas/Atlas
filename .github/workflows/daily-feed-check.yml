@@ -1,4 +1,4 @@
-name: "Feeds: daily expiry check"
+name: "Monitor: daily feed expiry check"
 
 # CIV-1223: rolling feeds (LA Metro rail, Sound Transit) cover about two weeks, so the weekly refresh can leave a gap.
 # Each day this peeks every agency whose recorded schedule (main or supplemental) ends within 7 days, plus every

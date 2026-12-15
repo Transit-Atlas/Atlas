@@ -4,6 +4,7 @@
   "displayArea": "Sioux City",
   "websiteUrl": "https://www.sioux-city.org/732/Transit",
   "region": "Iowa",
+  "ntdId": "70012",
   "center": [
     42.4955,
     -96.3987
@@ -22,7 +23,7 @@
   "cities": [
     "Sioux City, Iowa"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270701",
@@ -50,7 +51,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-473/latest.zip",
   "region": "Virginia",
+  "ntdId": "30083",
   "lastFeedExpiry": "20270522",
   "lastFeedVersion": "1",
   "lastRefreshedAt": "2026-11-02",
@@ -29,7 +30,7 @@
     "East Hampton, Virginia",
     "Portsmouth, Virginia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270522",
@@ -62,7 +63,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270522",
   "feedRefreshStatus": "current",

@@ -4,6 +4,7 @@
   "displayArea": "Lake Charles",
   "websiteUrl": "https://www.cityoflakecharles.com/236/Transit",
   "region": "Louisiana",
+  "ntdId": "60023",
   "center": [
     30.22,
     -93.2
@@ -19,7 +20,7 @@
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "170",
   "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -42,7 +43,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

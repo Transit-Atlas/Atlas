@@ -8,6 +8,7 @@
   ],
   "feedUrl": "https://trackmygta.com/gtfs",
   "region": "North Carolina",
+  "ntdId": "40093",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-615/latest.zip",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": "Route 11 Updates",
@@ -19,7 +20,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "unknown-1bdc055f466ee4ca",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -41,7 +42,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

@@ -22,6 +22,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-514/latest.zip",
   "region": "New York",
+  "ntdId": "20008",
   "parentAgency": "mta-new-york",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "20261009",
@@ -38,7 +39,7 @@
     "New York City, New York",
     "Manhattan, New York"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -63,7 +64,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-514/latest.zip",

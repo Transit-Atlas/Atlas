@@ -13,6 +13,7 @@
   "lastFeedVersion": "S1000100",
   "lastRefreshedAt": "2026-11-02",
   "region": "Michigan",
+  "ntdId": "50158",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2072/latest.zip",
   "bbox": [
     42.26,
@@ -23,7 +24,7 @@
   "cities": [
     "Ann Arbor, Michigan"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -46,7 +47,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://webapps.fo.umich.edu/transit_uploads/google_transit.zip",

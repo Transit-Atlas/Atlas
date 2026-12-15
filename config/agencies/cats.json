@@ -13,12 +13,13 @@
   "lastFeedExpiry": "20270131",
   "lastFeedVersion": null,
   "region": "North Carolina",
+  "ntdId": "40008",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Charlotte, North Carolina",
     "Huntersville, North Carolina"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -41,7 +42,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

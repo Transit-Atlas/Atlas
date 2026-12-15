@@ -9,6 +9,7 @@
     -122.742
   ],
   "region": "California",
+  "ntdId": "90089",
   "bbox": [
     37.97,
     -123.13,
@@ -25,7 +26,7 @@
     "Petaluma, California",
     "Napa, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -56,7 +57,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270213-c77d9142a2b95bf3",
   "lastFeedContentKey": "72e2fb3abd08d0e4",

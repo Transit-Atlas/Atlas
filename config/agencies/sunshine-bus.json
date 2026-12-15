@@ -5,6 +5,7 @@
   "labelPlace": "St. Johns County",
   "websiteUrl": "http://www.sunshinebus.net/",
   "region": "Florida",
+  "ntdId": "40155",
   "center": [
     29.8947,
     -81.3145
@@ -39,14 +40,14 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedExpiry": "20301031",
   "noFeedEnd": true,
   "noFeedEndFor": "20301031",
   "lastFeedVersion": "20240118",
   "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301031",

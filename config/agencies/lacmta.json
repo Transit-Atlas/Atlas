@@ -20,6 +20,7 @@
   "lastFeedExpiry": "20270401",
   "lastFeedVersion": "",
   "region": "California",
+  "ntdId": "90154",
   "lastRefreshedAt": "2026-12-13",
   "supplementalFeedUrls": [
     "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip"
@@ -39,10 +40,10 @@
     "North Hills, California",
     "North Hollywood, California"
   ],
-  "lastFeedCheckAt": "20261213",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270401",
+  "expiredFeedCheckExpiry": "20280401",
   "feedQuality": {
     "status": "review",
     "score": 99,
@@ -62,11 +63,12 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-13"
+    "checkedAt": "2026-12-13",
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "lastOpenStopNames": true,
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -126,5 +128,7 @@
       "date": "2026-12-05"
     }
   },
-  "listingEndedOn": "20261212"
+  "listingEndedOn": "20261212",
+  "refusedFeedSha256": "0743449cbde78d13bd3eb10d2f7ae62bf44ea7a15dd3ba903c09d7ff3cd6d38e",
+  "refusedSince": "20261214"
 }

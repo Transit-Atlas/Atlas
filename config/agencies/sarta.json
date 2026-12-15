@@ -4,6 +4,7 @@
   "displayArea": "Stark County",
   "websiteUrl": "http://www.sartaonline.com",
   "region": "Ohio",
+  "ntdId": "50011",
   "center": [
     40.798,
     -81.379
@@ -17,7 +18,7 @@
     "Canton, Ohio",
     "Akron, Ohio"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
@@ -43,7 +44,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

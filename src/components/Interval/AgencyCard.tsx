@@ -1,11 +1,9 @@
-import React, { useMemo, useState, useEffect, forwardRef } from 'react';
+import { useMemo, useState, useEffect, forwardRef } from 'react';
 import { BETA_SITE_URL } from '../../../shared/seo';
 import { liveEligibleRoutes } from '../../../shared/livePollingConfig';
 import { ATLAS_MODE, FEATURES } from '../../../shared/config';
 import { agencyPagePath } from '../../../shared/agencyPages';
-import { AREA_LINK_MAX_CHARS, agencyRegionTitle, areaLinkFor, areaLinkName } from '../../../shared/agencyArea';
 import { ON_DEMAND_PILL_LABEL, onDemandPillSelected } from '../../utils/onDemandPill';
-import agencyPageSlugs from '../../../shared/data/agency-page-slugs.json';
 import type { Agency } from '../../App';
 import type { OpenInfoFn } from '../InfoPanel';
 import type { AgencyLayers } from '../../hooks/useAgencyData';
@@ -15,13 +13,11 @@ import RouteRowName from '../RouteRowName';
 import Pill from '../ui/Pill';
 import ModeFilterPillRow from '../ui/ModeFilterPillRow';
 import { HIDDEN_AGENCY_NOTE, hiddenAgencyNoteFor } from '../../../shared/hiddenAgencyNote';
-import { agencyCardTitle } from '../../../shared/agencyName';
 import type { DayType, TimePeriod, ShapeProperties } from '../../hooks/useIntervalStats';
-import { AgencyCardTop, AgencyDataSourceLink, CARD_HEADER_BLOCK, CARD_SUMMARY, CardHelpNotice, CardSectionLabel, CardReportButton, CorrectedDataNotice, NewScheduleDataNotice, REPORT_REASON } from './cardUi';
+import { CARD_SUMMARY, CardHelpNotice, CardSectionLabel, CardReportButton, CorrectedDataNotice, NewScheduleDataNotice, REPORT_REASON } from './cardUi';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
 import { isoDate } from '../../../shared/dateText';
 import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL, AGENCY_DETAILS_LABEL } from '../../../shared/noticeCopy';
-import { onDemandCardName } from '../../utils/onDemandSelection';
 import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
 import ArrowLink from '../ui/ArrowLink';
@@ -32,6 +28,7 @@ import { OnDemandServiceCard } from './agencyCard/OnDemandServiceCard';
 import { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets, type AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
 import { otherZoneServices, OnDemandHoursText } from './agencyCard/onDemandHours';
 import { RouteListSection, agencyEmptyMessage } from './agencyCard/RouteListSection';
+import { AgencyCardHeader, useAgencyCardHead } from './agencyCard/AgencyCardHeader';
 
 export { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets } from './agencyCard/agencyRoutes';
 export type { AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
@@ -130,35 +127,8 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
     [agency.slug]
   );
   const liveShortNames = useMemo(() => new Set(liveRoutes.map(r => r.displayRouteShortName)), [liveRoutes]);
-  const { primary: agencyNamePrimary, secondary: agencyNameSecondary } = useMemo(
-    () => agencyCardTitle(agency),
-    [agency],
-  );
-  // An on-demand-only agency's cards are named by its service ("GP Transit On-Demand"), with no place beside it,
-  // so it fits on one line beside the report flag; the zone card has no place either (CIV-929).
-  const agencyCardName = agency.onDemandOnly && agency.onDemandServiceArea
-    ? onDemandCardName(agency.onDemandServiceArea, null, agencyNamePrimary)
-    : agencyNamePrimary;
-  const hasAboutPage = (agencyPageSlugs as string[]).includes(agency.slug);
-  // The region link shows the region's name alone (CIV-929), not the area page's "All … agencies" label.
-  const areaLink = hasAboutPage ? areaLinkFor(agency.slug) : null;
-  const regionTitle = agencyRegionTitle(agency.slug);
-  const hasSource = FEATURES.dataSourceLink && !!agency.websiteUrl;
-  // A name too long for the line drops its trailing "area" (CIV-523); the full name stays on hover.
-  const area = areaLink && regionTitle
-    ? { href: areaLink.href, label: areaLinkName(regionTitle, hasSource ? AREA_LINK_MAX_CHARS.aboutAndSource : AREA_LINK_MAX_CHARS.about), title: regionTitle }
-    : null;
-  // One line right under the name (CIV-929): the area link, then "Source →" when that is on. The agency page's link sits
-  // on the route count line instead (CIV-1785). Each opens in a new tab, since they leave the map; the area name is cut
-  // with an ellipsis if it runs long.
-  const agencyLinks = [
-    area && (
-      <ArrowLink key="area" size="xs" tone="inline" href={area.href} target="_blank" rel="noopener noreferrer" className="max-w-full [&>svg]:shrink-0" title={area.title}>
-        <span className="truncate min-w-0">{area.label}</span>
-      </ArrowLink>
-    ),
-    hasSource && <AgencyDataSourceLink key="source" agency={agency} />,
-  ].filter(Boolean) as React.ReactNode[];
+  // CIV-5554: the card's head (name, place, links) is read once for every agency card (useAgencyCardHead).
+  const { agencyNamePrimary, agencyCardName, hasAboutPage, hasSource } = useAgencyCardHead(agency);
   const rolloutNotice = getRolloutNotice(agency);
   // CIV-1060: a hidden agency's note says why nothing shows, in the one approved pattern; no Learn more.
   const hiddenNote = hiddenAgencyNoteFor(agency.hiddenReason) ?? (unpublished ? HIDDEN_AGENCY_NOTE : null);
@@ -208,10 +178,8 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
 
   return (
     <SidebarReportPanel ref={ref} sidebarLeft={sidebarLeft} searchBarWidth={searchBarWidth}>
-      <div className={CARD_HEADER_BLOCK}>
-        <AgencyCardTop
-          name={agencyCardName}
-          place={agency.onDemandOnly ? null : agencyNameSecondary}
+      <AgencyCardHeader
+          agency={agency}
           back={{ to: BACK_TO_MAP_LABEL, onClick: onClose }}
           facts={<>
             {agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(filteredRoutes)}
@@ -222,7 +190,6 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
             </>}
           </>}
           report={reportButton}
-          links={agencyLinks}
         >
           {!agency.onDemandOnly && agency.onDemandServiceArea?.serviceName && (() => {
             const service = agency.onDemandServiceArea;
@@ -307,8 +274,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
               )}
             </div>
           )}
-        </AgencyCardTop>
-      </div>
+      </AgencyCardHeader>
 
       <PanelBody>
         {onDemandOn ? (

@@ -17,6 +17,13 @@ describe('every tool description carries the key rules (CIV-4972)', () => {
     expect(TOOL_RULES).toMatch(/Never say how to book, pay or ride: no fares, payment methods or cards, apps, booking steps/);
     expect(TOOL_RULES).toMatch(/is yours, and so is a comparison word built on one .*: say so in the same sentence/);
   });
+  // CIV-5847: answers dropped returned routes and caveats while reading complete (#1826, #1837, #1832).
+  it('names the must-relay rule for every returned route, row and caveat', () => {
+    expect(TOOL_RULES).toMatch(/Pass on everything the tool returned: every route and row it lists/);
+    expect(TOOL_RULES).toMatch(/including routes with no service in the period and rows it left out or marked slower/);
+    expect(TOOL_RULES).toMatch(/If you leave a returned route, row or note out, name the one you left out and why/);
+    expect(INSTRUCTIONS).toMatch(/Pass on every route and row a tool returns too/);
+  });
   // CIV-5153 (#1584): the rules that were instructions-only and went missing in r1808 ride on every description too.
   it('names the end date, the summary-claim check and facts from memory', () => {
     expect(TOOL_RULES).toMatch(/Give the schedule's end date \(scheduleValidThrough\) with the figures/);

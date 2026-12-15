@@ -10,14 +10,15 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-307/latest.zip",
   "lastFeedExpiry": "20270306",
-  "lastFeedVersion": "gtfs_202621206-20270306_20261120",
+  "lastFeedVersion": "gtfs_202621206-20270306_20261211",
   "region": "Ohio",
-  "lastRefreshedAt": "2026-12-08",
+  "ntdId": "50012",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Cincinnati, Ohio",
     "Hamilton, Ohio"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270307",
@@ -30,7 +31,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 301,
+      "featureCount": 304,
       "feedExpiry": "20270306",
       "routeCount": 53,
       "problemShapes": 0,
@@ -38,8 +39,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -49,16 +49,17 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-307/latest.zip",
   "lastPeekedExpiry": "20270307",
-  "lastServiceWeek": "a7d466e799aa9d75",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "7596fd78cfa175c0",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20261206",
-  "lastTimetableKey": "a9a93b16b6daecd3",
-  "timetableChangedAt": "20261208",
-  "lastRawArchiveKey": "20270307-188e46bb4401bf61",
-  "lastFeedContentKey": "e2b2afe97702fc7e",
+  "lastTimetableKey": "f2a7f3d2759c7777",
+  "timetableChangedAt": "20261214",
+  "lastRawArchiveKey": "20270307-1e2fc976a5a4d7ce",
+  "lastFeedContentKey": "18013b5ccd0482bc",
   "dataLicense": {
     "url": "https://www.go-metro.com/developer-data/",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "fba6403bd5e29fb6"
 }

@@ -1,4 +1,4 @@
-name: "Data: check refreshed data went live"
+name: "Monitor: check refreshed data went live"
 
 # CIV-4642 (Ryan, 2026-12-08: "need to make sure this does not happen again"): the 12-07 weekly refresh built 208 agencies'
 # data that never went live (its publish stopped, its config pull request was closed), and nothing said so for a day.

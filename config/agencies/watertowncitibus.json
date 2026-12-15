@@ -7,6 +7,7 @@
     -75.91
   ],
   "region": "New York",
+  "ntdId": "20215",
   "bbox": [
     43.95,
     -75.97,
@@ -16,10 +17,10 @@
   "feedUrl": "https://passio3.com/watertown/passioTransit/gtfs/google_transit.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "websiteUrl": "http://passiotech.com/",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2881/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -46,18 +47,27 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "fe25e90086d6ef5b",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261210",
-  "lastRawArchiveKey": "20270110-98db65c74ffeb20a",
-  "lastFeedContentKey": "92ac52cd05b6807d",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20270113-15a7057a9e3c645d",
+  "lastFeedContentKey": "11cf03d3642b3517",
   "lastTimetableKey": "3a79ee4c09f6bb73",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "1353b5c14cc20687"
 }

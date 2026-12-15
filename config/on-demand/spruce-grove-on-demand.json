@@ -31,7 +31,7 @@
     "sourceLabel": "City of Spruce Grove on-demand page and its stop map",
     "sourceRetrievedAt": "2026-11-14",
     "serviceHours": "Spruce Grove: Monday to Friday 5 a.m. to 7 p.m.; Saturday 8 a.m. to 10 p.m.; Sunday 8 a.m. to 6 p.m. Stony Plain: Monday to Friday 5 a.m. to 7 p.m.; Saturday 8 a.m. to 10 p.m. Parkland Village and Acheson: Monday to Friday 5 to 9 a.m. and 2:15 to 6:15 p.m.",
-    "hoursNote": "No service on general holidays (the City lists them on its on-demand page).",
+    "hoursNote": "No service on general holidays.",
     "pickup": {
       "method": "fixed-stops"
     },
@@ -39,7 +39,7 @@
       "Spruce Grove": {
         "serviceName": "On-Demand Local Transit",
         "serviceHours": "Monday to Friday 5 a.m. to 7 p.m.; Saturday 8 a.m. to 10 p.m.; Sunday 8 a.m. to 6 p.m.",
-        "hoursNote": "No service on general holidays (the City lists them on its on-demand page).",
+        "hoursNote": "No service on general holidays.",
         "availability": {
           "Weekday": [
             {
@@ -68,7 +68,7 @@
       "Stony Plain": {
         "serviceName": "On-Demand Local Transit",
         "serviceHours": "Monday to Friday 5 a.m. to 7 p.m.; Saturday 8 a.m. to 10 p.m.",
-        "hoursNote": "No service on general holidays (the City lists them on its on-demand page).",
+        "hoursNote": "No service on general holidays.",
         "availability": {
           "Weekday": [
             {
@@ -92,7 +92,7 @@
       "Parkland Village": {
         "serviceName": "On-Demand Local Transit",
         "serviceHours": "Monday to Friday 5 to 9 a.m. and 2:15 to 6:15 p.m.",
-        "hoursNote": "No service on general holidays (the City lists them on its on-demand page).",
+        "hoursNote": "No service on general holidays.",
         "availability": {
           "Weekday": [
             {
@@ -115,7 +115,7 @@
       "Acheson": {
         "serviceName": "On-Demand Local Transit",
         "serviceHours": "Monday to Friday 5 to 9 a.m. and 2:15 to 6:15 p.m.",
-        "hoursNote": "No service on general holidays (the City lists them on its on-demand page).",
+        "hoursNote": "No service on general holidays.",
         "availability": {
           "Weekday": [
             {

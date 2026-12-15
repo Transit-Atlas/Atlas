@@ -5,6 +5,7 @@
   "commonName": "DART",
   "websiteUrl": "http://www.ridedart.com",
   "region": "Iowa",
+  "ntdId": "70010",
   "center": [
     41.59,
     -93.62
@@ -19,7 +20,7 @@
     "West Des Moines, Iowa",
     "Ankeny, Iowa"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270221",
@@ -41,7 +42,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",

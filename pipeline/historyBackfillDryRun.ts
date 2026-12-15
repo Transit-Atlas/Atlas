@@ -6,6 +6,7 @@
 import { mkdir, writeFile } from 'fs/promises';
 import { dirname, resolve } from 'path';
 import JSZip from 'jszip';
+import { parseCsvFirstRow } from './parseGtfs.js';
 import { processGtfsBuffer } from './process-core.js';
 import { snapshotRoutes } from './historyBackfillSnapshot.js';
 
@@ -32,21 +33,17 @@ export interface DryRunResult {
   allSnapshots: Array<{ key: string; body: string }>;
 }
 
-/** The feed_info.txt end date and version, read from its first row (quotes stripped); not feedPeek's calendar-aware peekFeedInfo. */
+/**
+ * The feed_info.txt end date and version, read from its first row through the shared CSV parser
+ * (parseCsvFirstRow, CIV-5850: quoted headers and values, commas inside quotes and doubled quotes read
+ * as the CSV says); not feedPeek's calendar-aware peekFeedInfo.
+ */
 export async function readFeedInfoLine(buf: Buffer): Promise<{ feedExpiry: string | null; feedVersion: string | null }> {
   const zip = await JSZip.loadAsync(buf);
   const entry = zip.file('feed_info.txt') ?? zip.file(Object.keys(zip.files).find(name => name.endsWith('/feed_info.txt') && !zip.files[name].dir) ?? '');
   if (!entry) return { feedExpiry: null, feedVersion: null };
-  const lines = (await entry.async('text')).trim().split(/\r?\n/);
-  if (lines.length < 2) return { feedExpiry: null, feedVersion: null };
-  const clean = (value: string) => value.trim().replace(/^"|"$/g, '');
-  const headers = lines[0].split(',').map(clean);
-  const values = lines[1].split(',').map(clean);
-  const get = (name: string) => {
-    const index = headers.indexOf(name);
-    return index >= 0 ? values[index] || null : null;
-  };
-  return { feedExpiry: get('feed_end_date'), feedVersion: get('feed_version') };
+  const row = parseCsvFirstRow(await entry.async('text'));
+  return { feedExpiry: row?.feed_end_date || null, feedVersion: row?.feed_version || null };
 }
 
 /** [start-year] [end-year] from the command line: the end defaults to this year, the start to ten years before it. */

@@ -16,6 +16,7 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/tarriver-nc-us/tarriver-nc-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-472/latest.zip",
   "region": "North Carolina",
+  "ntdId": "40096",
   "cities": [
     "Rocky Mount, North Carolina",
     "Nash County, North Carolina"
@@ -42,9 +43,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",

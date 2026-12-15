@@ -6,31 +6,47 @@ import { describe, expect, it } from 'vitest';
  * CIV-4697 (Ryan, on "Live isn't available here. These cities have it:": "This isnt the wording format we use in situations
  * like this elsewhere"): a sentence typed straight into a component skips the patterns in docs/style/TEXT.md (Patterns) and
  * the one copy source, shared/noticeCopy.ts. noticeTextGuard.test.ts catches the known notice components by name; this
- * catches any sentence in src/components: JSX text, a placeholder, title, aria-label or alt, or a quoted string, that has
+ * catches any sentence in src/components, src/pages and src/apps (CIV-4779: pages and apps added): JSX text, a placeholder, title, aria-label or alt, or a quoted string, that has
  * at least three words and ends in . ? ! … or :.
  *
  * BASELINE holds the sentences still inline today, per file. It can only shrink: a new one fails, and a file that drops
  * below its count fails too until the count here is lowered, so a moved sentence can't be quietly replaced.
  */
-const COMPONENTS = resolve(__dirname, '../../components');
+const SRC = resolve(__dirname, '../..');
+const DIRS = ['components', 'pages', 'apps'].map(d => join(SRC, d));
 
 const BASELINE: Record<string, number> = {
   // A typeof check inside the back link, not text.
-  'CardBack.tsx': 1,
+  'components/CardBack.tsx': 1,
   // The About panel's one-line description.
-  'InfoPanelHome.tsx': 1,
+  'components/InfoPanelHome.tsx': 1,
   // The report form's opening prompt.
-  'Interval/cardUi/reportButton.tsx': 1,
+  'components/Interval/cardUi/reportButton.tsx': 1,
   // The export dialog's description.
-  'MapExportDialog.tsx': 1,
+  'components/MapExportDialog.tsx': 1,
   // The footer's tagline.
-  'SiteFooter.tsx': 1,
+  'components/SiteFooter.tsx': 1,
+  // CIV-4779: pages and apps. Long-form prose (the Docs page, the research stories' text) is an article, not a notice;
+  // it stays with its page. Page intros and captions are a page's own lines. (CIV-5545: the research stories moved to
+  // Atlas-Editorial, and the Diagnostics pages' lines moved to shared copy, so they have no entry.)
+  'pages/AboutDocsPage.tsx': 158,
+  'pages/AboutPage.tsx': 1,
+  'pages/AgencyPage.tsx': 1,
+  'pages/ChangelogPage.tsx': 1,
+  'apps/ResearchPage.tsx': 1,
+  // Live's route-page sections: method lines and chart captions, in Live's lane (shared/noticeCopy.ts header).
+  'apps/live/components/sections/LateByHourSection.tsx': 2,
+  'apps/live/components/sections/MethodSection.tsx': 1,
+  'apps/live/components/sections/RunTimeSection.tsx': 1,
+  'apps/live/components/sections/WorstStopsSection.tsx': 1,
 };
 
 const PATTERNS = [
   />\s*((?:[A-Z{][^<>\n]*?)\b[a-z’]+ [a-z’]+\b[^<>\n]*?[.?!…:])\s*</g,
   /(?:placeholder|title|aria-label|alt)="([A-Z][^"\n]*\s[^"\n]*\s[^"\n]*[.?!…])"/g,
-  /['`]([A-Z][a-z’']+(?: [^'`\n${}]+){2,}[.?!…])['`]/g,
+  // CIV-5545: the same strings as (?: [^'`\n${}]+){2,}, without the nested repeat that backtracked for hours on the Docs
+  // page's long template text (a first word, a space, text, another space, text, then the closing mark).
+  /['`]([A-Z][a-z’']+ [^'`\n${}]+? [^'`\n${}]+?[.?!…])['`]/g,
 ];
 
 const stripComments = (src: string) =>
@@ -51,8 +67,8 @@ function files(dir: string): string[] {
 
 describe('no notice sentences typed into components (CIV-4697)', () => {
   const found = Object.fromEntries(
-    files(COMPONENTS)
-      .map(f => [relative(COMPONENTS, f), inlineSentences(readFileSync(f, 'utf8'))] as const)
+    DIRS.flatMap(files)
+      .map(f => [relative(SRC, f), inlineSentences(readFileSync(f, 'utf8'))] as const)
       .filter(([, hits]) => hits.length > 0),
   );
 

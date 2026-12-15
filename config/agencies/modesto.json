@@ -11,6 +11,7 @@
   "feedUrl": "https://stanrta.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2273/latest.zip",
   "region": "California",
+  "ntdId": "90306",
   "lastFeedExpiry": "20270630",
   "lastFeedVersion": "20261124",
   "lastRefreshedAt": "2026-11-30",
@@ -19,7 +20,7 @@
     "Turlock, California",
     "Manteca, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -45,7 +46,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

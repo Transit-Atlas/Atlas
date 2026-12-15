@@ -36,6 +36,18 @@ describe('supplemental feed ids (NJ Transit bus + rail)', () => {
     expect(collisions[0]).toEqual({ kind: 'route', count: 1, examples: ['1'] });
   });
 
+  it('reads quoted ids with commas and doubled quotes, and trims padded ids (CIV-5850)', async () => {
+    const zip = new JSZip();
+    zip.file('routes.txt', 'route_id,route_type\n"r,1",3\n');
+    zip.file('trips.txt', 'trip_id,shape_id,route_id,service_id\n"t,1","s""x","r,1",wk\n t2 , s2 ,r2,wk\n');
+    zip.file('stops.txt', 'stop_id,stop_name\n"s,1",North\ns2,South\n');
+    const ids = await gtfsIdSets(await zip.generateAsync({ type: 'nodebuffer' }));
+    expect([...ids.route]).toEqual(['r,1']);
+    expect([...ids.trip].sort()).toEqual(['t,1', 't2']);
+    expect([...ids.shape].sort()).toEqual(['s"x', 's2']);
+    expect([...ids.stop].sort()).toEqual(['s,1', 's2']);
+  });
+
   it('refuses the merge without a prefix, naming the config key', async () => {
     const bus = await feed('b', '3', '1'), rail = await feed('r', '2', 'NEC');
     await expect(processAgencyFeeds(bus, [{ url: RAIL, buf: rail }], { slug: 'njt', supplementalFeedUrls: [RAIL] }))

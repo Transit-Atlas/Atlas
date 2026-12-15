@@ -3,6 +3,7 @@
   "officialName": "CamTran",
   "displayArea": "Cambria County",
   "region": "Pennsylvania",
+  "ntdId": "30012",
   "center": [
     40.3267,
     -78.922
@@ -32,12 +33,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedExpiry": "20290131",
   "lastFeedVersion": "20261105",
   "lastRefreshedAt": "2026-11-09",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20290131",

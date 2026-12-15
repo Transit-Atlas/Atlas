@@ -367,10 +367,13 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
         {rows.map(row => {
           const detail = rowDetail?.(row);
           const groupLabel = rowGroupLabel?.(row);
+          // CIV-5554 (Ryan on this card: "messy"): a group's name sits right on its figures (no
+          // padding or row line between them); the gap and line fall between groups.
+          const grouped = groupLabel != null && groupLabel !== false;
           return (
           <Fragment key={rowKey(row)}>
-          {groupLabel != null && groupLabel !== false && (
-            <tr className={v.row}><th scope="colgroup" colSpan={columns.length} className={`${v.td} pb-1 font-bold text-[var(--text-primary)]`}>{groupLabel}</th></tr>
+          {grouped && (
+            <tr><th scope="colgroup" colSpan={columns.length} className={`${v.td} pb-0 font-bold text-[var(--text-primary)]`}>{groupLabel}</th></tr>
           )}
           <tr
             data-sort-key={String(rowKey(row))}
@@ -385,7 +388,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
               // A tight table keeps a plain figure ("1,234", "Dec 9") on one line; drawn content (tags, pills) wraps
               // in its narrow column, as CIV-3190's two Live tags stack.
               const oneLine = tight && end && narrowCol(i) && (typeof content === 'string' || typeof content === 'number');
-              const className = `${v.td}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}`;
+              const className = `${v.td}${grouped ? ' pt-0' : ''}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}`;
               return col.rowHeader
                 ? <th key={col.key} scope="row" className={className}>{content}</th>
                 : <td key={col.key} className={className}>{content}</td>;
