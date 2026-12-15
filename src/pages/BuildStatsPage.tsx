@@ -8,8 +8,7 @@ import { useFetchJson } from '../hooks/useFetchJson';
 import { tabTitle } from '../../shared/pageNames';
 import { compactCountParts, compactCountText, countText, percentText } from '../../shared/numberText';
 import { MISSING_VALUE } from '../../shared/missingValue';
-import { shortDate } from '../../shared/dateText';
-import { LOADING_LABEL } from '../../shared/noticeCopy/emptyStates';
+import { recentDateTimeText, shortDate } from '../../shared/dateText';
 import { BUILD_STATS_API_URL, BUILD_STATS_COPY as C, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, type BuildStatsResponse, type TokenCounts, type WorkDay } from '../../shared/buildStats';
 
 /**
@@ -34,7 +33,7 @@ interface Row { key: string; label: string; tool?: string; tokens: TokenCounts }
 /** Total first, then each kind of token, all sortable. */
 function tokenColumns(first: string, withTool = false): DataTableColumn<Row>[] {
   const col = (key: keyof TokenCounts, header: string): DataTableColumn<Row> =>
-    ({ key, header, cell: r => countText(r.tokens[key]), sortValue: r => r.tokens[key] });
+    ({ key, header, cell: r => countText(r.tokens[key]), sortValue: r => r.tokens[key], narrowHide: true });
   return [
     { key: 'label', header: first, rowHeader: true, cell: r => r.label },
     ...(withTool ? [{ key: 'tool', header: C.columns.tool, cell: (r: Row) => r.tool ?? '' }] : []),
@@ -61,12 +60,14 @@ export default function BuildStatsPage() {
     <DocsPageLayout contents={{ title: C.title, items: data ? SECTIONS.map(s => ({ id: s.id, label: s.label })) : [] }}>
       <PageTitle>{C.title}</PageTitle>
       <p className={PAGE_LEAD}>{C.lead}</p>
-      {data === null ? <p className={PAGE_LEAD}>{LOADING_LABEL}</p>
+      {data === null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !data ? <p className={PAGE_LEAD}>{C.unavailable}</p>
           : (
             <>
               <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
                 <FigureTiles
+                  topFour
+                  bottomFour
                   top={BUILD_STATS_TOOLS.map(tool => {
                     const t: TokenCounts = byTool.get(tool) ?? NO_TOKENS;
                     const total = tokenTotal(t), { figure, word } = compactCountParts(total);
@@ -75,24 +76,26 @@ export default function BuildStatsPage() {
                   bottom={work.length ? [
                     <FigureTile key="hours" name={C.activeHours} value={countText(sumWork('activeHours'))} note={C.activeHoursNote} />,
                     <FigureTile key="commits" name={C.commits} value={countText(sumWork('commits'))} note={C.commitsNote} />,
+                    <FigureTile key="emails" name={C.emails} value={MISSING_VALUE} note={C.waitsOnKey} />,
+                    <FigureTile key="spend" name={C.apiSpend} value={MISSING_VALUE} note={C.waitsOnKey} />,
                   ] : null}
                 />
-                <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.logsNote}</p>
+                <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{recentDateTimeText(data.readAt) ? `${C.asOf(recentDateTimeText(data.readAt)!)} ` : ''}{C.logsNote}</p>
                 {dayRows.length > 0 && <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{C.startsNote(shortDate(dayRows.at(-1)!.label) ?? dayRows.at(-1)!.label)}</p>}
               </PageSection>
               <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label}>
                 <PageTable>
-                  <DataTable layout="page" caption={SECTIONS[1].label} columns={workColumns} rows={work} rowKey={w => w.day} />
+                  <DataTable layout="page" narrowFit caption={SECTIONS[1].label} columns={workColumns} rows={work} rowKey={w => w.day} />
                 </PageTable>
               </PageSection>
               <PageSection id={SECTIONS[2].id} title={SECTIONS[2].label}>
                 <PageTable>
-                  <DataTable layout="page" caption={SECTIONS[2].label} columns={tokenColumns(C.columns.day, true)} rows={dayRows} rowKey={r => r.key} />
+                  <DataTable layout="page" narrowFit caption={SECTIONS[2].label} columns={tokenColumns(C.columns.day, true)} rows={dayRows} rowKey={r => r.key} />
                 </PageTable>
               </PageSection>
               <PageSection id={SECTIONS[3].id} title={SECTIONS[3].label}>
                 <PageTable>
-                  <DataTable layout="page" caption={SECTIONS[3].label} columns={tokenColumns(C.columns.chat)} rows={chatRows} rowKey={r => r.key} />
+                  <DataTable layout="page" narrowFit caption={SECTIONS[3].label} columns={tokenColumns(C.columns.chat)} rows={chatRows} rowKey={r => r.key} />
                 </PageTable>
               </PageSection>
             </>

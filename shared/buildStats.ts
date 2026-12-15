@@ -89,14 +89,23 @@ export const BUILD_STATS_COPY = {
   lead: 'Tokens the AI chats used building Atlas, read from their logs on this Mac each time the page opens.',
   mainCheckout: 'main checkout',
   nav: { overview: 'Overview', work: 'Work', daily: 'By day', chats: 'Claude chats' },
-  activeHours: 'Hours with a chat active',
-  activeHoursNote: 'Clock hours in which any AI chat answered at least once',
+  /** CIV-5812 critic: says what it counts. Chats run around the clock, so it isn't hours of work. */
+  activeHours: 'Hours with a chat running',
+  activeHoursNote: 'Clock hours in which at least one AI chat answered; chats run unattended, so this isn’t hours of work',
+  /** Ryan asked for emails sent and spend; both wait on keys he gives (CIV-5812). */
+  emails: 'Emails sent',
+  apiSpend: 'API spend',
+  waitsOnKey: 'Not tracked yet: waits on a key from Ryan',
+  /** When the figures were read (the response's readAt). */
+  asOf: (when: string) => `As of ${when}.`,
+  loading: 'Reading this Mac’s chat logs; the first read can take about a minute.',
   commits: 'Commits',
   commitsNote: 'To Atlas’s main branch, merges left out',
   /** The tile's lines: the figure's unit ("billion tokens, all time"), then output and the cache's share. */
   tileUnit: (word: string) => `${word ? `${word} ` : ''}tokens, all time`,
-  totalNote: (output: string, cacheShare: string) => `${output} output; ${cacheShare} read from the cache`,
-  columns: { day: 'Day', activeHours: 'Active hours', commits: 'Commits', tool: 'Tool', chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
+  /** CIV-5812 critic: the cache's share leads, since cache reads (context sent again each turn) make most of the total. */
+  totalNote: (output: string, cacheShare: string) => `${cacheShare} are cache reads (context sent again each turn); ${output} output`,
+  columns: { day: 'Day', activeHours: 'Hours with a chat', commits: 'Commits', tool: 'Tool', chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
   unavailable: 'Build stats can’t be read: the local API isn’t running.',
   logsNote: 'Counts only, from this Mac’s atlas user. Codex, Gemini and Muse count all their sessions here; Claude counts its Atlas folders.',
   /** The tools delete old logs (Claude Code after 30 days); each day's total is saved once read, so totals start at the oldest log left the first time. */
