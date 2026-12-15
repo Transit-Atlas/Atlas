@@ -7,6 +7,7 @@
 import { usageDay } from './mcpTesters.js';
 import { apiPath } from './rules/paths.js';
 import { countText } from './numberText.js';
+import { countOf } from './overflowText.js';
 
 export const BUILD_STATS_API_URL = apiPath('build-stats');
 
@@ -130,7 +131,7 @@ export const BUILD_STATS_COPY = {
   messages: 'Your messages, all time',
   messagesNote: 'Messages you typed to the Claude chats; Codex, Gemini and Muse run only as the chats’ helpers',
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
-  overDays: (days: number) => `over ${countText(days)} ${days === 1 ? 'day' : 'days'}`,
+  overDays: (days: number) => `over ${countOf(days, 'day')}`,
   latestText: (figure: string) => `${figure} on the latest day`,
   latestCount: (n: number) => `${countText(n)} on the latest day`,
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
