@@ -27,6 +27,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's trip times across two agencies give each agency's own schedule end date**: asked about LA Metro with Big Blue Bus, only LA Metro's date came back and Big Blue Bus's was dropped.
 - **AI answers give each stop's first and last departure**: a route whose trips end at a stop after the morning (MiWay 70 at Kipling) read as running only in the morning, with no hours at all.
 - **AI answers about a network's slowest stretches no longer skip the slowest one**: a stretch next to an unmeasured line end was left out (TTC 510's 4.8 km/h Queens Quay West to Front St), though the route's own answer ranked it slowest.
+- **AI bunching answers say why a part of the day has no figure**: where Live recorded no gaps between vehicles (Kingston 2 in the evening), the answer gave empty weeks and listed stops with 0 departures as the worst, with no reason.
 - **Build stats counts Muse's tokens next to Claude's, Codex's and Gemini's**: Muse's work on Atlas was missing from the totals.
 - **A new internal Build stats page shows the AI tokens and hours used to build Atlas**: Claude, Codex and Gemini tokens by day and Claude's by chat, hours with a chat active and commits, read from this Mac's chat logs and git each time it opens and saved so days stay counted after the logs are deleted.
 - **Atlas Studio answers coverage questions from its coverage table**: asked what share of a city lives near frequent transit, answers guessed from memory or counted routes instead.
