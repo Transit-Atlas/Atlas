@@ -32,7 +32,7 @@ describe('the map says when its filters hide every route in view (CIV-5801)', ()
     expect(filtersEmptyViewText({ ...base, stats: null })).toBeNull();
     expect(filtersEmptyViewText({ ...base, compareActive: true })).toBeNull();
     expect(filtersEmptyViewText({ ...base, researchView: true })).toBeNull();
-    // Live, History and Bustang show no filters and draw their routes anyway.
+    // Live and Bustang draw their routes whatever the map's filters say; History has its own.
     expect(filtersEmptyViewText({ ...base, filtersShown: false })).toBeNull();
   });
 

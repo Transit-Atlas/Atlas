@@ -15,7 +15,7 @@ export interface FiltersEmptyView { text: string; clears: 'frequency' | 'modes' 
 export function filtersEmptyView(o: {
   compareActive: boolean;
   researchView: boolean;
-  /** The map's filter chips are on screen. Live, History and Bustang draw their routes whatever the filters say. */
+  /** The map's own filter chips are on screen. Live and Bustang draw their routes whatever these say; History has its own. */
   filtersShown: boolean;
   countsReady: boolean;
   /** The routes in view with the frequency cleared, then the mode too (useIntervalStats, only where none pass). */
