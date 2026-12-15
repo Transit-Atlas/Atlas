@@ -1,9 +1,9 @@
 // CIV-5884 (Ryan, 2026-12-14: "That is the goal with all these docs pages/analytics pages - they auto-updated without us
 // needing to manually do anything"): History's agency list is rebuilt from the published history-config.json by the site's
 // own build (every push and the daily deploy), never rebuilt and committed by hand.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { publishedHistoryOptions } from '../build/build-history-agency-list';
+import { HISTORY_AGENCY_LIST_PATH, publishedHistoryOptions } from '../build/build-history-agency-list';
 
 describe('History\'s agency list comes from the published file at build time (CIV-5884)', () => {
   it('the deploy build and the local build run it before vite, keeping the committed list only when R2 cannot be read', () => {
@@ -25,5 +25,9 @@ describe('History\'s agency list comes from the published file at build time (CI
   it('nothing tells anyone to commit the list by hand any more', () => {
     expect(readFileSync('pipeline/build-history.ts', 'utf8')).not.toMatch(/history-agencies\.json[^\n]*commit it/);
     expect(readFileSync('.github/workflows/verify-history.yml', 'utf8')).not.toMatch(/to commit by hand/);
+  });
+  it('writes the committed seed in shared/data, (CIV-5855)', () => {
+    expect(HISTORY_AGENCY_LIST_PATH.endsWith('/shared/data/history-agencies.json')).toBe(true);
+    expect(existsSync(HISTORY_AGENCY_LIST_PATH)).toBe(true);
   });
 });

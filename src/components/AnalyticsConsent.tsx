@@ -2,7 +2,7 @@ import { BACK_PLACES, backLinkLabel } from '../../shared/backLinks';
 import { useCallback, useEffect, useState } from 'react';
 import { getAnalyticsConsent, initAnalytics, setAnalyticsConsent, type AnalyticsConsent } from '../lib/analytics';
 import { privacyRegionCountry } from '../lib/privacyRegion';
-import { isLocalHost } from '../lib/internalTest';
+import { isLocalHost } from '../../shared/internalTest';
 import { DROPDOWN_PANEL, HOVER_TRANSITION, MAP_BADGE, MAP_PROMPT_SLOT, Z_HEADER, Z_MODAL_TOP, dropdownAnim } from '../styles';
 import Toggle from './ui/Toggle';
 import { usePromptFlag } from '../hooks/usePromptFlag';

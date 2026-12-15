@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Widget from './Widget';
 import { STUDIO_LIVE_PENDING as W, serviceDaysText, timeLostLine } from '../../../../../shared/liveWording';
 import { stretchLabel } from '../../../../../shared/stopLabel';
-import type { TimeLossListRow } from '../../../../utils/timeLossReport';
+import type { TimeLossListRow } from '../../../../../shared/timeLossReport';
 
 /**
  * CIV-1828: the stop pairs where vehicles fall furthest behind the schedule, largest first (the time-loss report's

@@ -148,7 +148,7 @@ describe('the schema matches the controls', () => {
 describe('every link read and write goes through the schema (CIV-1139)', () => {
   const root = join(__dirname, '../../..');
   // App-wide switches and tracking tags, not view state.
-  const ALLOWED = new Set(['src/lib/analytics.ts', 'src/lib/internalTest.ts', 'src/lib/devHints.ts', 'src/lib/liveReportData.ts', 'shared/urlSchema.ts']);
+  const ALLOWED = new Set(['src/lib/analytics.ts', 'shared/internalTest.ts', 'src/lib/devHints.ts', 'src/lib/liveReportData.ts', 'shared/urlSchema.ts']);
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {

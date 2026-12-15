@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RELEASES } from './whatsNew';
+import { RELEASES } from '../../shared/whatsNew';
 
 const root = resolve(__dirname, '../..');
 const version: string = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version;
@@ -21,7 +21,7 @@ describe('release readiness', () => {
   it(`has a What's New release entry for package.json's version`, () => {
     expect(
       RELEASES.some(r => r.version === version),
-      `Add { version: '${version}', date: '<release date>' } to the top of RELEASES in src/data/whatsNew.ts.`,
+      `Add { version: '${version}', date: '<release date>' } to the top of RELEASES in shared/whatsNew.ts.`,
     ).toBe(true);
   });
 
@@ -34,7 +34,7 @@ describe('release readiness', () => {
     if (!entry) return; // reported by the first check
     expect(
       entry.date,
-      `Make the date for ${version} in RELEASES (src/data/whatsNew.ts) equal the CHANGELOG.md header date ${section!.date}.`,
+      `Make the date for ${version} in RELEASES (shared/whatsNew.ts) equal the CHANGELOG.md header date ${section!.date}.`,
     ).toBe(section!.date);
   });
 

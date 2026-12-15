@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isInternalTestSession, isLocalHost } from '../internalTest';
+import { isInternalTestSession, isLocalHost } from '../../../shared/internalTest';
 
 describe('isInternalTestSession', () => {
   it('treats locally served builds as internal traffic', () => {
