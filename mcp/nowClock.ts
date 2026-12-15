@@ -20,6 +20,11 @@ export interface NowInfo {
   /** The period after this one, for "no scheduled service now". */
   next: { day: DayType; period: PeriodKey; label: string };
   holidays: string;
+  /**
+   * CIV-5925 (Atlas-Internal#1789): before 6 AM, the calendar day whose own service has already begun (Monday at 5:47 AM:
+   * the Weekday file's 504 runs from 4:03 AM), while "now" is still the previous day's Overnight by the service-day rule.
+   */
+  newDay?: DayType;
 }
 
 const env = () => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
@@ -62,6 +67,7 @@ export function agencyNow(a: { slug: string; name: string }, timeZone: string | 
     used: `${day}, ${periodWithHours(period)}: it's ${clock} ${parts.weekday} in ${tz}${early ? `, still the previous day's service` : ''}`,
     next: { ...next, label: `${next.day}, ${periodWithHours(next.period)}` },
     holidays: "Atlas reads the day of the week only, not holidays: on a public holiday the agency may run a Sunday or holiday schedule instead.",
+    ...(early ? { newDay: dayTypeOfDow(dow) } : {}),
   };
 }
 

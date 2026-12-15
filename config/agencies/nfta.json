@@ -78,6 +78,14 @@
       "routeLongName": "Metro Rail",
       "mode": 100,
       "reason": "Buffalo Metro Rail is light rail, published as route_type 0 (tram); replaces the former agency-name rule (#811)"
+    },
+    {
+      "routeType": 1,
+      "routeLongName": "Metro Rail",
+      "mode": 100,
+      "reason": "Buffalo Metro Rail is light rail; the rail feed has published it as route_type 1 (subway) since Dec 2026, so the gate read it as a lost tram/light rail mode (CIV-5947). The route_type 0 entry stays for the live data.",
+      "issue": "CIV-5947",
+      "date": "2026-12-15"
     }
   ],
   "lastPeekedExpiry": "20261205",

@@ -7,6 +7,8 @@
 import { PERIOD_KEYS, periodWithHours } from '../shared/config';
 import { PERIOD_WORD } from '../shared/periodWords';
 import type { DayType } from '../shared/rules/days';
+import { MINUTES_PER_DAY } from '../shared/rules/periods';
+import { timeRange } from '../shared/timeText';
 import type { PeriodKey } from '../shared/config';
 import { countryForRegion } from '../shared/regionCountry';
 import * as data from './atlasData';
@@ -117,6 +119,18 @@ async function allAgenciesAnswer(entries: ReadonlyArray<AgencyGroup<Awaited<Retu
     ...(await networkTotals('', '').then(t => (t ? { totals: t } : {}))),
     note: MCP_ANSWER_NOTES.filterAgencies,
   };
+}
+
+/**
+ * CIV-5925 (Atlas-Internal#1789: TTC 504 at Monday 5:47 AM read Sunday's Overnight with no hours at all, though Monday's
+ * 504 runs from 4:03 AM): the same clock hour read on the new day's own rows, as its day starts, beside "now"'s hourly.
+ */
+async function newDayHourly(a: Awaited<ReturnType<typeof needAgency>>, found: NonNullable<ReturnType<typeof data.findRoute>>, day: DayType, w: { start: number; end: number }) {
+  const same = data.findRoute(await data.routeList(a, day), found.name);
+  if (!same) return {};
+  const r = await data.routeWithRows(a, day, same);
+  const start = w.start - MINUTES_PER_DAY, end = w.end - MINUTES_PER_DAY;
+  return { newDayHourly: { day, window: timeRange(start, end), hourly: data.hourlyFrequency(r, start, end, await data.endOfRows(a, day, r), await data.stopNameOfRows(a, day, r), true), note: MCP_ANSWER_NOTES.newDay(day, 'newDayHourly') } };
 }
 
 export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
@@ -464,6 +478,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       ...(variants.length ? { variantRoutes: variants.map(v => ({ route: v.name, name: mapLabel(a, v.name, v.longName), mode: v.mode })), variantRoutesNote: MCP_ANSWER_NOTES.variantRoutes(r.name) } : {}),
       ...(() => { const same = sameRoutes; return same.length ? { sameNameRoutes: same, sameNameNote: MCP_ANSWER_NOTES.sameName(a.name) } : {}; })(),
       ...(w ? { window: w.label, hourly: data.hourlyFrequency(r, w.start, w.end, await data.endOfRows(a, dayType, r), await data.stopNameOfRows(a, dayType, r)), windowNote: windowNote(w), hourlyNote: data.HOURLY_NOTE } : {}),
+      // CIV-5925 (#1789): before 6 AM "now" is the previous day's Overnight, whose file has little or nothing left, while the new
+      // day's first trips (written 4:03 AM in its own file) already run: those hours are read from the new day's rows too.
+      ...(w && now?.newDay && args.day == null ? await newDayHourly(a, found, now.newDay, w) : {}),
       mapLink: mapLink({ route: found.routeIds[0] != null ? { agency: a.slug, routeId: found.routeIds[0] } : undefined, day: dayType }),
       scheduleValidThrough: validThrough(a), source: SOURCE,
     };

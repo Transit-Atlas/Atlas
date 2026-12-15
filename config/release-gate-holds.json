@@ -185,22 +185,24 @@
       "check": "drop",
       "firstHeld": "2026-11-02",
       "lastHeld": "2026-12-15",
-      "runs": 9,
+      "runs": 10,
       "message": "output would drop sharply against live data (routes 20 -> 1) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (lines 20 -> 1) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "wvu-prt",
       "check": "mode-lost",
       "firstHeld": "2026-11-02",
       "lastHeld": "2026-12-15",
-      "runs": 9,
+      "runs": 10,
       "message": "loses Tram/Light Rail (live Tram/Light Rail; new Commuter Rail)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: mode-lost: loses Tram/Light Rail (live Tram/Light Rail; new Commuter Rail)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "ycat",
@@ -749,22 +751,24 @@
       "check": "line-lost",
       "firstHeld": "2026-12-08",
       "lastHeld": "2026-12-15",
-      "runs": 4,
+      "runs": 5,
       "message": "1 line live has is gone, with no later service in this feed (GD not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (GD not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "rochester-mn",
       "check": "headway-shift",
       "firstHeld": "2026-12-08",
       "lastHeld": "2026-12-15",
-      "runs": 4,
+      "runs": 5,
       "message": "7 of 21 lines' filter headway halves or doubles in some day and period (33%; 116 Weekday pmPeak 61->30 min, 150 Weekday pmPeak 91->30 min, 203 Weekday all 30->60 min, 204 Weekday all 30->60 min, 306 Weekday pmPeak 68->30 min, 410 Weekday all 20->60 min, ...)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: headway-shift: 7 of 21 lines' filter headway halves or doubles in some day and period (33%; 116 Weekday pmPeak 61->30 min, 150 Weekday pmPeak 91->30 min, 203 Weekday all 30->60 min, 204 Weekday all 30->60 min, 306 Weekday pmPeak 68->30 min, 410 Weekday all 20->60 min, ...)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "snowmass-village",
@@ -831,11 +835,12 @@
       "check": "line-lost",
       "firstHeld": "2026-12-08",
       "lastHeld": "2026-12-15",
-      "runs": 4,
+      "runs": 5,
       "message": "20 lines live has are gone, with no later service in this feed (BEE-ENG-BEE not in the feed; BEE-HSC-BEE not in the feed; BEE-TOW-BEE not in the feed; BEE-WAL-BEE not in the feed; ENG-BEE-ENG not in the feed; ENG-HSC-ENG not in the feed; ENG-TOW-ENG not in the feed; ENG-WAL-ENG not in the feed; HSC-BEE-HSC not in the feed; HSC-ENG-HSC not in the feed; ...)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 20 lines live has are gone, with no later service in this feed (BEE-ENG-BEE not in the feed; BEE-HSC-BEE not in the feed; BEE-TOW-BEE not in the feed; BEE-WAL-BEE not in the feed; ENG-BEE-ENG not in the feed; ENG-HSC-ENG not in the feed; ENG-TOW-ENG not in the feed; ENG-WAL-ENG not in the feed; HSC-BEE-HSC not in the feed; HSC-ENG-HSC not in the feed; ...)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "citibus",
@@ -890,11 +895,12 @@
       "check": "drop",
       "firstHeld": "2026-12-11",
       "lastHeld": "2026-12-15",
-      "runs": 3,
+      "runs": 4,
       "message": "output would drop sharply against live data (Sunday stopsServed 2055 -> 1582, Weekday stopsServed 2241 -> 1781) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Sunday stopsServed 2055 -> 1582, Weekday stopsServed 2241 -> 1781) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "nashvillemta",
@@ -924,11 +930,12 @@
       "check": "line-lost",
       "firstHeld": "2026-12-11",
       "lastHeld": "2026-12-15",
-      "runs": 3,
+      "runs": 4,
       "message": "1 line live has is gone, with no later service in this feed (WG not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (WG not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "waco",
@@ -1054,121 +1061,132 @@
       "check": "drop",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (Weekday departures 551 -> 328) (pass --allow-drop after review); the live feed read on the same week (from 20261214) drops too: output would drop sharply against live data (Weekday departures 551 -> 328)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Weekday departures 551 -> 328) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "duke",
       "check": "line-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "1 line live has is gone, with no later service in this feed (TL-16 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (TL-16 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "kalamazoo",
       "check": "drop",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (Weekday departures 934 -> 736) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Weekday departures 934 -> 736) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "kalamazoo",
       "check": "line-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "3 lines live has are gone, with no later service in this feed (19 calendar \"3-vA5\" ended 20261218, before the feed ends 20270329; but it has trips in the anchor week; 21 calendar \"3-vA5\" ended 20261218, before the feed ends 20270329; but it has trips in the anchor week; 25 calendar \"3-vA5\" ended 20261218, before the feed ends 20270329; but it has trips in the anchor week)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 3 lines live has are gone, with no later service in this feed (19 calendar \"3-vA5\" ended 20261218, before the feed ends 20270329; but it has trips in the anchor week; 21 calendar \"3-vA5\" ended 20261218, before the feed ends 20270329; but it has trips in the anchor week; 25 calendar \"3-vA5\" ended 20261218, before the feed ends 20270329; but it has trips in the anchor week)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "kelowna",
       "check": "line-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "2 lines live has are gone, with no later service in this feed (4 calendar \"4614\" ended 20261218, before the feed ends 20270102; but it has trips in the anchor week; 88 calendar \"4614\" ended 20261218, before the feed ends 20270102; but it has trips in the anchor week)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 2 lines live has are gone, with no later service in this feed (4 calendar \"4614\" ended 20261218, before the feed ends 20270102; but it has trips in the anchor week; 88 calendar \"4614\" ended 20261218, before the feed ends 20270102; but it has trips in the anchor week)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "lacmta",
       "check": "line-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "1 line live has is gone, with no later service in this feed (LAX / Metro Transit Center -  SoFi Stadium Express calendar \"697_02_105PM\" ended 20280401)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (LAX / Metro Transit Center -  SoFi Stadium Express calendar \"697_02_105PM\" ended 20280401)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "mmvta",
       "check": "line-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "2 lines live has are gone, with no later service in this feed (Cal Commuter not in the feed; Cal U Vulcan Fl not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 2 lines live has are gone, with no later service in this feed (Cal Commuter not in the feed; Cal U Vulcan Fl not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "river-valley",
       "check": "line-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "2 lines in the live release are missing from the new output (137 has no trips in the week read; runs again later in this feed, first on 20270111; 7 has no trips in the week read; runs again later in this feed, first on 20270111)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 2 lines in the live release are missing from the new output (137 has no trips in the week read; runs again later in this feed, first on 20270111; 7 has no trips in the week read; runs again later in this feed, first on 20270111)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "unitrans",
       "check": "drop",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (stops 83 -> 49, lines 22 -> 7, Weekday stopsServed 70 -> 49, Weekday departures 1018 -> 122) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (stops 83 -> 49, lines 22 -> 7, Weekday stopsServed 70 -> 49, Weekday departures 1018 -> 122) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "unitrans",
       "check": "line-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "1 line in the live release is missing from the new output (T has no trips in the week read; runs again later in this feed, first on 20270104)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line in the live release is missing from the new output (T has no trips in the week read; runs again later in this feed, first on 20270104)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "wilmington-nc",
       "check": "drop",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (lines 17 -> 11, Weekday departures 966 -> 503) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (lines 17 -> 11, Weekday departures 966 -> 503) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     }
   ]
 }

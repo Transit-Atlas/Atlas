@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { BUILD_STATS_COPY } from '../buildStats';
 import { describe, expect, it } from 'vitest';
 import { INTERNAL_GROUPS, INTERNAL_HEADER_LINKS, internalLinkHasArrow } from '../internalPages';
 import { FOOTER_HEADINGS, PAGE_NAMES } from '../pageNames';
@@ -14,7 +15,7 @@ describe('internal home and header (CIV-5835, CIV-5785, CIV-5786)', () => {
   it('puts Studio alone in Products at the top, the internal pages in Tools, Roadmap in Planning', () => {
     expect(INTERNAL_GROUPS.map(g => g.heading)).toEqual([FOOTER_HEADINGS.product, 'Tools', 'Planning', 'Diagnostics']);
     expect(INTERNAL_GROUPS[0].pages.map(p => p.path)).toEqual([STUDIO_PATH]);
-    expect(INTERNAL_GROUPS[1].pages.map(p => p.title)).toEqual([PAGE_NAMES.studioCoverage, MCP_DOCS.title, ANALYTICS_COPY.title, INTERNAL_RESEARCH_COPY.title]);
+    expect(INTERNAL_GROUPS[1].pages.map(p => p.title)).toEqual([PAGE_NAMES.studioCoverage, MCP_DOCS.title, ANALYTICS_COPY.title, BUILD_STATS_COPY.title, INTERNAL_RESEARCH_COPY.title]);
     expect(INTERNAL_GROUPS[2].pages).toEqual([expect.objectContaining({ title: PAGE_NAMES.roadmap, path: INTERNAL_ROADMAP_PATH })]);
   });
 

@@ -36,6 +36,12 @@ export function startsInWindow(starts: readonly number[], w: { start: number; en
   return starts.filter(t => windowHas(t, w)).map(t => (t >= w.end ? t - MINUTES_PER_DAY : t));
 }
 
+/**
+ * CIV-5925: whether a departure falls in a window read only as the day's own start (4 AM is 4:00, never the day's 28:00
+ * night tail), for the new day's first trips beside the previous day's late ones before 6 AM.
+ */
+export const dayStartHas = (t: number, w: { start: number; end: number }): boolean => t >= w.start && t < w.end;
+
 /** Whether a departure (minutes in the service day) falls in a window, reading an early-morning window both ways (see startsInWindow). */
 export function windowHas(t: number, w: { start: number; end: number }): boolean {
   if (t >= w.start && t < w.end) return true;

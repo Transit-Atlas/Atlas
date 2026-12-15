@@ -7,10 +7,12 @@
 //   boundary file, ArcGIS REST: DBRPLAMX/DBRPLAMY). If that layer can't be read, dissemination areas (DA.csv).
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import Papa from 'papaparse';
 import { US_STATE_FIPS } from './bundles.mjs';
 
 const exec = promisify(execFile);
+// CSV goes through Atlas's one reader (pipeline/parseGtfs.ts, CIV-5850); tsx loads the .ts file under plain node, as coverage.mjs does.
+const { tsImport } = await import('tsx/esm/api');
+const { parseCsvRecords } = await tsImport(new URL('../../../../pipeline/parseGtfs.ts', import.meta.url).href, import.meta.url);
 
 /** StatCan province and territory codes (PRUID), from the Standard Geographical Classification. */
 export const PRUID = {
@@ -51,9 +53,9 @@ export async function usBlockPoints(zipPath, area) {
   });
 }
 
-/** Whole-text CSV records through PapaParse, as pipeline/parseGtfs.ts parseCsv does: a quoted field may hold commas, doubled quotes and newlines (CIV-5850; this file runs under plain node, so it cannot import the TS helper). */
+/** Whole-text CSV records through Atlas's shared reader (parseCsvRecords): a quoted field may hold commas, doubled quotes and newlines (CIV-5850). */
 export function csvRows(text) {
-  return Papa.parse(text, { header: false, skipEmptyLines: 'greedy' }).data;
+  return parseCsvRecords(text);
 }
 
 /** One CSV line into fields. */

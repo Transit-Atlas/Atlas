@@ -10,7 +10,7 @@
   "feedUrl": "https://duke.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-15",
   "region": "North Carolina",
   "ntdIdMissing": "University/campus",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-378/latest.zip",
@@ -24,7 +24,7 @@
     "Durham, North Carolina"
   ],
   "timezone": "America/New_York",
-  "lastRawArchiveKey": "20501230-d40d294dbbcc6b68",
+  "lastRawArchiveKey": "20501230-91294d8af0fce21c",
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
@@ -43,28 +43,27 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 16,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281215",
       "routeCount": 10,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20501230",
-  "feedRefreshStatus": "held",
+  "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "98b4a9835c5bc51f",
-  "feedObtainedAt": "20261116",
+  "lastServiceWeek": "4d382dd06b612517",
+  "feedObtainedAt": "20261215",
   "lastFeedStart": "20241216",
-  "lastFeedContentKey": "21f9cf359e5e1241",
+  "lastFeedContentKey": "959ac8a19e89c1f4",
   "noFeedEnd": true,
-  "lastTimetableKey": "1da865efc698f14b",
-  "timetableChangedAt": "20261116",
+  "lastTimetableKey": "ea275f1b4f6df131",
+  "timetableChangedAt": "20261215",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
@@ -72,6 +71,5 @@
       "date": "2026-12-11"
     }
   },
-  "refusedFeedSha256": "6578e47906867ac74c473e715d30c77a83a6100d4d281bb5c22ba7b3ff83c1d5",
-  "refusedSince": "20261214"
+  "lastProcessConfigKey": "b69c56967f29c15d"
 }
