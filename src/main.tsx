@@ -162,7 +162,9 @@ ReactDOM.createRoot(rootElement).render(
           {FEATURES.internal && <Route path={FEATURE_ROUTES.analytics} element={<AnalyticsPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.internalResearch} element={<InternalResearchPage />} />}
           {/* CIV-5327: every feature, where it shows today and where the plan puts it. */}
-          {FEATURES.internal && <Route path={FEATURE_ROUTES.internalFeatures} element={<InternalFeaturesPage />} />}
+          {FEATURES.internal && <Route path={FEATURE_ROUTES.internalRoadmap} element={<InternalFeaturesPage />} />}
+          {/* CIV-5786: Features is now Roadmap; its old address redirects. */}
+          {FEATURES.internal && <Route path={FEATURE_ROUTES.internalFeatures} element={<Navigate to={FEATURE_ROUTES.internalRoadmap} replace />} />}
           {FEATURES.studio && <Route path={FEATURE_ROUTES.studioCoverage} element={<StudioCoveragePage />} />}
           {/* CIV-4301: Live's product page shows where Live shows. */}
           {FEATURES.live && <Route path={FEATURE_ROUTES.liveProduct} element={<ProductPage product="live" />} />}
