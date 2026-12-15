@@ -20,8 +20,9 @@ const LINK = 'text-[var(--accent)] hover:underline';
 // narrower than its own words, so the columns sit evenly apart.
 const GRID_COLS: Record<number, string> = {
   3: 'sm:grid-cols-[1fr_repeat(3,minmax(max-content,6.5rem))] sm:gap-x-20',
-  // CIV-1699: a fourth column (beta's Product) tightens the gaps below 1024px so all four fit beside the logo.
-  4: 'sm:grid-cols-[1fr_repeat(4,minmax(max-content,6.5rem))] sm:gap-x-10 lg:gap-x-20',
+  // CIV-1699: a fourth column (beta's Product) tightens the gaps below 1024px so all four fit beside the logo; CIV-5793:
+  // tighter still below 768px, so the four keep one width there too.
+  4: 'sm:grid-cols-[1fr_repeat(4,minmax(max-content,6.5rem))] sm:gap-x-6 md:gap-x-10 lg:gap-x-20',
 };
 const SPAN_COLS: Record<number, string> = { 3: 'sm:col-span-3', 4: 'sm:col-span-4' };
 
