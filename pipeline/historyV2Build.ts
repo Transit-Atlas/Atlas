@@ -34,7 +34,10 @@ export interface BuiltSnapshot {
   periodKey: string;
   label: string;
   year: number;
-  /** null only for a weekend-only snapshot (see BuildOptions.weekendOnlyRoute): the weekday value is blank, never 0. */
+  /**
+   * null only for a weekend-only snapshot (see BuildOptions.weekendOnlyRoute) or a limited reading (v2.rep.lim, CIV-5952):
+   * the weekday value is blank or "limited", never 0.
+   */
   weekdayHeadwayMin: number | null;
   headwayByPeriod?: HeadwayByPeriod;
   /** CIV-555: the shared-stretch value, so History can headline "every 8–60" as the live card does. */
@@ -75,10 +78,15 @@ export interface BuildReport {
   repickedPeriods: RepickedPeriod[];
   /** Years whose routes lack real shape lines (CIV-843). */
   shapeGaps: ShapeGap[];
+  /**
+   * CIV-5952: route-years whose reading is limited (published as "limited", never another period's number). Before
+   * CIV-5952 a limited reading was dropped and the year showed another period's value.
+   */
+  limitedYears: Array<{ slug: string; route: string; year: number; refDate: string }>;
 }
 
 export function newBuildReport(): BuildReport {
-  return { drops: [], yearDisagreements: [], superseded: 0, mixedMethodRoutes: [], visibility: [], droppedHolidayPeriods: [], repickedPeriods: [], shapeGaps: [] };
+  return { drops: [], yearDisagreements: [], superseded: 0, mixedMethodRoutes: [], visibility: [], droppedHolidayPeriods: [], repickedPeriods: [], shapeGaps: [], limitedYears: [] };
 }
 
 export interface VisibilitySpike { route: string; label: string; year: number; value: number; prev: number; next: number }
@@ -250,6 +258,8 @@ export function buildRouteSnapshots(
 ): BuiltSnapshot[] {
   const buildYm = opts.buildYm ?? buildYear * 100 + 12;
   const valid: BuiltSnapshot[] = [];
+  /** CIV-5952: limited readings, in the pick only so that no other period's number stands in for them. */
+  const limitedReadings = new Set<BuiltSnapshot>();
   let usedV1 = false;
   let usedV2 = false;
   for (const c of candidates) {
@@ -270,9 +280,12 @@ export function buildRouteSnapshots(
     const h = v2 ? v2.rep.h : c.change?.headway;
     const weekendOnly = h == null && opts.weekendOnlyRoute === true && v2 !== undefined
       && [v2.sat, v2.sun].some(d => d !== undefined && !('none' in d));
-    if (h == null && !weekendOnly) { report.drops.push({ slug, route, label, reason: 'no weekday headline' }); continue; }
+    // CIV-5952 (Ryan, 2026-12-15, accuracy first): a limited reading stays in the year's pick and reads "limited". Dropping
+    // it let another period's number speak for the year (Spokane 124 in 2025 showed January's every 24), which no rule approved.
+    const limited = h == null && v2?.rep.lim === true;
+    if (h == null && !weekendOnly && !limited) { report.drops.push({ slug, route, label, reason: 'no weekday headline' }); continue; }
     if (v2) usedV2 = true; else usedV1 = true;
-    valid.push({
+    const snapshot: BuiltSnapshot = {
       periodKey: c.periodKey,
       label,
       year,
@@ -289,7 +302,9 @@ export function buildRouteSnapshots(
       // own mark still decides where the figures come from the sidecar.
       ...((!v2 && !c.change?.gradeReread) || c.v2?.olderReading ? { olderReading: true as const } : {}),
       processedAt: c.change?.processedAt,
-    });
+    };
+    valid.push(snapshot);
+    if (limited && !weekendOnly) limitedReadings.add(snapshot);
   }
   if (usedV1 && usedV2) report.mixedMethodRoutes.push(`${slug}/${route}`);
 
@@ -319,15 +334,22 @@ export function buildRouteSnapshots(
   };
   const winners = new Map<number, BuiltSnapshot>();
   const extras = new Map<number, BuiltSnapshot[]>();
+  // CIV-5952: a limited reading speaks for its year only where another period's number would otherwise stand in for it. A
+  // year with nothing but limited readings stays out, and a limited reading that loses its year is dropped, as before.
+  const yearsWithOther = new Set(valid.filter(s => !limitedReadings.has(s)).map(s => s.year));
+  const dropLimited = (s: BuiltSnapshot) => { report.drops.push({ slug, route, label: s.label, reason: 'no weekday headline' }); };
   for (const s of valid) {
+    if (limitedReadings.has(s) && !yearsWithOther.has(s.year)) { dropLimited(s); continue; }
     const cur = winners.get(s.year);
     if (!cur) { winners.set(s.year, s); continue; }
     const [won, lost] = main(s, cur) ? [s, cur] : [cur, s];
     winners.set(s.year, won);
+    if (limitedReadings.has(lost)) { dropLimited(lost); continue; }
     if (isDense(won) && isDense(lost)) { (extras.get(s.year) ?? extras.set(s.year, []).get(s.year)!).push(lost); continue; }
     report.superseded++;
     if (disagree(cur.weekdayHeadwayMin, s.weekdayHeadwayMin)) report.yearDisagreements.push({ slug, route, year: s.year });
   }
+  for (const s of winners.values()) if (limitedReadings.has(s)) report.limitedYears.push({ slug, route, year: s.year, refDate: s.v2!.refDate });
   const changes = [...extras.values()].flat()
     // one reading per refDate: two period files read on the same day are the same schedule
     .filter((s, i, all) => s.v2!.refDate !== winners.get(s.year)!.v2?.refDate && all.findIndex(o => o.v2!.refDate === s.v2!.refDate) === i)

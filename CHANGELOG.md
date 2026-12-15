@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **History no longer shows another month's figure for a year whose own reading is limited**: that year now reads "limited" (Spokane 124 in 2025 showed January's every 24).
 - **The footer's link columns sit evenly apart**: each column was as wide as its words, so Learn, which holds What's New, looked wider than the rest.
 - **The Time chip shows its period in light text, like "Live 12"**: "Now · Evening" was all bold, so the period read as part of the chip's name.
 - **The MCP page says plainly that Atlas keeps the questions asked through it**: privacy was shown as a feature card, as if it were something the tool does; now it's one line in Request a Demo, linked to the Privacy Policy.
