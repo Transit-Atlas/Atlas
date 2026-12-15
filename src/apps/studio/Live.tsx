@@ -209,7 +209,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   return (
     <>
       <StudioChips container={headerPortal} menus={menus} settings={route ? cutoffsSection(cutoffs, setCutoffs) : undefined} />
-      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={openNumber} frameStyle={frameStyle} />}>
+      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch live={live} agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={openNumber} frameStyle={frameStyle} />}>
       {route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
