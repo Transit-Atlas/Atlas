@@ -78,7 +78,13 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     const compares = `${file.day ?? 'one day'} service on ${date(file.before.date)} (before) with ${date(file.after.date)} (after)`;
     // CIV-5243: one route's answer (and each other route of the same name), so a planner can confirm theirs without paging.
     if (routeQuery != null && String(routeQuery).trim()) {
-      const matches = data.comparisonRoutes(file, String(routeQuery));
+      let matches = data.comparisonRoutes(file, String(routeQuery));
+      // Atlas-Internal#1816: an unchanged route is listed by its number alone ("02"), so "2 Barton" matched nothing there and the
+      // answer said the route was in neither schedule. The name is read as route_frequency reads it, then looked up by number.
+      if (!matches.length) {
+        const current = data.findRoute(await data.routeList(a, file.day ?? DAY_TYPES[0]), String(routeQuery));
+        if (current) matches = data.comparisonRoutes(file, current.shortName);
+      }
       if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {
         compares, agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,

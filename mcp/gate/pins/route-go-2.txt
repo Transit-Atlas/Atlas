@@ -46,7 +46,8 @@ ok: true
    "period": "Midday",
    "hours": "9 AM–3 PM",
    "waitMinutes": 67,
-   "shown": "every 35–63 min, then every 67 min",
+   "shown": "every 35–63 min, then At 9:10 AM",
+   "meaning": "Atlas grades this part of the day as every 67 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (At 9:10 AM, then every 35 min from 10:17 AM), and Atlas counts the wait to the edge of the period (9 AM–3 PM). This is Atlas's rule, not a data error.",
    "filter": {
     "wait": 67,
     "keptAt": null
@@ -57,11 +58,11 @@ ok: true
      "lines": [
       {
        "label": "Shared stretch",
-       "value": "every 67 min, then every 35 from 10:17 AM"
+       "value": "At 9:10 AM, then every 35 min from 10:17 AM"
       },
       {
        "label": "12B · to Niagara Falls",
-       "value": "every 67 min, then every 35 from 10:17 AM"
+       "value": "At 9:10 AM, then every 35 min from 10:17 AM"
       },
       {
        "label": "12 · to Niagara Falls",
