@@ -64,41 +64,5 @@
   "timetableChangedAt": "20261214",
   "lastRawArchiveKey": "20270515-decfd3e16ee84b09",
   "lastFeedContentKey": "ca764063b75831bb",
-  "sameWeekDrop": {
-    "feed": "gtfs/archive/comet/20270515-d3b61d936d0ccbb5.zip",
-    "weekStart": "20261214",
-    "counts": {
-      "stops": 1238,
-      "stopPoints": 1301,
-      "routes": 43,
-      "lines": 41,
-      "stopsServed": {
-        "Weekday": 1237,
-        "Saturday": 1139,
-        "Sunday": 983
-      },
-      "departures": {
-        "Weekday": 991,
-        "Saturday": 762,
-        "Sunday": 663
-      }
-    },
-    "forCounts": {
-      "stops": 1238,
-      "stopPoints": 1301,
-      "routes": 43,
-      "lines": 41,
-      "stopsServed": {
-        "Weekday": 1237,
-        "Saturday": 1139,
-        "Sunday": 983
-      },
-      "departures": {
-        "Weekday": 999,
-        "Saturday": 754,
-        "Sunday": 663
-      }
-    }
-  },
   "lastProcessConfigKey": "5238c556dba25982"
 }

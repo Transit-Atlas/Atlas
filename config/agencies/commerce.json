@@ -39,8 +39,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20301231-6b42a36fe0c2f012",
   "lastFeedContentKey": "0637a0cf7ebc2408",
@@ -65,5 +64,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "46903678c60af2be"
 }

@@ -43,8 +43,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -66,5 +65,6 @@
     "attribution": "none",
     "name": "Mendocino Transit Authority developer page terms",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "5d28270a0061df99"
 }

@@ -60,33 +60,5 @@
     "attribution": "none",
     "checkedOn": "2026-12-10"
   },
-  "sameWeekDrop": {
-    "feed": "gtfs/archive/mmvta/20270731-8a2ccf239e67b219.zip",
-    "weekStart": "20261214",
-    "counts": {
-      "stops": 0,
-      "stopPoints": 286,
-      "routes": 0,
-      "lines": 0,
-      "stopsServed": {},
-      "departures": {}
-    },
-    "forCounts": {
-      "stops": 284,
-      "stopPoints": 284,
-      "routes": 8,
-      "lines": 8,
-      "stopsServed": {
-        "Weekday": 282,
-        "Saturday": 279,
-        "Sunday": 256
-      },
-      "departures": {
-        "Weekday": 81,
-        "Saturday": 41,
-        "Sunday": 21
-      }
-    }
-  },
   "lastProcessConfigKey": "0819cdab4b196150"
 }
