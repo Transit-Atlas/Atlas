@@ -52,7 +52,9 @@ export const TIME_LABEL = 'Time';
  *  Ryan's "Follows the clock and auto-updates the map's time"); Now changes the time of day only, never the day. */
 export const NOW_PERIOD_LABEL = 'Now';
 export const NOW_PERIOD_HINT = 'Follows the clock and updates the map’s time of day on its own.';
-export const nowPeriodChipLabel = (periodName: string) => `${NOW_PERIOD_LABEL} · ${periodName}`;
+/** CIV-5798: what sits between a pill's label and its value ("Now · PM peak"); the value and this mark show light (PILL_COUNT). */
+export const PILL_VALUE_SEPARATOR = '·';
+export const nowPeriodChipLabel = (periodName: string) => `${NOW_PERIOD_LABEL} ${PILL_VALUE_SEPARATOR} ${periodName}`;
 
 export const MODE_LABEL = 'Mode';
 
