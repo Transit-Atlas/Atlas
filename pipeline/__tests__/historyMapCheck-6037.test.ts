@@ -1,10 +1,9 @@
 // CIV-6037: a History re-read is compared with the live map, and can't be written without that.
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { compareWithMap, mapCheckRefusal } from '../history-map-check.js';
+import { compareWithMap, mapCheckRefusal } from '../historyMapCheck.js';
 import { runUpload } from '../history-v2-upload.js';
 
 const route = (h: number, p = { amPeak: h, midday: 20 }) => ({ rep: { h, p } }) as never;

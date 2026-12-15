@@ -51,7 +51,7 @@
  *                                 move. That check lists the archive, so it runs on --write and on a credentialed dry
  *                                 run; an uncredentialed dry run says it was skipped. Not combinable with --replace-approved.
  */
-import { mapCheckRefusal } from './history-map-check.js';
+import { mapCheckRefusal } from './historyMapCheck.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseHistoryV2Sidecar } from '../shared/historyV2Reader.js';
