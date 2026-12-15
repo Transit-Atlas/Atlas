@@ -12,23 +12,40 @@ permissions:
 
 # CIV-5851: the checks run as parallel jobs instead of one serial job; the test job is sharded
 # 4 ways across the matrix (`vitest run --shard=<n>/4`, passed through `npm run test --`). Every
-# job repeats checkout -> Atlas-Internal -> setup-node (npm cache) -> npm ci, as the one job did,
-# because jobs share no filesystem. The final `ci` job keeps the old job's exact name
-# ("Type Check · Test · Build", the required PR status) and needs every job above, so the
-# required check still covers the whole run and lands no earlier than the slowest part.
+# job repeats checkout -> setup-node (npm cache) -> npm ci, as the one job did, because jobs
+# share no filesystem; the guards job alone adds the Atlas-Internal checkout after checkout.
+# The final `ci` job keeps the old job's exact name ("Type Check · Test · Build", the required
+# PR status) and needs every job above, so the required check still covers the whole run and
+# lands no earlier than the slowest part.
+#
+# CIV-5856: no pull_request job checks out the private Atlas-Internal repo: the token sat next
+# to untrusted PR code (npm ci/test/build ran with the checkout on disk). Code jobs never check
+# it out on any event; they point ATLAS_INTERNAL_DIR at an empty directory, and the sharded
+# test job excludes the guard tests that read the real repo (ATLAS_SKIP_GUARD_TESTS in
+# vitest.config.ts). Those tests run only in the `guards` job, on push/workflow_dispatch
+# (trusted refs). Branch protection: keep "Type Check · Test · Build" as the required status.
+# On a pull request the aggregate covers the code jobs and fails when any of them fails; the
+# skipped guards job is reported with a warning, never a silent pass. On the push to main the
+# same-named aggregate also needs `guards`, so that push job is the guard gate (a guard failure
+# there is fixed forward or reverted). Dispatch this workflow on a branch to run the guards
+# before merging.
 jobs:
   typecheck:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - uses: ./.github/actions/atlas-internal
-        with:
-          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # CIV-5856: no Atlas-Internal checkout in code jobs (any event, no token): PR code must
+      # never read the private repo. Point readers at an empty dir instead of the home-folder
+      # fallback; the tests that read the real repo run only in the push-only guards job.
+      - name: Point ATLAS_INTERNAL_DIR at an empty directory
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/_atlas-internal"
+          echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -44,13 +61,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - uses: ./.github/actions/atlas-internal
-        with:
-          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
+      - name: Point ATLAS_INTERNAL_DIR at an empty directory
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/_atlas-internal"
+          echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -66,13 +85,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - uses: ./.github/actions/atlas-internal
-        with:
-          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
+      - name: Point ATLAS_INTERNAL_DIR at an empty directory
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/_atlas-internal"
+          echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -130,13 +151,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - uses: ./.github/actions/atlas-internal
-        with:
-          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
+      - name: Point ATLAS_INTERNAL_DIR at an empty directory
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/_atlas-internal"
+          echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -145,20 +168,63 @@ jobs:
         run: npm ci
 
       - name: Test (shard ${{ matrix.shard }}/4)
+        env:
+          # CIV-5856: exclude the guard tests that read Atlas-Internal (no checkout here, any
+          # event); they run in the push-only guards job below, list in vitest.config.ts.
+          ATLAS_SKIP_GUARD_TESTS: '1'
         run: npm run test -- --shard=${{ matrix.shard }}/4
+
+  # CIV-5856: the only job that checks out Atlas-Internal, and only on trusted refs (push /
+  # workflow_dispatch, never pull_request). It runs the guard tests the sharded test job
+  # excludes (ATLAS_SKIP_GUARD_TESTS in vitest.config.ts): the DECISIONS/docs guards, the
+  # question-bank guards (incl. the tally tests, whose buildTally reads the bank by default)
+  # and the style guard, which also checks the internal docs.
+  guards:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Guard tests (read Atlas-Internal)
+        run: >-
+          npx vitest run
+          scripts/__tests__/decisionsSplit.test.ts
+          scripts/__tests__/docsIndex.test.ts
+          scripts/__tests__/mcpWeeklyBank.test.ts
+          mcp/questionBank.test.ts
+          mcp/questionsLateLimit-4735.test.ts
+          mcp/testTally.test.ts
+          mcp/cursorTally-5679.test.ts
+          src/content/__tests__/styleGuard.test.ts
 
   mcp-gate:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - uses: ./.github/actions/atlas-internal
-        with:
-          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
+      - name: Point ATLAS_INTERNAL_DIR at an empty directory
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/_atlas-internal"
+          echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -176,13 +242,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - uses: ./.github/actions/atlas-internal
-        with:
-          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
+      - name: Point ATLAS_INTERNAL_DIR at an empty directory
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/_atlas-internal"
+          echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -207,11 +275,14 @@ jobs:
         run: npm run build
 
   # The aggregate job: its name is the required PR status, byte for byte the old single job's,
-  # and `if: always()` lets it run (and report) even when a needed job failed.
+  # and `if: always()` lets it run (and report) even when a needed job failed. CIV-5856: on a
+  # pull request `guards` is skipped by design (see the header), so the script below fails on
+  # the code jobs and warns about the guards instead of treating the skip as a pass; on push /
+  # workflow_dispatch the guards result gates like every other job.
   ci:
     name: Type Check · Test · Build
     runs-on: ubuntu-latest
-    needs: [typecheck, typecheck-workers, checks, test, mcp-gate, build]
+    needs: [typecheck, typecheck-workers, checks, test, guards, mcp-gate, build]
     if: always()
     # Only for the automation pull requests (CIV-1029): a run dispatched on their branch reports its
     # result as a commit status, the one write this needs.
@@ -228,6 +299,8 @@ jobs:
           TEST: ${{ needs.test.result }}
           MCP_GATE: ${{ needs.mcp-gate.result }}
           BUILD: ${{ needs.build.result }}
+          GUARDS: ${{ needs.guards.result }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           failed=0
           for result in "$TYPECHECK" "$TYPECHECK_WORKERS" "$CHECKS" "$TEST" "$MCP_GATE" "$BUILD"; do
@@ -236,6 +309,17 @@ jobs:
               failed=1
             fi
           done
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if [ "$GUARDS" != "skipped" ]; then
+              echo "::error::The guards job must be skipped on a pull request, not '$GUARDS' (CIV-5856: no private checkout in PR context)."
+              failed=1
+            else
+              echo "::warning::Guard tests did not run on this pull request (no Atlas-Internal checkout, CIV-5856); the push to main is the guard gate."
+            fi
+          elif [ "$GUARDS" != "success" ]; then
+            echo "::error::The guards job did not succeed (result: $GUARDS)."
+            failed=1
+          fi
           exit "$failed"
 
       # CIV-1029: pull requests opened with GITHUB_TOKEN (rebuild-release and refresh-feeds: agency

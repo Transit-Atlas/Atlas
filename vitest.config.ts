@@ -8,6 +8,20 @@ import { editorialDir, editorialDrafts, editorialStoriesDir } from './scripts/ed
 // CIV-5082: the research drafts' own tests, run from the Atlas-Editorial checkout when this Mac has one (never on GitHub).
 const draftStories = process.env.GITHUB_ACTIONS ? null : editorialStoriesDir();
 
+// CIV-5856: the guard tests read the private Atlas-Internal checkout. CI's sharded test job never checks
+// that repo out (a pull_request run must not hold it next to PR code), so it sets ATLAS_SKIP_GUARD_TESTS=1
+// to exclude them there; they run only in the push-only `guards` CI job, with the checkout.
+const guardTests = process.env.ATLAS_SKIP_GUARD_TESTS ? [
+    '**/decisionsSplit.test.ts',
+    '**/docsIndex.test.ts',
+    '**/mcpWeeklyBank.test.ts',
+    '**/questionBank.test.ts',
+    '**/questionsLateLimit-4735.test.ts',
+    '**/testTally.test.ts',
+    '**/cursorTally-5679.test.ts',
+    '**/styleGuard.test.ts',
+] : [];
+
 // Only tests that use a page need a DOM. Running everything else under plain Node instead of
 // jsdom cuts its run time by about three quarters (CIV-1017).
 //
@@ -50,7 +64,7 @@ export default defineConfig({
                         'local-api/**/*.test.ts',
                         'workers/**/*.test.ts',
                     ],
-                    exclude: [...configDefaults.exclude, '**/*.dom.test.ts'],
+                    exclude: [...configDefaults.exclude, '**/*.dom.test.ts', ...guardTests],
                     setupFiles: ['./src/test/clearRunClock.ts'],
                 },
             },
