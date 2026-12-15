@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,6 +47,15 @@ describe('R2 no-write mode (CIV-4139)', () => {
       'delete\tpublic-bucket\tatlas/old-1.json',
       'delete\tpublic-bucket\tatlas/old-2.json',
     ]);
+  });
+
+  it('keeps the History sidecars it would have written, and only those (CIV-5984)', async () => {
+    process.env.ATLAS_NO_WRITE_SIDECARS = dir;
+    await r2PutArchiveJson('history-v2/nfta/20270227.json', '{"slug":"nfta"}');
+    await r2PutArchiveJson('history/nfta/latest.json', '{}');
+    expect(send).not.toHaveBeenCalled();
+    expect(readFileSync(join(dir, 'history-v2/nfta/20270227.json'), 'utf8')).toBe('{"slug":"nfta"}');
+    expect(existsSync(join(dir, 'history/nfta/latest.json'))).toBe(false);
   });
 
   it('is off unless ATLAS_NO_WRITE is exactly 1', () => {

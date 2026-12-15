@@ -4,7 +4,7 @@
  * tests inject fakes; the real client is only built by the factories below, and those are only
  * called on --write or on a dry run with credentials configured.
  *
- * Nothing here is imported by refresh / build-history / any default path.
+ * Only HISTORY_CONFIG_KEY is used by refresh (refresh/historyListed.ts); nothing else here is on a default path.
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';

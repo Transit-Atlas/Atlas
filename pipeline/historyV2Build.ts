@@ -147,11 +147,11 @@ export function visibilityCheck(
     const periods = [...(supplemental?.sidecarPeriodsByUrl?.[url] ?? [])].sort((a, b) => getPeriodKeySortValue(a) - getPeriodKeySortValue(b));
     return { url, includedInHistory: periods.length > 0, firstSnapshot: periods[0] ?? null };
   });
-  // The data does not say which current routes belong to a feed, so an excluded feed lists the
-  // current routes that have no history at all (it can include bus routes new to the feed).
+  // The data does not say which feed a current route came from, so the note never blames the feed for a route with no
+  // history (CIV-5984: NFTA's 19 were buses in its main feed, and its one rail route was already in History).
   const noHistory = [...current].filter(k => !(history[k]?.length)).sort(cmp);
   const supplementalNotes = supplementalFeeds.filter(f => !f.includedInHistory).map(f =>
-    `${slug}: supplemental feed (${f.url}) not in History: ${noHistory.length} current routes have no history${noHistory.length ? ` (${noHistory.join(', ')})` : ''}`);
+    `${slug}: no History sidecar lists supplemental feed ${f.url} (its routes may still have older saves). Agency-wide, from any feed, ${noHistory.length} current routes have no history${noHistory.length ? ` (${noHistory.join(', ')})` : ''}`);
   return {
     slug,
     supplementalFeeds,

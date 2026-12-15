@@ -128,7 +128,7 @@ describe('visibility: supplemental feeds', () => {
   it('excluded feed: not included, null first snapshot, note lists current routes with no history', () => {
     const v = visibilityCheck('lacmta', hist, ['7', '801', '802'], 2026, undefined, { urls: [RAIL] });
     expect(v.supplementalFeeds).toEqual([{ url: RAIL, includedInHistory: false, firstSnapshot: null }]);
-    expect(v.supplementalNotes).toEqual([`lacmta: supplemental feed (${RAIL}) not in History: 2 current routes have no history (801, 802)`]);
+    expect(v.supplementalNotes).toEqual([`lacmta: no History sidecar lists supplemental feed ${RAIL} (its routes may still have older saves). Agency-wide, from any feed, 2 current routes have no history (801, 802)`]);
     expect(v.currentWithoutRecentSnapshot).toEqual(['801', '802']); // nothing dropped or hidden
   });
   it('included feed: first snapshot is the earliest sidecar period, no note', () => {

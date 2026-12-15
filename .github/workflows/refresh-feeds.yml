@@ -133,6 +133,10 @@ jobs:
           # CIV-4139: no-write skips every R2 upload and delete (pipeline/r2.ts) and lists them for the artifact.
           ATLAS_NO_WRITE: ${{ env.MODE == 'no-write' && '1' || '' }}
           ATLAS_NO_WRITE_LOG: ${{ env.MODE == 'no-write' && format('{0}/no-write-skipped.tsv', runner.temp) || '' }}
+          ATLAS_NO_WRITE_SIDECARS: ${{ env.MODE == 'no-write' && format('{0}/no-write', runner.temp) || '' }}
+          # CIV-5984: each refreshed feed also writes its History sidecar, for agencies already in the published History
+          # (pipeline/refresh/historyListed.ts). Without it History hid every route with only one old-style save.
+          ATLAS_HISTORY_V2: '1'
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}

@@ -85,6 +85,7 @@ pipeline/__tests__/historyPastPeriodKeepsStreetcars-5858.test.ts
 pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
+pipeline/__tests__/historyRefreshSidecars-5984.test.ts
 pipeline/__tests__/historyRereadAlreadyRead-4374.test.ts
 pipeline/__tests__/historySameFeed-4374.test.ts
 pipeline/__tests__/historyV1OverV2Guard.test.ts

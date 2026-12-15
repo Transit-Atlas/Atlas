@@ -13,7 +13,8 @@
 import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { createHash } from 'node:crypto';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { stagingBucketProblem } from './stagingGuard.js';
 
@@ -295,6 +296,9 @@ export function rawFeedDigest(body: Buffer): string {
 
 /** Upload JSON text to the private archive bucket. */
 export async function r2PutArchiveJson(key: string, body: string): Promise<void> {
+  // CIV-5984: a no-write run keeps the History sidecars it would have written, so they can be counted before a write.
+  const keep = r2NoWrite() && key.startsWith('history-v2/') ? process.env.ATLAS_NO_WRITE_SIDECARS : undefined;
+  if (keep) { mkdirSync(dirname(join(keep, key)), { recursive: true }); writeFileSync(join(keep, key), body); }
   await r2PutRaw(key, body, 'application/json', requireEnv('R2_ARCHIVE_BUCKET_NAME'));
 }
 
