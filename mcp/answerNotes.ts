@@ -164,6 +164,13 @@ export const MCP_ANSWER_NOTES = {
 
   // routes_near
   noPlaceMatch: 'No stop name matches every part of that place. Try a station or a street name as the stops are named.',
+  // CIV-5866: routes_near lists every route it found, so the total and the shown count say the list is complete (a
+  // list with no total read the same whether it held every route or only some of them).
+  routesNearTotals: (shown: number, total: number, metres: number) => total === 0
+    ? `No routes within ${metres} m of the matched stops: 0 routes in total, 0 shown.`
+    : shown < total
+      ? `${shown} of ${total} routes within ${metres} m of the matched stops are shown here; ${total - shown} more are not listed.`
+      : `All ${total} routes within ${metres} m of the matched stops are shown here: ${shown} of ${total} routes, so this list is complete. Give the total with the routes.`,
 
   // stop_frequency
   // CIV-4736: combined_frequency asked with routes and no stops answered 'No stop matching ""'.
@@ -396,6 +403,11 @@ export const MCP_ANSWER_NOTES = {
   noSpeedRoute: (id: unknown) => `Atlas has no speed figures for route ${id} yet.`,
   noNetworkSpeed: (a: { name: string }) => `Atlas has no network speed figures for ${a.name} yet. Ask about one route (route_speed).`,
   speedWeekdays: 'Weekdays can differ by route; each route\'s own are in route_speed. For one route\'s every stretch, use route_speed.',
+  // CIV-5866 (CIV-5849): the slowest list is cut at the limit, so its last figure is not the fastest stretch's; say
+  // how many of the stretches with a figure are listed, beside the overall range, whatever the limit.
+  speedSlowestShown: (shown: number, total: number) => shown < total
+    ? `slowest ${shown} of ${total} stretches with a figure are listed in slowest, slowest first; the speeds in slowest alone do not span the route, so give the overall range (overallSpeedRange) with them, never the listed range as the route's range.`
+    : `slowest ${shown} of ${total} stretches with a figure are listed in slowest, slowest first: every stretch with a figure is listed, slowest to fastest (see overallSpeedRange).`,
 
   // toolHelpers.ts
   nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now. The next part of the day is ${n.next.label}; ask about it for the next service.`,

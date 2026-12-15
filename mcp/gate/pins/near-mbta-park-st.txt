@@ -8,6 +8,9 @@ ok: true
  "within": 500,
  "withinNote": "Counted from each matched stop. metresAway is how far the route's closest stop (closestStop) is from the nearest matched stop; give it with that stop's name, never with another stop in stops (CIV-5278).",
  "weekdayServiceNote": "Each weekdayService is the whole route's first and last trips, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.",
+ "routesTotal": 23,
+ "routesShown": 23,
+ "routesNote": "All 23 routes within 500 m of the matched stops are shown here: 23 of 23 routes, so this list is complete. Give the total with the routes.",
  "routes": [
   {
    "route": "4",
