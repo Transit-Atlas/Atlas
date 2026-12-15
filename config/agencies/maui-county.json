@@ -16,6 +16,7 @@
   "feedUrl": "https://mauibus.org/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-90241/latest.zip",
   "region": "Hawaii",
+  "ntdId": "90241",
   "cities": [
     "Maui County, Hawaii"
   ],
@@ -41,9 +42,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",

@@ -58,3 +58,15 @@ export function studioAgencyAtMap(
 ): string | null {
   return studioAgencyInView(search, agencies, listed) ?? studioAgencyInView(search, agencies, null);
 }
+
+/**
+ * CIV-5797: the agency an open Studio page moves to when the map's centre has left the one it shows (Ryan: Live opened over
+ * Buffalo on the NFTA's no-data note, panned to Toronto, and the note stayed), else null. `centre`: the agencies whose area
+ * holds the map's centre (centreAgencySlugs, the source the map's Now clock reads); `centreMoved`: the centre is no longer
+ * the one the agency was shown at, so a pick from the Agencies menu holds until the map moves to another agency's area;
+ * `atMap`: studioAgencyAtMap at the centre now. Over no agency (a lake), none.
+ */
+export function studioAgencyToFollow(shown: string, centre: readonly string[], centreMoved: boolean, atMap: string | null): string | null {
+  if (centre.length === 0 || centre.includes(shown) || !centreMoved) return null;
+  return atMap && atMap !== shown ? atMap : null;
+}

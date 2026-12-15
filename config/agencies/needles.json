@@ -4,6 +4,7 @@
   "displayArea": "Needles",
   "websiteUrl": "https://cityofneedles.com/transit/",
   "region": "California",
+  "ntdId": "91020",
   "center": [
     34.8375,
     -114.6108
@@ -18,7 +19,7 @@
   "lastFeedExpiry": "20270701",
   "lastFeedVersion": "UTC: 12-Jun-2026 18:10",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270701",
@@ -44,7 +45,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

@@ -9,6 +9,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Pennsylvania",
+  "ntdId": "30207",
   "center": [
     41.2432,
     -77.0035
@@ -17,7 +18,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-4548/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270817",
@@ -41,7 +42,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270817-16d251a259250ef8",
   "lastFeedContentKey": "6df6b2b2c7b87480",
@@ -50,7 +51,7 @@
   "lastFeedStart": "20261109",
   "lastFeedVersion": "20261106",
   "lastRefreshedAt": "2026-11-29",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -58,5 +59,7 @@
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "6bf70f7f3f37a46f",
   "timetableChangedAt": "20261128",
-  "heldFeedStart": "20261214"
+  "heldFeedStart": "20261214",
+  "refusedFeedSha256": "260dd9d2de3769d16aa29f5c6d09b3ceda4f8593be9382a03e070d3c1cb556bc",
+  "refusedSince": "20261214"
 }

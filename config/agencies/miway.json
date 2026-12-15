@@ -26,7 +26,7 @@
   "lastFeedExpiry": "20270221",
   "lastFeedVersion": "2",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-730/latest.zip",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Mississauga, Ontario",
     "Etobicoke, Ontario",
@@ -34,7 +34,7 @@
     "Oakville, Ontario",
     "Milton, Ontario"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270221",
@@ -60,19 +60,19 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270221",
-  "lastServiceWeek": "7a1e718554f52558",
+  "lastServiceWeek": "fa8b26a22474e728",
   "feedObtainedAt": "20261123",
   "lastFeedStart": "20261117",
   "lastRawArchiveKey": "20270221-af0de74e60baccc4",
   "lastFeedContentKey": "5d4cb78a0a76e0f4",
   "lastTimetableKey": "dd9d664b80c6ecb0",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "lastProcessConfigKey": "e5c4c8d9f09b528a"
 }

@@ -16,6 +16,7 @@
   "feedUrl": "https://pullmanbusbeacon.com/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-294/latest.zip",
   "region": "Washington",
+  "ntdId": "00294",
   "cities": [
     "Pullman, Washington",
     "Whitman County, Washington"
@@ -42,9 +43,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",

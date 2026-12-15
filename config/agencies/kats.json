@@ -11,6 +11,7 @@
     "checkedOn": "2026-11-25"
   },
   "region": "Tennessee",
+  "ntdId": "40080",
   "center": [
     36.5473,
     -82.5485
@@ -20,7 +21,7 @@
   "timezone": "US/Eastern",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://api.transloc.com/gtfs/kats.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,7 +43,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20271231-ee3cc9cbb7879181",
   "lastFeedContentKey": "a5e420c5203bec77",

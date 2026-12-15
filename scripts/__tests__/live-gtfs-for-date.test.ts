@@ -16,6 +16,14 @@ describe('live-gtfs-for-date guard', () => {
     expect([...tripsTxtIds('route_id,service_id,trip_id,trip_headsign\n10,1,t2,"East, x"\n')]).toEqual(['t2']);
     expect([...tripsTxtIds('﻿trip_id,route_id\r\n"t1",10\r\n')]).toEqual(['t1']);
   });
+  it('reads quoted commas and doubled quotes as the CSV says (CIV-5850)', () => {
+    // A quoted field before trip_id must not shift it, and a quoted trip_id keeps its comma or quote.
+    const text = 'trip_headsign,"trip_id",route_id\n"East, ""N"" x","t,1",10\n"West, y","t""q",10\n';
+    expect([...tripsTxtIds(text)].sort()).toEqual(['t"q', 't,1']);
+    expect(tripsTxtIds('trip_id,route_id\n').size).toBe(0);
+    expect(() => tripsTxtIds('route_id\n10\n')).toThrow('trips.txt has no trip_id column');
+    expect(() => tripsTxtIds('route_id\n')).toThrow('trips.txt has no trip_id column');
+  });
   it('leaves the MBTA\'s extra-trip and non-revenue ids out, so an -OL id never matches its base trip (CIV-4059)', async () => {
     const { loadLiveAgencyConfig } = await import('../live/live-agency-config');
     const re = loadLiveAgencyConfig('mbta').unscheduledTripId;

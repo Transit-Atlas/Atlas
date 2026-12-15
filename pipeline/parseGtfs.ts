@@ -14,6 +14,13 @@ export const parseCsv = <T>(text: string): T[] => {
     return result.data as T[];
 };
 
+/**
+ * CIV-5850: the first data row of a CSV text, parsed by parseCsv above, so quoted headers, commas inside
+ * quoted values and doubled quotes are read as the CSV actually says. Null for empty or header-only text.
+ */
+export const parseCsvFirstRow = (text: string): Record<string, string> | null =>
+    parseCsv<Record<string, string>>(text)[0] ?? null;
+
 /** One text file this big (bytes once unzipped) is parsed as a stream: V8 cannot hold a string over ~512 MB (CIV-114). */
 export const STREAM_PARSE_MIN_BYTES = 128 * 1024 * 1024;
 

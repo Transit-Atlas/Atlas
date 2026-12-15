@@ -25,6 +25,15 @@ describe('on-demand trip rules and notes', () => {
     for (const rule of rules) expect(TRIP_RULE_TEMPLATES.some(t => t.test(rule)), rule).toBe(true);
   });
 
+  // CIV-5800 (Ryan, on "RTS On Demand ends in this zone after its last day (myRTS service changes page).": "what"): a note
+  // never names where Atlas read it, and a zone's last day comes from validUntil (onDemandEndsSentence), never typed.
+  it('no hours note cites its source or types a last day', () => {
+    for (const note of entries.map(e => e.hoursNote).filter((n): n is string => !!n)) {
+      expect(note, note).not.toMatch(/\bpages?\b|\bFAQ\b|\bsources?\b|\bnotice\b|website|\blist(s|ed) (them|on)\b|aren['’]t stated/i);
+      expect(note, note).not.toMatch(/last day|ends in this zone/i);
+    }
+  });
+
   it('no hours note says only that something is not stated', () => {
     for (const note of entries.map(e => e.hoursNote).filter(Boolean)) expect(note).not.toMatch(UNKNOWN_NOTE);
   });

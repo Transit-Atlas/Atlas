@@ -3,6 +3,7 @@
   "officialName": "Mid Mon Valley Transit",
   "displayArea": "Mon Valley",
   "region": "Pennsylvania",
+  "ntdId": "30061",
   "center": [
     40.137,
     -79.898
@@ -31,17 +32,17 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedExpiry": "20270731",
   "lastFeedVersion": "20261203",
   "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270117",
   "timezone": "America/New_York",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -60,5 +61,7 @@
     "attribution": "none",
     "checkedOn": "2026-12-10"
   },
-  "heldFeedStart": "20261214"
+  "heldFeedStart": "20261214",
+  "refusedFeedSha256": "d00a68af04d4d5ecdbb7fb3b6ce0ac9883ef9d92aaac4ac66f4a6d2e2ab0474c",
+  "refusedSince": "20261214"
 }

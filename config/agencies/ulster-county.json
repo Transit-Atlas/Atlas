@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "New York",
+  "ntdId": "20178",
   "center": [
     41.928,
     -74.0057
@@ -19,7 +20,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-526/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280531",
@@ -43,7 +44,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "unknown-72caccb4cb0775dd",
   "lastFeedContentKey": "a600d0d2194f022d",

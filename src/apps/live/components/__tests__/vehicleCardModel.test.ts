@@ -8,7 +8,7 @@ describe('vehicle card content', () => {
   it('maps direction, destination, speed and schedule', () => {
     expect(vehicleCardRows(base, 'Neville Park', 'shortTurn')).toEqual([
       { label: 'Direction', value: 'to Neville Park' },
-      { label: 'Ends at', value: 'Humber Loop', tag: 'Short turn' },
+      { label: 'Ends at', value: 'Humber Loop', tag: 'Turns back early' },
       { label: 'Speed', value: '23 km/h' },
       { label: 'Status', value: '7 min late', status: 'late' },
     ]);
@@ -20,7 +20,7 @@ describe('vehicle card content', () => {
     // A short turn (its last stop on the line) adds where it ends, tagged; with no direction known, only where the trip ends (no tag).
     const quiet = { speedKmh: null, delayMin: null, status: 'no_data' as const };
     expect(vehicleCardRows({ ...base, ...quiet, headsign: 'Broadview & Queen' }, 'Distillery', 'shortTurn'))
-      .toEqual([{ label: 'Direction', value: 'to Distillery' }, { label: 'Ends at', value: 'Broadview & Queen', tag: 'Short turn' }]);
+      .toEqual([{ label: 'Direction', value: 'to Distillery' }, { label: 'Ends at', value: 'Broadview & Queen', tag: 'Turns back early' }]);
     // A branch (504B) runs to its own end: that is its direction, untagged.
     expect(vehicleCardRows({ ...base, ...quiet, headsign: 'Broadview' }, 'Distillery', 'branch')).toEqual([{ label: 'Direction', value: 'to Broadview' }]);
     // A destination from the feed, with no shape to say what kind of trip it is: where it ends, untagged.
@@ -47,7 +47,7 @@ describe('vehicle card content', () => {
 });
 
 describe('placedRows (CIV-1068)', () => {
-  const rows = [{ label: 'Direction', value: 'to High Park' }, { label: 'Ends at', value: 'Spadina', tag: 'Short turn' }, { label: 'Speed', value: '0 km/h' }];
+  const rows = [{ label: 'Direction', value: 'to High Park' }, { label: 'Ends at', value: 'Spadina', tag: 'Turns back early' }, { label: 'Speed', value: '0 km/h' }];
   it('holds Direction and Ends at back until the vehicles are placed by their trips (a card opened from a link)', () => {
     expect(placedRows(rows, false)).toEqual([{ label: 'Speed', value: '0 km/h' }]);
   });

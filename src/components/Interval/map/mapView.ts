@@ -39,15 +39,27 @@ export type MapViewMove =
   | { jump: maplibregl.JumpToOptions }
   | { ease: maplibregl.EaseToOptions };
 
-let firstVisit: boolean | undefined;
+/**
+ * CIV-5748, CIV-5715, CIV-5716: read once when this module loads, before the map exists. Read later (when the first mode
+ * asked), the map's first move had sometimes already saved its default view and written lat/lon to the link (useViewSync),
+ * so a lazily loaded mode (Studio) found a view "of its own", left the map on the Toronto default and drew its agency off
+ * screen: about 8 in 20 cold loads of /studio/live/halifax.
+ */
+let firstVisit: boolean = typeof window === 'undefined' ? false : !parseUrlView(new URLSearchParams(currentSearch())) && !getSavedView();
 /**
  * Whether this visit opened with no view of its own (no view in the link, none saved), answered true at most once: the first
  * mode to open on it may frame its own start ('first-visit'); every mode opened after that leaves the map where it is.
  */
+/**
+ * CIV-5748: the same answer without using it up, for a render. React can throw a render away before it commits (Studio's
+ * first render while its lazy pages load, or dev's double render): a render that took the first visit lost it, and the
+ * render that stuck found it already taken (5 in 5 cold loads of /studio/live/halifax). Read it here while rendering, and
+ * take it in an effect once the render has stuck.
+ */
+export function peekFirstVisit(): boolean {
+  return firstVisit;
+}
 export function takeFirstVisit(): boolean {
-  if (firstVisit === undefined) {
-    firstVisit = typeof window === 'undefined' ? false : !parseUrlView(new URLSearchParams(currentSearch())) && !getSavedView();
-  }
   const was = firstVisit;
   firstVisit = false;
   return was;

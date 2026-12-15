@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { dailyOf, moreRequests, readWindow, windowRequests } from '../analytics';
-import { actionName, analyticsFailureReason, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
+import { dailyOf, engagedRequests, moreRequests, readWindow, windowRequests } from '../analytics';
+import { actionName, analyticsFailureReason, ENGAGED_EVENTS, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
 
 // CIV-2068: the Analytics page's figures from the GA4 Data API (read-only key on this Mac).
 describe('Analytics through the local API', () => {
@@ -46,6 +46,7 @@ describe('Analytics through the local API', () => {
       actions: [],
       cities: [],
       filters: [],
+      engaged: { now: 0, previous: 0 },
     });
     const row = (name: string, v: string) => ({ dimensionValues: [{ value: name }], metricValues: [{ value: v }] });
     const more = readWindow(14, [], [
@@ -81,6 +82,15 @@ describe('Analytics through the local API', () => {
     // CIV-5784: the filter breakdown reads the event's two registered custom dimensions, filter_changed only.
     expect(filters.dimensions.map(d => d.name)).toEqual(['customEvent:filter_name', 'customEvent:filter_value']);
     expect(filters.dimensionFilter?.filter?.stringFilter?.value).toBe('filter_changed');
+  });
+
+  it('asks a third batch for engaged visits in the window and the one before, and reads both (CIV-5781)', () => {
+    const [req] = engagedRequests(28);
+    expect(req.dateRanges).toEqual([{ startDate: '28daysAgo', endDate: 'yesterday' }, { startDate: '56daysAgo', endDate: '29daysAgo' }]);
+    expect(req.metrics).toEqual([{ name: 'sessions' }]);
+    expect(req.dimensionFilter.filter.inListFilter.values).toEqual([...ENGAGED_EVENTS]);
+    const range = (r: string, v: string) => ({ dimensionValues: [{ value: r }], metricValues: [{ value: v }] });
+    expect(readWindow(28, [], [], [{ rows: [range('date_range_1', '35'), range('date_range_0', '97')] }]).engaged).toEqual({ now: 97, previous: 35 });
   });
 
   it('fills a day GA leaves out (no visits) with 0, across a month end', () => {

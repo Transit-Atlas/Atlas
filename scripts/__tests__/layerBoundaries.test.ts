@@ -22,6 +22,52 @@ const PIPELINE_READS_SRC: Record<string, string> = {
 const SHARED_READS_SRC: Record<string, string> = {
 };
 
+/**
+ * CIV-5855 shrink-only baselines: the leaks that exist today in directions the guard
+ * above does not cover yet. Each test below expects exactly its list, so a new leak
+ * fails, and fixing a leak fails until its entry is removed here. Never add entries.
+ */
+const PIPELINE_IMPORTS_SCRIPTS_BASELINE = [
+  'pipeline/build-history.ts -> ../scripts/build/build-history-agency-list.js',
+  'pipeline/process-gtfs.ts -> ../scripts/lib/publishFlags.js',
+  'pipeline/reprocess-derived-artifacts.ts -> ../scripts/lib/publishFlags.js',
+];
+
+const SCRIPTS_IMPORTS_SRC_BASELINE = [
+  'scripts/audit/audit-card-text.ts -> ../../src/hooks/useIntervalStats',
+  'scripts/audit/cardTextCheck.ts -> ../../src/hooks/useIntervalStats',
+  'scripts/audit/headway-filter-audit-core.ts -> ../../src/hooks/useIntervalStats',
+  'scripts/audit/readingParity.ts -> ../../src/hooks/useIntervalStats',
+  'scripts/build-frequent-coverage-metros.ts -> ../src/data/frequentCoverageMetrosRule',
+  'scripts/build/agencyPageSummary.ts -> ../../src/hooks/useAgencyData',
+  'scripts/live/live-check.ts -> ../../src/context/LiveVehiclesMapOverlay',
+  'scripts/live/live-check.ts -> ../../src/utils/liveDirection',
+  'scripts/live/live-time-loss-report.ts -> ../../src/utils/segmentDelayView',
+  'scripts/live/live-time-loss-report.ts -> ../../src/utils/timeLossReport',
+  'scripts/ops/release-notes.ts -> ../../src/data/whatsNew',
+  'scripts/ops/uptime-check.ts -> ../../src/lib/internalTest.ts',
+];
+
+const SRC_IMPORTS_MCP_BASELINE = [
+  'src/apps/studio/Fleet.tsx -> ../../../mcp/nowClock',
+  'src/pages/McpDocsPage.tsx -> ../../mcp/toolDefs',
+  'src/pages/McpToolsPage.tsx -> ../../mcp/toolDefs',
+  'src/pages/mcp/McpCalls.tsx -> ../../../mcp/toolDefs',
+];
+
+const MCP_IMPORTS_SRC_BASELINE = [
+  'mcp/docsMethodsRender.ts -> ../src/pages/AboutDocsPage',
+];
+
+// Every relative import of a top-level dir (../<target>/...), as `file -> specifier`, sorted.
+const crossLayerImports = (dir: string, target: string) => {
+  const re = new RegExp(`(?:from\\s+|import\\s*\\(|import\\s+)['"]((?:\\.\\.\\/)+${target}\\/[^'"]+)['"]`, 'g');
+  return tracked(dir).filter(f => !isTest(f))
+    .flatMap(f => readFileSync(f, 'utf8').split('\n').map(line => ({ f, line })))
+    .flatMap(({ f, line }) => [...line.matchAll(re)].map(m => `${f} -> ${m[1]}`))
+    .sort();
+};
+
 describe('layer boundaries (CIV-3184)', () => {
   it('pipeline/ never imports from src/ (tests may, to check the app reads what the pipeline writes)', () => {
     const fromSrc = /(?:from\s+|import\s*\()\s*['"](?:\.\.\/)+src\//;
@@ -44,6 +90,22 @@ describe('layer boundaries (CIV-3184)', () => {
       .map(({ f, n, line }) => `${f}:${n}: ${line.trim()}`);
     expect(hits).toEqual([]);
     for (const f of Object.keys(SHARED_READS_SRC)) expect(readFileSync(f, 'utf8'), f).toMatch(fromSrc);
+  });
+
+  it('pipeline/ imports from scripts/ only at the CIV-5855 baseline (shrink-only; tests may)', () => {
+    expect(crossLayerImports('pipeline', 'scripts')).toEqual(PIPELINE_IMPORTS_SCRIPTS_BASELINE);
+  });
+
+  it('scripts/ imports from src/ only at the CIV-5855 baseline (shrink-only; tests may)', () => {
+    expect(crossLayerImports('scripts', 'src')).toEqual(SCRIPTS_IMPORTS_SRC_BASELINE);
+  });
+
+  it('src/ imports from mcp/ only at the CIV-5855 baseline (shrink-only; tests may)', () => {
+    expect(crossLayerImports('src', 'mcp')).toEqual(SRC_IMPORTS_MCP_BASELINE);
+  });
+
+  it('mcp/ imports from src/ only at the CIV-5855 baseline (shrink-only; tests may)', () => {
+    expect(crossLayerImports('mcp', 'src')).toEqual(MCP_IMPORTS_SRC_BASELINE);
   });
 
   it('no Studio code reaches the production build: every way in is a dev-only lazy import', () => {

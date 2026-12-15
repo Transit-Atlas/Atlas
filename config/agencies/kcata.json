@@ -13,6 +13,7 @@
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "October 2026_20261014",
   "region": "Missouri",
+  "ntdId": "70005",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Kansas City, Missouri",
@@ -22,7 +23,7 @@
     "Lee's Summit, Missouri",
     "Shawnee, Kansas"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -51,7 +52,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270102",
   "lastServiceWeek": "b012dea50dea6c51",

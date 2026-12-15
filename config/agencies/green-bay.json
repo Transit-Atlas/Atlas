@@ -3,6 +3,7 @@
   "officialName": "Green Bay Metro",
   "displayArea": "Green Bay",
   "region": "Wisconsin",
+  "ntdId": "50002",
   "center": [
     44.5077,
     -88.0133
@@ -25,7 +26,7 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270504-d5d48c92ada10942",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270504",
@@ -53,7 +54,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270504",
   "lastServiceWeek": "7c251cd0df4bd2d9",

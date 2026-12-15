@@ -1,4 +1,4 @@
-name: "Feeds: feed watch test"
+name: "Monitor: feed watch test"
 
 # CIV-4026: run the feed-watch agent on a hand-made release gate report (one agency, named lines, sorted to Ryan),
 # without a refresh. Its Linear item is a "[feed-watch test]" Todo, never Ryan's or Instinct's queue. Nothing writes R2.

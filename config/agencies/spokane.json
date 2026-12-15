@@ -8,6 +8,7 @@
     -117.3797
   ],
   "region": "Washington",
+  "ntdId": "00002",
   "bbox": [
     47.47,
     -117.71,
@@ -18,12 +19,12 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-290/latest.zip",
   "lastFeedExpiry": "20270116",
   "lastFeedVersion": "SEPT 2026v4_20261020",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Spokane, Washington",
     "Spokane Valley, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270116",
@@ -38,7 +39,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 239,
+      "featureCount": 243,
       "feedExpiry": "20270116",
       "routeCount": 50,
       "problemShapes": 0,
@@ -46,8 +47,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -56,7 +56,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.spokanetransit.com/gtfs",
   "lastPeekedExpiry": "20270116",
-  "lastServiceWeek": "1efd8c75f209294c",
+  "lastServiceWeek": "76c97a2c852fc2eb",
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20260920",
   "lastRawArchiveKey": "20270116-e098649c8a1e5073",
@@ -82,5 +82,6 @@
     "attribution": "none",
     "name": "STA Developers Terms of Use",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "a60e7f8cc996e7f9"
 }

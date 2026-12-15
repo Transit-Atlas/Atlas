@@ -1,4 +1,4 @@
-name: "Feeds: weekly accuracy list"
+name: "Monitor: weekly feed accuracy list"
 
 # CIV-3312 (Ryan, 2026-11-29, picked 1 on CIV-3311): one weekly list of agencies whose feeds need a look, in one GitHub
 # issue. It runs the audits that ran only by hand (audit-agency-identity, audit-expired-sources, audit-current-gtfs),

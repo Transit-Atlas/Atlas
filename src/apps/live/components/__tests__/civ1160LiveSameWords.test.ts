@@ -30,7 +30,7 @@ describe('CIV-1160: same words after moving Live copy to shared definitions', ()
 
   it('"How this is measured" heading and its draw error', () => {
     expect(METHOD_TITLE).toBe('How this is measured');
-    expect(LIVE_METHOD_DRAW_ERROR).toBe('How this is measured could not be drawn.');
+    expect(LIVE_METHOD_DRAW_ERROR).toBe('How this is measured couldn’t be drawn.');
   });
 
   it('route strip and branch strip words', () => {
