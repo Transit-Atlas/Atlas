@@ -48,6 +48,7 @@
     "refresh": "npx tsx pipeline/refresh.ts",
     "refresh-release": "npx tsx pipeline/refresh-release.ts",
     "release-diff": "npx tsx pipeline/release-diff.ts",
+    "gtfs-diagnostic": "npx tsx pipeline/gtfs-diagnostic.ts",
     "refresh:staging": "ATLAS_ENV=staging npx tsx pipeline/refresh.ts",
     "restore-active-feeds": "npx tsx pipeline/restore-active-feeds.ts",
     "audit-active-feeds": "npx tsx scripts/audit/audit-active-feeds.ts",
