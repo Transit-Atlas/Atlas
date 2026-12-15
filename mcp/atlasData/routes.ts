@@ -572,8 +572,11 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
  * #1511: a failing route's row trimmed to what an answer needs: the route, its name, why it fails (the figures
  * of the periods it misses), its first and last trip and the span flags. A passing route is its name alone, in the answer.
  */
-export function failingStandardRow(r: { route: string; name: string; why?: string[]; first: string | null; last: string | null; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean }) {
-  return { route: r.route, name: r.name, why: r.why ?? [], first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
+export function failingStandardRow(r: { route: string; name: string; why?: string[]; periods?: ReadonlyArray<{ period: string; shown: string }>; first: string | null; last: string | null; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean }) {
+  // Atlas-Internal#1749 (CIV-5939): each tested period's figure, as route_frequency shows it, in periodsTested's order (a list, to
+  // keep a big agency's answer under #1511's size bar), so a per-route table needs no other call.
+  const figures = r.periods?.length ? { figures: r.periods.map(t => t.shown) } : {};
+  return { route: r.route, name: r.name, ...(r.why?.length ? { why: r.why } : {}), ...figures, first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
 }
 
 /**
