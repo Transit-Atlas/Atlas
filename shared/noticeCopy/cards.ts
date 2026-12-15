@@ -111,7 +111,7 @@ export const HISTORY_TRIP_TIME_NOTE = 'This compares one typical weekday trip, e
 
 // CIV-4851, CIV-6036: the note on a History row whose figure was read the older way. A draft until Ryan OKs the words: the
 // dev server shows it as a placeholder, and nothing shows on beta, preview and public.
-export const HISTORY_OLDER_READING_NOTE = devPlaceholder('CIV-6036 draft: Read with an older method, so it isn’t compared with schedules read the current way.');
+export const HISTORY_OLDER_READING_NOTE = devPlaceholder('CIV-6036 draft: Read with an older method, so it can’t always be compared with other schedules.');
 
 // N56 history-order
 export const HISTORY_ROUTE_ORDER_NOTE = 'Biggest changes first';
