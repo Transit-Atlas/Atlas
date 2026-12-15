@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { bestOverlapStops } from './atlasData/stopsNear';
+import { MCP_ANSWER_NOTES } from './answerNotes';
 
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ geometry: unknown; properties: Record<string, unknown> }> };
 const lineFeatures = FIXTURE.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } }));
@@ -75,5 +76,42 @@ describe('routes_near place matching (CIV-5866)', () => {
   it('stop_frequency matching stays strict for the same place', async () => {
     const { data, a } = await setup();
     expect((await data.matchStopPlace(a, 'Union Station Toronto')).matched).toBeNull();
+  });
+});
+
+// CIV-5866 slices 2-3: routes_near answers carried no total, so a list's completeness could not be verified
+// (2 km at Union: 24 routes; 5 km: 56; neither says they are all of them). The answer now states the total
+// routes found and how many are shown, with words saying the list is complete.
+describe('routes_near totals (CIV-5866)', () => {
+  it('states the total found, the shown count and that the list is complete', async () => {
+    const { data, a } = await setup();
+    const res = await data.routesNear(a, 'Union Station Toronto', NEARBY_SEARCH_METERS, async r => r.span);
+    expect(res.routesTotal).toBe(res.routes.length);
+    expect(res.routesShown).toBe(res.routes.length);
+    expect(res.routesNote).toBe(MCP_ANSWER_NOTES.routesNearTotals(res.routes.length, res.routes.length, NEARBY_SEARCH_METERS));
+    expect(res.routesNote).toMatch(/list is complete/);
+    expect(res.routesNote).toContain(`${res.routes.length} of ${res.routes.length} routes`);
+  });
+
+  it('the routes_near tool answer carries the totals beside the routes', async () => {
+    await setup();
+    const { handlers } = await import('./tools');
+    const res = await handlers.routes_near({ agency: 'TTC', place: 'Union Station Toronto' }) as Record<string, any>;
+    expect(res.routesTotal).toBe(res.routes.length);
+    expect(res.routesShown).toBe(res.routes.length);
+    expect(res.routesNote).toMatch(/list is complete/);
+  });
+
+  it('no routes found states a zero total, not silence', async () => {
+    const { data, a } = await setup();
+    const res = await data.routesNear(a, 'Zzz Imaginary Nowhere', NEARBY_SEARCH_METERS, async r => r.span);
+    expect(res.routes).toEqual([]);
+    expect(res.routesTotal).toBe(0);
+    expect(res.routesShown).toBe(0);
+    expect(res.routesNote).toBe(MCP_ANSWER_NOTES.routesNearTotals(0, 0, NEARBY_SEARCH_METERS));
+  });
+
+  it('the totals wording counts a cut list honestly', () => {
+    expect(MCP_ANSWER_NOTES.routesNearTotals(2, 5, 2000)).toMatch(/^2 of 5 routes within 2000 m.*3 more are not listed/);
   });
 });
