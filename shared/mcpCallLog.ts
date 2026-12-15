@@ -51,10 +51,12 @@ export const versionCommit = (version: string | null | undefined): string | null
 
 /** The hosted server's totals per app and tool (client_name is null on calls logged before CIV-4222). */
 /** CIV-5502: each group also by its link's Include tags, so the page's Include picks can filter it. */
-export const CALL_GROUPS_SQL = `SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(CASE WHEN ok = 0 AND COALESCE(bad_input, 0) = 0 THEN 1 ELSE 0 END) AS errors, SUM(COALESCE(bad_input, 0)) AS badInput, SUM(ms) AS totalMs, MAX(ms) AS maxMs, server_version AS version, ${TAGS_SQL} AS tags FROM calls c LEFT JOIN testers t ON t.name = c.tester WHERE ${countedCall()} GROUP BY client_name, tool, server_version, tags`;
+/** One query for both windows: our own checks are left out (CIV-5974), and `also` adds conditions with AND, never by editing the text. */
+const callGroupsSql = (...also: string[]): string => `SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(CASE WHEN ok = 0 AND COALESCE(bad_input, 0) = 0 THEN 1 ELSE 0 END) AS errors, SUM(COALESCE(bad_input, 0)) AS badInput, SUM(ms) AS totalMs, MAX(ms) AS maxMs, server_version AS version, ${TAGS_SQL} AS tags FROM calls c LEFT JOIN testers t ON t.name = c.tester WHERE ${[countedCall(), ...also].join(' AND ')} GROUP BY client_name, tool, server_version, tags`;
+export const CALL_GROUPS_SQL = callGroupsSql();
 
 /** CIV-5978: CALL_GROUPS_SQL over calls from a time on (bound as its one parameter), for the tools chart's day window. */
-export const CALL_GROUPS_SINCE_SQL = CALL_GROUPS_SQL.replace(' GROUP BY ', ' WHERE c.at >= ? GROUP BY ');
+export const CALL_GROUPS_SINCE_SQL = callGroupsSql('c.at >= ?');
 /** CIV-5978: a `since` the call routes accept (an ISO time, as the logs record it), else null. */
 export const callsSinceOf = (v: string | null | undefined): string | null => (v && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(v) ? v : null);
 

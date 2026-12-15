@@ -1,7 +1,8 @@
 // CIV-5978 (Ryan, of the MCP tools chart: "Thi could be shorter and also dynamic - why is it 6? should it be tools with more
 // than x calls in the timeframe the page uses?"): the chart follows the page's day picker and shows every tool with at least
 // MCP_TOOL_CHART_MIN_CALLS calls in those days, titled so, at half its old height.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { MCP_TOOL_CHART_MIN_CALLS, usageDayStartIso, usageWindowStartIso } from '../../../shared/mcpTesters';
 import { CALL_GROUPS_SINCE_SQL, CALL_GROUPS_SQL, callsSinceOf } from '../../../shared/mcpCallLog';
@@ -18,13 +19,27 @@ describe('the tools chart follows the page\'s days (CIV-5978)', () => {
   });
 
   it('the hosted and local totals take a `since`, and only an ISO time', () => {
-    expect(CALL_GROUPS_SINCE_SQL).toBe(CALL_GROUPS_SQL.replace(' GROUP BY ', ' WHERE c.at >= ? GROUP BY '));
-    expect(CALL_GROUPS_SINCE_SQL.match(/WHERE/g)).toHaveLength(1);
     expect(callsSinceOf('2026-12-02T05:00:00.000Z')).toBe('2026-12-02T05:00:00.000Z');
     for (const bad of ['2026-12-02', "x' OR 1=1", null]) expect(callsSinceOf(bad)).toBeNull();
     const worker = src('../../../workers/atlas-mcp/src/index.ts');
     expect(worker).toContain('env.DB.prepare(CALL_GROUPS_SINCE_SQL).bind(since)');
     expect(worker).toMatch(/\.\.\.\(since \? \{ since \} : \{\}\)/);
+  });
+
+  it('both queries run on the real tables, and leave our own checks out of both windows (CIV-5974)', () => {
+    // Required at run time: the bundler doesn't know this built-in module.
+    const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
+    const db = new DatabaseSync(':memory:');
+    const dir = new URL('../../../workers/atlas-mcp/migrations/', import.meta.url);
+    for (const f of readdirSync(dir).filter(x => x.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
+    const add = db.prepare('INSERT INTO calls (at, tester, tool, ok, ms, internal_check) VALUES (?, ?, ?, 1, 5, ?)');
+    add.run('2026-12-01T12:00:00.000Z', 'a', 'find_route', 0);
+    add.run('2026-12-10T12:00:00.000Z', 'a', 'find_route', 0);
+    add.run('2026-12-01T12:00:00.000Z', 'a', 'find_route', 1);
+    add.run('2026-12-10T12:00:00.000Z', 'a', 'find_route', 1);
+    expect(db.prepare(CALL_GROUPS_SQL).all().map(r => r.calls)).toEqual([2]);
+    expect(db.prepare(CALL_GROUPS_SINCE_SQL).all('2026-12-02T05:00:00.000Z').map(r => r.calls)).toEqual([1]);
+    db.close();
   });
 
   it('the chart shows tools with the shared minimum in the page\'s days, says so, at half height; each page shares one day choice', () => {
