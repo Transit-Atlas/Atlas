@@ -5,6 +5,8 @@
  *   Claude: ~/.claude/projects/<Atlas folder>/**.jsonl (sessions and their helpers), each answer counted once by its id.
  *   Codex: ~/.codex/sessions/**.jsonl, the change in each session's running total.
  *   Gemini: ~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript_full.jsonl, each step's counts.
+ *   Muse (CIV-5874): ~/.local/share/muse/sessions/<year>/…/session.jsonl (sessions and their subagents), each model call
+ *   counted once by its record id: the model's own steps and its approval reviewer's.
  * The tools delete old logs (Claude Code after 30 days), so every read also saves the day totals to a lasting file on this
  * Mac (BUILD_STATS_LEDGER, outside git); a day whose logs are gone keeps its saved total, never recomputed lower.
  */
@@ -63,6 +65,30 @@ export function geminiEntry(line: string): Entry | null {
   return { day: buildStatsDay(d.created_at), hour: buildStatsHour(d.created_at), tokens: { input: num(d.input_tokens), cacheRead: num(d.cache_read_tokens), cacheWrite: 0, output: num(d.output_tokens) } };
 }
 
+/**
+ * Muse (CIV-5874): each model call is one session-log record with its own usage: `model_completed` (the model's step; its
+ * input counts the cached part too, as the session's cost ledger does) and `automated_review_completed` (the approval
+ * reviewer's call, which the cost ledger leaves out but is spent all the same). Keyed by the record's id, so a session read
+ * again, or a record a subagent's log repeats, counts once. `goal_usage_attribution` repeats a step's count and is skipped.
+ */
+export function museEntry(line: string): Entry | null {
+  if (!line.includes('"usage"')) return null;
+  let d: { id?: string; recorded_at?: unknown; payload?: { event?: { kind?: string; usage?: Record<string, unknown> } } };
+  try { d = JSON.parse(line); } catch { return null; }
+  const e = d.payload?.event, u = e?.usage;
+  if (!u || typeof d.recorded_at !== 'number' || !d.id) return null;
+  const at = new Date(d.recorded_at / 1000).toISOString();
+  if (e.kind === 'model_completed') {
+    const cacheRead = num(u.cache_read_tokens);
+    return { id: d.id, day: buildStatsDay(at), hour: buildStatsHour(at), tokens: { input: Math.max(0, num(u.input_tokens) - cacheRead), cacheRead, cacheWrite: num(u.cache_write_tokens), output: num(u.output_tokens) } };
+  }
+  if (e.kind === 'automated_review_completed') {
+    const cacheRead = num(u.cached_input_tokens);
+    return { id: d.id, day: buildStatsDay(at), hour: buildStatsHour(at), tokens: { input: Math.max(0, num(u.input_tokens) - cacheRead), cacheRead, cacheWrite: 0, output: num(u.output_tokens) } };
+  }
+  return null;
+}
+
 async function readLines(file: string, keep: (line: string) => boolean): Promise<string[]> {
   const out: string[] = [];
   const rl = createInterface({ input: createReadStream(file, 'utf8'), crlfDelay: Infinity });
@@ -96,6 +122,7 @@ async function entriesOf(file: string, read: (file: string) => Promise<Entry[]>)
 
 const claudeRead = async (file: string) => (await readLines(file, l => l.includes('"usage"'))).map(claudeEntry).filter((e): e is Entry => e != null);
 const codexRead = async (file: string) => codexEntries(await readLines(file, l => l.includes('"total_token_usage"')));
+const museRead = async (file: string) => (await readLines(file, l => l.includes('"usage"') && (l.includes('"model_completed"') || l.includes('"automated_review_completed"')))).map(museEntry).filter((e): e is Entry => e != null);
 const geminiRead = async (file: string) => (await readLines(file, l => l.includes('"output_tokens"'))).map(geminiEntry).filter((e): e is Entry => e != null);
 
 /** Adds entries into days keyed by tool, chat and day; Claude answers seen before (a resumed session repeats them) count once. */
@@ -169,6 +196,14 @@ async function readLogs(home: string): Promise<{ days: TokenDay[]; hours: string
     for (const id of readdirSync(brain)) {
       const f = join(brain, id, '.system_generated/logs/transcript_full.jsonl');
       if (existsSync(f)) addDays(days, hours, 'Gemini', undefined, await entriesOf(f, geminiRead));
+    }
+  }
+  // Muse: every year folder of its sessions (subagents sit inside their session's folder); its view snapshots are left out.
+  const muse = join(home, '.local/share/muse/sessions');
+  if (existsSync(muse)) {
+    const museSeen = new Set<string>();
+    for (const year of readdirSync(muse).filter(n => /^\d{4}$/.test(n))) {
+      for (const f of jsonlFiles(join(muse, year))) addDays(days, hours, 'Muse', undefined, await entriesOf(f, museRead), museSeen);
     }
   }
   return { days: [...days.values()], hours: [...hours] };

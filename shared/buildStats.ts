@@ -10,7 +10,7 @@ import { apiPath } from './rules/paths.js';
 export const BUILD_STATS_API_URL = apiPath('build-stats');
 
 /** The AI tools whose logs are read, in the order the page shows them. */
-export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini'] as const;
+export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse'] as const;
 export type BuildStatsTool = (typeof BUILD_STATS_TOOLS)[number];
 
 /** Token counts, kept apart because they cost differently: new input, input read from the cache, input written to it, output. */
@@ -98,7 +98,7 @@ export const BUILD_STATS_COPY = {
   totalNote: (output: string, cacheShare: string) => `${output} output; ${cacheShare} read from the cache`,
   columns: { day: 'Day', activeHours: 'Active hours', commits: 'Commits', tool: 'Tool', chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
   unavailable: 'Build stats can’t be read: the local API isn’t running.',
-  logsNote: 'Counts only, from this Mac’s atlas user. Codex and Gemini count all their sessions here; Claude counts its Atlas folders.',
+  logsNote: 'Counts only, from this Mac’s atlas user. Codex, Gemini and Muse count all their sessions here; Claude counts its Atlas folders.',
   /** The tools delete old logs (Claude Code after 30 days); each day's total is saved once read, so totals start at the oldest log left the first time. */
   startsNote: (day: string) => `Totals start ${day}: the tools had already deleted older logs. Each day is saved once read, so later totals stay.`,
 } as const;
