@@ -12,6 +12,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A platform where a route only drops riders off no longer lists it**: Kennedy Station's drop-off platform showed 11 TTC routes as "Irregular" though only the 943 picks up there.
 - **Privacy and Terms say "the Atlas website" instead of engineering words, and name the AI apps Atlas MCP works with from its supported list**: "Public/Beta deployment" and "production build" meant nothing to readers, and the hand-typed "such as Claude" would go stale as apps are added.
 - **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "Starts at 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
+- **Studio's Live can follow a bus**: the Follow icon on a bus's card keeps the map on it as it moves, as in Live; before, it was only on the main map.
 - **Studio's Live says when a feed is late or down**: the same Live button as the main map, opening when the agency's buses last reported; before, old positions looked current.
 - **Studio's Live lists every route running now**: each with its vehicles out and how many are late, as Live does; before, only cities without weekly figures had a list.
 - **Studio's Live finds a bus by its number**: type it in the search box to open that bus's card, as Live's search does; before, it found routes only.

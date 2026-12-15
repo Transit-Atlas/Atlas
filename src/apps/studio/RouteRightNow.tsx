@@ -76,6 +76,9 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   const [ownRow, setOwnRow] = useState<string | null>(null);
   useEffect(() => { setOwnRow(null); }, [routeKey]);
   const [openRow, setOpenRow] = card ? [buses.openRow, buses.setOpenRow] : [ownRow, setOwnRow];
+  // A destination with no vehicle on this route has no row to close it by (a link edited to another route): it closes itself.
+  const rowGone = openRow != null && !!geo && trips.settled && groups.size > 0 && !groups.has(openRow);
+  useEffect(() => { if (rowGone) setOpenRow(null); }, [rowGone, setOpenRow]);
   const toggleRow = (key: string) => setOpenRow(openRow === key ? null : key);
   const routeLayer = useCallback((s: string) => (s === slug ? geo ?? undefined : undefined), [slug, geo]);
   const { allListed, vehicleListRef, shownVehicles, hiddenVehicles } = useVehicleListFit({ destination: openRow, vehiclesByDirection: groups, listVehicles: vehicles, selectedGroup: routeId, routeLayer, selectedRoute: routeKey, selectedDirection: openRow, fit: false });
@@ -144,6 +147,8 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       <LiveVehicleCard
         selectedGroup={routeId}
         cardVehicle={cardVehicle}
+        following={buses.following}
+        onFollow={buses.toggleFollow}
         routeCardTitle={<RouteCardTitle routeShortName={routeShortName} routeLongName={selectedRouteLongName} routeType={selectedRouteType} agencySlug={slug} agencyName={agency?.name ?? slug} showAgency={false} />}
         reportAgencyName={agency ? agencyNameBySlug(agencies, slug) : null}
         hasAgencies={agency != null}
