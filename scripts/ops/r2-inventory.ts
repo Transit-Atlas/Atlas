@@ -9,7 +9,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ListBucketsCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
+import { ListBucketsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import { r2ReadClient } from '../../shared/r2ReadClient';
 import { type BucketInventory, type ObjectEntry, foldBucket, inventoryMarkdown } from './r2Inventory';
 
 const args = process.argv.slice(2);
@@ -30,7 +31,7 @@ if (!env.R2_INVENTORY_ACCESS_KEY_ID && existsSync(local)) {
 const { R2_ACCOUNT_ID: account, R2_INVENTORY_ACCESS_KEY_ID: id, R2_INVENTORY_SECRET_ACCESS_KEY: secret } = env;
 if (!account || !id || !secret) { console.error('No read-only R2 key: set R2_ACCOUNT_ID and R2_INVENTORY_ACCESS_KEY_ID / _SECRET_ACCESS_KEY.'); process.exit(2); }
 
-const s3 = new S3Client({ region: 'auto', endpoint: `https://${account}.r2.cloudflarestorage.com`, credentials: { accessKeyId: id, secretAccessKey: secret } });
+const s3 = r2ReadClient(account, id, secret);
 
 async function bucketNames(): Promise<string[]> {
   try {
