@@ -1,4 +1,4 @@
-name: "MCP: weekly question bank"
+name: "Monitor: weekly MCP question bank"
 
 # CIV-3199 (Ryan, 2026-12-10, picked 1: "Think long-term"): fixed tool answers gate every MCP deploy (the daily deploy's
 # answer gate), and the AI question bank runs every week, with a score drop filed as an issue. Started on Mondays at
