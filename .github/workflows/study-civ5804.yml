@@ -1,5 +1,5 @@
-# CIV-5804 study, read-only: runs the GTFS diagnostic and MobilityData's validator on 10 known gate cases (rerun 2:
-# baselines are the files the live data was built from, where recorded), and uploads a summary of check names, counts and run times (no per-route figures).
+# CIV-5804 study, read-only: runs the GTFS diagnostic and MobilityData's validator on 10 known gate cases (run 3:
+# the fair set, both files known, chosen by rule before the run), and uploads a summary of check names, counts and run times (no per-route figures).
 # Runs only on a pushed study/civ-5804-* tag (the workflow file lives on that tag's commit, never on main).
 name: study-civ5804
 on:
@@ -32,15 +32,15 @@ jobs:
       - run: >-
           npx tsx scripts/study/civ5804/diagnostic-study.ts tmp/civ5804 validator.jar
           known:go:drop:pair=20270101-90c18eeccd35aaa2,20270101-e448311839e433f9,20261129
-          known:tank:headway-shift:archive@20261110
-          known:st-george:headway-shift:archive@20261106
-          known:siskiyou:headway-lost:archive@20261201
-          known:nashvillemta:mode-lost:pair=20270102-7e6c57f7f20b6608,current
+          known:evansville:day-lost:pair=20250115-762408ee68963c10,20271231-d5165497130372d0,20261102
+          known:appalcart:headway-shift:pair=20220821-610eee790e21609e,20400229-b21e6711a0b88f8d,20261202
+          known:eastern-sierra:line-lost:pair=20261231-3053be19a71dea6e,20270630-b9f0c89579a318f0,20261208
+          known:uta:line-lost:pair=20261205-6ac179d6b7ec2a1f,20270410-2c0f7fdb2e411b76,20261208
+          known:citibus:drop:pair=20270305-8d24dc7784f2c829,20270601-948533c8eb622832,20261211
+          known:ncsu-wolfline:headway-shift:pair=20270107-347c3a48d96a25a8,20270112-4bbdc41473404d3d,20261211
+          known:wsf:drop:pair=20270117-9f5ea80416c9922f,20270131-8b7b6856f1243c18,20261211
           known:tri-valley:day-lost:pair=20261231-5a247c6665ce50d2,current
-          known:wvu-prt:mode-lost:current
-          known:rochester-mn:headway-shift:pair=20261231-955c74378570f62f,current
-          known:waco:line-lost:pair=20501231-52290d74f8733919,current
-          known:simi-valley:expired:current
+          known:nashvillemta:mode-lost:pair=20270102-7e6c57f7f20b6608,current
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
