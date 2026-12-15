@@ -3,14 +3,14 @@
  * The only copy: the local schedule-zip twins were retired in CIV-3633 (Ryan picked the app's counting).
  */
 import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../shared/config';
-import { clockTime, hourRange } from '../shared/timeText';
+import { clockTime, hourRange, timeRange } from '../shared/timeText';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { plural } from '../shared/overflowText';
 import * as data from './atlasData';
 import * as trips from './tripData';
 import { distinctAgencyNames } from '../shared/agencyName';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
-import { needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, validThrough, SOURCE, type Args } from './toolHelpers';
+import { needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardSharedStretches } from './atlasData/branchShared';
 import { frequencyText } from '../shared/frequencyDisplay';
@@ -213,8 +213,24 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     })).filter(x => x.combined.departures > 0);
     // CIV-5509 (#1711 E2): a window with no trip says so, and where the nearest trip is, instead of an empty list.
     const after = all.filter(x => x >= (w?.end ?? 0)), nearest = after.length ? { word: 'next' as const, at: Math.min(...after) } : { word: 'last' as const, at: Math.max(...all, 0) };
+    // CIV-5925 (#1789): before 6 AM "now" is the previous day's Overnight, while the new day's first trips (written 4:03 AM in
+    // its own schedule) already run: the same clock hour read from the new day's trips, as its day starts (dayStartHas).
+    const newDay = w && now?.newDay && args.day == null ? await (async () => {
+      const day = now.newDay!, start = w.start - MINUTES_PER_DAY, end = w.end - MINUTES_PER_DAY;
+      const nd = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), day, []);
+      const runs = [...nd.byRoute].filter(([route]) => !asked || (modes.has(route) && modeMatches(modes.get(route)!, asked)))
+        .map(([route, rs]) => [route, rs.map(x => x.start).filter(t => dayStartHas(t, { start, end }))] as const);
+      const starts = runs.flatMap(([, s]) => s);
+      return starts.length ? { newDay: {
+        day, window: timeRange(start, end),
+        combined: trips.combinedReading(starts, start, end, new Map(runs)),
+        eachRoute: Object.fromEntries(runs.filter(([, s]) => s.length).map(([route, s]) => [route, trips.combinedReading(s, start, end)])),
+        note: MCP_ANSWER_NOTES.newDay(day, 'newDay'),
+      } } : {};
+    })() : {};
     return {
-      ...(now ? nowBlock(now, !inWin(all, w!).length) : {}),
+      ...(now ? nowBlock(now, !inWin(all, w!).length && !('newDay' in newDay)) : {}),
+      ...newDay,
       ...tripHeader(ags, c, dayType),
       ...noTimetable(c.noTimetable), ...(c.noDirectTrip && !c.noTimetable.length ? { answer: NO_DIRECT } : {}),
       routes: listedRoutes,
