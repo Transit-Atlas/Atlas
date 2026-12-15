@@ -1,5 +1,6 @@
 import { HEADER_TAG_INTERNAL } from './siteMode';
-import { ANALYTICS_PATH, INTERNAL_ROADMAP_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
+import { BUILD_STATS_COPY } from './buildStats';
+import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_ROADMAP_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
 import { MCP_DOCS } from './mcpDocsCopy';
 import { ANALYTICS_COPY } from './analyticsReport';
 import { FOOTER_HEADINGS, PAGE_NAMES } from './pageNames';
@@ -45,6 +46,7 @@ export const INTERNAL_GROUPS: readonly InternalGroup[] = [
       { title: PAGE_NAMES.studioCoverage, description: 'What each agency has: map, History, Live, Studio and the MCP’s figures.', path: STUDIO_COVERAGE_PATH, leaves: false },
       { title: MCP_DOCS.title, description: MCP_DOCS.card, path: MCP_DOCS_PATH, leaves: false },
       { title: ANALYTICS_COPY.title, description: ANALYTICS_COPY.card, path: ANALYTICS_PATH, leaves: false },
+      { title: BUILD_STATS_COPY.title, description: BUILD_STATS_COPY.card, path: BUILD_STATS_PATH, leaves: false },
       { title: INTERNAL_RESEARCH_COPY.title, description: INTERNAL_RESEARCH_COPY.card, path: INTERNAL_RESEARCH_PATH, leaves: false },
     ],
   },

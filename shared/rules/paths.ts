@@ -123,6 +123,8 @@ export const MCP_ANALYTICS_COMBINED_PATH = '/internal/mcp/analytics/combined';
 export const MCP_TOOLS_PATH = '/internal/mcp/tools';
 /** CIV-2068: site visits from Google Analytics (dev server only). */
 export const ANALYTICS_PATH = '/internal/analytics';
+/** CIV-5812: AI tokens used to build Atlas, from the chats' logs on this Mac (dev server only). */
+export const BUILD_STATS_PATH = '/internal/build-stats';
 /** CIV-5123: every study and dataset, from the Atlas-Internal and Atlas-Editorial indexes (dev server only). */
 export const INTERNAL_RESEARCH_PATH = '/internal/research';
 /** CIV-5327: every feature, where it shows today and where the plan puts it (dev server only). */

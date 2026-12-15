@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Build stats counts Muse's tokens next to Claude's, Codex's and Gemini's**: Muse's work on Atlas was missing from the totals.
+- **A new internal Build stats page shows the AI tokens and hours used to build Atlas**: Claude, Codex and Gemini tokens by day and Claude's by chat, hours with a chat active and commits, read from this Mac's chat logs and git each time it opens and saved so days stay counted after the logs are deleted.
 - **The internal coverage page's History column keeps itself current**: it read a list that had to be rebuilt and committed by hand after each History build, so new History agencies were missing until someone did.
 - **New History agencies appear with the next deploy**: History's agency list was a file someone had to rebuild and commit after each History build; the site's build now reads it from the published History data.
 - **Site copy names parts of the day by Atlas's own labels**: "morning rush" and "rush hour" read as extra times of day the schedules never use; the copy now says AM peak.
