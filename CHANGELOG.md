@@ -549,6 +549,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
+- **An on-demand zone that is ending says the date**: the card reads “RTS On Demand ends in this zone after January 22, 2027.” instead of “after its last day”, and on-demand hours notes no longer name the agency page they came from.
+
 - **A long press on the map opens its menu on an iPhone**: Report a problem and Copy link to this spot were right-click only, and iPhone Safari has no long-press menu of its own.
 - **A route with branches draws one colour per part, and a thin or idle branch no longer distorts the rest**: a part that runs clearly less often takes its own figure and colour (B16's Dahill Rd part every 12 beside the route's every 5), a thin branch no longer draws the line while a busier one is dropped (SEPTA 130 Saturday drew 2 trips over 6; also LA Metro, CT Transit, CDTA), and a branch not running at that time of day no longer leaves the trunk in mixed colours (CapMetro 801's weekday evening drew its north end green beside a route every 20)
 - **A stretch holds one colour where the same buses run, and changes colour where branches split**: Spokane 20's shared stretch no longer flips between two colours and its Clarke and Riverside stops no longer count the other branch's buses; TTC 123 Kipling to North Queen changes colour while one slower end stop colours only its own end piece

@@ -344,6 +344,7 @@ export type {
   LearnMoreCode,
 } from './noticeCopy/explainers';
 export {
+  onDemandEndsSentence,
   onDemandPickupSentence,
   searchGroupHeadLabel,
   NOTICE_PARTS,

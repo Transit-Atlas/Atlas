@@ -10,6 +10,7 @@ import { countText } from '../numberText';
 import { headwayOrBetter } from '../headwayText';
 import { listingEndedNotice } from '../agencyPages';
 import { FEATURE_NAMES } from '../pageNames';
+import { longDate } from '../dateText';
 
 // ---- CIV-2896: each Learn-more notice's two parts ----
 // Ryan (2026-11-24) picked "1": the card gets a short line, and its Learn more page keeps the full sentence and adds
@@ -62,6 +63,15 @@ export const CARD_LINE_DRAFTS: Partial<Record<keyof typeof NOTICE_PARTS, (s: Not
   N25: s => `Most routes’ schedules ${s.ended ? 'ended' : 'end'} ${s.date}.`,
   N131: s => `Stops from ${agencyPossessive(agencyNames(s.agencyName).card.primary)} official data, not checked.`,
 };
+
+/**
+ * CIV-5800 (Ryan, on "RTS On Demand ends in this zone after its last day (myRTS service changes page).": "what"): a zone's
+ * last day is said from its validUntil, with the date, the one wording for the card (and any reader); never hand-typed.
+ */
+export function onDemandEndsSentence(serviceName: string | undefined, validUntil: string | undefined): string | null {
+  const date = longDate(validUntil);
+  return date ? `${serviceName ?? 'On-demand service'} ends in this zone after ${date}.` : null;
+}
 
 // N125 on-demand-pickup: how riders board an on-demand zone (CIV-941, moved here from shared/onDemandAvailability.ts unchanged).
 /**
