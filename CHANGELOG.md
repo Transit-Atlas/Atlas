@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.
 - **Atlas Studio counts a route once at a station platform that has two stop IDs**: Ottawa's 19 at Hurdman D was listed twice, because an old ID with no buses was read as the whole station.
 - **Atlas Studio answers with the schedule in plain words, both times named**: asked how often Spokane's 25 runs, it led with the map's grade ("every 38 min"); it now says "At 6 AM, then every 15 min from 6:38 AM to 9 AM", and gives the map's figure only when asked about the map.

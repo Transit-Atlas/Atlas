@@ -43,7 +43,7 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM"
+    "AM peak (6–9 AM)": "3 trips from 7⁠–⁠9 AM"
    }
   },
   {

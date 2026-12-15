@@ -183,6 +183,12 @@ export async function departuresAtStop(slug: string, stopName: string, day: DayT
   return out?.length ? out : null;
 }
 
+/** CIV-6045: the route names an agency's published timetable holds, or null with no timetable. */
+export async function timetableRouteNames(slug: string): Promise<ReadonlySet<string> | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index && new Set(index.routes.map(([, name]) => name));
+}
+
 /** departuresAtStop's own read, before it keeps only each side's destinations and minutes: every departure with its feed headsign and route (CIV-4789 keeps one direction's by headsign). */
 export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null }>> | null> {
   const store = currentStore();
