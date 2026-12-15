@@ -79,10 +79,13 @@ export function snapshotReadingWay(s: { v2?: unknown; olderReading?: unknown }):
 
 /**
  * CIV-6036: whether two snapshots can be compared: only when both were read the same way. A difference between two ways of
- * reading can be the reading alone (STM 64's AM peak, 30 in 2015 and 8 in 2026: the 8 is one direction's wait).
+ * reading can be the reading alone (STM 64's AM peak, 30 in 2015 and 8 in 2026: the 8 is one direction's wait). Two pre-v2
+ * saves never compare, since nothing says they hold the same direction (STM 64 again: 33 in 2025, then 8).
  */
-export const readSameWay = (a: { v2?: unknown; olderReading?: unknown }, b: { v2?: unknown; olderReading?: unknown }): boolean =>
-  snapshotReadingWay(a) === snapshotReadingWay(b);
+export function readSameWay(a: { v2?: unknown; olderReading?: unknown }, b: { v2?: unknown; olderReading?: unknown }): boolean {
+  const way = snapshotReadingWay(a);
+  return way !== 'single' && way === snapshotReadingWay(b);
+}
 
 /**
  * CIV-4921: whether an agency's year was read the older way (CIV-4851): any snapshot in that year was. History Compare

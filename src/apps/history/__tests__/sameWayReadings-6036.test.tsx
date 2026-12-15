@@ -16,10 +16,10 @@ const route = (...snapshots: RouteSnapshot[]): RouteHistoryEntry => ({ routeShor
 const CURRENT = { v2: true }, OLDER = { v2: true, olderReading: true as const }, SINGLE = { olderReading: true as const }, REREAD = {};
 
 describe('History compares only readings made the same way (CIV-6036)', () => {
-  it('names each way of reading, and only the same way compares', () => {
+  it('names each way of reading, and only the same way compares, never two one-direction saves', () => {
     const ways = [CURRENT, OLDER, SINGLE, REREAD].map(h => snap(2020, 10, h));
     expect(ways.map(snapshotReadingWay)).toEqual(['current', 'older', 'single', 'reread']);
-    ways.forEach((a, i) => ways.forEach((b, j) => expect(readSameWay(a, b)).toBe(i === j)));
+    ways.forEach((a, i) => ways.forEach((b, j) => expect(readSameWay(a, b)).toBe(i === j && a !== ways[2])));
   });
 
   it('STM 64: "30 to 8" shows no box, no step and no line colour', () => {
@@ -30,8 +30,14 @@ describe('History compares only readings made the same way (CIV-6036)', () => {
     expect(historyEnds(stm, 'amPeak')).toMatchObject({ firstMin: 30, lastMin: 8, comparable: false });
   });
 
+  it('STM 64: 33 in 2025 and 8 in 2026, both one direction\'s own wait, show no step or change', () => {
+    const [old, now] = [snap(2025, 33, SINGLE), snap(2026, 8, SINGLE)];
+    expect(historyStep(now, old, 'amPeak')).toBeNull();
+    expect(changeSummary(route(old, now), 'amPeak')).toBeNull();
+  });
+
   it('two readings made the same way still show their change', () => {
-    for (const how of [CURRENT, OLDER, SINGLE, REREAD]) {
+    for (const how of [CURRENT, OLDER, REREAD]) {
       const [old, now] = [snap(2015, 30, how), snap(2026, 8, how)];
       expect(changeSummary(route(old, now), 'amPeak')?.worse).toBe(false);
       expect(historyStep(now, old, 'amPeak')).toBe(-22);
