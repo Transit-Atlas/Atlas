@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Internal Research page shows each story's stage and filters by it**: a story's free-text status varied from file to file and couldn't be filtered.
 - **The Time chip shows its period in light text, like "Live 12"**: "Now · Evening" was all bold, so the period read as part of the chip's name.
 - **The MCP says when one night route is the only one, gives an on-demand zone's hours with its last day, and says it has no alerts or cancellations**: answers left these out and read as fuller or surer than Atlas's data.
 - **AI answers for "now" before 6 AM include the new day's first trips**: at 5:47 AM on a Monday the TTC 504, alone or combined with other routes, read only Sunday's overnight and gave no hours at all, though Monday's cars were already running.
