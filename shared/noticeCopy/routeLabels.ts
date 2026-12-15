@@ -35,8 +35,8 @@ export const DATA_QUALITY_AGENCIES_TITLE = 'Agencies with data-quality problems'
 // ---- Shared labels and card sentences (CIV-1160): moved here with the same words; no review-page codes yet ----
 // The back link from an agency or stop card to the map (CIV-1462: the words live in backLinks.ts).
 export const BACK_TO_MAP_LABEL = BACK_PLACES.map;
-/** CIV-5989: brings back an agency panel hidden by a click on the map. */
-export const showPanelLabel = (agency: string) => `Show ${agency}`;
+/** CIV-5989: brings back a panel hidden by a click on the map, by its name ("Spokane Transit", "Vehicles needed"). */
+export const showPanelLabel = (panel: string) => `Show ${panel}`;
 
 // The region pill and group for an agency with no region.
 export const OTHER_REGION_LABEL = 'Other';

@@ -61,6 +61,8 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
   // included, so the figures read as a table, not a sentence ("Same as last week: …"); supersedes CIV-5471's fold.
   const changed = tiles;
   const size = narrow ? '!text-xs' : '';
+  // Five fixed rows in a sidebar card have nothing to sort, and a plain head ends level with its figures' right edge.
+  const sortable = narrow ? false : undefined;
   return (
     <FiguresCard label={WEEK_COMPARE_TITLE} title={sections ? WEEK_COMPARE_TITLE : undefined} end={period}
       // The scope and the days left out under the title, as on the late-by-hour chart (SectionNotes), not in the table's head.
@@ -73,10 +75,10 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
         smallGaps={narrow}
         rowTitle={k => `${k.sub}. ${countText(k.n)} ${k.unit} this week${k.nLastWeek != null ? `, ${countText(k.nLastWeek)} last week` : ''}${k.delta ? `. ${k.delta.spoken}` : ''}${k.n < MIN_N ? `. ${LIVE_FEW_MEASUREMENTS}` : ''}`}
         columns={[
-          { key: 'measure', header: <span className={sections ? FIGURE_ROW_HEAD : FIGURE_SCOPE_HEAD}><span className="sr-only">{MEASURES_COLUMN_LABEL}</span></span>, rowHeader: true, className: FIGURE_ROW_LABEL, cell: k => <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.label}</span> },
+          { key: 'measure', sortable, header: <span className={sections ? FIGURE_ROW_HEAD : FIGURE_SCOPE_HEAD}><span className="sr-only">{MEASURES_COLUMN_LABEL}</span></span>, rowHeader: true, className: FIGURE_ROW_LABEL, cell: k => <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.label}</span> },
           // Ryan, 2026-11-27, picked 1: last week, then this week at the right (left to right in time), its arrow beside it.
-          { key: 'last', header: <span className={FIGURE_HEAD}>{LAST_WEEK_COLUMN}</span>, className: `${FIGURE_OTHER} ${size}`, cell: k => <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.delta ? k.lastWeekText ?? MISSING_VALUE : MISSING_VALUE}</span> },
-          { key: 'now', header: <span className={FIGURE_HEAD}>{THIS_WEEK_COLUMN}</span>, className: `${FIGURE_MAIN} ${size}`, cell: k => (
+          { key: 'last', sortable, header: <span className={FIGURE_HEAD}>{LAST_WEEK_COLUMN}</span>, className: `${FIGURE_OTHER} ${size}`, cell: k => <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.delta ? k.lastWeekText ?? MISSING_VALUE : MISSING_VALUE}</span> },
+          { key: 'now', sortable, header: <span className={FIGURE_HEAD}>{THIS_WEEK_COLUMN}</span>, className: `${FIGURE_MAIN} ${size}`, cell: k => (
             <span className={k.n < MIN_N ? 'opacity-60' : ''}>
               {k.delta && k.delta.arrow !== 'none' && <span aria-hidden="true" data-tone={k.delta.tone} className={`mr-1 text-2xs font-bold ${TONE_TEXT[k.delta.tone]}`}>{k.delta.arrow === 'up' ? '▲' : '▼'}</span>}
               {k.value}

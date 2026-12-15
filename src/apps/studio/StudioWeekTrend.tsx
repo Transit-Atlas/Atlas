@@ -46,9 +46,9 @@ export default function StudioWeekTrend({ v3, band }: { v3: LiveV3; band: Dashbo
         // line, were wider than the panel, so it scrolled sideways. Bunching and the typical gap read as a line under their week.
         rowDetail={r => <span className="block -mt-1 text-[var(--text-muted)]">{BUNCHING_LABEL} {share(r.f?.bunching?.share)} · {T.gapColumn.toLowerCase()} {gap(r.f)}</span>}
         columns={[
-          { key: 'week', header: <span className={FIGURE_SCOPE_HEAD}>{T.weekColumn}</span>, rowHeader: true, className: FIGURE_ROW_LABEL, cell: r => r.week },
-          { key: 'late', header: <span className={FIGURE_HEAD}>{LATE_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.late?.share) },
-          { key: 'delivered', header: <span className={`${FIGURE_HEAD} !whitespace-normal`}>{SERVICE_DELIVERED_TITLE}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.delivered?.share) },
+          { key: 'week', sortable: false, header: <span className={FIGURE_SCOPE_HEAD}>{T.weekColumn}</span>, rowHeader: true, className: FIGURE_ROW_LABEL, cell: r => r.week },
+          { key: 'late', sortable: false, header: <span className={FIGURE_HEAD}>{LATE_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.late?.share) },
+          { key: 'delivered', sortable: false, header: <span className={`${FIGURE_HEAD} !whitespace-normal`}>{SERVICE_DELIVERED_TITLE}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.delivered?.share) },
         ]}
       />
       {recordedSince ? <p className={CARD_NOTICE}>{T.recordedSince(recordedSince)}</p> : null}
