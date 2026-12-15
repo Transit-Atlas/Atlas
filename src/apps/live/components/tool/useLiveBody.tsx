@@ -34,7 +34,7 @@ import { mins } from '../sections/figures';
 import { CardBackLink } from '../../../../components/CardBack';
 import { withNiceNames } from '../../routeReport';
 import { percentText, countText } from '../../../../../shared/numberText';
-import { rankedTimeLoss, timeLossBySegment, timeLossReport, type TimeLossListRow, type TimeLossReport } from '../../../../utils/timeLossReport';
+import { rankedTimeLoss, timeLossBySegment, timeLossReport, type TimeLossListRow, type TimeLossReport } from '../../../../../shared/timeLossReport';
 import { useTimeLossData } from './useTimeLossReports';
 import type { SpeedFile } from '../../../../../shared/liveSpeed';
 import { useSpeedData } from './useSpeedData';
@@ -130,7 +130,7 @@ function summaryWidgets(s: AgencySummary, band: DashboardBand, inStudio: boolean
   const weekLeft = excludingDays(s.weekly);
   const tiles = agencyKpiTiles(s, band, { oneBunchingFigure: inStudio });
   return [
-    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} stacked={inStudio} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lateNote={lateNote} /> }] : []),
+    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lateNote={lateNote} /> }] : []),
   ];
 }
 
@@ -165,10 +165,10 @@ function routeWidgets({ data, v3, dir, band, setPick, route, inStudio, held, lat
   const hourLeftShown = excludingText(hourLeft) === weekLeft.text ? undefined : hourLeft;
   return [
     // The week's figures cover the whole route (both directions), while Run time and the stops follow the direction pills.
-    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} stacked={inStudio} period={inStudio ? studioScope(band) : undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lead={held} onLeadLearnMore={onHeldLearnMore} lateNote={lateNote} /> }] : []),
+    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} period={inStudio ? studioScope(band) : undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lead={held} onLeadLearnMore={onHeldLearnMore} lateNote={lateNote} /> }] : []),
     // CIV-5237 (Ryan, "1"): Studio adds the same week table over weekdays only, and Late's on the whole-day view.
-    ...(inStudio && weekdayTiles.length ? [{ key: 'week-weekdays', size: 'medium' as const, node: <WeekTable tiles={weekdayTiles} period={studioScope(band)} label={STUDIO_WEEK_EXTRA_TEXT.weekdaysLabel} {...weekCaptions(inStudio)} lead={weekdaysThin ? STUDIO_WEEK_EXTRA_TEXT.thinNote : null} /> }] : []),
-    ...(inStudio && band === 'all' && lateTiles.length ? [{ key: 'week-late', size: 'medium' as const, node: <WeekTable tiles={lateTiles} period={periodWithHours('late')} {...weekCaptions(inStudio)} /> }] : []),
+    ...(inStudio && weekdayTiles.length ? [{ key: 'week-weekdays', size: 'medium' as const, node: <WeekTable tiles={weekdayTiles} narrow period={studioScope(band)} label={STUDIO_WEEK_EXTRA_TEXT.weekdaysLabel} {...weekCaptions(inStudio)} lead={weekdaysThin ? STUDIO_WEEK_EXTRA_TEXT.thinNote : null} /> }] : []),
+    ...(inStudio && band === 'all' && lateTiles.length ? [{ key: 'week-late', size: 'medium' as const, node: <WeekTable tiles={lateTiles} narrow period={periodWithHours('late')} {...weekCaptions(inStudio)} /> }] : []),
     ...(!tiles.length && held ? [{ key: 'held', size: 'medium' as const, node: <CardHelpNotice message={held} actionLabel={onHeldLearnMore ? LEARN_MORE_LABEL : undefined} onLearnMore={onHeldLearnMore} /> }] : []),
     ...(hasRunTime ? [{ key: 'run-time', size: 'medium' as const, node: <RunTimeWidget v3={v3} dir={dir} band={band} /> }] : []),
     ...(hours.length ? [{ key: 'late-hours', size: 'medium' as const, node: <LateByHourSection chart="mini" hours={hours} band={band} overall={routeLateOverall(v3)} days={routeLateDays(v3)} leftOut={hourLeftShown} scope={inStudio ? undefined : BOTH_DIRECTIONS} period={inStudio ? studioScope(band) : undefined} height={40} /> }] : []),

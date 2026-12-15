@@ -70,9 +70,9 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   const liveRetrySeconds = useRetrySeconds(liveRetryAt);
   // CIV-2084: Live's status pill (Live / Delayed / Unavailable) holds the row while Live has agencies in view.
   const liveStatusOn = !!liveFeeds?.length;
-  const liveRowOn = liveStatusOn || liveRetrySeconds != null;
   /** CIV-1768's "Unable to load · Retrying" badge, only when no status pill has taken its job. */
   const liveDownBadge = liveRetrySeconds != null && !liveStatusOn;
+  const liveStatusPill = liveStatusOn && <LiveStatusPill feeds={liveFeeds!} open={liveListOpen} onToggle={() => setLiveListOpen(!liveListOpen)} />;
   // CIV-461: the agencies in view whose data licence requires credit, for the map's attribution pill.
   const openCreditSource = useCallback((slug: string | null, onMap?: readonly string[]) => { focusSource(slug, onMap ?? null); onInfoOpen?.('sources'); }, [onInfoOpen]);
   // CIV-5308: Live's vehicles on screen are credited too (Brampton Transit's CC BY), not only the schedules drawn.
@@ -86,6 +86,10 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   // A page's pill (Studio's "Data up to") takes the loading pill's spot once nothing is loading.
   const pageMapOverlay = usePageMapOverlay();
   const pagePill = pageMapOverlay.overlay?.statusPill ?? null;
+  const pagePillOn = !pageMapOverlay.pageLoading && !!pagePill && !(isLoading || isTilesLoading || isBasemapLoading || liveDownBadge);
+  // CIV-5999: in Studio's Live the status pill leads the page's own pills, so Views stays by the locate-me button; everywhere else it holds the row.
+  const liveStatusInRow = liveStatusOn && !pagePillOn && !pageMapOverlay.pageLoading;
+  const liveRowOn = liveStatusInRow || liveDownBadge;
   // CIV-3216: a page still loading its code (Studio's cold open) shows its words in the same loading pill.
   const pageLoading = pageMapOverlay.pageLoading;
   // The load-error hint's names: short names, told apart where two agencies share one (#1245).
@@ -111,10 +115,10 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
           <MapLoadingPill label={pageLoading} />
         </div>
       )}
-      {!pageLoading && pagePill && !(isLoading || isTilesLoading || isBasemapLoading || liveRetrySeconds != null) && (
+      {pagePillOn && (
         // CIV-1961 (Ryan: "Why does it show the hand cursor when i hover over this"): the pill takes the pointer, as the counts row
         // does, so the map under it no longer shows its hand cursor through it.
-        <div data-map-overlay="counts" className={`${MAP_COUNTS_PHONE_SLOT} ${Z_PANEL} shrink-0 flex gap-2 pointer-events-auto`}>{pagePill}</div>
+        <div data-map-overlay="counts" className={`${MAP_COUNTS_PHONE_SLOT} ${Z_PANEL} shrink-0 flex gap-2 pointer-events-auto`}>{liveStatusPill}{pagePill}</div>
       )}
       {onDemandFailedInFooter && (
         <div data-map-overlay="notice" className={`${MAP_FOOTER_NOTICE_SLOT} ${Z_PANEL}`}>
@@ -126,7 +130,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
         <div data-map-overlay="counts" className={`${MAP_COUNTS_PHONE_SLOT} ${compareActive ? MAP_COUNTS_COMPARE_SLOT : ''} ${Z_PANEL} shrink-0 flex gap-2 transition-all ${TRANSITION_SLOW} ${countsRowShown || liveRowOn ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'} ${(pagePill || pageLoading) && !(countsRowShown || liveRowOn) ? 'hidden' : ''}`}>
           {/* CIV-2084 (Ryan picked 1): Live's status pill, where CIV-1768's "Unable to load · Retrying in 12s" was; the
               countdown is in its hover when the feeds are down. */}
-          {liveStatusOn && <LiveStatusPill feeds={liveFeeds!} open={liveListOpen} onToggle={() => setLiveListOpen(!liveListOpen)} />}
+          {liveStatusInRow && liveStatusPill}
           {(isLoading || isTilesLoading || isBasemapLoading || liveDownBadge) && (
             <MapLoadingPill down={liveDownBadge} label={liveDownBadge ? liveUnableToLoadPill(liveRetrySeconds!) : isLoading ? networksLoadingText(loadedCount, requestedCount) : loadingText('map')} />
           )}

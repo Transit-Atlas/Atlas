@@ -4,7 +4,7 @@ import { NIGHT_ONLY_DAY_START_MIN } from '../stretchNight';
 import { PREVIOUS_NIGHT_TAIL_LAST_DEPARTURE_BEFORE_MIN } from '../previousNightTail';
 import { PERIOD_BANDS_ONLY } from '../../src/apps/live/components/sections/figures';
 import { LIVE_DAY_HOURS } from '../../shared/sparklinePeriods';
-import { TIME_LOSS_BANDS } from '../../src/utils/timeLossReport';
+import { TIME_LOSS_BANDS } from '../../shared/timeLossReport';
 import { LIVE_PERIOD_KEYS } from '../../shared/rules/periods';
 
 /**

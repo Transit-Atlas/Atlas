@@ -55,8 +55,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -79,5 +78,6 @@
     "name": "Terms and conditions for MTA data feeds",
     "credit": "You may however, state that you obtained the data from MTA and, through your own server, are redistributing it.",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "5eee10961c4a10f9"
 }

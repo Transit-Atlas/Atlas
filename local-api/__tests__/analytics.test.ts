@@ -2,8 +2,11 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { dailyOf, engagedRequests, moreRequests, readWindow, windowRequests } from '../analytics';
+import { dailyOf, engagedRequests, withNewAndReturning, moreRequests, readWindow, windowRequests } from '../analytics';
 import { actionName, analyticsFailureReason, ENGAGED_EVENTS, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
+
+// CIV-5980: never the real kept figures in tests.
+process.env.GA4_CACHE_FILE = join(mkdtempSync(join(tmpdir(), 'ga4-cache-')), 'none.json');
 
 // CIV-2068: the Analytics page's figures from the GA4 Data API (read-only key on this Mac).
 describe('Analytics through the local API', () => {
@@ -99,6 +102,18 @@ describe('Analytics through the local API', () => {
       { date: '20261029', visitors: 4 }, { date: '20261030', visitors: 0 }, { date: '20261031', visitors: 2 }, { date: '20261101', visitors: 3 },
     ]);
     expect(dailyOf(undefined)).toEqual([]);
+  });
+
+  // CIV-5783: the Visitors chart test needs each day's new and returning visitors; GA's "(not set)" is in neither.
+  it('adds each day\'s new and returning visitors from one date-by-newVsReturning report', () => {
+    expect(engagedRequests(28)[1]).toMatchObject({ dimensions: [{ name: 'date' }, { name: 'newVsReturning' }], metrics: [{ name: 'activeUsers' }] });
+    const r = (date: string, kind: string, v: string) => ({ dimensionValues: [{ value: date }, { value: kind }], metricValues: [{ value: v }] });
+    const daily = [{ date: '20261208', visitors: 103 }, { date: '20261209', visitors: 40 }];
+    expect(withNewAndReturning(daily, { rows: [r('20261208', 'new', '80'), r('20261208', 'returning', '21'), r('20261208', '(not set)', '2'), r('20261209', 'returning', '40')] })).toEqual([
+      { date: '20261208', visitors: 103, newVisitors: 80, returning: 21 },
+      { date: '20261209', visitors: 40, newVisitors: 0, returning: 40 },
+    ]);
+    expect(withNewAndReturning(daily, undefined)).toBe(daily);
   });
 
   it('answers not available without the key on this Mac', async () => {

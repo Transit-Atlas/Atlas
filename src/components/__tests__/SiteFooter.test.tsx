@@ -117,6 +117,16 @@ describe('SiteFooter', () => {
 
 // CIV-5373 guard (Ryan: "in the footer should it just be called MCP and not Atlas MCP"; settled by the CIV-4977 decision):
 // footer links keep short names, so no footer link reads a product page's title ("Atlas MCP", "Atlas Live", "Atlas Studio").
+describe('footer columns are even (CIV-5793)', () => {
+  it('gives every link column the same width, not the width of its words', () => {
+    const { container } = render(<SiteFooter />);
+    const grid = container.querySelector('footer > div')!;
+    const n = footerGroups().length;
+    expect(grid.className).toContain(`sm:grid-cols-[1fr_repeat(${n},minmax(max-content,6.5rem))]`);
+    expect(grid.className).not.toMatch(/_auto/);
+  });
+});
+
 describe('footer short names (CIV-5373)', () => {
   it('no footer link uses a product page title', () => {
     flags.studio = true;

@@ -26,7 +26,9 @@ export const MCP_DOCS = {
   title: MCP_DOCS_TITLE,
   // Ryan, 2026-11-22: "in the table of contents the headings should be 1 word". CIV-4535 (Ryan: "'Connect it' why not
   // just 'Connect'", "etc for the other headers too"): each section heading is its one word here, Editorial's list.
-  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', agency: 'Agency', usage: 'Usage', tests: 'Tests', questions: 'Questions', calls: 'Calls' },
+  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', testing: 'Testing', externalQuestions: 'Asked', versions: 'Versions', agency: 'Agency', usage: 'Usage', tests: 'Tests', questions: 'Questions', calls: 'Calls' },
+  // CIV-5775 (Ryan: "keep the old version for now too"): the old page's name in the MCP pages menu and its title, not a contents word.
+  combinedPage: 'External and internal combined',
   card: `What ${MCP_PRODUCT_NAME} answers, its tools, how fresh its data is and how to connect it.`,
   intro: `${MCP_PRODUCT_NAME} lets ${namedAiText()} answer a planner’s questions from Atlas’s own data. It only reads Atlas’s published figures. It changes nothing and reaches nothing outside Atlas.`,
   // CIV-4535 A (Ryan picked a separate tools page): the list lives on /internal/mcp/tools, its title contents.tools.
@@ -102,12 +104,11 @@ export const MCP_DOCS = {
     kindHeading: (label: string, links: number) => `${label} (${countText(links)})`,
     // CIV-4927 (Ryan: "also rename to Retention: Forever format"): how long a kind's calls are kept, beside the tabs.
     kindKeeps: (kind: McpLinkKind) => (kind === MCP_LINK_KIND_KEPT ? 'Retention: Forever' : `Retention: ${MCP_CALL_LOG_RETENTION_MONTHS} months`),
-    // CIV-4237: a link's rows, one city each with the data kinds it opens. Not asked for: these words and the note that
-    // access doesn't read them yet (CIV-4238).
+    // CIV-4237: a link's rows, one city each with the data kinds it opens. Not asked for: these words. CIV-5975: the note that
+    // access didn't read them yet went once CIV-5878 read them.
     rows: {
       heading: 'Extra access',
       none: 'No rows. This link gets what the public site shows.',
-      stored: 'Saved with the link. Access doesn’t read them yet.',
       city: 'City',
       dataKinds: { schedules: 'Schedules', history: 'History', 'live-now': 'Live now', 'live-past': 'Live past' } satisfies Record<McpDataKind, string>,
       row: (city: string, kinds: string) => `${city}: ${kinds}`,
@@ -157,9 +158,29 @@ export const MCP_DOCS = {
   overview: {
     /** CIV-5591: the tiles' window, said the way the site's usage intro says it ("over the last 28 days"). */
     intro: (days: number) => `Use of the hosted server over the last ${days} days, from the links Include picks.`,
+    /** CIV-5775: the same, on a page that shows one group of links. */
+    introFor: (days: number, who: string) => `Use of the hosted server by ${who} over the last ${days} days.`,
     totals: { links: 'Links used', questions: 'Questions', calls: 'Tool calls', perQuestion: 'Calls per question', returning: 'Returning links' },
+    /** CIV-5591: said instead of the tiles when the hosted call log doesn't answer, so the page never shows nothing. */
+    unavailable: 'The key figures couldn’t load. The admin token isn’t on this Mac, or the hosted server didn’t answer.',
     /** The returning-links tile's second line, as the site's "of visitors". */
     returningShare: (percent: string) => `${percent} of links`,
+  },
+  // CIV-5775 (Ryan, picked 1: "I think we can try 1 but keep the old version for now too"): Analytics (External links) and
+  // Testing (Internal links, automated runs, this Mac), and the earlier combined page kept as it was. Spec:
+  // Atlas-Internal/docs/product/ANALYTICS_PAGES.md. Not asked for: these words.
+  pages: {
+    analyticsIntro: `People on External links: how many asked ${MCP_PRODUCT_NAME} questions, whether they came back and what they asked. Our own chats and test rounds are on Testing.`,
+    testingIntro: 'Our own use: test rounds and their scores, the test questions, the hosted server’s versions and our chats’ calls, this Mac’s local server included.',
+    combinedNote: 'The earlier page, with External and Internal links together. Analytics and Testing show them apart.',
+    externalWho: 'External links',
+    internalWho: 'Internal links',
+    externalQuestionsIntro: 'The latest questions people on External links asked, newest first.',
+    externalQuestionsNone: 'No External link has asked a question yet.',
+    /** CIV-5772: Analytics' short list of them. */
+    externalQuestionsRecentIntro: (n: number) => `The ${n} latest questions people on External links asked, newest first.`,
+    asked: 'Asked', link: 'Link', calls: 'Calls',
+    testQuestionsLink: 'See all test questions',
   },
   // Ryan, 2026-11-22: "The MCP page could also have a chart for the usage at the bottom if we wanted too", then "Do both".
   usage: {
@@ -168,6 +189,7 @@ export const MCP_DOCS = {
     // intro no longer sends you to hover for calls. Not asked for: "and calls" in the intro and label, and the axis title.
     // CIV-4621 (Ryan: "no need to say over last x days here bc u can change and utc? lol"): days are Toronto days.
     intro: 'Questions and calls to the hosted server each day, from the links Include picks.',
+    introFor: (who: string) => `Questions and calls to the hosted server each day, by ${who}.`,
     chartLabel: (days: number) => `Line chart of questions and calls per day over the last ${days} days`,
     axis: 'Per day',
     /** The hover sentence for one day. */
@@ -202,11 +224,27 @@ export const MCP_DOCS = {
   questions: {
     intro: 'Each test question, how often it was asked across every round and AI, and how it did, most failed first. Calls and cost average only the askings whose round saved them.',
     question: 'Question', asked: 'Times asked', calls: 'Avg calls', cost: 'Avg cost', lastAsked: 'Last asked',
+    // CIV-5772: Analytics' short list and its link (the manager's words, "See all questions"); the Questions page's search box.
+    recentIntro: (n: number) => `The ${n} test questions asked most recently, and how each did.`,
+    seeAll: 'See all questions',
+    search: 'Search questions',
+    // CIV-5772: the Questions page's filters and its two lists (brief: "link, app, date, pass/fail where known"). Not asked
+    // for: these words.
+    filters: {
+      date: { all: 'Any time', week: 'Last 7 days', month: 'Last 30 days' },
+      result: { all: 'Any result', failed: 'Failed at least once', passed: 'Never failed' },
+      allLinks: 'Every link',
+      link: (name: string) => `Link: ${name}`,
+    },
+    testsHeading: 'Test questions',
+    externalHeading: 'Asked on External links',
   },
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
   // per tool, error rate, slowest tools). Not asked for: these words and the column names.
   calls: {
     intro: 'Every tool call to the hosted server and to this Mac’s local server, all time, by the app that made it, then the most-used tools by calls and average time, with every tool in the full list.',
+    /** CIV-5775: Analytics' calls, hosted only. */
+    introHosted: 'Every tool call to the hosted server, all time, by the app that made it, then the most-used tools by calls and average time, with every tool in the full list.',
     unavailable: 'Call logs couldn’t load. The admin token isn’t on this Mac or the hosted server didn’t answer, and this Mac has no local log yet.',
     partial: (which: 'hosted' | 'local') => (which === 'hosted' ? 'Only this Mac’s local calls are counted, as the hosted log couldn’t load.' : 'Only the hosted server’s calls are counted, as this Mac has no local log yet.'),
     /** Ryan ("What is t", picked 1): the row for apps with only one or two calls. */
@@ -222,6 +260,12 @@ export const MCP_DOCS = {
     beforeVersion: 'Before version tracking',
     // CIV-5498, in Ryan's words ("show the build date beside the version"): the day the version's code was committed.
     buildDate: 'Build date',
+    // CIV-5773: Ryan's words "Show all versions"; the rest not asked for.
+    showAllVersions: 'Show all versions',
+    showFewerVersions: 'Show the latest versions',
+    builds: (n: number) => (n === 1 ? '1 build' : `${n} builds`),
+    hostedOnly: 'Calls to the hosted server only.',
+    localTotal: (calls: string) => `This Mac’s local test server also answered ${calls} calls, not counted in this table.`,
     // CIV-4622 (Ryan: "here we can put a friendly name"): Ryan's example label. Not asked for: this word.
     checksApp: 'Atlas checks',
     ms: (ms: number) => (ms < 1000 ? `${countText(ms)} ms` : `${decimalText(ms / 1000, 1)} s`),

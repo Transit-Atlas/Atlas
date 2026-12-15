@@ -22,8 +22,8 @@ describe('one agency card head for the main map and Studio Live (CIV-5554)', () 
     const network = live.slice(live.indexOf('CIV-5554 (Ryan: "it does not look like an agency card whatsoever"'));
     expect(network.slice(0, network.indexOf('</StudioPanel>'))).not.toMatch(/<SidebarCardShell>/);
   });
-  it("Studio's week table is the stacked one, and the card's figures have the head's side margins", () => {
-    expect((src('apps/live/components/tool/useLiveBody.tsx').match(/stacked=\{inStudio\}/g) ?? []).length).toBe(2);
+  it("Studio's week tables are the narrow ones, and the card's figures have the head's side margins", () => {
+    expect((src('apps/live/components/tool/useLiveBody.tsx').match(/<WeekTable [^>]*\bnarrow\b/g) ?? []).length).toBe(4);
     expect(src('apps/studio/Live.tsx')).toContain('<PanelBody className="px-4 pt-2 pb-2">');
   });
 });

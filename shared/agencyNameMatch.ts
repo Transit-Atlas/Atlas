@@ -23,6 +23,9 @@ const GENERIC_WORDS = new Set(['transit', 'transportation', 'transport', 'author
   // CIV-4987 (#1542): a route's "Line" ("E Line") is no clue to which agency: it suggested Texarkana T-Line and Mountain Line.
   'line', 'lines']);
 
+/** CIV-5875: an agency's alias written as an abbreviation (capitals, such as "STA" or "GOVA"), which the resolver reads as a short name. */
+export const isAbbreviation = (alias: string): boolean => /^[A-Z][A-Z0-9&-]{1,7}$/.test(alias);
+
 /** US state postal abbreviations people type in a name ("WA Ferries" is Washington State Ferries, CIV-5868). */
 const STATE_POSTAL: Readonly<Record<string, string>> = {
   AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',

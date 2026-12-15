@@ -1,6 +1,6 @@
 import { useEffect, useId } from 'react';
 import {
-  ANALYTICS_API_URL, ANALYTICS_COPY as C, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, pageViewsOverCounted, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
+  ANALYTICS_API_URL, ANALYTICS_COPY as C, analyticsAsOfLine as asOfLine, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, pageViewsOverCounted, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
   type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow,
 } from '../../shared/analyticsReport';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
@@ -190,6 +190,33 @@ function Where({ w }: { w: AnalyticsWindow }) {
   );
 }
 
+/**
+ * Visitors per day. CIV-5783 (Ryan, 2026-12-14: "a combo bar/line chart w bar being visitors and line being returning
+ * visitors or stacked bar chart idk if we should test out both"): both, side by side on the same days, until he picks.
+ * Before the local API gives new and returning visitors per day, the plain line chart stays.
+ */
+function DailyCharts({ w }: { w: AnalyticsWindow }) {
+  const points = w.daily.map((d, i) => {
+    const iso = isoDate(d.date) ?? d.date;
+    return { x: i, y: d.visitors, label: dateRange(iso, iso), sentence: C.daySentence(countText(d.visitors)) };
+  });
+  const common = { yTitle: C.dailyAxis, yMin: 0, formatY: countText, height: 200, points, xTickLabels: (_p: unknown, i: number) => i % 7 === 0 };
+  if (!w.daily.every(d => d.returning != null)) return <div className={`mt-4 ${PANEL}`}><LineChart label={C.dailyLabel(w.days)} {...common} /></div>;
+  const returning = w.daily.map(d => d.returning ?? null);
+  return (
+    <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className={PANEL}>
+        <h3 className="mb-4 text-xs font-bold text-[var(--text-primary)]">{C.dailyOptionA}</h3>
+        <LineChart label={C.dailyBarsLabel(w.days)} {...common} bars name={C.totals.visitors} second={{ name: C.totals.returning, values: returning }} />
+      </div>
+      <div className={PANEL}>
+        <h3 className="mb-4 text-xs font-bold text-[var(--text-primary)]">{C.dailyOptionB}</h3>
+        <LineChart label={C.dailyStackLabel(w.days)} {...common} bars stack={{ name: C.totals.returning, restName: C.newVisitors, values: returning }} />
+      </div>
+    </div>
+  );
+}
+
 function Period({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow }) {
   const mapViews = w.pages.find(p => p.name === HOME_PATH)?.value;
   return (
@@ -199,20 +226,7 @@ function Period({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow 
       </PageSection>
       {w.daily.length > 1 && (
         <PageSection id={DAILY.id} title={DAILY.nav}>
-          <div className={`mt-4 ${PANEL}`}>
-            <LineChart
-              label={C.dailyLabel(w.days)}
-              yTitle={C.dailyAxis}
-              yMin={0}
-              formatY={countText}
-              height={200}
-              points={w.daily.map((d, i) => {
-                const iso = isoDate(d.date) ?? d.date;
-                return { x: i, y: d.visitors, label: dateRange(iso, iso), sentence: C.daySentence(countText(d.visitors)) };
-              })}
-              xTickLabels={(_p, i) => i % 7 === 0}
-            />
-          </div>
+          <DailyCharts w={w} />
         </PageSection>
       )}
       {w.actions.length > 0 && (
@@ -258,6 +272,7 @@ export default function AnalyticsPage() {
         : !w ? <p className={PAGE_LEAD}>{!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable}</p>
           : (
             <>
+              {data.available && data.asOf && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{asOfLine(data.asOf, data.staleBecause)}</p>}
               {overCounted(w) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}
               <Period w={w} shorter={shorter} />
             </>

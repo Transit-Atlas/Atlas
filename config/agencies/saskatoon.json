@@ -64,8 +64,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270102",
   "feedRefreshStatus": "current",
@@ -83,5 +82,6 @@
     "url": "https://www.saskatoon.ca/services-residents/connect-your-city/open-data",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "13ddbd294d366cac"
 }

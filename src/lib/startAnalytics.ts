@@ -1,4 +1,4 @@
-import { isInternalTestSession } from './internalTest';
+import { isInternalTestSession } from '../../shared/internalTest';
 import { withoutMapPosition } from './mapPosition';
 import { loadUmami } from './umami';
 
@@ -22,7 +22,8 @@ function loaded(script: HTMLScriptElement): Promise<void> {
 export async function startAnalytics(): Promise<void> {
   const before = new Set(document.querySelectorAll('script'));
   // Collect page views only from deployed builds; local development should not pollute the production and beta analytics data.
-  if (import.meta.env.PROD && !isInternalTestSession()) {
+  // CIV-6007: both work only on Vercel, so a Cloudflare build leaves them out.
+  if (import.meta.env.VITE_SITE_HOST !== 'cloudflare' && import.meta.env.PROD && !isInternalTestSession()) {
     const [{ inject }, { injectSpeedInsights }] = await Promise.all([import('@vercel/analytics'), import('@vercel/speed-insights')]);
     // #1519: Vercel gets the address without the map's lat and lon.
     inject({ beforeSend: event => ({ ...event, url: withoutMapPosition(event.url) }) });

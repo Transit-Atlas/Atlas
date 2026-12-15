@@ -2,7 +2,7 @@ import { routeDirectionOverrides } from '../../shared/routeCardDirectionGroups';
 import { escapeRegExp } from '../../shared/escapeRegExp';
 import { groupAgencies } from '../../shared/agencyGroups';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
-import { closestByName, hasAllNameWords, hasSameInitials, modesLeftOver, nameWords } from '../../shared/agencyNameMatch';
+import { closestByName, hasAllNameWords, hasSameInitials, isAbbreviation, modesLeftOver, nameWords } from '../../shared/agencyNameMatch';
 import type { McpAgency } from '../../shared/mcpStore';
 import { andOthers, joinList } from '../../shared/overflowText';
 import { PARENT_AGENCIES } from '../../shared/parentAgencyList';
@@ -181,7 +181,10 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   const bracketed = (a: CatalogAgency) => /\(([^()]+)\)\s*$/.exec(a.name)?.[1].trim().toLowerCase();
   // A bracketed name only widens an exact match: alone it falls to the name tiers below ("Vancouver" asks about TransLink
   // (Vancouver) and C-TRAN (Vancouver, WA)).
-  const strict = list.filter(a => (meta.get(a.slug)?.shortName ?? '').toLowerCase() === q || a.slug === q || a.name.toLowerCase() === q);
+  // CIV-5875: a search alias written as an abbreviation ("STA" is Spokane Transit Authority, "GOVA" is Sudbury's) counts as
+  // a short name here, so it isn't lost to names that start with its letters (Stark, Stanford, StarMetro).
+  const abbreviations = (a: CatalogAgency) => (meta.get(a.slug)?.searchAliases ?? []).filter(isAbbreviation).map(s => s.toLowerCase());
+  const strict = list.filter(a => (meta.get(a.slug)?.shortName ?? '').toLowerCase() === q || a.slug === q || a.name.toLowerCase() === q || abbreviations(a).includes(q));
   const exact = strict.length ? [...new Set([...strict, ...list.filter(a => bracketed(a) === q)])] : [];
   if (exact.length === 1) return exact[0];
   // CIV-4786: of an exact tie, the one name typed letter for letter wins over one that differs only in case ("Metra" is

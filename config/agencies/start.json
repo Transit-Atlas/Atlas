@@ -7,9 +7,9 @@
     37.64,
     -120.99
   ],
-  "feedUrl": "https://files.mobilitydatabase.org/mdb-2273/latest.zip",
+  "feedUrl": null,
   "shows": "mac",
-  "internalNote": "CIV-3238: kept hidden. Its feed (mdb-2273) is the same Stanislaus Regional Transit feed the public 'modesto' agency already shows (agency.txt: 'The S'), so making it public would show the agency twice.",
+  "internalNote": "CIV-3238: kept hidden. Its feed (mdb-2273) is the same Stanislaus Regional Transit feed the public 'modesto' agency already shows (agency.txt: 'The S'), so making it public would show the agency twice. CIV-5947: no longer refreshed; feedUrl is cleared (was https://files.mobilitydatabase.org/mdb-2273/latest.zip) so the refresh skips it.",
   "pmtilesPending": true,
   "lastFeedExpiry": "20270630",
   "lastFeedVersion": "20260602",

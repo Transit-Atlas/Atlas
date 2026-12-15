@@ -15,7 +15,8 @@ import liveStop from '../../../local-api/live-stop';
 import liveGapsNow from '../../../local-api/live-gaps-now';
 import { cloudLiveFiles, setLiveFilesSource } from '../../../local-api/liveFiles';
 import { setPublishedFileSource } from '../../../local-api/publishedFiles';
-import { liveCloudServes, RECORDER_SLUGS } from '../../../shared/liveAccess';
+import { liveCloudServes, MAC_ONLY_ANALYSIS_SLUGS, RECORDER_SLUGS } from '../../../shared/liveAccess';
+import { WorkerEntrypoint } from 'cloudflare:workers';
 import { LIVE_NETWORK_BY_HOUR_PATH, LIVE_NETWORK_COUNT_PATH, liveVehiclesCorsOrigin } from '../../../shared/liveCloud';
 import { liveAgencyCoverage } from '../../../shared/liveCore';
 import { bucketNowSource, useNowSource } from '../../../mcp/liveNowData';
@@ -112,8 +113,21 @@ async function networkByHour(bucket: R2Bucket, agency: string, cors: Record<stri
 let bound: R2Bucket | undefined;
 const json = (body: unknown, status: number, headers: Record<string, string>) => Response.json(body, { status, headers });
 
+/**
+ * CIV-5878: the hosted MCP's way in for the one tester link opened for a Mac-only Live agency (Spokane). A named
+ * entrypoint is reachable only through a service binding that names it (atlas-mcp's LIVE_READ_MAC), never from the web,
+ * so no header or secret decides it. It serves what the public reader serves plus the Mac-only agencies' stop and
+ * vehicle reads; the MCP calls it only for a request whose link opens one.
+ */
+export class MacLiveRead extends WorkerEntrypoint<Env> {
+  async fetch(request: Request): Promise<Response> { return serve(request, this.env, true); }
+}
+
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> { return serve(request, env, false); },
+};
+
+async function serve(request: Request, env: Env, macOnlyOpen: boolean): Promise<Response> {
     const url = new URL(request.url);
     const origin = liveVehiclesCorsOrigin(request.headers.get('Origin'));
     const cors: Record<string, string> = origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
@@ -128,7 +142,8 @@ export default {
     if (counting) return networkCount(env.LIVE_ARCHIVE, agency, cors);
     if (byHour) return networkByHour(env.LIVE_ARCHIVE, agency, cors);
     // CIV-2914 (CIV-1716): only agencies Live shows; an analysis-only agency (Kingston) is never served, whatever the files hold.
-    if (!(handler ? liveCloudServes(agency) : liveAgencyCoverage(agency).hasVehicles)) {
+    const macOnly = macOnlyOpen && MAC_ONLY_ANALYSIS_SLUGS.includes(agency);
+    if (!macOnly && !(handler ? liveCloudServes(agency) : liveAgencyCoverage(agency).hasVehicles)) {
       // CIV-4089: an agency on the recorder that Live doesn't show is kept for analysis; say so instead of "no recording".
       return json({ error: RECORDER_SLUGS.includes(agency) ? LIVE_READ_ANALYSIS_ONLY : LIVE_READ_NOT_RECORDED }, 404, cors);
     }
@@ -149,5 +164,4 @@ export default {
       console.error(JSON.stringify({ agency, error: e instanceof Error ? e.message : String(e) }));
       return json({ error: 'Something went wrong on our side.' }, 500, cors);
     }
-  },
-};
+}

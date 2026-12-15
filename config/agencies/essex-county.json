@@ -46,8 +46,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
@@ -64,5 +63,6 @@
   "feedObtainedAt": "20260813",
   "lastFeedStart": "20260813",
   "lastTimetableKey": "32e986ad65a6fd31",
-  "timetableChangedAt": "20260813"
+  "timetableChangedAt": "20260813",
+  "lastProcessConfigKey": "23ede7189ec0ec82"
 }

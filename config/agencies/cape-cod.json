@@ -26,14 +26,14 @@
   "expiredFeedCheckExpiry": "20270201",
   "feedQuality": {
     "status": "review",
-    "score": 67,
+    "score": 77,
     "reasons": [
-      "2 minor schedule issues found while reading the feed.",
+      "1 minor schedule issue found while reading the feed.",
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 2,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 39,
@@ -44,8 +44,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20261012-a371cdf276087802",
   "lastFeedContentKey": "503dc7052fb51e95",
@@ -71,5 +70,6 @@
       "reason": "CIV-4428: the Sealine toward Hyannis was read at Community Health Center, 42 minutes down the line, so each period's first wait ran from the period start to a trip that left Woods Hole long before (midday 72, Irregular, on an hourly timetable). Read at the Woods Hole ferry docks, where every trip starts.",
       "date": "2026-12-07"
     }
-  ]
+  ],
+  "lastProcessConfigKey": "7d99ec8e266da75b"
 }

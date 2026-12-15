@@ -4,7 +4,7 @@ import { routeGroupKey } from '../../shared/routeGroupKey';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { routeReading } from '../../shared/routeReading';
 import { hourlyHeadways, type WithHours } from '../../shared/routeReadingFields';
-import type { ShapeProperties } from '../../src/hooks/useAgencyData';
+import type { RouteProperties as ShapeProperties } from '../../shared/routeProperties';
 import type { AgencyPageRoute, AgencyPageSummary } from '../../shared/agencyPages';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { areasForStops, type AreaBoundaries } from '../../shared/areaBoundaries';

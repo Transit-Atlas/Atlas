@@ -26,7 +26,7 @@ describe('pages read their feature cards from the inventory (CIV-5327)', () => {
   it('the MCP page keeps its cards in order, with the tested card last, by the demo card (CIV-5692)', () => {
     const tested = { title: 'Tested', text: 'x' };
     const copy = mcpProductCopy({ title: '', text: 'c' }, tested);
-    expect(copy.cards.map(c => c.title)).toEqual([AI_ASSISTANT_COPY.cards.ask.title, AI_ASSISTANT_COPY.cards.covers.title, AI_ASSISTANT_COPY.cards.hosted.title, AI_ASSISTANT_COPY.cards.privacy.title]);
+    expect(copy.cards.map(c => c.title)).toEqual([AI_ASSISTANT_COPY.cards.ask.title, AI_ASSISTANT_COPY.cards.covers.title, AI_ASSISTANT_COPY.cards.hosted.title]);
     expect(copy.closing).toBe(tested);
   });
 });

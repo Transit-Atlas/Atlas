@@ -28,24 +28,11 @@ const SHARED_READS_SRC: Record<string, string> = {
  * fails, and fixing a leak fails until its entry is removed here. Never add entries.
  */
 const PIPELINE_IMPORTS_SCRIPTS_BASELINE = [
+  // CIV-5855: stays. The writer runs in the Vercel build (CIV-5884), which ignores pipeline/, and shared/ writes no files.
   'pipeline/build-history.ts -> ../scripts/build/build-history-agency-list.js',
-  'pipeline/process-gtfs.ts -> ../scripts/lib/publishFlags.js',
-  'pipeline/reprocess-derived-artifacts.ts -> ../scripts/lib/publishFlags.js',
 ];
 
 const SCRIPTS_IMPORTS_SRC_BASELINE = [
-  'scripts/audit/audit-card-text.ts -> ../../src/hooks/useIntervalStats',
-  'scripts/audit/cardTextCheck.ts -> ../../src/hooks/useIntervalStats',
-  'scripts/audit/headway-filter-audit-core.ts -> ../../src/hooks/useIntervalStats',
-  'scripts/audit/readingParity.ts -> ../../src/hooks/useIntervalStats',
-  'scripts/build-frequent-coverage-metros.ts -> ../src/data/frequentCoverageMetrosRule',
-  'scripts/build/agencyPageSummary.ts -> ../../src/hooks/useAgencyData',
-  'scripts/live/live-check.ts -> ../../src/context/LiveVehiclesMapOverlay',
-  'scripts/live/live-check.ts -> ../../src/utils/liveDirection',
-  'scripts/live/live-time-loss-report.ts -> ../../src/utils/segmentDelayView',
-  'scripts/live/live-time-loss-report.ts -> ../../src/utils/timeLossReport',
-  'scripts/ops/release-notes.ts -> ../../src/data/whatsNew',
-  'scripts/ops/uptime-check.ts -> ../../src/lib/internalTest.ts',
 ];
 
 const SRC_IMPORTS_MCP_BASELINE = [
@@ -56,7 +43,6 @@ const SRC_IMPORTS_MCP_BASELINE = [
 ];
 
 const MCP_IMPORTS_SRC_BASELINE = [
-  'mcp/docsMethodsRender.ts -> ../src/pages/AboutDocsPage',
 ];
 
 // Every relative import of a top-level dir (../<target>/...), as `file -> specifier`, sorted.

@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { countText } from '../../../shared/numberText';
+import { monthDay } from '../../../shared/dateText';
+import { SPARK_BAR_OPACITY, SparkBar, SparkColumnBox } from './SparkBar';
 import { CARD_BAR_SHAPE, FULL_DAY_COLUMN_ROW } from '../Interval/TripTimeStrip';
 import { SPARKLINE_CARD_HEIGHT } from '../Interval/HeadwaySparkline';
 import { sparklineFloorHeight } from '../../../shared/hourChartModel';
@@ -34,19 +37,29 @@ export default function SparkTile({ label, days, totalLabel, latestLabel, dayTex
   const total = days.reduce((n, d) => n + d.value, 0);
   const latest = days.length ? days[days.length - 1].value : 0;
   const top = Math.max(1, ...days.map(d => d.value));
+  const [hovered, setHovered] = useState<string | null>(null);
   return (
     <figure className="m-0 min-w-0 rounded-lg border border-[var(--border-primary)] px-3 py-2">
       <figcaption className={`${CHART_LABEL} text-[var(--text-muted)]`}>{label}</figcaption>
       <p className="m-0 mt-0.5 text-lg font-black leading-tight text-[var(--text-primary)]">{countText(total)}</p>
       <p className={`m-0 ${CARD_NOTE}`}>{totalLabel(total)} · {latestLabel(latest)}</p>
-      <ul className={`m-0 mt-1.5 list-none p-0 items-end ${FULL_DAY_COLUMN_ROW}`} style={{ height: H }} aria-label={label}>
+      {/* CIV-5771: the route card sparkline's own columns and bars (SparkColumnBox, SparkBar): a day with none is blank, as an
+          hour with no trips is on the card, never a grey tick; the hovered day lights its column; dates under the first and last. */}
+      <ul className={`m-0 mt-1.5 list-none p-0 items-end ${FULL_DAY_COLUMN_ROW}`} aria-label={label} onMouseLeave={() => setHovered(null)}>
         {days.map(d => (
-          <li key={d.date} className="flex min-w-0 flex-1 items-end justify-center" style={{ height: H }} title={dayText(d)}>
+          <li key={d.date} className="flex-1 min-w-0 flex flex-col items-center" title={dayText(d)} onMouseEnter={() => setHovered(d.date)}>
             <span className="sr-only">{dayText(d)}</span>
-            <span aria-hidden="true" className={`block ${CARD_BAR_SHAPE}`} style={{ height: d.value ? Math.max(sparklineFloorHeight(H), (d.value / top) * H) : sparklineFloorHeight(H), background: d.value ? color : 'var(--border-primary)' }} />
+            <SparkColumnBox height={H} hovered={hovered === d.date && d.value > 0}>
+              {d.value > 0 && <SparkBar height={Math.max(sparklineFloorHeight(H), (d.value / top) * H)} color={color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} />}
+            </SparkColumnBox>
           </li>
         ))}
       </ul>
+      {days.length > 1 && (
+        <div className="flex justify-between mt-1 text-xs text-[var(--text-dim)] whitespace-nowrap" aria-hidden="true">
+          <span>{monthDay(days[0].date) ?? days[0].date}</span><span>{monthDay(days[days.length - 1].date) ?? days[days.length - 1].date}</span>
+        </div>
+      )}
     </figure>
   );
 }
