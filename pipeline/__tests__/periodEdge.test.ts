@@ -32,6 +32,12 @@ describe('periodEdge (#934)', () => {
     expect(periodEdge(t, 360, 540, 20)).toEqual({ from: 442, every: 20 });
     expect(periodEdge(t, 360, 540, 82)).toEqual({ from: 442, every: 20 });
   });
+  it('CIV-5566: a steady period whose late start is past the cap keeps saying when it starts at its spacing (TTC 904-like)', () => {
+    const t = Array.from({ length: 9 }, (_, i) => 421 + i * 15); // 7:01, every 15 to 9:00
+    expect(periodEdge(t, 360, 540, 15)).toEqual({ from: 421, every: 15 });
+    // Its spacing under the wait from its first trip (a 17-minute gap among 15s) still says when it starts.
+    expect(periodEdge([421, 436, 451, 466, 483, 498, 513, 528], 360, 540, 15)).toEqual({ from: 421, every: 15 });
+  });
   it('a late start under an hour reads the same way, with no fixed minute cut-off (every 5 from 6:45: wait 45)', () => {
     const t = Array.from({ length: 28 }, (_, i) => 405 + i * 5);
     expect(periodEdge(t, 360, 540, 45)).toEqual({ from: 405, every: 5 });

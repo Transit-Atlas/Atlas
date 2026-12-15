@@ -48,9 +48,14 @@ export function periodEdge(stretchTimes: readonly number[], start: number, end: 
 
 function lateStartOrEarlyEnd(t: readonly number[], start: number, end: number, value: number, all: readonly number[] = t): StretchPeriodEdge | null {
   // CIV-5566: the late start's test is shared with computePeriodCoverageHeadways, whose wait then starts at the first
-  // trip, so `value` is that wait (or the full-window wait from a reader that still counts the lead).
+  // trip, so `value` is that wait (or the full-window wait from a reader that still counts the lead). A steady period
+  // whose late start is past the cap read its wait before CIV-5566 and said when it starts; it now reads its spacing
+  // (at most the wait from its first trip) and keeps saying when it starts (TTC 904 AM: every 15 from 7:01 AM).
   const late = lateStartRun(t, start, end, all);
-  if (late) return value === waitFromFirstTrip(t, end) || value === Math.ceil(t[0] - start) ? late : null;
+  if (late) {
+    const fromFirst = waitFromFirstTrip(t, end), lead = Math.ceil(t[0] - start);
+    return value === fromFirst || value === lead || (lead > PERIOD_COVERAGE_MAX_HEADWAY && value <= fromFirst) ? late : null;
+  }
   const gaps = t.slice(1).map((x, i) => x - t[i]);
   const lead = t[0] - start;
   const trail = end - t[t.length - 1];
