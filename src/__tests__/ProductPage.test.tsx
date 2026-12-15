@@ -60,13 +60,13 @@ describe('MCP product page (CIV-4543)', () => {
     render(<ProductPage product="mcp" />);
     expect(PAGE_NAMES.aiAssistant).toBe('Atlas MCP'); // CIV-4977 (Ryan, picked 1): "Atlas MCP", like Atlas Live and Atlas Studio
     expect(screen.getByRole('heading', { level: 1, name: PAGE_NAMES.aiAssistant })).toBeInTheDocument();
-    const { ask, covers, hosted, privacy } = AI_ASSISTANT_COPY.cards;
-    for (const name of [ask.title, covers.title, hosted.title, privacy.title, DATA_SOURCE_TITLE, 'Request a Demo']) {
+    const { ask, covers, hosted } = AI_ASSISTANT_COPY.cards;
+    for (const name of [ask.title, covers.title, hosted.title, DATA_SOURCE_TITLE, 'Request a Demo']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     expect(screen.queryByRole('heading', { level: 2, name: AI_ASSISTANT_COPY.cards.example.title })).toBeNull();
     expect(screen.getByText(AI_ASSISTANT_COPY.intro)).toBeInTheDocument();
-    expect(screen.getByText(AI_ASSISTANT_COPY.access)).toBeInTheDocument();
+    expect(screen.getByText(AI_ASSISTANT_COPY.access, { exact: false })).toBeInTheDocument();
   });
   it('shows real map pictures on Ask in Your Own Words and What You Can Ask only, and the files exist', () => {
     const { container } = render(<ProductPage product="mcp" />);
@@ -81,7 +81,7 @@ describe('MCP product page (CIV-4543)', () => {
   it('shows the real question and answer on Ask in Your Own Words and folds the coverage line into What You Can Ask', () => {
     const { ask, covers } = AI_ASSISTANT_COPY.cards;
     const copy = mcpProductCopy({ title: 'x', text: 'COVERAGE' }, null);
-    expect(copy.cards.map(c => c.title)).toEqual([ask.title, covers.title, AI_ASSISTANT_COPY.cards.hosted.title, AI_ASSISTANT_COPY.cards.privacy.title]);
+    expect(copy.cards.map(c => c.title)).toEqual([ask.title, covers.title, AI_ASSISTANT_COPY.cards.hosted.title]);
     // CIV-5712: the question and answer show as asked, the question once.
     expect(copy.cards[0]).toEqual({ title: ask.title, text: ask.text, exchange: AI_ASSISTANT_COPY.cards.example.exchange });
     render(<ProductPage product="mcp" />);
@@ -90,6 +90,23 @@ describe('MCP product page (CIV-4543)', () => {
     expect(screen.queryByText(/the answer said/i)).toBeNull();
     expect(copy.cards[1].text).toBe(`${covers.text} COVERAGE`);
     expect(mcpProductCopy({ title: 'x', text: 'y' }, { title: 'T', text: 't' }).closing?.title).toBe('T');
+  });
+
+  it('closes Request a Demo with the plain privacy line, linked to the Privacy Policy\'s MCP section (CIV-5809)', () => {
+    const { privacy } = AI_ASSISTANT_COPY;
+    const { container } = render(<ProductPage product="mcp" />);
+    const link = screen.getByRole('link', { name: privacy.link });
+    expect(link).toHaveAttribute('href', privacy.href);
+    expect(link.closest('p')?.textContent).toContain(`${AI_ASSISTANT_COPY.access} ${privacy.text}`);
+    expect(container.textContent?.split(privacy.text)).toHaveLength(2);
+  });
+
+  it('shows no privacy line on Live or Studio (CIV-5809)', () => {
+    for (const product of ['live', 'studio'] as const) {
+      const { unmount } = render(<ProductPage product={product} />);
+      expect(screen.queryByText(AI_ASSISTANT_COPY.privacy.link)).toBeNull();
+      unmount();
+    }
   });
 });
 
