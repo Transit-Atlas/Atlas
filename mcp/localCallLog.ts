@@ -33,13 +33,17 @@ export function recordCall(dir: string | null, call: McpLocalCall): void {
 }
 
 /** Every logged call's totals per app and tool, for the MCP page; null when there is no log folder. */
-export function localCallGroups(dir: string | null = callLogDir()): McpCallGroup[] | null {
+/** CIV-5978: `since` (an ISO time) keeps only the calls from then on. */
+export function localCallGroups(dir: string | null = callLogDir(), since: string | null = null): McpCallGroup[] | null {
   if (!dir || !existsSync(dir)) return null;
   const calls: McpLocalCall[] = [];
   for (const f of readdirSync(dir).filter(n => /^\d{4}-\d{2}\.jsonl$/.test(n)).sort()) {
     for (const line of readFileSync(join(dir, f), 'utf8').split('\n')) {
       if (!line.trim()) continue;
-      try { calls.push(JSON.parse(line) as McpLocalCall); } catch { /* a line cut short by a crash */ }
+      try {
+        const call = JSON.parse(line) as McpLocalCall;
+        if (!since || call.at >= since) calls.push(call);
+      } catch { /* a line cut short by a crash */ }
     }
   }
   return groupCalls(calls, tagsOfLocalClient);

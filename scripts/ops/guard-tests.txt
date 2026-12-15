@@ -332,6 +332,7 @@ src/components/__tests__/spokenNameMatchesText.test.tsx
 src/components/__tests__/topBarTransitionGuard.test.ts
 src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
+src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
@@ -385,6 +386,7 @@ src/pages/__tests__/mcpColumnWidths-5501.test.ts
 src/pages/__tests__/mcpQuestions-5500.test.tsx
 src/pages/__tests__/mcpQuestionsPage-5772.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
+src/pages/__tests__/mcpToolChart-5978.test.tsx
 src/pages/__tests__/mcpTwoPages-5775.test.ts
 src/pages/__tests__/pageShell-5347.test.tsx
 src/pages/__tests__/trafficSplit-5774.test.ts

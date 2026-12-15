@@ -18,7 +18,7 @@ import { deleteOldCalls } from './retention';
 import { countBlockedCall, deleteOldBlocked } from './blockedCalls';
 import { readUsage } from './usage';
 import { readOverview } from './overview';
-import { CALL_GROUPS_SQL, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
+import { CALL_GROUPS_SINCE_SQL, CALL_GROUPS_SQL, callsSinceOf, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
 import { dailyCapFor, overDailyCap } from './dailyCap';
 import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, type RefusalReason } from './connections';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
@@ -355,7 +355,12 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   // CIV-5591: the MCP Analytics page's key figures.
   if (area === 'overview' && !rawName && request.method === 'GET') return json(await readOverview(env.DB));
   // CIV-4222: every call's totals per app and tool, for the MCP page.
-  if (area === 'calls' && !rawName && request.method === 'GET') return json({ groups: (await env.DB.prepare(CALL_GROUPS_SQL).all()).results });
+  // CIV-5978: `?since=<ISO time>` for the tools chart's day window, echoed so the page knows the totals cover it.
+  if (area === 'calls' && !rawName && request.method === 'GET') {
+    const since = callsSinceOf(url.searchParams.get('since'));
+    const rows = since ? await env.DB.prepare(CALL_GROUPS_SINCE_SQL).bind(since).all() : await env.DB.prepare(CALL_GROUPS_SQL).all();
+    return json({ groups: rows.results, ...(since ? { since } : {}) });
+  }
   // CIV-4237: the Agency links' latest calls, each with its question, tool and answer, for the MCP page's Agency list.
   if (area === 'agency-calls' && !rawName && request.method === 'GET') {
     const limit = limitParam(url, MCP_AGENCY_CALLS_SHOWN);

@@ -179,7 +179,6 @@ export const MCP_DOCS = {
     externalQuestionsIntro: 'The latest questions people on External links asked, newest first.',
     externalQuestionsNone: 'No External link has asked a question yet.',
     /** CIV-5772: Analytics' short list of them. */
-    externalQuestionsRecentIntro: (n: number) => `The ${n} latest questions people on External links asked, newest first.`,
     asked: 'Asked', link: 'Link', calls: 'Calls',
     testQuestionsLink: 'See all test questions',
   },
@@ -227,7 +226,6 @@ export const MCP_DOCS = {
     question: 'Question', asked: 'Times asked', calls: 'Avg calls', cost: 'Avg cost', lastAsked: 'Last asked',
     // CIV-5772: Analytics' short list and its link (the manager's words, "See all questions"); the Questions page's search box.
     recentIntro: (n: number) => `The ${n} test questions asked most recently, and how each did.`,
-    seeAll: 'See all questions',
     search: 'Search questions',
     // CIV-5772: the Questions page's filters and its two lists (brief: "link, app, date, pass/fail where known"). Not asked
     // for: these words.
@@ -272,7 +270,11 @@ export const MCP_DOCS = {
     ms: (ms: number) => (ms < 1000 ? `${countText(ms)} ms` : `${decimalText(ms / 1000, 1)} s`),
     // CIV-4928 (Ryan: "i was pictuirng a graph w the top 10 or smth in a scatter plot format then u can click to see the full
     // list in a popup or smth for the tools"). Not asked for: these words, and the axes (calls against average time).
-    topTools: (n: number) => `The ${n} most-used tools`,
+    // CIV-5978 (Ryan: "should it be tools with more than x calls in the timeframe the page uses?"). Not asked for: these words.
+    toolsWithCalls: (min: number, days: number) => `Tools with ${min}+ calls in ${days} days`,
+    toolsWithCallsAllTime: (min: number) => `Tools with ${min}+ calls, all time`,
+    noToolsWithCalls: (min: number, days: number) => `No tool had ${min} or more calls in ${days} days.`,
+    noToolsWithCallsAllTime: (min: number) => `No tool has ${min} or more calls yet.`,
     allTools: (n: number) => `All ${n} tools`,
     // CIV-4927 (Ryan: "having calls there is odd why not have it beside one of th enumbers"): the last x tick, with its unit.
     callsTick: (calls: string) => `${calls} calls`,

@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP analytics Questions and Calls tiles draw the route card's own sparkline row**: each day now takes a card hour's width, where 14 days had spread across the tile and stopped looking like the card's chart.
+- **The MCP tools chart shows every tool with 3+ calls in the days picked, at half the height**: it showed the most-used tools of all time, whatever days the page showed.
 - **The footer's link columns sit evenly apart**: each column was as wide as its words, so Learn, which holds What's New, looked wider than the rest.
 - **The Time chip shows its period in light text, like "Live 12"**: "Now · Evening" was all bold, so the period read as part of the chip's name.
 - **The MCP page says plainly that Atlas keeps the questions asked through it**: privacy was shown as a feature card, as if it were something the tool does; now it's one line in Request a Demo, linked to the Privacy Policy.

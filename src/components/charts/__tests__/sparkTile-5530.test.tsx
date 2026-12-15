@@ -11,7 +11,7 @@ describe('SparkTile (CIV-5530)', () => {
     expect(html).toContain('in 7 days · 5 today');
   });
   it('draws one bar per day, named for screen readers', () => {
-    expect(html.match(/<li /g)).toHaveLength(3);
+    expect(html.match(/role="listitem"/g)).toHaveLength(3);
     expect(html).toContain('2026-12-13: 5');
   });
 });
