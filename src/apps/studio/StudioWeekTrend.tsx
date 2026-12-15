@@ -33,6 +33,7 @@ export default function StudioWeekTrend({ v3, band }: { v3: LiveV3; band: Dashbo
   const rows = trendRows(v3.trend, band);
   if (rows.length < 2) return null;
   const share = (x: number | null | undefined) => (x == null ? MISSING_VALUE : percentText(x));
+  const gap = (f: TrendFigures | undefined) => (f?.bunching?.typicalGapMin != null ? T.gapCell(f.bunching.typicalGapMin, f.bunching.scheduledGapMin ?? null) : MISSING_VALUE);
   const recordedSince = trendRecordedSince(v3.trend);
   return (
     <FiguresCard label={T.trendTitle}>
@@ -40,12 +41,14 @@ export default function StudioWeekTrend({ v3, band }: { v3: LiveV3; band: Dashbo
         caption={T.trendTitle}
         rows={rows}
         rowKey={r => r.key}
+        smallGaps
+        // CIV-5992 (Ryan's shot of the panel cut off on its left): five columns, one of them "10 min (scheduled 10 min)" on one
+        // line, were wider than the panel, so it scrolled sideways. Bunching and the typical gap read as a line under their week.
+        rowDetail={r => <span className="block -mt-1 text-[var(--text-muted)]">{BUNCHING_LABEL} {share(r.f?.bunching?.share)} · {T.gapColumn.toLowerCase()} {gap(r.f)}</span>}
         columns={[
           { key: 'week', header: <span className={FIGURE_SCOPE_HEAD}>{T.weekColumn}</span>, rowHeader: true, className: FIGURE_ROW_LABEL, cell: r => r.week },
           { key: 'late', header: <span className={FIGURE_HEAD}>{LATE_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.late?.share) },
-          { key: 'bunching', header: <span className={FIGURE_HEAD}>{BUNCHING_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.bunching?.share) },
-          { key: 'gap', header: <span className={FIGURE_HEAD}>{T.gapColumn}</span>, className: FIGURE_MAIN, cell: r => (r.f?.bunching?.typicalGapMin != null ? T.gapCell(r.f.bunching.typicalGapMin, r.f.bunching.scheduledGapMin ?? null) : MISSING_VALUE) },
-          { key: 'delivered', header: <span className={FIGURE_HEAD}>{SERVICE_DELIVERED_TITLE}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.delivered?.share) },
+          { key: 'delivered', header: <span className={`${FIGURE_HEAD} !whitespace-normal`}>{SERVICE_DELIVERED_TITLE}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.delivered?.share) },
         ]}
       />
       {recordedSince ? <p className={CARD_NOTICE}>{T.recordedSince(recordedSince)}</p> : null}

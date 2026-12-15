@@ -19,7 +19,7 @@ const MIN_N = LIVE_MIN_SAMPLE;
  * they match, the row says nothing extra (its hover text says "same as last week"). The short math lines are notes under
  * the table. One component for any surface that wants it; the planner's left panel uses it today.
  */
-export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, scope, period, excluding, excludingTitle, aboutLive, lead, onLeadLearnMore, label, lateNote, stacked = false }: {
+export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, scope, period, excluding, excludingTitle, aboutLive, lead, onLeadLearnMore, label, lateNote, narrow = false }: {
   tiles: Kpi[];
   /** The lines that explain how the figures are worked out, in order, under the table. */
   notes?: readonly string[];
@@ -44,10 +44,11 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
   /** CIV-2222 line B (N133): the agency publishes no on-time window; the note says which limit Late uses, with Learn more (E11). */
   lateNote?: string | null;
   /**
-   * CIV-5554 (Ryan's TTC shot: "4% faster", "1.4 min", "97.1%" cut at the card's edge, "Trip time vs schedule" on three lines):
-   * in a card as narrow as the search bar each measure's name takes its own line over its two figures, so every value fits.
+   * A card as narrow as the search bar (Studio): smaller figures and gaps, so a measure and its two figures fit one line and no
+   * value is cut at the card's edge (CIV-5554). CIV-5993 (Ryan: "these numbers dont look alighned properly height wise"): the
+   * figures always sit on their measure's own line, level with its first line where a long name wraps.
    */
-  stacked?: boolean;
+  narrow?: boolean;
 }) {
   // CIV-2021: the section label and row-head style in Studio's route panel; CIV-3098: not where the panel keeps its titles.
   const sections = usePanelSectionHeadings();
@@ -59,6 +60,7 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
   // CIV-5554 (Ryan, on the network card: "4 different notices"): every measure is a row again, Late and Service delivered
   // included, so the figures read as a table, not a sentence ("Same as last week: …"); supersedes CIV-5471's fold.
   const changed = tiles;
+  const size = narrow ? '!text-xs' : '';
   return (
     <FiguresCard label={WEEK_COMPARE_TITLE} title={sections ? WEEK_COMPARE_TITLE : undefined} end={period}
       // The scope and the days left out under the title, as on the late-by-hour chart (SectionNotes), not in the table's head.
@@ -68,15 +70,13 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
         caption={WEEK_COMPARE_TITLE}
         rows={changed}
         rowKey={k => k.key}
-        // CIV-5554 (Ryan's TTC shot: values cut at the card's edge, "Trip time vs schedule" on three lines): stacked, each
-        // measure's name is its own full-width row over its figures, so a long name never squeezes them.
-        rowGroupLabel={stacked ? k => <span className={`${FIGURE_ROW_LABEL} ${k.n < MIN_N ? 'opacity-60' : ''}`}>{k.label}</span> : undefined}
+        smallGaps={narrow}
         rowTitle={k => `${k.sub}. ${countText(k.n)} ${k.unit} this week${k.nLastWeek != null ? `, ${countText(k.nLastWeek)} last week` : ''}${k.delta ? `. ${k.delta.spoken}` : ''}${k.n < MIN_N ? `. ${LIVE_FEW_MEASUREMENTS}` : ''}`}
         columns={[
-          { key: 'measure', header: <span className={sections ? FIGURE_ROW_HEAD : FIGURE_SCOPE_HEAD}><span className="sr-only">{MEASURES_COLUMN_LABEL}</span></span>, rowHeader: !stacked, className: stacked ? 'w-full' : FIGURE_ROW_LABEL, cell: k => stacked ? null : <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.label}</span> },
+          { key: 'measure', header: <span className={sections ? FIGURE_ROW_HEAD : FIGURE_SCOPE_HEAD}><span className="sr-only">{MEASURES_COLUMN_LABEL}</span></span>, rowHeader: true, className: FIGURE_ROW_LABEL, cell: k => <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.label}</span> },
           // Ryan, 2026-11-27, picked 1: last week, then this week at the right (left to right in time), its arrow beside it.
-          { key: 'last', header: <span className={FIGURE_HEAD}>{LAST_WEEK_COLUMN}</span>, className: FIGURE_OTHER, cell: k => <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.delta ? k.lastWeekText ?? MISSING_VALUE : MISSING_VALUE}</span> },
-          { key: 'now', header: <span className={FIGURE_HEAD}>{THIS_WEEK_COLUMN}</span>, className: FIGURE_MAIN, cell: k => (
+          { key: 'last', header: <span className={FIGURE_HEAD}>{LAST_WEEK_COLUMN}</span>, className: `${FIGURE_OTHER} ${size}`, cell: k => <span className={k.n < MIN_N ? 'opacity-60' : ''}>{k.delta ? k.lastWeekText ?? MISSING_VALUE : MISSING_VALUE}</span> },
+          { key: 'now', header: <span className={FIGURE_HEAD}>{THIS_WEEK_COLUMN}</span>, className: `${FIGURE_MAIN} ${size}`, cell: k => (
             <span className={k.n < MIN_N ? 'opacity-60' : ''}>
               {k.delta && k.delta.arrow !== 'none' && <span aria-hidden="true" data-tone={k.delta.tone} className={`mr-1 text-2xs font-bold ${TONE_TEXT[k.delta.tone]}`}>{k.delta.arrow === 'up' ? '▲' : '▼'}</span>}
               {k.value}

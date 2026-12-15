@@ -176,7 +176,7 @@ export const PANEL_SECTION_HEAD = `px-4 ${PANEL_SECTION_HEAD_TEXT}`;
 export const CARD_ROUTE_ROW_INSET = 'px-3';
 
 /** Scrollable body inside a floating panel */
-export const PANEL_BODY = 'flex-1 overflow-y-auto custom-scrollbar min-h-0';
+export const PANEL_BODY = 'flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar min-h-0';
 
 /** Empty / loading copy inside a panel row */
 /** Its text alone, for the same line inside a card that already has its own padding (PanelEmpty inline). */
