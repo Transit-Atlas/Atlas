@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "matched": "MacArthur BART Station (Timepoint)",
  "stopsRead": 1,
- "reads": "Departures at MacArthur BART Station (Timepoint), toward each destination, as the map's stop card shows them.",
+ "reads": "Departures at MacArthur BART Station (Timepoint), toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",
  "loopsBackHereNote": "A row with loopsBackHere has trips headed back to MacArthur BART Station (Timepoint) itself (a loop), so it names no other destination.",
  "routes": [
   {

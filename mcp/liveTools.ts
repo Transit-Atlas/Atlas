@@ -8,7 +8,7 @@ import { DAY_TYPES, dayInSentence, dayPlural } from '../shared/rules/days';
 import { ALL_DAY_LABEL } from './allDayLabel';
 import * as data from './atlasData';
 import { liveReader } from './liveData';
-import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
+import { liveArchiveSlugsNow } from '../shared/liveAccess';
 import { coverageLimits, recordedRouteNames, routeIsRecorded } from '../shared/liveCoverage';
 import { RELIABILITY_BANDS, reliabilityDefinitionText, thinEvidence } from '../shared/liveReliability';
 import { needPublicAgency, type Args } from './toolHelpers';
@@ -116,7 +116,7 @@ async function liveAgency(a: Parameters<typeof data.routeIdNames>[0]) {
   // Each answer states what Live has recorded for the agency (CIV-1860, Ryan: "mention the limits right now if applicable").
   const limits = coverage ? coverageLimits(coverage, manifest?.routes.length ?? 0, undefined, recorded) : undefined;
   if (!manifest) {
-    const note = !LIVE_ARCHIVE_SLUGS.includes(a.slug)
+    const note = !liveArchiveSlugsNow().includes(a.slug)
       ? MCP_ANSWER_NOTES.liveNotRecorded(a)
       : MCP_ANSWER_NOTES.liveNoFiguresYet(a);
     return { none: { agency: a.name, live: null, note, ...(limits ? { limits } : {}) } };

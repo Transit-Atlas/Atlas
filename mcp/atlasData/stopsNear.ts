@@ -223,6 +223,24 @@ export function oneStationName(seeds: ReadonlyArray<{ name: string; lat: number;
   return split[0].slice(0, end).join(' ');
 }
 
+/** A stop name that is one bay, platform or gate of a place ("Plaza Bay 8"): the place's name, or null. */
+const BAY_NAME = /^(.+?)\s+(?:bay|platform|gate)\s+\w+$/i;
+
+/**
+ * CIV-5875 (Atlas-Internal#1845): the place typed is exactly the name its numbered bays share ("Plaza" for Spokane's
+ * "Plaza Bay 2" to "Plaza Bay 13", which the feed gives no parent station), every bay within STATION_STOPS_MAX_APART_M of
+ * the others: the bays are read together as one station, as oneStationName reads platforms, and the other names that
+ * matched (Lilac Plaza) are listed beside it. Null otherwise.
+ */
+export function bayGroupNamed(seeds: readonly McpStop[], names: readonly string[], place: string): { name: string; names: string[]; at: McpStop[] } | null {
+  const typed = stopMatchText(place);
+  const bayNames = names.filter(n => { const m = BAY_NAME.exec(n.trim()); return m !== null && stopMatchText(m[1]) === typed; });
+  if (bayNames.length < 2) return null;
+  const at = seeds.filter(s => bayNames.includes(s.name));
+  if (at.some((a, i) => at.slice(i + 1).some(b => metresBetween({ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }) > STATION_STOPS_MAX_APART_M))) return null;
+  return { name: BAY_NAME.exec(bayNames[0].trim())![1], names: bayNames, at };
+}
+
 /** A stop name without its side of the street at the end ("Spadina Ave at College St North Side" is "Spadina Ave at College St"). */
 const withoutSide = (name: string) => name.replace(/\s+(north|south|east|west|n|s|e|w)\s*(side|bound)?$/i, m => (/side|bound/i.test(m) ? '' : m)).trim();
 
@@ -274,6 +292,8 @@ async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{
   if (names.length > 1 && exact.length !== 1) {
     const station = oneStationName(seeds, names);
     if (station) return { matched: station, at: seeds };
+    const bays = bayGroupNamed(seeds, names, place);
+    if (bays) return { matched: bays.name, at: bays.at, ...(names.length > bays.names.length ? { alsoNamed: names.filter(n => !bays.names.includes(n)).slice(0, STOP_CHOICES_SHOWN) } : {}) };
     return { matched: null, choices: names.slice(0, STOP_CHOICES_SHOWN), more: Math.max(0, names.length - STOP_CHOICES_SHOWN) };
   }
   const name = names.length === 1 ? names[0] : exact[0];
@@ -440,9 +460,11 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     ...(stopId ? { stopId: at[0].id } : {}),
     ...(!stopId && m.alsoNamed ? { otherStopsNamedAlike: m.alsoNamed, otherStopsNote: MCP_ANSWER_NOTES.otherStops } : {}),
     // #2025: say what each figure reads, since route_frequency reads the whole route and its hour chart each branch's end stop.
+    // CIV-5849 (#1830): each figure is the typical wait inside the part of the day at this stop, against
+    // route_frequency's slower-direction measuring-stop figure (with its edge fallback), so the two can differ.
     reads: stopId
-      ? `Departures at stop ${at[0].id} (${name}) only, toward each destination.`
-      : `Departures at ${name}, toward each destination, as the map's stop card shows them.`,
+      ? `Departures at stop ${at[0].id} (${name}) only, toward each destination. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`
+      : `Departures at ${name}, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`,
     ...([...routes.values()].some(r => [...r.destinations.values()].some(d => d.loopsBackHere)) ? { loopsBackHereNote: MCP_ANSWER_NOTES.loopsBackHere(name) } : {}),
     ...(eachStop ? { eachStop, eachStopNote: MCP_ANSWER_NOTES.eachStop(at) } : {}),
     ...(wanted == null && routeName ? { routeNotFound: routeName } : {}),
