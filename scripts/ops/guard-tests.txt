@@ -429,6 +429,7 @@ workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/blockedCalls.test.ts
 workers/atlas-mcp/src/callRun.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts
+workers/atlas-mcp/src/internalChecks-5974.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts
 workers/atlas-mcp/src/linkAutomated.test.ts
 workers/atlas-mcp/src/linkExpiry.test.ts
