@@ -10,7 +10,7 @@ import { SPEED_LIST_DEFAULT, SPEED_LIST_MAX } from '../shared/rules/limits';
 import { LIVE_PERIOD_KEYS, type LivePeriodKey } from '../shared/rules/periods';
 import { SPEED_FILE_SCHEMA, SPEED_FILE_SUFFIX, speedFileName, speedNetworkFileName, type SpeedFile, type SpeedNetworkFile } from '../shared/liveSpeed';
 import { rankNetworkStretches, rankRouteStretches, type SlowStretch } from '../shared/liveSpeedRank';
-import { liveArchiveSlugsNow } from '../shared/liveAccess';
+import { liveArchiveSlugsNow, liveHeldBack } from '../shared/liveAccess';
 import { STUDIO_LIVE_PENDING } from '../shared/liveWording';
 import { liveFiles } from '../local-api/liveFiles';
 import { liveReader } from './liveData';
@@ -100,7 +100,7 @@ async function speedAgency(q: unknown, found?: LiveAgency) {
   const routes = await speedRoutes(a.slug);
   if (routes.length) return { a, routes };
   const note = !liveArchiveSlugsNow().includes(a.slug)
-    ? `${PRODUCT_NAMES.live} doesn’t record ${a.name}, so it has no figures for how fast its routes actually ran. It has the published schedule (trip_time).`
+    ? MCP_ANSWER_NOTES.speedNotRecorded(a, liveHeldBack(a.slug))
     : `${PRODUCT_NAMES.live} records ${a.name} but has no speed figures for it yet. It has the published schedule (trip_time).`;
   return { none: { agency: a.name, speed: null, note, scheduleValidThrough: validThrough(a) } };
 }
@@ -179,6 +179,8 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       ...clamped,
       ...(Array.isArray(recorded) && recorded.length > net.routes.length ? { routesCoverage: MCP_ANSWER_NOTES.speedCoverage(net.routes.length, recorded.length, definitionsFor(net.minWeekdays).minimums) } : {}),
       ownCountNote: MCP_ANSWER_NOTES.ownCountRows,
+      // Atlas-Internal#1838 (round b3 SP4): an answer named 2 of the 10 slowest stretches, then a route the list didn't have.
+      ...(Math.min(n, ranked.length) > 1 ? { everyRowNote: MCP_ANSWER_NOTES.giveEveryRow(Math.min(n, ranked.length), 'stretches') } : {}),
       definitions: definitionsFor(net.minWeekdays), scheduleValidThrough: validThrough(a), source: SPEED_SOURCE,
       note: MCP_ANSWER_NOTES.speedWeekdays,
     };

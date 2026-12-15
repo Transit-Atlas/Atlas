@@ -48,6 +48,11 @@ export function docsMethodsFile(html: string): string {
     texts[t.key] = t.key === 'live'
       ? LIVE_GLOSSARY.map(g => `${g.term}${g.legend ? ': ' : ' '}${g.text}`).join('\n')
       : t.sections.map(id => sectionText(section(html, id))).join('\n');
+    if ('from' in t) {
+      const at = texts[t.key].indexOf(t.from);
+      if (at < 0) throw new Error(`docs methods: ${t.key}'s heading "${t.from}" is no longer on the Docs page`);
+      texts[t.key] = texts[t.key].slice(at);
+    }
   }
   return `// Generated from the Docs page by mcp/docsMethodsRender.ts (CIV-3197). Do not edit: run\n// ATLAS_WRITE_DOCS_METHODS=1 npx vitest run mcp/docsMethods.test.ts\nexport const DOCS_METHOD_TEXT: Record<string, string> = ${JSON.stringify(texts, null, 2)};\n`;
 }
