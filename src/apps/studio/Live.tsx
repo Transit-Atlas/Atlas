@@ -33,6 +33,7 @@ import { DIRECTION_LABEL } from '../../../shared/liveWording';
 import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import LiveGlance from './LiveGlance';
 import RouteRightNow from './RouteRightNow';
+import StudioRunningRoutes from './StudioRunningRoutes';
 import LiveVehiclesOnly from './LiveVehiclesOnly';
 import StudioLivePanel from './StudioLivePanel';
 import { useStudioLiveVehicles, type StudioLiveVehicles } from './useStudioLiveVehicles';
@@ -202,10 +203,13 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const routeRow = regularRow ?? (route ? findLiveRouteRow(s.held, route) : null);
   const label = route ? routeLabels({ shortName: regularRow ? liveRouteNumber(regularRow) : route, longName: routeRow?.longName ?? null, mode: routeRow?.mode ?? 3, agencyName: s.agency }) : null;
 
+  // A route by the number riders know (the search, the running routes), under the page's own key.
+  const openNumber = (n: string) => m.openRoute(findLiveRouteRow([...s.routes, ...s.held], n)?.route ?? n);
+
   return (
     <>
       <StudioChips container={headerPortal} menus={menus} settings={route ? cutoffsSection(cutoffs, setCutoffs) : undefined} />
-      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={n => m.openRoute(s.routes.find(r => liveRouteNumber(r) === n)?.route ?? n)} frameStyle={frameStyle} />}>
+      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={openNumber} frameStyle={frameStyle} />}>
       {route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
@@ -243,6 +247,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
               <LiveGlance s={s} band={band} />
               <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
             </PanelSectionsProvider>
+            <StudioRunningRoutes slug={slug} vehicles={live.vehicles} onPick={openNumber} />
           </PanelBody>
         </StudioPanel>
       )}
