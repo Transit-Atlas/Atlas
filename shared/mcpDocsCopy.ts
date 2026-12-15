@@ -226,6 +226,16 @@ export const MCP_DOCS = {
     recentIntro: (n: number) => `The ${n} test questions asked most recently, and how each did.`,
     seeAll: 'See all questions',
     search: 'Search questions',
+    // CIV-5772: the Questions page's filters and its two lists (brief: "link, app, date, pass/fail where known"). Not asked
+    // for: these words.
+    filters: {
+      date: { all: 'Any time', week: 'Last 7 days', month: 'Last 30 days' },
+      result: { all: 'Any result', failed: 'Failed at least once', passed: 'Never failed' },
+      allLinks: 'Every link',
+      link: (name: string) => `Link: ${name}`,
+    },
+    testsHeading: 'Test questions',
+    externalHeading: 'Asked on External links',
   },
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
   // per tool, error rate, slowest tools). Not asked for: these words and the column names.

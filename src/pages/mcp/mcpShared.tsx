@@ -61,8 +61,8 @@ export function clientName(key: string | null): string {
  * CIV-5502, CIV-5772: the one Include menu (which links' calls and tests to count; External alone to start, at least one
  * picked), shared by Analytics and Questions so both filter the same way.
  */
-export function useInclude() {
-  const [include, setInclude] = useState<readonly McpInclude[]>(MCP_INCLUDE_DEFAULT);
+export function useInclude(initial: readonly McpInclude[] = MCP_INCLUDE_DEFAULT) {
+  const [include, setInclude] = useState<readonly McpInclude[]>(initial);
   const toggle = (g: McpInclude) => setInclude(now => (now.includes(g) ? (now.length > 1 ? now.filter(x => x !== g) : now) : MCP_INCLUDES.filter(x => x === g || now.includes(x))));
   const menu = (
     <MenuButton
