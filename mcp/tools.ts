@@ -4,7 +4,7 @@
  * useStore() in atlasData.ts. Definitions are in toolDefs.ts, shared helpers in toolHelpers.ts, the Live tools in
  * liveTools.ts, and trip times and combined frequency in tripTools.ts.
  */
-import { PERIOD_KEYS, PERIOD_LABELS, periodWithHours } from '../shared/config';
+import { PERIOD_KEYS, periodWithHours } from '../shared/config';
 import { PERIOD_WORD } from '../shared/periodWords';
 import type { DayType } from '../shared/rules/days';
 import type { PeriodKey } from '../shared/config';
