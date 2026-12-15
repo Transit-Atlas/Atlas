@@ -12,7 +12,7 @@ import { INSTRUCTIONS, stampedVersion, LIVE_TOOLS } from '../../../mcp/tools';
 import { withMapLinkTags, mcpClientFrom, MCP_CLIENTS, type McpClient } from '../../../mcp/toolHelpers';
 import { serverHandlers as handlers, SERVER_TOOLS } from '../../../mcp/serverTools';
 
-import { linkToken } from './linkToken';
+import { linkToken, tokenVia, type TokenVia } from './linkToken';
 import { listRow } from './listRow';
 import { deleteOldCalls } from './retention';
 import { countBlockedCall, deleteOldBlocked } from './blockedCalls';
@@ -50,7 +50,7 @@ const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map(b => b.toString(1
 const sha256 = async (text: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 
 /** The calls table's insert, from its columns: a tool call's row (with bad_input), and a request for more use's (without). */
-const CALL_COLUMNS = ['at', 'tester', 'tool', 'args', 'question', 'question_id', 'ok', 'bad_input', 'result', 'ms', 'release_id', 'client_name', 'client_version', 'server_version', 'result_chars', 'cold', 'colo', 'internal_check'];
+const CALL_COLUMNS = ['at', 'tester', 'tool', 'args', 'question', 'question_id', 'ok', 'bad_input', 'result', 'ms', 'release_id', 'client_name', 'client_version', 'server_version', 'result_chars', 'cold', 'colo', 'internal_check', 'token_via'];
 const insertCallSql = (columns: readonly string[]) => `INSERT INTO calls (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
 const INSERT_TOOL_CALL = insertCallSql(CALL_COLUMNS);
 const INSERT_REQUEST_CALL = insertCallSql(CALL_COLUMNS.filter(c => c !== 'bad_input'));
@@ -232,13 +232,13 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
  * (its ms includes start-up), colo the Cloudflare data centre that answered.
  */
 /** CIV-5974: `check` is 1 for a call our own checks made (MCP_CHECK_HEADER), logged apart and never counted. */
-interface CallRun { cold: 0 | 1; colo: string | null; check: 0 | 1 }
+interface CallRun { cold: 0 | 1; colo: string | null; check: 0 | 1; /** CIV-5856: how the link's token arrived, never the token. */ via: TokenVia }
 let servedBefore = false;
 function callRunOf(request: Request): CallRun {
   const cold = servedBefore ? 0 : 1;
   servedBefore = true;
   const colo = (request as Request & { cf?: { colo?: unknown } }).cf?.colo;
-  return { cold, colo: typeof colo === 'string' ? colo.slice(0, 10) : null, check: isInternalCheck(request.headers) ? 1 : 0 };
+  return { cold, colo: typeof colo === 'string' ? colo.slice(0, 10) : null, check: isInternalCheck(request.headers) ? 1 : 0, via: tokenVia(request, new URL(request.url)) };
 }
 
 /** Live tools show on the hosted server where the LIVE_TOOLS var is "on" (CIV-1860; Ryan, 2026-11-21: "turn on live vehicles for cloud too"). */
@@ -274,7 +274,7 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const ms = Date.now() - started;
   const logged = text.length > MAX_LOGGED_RESULT ? `${text.slice(0, MAX_LOGGED_RESULT)}\n[cut: the answer was ${text.length} characters]` : text;
   ctx.waitUntil(env.DB.prepare(INSERT_TOOL_CALL)
-    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), questionText(question), questionIdOf(questionId), ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH, env.MCP_VERSION), text.length, run.cold, run.colo, run.check).run());
+    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), questionText(question), questionIdOf(questionId), ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH, env.MCP_VERSION), text.length, run.cold, run.colo, run.check, run.via).run());
   return rpcResult(id, toolCallResult(outcome));
 }
 
@@ -293,7 +293,7 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
   const text = requestToolText(outcome, formUrl);
   const loggedArgs = { ...args, ...(typeof args.contact === 'string' && args.contact ? { contact: '(given)' } : {}) };
   ctx.waitUntil(env.DB.prepare(INSERT_REQUEST_CALL)
-    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), questionText(question), questionIdOf(questionId), ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH, env.MCP_VERSION), text.length, run.cold, run.colo, run.check).run());
+    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), questionText(question), questionIdOf(questionId), ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH, env.MCP_VERSION), text.length, run.cold, run.colo, run.check, run.via).run());
   return rpcResult(id, toolCallResult({ ok, text }));
 }
 

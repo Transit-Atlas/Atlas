@@ -219,8 +219,8 @@ describe('the hosted MCP call log and admin reads', () => {
   const TESTER_SQL = 'SELECT t.name, t.kind, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0) AS used, (SELECT json_group_array(json_object(\'city\', r.city, \'kinds\', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL';
   const MORE_SQL = 'SELECT t.name, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0) AS used FROM testers t WHERE substr(t.token_hash, 1, ?) = ? AND t.revoked_at IS NULL';
   const FREEING_SQL = 'SELECT at FROM calls WHERE tester = ? AND at >= ? AND COALESCE(internal_check, 0) = 0 ORDER BY at LIMIT 1 OFFSET ?';
-  const INSERT_TOOL = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-  const INSERT_REQUEST = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  const INSERT_TOOL = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check, token_via) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  const INSERT_REQUEST = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check, token_via) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
   const tool = SERVER_TOOLS.map(t => t.name).find(n => !LIVE_TOOLS.includes(n))!;
 
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); });

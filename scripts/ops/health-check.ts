@@ -17,6 +17,7 @@ import { promisify } from 'node:util';
 import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
 import { ISSUES_REPO } from '../agents/lib/github.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
+import { reportTokenVia } from './mcp-token-via.ts';
 
 export const HEALTH_ISSUE_TITLE = 'Daily health check: something needs attention';
 /** A token this close to its expiry (or past it) is flagged. */
@@ -219,6 +220,9 @@ async function main(): Promise<void> {
   const body = reportBody(problems, errors, results, now, runUrl);
   console.log(body);
   if (process.env.GITHUB_STEP_SUMMARY) (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${body}\n`);
+
+  // CIV-5856: from Dec 30, 2026, one issue with how hosted MCP tokens arrive. It never stops the health check's own issue.
+  await reportTokenVia(now, dryRun).catch(e => { console.error(`MCP ?key= count not filed: ${e instanceof Error ? e.message : 'error'}`); process.exitCode = 1; });
 
   const open = dryRun ? null : await findOpenIssueByTitle(HEALTH_ISSUE_TITLE);
   const action = oneIssueAction(problems, open ? markerProblems(open.body) : null);
