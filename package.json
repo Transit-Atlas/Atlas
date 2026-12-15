@@ -82,6 +82,7 @@
     "build:agency-data": "npm run build:agency-index && npm run build:agency-catalog",
     "flags": "npx tsx scripts/ops/print-flags.ts",
     "find-rule": "npx tsx scripts/ops/find-rule.ts",
+    "decision-check": "npx tsx scripts/ops/decision-check.ts",
     "deploy:recorder": "bash scripts/live/deploy-recorder.sh",
     "audit-live-state": "npx tsx scripts/audit/audit-live-state.ts",
     "build:sitemap": "npx tsx scripts/build-sitemap.ts",
