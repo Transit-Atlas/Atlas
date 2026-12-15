@@ -1,5 +1,6 @@
 // CIV-5772 (Ryan: "the questions go on forever this is why i asked if we should have a separate questions page"): every
-// question on its own page; Analytics lists only the most recently asked few and links there.
+// question on its own page. CIV-5979 (Ryan: "should this rlly be in this part or no", picked 1): the test questions moved to
+// Testing; the Questions page keeps what people asked through links.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MCP_RECENT_QUESTIONS_SHOWN } from '../../../shared/rules/limits';
@@ -23,24 +24,28 @@ describe('the Questions page (CIV-5772)', () => {
     const recent = recentQuestionRows(rows, MCP_RECENT_QUESTIONS_SHOWN);
     expect(recent).toHaveLength(MCP_RECENT_QUESTIONS_SHOWN);
     expect(recent[0].id).toBe('F24');
-    // CIV-5775: the combined page and Testing both keep the short list.
-    for (const page of ['../McpAnalyticsCombinedPage.tsx', '../McpTestingPage.tsx']) {
-      expect(src(page)).toMatch(/recentQuestionRows\(\w+\.questions, MCP_RECENT_QUESTIONS_SHOWN\)/);
-      expect(src(page)).not.toMatch(/questionTableRows\(/);
-      expect(src(page)).toMatch(/to=\{MCP_QUESTIONS_PATH\}/);
-    }
-    // CIV-5772 critic: Analytics' External questions keep only the latest few too, with the link.
-    const external = src('../mcp/McpExternalQuestions.tsx');
-    const analyticsPart = external.slice(external.indexOf('export function ExternalQuestions()'));
-    expect(analyticsPart).toMatch(/rows=\{rows\.slice\(0, MCP_RECENT_QUESTIONS_SHOWN\)\}/);
-    expect(analyticsPart).toMatch(/to=\{MCP_QUESTIONS_PATH\}/);
+    // CIV-5775: the combined page keeps the short list; CIV-5979: its link goes to Testing, where every test question is.
+    const combined = src('../McpAnalyticsCombinedPage.tsx');
+    expect(combined).toMatch(/recentQuestionRows\(\w+\.questions, MCP_RECENT_QUESTIONS_SHOWN\)/);
+    expect(combined).not.toMatch(/questionTableRows\(/);
+    expect(combined).toMatch(/to=\{`\$\{MCP_TESTING_PATH\}#mcp-questions`\}/);
+    // CIV-5977 (Ryan: "feel like we should get rid of the asked section then in the analuytics page ngl"): Analytics has no
+    // Asked section; what people asked is on the Questions page.
+    expect(src('../McpAnalyticsPage.tsx')).not.toMatch(/ExternalQuestions|mcp-external-questions/);
   });
 
-  it('the page uses the shared layout, table and Include menu, and its search matches ID, words or area', () => {
+  it('the page keeps only link questions (CIV-5979), in the shared layout, and the test questions\' search matches ID, words or area', () => {
     const page = src('../McpQuestionsPage.tsx');
-    for (const used of ['McpPageLayout', 'DataTable', 'questionColumns', 'useInclude', 'SearchBox']) expect(page).toContain(used);
+    for (const used of ['McpPageLayout', 'ExternalQuestionsTable', 'SearchBox']) expect(page).toContain(used);
+    expect(page).not.toMatch(/questionColumns|questionTableRows|useLiveMcpTestTally|TestQuestions/);
     expect(questionMatches(row('ST34', '2026-12-14'), 'st3')).toBe(true);
     expect(questionMatches(row('ST34', '2026-12-14'), 'frequency')).toBe(true);
     expect(questionMatches(row('ST34', '2026-12-14'), 'bunching')).toBe(false);
+  });
+
+  it('the Test Questions table, with its filters, is on the Testing page (CIV-5979, Ryan picked 1)', () => {
+    expect(src('../McpTestingPage.tsx')).toMatch(/<Section id="mcp-questions"><TestQuestions tally=\{tally\} \/><\/Section>/);
+    const table = src('../mcp/McpTestQuestions.tsx');
+    for (const used of ['questionColumns', 'questionTableRows', 'matchesResult', 'inDateWindow', 'SearchBox', 'DataTable', 'rows.slice(0, MCP_RECENT_QUESTIONS_SHOWN)', 'SHOW_MORE_RESULTS_LABEL']) expect(table).toContain(used);
   });
 });

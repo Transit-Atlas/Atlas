@@ -1009,7 +1009,7 @@
     "src/components/Interval/FilterChips.tsx": 530,
     "src/components/Interval/FilterPanel.tsx": 640,
     "src/components/Interval/FullDayPeriodBands.tsx": 35,
-    "src/components/Interval/HeadwaySparkline.tsx": 571,
+    "src/components/Interval/HeadwaySparkline.tsx": 569,
     "src/components/Interval/MapAttribution.tsx": 207,
     "src/components/Interval/MapCanvas.tsx": 430,
     "src/components/Interval/MapContextPanel.tsx": 141,

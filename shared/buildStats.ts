@@ -4,10 +4,16 @@
  * the internal Build stats page. First pass: AI tokens, read on each load from the chats' own logs on this Mac (the atlas
  * Mac user only), by tool, by day and, for Claude, by chat. Counts only: no log text ever leaves local-api.
  */
-import { MCP_USAGE_TIME_ZONE, usageDay } from './mcpTesters.js';
-import { apiPath } from './rules/paths.js';
+import { usageDay } from './mcpTesters.js';
+import { countText } from './numberText.js';
+import { countOf } from './overflowText.js';
 
-export const BUILD_STATS_API_URL = apiPath('build-stats');
+/** CIV-6006: the saved figures, served by the dev server from this Mac (a scheduled job writes them; no local API). */
+export const BUILD_STATS_DEV_URL = '/dev-build-stats.json';
+/** How often the job counts the logs: a full read takes about a minute and a half and 1 GB, so not every few minutes. */
+export const BUILD_STATS_EVERY_HOURS = 3;
+/** Whether the saved figures are over a day old, so the page says the job hasn't run (CIV-6006). */
+export const buildStatsStale = (readAt: string, now = Date.now()): boolean => !(now - Date.parse(readAt) <= 24 * 3_600_000);
 
 /** The AI tools whose logs are read, in the order the page shows them. */
 export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse'] as const;
@@ -26,32 +32,80 @@ export function addTokens(a: TokenCounts, b: TokenCounts): TokenCounts {
 /** One day's tokens for one tool (and, for Claude, one chat). `day` is the Toronto day, as the MCP usage chart counts. */
 export interface TokenDay { tool: BuildStatsTool; chat?: string; day: string; tokens: TokenCounts }
 
-/** One day's work: hours in which any AI chat (any tool) answered at least once, and commits to Atlas's main. */
-export interface WorkDay { day: string; /** Null before the oldest log read: those hours are unknown, not none. */ activeHours: number | null; commits: number }
+/**
+ * CIV-5968 (Ryan, 2026-12-15: "You could put my all time messages as a marker? idk. and then sure to both too? idk"): one day's
+ * work. Your hours: Ryan's own messages joined into stretches. AI working hours: each chat's busy time joined the same way,
+ * summed across chats. Messages: Ryan's typed messages. Commits to Atlas's main. Null before the oldest log read (unknown, not none).
+ */
+export interface WorkDay { day: string; yourMinutes: number | null; aiMinutes: number | null; messages: number | null; commits: number }
+
+/** One day's saved work counts, before commits are joined in. */
+export interface WorkCounts { day: string; yourMinutes: number; aiMinutes: number; messages: number }
 
 export interface BuildStatsResponse {
   /** When local-api read the logs (ISO). */
   readAt: string;
   days: TokenDay[];
-  /** CIV-5812 second pass: hours of work by day. Optional so an older local API still answers. */
+  /** Work by day, newest first. Optional so an older local API still answers. */
   work?: WorkDay[];
+  /** CIV-5969: the chats the launcher starts (its ATLAS_CHATS list), the one source for chat families. */
+  launcherChats?: string[];
+}
+
+/** CIV-5969: the launcher's chat list, read from its `ATLAS_CHATS="manager | questions | data | data2 | …"` line. */
+export function launcherChats(launcherText: string): string[] {
+  const m = launcherText.match(/ATLAS_CHATS="([^"]*)"/);
+  return m ? m[1].split('|').map(c => c.trim()).filter(Boolean) : [];
+}
+
+/**
+ * CIV-5969 (Ryan picked 1: one row per chat family, data = data + data2 + data3): a launcher chat's family is its name without
+ * the trailing number (data2 is data, api1 is api); a chat the launcher doesn't list keeps its own name.
+ */
+export function chatFamily(chat: string, chats: readonly string[]): string {
+  return chats.includes(chat) ? chat.replace(/\d+$/, '') || chat : chat;
 }
 
 export const buildStatsDay = usageDay;
 
-const hourFormat = new Intl.DateTimeFormat('en-CA', { timeZone: MCP_USAGE_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
-/** The Toronto hour a timestamp falls in ("2026-12-10T18"), the unit an active hour is counted in. */
-export function buildStatsHour(at: string): string {
-  const p = Object.fromEntries(hourFormat.formatToParts(new Date(at)).map(x => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day}T${p.hour}`;
+/**
+ * CIV-5968: messages or answers less than this many minutes apart are one stretch of work; a longer gap ends it. A stretch
+ * counts from its first time to its last, on the day it starts.
+ */
+export const BUILD_STATS_JOIN_GAP_MINUTES = 15;
+
+/** Minutes of joined stretches by the day each starts, from times in ms (any order). */
+export function joinedMinutes(times: readonly number[], gapMinutes = BUILD_STATS_JOIN_GAP_MINUTES): Map<string, number> {
+  const out = new Map<string, number>();
+  const sorted = [...times].sort((a, b) => a - b);
+  const gap = gapMinutes * 60_000;
+  let start: number | null = null, last = 0;
+  const close = () => { if (start != null) { const d = buildStatsDay(new Date(start)); out.set(d, (out.get(d) ?? 0) + (last - start) / 60_000); } };
+  for (const t of sorted) {
+    if (start == null || t - last >= gap) { close(); start = t; }
+    last = t;
+  }
+  close();
+  return out;
 }
 
-/** Active hours and commits joined by day, newest first. */
-export function workDays(hours: readonly string[], commitDays: readonly string[]): WorkDay[] {
+/** Saved work counts plus fresh ones: each figure keeps the larger of the two (logs only shrink, so a lower read is a deleted log). */
+export function mergeWork(saved: readonly WorkCounts[], fresh: readonly WorkCounts[]): WorkCounts[] {
+  const out = new Map(saved.map(w => [w.day, { ...w }]));
+  for (const f of fresh) {
+    const o = out.get(f.day);
+    out.set(f.day, o ? { day: f.day, yourMinutes: Math.max(o.yourMinutes, f.yourMinutes), aiMinutes: Math.max(o.aiMinutes, f.aiMinutes), messages: Math.max(o.messages, f.messages) } : { ...f });
+  }
+  return [...out.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** Work counts and commits joined by day, newest first; a day before the first counted one has no figures (null). */
+export function workDays(counts: readonly WorkCounts[], commitDays: readonly string[]): WorkDay[] {
   const out = new Map<string, WorkDay>();
-  const first = hours.reduce<string | null>((m, h) => (m == null || h < m ? h : m), null)?.slice(0, 10) ?? null;
-  const at = (day: string) => out.get(day) ?? out.set(day, { day, activeHours: first != null && day >= first ? 0 : null, commits: 0 }).get(day)!;
-  for (const h of new Set(hours)) { const w = at(h.slice(0, 10)); w.activeHours = (w.activeHours ?? 0) + 1; }
+  const first = counts.reduce<string | null>((m, w) => (m == null || w.day < m ? w.day : m), null);
+  const at = (day: string) => out.get(day) ?? out.set(day, first != null && day >= first
+    ? { day, yourMinutes: 0, aiMinutes: 0, messages: 0, commits: 0 } : { day, yourMinutes: null, aiMinutes: null, messages: null, commits: 0 }).get(day)!;
+  for (const c of counts) Object.assign(at(c.day), { yourMinutes: c.yourMinutes, aiMinutes: c.aiMinutes, messages: c.messages });
   for (const d of commitDays) at(d).commits++;
   return [...out.values()].sort((a, b) => b.day.localeCompare(a.day));
 }
@@ -86,18 +140,45 @@ export function sumBy<K extends string>(days: readonly TokenDay[], key: (d: Toke
 export const BUILD_STATS_COPY = {
   title: 'Build stats',
   card: 'AI tokens used to build Atlas, by tool, day and chat.',
-  lead: 'Tokens the AI chats used building Atlas, read from their logs on this Mac each time the page opens.',
+  lead: 'Tokens the AI chats used building Atlas, the hours they ran and the commits they made, counted from their logs on this Mac through the day.',
   mainCheckout: 'main checkout',
   nav: { overview: 'Overview', work: 'Work', daily: 'By day', chats: 'Claude chats' },
-  activeHours: 'Hours with a chat active',
-  activeHoursNote: 'Clock hours in which any AI chat answered at least once',
+  /** CIV-5968 (Ryan: "You could put my all time messages as a marker? idk. and then sure to both too? idk"): his hours, the AI's, his messages. */
+  yourHours: 'Your hours',
+  yourHoursNote: (gap: number) => `Your own messages to the chats, ones under ${gap} minutes apart joined into stretches`,
+  aiHours: 'AI working hours',
+  aiHoursNote: (gap: number) => `Each chat’s busy time (answers under ${gap} minutes apart joined), added up across chats running side by side`,
+  messages: 'Your messages, all time',
+  messagesNote: 'Messages you typed to the Claude chats; Codex, Gemini and Muse run only as the chats’ helpers',
+  /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
+  overDays: (days: number) => `over ${countOf(days, 'day')}`,
+  latestText: (figure: string) => `${figure} on the latest day`,
+  latestCount: (n: number) => `${countText(n)} on the latest day`,
+  dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
+  dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
+  tokensByDay: 'Tokens by day',
+  /** A day's bar's hover words: each tool's total and its kinds of token. */
+  dayTokens: (date: string, tools: string) => `${date}: ${tools}`,
+  toolTokens: (tool: string, total: string, input: string, cacheRead: string, cacheWrite: string, output: string) =>
+    `${tool} ${total} (input ${input}, cache read ${cacheRead}, cache write ${cacheWrite}, output ${output})`,
+  /** CIV-5971 "Not asked for": Claude's cache reads dwarf the other tools, so every tool with any tokens keeps a visible sliver. */
+  smallToolsNote: 'Claude’s cache reads make most of each bar; a tool with any tokens that day still shows as a thin slice. Hover a bar for each tool’s tokens.',
+  /** Ryan asked for emails sent and spend; both wait on keys he gives (CIV-5812). */
+  emails: 'Emails sent',
+  apiSpend: 'API spend',
+  waitsOnKey: 'Not tracked yet: waits on a key from Ryan',
+  /** When the figures were read (the response's readAt). */
+  asOf: (when: string) => `Updated ${when}.`,
+  stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
+  loading: 'Loading the saved figures.',
   commits: 'Commits',
   commitsNote: 'To Atlas’s main branch, merges left out',
   /** The tile's lines: the figure's unit ("billion tokens, all time"), then output and the cache's share. */
   tileUnit: (word: string) => `${word ? `${word} ` : ''}tokens, all time`,
-  totalNote: (output: string, cacheShare: string) => `${output} output; ${cacheShare} read from the cache`,
-  columns: { day: 'Day', activeHours: 'Active hours', commits: 'Commits', tool: 'Tool', chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
-  unavailable: 'Build stats can’t be read: the local API isn’t running.',
+  /** CIV-5812 critic: the cache's share leads, since cache reads (context sent again each turn) make most of the total. */
+  totalNote: (output: string, cacheShare: string) => `${cacheShare} are cache reads (context sent again each turn); ${output} output`,
+  columns: { chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
+  unavailable: 'No figures are saved on this Mac yet. They’re counted through the day.',
   logsNote: 'Counts only, from this Mac’s atlas user. Codex, Gemini and Muse count all their sessions here; Claude counts its Atlas folders.',
   /** The tools delete old logs (Claude Code after 30 days); each day's total is saved once read, so totals start at the oldest log left the first time. */
   startsNote: (day: string) => `Totals start ${day}: the tools had already deleted older logs. Each day is saved once read, so later totals stay.`,
