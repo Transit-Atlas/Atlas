@@ -68,14 +68,14 @@
     "default": "public",
     "liveMap": "mac",
     "liveAnalysis": "mac",
-    "mcp": "mac",
+    "mcp": "public",
     "studio": "mac"
   },
   "exceptionNotes": {
     "shows": {
-      "reason": "Its data terms bar sharing with other tools without its consent, so the hosted MCP and Live analysis leave it out; the MCP, Live analysis, Live map and Atlas Studio show on the Mac only, for the demo (CIV-4067; Studio, CIV-4559) (the reason: shared/rules/redistribution.ts).",
-      "issue": "#2301",
-      "date": "2026-12-07"
+      "reason": "Its schedules are open to every tool, the hosted MCP included: STA said representing the static GTFS file \"is a perfectly acceptable use of the information\" (Kade Peterson, STA CIO, 2026-12-04; Ryan, 2026-12-15, CIV-5877). Live recordings are not covered, so Live analysis, the Live map and Atlas Studio still show on the Mac only (CIV-4067; Studio, CIV-4559).",
+      "issue": "CIV-5877",
+      "date": "2026-12-15"
     }
   },
   "dataLicense": {
