@@ -59,6 +59,11 @@ export function linkLiveSlugs(rows: ReadonlyArray<{ city: string; kinds: readonl
 const RECORDING_ANYWHERE: readonly string[] = [...new Set(LIVE_ARCHIVE_SHARDS.filter(s => 'recording' in s && s.recording).flatMap(shardSlugs))];
 /** LIVE_ARCHIVE_SLUGS for this request: with its link's Mac-only agencies (CIV-5878). */
 export const liveArchiveSlugsNow = (): readonly string[] => { const x = requestLiveExtra().filter(s => !LIVE_ARCHIVE_SLUGS.includes(s)); return x.length ? [...LIVE_ARCHIVE_SLUGS, ...x] : LIVE_ARCHIVE_SLUGS; };
+/**
+ * CIV-5955: an agency on the recorder whose Live figures this request may not read (Spokane outside the Mac and its one
+ * link): its answers say Live has no public figures for it, never that Live doesn't record it.
+ */
+export const liveHeldBack = (slug: string): boolean => RECORDER_SLUGS.includes(slug) && !liveArchiveSlugsNow().includes(slug);
 /** RECORDING_SLUGS for this request: with its link's Mac-only agencies that are recording (CIV-5878). */
 export const recordingSlugsNow = (): readonly string[] => { const x = requestLiveExtra().filter(s => !RECORDING_SLUGS.includes(s) && RECORDING_ANYWHERE.includes(s)); return x.length ? [...RECORDING_SLUGS, ...x] : RECORDING_SLUGS; };
 

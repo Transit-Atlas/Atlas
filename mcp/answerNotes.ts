@@ -19,6 +19,11 @@ import { scheduledVehiclesNote } from '../shared/studioWording';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
+/**
+ * CIV-5955 (accuracy first): an agency Live records but whose figures this link may not read (Spokane on the public link)
+ * is "has no public figures", never "doesn't record", which was false; no reason is given. `held` from liveHeldBack.
+ */
+const liveLead = (a: { name: string }, held: boolean, doesnt = "doesn't record") => (held ? `${LIVE} has no public figures for ${a.name}` : `${LIVE} ${doesnt} ${a.name}`);
 
 
 const askHigherLimit = (max: number) => `ask with a higher limit (at most ${max}) for more`;
@@ -45,6 +50,8 @@ export const MCP_ANSWER_NOTES = {
   combinedHeldToRoute: (route: string) => `The longest wait here is held to route ${route}'s own: read together, the routes' trips gave a longer wait than ${route} alone, and adding trips can't make anyone wait longer.`,
   // #1656 (CIV-5383): "Express" listed only agencies named for it, so "which agencies run Express routes" was under-answered.
   alsoInRouteNames: (query: unknown, count: number, shown: number) => `${count === 1 ? 'One other agency has' : `These ${count} other agencies have`} "${query}" in route names${count > shown ? ` (the first ${shown} shown)` : ''}; give them when the question is about routes or services, not agency names.`,
+  // Atlas-Internal#1806: "RFTA BRT" is the agency RFTA and its route BRT.
+  agencyWithRouteWords: (agency: string, rest: string, routes: readonly string[]) => `"${agency}" names this agency and "${rest}" matches its route${routes.length > 1 ? 's' : ''} ${routes.join(', ')}: Atlas covers it. Call the route tools with this agency and route for its figures.`,
   agencyInRouteNames: (query: unknown, agencies: readonly string[]) => agencies.length === 1
     ? `No agency is named "${query}". It appears in route names at ${agencies[0]}, so it may be a service run by that agency.`
     : `No agency is named "${query}". It appears in route names at these agencies, so it may be a service run by one of them: ${agencies.join(', ')}.`,
@@ -117,6 +124,8 @@ export const MCP_ANSWER_NOTES = {
   olderSchedule: (feed: string) => `These figures come from an older schedule file (${feed}) than the newest one on this Mac.`,
   // CIV-5234 (Ryan, 2026-12-12: a planner can set any frequency): any whole minute in the range is worked out, for the three day types.
   targets: (vehicles: string) => `${MCP_SERVER_TITLE} works ${vehicles} out for any frequency from ${STUDIO_MINUTE_RANGE.min} to ${STUDIO_MINUTE_RANGE.max} minutes, to the second (7.5 or 7:30) (without 'every', the preset ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes), for weekdays, Saturdays and Sundays. For a frequency or day outside that, say Atlas has no figure; don't work one out yourself. If the person asks for an estimate anyway, or you give a bound such as "more than" one of these figures, say in the same sentence that it is yours, not Atlas's.`,
+  // Atlas-Internal#1787 (CIV-5927): TTC 32 at every 5 had no figure while the note said any frequency works.
+  targetsPresetsOnly: (vehicles: string) => `For this agency, ${MCP_SERVER_TITLE} has ${vehicles} figures only at the preset ${headwayEveryList(STUDIO_TARGETS, 'comma')} minutes for now, for weekdays, Saturdays and Sundays. For any other frequency, say Atlas has no figure yet; don't work one out yourself. If the person asks for an estimate anyway, or you give a bound such as "more than" one of these figures, say in the same sentence that it is yours, not Atlas's.`,
   busesDay: (day: string, referenceDate: string) => day === 'Weekday' ? `A representative weekday in the week of ${referenceDate}.` : `A ${day} in the week of ${referenceDate}.`,
   busesEveryOutOfRange: (every: unknown) => `${MCP_SERVER_TITLE} works vehicles out for frequencies from ${STUDIO_MINUTE_RANGE.min} to ${STUDIO_MINUTE_RANGE.max} minutes, written as minutes (7.5) or minutes and seconds (7:30); ${String(every)} isn't one. Say so, and don't work out a figure yourself.`,
   busesMapTier: (every: number, tier: number | null) => tier == null || tier === every ? '' : `The figure is for ${headwayEveryToSecond(every)}. If that frequency were drawn on Atlas's frequency map it would be coloured as ${headwayEvery(tier)}, the map's tier for it; the map has no ${headwayEveryToSecond(every)} colour.`,
@@ -183,6 +192,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-4720: stop "Oakwood & Eglinton" with stop_id 5916 answered for Oakwood & St Clair without a word.
   stopIdNameDiffers: (stopId: string, matched: string, asked: string) => `Stop ID ${stopId} is ${matched}, not "${asked}": these figures are for ${matched}. Say so, or ask which stop was meant.`,
   stopIdNotFound: (agency: string, stopId: string | null) => `${agency} has no stop with ID ${stopId}. Ask by the stop's name instead.`,
+  // Atlas-Internal#1849 (CIV-5954): a place no stop is named for, whose closest stop names sit at separate sites.
+  severalPlaces: (n: number) => `No stop is named for this place exactly, and the closest stop names are at ${n} separate places, too far apart to be one. Atlas lists no routes for them together: ask which place is meant, naming each by its stops here, or call again with one of these stop names exactly.`,
   severalStops: 'Several stops match. Ask which one is meant, or call again with one of these names exactly.',
   noPlaceMatchClosest: 'No stop name matches every part of that place. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   noStopMatch: 'No stop name matches every part of that. Try the stop as the agency names it, or a corner.',
@@ -196,6 +207,8 @@ export const MCP_ANSWER_NOTES = {
   noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   // #1670 (CIV-5359): an agency left out or sent empty.
   // CIV-5525 (#1716): which figure the answer gives, for the AI; moved here from tools.ts as figureNote, not figure.
+  // Atlas-Internal#1838, #1823 (round b3): a list answer named a few of its rows as if they were all, and added one it lacked.
+  giveEveryRow: (n: number, what: string) => `Give all ${n} ${what} listed here, not a few of them: a short list reads as the whole list. Name none that isn't listed. If you leave one out, name it and say why.`,
   figureTypical: (typical: string) => `waitMinutes is ${typical}`,
   // CIV-5869: each count names its wait basis beside its headline, so a History count and today's count are not relayed as one measure (TTC AM peak: network_history's 84 of 172 for 2026 read against routes_at_frequency's 100 of 187 today).
   routesAtFrequencyFigure: (typical: string) => `waitMinutes is ${typical}, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.`,
@@ -259,7 +272,8 @@ export const MCP_ANSWER_NOTES = {
   startsAfterAllNight: 'The routes in allNightRoutes run all night: they have no first or last trip, so they are left out of routes and never "start after" a time. Say so beside the list.',
 
   // schedule_changes
-  noComparison: 'Atlas has not built a schedule comparison for this agency.',
+  // CIV-5965: Spokane (14 years of History, no comparison) answered with nothing, so the AI said Atlas had no past schedules.
+  noComparison: "Atlas has not built a comparison of this agency's two latest schedules, but its History holds its past schedules: use network_history for the whole network year by year, and route_history (with from_date and to_date for two dates) for a route. Say the change list isn't built, then give History's figures; never say Atlas has no past schedules.",
   // CIV-5243: schedule_changes for one route.
   changesRouteAdded: 'Added: it runs in the newer schedule, not the older one.',
   // #1650 (CIV-5377): an added or removed route's trips, and a route History doesn't have that the comparison names.
@@ -283,18 +297,18 @@ export const MCP_ANSWER_NOTES = {
   changesHowToRead: "before and after are Atlas's frequency grades: the route's slower direction and quietest part, as the map colours it. waitMinutes gives the typical waits behind them: a small change in wait can cross into the next grade. tripsPerDay is the route's trips that day. A big grade change with about the same trips usually means one long gap or a branch end, not a cut: check route_frequency's 'shown' before calling it one.",
 
   // liveNowTools.ts
-  liveNotCovered: (a: { name: string }) => `${LIVE} doesn't cover ${a.name}, so it has no arrivals for right now there. It has the published schedule (stop_frequency).`,
+  liveNotCovered: (a: { name: string }, held = false) => `${liveLead(a, held, "doesn't cover")}, so it has no arrivals for right now there. It has the published schedule (stop_frequency).`,
   liveUnreadable: (a: { name: string }) => `${LIVE} couldn't read ${a.name}'s arrivals just now, so it has no figure for right now. Offer the published schedule (stop_frequency).`,
   routeNotAtStop: (route: string, stop: string, nearest: boolean) => `Route ${route} doesn't stop at ${stop}, so Atlas has no arrivals for it here.${nearest ? ` The closest stops it uses are in routeStopsNearest, with how far each is: call again with one of them.` : ''}`,
   noArrivals: (wanted: { name: string } | null | undefined) => `The agency's predictions in ${LIVE} show no ${wanted ? `route ${wanted.name} ` : ''}arrivals at this stop in the next hour.`,
   stopNowReading: 'Give the time of the reading with the figures. For bunching and gaps along the whole route now, use route_now.',
-  vehiclesNotRecorded: (a: { name: string }) => `${LIVE} doesn't record ${a.name}, so Atlas has no count of vehicles out now. It has the published schedule (buses_needed gives the vehicles the schedule needs, where Studio has built it).`,
+  vehiclesNotRecorded: (a: { name: string }, held = false) => `${liveLead(a, held)}, so Atlas has no count of vehicles out now. It has the published schedule (buses_needed gives the vehicles the schedule needs, where Studio has built it).`,
   vehiclesPaused: (a: { name: string }) => `Atlas's recording of ${a.name}'s vehicles is paused, so it has no count of vehicles out now. Offer a recorded week only if route_reliability has one, or the published schedule (buses_needed).`,
   noNetworkCount: (a: { name: string }) => `Atlas records ${a.name}'s vehicles, but it has no network-wide count of vehicles out now for it. For one route right now use route_now; for past weeks, route_reliability and route_bunching.`,
   vehiclesUnreadable: (a: { name: string }) => `Atlas records ${a.name}'s vehicles but this server can't read the current recordings yet, so it has no count for right now.`,
   noVehicleCount: (a: { name: string }, asOf: string | null | undefined) => `Atlas has no current count of ${a.name}'s vehicles${asOf ? ` (the latest is from ${asOf}, too old to call current)` : ''}, so it has no figure for right now.`,
   vehiclesNowReading: 'Give the time of the reading with the figure. For how one route is running now (gaps, bunching), use route_now; for the vehicles the schedule needs, buses_needed.',
-  routesNotRecorded: (a: { name: string }) => `${LIVE} doesn't record ${a.name}, so Atlas has no figures for how its routes are running. It has the published schedule (route_frequency).`,
+  routesNotRecorded: (a: { name: string }, held = false) => `${liveLead(a, held)}, so Atlas has no figures for how its routes are running. It has the published schedule (route_frequency).`,
   routesPaused: (a: { name: string }) => `Atlas's recording of ${a.name}'s vehicles is paused, so it has no current readings and no figures for right now. Offer the published schedule (route_frequency), or a recorded week only if route_reliability has one.`,
   routesServerUnreadable: (a: { name: string }) => `Atlas records ${a.name}'s vehicles but this server can't read the current recordings yet. Offer the latest recorded week (route_reliability, route_bunching).`,
   routesUnreadable: (a: { name: string }) => `Atlas records ${a.name}'s vehicles but can't read its current recordings yet, so it has no figures for right now. Offer the latest recorded week (route_reliability, route_bunching).`,
@@ -312,7 +326,9 @@ export const MCP_ANSWER_NOTES = {
   // #2305 (CIV-4500): asked how late TTC 29 runs, an assistant gave only its schedule and never said Live doesn't record the 29.
   liveRoutesOnly: (a: { name: string }, route: unknown) => `${LIVE} doesn't record "${route}" for ${a.name}, so Atlas has no figures for how it ran; say so. routesWithFigures lists the routes with figures; limits lists every route ${LIVE} records.`,
   noLiveRoute: (id: unknown) => `${LIVE} has no figures for route ${id} yet.`,
-  liveNotRecorded: (a: { name: string }) => `${LIVE} doesn't record ${a.name}, so Atlas has no figures for how its routes actually ran. It has the published schedule (route_frequency).`,
+  liveNotRecorded: (a: { name: string }, held = false) => `${liveLead(a, held)}, so Atlas has no figures for how its routes actually ran. It has the published schedule (route_frequency).`,
+  // CIV-5955: route_speed and network_slow_spots for an agency Live doesn't record, or whose figures this link may not read.
+  speedNotRecorded: (a: { name: string }, held = false) => `${liveLead(a, held)}, so it has no figures for how fast its routes actually ran. It has the published schedule (trip_time).`,
   liveNoFiguresYet: (a: { name: string }) => `${LIVE} records ${a.name} but has no figures for it yet. It has the published schedule (route_frequency).`,
   /** Atlas-Internal#1560: routes Live records but publishes no route figures for, so the ranking leaves them out. */
   recordedNotRanked: (n: number) => `${LIVE} records these ${n} routes too, but publishes no route-by-route figures for them, so they are not ranked here and Atlas has no figures for how each ran. Say so when you give the ranking's count beside the routes Live records.`,
@@ -443,6 +459,9 @@ export const MCP_ANSWER_NOTES = {
   tripDepartures: 'Departures from the first stop on trips that go on to the second.',
 
   // list_agencies and find_route (#1192): an on-demand-only service, with zones but no fixed routes
+  // Atlas-Internal#1836 (round b3 OD2, OD4): asked who can ride or whether a child may ride alone, answers looked for a rule
+  // the tool dropped on purpose (CIV-5097: who may ride is how-to-ride information, CIV-1784) or gave one from memory.
+  onDemandNoRiderRules: 'Atlas has no rules on who may ride (ages, riding alone, eligibility): they are how-to-ride information, which Atlas leaves out. Asked, say Atlas has none, and give none from your own knowledge.',
   onDemandOnlyFound: 'is an on-demand service Atlas has, with no fixed routes or schedule.',
   onDemandOnly: 'These are on-demand services Atlas has (rides by request in a zone), with no fixed routes or schedule: Atlas has their zones, hours and trip rules through on_demand_zones, and no route figures.',
 
@@ -491,7 +510,10 @@ export const MCP_ANSWER_NOTES = {
   /** #1512: the routes with some trips but no frequency figure in the span, left out of "running" as routes_at_frequency leaves them out. */
   routeStandardsSomeTripsOnly: (count: number) => { const one = count === 1; return `${count} ${one ? 'route has' : 'routes have'} some trips in these periods but too few for a frequency figure, so Atlas does not count ${one ? 'it' : 'them'} as running, as routes_at_frequency and the map do not. ${one ? 'It is' : 'They are'} named in someTripsOnlyRoutes; do not call ${one ? 'it' : 'them'} passing or failing.`; },
   /** #1511: the compact answer's shape: failing routes with figures a page at a time, passing routes by name. */
-  routeStandardsCompact: (shown: string, failing: number, passing: number) => `Totals first. failing names every failing route (${failing}), so the whole list of misses is already here; only their figures come a page at a time (${shown}). Asked which routes miss, list every name in failing, not only the ones with figures. Passing routes (${passing}) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.`,
+  routeStandardsCompact: (shown: string, failing: number, passing: number) => `Totals first. failing names every failing route (${failing}), so the whole list of misses is already here; only their figures come a page at a time (${shown}). Asked which routes miss, list every name in failing, not only the ones with figures. Each failing route's row gives figures, each tested period's figure in periodsTested's order, and its first and last trips. Passing routes (${passing}) are named in passing; for a table of every route, call again with list "passing" for their rows the same way. Every route is counted in the totals.`,
+  // Atlas-Internal#1749 (CIV-5939): asked for every route's figures against a standard, answers had only the failing routes'.
+  routeStandardsCompactPassing: (shown: string, passing: number, failing: number) => `Totals first. This page is the passing routes' rows (${shown} of the ${passing} passing), each with figures, each tested period's figure in periodsTested's order, and its first and last trips. failing names every failing route (${failing}); their rows come without list "passing". Every route is counted in the totals.`,
+  routeStandardsMorePassing: (offset: number, next: number) => `Every passing route is already named in passing. Call again with list "passing" and offset ${offset} for the rows of the next ${next}.`,
   routeStandardsMore: (offset: number, next: number) => `Every failing route is already named in failing. Call again with offset ${offset} only for the figures of the next ${next}.`,
   // CIV-4902 (round 5 AG7, AG6): the rows are every route that day; the answer kept a brand's routes without saying how, and miscounted its own rows.
   routeStandardsChosen: 'These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.',
