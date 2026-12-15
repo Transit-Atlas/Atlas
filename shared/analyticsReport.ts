@@ -26,7 +26,13 @@ export interface AnalyticsTotals {
 }
 export interface AnalyticsRow { name: string; value: number }
 /** One day's visitors; `date` is GA's yyyymmdd. */
-export interface AnalyticsDay { date: string; visitors: number }
+export interface AnalyticsDay {
+  date: string;
+  visitors: number;
+  /** CIV-5783: the day's new and returning visitors (GA's newVsReturning); missing from an older local API. */
+  newVisitors?: number;
+  returning?: number;
+}
 export interface AnalyticsWindow {
   days: AnalyticsRange;
   totals: AnalyticsTotals;
