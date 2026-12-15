@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { codexEntries, mergeLedger, readBuildStats } from '../build-stats';
-import { claudeChatName, joinedMinutes, mergeWork, tokenTotal, workDays, type TokenDay } from '../../shared/buildStats';
+import { chatFamily, claudeChatName, joinedMinutes, launcherChats, mergeWork, tokenTotal, workDays, type TokenDay } from '../../shared/buildStats';
 import { compactCountText } from '../../shared/numberText';
 
 // CIV-5812 (Ryan, 2026-12-14: "how many tokens we have used to build Atlas"; "ideally it auto updates too"): token counts
@@ -99,6 +99,17 @@ describe('build stats (CIV-5812)', () => {
     // A saved day keeps each figure's larger read (logs only shrink).
     expect(mergeWork([{ day: '2026-12-10', yourMinutes: 14, aiMinutes: 5, messages: 4 }], [{ day: '2026-12-10', yourMinutes: 3, aiMinutes: 30, messages: 1 }]))
       .toEqual([{ day: '2026-12-10', yourMinutes: 14, aiMinutes: 30, messages: 4 }]);
+  });
+
+  // CIV-5969 (Ryan picked 1: one row per chat family, data = data + data2 + data3): families come from the launcher's list.
+  it('reads chat families from the launcher list', () => {
+    const chats = launcherChats('  local ATLAS_CHATS="manager | data | data2 | data3 | live | live2 | api1 | api2 | ux"\n');
+    expect(chats).toEqual(['manager', 'data', 'data2', 'data3', 'live', 'live2', 'api1', 'api2', 'ux']);
+    expect(['data', 'data2', 'data3', 'live2', 'api1', 'ux'].map(c => chatFamily(c, chats))).toEqual(['data', 'data', 'data', 'live', 'api', 'ux']);
+    // A chat the launcher doesn't list (a folder name with a number) keeps its own name.
+    expect(chatFamily('main checkout', chats)).toBe('main checkout');
+    expect(chatFamily('c5061', chats)).toBe('c5061');
+    expect(launcherChats('no list here')).toEqual([]);
   });
 
   it('never lowers a saved day', () => {

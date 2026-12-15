@@ -44,6 +44,22 @@ export interface BuildStatsResponse {
   days: TokenDay[];
   /** Work by day, newest first. Optional so an older local API still answers. */
   work?: WorkDay[];
+  /** CIV-5969: the chats the launcher starts (its ATLAS_CHATS list), the one source for chat families. */
+  launcherChats?: string[];
+}
+
+/** CIV-5969: the launcher's chat list, read from its `ATLAS_CHATS="manager | questions | data | data2 | …"` line. */
+export function launcherChats(launcherText: string): string[] {
+  const m = launcherText.match(/ATLAS_CHATS="([^"]*)"/);
+  return m ? m[1].split('|').map(c => c.trim()).filter(Boolean) : [];
+}
+
+/**
+ * CIV-5969 (Ryan picked 1: one row per chat family, data = data + data2 + data3): a launcher chat's family is its name without
+ * the trailing number (data2 is data, api1 is api); a chat the launcher doesn't list keeps its own name.
+ */
+export function chatFamily(chat: string, chats: readonly string[]): string {
+  return chats.includes(chat) ? chat.replace(/\d+$/, '') || chat : chat;
 }
 
 export const buildStatsDay = usageDay;

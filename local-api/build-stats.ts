@@ -15,7 +15,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { execFileSync } from 'node:child_process';
-import { buildStatsDay, claudeChatName, joinedMinutes, mergeWork, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type WorkCounts } from '../shared/buildStats.js';
+import { buildStatsDay, claudeChatName, launcherChats, joinedMinutes, mergeWork, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type WorkCounts } from '../shared/buildStats.js';
 
 /** One counted answer or step: an id to count it once (Claude), its day, its time (ms, for busy time) and its tokens. */
 interface Entry { id?: string; day: string; at: number; tokens: TokenCounts }
@@ -193,7 +193,7 @@ export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDG
   // A day's work once counted stays after its log is deleted.
   const work = mergeWork(saved.work, fresh.work);
   writeLedger(ledger, { days, work });
-  return { readAt: new Date().toISOString(), days, work: workDays(work, commits()) };
+  return { readAt: new Date().toISOString(), days, work: workDays(work, commits()), launcherChats: readLauncherChats(home) };
 }
 
 /** CIV-5968: the fresh logs' work counts by day: Ryan's joined messages, each chat's joined busy time summed, his message count. */
@@ -239,6 +239,12 @@ async function readLogs(home: string): Promise<{ days: TokenDay[]; work: WorkCou
     }
   }
   return { days: [...days.values()], work: workCounts([...yours.values()], busy) };
+}
+
+/** CIV-5969: the Atlas launcher's chat list (the one source for chat families); none when the launcher can't be read. */
+export const ATLAS_LAUNCHER = 'Developer/Agents/projects/atlas/atlas.zsh';
+function readLauncherChats(home: string): string[] {
+  try { return launcherChats(readFileSync(join(home, ATLAS_LAUNCHER), 'utf8')); } catch { return []; }
 }
 
 /** The Toronto day of each commit on Atlas's main (merges left out), from this checkout's git; none when git can't be read. */

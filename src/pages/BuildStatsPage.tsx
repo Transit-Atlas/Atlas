@@ -11,7 +11,7 @@ import { compactCountParts, compactCountText, countText, decimalText, percentTex
 import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { recentDateTimeText, shortDate } from '../../shared/dateText';
-import { BUILD_STATS_API_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, type BuildStatsResponse, type TokenCounts } from '../../shared/buildStats';
+import { addTokens, chatFamily, BUILD_STATS_API_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, type BuildStatsResponse, type TokenCounts } from '../../shared/buildStats';
 
 /**
  * CIV-5812: the internal Build stats page. First pass (Ryan asked for tokens first): AI tokens from the chats' logs on this
@@ -32,15 +32,15 @@ const dayName = (date: string) => shortDate(date) ?? date;
 /** CIV-5971: each tool's colour in the stacked bars, from the shared stack colours, in the tiles' order. */
 const TOOL_PARTS = BUILD_STATS_TOOLS.map((tool, i) => ({ label: tool, color: BRANCH_STACK_COLORS[i % BRANCH_STACK_COLORS.length] }));
 
-interface Row { key: string; label: string; tokens: TokenCounts }
+interface Row { key: string; label: string; tokens: TokenCounts; /** CIV-5969: a chat under its family's row. */ sibling?: boolean }
 
-/** Total first, then each kind of token, all sortable. */
+/** Total first, then each kind of token. CIV-5969: not sortable, so each family's chats stay under it. */
 function tokenColumns(first: string): DataTableColumn<Row>[] {
   const col = (key: keyof TokenCounts, header: string): DataTableColumn<Row> =>
-    ({ key, header, cell: r => countText(r.tokens[key]), sortValue: r => r.tokens[key], narrowHide: true });
+    ({ key, header, cell: r => countText(r.tokens[key]), narrowHide: true });
   return [
-    { key: 'label', header: first, rowHeader: true, cell: r => r.label },
-    { key: 'total', header: C.columns.total, cell: r => countText(tokenTotal(r.tokens)), sortValue: r => tokenTotal(r.tokens) },
+    { key: 'label', header: first, rowHeader: true, cell: r => (r.sibling ? <span className="pl-4">{r.label}</span> : r.label) },
+    { key: 'total', header: C.columns.total, cell: r => countText(tokenTotal(r.tokens)) },
     col('input', C.columns.input), col('cacheRead', C.columns.cacheRead), col('cacheWrite', C.columns.cacheWrite), col('output', C.columns.output),
   ];
 }
@@ -67,7 +67,19 @@ export default function BuildStatsPage() {
   const work = (data?.work ?? []).filter(w => w.yourMinutes != null).sort((a, b) => a.day.localeCompare(b.day));
   const sumWork = (k: 'yourMinutes' | 'aiMinutes' | 'messages' | 'commits') => work.reduce((s, w) => s + (w[k] ?? 0), 0);
   const workSpark = (k: 'yourMinutes' | 'aiMinutes' | 'commits') => work.map(w => ({ date: w.day, value: w[k] ?? 0 }));
-  const chatRows: Row[] = [...byChat].sort((a, b) => tokenTotal(b[1]) - tokenTotal(a[1])).map(([chat, tokens]) => ({ key: chat, label: chat, tokens }));
+  // CIV-5969 (Ryan picked 1): one row per chat family (data = data + data2 + data3) with its total, sorted by total, and each of
+  // its chats indented under it; a family of one chat is just that chat. Families come from the launcher's list (chatFamily).
+  const families = new Map<string, Array<[string, TokenCounts]>>();
+  for (const [chat, tokens] of byChat) {
+    const f = chatFamily(chat, data?.launcherChats ?? []);
+    (families.get(f) ?? families.set(f, []).get(f)!).push([chat, tokens]);
+  }
+  const byTotal = (a: [string, TokenCounts], b: [string, TokenCounts]) => tokenTotal(b[1]) - tokenTotal(a[1]);
+  const chatRows: Row[] = [...families].map(([family, chats]) => [family, chats.reduce((t, [, c]) => addTokens(t, c), NO_TOKENS), chats] as const)
+    .sort((a, b) => tokenTotal(b[1]) - tokenTotal(a[1]))
+    .flatMap(([family, total, chats]) => chats.length === 1 && chats[0][0] === family
+      ? [{ key: family, label: family, tokens: total }]
+      : [{ key: `family:${family}`, label: family, tokens: total }, ...[...chats].sort(byTotal).map(([chat, tokens]) => ({ key: chat, label: chat, tokens, sibling: true }))]);
   return (
     <DocsPageLayout contents={{ title: C.title, items: data ? SECTIONS.map(s => ({ id: s.id, label: s.label })) : [] }}>
       <PageTitle>{C.title}</PageTitle>
@@ -119,7 +131,7 @@ export default function BuildStatsPage() {
               </PageSection>
               <PageSection id={SECTIONS[3].id} title={SECTIONS[3].label}>
                 <PageTable>
-                  <DataTable layout="page" narrowFit caption={SECTIONS[3].label} columns={tokenColumns(C.columns.chat)} rows={chatRows} rowKey={r => r.key} />
+                  <DataTable layout="page" narrowFit caption={SECTIONS[3].label} columns={tokenColumns(C.columns.chat)} rows={chatRows} rowKey={r => r.key} rowMuted={r => !!r.sibling} />
                 </PageTable>
               </PageSection>
             </>
