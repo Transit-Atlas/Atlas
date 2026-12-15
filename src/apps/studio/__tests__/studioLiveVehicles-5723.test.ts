@@ -26,8 +26,8 @@ describe('Studio Live draws current vehicles for every Live agency (CIV-5723)', 
   // CIV-5990 (Ryan: "the rest of the routes do not fade when i click one"): the vehicles faded, the lines never heard of the pick.
   it('the hook hands the map the open route, so the other lines fade through the shared selected-route fade', () => {
     const hook = read('useStudioLiveVehicles.ts');
-    expect(hook).toMatch(/liveRouteKeyNow\(slug, geo, route\)/);
-    expect(hook).toMatch(/setOverlay\(\{ vehicles, mapRouteKey,/);
+    expect(hook).toMatch(/liveRouteKeyNow\(slug, geo, shortName\)/);
+    expect(hook).toMatch(/useLiveMapOverlay\(\{[^}]*\bmapRouteKey\b/);
   });
   it('the open route never frames the map on a Studio page (CIV-5737)', () => {
     const canvas = readFileSync(join(DIR, '../../components/Interval/MapCanvas.tsx'), 'utf8');

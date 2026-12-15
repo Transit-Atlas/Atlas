@@ -6,6 +6,7 @@ import { ALL_DAYS, CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../shared/rules/days
 import { totalDepartures } from '../shared/combinedService.js';
 import { CALENDAR_PROXIMITY_DAYS, getActiveServiceIds, serviceRemovalsByDate } from './activeServiceIds';
 import { calendarYmdToDate } from './representativeWeek';
+import { HOLIDAY_WEEK_TRIP_SHARE, HOLIDAY_WEEK_WINDOW } from './service-days/days.js';
 
 /** The first and last dates calendar_dates adds service on, as local dates; null when it adds none. */
 function addedDatesSpan(calendarDates: GtfsCalendarDate[]): { first: Date; last: Date } | null {
@@ -423,10 +424,6 @@ export function detectReferenceDate(
     return outsideHolidayWeek(runningRef, calendar, calendarDates, trips);
 }
 
-/** A day is thin when it has under this share of its busiest same-weekday trips nearby. */
-const HOLIDAY_WEEK_TRIP_SHARE = 0.5;
-/** Weeks looked at on each side of the reference week. */
-const HOLIDAY_WEEK_WINDOW = 4;
 
 /**
  * True when the calendar is the one synthesizeCalendarFromDates built from a

@@ -67,6 +67,24 @@ describe('worker-merge-check.sh before any push (CIV-5075)', () => {
     return { dir, git, check };
   }
 
+  it('fails on an MCP pin changed with no reason, naming the commit, before pushing anything (CIV-6058)', () => {
+    const { dir, git, check } = repo();
+    mkdirSync(join(dir, '.githooks'));
+    copyFileSync(join(ROOT, '.githooks/commit-msg'), join(dir, '.githooks/commit-msg'));
+    copyFileSync(join(OPS, 'pins-explained.sh'), join(dir, 'scripts/ops/pins-explained.sh'));
+    git('add', '.');
+    git('commit', '-q', '-m', 'hook');
+    git('switch', '-q', '-c', 'mcp/pins');
+    mkdirSync(join(dir, 'mcp/gate/pins'), { recursive: true });
+    writeFileSync(join(dir, 'mcp/gate/pins/a.txt'), 'answer\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'Change an answer');
+    const r = check();
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain(`No reason given by: ${git('rev-parse', '--short', 'HEAD').trim()} Change an answer`);
+    expect(git('tag')).toBe('');
+  });
+
   it('names a conflict with main and stops before pushing anything', () => {
     const r = repo();
     r.git('switch', '-q', '-c', 'work');

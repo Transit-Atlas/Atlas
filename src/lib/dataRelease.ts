@@ -120,8 +120,9 @@ export function dataReleaseAssetUrl(release: DataRelease, key: string, baseUrl =
  * Deployed builds read map tiles straight from the public bucket's custom domain, whose CORS
  * rules allow the production site and previews. Routing them through a Vercel function used up
  * the Fast Origin Transfer allowance (every tile byte passed through the function).
+ * VITE_PMTILES_PUBLIC_URL is set only by the Cloudflare test copy, which that domain doesn't answer (CIV-6007).
  */
-export const PMTILES_PUBLIC_URL = DEFAULT_R2_PUBLIC_URL;
+export const PMTILES_PUBLIC_URL = (import.meta.env.VITE_PMTILES_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '');
 
 /** A prefix no release uses: requests under it 404, so the map draws no routes. */
 const NO_RELEASE_PREFIX = 'atlas/releases/unavailable';

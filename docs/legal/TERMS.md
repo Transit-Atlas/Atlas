@@ -54,7 +54,7 @@ When you send feedback, report a problem, or attach supporting material, you gra
 
 ## Changes {#changes}
 
-Atlas may make experimental, research, or Beta features available on a separate deployment. These features may change, be incomplete, have limited coverage, or be removed without notice. Results from a Beta or research feature should be treated as provisional and checked against the relevant source before being relied on.
+Atlas may make experimental, research, or Beta features available on a separate site. These features may change, be incomplete, have limited coverage, or be removed without notice. Results from a Beta or research feature should be treated as provisional and checked against the relevant source before being relied on.
 
 We may change, suspend, or discontinue Atlas or any feature at any time. We may also update these Terms when the service or its practices change. The date at the top shows when the current version took effect.
 

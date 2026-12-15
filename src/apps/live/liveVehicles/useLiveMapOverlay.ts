@@ -27,6 +27,8 @@ export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicle
   // Update map overlay — no cleanup that nulls overlay (prevents zoom-reset on poll).
   // Fingerprint skips setOverlay when poll data is unchanged so MapCanvas/deck don't churn.
   const lastOverlayFpRef = useRef('');
+  // The page clears the overlay when it goes, so the same vehicles draw again if it comes straight back.
+  useEffect(() => () => { lastOverlayFpRef.current = ''; }, []);
   useEffect(() => {
     if (!active) {
       lastOverlayFpRef.current = '';

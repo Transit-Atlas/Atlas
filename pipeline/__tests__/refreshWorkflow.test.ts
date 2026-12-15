@@ -132,7 +132,7 @@ describe('weekly refresh workflow contract', () => {
     expect(ci).toBeGreaterThan(pr);
     expect(ci).toBeLessThan(merge);
     expect(workflow).toContain('gh workflow run ci.yml --ref automation/agency-pages');
-    expect(workflow).toMatch(/^  actions: write$/m);
+    expect(workflow).toMatch(/^      actions: write$/m);
     expect(workflow).not.toContain('ATLAS_BOT_TOKEN');
     expect(readFileSync(resolve('.github/workflows/ci.yml'), 'utf8')).toMatch(/^  workflow_dispatch:/m);
     // The generator runs inside publish-data-release, after the pointer moves.

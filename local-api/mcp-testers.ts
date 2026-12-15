@@ -14,7 +14,7 @@ import { fillDays, MCP_LINK_USAGE_DAYS, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEA
 import { MCP_AGENCY_CALLS_SHOWN, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, type McpLinkChange } from '../shared/mcpLinks.js';
 import { localCallGroups } from '../mcp/localCallLog.js';
 import { tagsOfLink, type McpTagsKey } from '../shared/mcpInclude.js';
-import { versionCommit, type McpCallGroup, type McpCallsResponse } from '../shared/mcpCallLog.js';
+import { callsSinceOf, versionCommit, type McpCallGroup, type McpCallsResponse } from '../shared/mcpCallLog.js';
 import { MCP_OVERVIEW_READ_DAYS, type McpOverviewResponse, type McpOverviewRow } from '../shared/mcpOverview.js';
 import { execFileSync } from 'node:child_process';
 
@@ -171,15 +171,22 @@ export default {
     const params0 = new URL(request.url).searchParams;
     // CIV-4222: every call's totals per app and tool, hosted (GET /admin/calls) and this Mac's local server's log.
     if (params0.has('calls') && request.method === 'GET') {
+      // CIV-5978: `since` for the tools chart's day window. Claimed only when the hosted server applied it too (it echoes it;
+      // one deployed before doesn't), so a window never mixes windowed and all-time totals.
+      let since = callsSinceOf(params0.get('since'));
       let hosted: McpCallGroup[] | null = null;
       if (token) {
         try {
-          const res = await fetch(`${MCP_PILOT_ORIGIN}/admin/calls`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
-          if (res.ok) hosted = ((await res.json()) as { groups: McpCallGroup[] }).groups;
+          const res = await fetch(`${MCP_PILOT_ORIGIN}/admin/calls${since ? `?since=${encodeURIComponent(since)}` : ''}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
+          if (res.ok) {
+            const body = (await res.json()) as { groups: McpCallGroup[]; since?: string };
+            hosted = body.groups;
+            if (since && body.since !== since) since = null;
+          }
         } catch { hosted = null; }
       }
       let local: McpCallGroup[] | null = null;
-      try { local = localCallGroups(); } catch { local = null; }
+      try { local = localCallGroups(undefined, since); } catch { local = null; }
       // CIV-5498 (Ryan: "what is the difference idgi" on two 0.33.8 builds): each version's build date, its commit's date.
       const builtOn: Record<string, string> = {};
       for (const v of new Set([...(hosted ?? []), ...(local ?? [])].map(g => g.version).filter((v): v is string => !!v))) {
@@ -187,7 +194,7 @@ export default {
         if (!sha) continue;
         try { const d = execFileSync('git', ['show', '-s', '--format=%cs', sha], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(d)) builtOn[v] = d; } catch { /* a commit this checkout doesn't have */ }
       }
-      return json({ hosted, local, builtOn } satisfies McpCallsResponse);
+      return json({ hosted, local, builtOn, ...(since ? { since } : {}) } satisfies McpCallsResponse);
     }
     if (!token) return json({ available: false });
     if (request.method === 'POST') {

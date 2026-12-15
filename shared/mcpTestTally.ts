@@ -103,7 +103,12 @@ export function testedWithApps(t: McpTestTally = MCP_TEST_TALLY): TestedWithApp[
 /** The client name the MCP chat's graders and golden runs send (mcp/call-local.ts), counted as an Atlas check. */
 export const MCP_GRADER_CLIENT = 'atlas-grader';
 /** Atlas's own check clients. "g" is round 5's graders (2026-12-09), which sent a one-letter name before call-local.ts. */
-export const MCP_CHECK_CLIENTS: readonly string[] = ['check', 'chk', 'civ4418-grader', 'g', MCP_GRADER_CLIENT];
+export const MCP_CHECK_CLIENTS: readonly string[] = ['check', 'chk', 'civ4418-grader', 'g', 'strategy-check', MCP_GRADER_CLIENT];
+/**
+ * CIV-5974 on the Mac: a call in the local log that our own checks made, left out of every local total as the hosted ones are
+ * (countedCall). A call with no client name is one too: every AI app names itself when it connects, only our scripts didn't.
+ */
+export const isLocalCheckClient = (client: string | null | undefined): boolean => !client || MCP_CHECK_CLIENTS.includes(client);
 /** The one key every check client is counted under on the MCP page's App list. */
 export const MCP_CHECKS_KEY = 'atlas-checks';
 /**

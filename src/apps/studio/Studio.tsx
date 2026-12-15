@@ -23,6 +23,7 @@ import Live from './Live';
 import { useLiveAgency } from '../live/LiveAgencyPage';
 import StudioNoData from './StudioNoData';
 import { type StudioMenu } from './StudioChips';
+import { WidePanelHideProvider } from '../../components/ui/WidePanel';
 import { STUDIO_NO_SEARCH, StudioSearchProvider, type StudioSearchState } from './StudioSearch';
 import { AgencyDataSourceLink } from '../../components/Interval/cardUi';
 import { AgenciesChip } from '../../components/Interval/FilterChips';
@@ -234,6 +235,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
     <StudioSettingsProvider value={settings ?? null}>
     <StudioSearchProvider value={searchBox ?? STUDIO_NO_SEARCH}>
     <StudioMapFrameProvider value={mapFrame}>
+    <WidePanelHideProvider canHide={open && !v.route && !v.noData}>
       {/* CIV-3187 (Ryan picked 1: "should the apps/modes do the same thing where they de-expand when you enter into one of
           them?"): with a page open, the other Studio tabs fold to their icon by the main map's own tab rule. */}
       {active && tabsPortal && page && createPortal(
@@ -270,6 +272,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
         </div>
         )}</ModeFoldSlot>
       )}
+    </WidePanelHideProvider>
     </StudioMapFrameProvider>
     </StudioSearchProvider>
     </StudioSettingsProvider>

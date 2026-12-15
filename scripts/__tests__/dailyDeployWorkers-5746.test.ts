@@ -6,11 +6,13 @@ import { describe, expect, it } from 'vitest';
 // Worker under workers/ is deployed by the daily deploy at the site's commit; the recorder by its own config.
 const ROOT = resolve(import.meta.dirname, '../..');
 const deploy = readFileSync(join(ROOT, '.github/workflows/vercel-daily-deploy.yml'), 'utf8');
+// CIV-6007: the test copy of the site, which nothing public uses; cloudflare-site-test.yml deploys it when someone runs it.
+const BY_HAND = new Set(['atlas-site-test']);
 
 describe('the daily deploy deploys every Worker (CIV-5746)', () => {
   const workers: string[] = readdirSync(join(ROOT, 'workers')).filter((d: string) => {
     const dir = join(ROOT, 'workers', d);
-    return statSync(dir).isDirectory() && d !== '__tests__' && readdirSync(dir).some((f: string) => /^wrangler\.(jsonc|json|toml)$|^wrangler\..+\.toml$/.test(f));
+    return statSync(dir).isDirectory() && d !== '__tests__' && !BY_HAND.has(d) && readdirSync(dir).some((f: string) => /^wrangler\.(jsonc|json|toml)$|^wrangler\..+\.toml$/.test(f));
   });
   it('finds the Workers', () => {
     expect(workers).toEqual(expect.arrayContaining(['atlas-mcp', 'atlas-live-read', 'daily-deploy-cron', 'gtfs-rt-archiver']));

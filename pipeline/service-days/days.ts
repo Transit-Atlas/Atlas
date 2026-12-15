@@ -33,6 +33,13 @@ export const MIN_CYCLE_WEEKS_EACH = 2;
 export const PERIOD_LOOK_WEEKS = 4;
 /** #2093: the fewest weeks of the anchor's own calendar.txt rows that narrow a period's vote to them (anchorBlockWeeks). */
 export const MIN_BLOCK_WEEKS = 2;
+/**
+ * A day is thin (a holiday) when it has under this share of its busiest same-weekday trips nearby: the #742 holiday-week
+ * move (transit-calendar.ts) and the anchor-week holiday skip (CIV-5981, anchorWeek.ts) both read it.
+ */
+export const HOLIDAY_WEEK_TRIP_SHARE = 0.5;
+/** Weeks looked at on each side of the week checked for holidays. */
+export const HOLIDAY_WEEK_WINDOW = 4;
 
 
 // Date math in UTC epoch days, so the result does not depend on the machine's time zone.

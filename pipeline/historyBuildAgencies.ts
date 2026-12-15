@@ -3,7 +3,7 @@
  * (and v2 sidecars), the current Atlas endpoint, and a stable trip-duration comparison.
  */
 import { resolveCurrentHistoryRoute, currentRouteShortNamesFor, aliasesFor, weekendOnlyKeysFor, type HistoryRouteAliases } from './historyIdentity.js';
-import { buildRouteSnapshots, filterSnapshotsForPublish, isFlatRouteToSkip, joinCandidates, visibilityCheck, type BuildReport, type Candidate } from './historyV2Build.js';
+import { applyLimitedReadings, buildRouteSnapshots, filterSnapshotsForPublish, isFlatRouteToSkip, joinCandidates, visibilityCheck, type BuildReport, type Candidate } from './historyV2Build.js';
 import type { ShapeRouteYear } from './historyShapes.js';
 import { parsePeriodKey, getPeriodKeySortValue, labelFromRefDate, afterBuildMonth } from './historyPeriods.js';
 import { isDrawableLineCoordinates } from '../shared/routeGeometry.js';
@@ -95,7 +95,7 @@ export function buildHistoryData(inputs: HistoryBuildInputs) {
     const agencyRoutes: any[] = [];
     const weekendOnlyKeys = weekendOnlyKeysFor(routeAliases[slug]);
     const keptByRoute: Record<string, Array<{ label: string; year: number; weekdayHeadwayMin: number | null }>> = {};
-    const scheduleChanges: Record<string, unknown[]> = {};
+    const scheduleChanges: Record<string, Array<{ v2?: { refDate: string } }>> = {};
 
     const retired = new Set(retiredRoutes[slug] ?? []);
     for (const [routeShortName, changes] of Object.entries(routeMap)) {
@@ -211,6 +211,14 @@ export function buildHistoryData(inputs: HistoryBuildInputs) {
       // stable trip-duration comparison is also reason enough to keep a
       // route whose headway itself never changed.
       if (isFlatRouteToSkip(deduped, { materializeAllPeriods, hasTripDuration: !!tripDuration, keepEveryV2Year: v2 })) continue;
+
+      // CIV-5952: a published year whose own reading is limited reads "limited", never another month's number.
+      const limited = applyLimitedReadings(slug, routeShortName, deduped, buildReport);
+      deduped = limited.snapshots.map(s => (s.geometry && !isDrawableLineCoordinates(s.geometry) ? { ...s, geometry: undefined } : s));
+      if (limited.displaced.length) {
+        scheduleChanges[routeShortName] = [...(scheduleChanges[routeShortName] ?? []), ...limited.displaced.map(({ geometry: _g, ...snap }) => snap)]
+          .sort((a, b) => Number(a.v2?.refDate ?? 0) - Number(b.v2?.refDate ?? 0));
+      }
 
       const routeLongName = currentRoute?.routeLongName
         ?? changes.find(c => c.routeLongName)?.routeLongName

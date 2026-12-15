@@ -8,10 +8,39 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.
 - **Atlas Studio counts a route once at a station platform that has two stop IDs**: Ottawa's 19 at Hurdman D was listed twice, because an old ID with no buses was read as the whole station.
+- **History no longer shows a change where only the way a schedule was read changed**: STM 64's AM peak read "30 → 8 min" though its service hadn't improved; two schedules read in different ways now show no change between them.
+- **The Atlas MCP page no longer compares asking it to asking a colleague**: the tool answers from Atlas’s figures, which a colleague can’t, so the comparison undersold it.
+- **The About page headline now says "There’s the schedule. Then there’s what happens on the street."**: the old line said only "scheduled", which left out what Live records.
+- **The map says when your filters hide every route in view**: it sat blank, which read as broken; it now says so, with a button to show all routes.
+- **Live's vehicle list opens at the same height as every other left panel**: it started lower under the search bar than the route, stop and agency cards.
+- **Studio's agency panels hide when you click the map**: they stayed up until their tab was closed; a button with the panel's name brings one back.
+- **Studio's Live route panel fits its width**: its week by week table was wider than the panel, which scrolled sideways and cut off the first columns.
+- **Studio's last week and this week figures sit on the same line as their labels**: each pair sat a line below its label, so it was hard to tell which it belonged to.
+- **A platform where a route only drops riders off no longer lists it**: Kennedy Station's drop-off platform showed 11 TTC routes as "Irregular" though only the 943 picks up there.
+- **Privacy and Terms say "the Atlas website" instead of engineering words, and name the AI apps Atlas MCP works with from its supported list**: "Public/Beta deployment" and "production build" meant nothing to readers, and the hand-typed "such as Claude" would go stale as apps are added.
+- **The About page shows Map, Live, Studio and the MCP as full-size cards with a picture of each**: the small cards had no room to show what each product looks like.
+- **A stop where only one or two of a route's buses come says how many trips, not "every 59 min"**: the card borrowed the frequency from another stop on the route (GO 41 late in the evening).
+- **The top bar fades when you close History or a Studio page, as it does when you open one**: closing swapped its buttons at once, because the page was busy taking the view down while the fade ran.
+- **Build stats opens at once and keeps itself up to date**: it read every chat log each time it opened and failed when the local API wasn't running; this Mac now saves the figures every 3 hours.
+- **Build stats shows your hours, the AI's working hours and your messages, with the days as sparklines**: "hours with a chat active" counted any clock hour a chat answered in, which wasn't hours of work; messages and answers under 15 minutes apart now join into stretches, tokens by day stack by tool, and the Claude chats table groups each chat family (data, data2, data3) under one total.
+- **The MCP analytics Questions and Calls tiles draw the route card's own sparkline row**: each day now takes a card hour's width, where 14 days had spread across the tile and stopped looking like the card's chart.
+- **Every MCP test question is on the Testing page, and the Questions page has only what people asked through links**: the two kinds sat together on one page, and Analytics repeated the latest few.
+- **The MCP tools chart shows every tool with 3+ calls in the days picked, at half the height**: it showed the most-used tools of all time, whatever days the page showed.
+- **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "Starts at 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
+- **Studio's Live says when a feed is late or down**: the same Live button as the main map, opening when the agency's buses last reported; before, old positions looked current.
+- **Studio's Live lists every route running now**: each with its vehicles out and how many are late, as Live does; before, only cities without weekly figures had a list.
+- **Studio's Live finds a bus by its number**: type it in the search box to open that bus's card, as Live's search does; before, it found routes only.
+- **A link to Studio's Live reopens the same bus or direction**: it opened only the route before; Live's links already did this.
+- **Studio's Live opens each bus, as Live does**: a destination's row lists its buses, and a bus in the list or on the map opens its own card; before, Studio only counted them.
+- **Opening a route in Studio's Live fades the other routes' lines**: only their vehicles faded, so the open route was hard to pick out.
+- **The MCP's link counts and Analytics leave out Atlas's own check calls**: our checks on Kade's link showed as his calls and questions, and as outside questions on MCP Analytics.
+- **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "At 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
+- **New History readings never take a route's whole-day figure from one direction only**: where the fuller record was missing, the figure came from one direction and could disagree with the map.
 - **Atlas Studio answers with the schedule in plain words, both times named**: asked how often Spokane's 25 runs, it led with the map's grade ("every 38 min"); it now says "At 6 AM, then every 15 min from 6:38 AM to 9 AM", and gives the map's figure only when asked about the map.
 - **A route that stops or starts partway through a part of the day says when, instead of "Irregular"**: Spokane's City Line read "Irregular" late at night though it runs every 30 min until 12:58 AM; route lists now say so. Map colours and filters are unchanged.
 - **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "At 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
 - **Opening a route in Studio's Live fades the other routes' lines**: only their vehicles faded, so the open route was hard to pick out.
+- **The MCP's link counts and Analytics leave out Atlas's own check calls**: our checks on Kade's link showed as his calls and questions, and as outside questions on MCP Analytics.
 - **Atlas Studio no longer says Live doesn't record an agency it records but doesn't publish**: Spokane's Live answers on the public link said it wasn't recorded, which wasn't true; they now say Atlas has no public Live figures for it.
 - **Atlas Studio points to History when an agency has no schedule-change list**: asked what changed in Spokane's schedules, it answered with nothing, though History holds 14 years of them.
 - **Atlas Studio asks which place is meant when a name matches stops far apart**: "Spokane Transit Center" pooled three sites kilometres apart into one list of routes nearby and called it complete.
@@ -23,6 +52,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio picks the right tool for speed, place, on-demand and "running now" questions**: those tools opened with what they return rather than when to use them, so answers went to the wrong tool or none.
 - **Atlas Studio says it has no rules on who may ride on-demand service**: its tool still promised them after they were taken out, so answers looked for an age rule or gave one from memory.
 - **Atlas Studio finds an agency named with one of its routes**: "RFTA BRT" found nothing, so answers said Atlas didn't cover RFTA.
+- **Holiday Fridays no longer stand in for a usual Friday on PVTA and Washington State Ferries**: during a holiday week these maps read that week's own days, so Christmas Day (96 PVTA trips) was given as the usual Friday.
+- **Map pages no longer ask for files that don't exist for hidden agencies and on-demand-only services**: each page load sent about eight requests that always failed, for stretches and day files the data release never holds.
+- **A config fix for an agency whose new feed was held now applies the next day**: the daily feed check kept skipping the refused feed until the weekly refresh, even after the fix merged.
+- **History no longer shows another month's figure for a year whose own reading is limited**: that year now reads "limited" (Spokane 124 in 2025 showed January's every 24).
 - **The footer's link columns sit evenly apart**: each column was as wide as its words, so Learn, which holds What's New, looked wider than the rest.
 - **The Time chip shows its period in light text, like "Live 12"**: "Now · Evening" was all bold, so the period read as part of the chip's name.
 - **The MCP page says plainly that Atlas keeps the questions asked through it**: privacy was shown as a feature card, as if it were something the tool does; now it's one line in Request a Demo, linked to the Privacy Policy.
@@ -30,11 +63,14 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The MCP says when one night route is the only one, gives an on-demand zone's hours with its last day, and says it has no alerts or cancellations**: answers left these out and read as fuller or surer than Atlas's data.
 - **AI answers for "now" before 6 AM include the new day's first trips**: at 5:47 AM on a Monday the TTC 504, alone or combined with other routes, read only Sunday's overnight and gave no hours at all, though Monday's cars were already running.
 - **Atlas Studio's trip times across two agencies give each agency's own schedule end date**: asked about LA Metro with Big Blue Bus, only LA Metro's date came back and Big Blue Bus's was dropped.
+- **AI answers give each stop's first and last departure**: a route whose trips end at a stop after the morning (MiWay 70 at Kipling) read as running only in the morning, with no hours at all.
+- **AI answers about a network's slowest stretches no longer skip the slowest one**: a stretch next to an unmeasured line end was left out (TTC 510's 4.8 km/h Queens Quay West to Front St), though the route's own answer ranked it slowest.
 - **AI bunching answers say why a part of the day has no figure**: where Live recorded no gaps between vehicles (Kingston 2 in the evening), the answer gave empty weeks and listed stops with 0 departures as the worst, with no reason.
 - **Build stats counts Muse's tokens next to Claude's, Codex's and Gemini's**: Muse's work on Atlas was missing from the totals.
 - **A new internal Build stats page shows the AI tokens and hours used to build Atlas**: Claude, Codex and Gemini tokens by day and Claude's by chat, hours with a chat active and commits, read from this Mac's chat logs and git each time it opens and saved so days stay counted after the logs are deleted.
 - **Atlas Studio answers coverage questions from its coverage table**: asked what share of a city lives near frequent transit, answers guessed from memory or counted routes instead.
 - **Atlas Studio's coverage answers keep to the table's own figures**: a ranking of metros by people counts was the answer's own arithmetic given as Atlas's, and the country's overall share went missing.
+- **Studio's Week by week fits its route card**: the typical gap column was cut off at the card's right edge and the week dates broke over several lines; each week now heads its own figures, with the scheduled gap under the recorded one.
 - **The internal coverage page's History column keeps itself current**: it read a list that had to be rebuilt and committed by hand after each History build, so new History agencies were missing until someone did.
 - **New History agencies appear with the next deploy**: History's agency list was a file someone had to rebuild and commit after each History build; the site's build now reads it from the published History data.
 - **Site copy names parts of the day by Atlas's own labels**: "morning rush" and "rush hour" read as extra times of day the schedules never use; the copy now says AM peak.

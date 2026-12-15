@@ -61,8 +61,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-513/latest.zip",
@@ -74,5 +73,6 @@
   "lastServiceWeek": "2195ce91b110587d",
   "lastFeedStart": "20261012",
   "lastTimetableKey": "1fd10a08d7aeb261",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "lastProcessConfigKey": "da540ea9243b7ab4"
 }

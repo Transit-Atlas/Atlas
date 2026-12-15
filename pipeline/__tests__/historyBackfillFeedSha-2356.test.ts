@@ -23,7 +23,7 @@ const ZIP = '20260301.zip';
 
 let tmp: string;
 let bus: Buffer, metro: Buffer, lightrail: Buffer;
-const backfill = (...args: string[]) => execFileSync(TSX, ['pipeline/backfill-history-v2.ts', '--slug', 'mta-maryland', '--zip-dir', join(tmp, 'zips'), ...args], { cwd: ROOT, encoding: 'utf8' });
+const backfill = (...args: string[]) => execFileSync(TSX, ['pipeline/backfill-history-v2.ts', '--slug', 'mta-maryland', '--zip-dir', join(tmp, 'zips'), ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ATLAS_HEADLINE_FROM_TRUNK: '1' } });
 const sidecarIn = (dir: string) => JSON.parse(readFileSync(join(dir, 'history-v2/mta-maryland/20260301.json'), 'utf8'));
 
 beforeAll(async () => {
