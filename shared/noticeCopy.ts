@@ -237,6 +237,7 @@ export {
   nightNoRoutesNotice,
   frequentNoRoutesNotice,
   filtersEmptyViewNotice,
+  filteredViewEmptyNotice,
   SHOW_ALL_ROUTES,
   HISTORY_LOAD_FAILED,
   HISTORY_ROUTE_NOT_COVERED,

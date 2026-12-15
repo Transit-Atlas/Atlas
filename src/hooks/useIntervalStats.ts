@@ -266,13 +266,18 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
 
     // CIV-5801: where the filters leave no route in view, the routes in view that every filter but the frequency keeps, so
     // the map's empty-view note blames the frequency only when it is the cause (rail in Kingston is the mode filter's doing).
-    const anyFrequency = visibleRoutesOnly.length || !Number.isFinite(maxHeadway) ? null
-      : new Set(routesOnly.filter(f => { const p = f.properties as unknown as ShapeProperties; return passesRouteFilter(p, p.agencySlug ?? '', { ...filters, maxHeadway: Infinity }, routesForStop) && !cardIrregular?.has(p); })
-        .map(f => routeKey(f.properties as unknown as ShapeProperties))).size;
+    // Then the same with any mode too, so the note knows which filter to name and clear.
+    const inViewWithout = (cleared: Partial<IntervalFilters>) => new Set(routesOnly
+      .filter(f => { const p = f.properties as unknown as ShapeProperties; return passesRouteFilter(p, p.agencySlug ?? '', { ...filters, ...cleared }, routesForStop) && !cardIrregular?.has(p); })
+      .map(f => routeKey(f.properties as unknown as ShapeProperties))).size;
+    const emptyView = visibleRoutesOnly.length ? null : {
+      ...(Number.isFinite(maxHeadway) ? { matchingAnyFrequency: inViewWithout({ maxHeadway: Infinity }) } : {}),
+      ...(modes.size ? { matchingAnyMode: inViewWithout({ maxHeadway: Infinity, modes: new Set() }) } : {}),
+    };
     return {
       total: new Set(routesOnly.map(f => routeKey(f.properties as unknown as ShapeProperties))).size,
       matching: new Set(visibleRoutesOnly.map(f => routeKey(f.properties as unknown as ShapeProperties))).size,
-      ...(anyFrequency != null ? { matchingAnyFrequency: anyFrequency } : {}),
+      ...emptyView,
       limitedService: limitedServiceByKey.size,
       limitedServiceRoutes: [...limitedServiceByKey.values()],
     };

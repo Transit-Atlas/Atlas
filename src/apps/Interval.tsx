@@ -36,7 +36,8 @@ import { NIGHT_LIST_TITLE } from '../../shared/researchRules';
 import { BUSTANG_LIST_TITLE } from '../utils/bustangConnections';
 import { isInCardLayer } from '../utils/cardLayer';
 import type { IntervalProps } from './intervalView/intervalProps';
-import { filtersEmptyViewText } from './intervalView/filtersEmptyView';
+import { bboxInViewport } from '../utils/agencySearch';
+import { filtersEmptyView } from './intervalView/filtersEmptyView';
 import { MapNote } from '../components/ui/MapNote';
 import { EMPTY_LAYERS } from './intervalView/intervalParts';
 import { useSelectionAnalytics, useFilterAnalytics } from './intervalView/useIntervalAnalytics';
@@ -383,7 +384,9 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   }, [selectedRoute, nightServiceView, bustangView, nightListRoute, nearYouRoute, userLocation, mapA]);
 
   const { researchCounts, researchEmptyNotice } = useResearchCounts({ nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency, frequentServiceWindow, selectedModes, layers: overlayLayers, agencies, isLoading });
-  const filtersEmptyNotice = filtersEmptyViewText({ compareActive, researchView: nightServiceView || frequentServiceView, countsReady, stats, inViewRouteCount: showMapContext ? mapContextRouteCount : null, maxHeadway: mapMaxHeadway, period, day });
+  // The agencies here that are switched off in the Agencies menu, by the menu's own in-view test (CIV-5801).
+  const offAgenciesInView = useMemo(() => agencies.filter(a => !selectedAgencies.has(a.slug) && !longEnded.has(a.slug) && bboxInViewport(a, bounds)).map(a => a.slug), [agencies, selectedAgencies, longEnded, bounds]);
+  const filtersEmptyNotice = filtersEmptyView({ modes: selectedModes, offAgencyInView: offAgenciesInView.length > 0, compareActive, researchView: nightServiceView || frequentServiceView, countsReady, stats, inViewRouteCount: showMapContext ? mapContextRouteCount : null, maxHeadway: mapMaxHeadway, period, day });
 
   const selectedRouteOutOfFilter = useSelectedRouteOutOfFilter({ selectedRoute, frequentServiceView, nightServiceView, bustangView, maxHeadway, period, day, layers, selectedAgencies, selectedModes, hideSpan, hideLimitedService, livePollingOnly, routesForStop });
 
@@ -482,8 +485,12 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         setMapA={setMapA} setMapB={setMapB}
       />
 
-      {/* CIV-5801: the frequency filter leaves no route in view: say so, with one click to show all routes (N147). */}
-      {filtersEmptyNotice && <MapNote action={{ label: SHOW_ALL_ROUTES, onClick: () => setMaxHeadway(Infinity) }}>{filtersEmptyNotice}</MapNote>}
+      {/* CIV-5801: the filters leave no route in view: say so, with one click to show all routes (N147). */}
+      {filtersEmptyNotice && <MapNote action={{ label: SHOW_ALL_ROUTES, onClick: () => {
+        setMaxHeadway(Infinity);
+        if (filtersEmptyNotice.clears !== 'frequency') setSelectedModes(new Set());
+        if (filtersEmptyNotice.clears === 'agencies') setSelectedAgenciesByUser(new Set([...selectedAgencies, ...offAgenciesInView]));
+      } }}>{filtersEmptyNotice.text}</MapNote>}
       {showMapLegend && !nightServiceView && !pageView && <PersistentMapLegend contextMetric={contextLayerAvailable() ? contextMetric : null} />}
 
       <MapFooterRow
