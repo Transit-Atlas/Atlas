@@ -145,6 +145,8 @@ export const MCP_ANSWER_NOTES = {
     : `${n} of the ${base} routes running on ${day === 'Weekday' ? 'weekdays' : `${day}s`} in the ${periodWithHours}`,
   // CIV-5063: a limit over the cap was cut to it with the note last, after the rows, so answers missed it; it now comes before the ranking and names the number asked.
   rankShownLimit: (asked: number, max: number, compared: number) => `You asked for ${asked} agencies; the ranking shows ${max} at most, so it lists ${max} of the ${compared} compared. Say so. Each one's rank counts every agency compared, and tiedWith says how many others share it. Narrow it by country, region, kind or size to see others.`,
+  // CIV-5869: the limit stops in the middle of a tie, so the last row shown reads as alone at its rank unless the rest are named.
+  rankTiedAtCutoff: (rank: number, beyond: number, shown: number) => `The ranking stops at ${shown} agencies, in the middle of the tie at rank ${rank}: ${beyond} more ${beyond === 1 ? 'agency shares' : 'agencies share'} that rank, named in tiedAtCutoffAgencies past the rows shown. Name them when you name the last row shown; don't present that row as alone at its rank.`,
   /** Atlas-Internal#1555: a row names only its first routes meeting the bar; routesMeeting is the whole count. */
   rankRoutesListed: (shown: number, of: number) => `routes names ${shown} of the ${of} routes meeting the bar; routesMeeting counts all ${of}. For this agency's full list, call routes_at_frequency for it with the same day, period and every.`,
   shareHowToRead: 'A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it ("12 of the 40 routes running on weekdays at midday"), and give the percent as Atlas\'s.',
@@ -195,6 +197,9 @@ export const MCP_ANSWER_NOTES = {
   // #1670 (CIV-5359): an agency left out or sent empty.
   // CIV-5525 (#1716): which figure the answer gives, for the AI; moved here from tools.ts as figureNote, not figure.
   figureTypical: (typical: string) => `waitMinutes is ${typical}`,
+  // CIV-5869: each count names its wait basis beside its headline, so a History count and today's count are not relayed as one measure (TTC AM peak: network_history's 84 of 172 for 2026 read against routes_at_frequency's 100 of 187 today).
+  routesAtFrequencyFigure: (typical: string) => `waitMinutes is ${typical}, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.`,
+  networkHistoryFigure: (grade: string) => `${grade} Each year's routesMeeting and routesRunning are counted on that slowest-wait basis, from the routes History holds that year only: give them as History's counts for that year, never as today's totals or as the same measure as routes_at_frequency's typical-wait count for today.`,
   historyFigure: (grade: string, older: boolean) => `${grade}${older ? ' Except the schedules olderReading names, which were read the older way.' : ''} The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's filter.keptAt.`,
   // #1707: a value a tool can't use is an error that names the argument and what it takes, never replaced or clamped.
   badArgument: (arg: string, value: unknown, takes: string, leaveOut = true) => `${arg} ${JSON.stringify(value)} can't be used: ${arg} takes ${takes}. Call again with a value it takes${leaveOut ? `, or leave ${arg} out` : ''}.`,
@@ -259,6 +264,8 @@ export const MCP_ANSWER_NOTES = {
   changesRouteAdded: 'Added: it runs in the newer schedule, not the older one.',
   // #1650 (CIV-5377): an added or removed route's trips, and a route History doesn't have that the comparison names.
   changesAddedRemovedTrips: 'tripsPerDay is the route\'s trips on the day it ran: the older day for a removed route (the trips it lost), the newer day for an added one.',
+  // CIV-5869: only frequencyChanges is paged; the added and removed lists are the whole comparison on every page.
+  changesAddedRemovedWhole: 'routesAdded, routesRemoved and routesAddedOrRemovedTrips cover the whole comparison, on every page: only frequencyChanges is paged by offset and limit (shown). Don\'t read the same added or removed routes on a later page as new changes.',
   historyRouteInComparison: (route: string, kind: 'added' | 'removed', before: string, after: string) => ` schedule_changes lists route ${route} as ${kind} between ${before} and ${after}: it runs in the ${kind === 'removed' ? 'older schedule, not the newer one' : 'newer schedule, not the older one'}, and History's readings don't include it, so Atlas has no year-by-year history for it. Say so beside its schedule_changes figures.`,
   changesRouteRemoved: 'Removed: it runs in the older schedule, not the newer one.',
   // CIV-1612 (Atlas-Internal#1612): 505 Late read "every 30 → every 10" while route_frequency keeps it at ≤60 on the map.
@@ -364,6 +371,9 @@ export const MCP_ANSWER_NOTES = {
   noCoverage: (q: string) => `Atlas has no coverage figure for ${q}. It has one only for the metros in its coverage table (whichMetrosNote below); say so rather than estimating.`,
   coverageRun: 'Give the date and the rule with the figures: they come from one coverage run, not a live calculation.',
   // CIV-4902 (round 5 FC6): an answer ranked metros "highest" and "lowest" as if the share graded their service.
+  // Atlas-Internal#1834 (CIV-5353 round b3 FC5): an answer ranked Canadian metros by people counts it worked out itself
+  // (share times population), given as Atlas's, and left out Canada's own share and the rule for which metros are listed.
+  coverageCounts: 'The table gives each metro\'s population and its shares, not a count of people near frequent service: a count worked out from them (share times population) is yours, so say so in the same sentence, and rank by the shares the table gives unless asked for counts. Give each country\'s own shares (its withinWalkOfEvery15 and withinWalkOfEvery30, over every metro it counted) with its metros, and say that metrosListed of its metrosCounted metros are listed, by the rule whichMetrosNote gives.',
   coverageNotQuality: 'The share is how many people live near frequent service, not a grade of a city\'s transit: don\'t call a metro best or worst from it.',
 
   // docsTools.ts
