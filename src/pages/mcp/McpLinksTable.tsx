@@ -119,8 +119,8 @@ export function Testers() {
             {/* CIV-4623 (Ryan: "How are these tabs lmfao"): the shared underlined Tabs, not pills. */}
             <Tabs label={openLink.name} value={cardTab} onChange={setCardTab} options={[['permissions', T.tabs.permissions], ['calls', T.tabs.calls]] as const} />
             {cardTab === 'permissions' ? (
-              // CIV-5975: the panel keeps one size on both tabs; Permissions' column stays CIV-5530's narrow width inside it.
-              <div className={EXPAND_DIALOG_NARROW_WIDTH}><LinkPermissions tester={openLink} stopping={stopping != null} onStop={() => void stop(openLink.name)} onSaved={refresh} onRenamed={to => { setOpen(to); refresh(); }} /></div>
+              // CIV-5975: the panel keeps one size on both tabs; Permissions' column stays CIV-5530's narrow width, centred inside it.
+              <div className={`mx-auto ${EXPAND_DIALOG_NARROW_WIDTH}`}><LinkPermissions tester={openLink} stopping={stopping != null} onStop={() => void stop(openLink.name)} onSaved={refresh} onRenamed={to => { setOpen(to); refresh(); }} /></div>
             ) : calls === null ? <p className={PARAGRAPH}>{T.loading}</p> : !calls.length ? <p className={PARAGRAPH}>{T.noCalls}</p> : (
               // CIV-4623 (Ryan: "i dont like having to scroll here"): the card fits the window. CIV-4926: the fixed-height panel scrolls
               // this list itself, so no inner scroller takes focus (the box on Calls).
