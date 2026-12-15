@@ -99,22 +99,21 @@ export const ANALYTICS_COPY = {
    */
   window: (days: number) => `Last ${days} days`,
   engaged: 'Engaged visits',
-  engagedDefinition: 'Visits that picked a route or a stop, or exported a map',
-  topSource: 'Where visits came from',
+  engagedDefinition: 'Share of visits that picked a route or stop or exported a map',
+  topSource: 'Top source',
   /** The engaged tile's line: how many visits that is. */
   engagedCount: (count: string, visits: string) => `${count} of ${visits} visits`,
   /** The top source's line and its 14-day line. */
   sourceShare: (percent: string) => `${percent} of visits`,
   sourceShorter: (days: number, source: string, percent: string) => `Last ${days} days: ${source}, ${percent}`,
-  ownVisits: 'These figures may include Atlas’s own visits to the public site (ones not opened with ?atlas_internal=1).',
+  ownVisits: 'May include the Atlas team’s own visits. Open the site with ?atlas_internal=1 to leave yours out.',
   /** "On this page" labels, one or two words each (Ryan, 2026-11-22: "On this page stuff is supposed to be 1-2 words max"). */
   nav: { overview: 'Overview', daily: 'Visitors', actions: 'Actions', sources: 'Sources', pages: 'Pages', where: 'Locations' },
   actions: 'What Visitors Did',
   action: 'Action',
   times: 'Times',
-  /** CIV-5784: the filter breakdown under the actions chart. Not asked for: this heading and column (marketing round). */
-  filters: 'Which Filters',
-  filterValue: 'Value',
+  /** CIV-5784: the filter breakdown under the actions chart. Not asked for: this heading (marketing panel 2026-12-14, _review/civ-5808/marketing-panel.md). */
+  filters: 'Filters Visitors Changed',
   cities: 'Top Cities',
   city: 'City',
   /** The returning-visitors card's second line: their share of all visitors. */

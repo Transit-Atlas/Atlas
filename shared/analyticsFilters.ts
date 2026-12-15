@@ -30,12 +30,14 @@ export interface FilterBreakdown { name: string; count: number; values: Array<{ 
 
 /**
  * Not asked for: the wording of these three (no shared label exists; the map's switches show no On/Off word, the agency
- * picker has no word for "some", and the Live-only switch is gone from the map). Kept for the marketing department's round.
+ * picker has no word for "some", and the Live-only switch is gone from the map). Wording from the in-session marketing panel
+ * (2026-12-14, _review/civ-5808/marketing-panel.md): "Turned on"/"Turned off", "Show only Live routes" (to match "Hide occasional
+ * routes"); "Some" and "Other" kept.
  */
-export const FILTER_SWITCH_ON = 'On';
-export const FILTER_SWITCH_OFF = 'Off';
+export const FILTER_SWITCH_ON = 'Turned on';
+export const FILTER_SWITCH_OFF = 'Turned off';
 export const FILTER_SOME_AGENCIES = 'Some';
-export const FILTER_LIVE_ONLY = 'Live routes only';
+export const FILTER_LIVE_ONLY = 'Show only Live routes';
 /** CIV-5808: the part of a filter's bar that adds up its less used values. Not asked for: the word (marketing round). */
 export const FILTER_OTHER_VALUES = 'Other';
 
