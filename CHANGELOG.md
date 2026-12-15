@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's trip times across two agencies give each agency's own schedule end date**: asked about LA Metro with Big Blue Bus, only LA Metro's date came back and Big Blue Bus's was dropped.
 - **Build stats counts Muse's tokens next to Claude's, Codex's and Gemini's**: Muse's work on Atlas was missing from the totals.
 - **A new internal Build stats page shows the AI tokens and hours used to build Atlas**: Claude, Codex and Gemini tokens by day and Claude's by chat, hours with a chat active and commits, read from this Mac's chat logs and git each time it opens and saved so days stay counted after the logs are deleted.
 - **Atlas Studio answers coverage questions from its coverage table**: asked what share of a city lives near frequent transit, answers guessed from memory or counted routes instead.

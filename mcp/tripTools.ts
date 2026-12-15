@@ -147,8 +147,14 @@ async function routeCardDiffers(
 }
 
 /** CIV-5622: the opening fields trip_time and combined_frequency share: the agencies, the two stops, the day and the schedule read. */
-function tripHeader(ags: ReadonlyArray<{ label: string; scheduleEnds?: string | null }>, read: Parameters<typeof trips.stopsCut>[0] & { from: unknown; to: unknown; readOn: unknown; scheduleEnds?: string | null }, dayType: string) {
-  return { agency: ags.map(x => x.label).join(', '), from: read.from, to: read.to, ...trips.stopsCut(read), day: dayType, scheduleRead: read.readOn, scheduleValidThrough: read.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null };
+export function tripHeader(ags: ReadonlyArray<{ label: string; scheduleEnds?: string | null }>, read: Parameters<typeof trips.stopsCut>[0] & { from: unknown; to: unknown; readOn: unknown; scheduleEnds?: string | null }, dayType: string) {
+  return {
+    agency: ags.map(x => x.label).join(', '), from: read.from, to: read.to, ...trips.stopsCut(read), day: dayType, scheduleRead: read.readOn,
+    scheduleValidThrough: read.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
+    // CIV-5933 (#1759): with also_agencies, the one date above is the earliest; each agency's own end date is listed too,
+    // so Big Blue Bus's isn't dropped beside LA Metro's.
+    ...(ags.length > 1 ? { scheduleValidThroughByAgency: ags.map(x => ({ agency: x.label, scheduleValidThrough: x.scheduleEnds ?? null })) } : {}),
+  };
 }
 
 export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
