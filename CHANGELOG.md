@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio finds a route typed without its leading zero**: Hamilton's "2 Barton" matched no route, and its schedule-change answer said the route was in neither schedule.
 - **Atlas Studio picks the right tool for speed, place, on-demand and "running now" questions**: those tools opened with what they return rather than when to use them, so answers went to the wrong tool or none.
 - **Atlas Studio says it has no rules on who may ride on-demand service**: its tool still promised them after they were taken out, so answers looked for an age rule or gave one from memory.
 - **Atlas Studio finds an agency named with one of its routes**: "RFTA BRT" found nothing, so answers said Atlas didn't cover RFTA.

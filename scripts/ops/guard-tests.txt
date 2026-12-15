@@ -46,6 +46,7 @@ mcp/rangeMeaning-1590.test.ts
 mcp/rankingWeek-5688.test.ts
 mcp/round3Tools-4418.test.ts
 mcp/routeSpanOneReader-1720.test.ts
+mcp/routeLeadingZero-1816.test.ts
 mcp/routesByHoursFirst-2284.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
