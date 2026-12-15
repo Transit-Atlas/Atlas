@@ -49,6 +49,20 @@ describe('every schedule change (CIV-5110)', () => {
     expect(out.filter(s => s.year === 2021).map(s => s.periodKey)).toEqual(['20210901']);
   });
 
+  // CIV-5876: Spokane's History+ from 2024; the September schedule stays the year's reading over a v1 change file.
+  it('keeps every Spokane schedule from 2024, the September one as the year, over the old change files', () => {
+    const spokane = HISTORY_EVERY_SCHEDULE_CHANGE.spokane;
+    expect(spokane).toEqual({ sinceYear: 2024, anchorMmdd: 1000 });
+    const sources = JSON.parse(readFileSync(resolve('config/history-backfill-sources.json'), 'utf8')) as { spokane: Record<string, unknown> };
+    const keys = Object.keys(sources.spokane).filter(k => /^\d{8}$/.test(k));
+    expect(keys.filter(k => k < '2024')).toEqual(['20150920', '20220918']);
+    const v1 = (periodKey: string, headway: number): Candidate => ({ periodKey, change: { periodKey, headway } as Candidate['change'] });
+    const report = newBuildReport();
+    const out = buildRouteSnapshots('spokane', '4', [v1('20250118', 20), v1('20260919', 20), ...keys.map(k => side(k, k, 15))], 2026, report, { everyScheduleChange: spokane });
+    expect(out.filter(s => !s.scheduleChange).map(s => s.periodKey)).toEqual(['20150920', '20220918', '20240915', '20250921', '20260920']);
+    expect(out.filter(s => s.scheduleChange).map(s => s.periodKey)).toEqual(['20240121', '20240526', '20250119', '20250518', '20250803', '20251130', '20260118', '20260517']);
+  });
+
   it('changes nothing for an agency without the opt-in', () => {
     const report = newBuildReport();
     const out = buildRouteSnapshots('ttc', '29', cands, 2026, report);
