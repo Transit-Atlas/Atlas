@@ -13,6 +13,7 @@ import type { SidecarRouteEntry } from './historyBuildV2Reads.js';
 import type { CurrentHistoryRoute } from './historyBuildCurrent.js';
 import { BASE_HISTORY } from './historyBuildSeeds.js';
 import { HISTORY_EVERY_SCHEDULE_CHANGE } from '../shared/historyScheduleChanges.js';
+import { hiddenFigureMiss, hideHistoryFigures, type HistoryHiddenFigure } from './historyHiddenFigures.js';
 
 export type HistoryRegistryEntry = { slug: string; name: string; region?: string; center: [number, number]; supplementalFeedUrls?: string[] };
 
@@ -33,6 +34,8 @@ export interface HistoryBuildInputs {
   splitOrigin: Record<string, Record<string, string>>;
   coverageBySlug: Record<string, { coverageYears: number[]; materializeAllPeriods?: boolean }>;
   tripDurationRoutes: Record<string, Record<string, TripDurationEntry[]>>;
+  /** CIV-5448: per agency, single History figures left out (config/agencies/{slug}.json historyHiddenFigures). */
+  hiddenFigures?: Record<string, HistoryHiddenFigure[]>;
 }
 
 /**
@@ -77,8 +80,9 @@ function stableTripDuration(tripDurationEntries: Array<TripDurationEntry & { lab
 export function buildHistoryData(inputs: HistoryBuildInputs) {
   const {
     v2, buildYear, buildYm, buildReport, archiveRoutes, registryBySlug, currentHeadways, routeAliases, retiredRoutes, holidayPeriods,
-    sidecarRoutes, sidecarRefDates, sidecarSupplementalPeriods, splitOrigin, coverageBySlug, tripDurationRoutes,
+    sidecarRoutes, sidecarRefDates, sidecarSupplementalPeriods, splitOrigin, coverageBySlug, tripDurationRoutes, hiddenFigures = {},
   } = inputs;
+  const hiddenMatched = new Set<HistoryHiddenFigure>();
   let tripDurationUndated = 0;
   const currentYear = new Date().getFullYear();
   const historyData: any[] = [];
@@ -101,7 +105,9 @@ export function buildHistoryData(inputs: HistoryBuildInputs) {
         // v2: join change files with sidecar entries by period key, drop invalid snapshots,
         // order by real date and keep one snapshot per year (see historyV2Build.ts).
         const candidates: Candidate[] = joinCandidates(holidayPeriods[slug] ? changes.filter(c => !holidayPeriods[slug].has(c.periodKey)) : changes, sidecarRoutes[slug]?.[routeShortName] ?? []);
-        const all = buildRouteSnapshots(slug, routeShortName, candidates, buildYear, buildReport, { weekendOnlyRoute: weekendOnlyKeys.has(routeShortName), buildYm, everyScheduleChange: HISTORY_EVERY_SCHEDULE_CHANGE[slug] });
+        const hidden = hideHistoryFigures(routeShortName, buildRouteSnapshots(slug, routeShortName, candidates, buildYear, buildReport, { weekendOnlyRoute: weekendOnlyKeys.has(routeShortName), buildYm, everyScheduleChange: HISTORY_EVERY_SCHEDULE_CHANGE[slug] }), hiddenFigures[slug]);
+        for (const e of hidden.matched) hiddenMatched.add(e);
+        const all = hidden.snapshots;
         // CIV-5110: the year's main readings feed everything as before; the extra schedule-change readings go on the
         // route as scheduleChanges (route_history reads them; the History page will in CIV-5227).
         const built = all.filter(b => !b.scheduleChange);
@@ -251,5 +257,7 @@ export function buildHistoryData(inputs: HistoryBuildInputs) {
     });
     console.log(`  ${name}: ${agencyRoutes.length} routes with changes`);
   }
-  return { historyData, shapeRouteYears, tripDurationUndated };
+  // CIV-5448: an entry that hid nothing is warned about, never thrown: a stale entry must not stop every agency's History.
+  const hiddenFigureMisses = v2 ? Object.entries(hiddenFigures).flatMap(([slug, entries]) => entries.filter(e => !hiddenMatched.has(e)).map(e => hiddenFigureMiss(slug, e))) : [];
+  return { historyData, shapeRouteYears, tripDurationUndated, hiddenFigureMisses };
 }
