@@ -12,6 +12,8 @@ import { countOf } from './overflowText.js';
 export const BUILD_STATS_DEV_URL = '/dev-build-stats.json';
 /** How often the job counts the logs: a full read takes about a minute and a half and 1 GB, so not every few minutes. */
 export const BUILD_STATS_EVERY_HOURS = 3;
+/** Whether the saved figures are over a day old, so the page says the job hasn't run (CIV-6006). */
+export const buildStatsStale = (readAt: string, now = Date.now()): boolean => !(now - Date.parse(readAt) <= 24 * 3_600_000);
 
 /** The AI tools whose logs are read, in the order the page shows them. */
 export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse'] as const;
@@ -167,6 +169,7 @@ export const BUILD_STATS_COPY = {
   waitsOnKey: 'Not tracked yet: waits on a key from Ryan',
   /** When the figures were read (the response's readAt). */
   asOf: (when: string) => `Updated ${when}.`,
+  stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
   loading: 'Loading the saved figures.',
   commits: 'Commits',
   commitsNote: 'To Atlas’s main branch, merges left out',

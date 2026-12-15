@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { saveBuildStats, savedBuildStats } from '../build-stats';
 import { JOB_LABEL, jobPlist } from '../../scripts/ops/save-build-stats';
-import { BUILD_STATS_COPY, BUILD_STATS_EVERY_HOURS } from '../../shared/buildStats';
+import { BUILD_STATS_COPY, BUILD_STATS_EVERY_HOURS, buildStatsStale } from '../../shared/buildStats';
 
 // CIV-6006 (Ryan's page read "Build stats can't be read: the local API isn't running"): a scheduled job on this Mac saves the figures
 // and the page reads the saved file.
@@ -25,6 +25,13 @@ describe('the Build stats job (CIV-6006)', () => {
     expect(plist).toContain('<string>/repo/scripts/ops/save-build-stats.ts</string>');
     expect(plist).toContain(`<key>StartInterval</key><integer>${BUILD_STATS_EVERY_HOURS * 3600}</integer>`);
     expect(plist).toContain('<key>RunAtLoad</key><true/>');
+  });
+  it('the page says so once the figures are over a day old', () => {
+    const now = Date.parse('2026-12-16T16:00:00Z');
+    expect(buildStatsStale('2026-12-15T16:30:00Z', now)).toBe(false);
+    expect(buildStatsStale('2026-12-15T15:30:00Z', now)).toBe(true);
+    expect(buildStatsStale('', now)).toBe(true);
+    expect(readFileSync(join(import.meta.dirname, '../../src/pages/BuildStatsPage.tsx'), 'utf8')).toContain('buildStatsStale(data.readAt)');
   });
   it('the page never asks the local API', () => {
     const page = readFileSync(join(import.meta.dirname, '../../src/pages/BuildStatsPage.tsx'), 'utf8');
