@@ -80,8 +80,8 @@ export function filterBreakdown(rows: readonly AnalyticsFilterRow[], topValues =
     values.set(name, (values.get(name) ?? 0) + r.count);
     byFilter.set(r.filter, values);
   }
-  return [...byFilter].map(([filter, values]) => {
-    const sorted = [...values].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  return [...byFilter].map(([filter, counts]) => {
+    const sorted = [...counts].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
     const rest = sorted.slice(topValues).reduce((s, v) => s + v.value, 0);
     const values: FilterBreakdown['values'] = [...sorted.slice(0, topValues), ...(rest > 0 ? [{ name: FILTER_OTHER_VALUES, value: rest, other: true as const }] : [])];
     return { name: filterLabel(filter), count: sorted.reduce((s, v) => s + v.value, 0), values };
