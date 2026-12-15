@@ -50,6 +50,15 @@ let firstVisit: boolean = typeof window === 'undefined' ? false : !parseUrlView(
  * Whether this visit opened with no view of its own (no view in the link, none saved), answered true at most once: the first
  * mode to open on it may frame its own start ('first-visit'); every mode opened after that leaves the map where it is.
  */
+/**
+ * CIV-5748: the same answer without using it up, for a render. React can throw a render away before it commits (Studio's
+ * first render while its lazy pages load, or dev's double render): a render that took the first visit lost it, and the
+ * render that stuck found it already taken (5 in 5 cold loads of /studio/live/halifax). Read it here while rendering, and
+ * take it in an effect once the render has stuck.
+ */
+export function peekFirstVisit(): boolean {
+  return firstVisit;
+}
 export function takeFirstVisit(): boolean {
   const was = firstVisit;
   firstVisit = false;

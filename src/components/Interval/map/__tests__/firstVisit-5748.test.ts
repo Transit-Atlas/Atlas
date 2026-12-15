@@ -22,6 +22,23 @@ describe('a first visit is decided before the map moves (CIV-5748)', () => {
     expect(takeFirstVisit()).toBe(false);
   });
 
+  it('reading it while rendering does not use it up: a render React throws away cannot take it from the one that sticks', async () => {
+    const { peekFirstVisit, takeFirstVisit } = await load();
+    expect(peekFirstVisit()).toBe(true);
+    expect(peekFirstVisit()).toBe(true);
+    expect(takeFirstVisit()).toBe(true);
+    expect(peekFirstVisit()).toBe(false);
+  });
+
+  it('Studio peeks while rendering and takes it only in an effect', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'apps', 'studio', 'Studio.tsx'), 'utf8');
+    expect(src).toMatch(/userPicked\.current = peekFirstVisit\(\)/);
+    expect(src).toMatch(/useEffect\(\(\) => \{ takeFirstVisit\(\); \}, \[\]\)/);
+    expect(src).not.toMatch(/= takeFirstVisit\(\)/);
+  });
+
   it('a view in the link, or one saved from an earlier visit, is not a first visit', async () => {
     window.history.replaceState(null, '', '/studio/live/halifax?lat=44.67&lon=-63.64&z=10.9');
     expect((await load()).takeFirstVisit()).toBe(false);
