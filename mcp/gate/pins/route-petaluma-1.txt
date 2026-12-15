@@ -12,7 +12,8 @@ ok: true
    "period": "AM peak",
    "hours": "6–9 AM",
    "waitMinutes": 43,
-   "shown": "every 43 min, then every 15 from 7:13 AM",
+   "shown": "every 15 min from 7:13 AM",
+   "meaning": "Atlas grades this part of the day as every 43 min, not by the trips that run: service starts or stops partway through it, and Atlas counts the wait to the edge of the period (6–9 AM). This is Atlas's rule, not a data error.",
    "filter": {
     "wait": 43,
     "keptAt": 60
@@ -23,7 +24,7 @@ ok: true
      "lines": [
       {
        "label": "to N McDowell / Old Redwood Hwy",
-       "value": "every 34 min, then every 15 from 7:04 AM"
+       "value": "every 15 min from 7:04 AM"
       }
      ],
      "readAt": "N Mcdowell Blvd at Southpoint Blvd NB (Wells Fargo)"
@@ -33,7 +34,7 @@ ok: true
      "lines": [
       {
        "label": "to Eastside Transit Ctr / Safeway",
-       "value": "every 43 min, then every 15 from 7:13 AM"
+       "value": "every 15 min from 7:13 AM"
       }
      ],
      "readAt": "N Mcdowell Blvd at Southpoint Blvd SB"
