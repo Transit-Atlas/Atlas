@@ -9,6 +9,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2232/latest.zip",
   "region": "Colorado",
+  "ntdId": "80007",
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "UTC: 20-Nov-2026 16:57",
   "lastRefreshedAt": "2026-11-23",

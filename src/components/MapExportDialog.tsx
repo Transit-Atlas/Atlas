@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Share2 } from 'lucide-react';
 import { PanelCloseButton } from './ui/PanelHeader';
-import { CARD_NOTE, FLOATING_CARD, Z_MODAL_BG, Z_MODAL_TOP } from '../styles';
+import { FLOATING_CARD, Z_MODAL_BG, Z_MODAL_TOP, CARD_NOTICE } from '../styles';
 import Pill from './ui/Pill';
 import { canShareMapExport, createMapExport, DEFAULT_MAP_EXPORT_SIZE, downloadMapExport, getMapExportLayout, MAP_EXPORT_SIZES, MapExportBlockedError, shareMapExport, type MapExportSizeId } from '../utils/mapExport';
 import type { MapExportBox, MapExportDetails } from '../utils/mapExportDetails';
@@ -115,12 +115,12 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="map-export-title" className="text-sm font-black text-[var(--text-primary)]">{EXPORT_MAP_TITLE}</h2>
-            <p className={`mt-1 ${CARD_NOTE}`}>A picture of this map, with whose schedules it shows, when the data was updated, and the Atlas link.</p>
+            <p className={`mt-1 ${CARD_NOTICE}`}>A picture of this map, with whose schedules it shows, when the data was updated, and the Atlas link.</p>
           </div>
           <PanelCloseButton onClick={onClose} label={closeLabel(CLOSE_PLACES.exportDialog)} size="plain" />
         </div>
 
-        {waitingForMap && <p role="status" className={`mt-2 ${CARD_NOTE}`}>{MAP_EXPORT_WAITING}</p>}
+        {waitingForMap && <p role="status" className={`mt-2 ${CARD_NOTICE}`}>{MAP_EXPORT_WAITING}</p>}
         {error && <p role="alert" className="mt-2 text-xs font-bold text-[var(--status-negative-text)]">{error}</p>}
 
         <div className="mt-5 grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-primary)] p-1">

@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://sportran.rideralerts.com/infopoint/gtfs-zip.ashx",
   "region": "Louisiana",
+  "ntdId": "60024",
   "lastFeedExpiry": "20270109",
   "lastFeedVersion": "20261112",
   "lastRefreshedAt": "2026-11-16",

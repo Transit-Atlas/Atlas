@@ -6,6 +6,19 @@ import { withoutMapPosition } from './mapPosition';
 /** CIV-2023 (Ryan, 2026-11-21): Umami Cloud, the website ID and script from the item. */
 export const UMAMI_SCRIPT_SRC = 'https://cloud.umami.is/script.js';
 export const UMAMI_WEBSITE_ID = '24317637-e033-43e1-9392-1769b1b58825';
+/**
+ * CIV-5831 (Ryan picked 1, 2026-12-14: Umami on beta, "counted as a separate Umami site, internal and localhost visits
+ * still excluded"): the beta site's own Umami website ID, set as VITE_UMAMI_BETA_WEBSITE_ID in the beta Vercel project.
+ * Unset, beta loads no Umami.
+ */
+export const UMAMI_BETA_WEBSITE_ID: string | undefined = import.meta.env.VITE_UMAMI_BETA_WEBSITE_ID || undefined;
+
+/** The Umami site a mode counts in: public and beta each have their own; no other mode counts. */
+export function umamiWebsiteId(mode: string = ATLAS_MODE, betaId: string | undefined = UMAMI_BETA_WEBSITE_ID): string | null {
+  if (mode === 'public') return UMAMI_WEBSITE_ID;
+  if (mode === 'beta') return betaId ?? null;
+  return null;
+}
 const BEFORE_SEND = 'atlasUmamiBeforeSend';
 
 declare global {
@@ -42,10 +55,11 @@ export function resetUmamiPageviewPath() {
 
 /**
  * Ryan, 2026-11-21 (CIV-2023): Umami loads for everyone, since it sets no cookies, so it isn't behind the analytics
- * prompt; public site only, never on localhost or ?atlas_internal=1 visits. Google Analytics keeps its consent flow.
+ * prompt; never on localhost or ?atlas_internal=1 visits. Google Analytics keeps its consent flow. CIV-5831: the public
+ * site and, once its ID is set, the beta site, each counted as its own Umami site.
  */
-export function shouldLoadUmami(prod: boolean = import.meta.env.PROD, mode: string = ATLAS_MODE, internal: boolean = isInternalTestSession()): boolean {
-  return prod && mode === 'public' && !internal;
+export function shouldLoadUmami(prod: boolean = import.meta.env.PROD, mode: string = ATLAS_MODE, internal: boolean = isInternalTestSession(), betaId: string | undefined = UMAMI_BETA_WEBSITE_ID): boolean {
+  return prod && !internal && umamiWebsiteId(mode, betaId) != null;
 }
 
 let loaded = false;
@@ -55,7 +69,7 @@ export function loadUmami() {
   const script = document.createElement('script');
   script.defer = true;
   script.src = UMAMI_SCRIPT_SRC;
-  script.dataset.websiteId = UMAMI_WEBSITE_ID;
+  script.dataset.websiteId = umamiWebsiteId()!;
   script.dataset.beforeSend = BEFORE_SEND;
   document.head.appendChild(script);
   loaded = true;

@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://GTFS-RT.suntran.com/TMGTFSRealTimeWebService/Static/SunTranGTFS.zip",
   "region": "Arizona",
+  "ntdId": "90033",
   "cities": [
     "Tucson, Arizona",
     "Casas Adobes, Arizona",

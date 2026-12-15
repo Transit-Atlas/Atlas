@@ -17,7 +17,7 @@ import { buildStopsMeta } from './stopsMeta.js';
 import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { isPoolablePattern, READ_ONLY_POOL_STOP_FIELDS, readsPoolReadOnly } from './sharedStretch.js';
 import { readServiceWeek } from './serviceWeek.js';
-import { applyLoneTripStops, loneStopDepartures } from './loneTripStops.js';
+import { applyLoneTripStops, addOffListDepartures, loneStopDepartures } from './loneTripStops.js';
 import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
@@ -347,6 +347,8 @@ export async function processGtfsBuffer(
   applyFullRouteBoardings(featureStopHeadwaySlots, tripStartEntriesByGroup, stopTimesByTripId, childToParent);
   // CIV-4537: a trip alone on its pattern that day, at the stops it serves (loneTripStops.ts): the field the lone-only stop row reads.
   applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
+  // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
+  addOffListDepartures(featureStopHeadwaySlots, tripGroupByTripId, stopTimesByTripId, frequencyTemplateTripIds);
 
   // CIV-4215: short-turn stop values stay only where no other row of the route already reads the stop (absorbedStopValues.ts).
   dropShortTurnStopsOthersServe(features, shortTurnStopsOf);

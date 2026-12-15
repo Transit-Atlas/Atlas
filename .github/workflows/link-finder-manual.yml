@@ -1,4 +1,4 @@
-name: "Feeds: test the expired-link finder"
+name: "Monitor: test the expired-link finder"
 
 # A small test of the expired-timetable link finder (CIV-1362), started only by hand. It asks
 # Claude about a few agencies and, by default, prints the comment in the log without posting it.

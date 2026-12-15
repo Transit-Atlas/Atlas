@@ -9,6 +9,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2204/latest.zip",
   "region": "California",
+  "ntdId": "90200",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261109",
   "lastRefreshedAt": "2026-11-16",

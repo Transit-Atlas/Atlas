@@ -4,6 +4,7 @@
   "displayArea": "Beaumont",
   "websiteUrl": "https://www.beaumontca.gov/Transit",
   "region": "California",
+  "ntdIdMissing": "Not found (Pass area city transit; no NTD record by name)",
   "center": [
     33.9465,
     -116.9848

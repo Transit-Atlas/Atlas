@@ -143,7 +143,7 @@ function Spark({ v3, data, band, dir, allOnly = false, title }: Props & { title:
     return { kind, label, late, hours: m.sparkHours(kind, band), thin: isThin(late?.days), leftOut: leftOutDays(v3, kind) };
   });
   return (
-    <Section id="dash-days" title={title} intro={<>How often trips leave the end of the line {lateThreshold(v3.thresholds)}, by kind of day and the hour they start.{dir != null && ' Both directions: this view is not split by direction yet.'}</>}>
+    <Section id="dash-days" title={title} intro={<>How often trips leave the end of the line {lateThreshold(v3.thresholds)}, by kind of day and the hour they start.{dir != null && ' This shows both directions together.'}</>}>
       <ChartRow cols={cols} tall={allOnly} showNote={!allOnly} />
     </Section>
   );

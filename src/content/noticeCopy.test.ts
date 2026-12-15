@@ -101,8 +101,8 @@ describe('empty and loading states (CIV-957)', () => {
     expect(noSearchMatchText('limited-service routes')).toBe('No limited-service routes match your search.');
     expect(NO_LIMITED_ROUTES_IN_VIEW).toBe('No part-time routes in view.');
     expect(HIDDEN_ROUTES_UNAVAILABLE).toBe('The hidden-route list is unavailable right now.');
-    expect(NO_DEGRADED_FEEDS).toBe('No degraded or unusable feeds are currently recorded.');
-    expect(NO_FEED_MATCHES).toBe('No feeds match your search or filter.');
+    expect(NO_DEGRADED_FEEDS).toBe('No agencies have known data-quality problems right now.');
+    expect(NO_FEED_MATCHES).toBe('No agencies match your search or filter.');
     expect(storyMapLoadingText('MiWay')).toBe('Loading MiWay’s network…');
     expect(storyMapFailedText('MiWay')).toBe('The MiWay network preview is unavailable.');
   });
@@ -129,7 +129,7 @@ describe('Live feed notices (CIV-941 #55, #57)', () => {
 
 describe('E1, N25 version (CIV-1051)', () => {
   it('names the agency and switches tense', () => {
-    expect(listingEndedPanelLead('Dutchess Transit', 'Oct 28, 2026', false)).toBe("Dutchess Transit’s scheduled service for most routes ends Oct 28, 2026, and they have not released updated data. The map shows the last full week in their schedule, for every route.");
+    expect(listingEndedPanelLead('Dutchess Transit', 'Oct 28, 2026', false)).toBe("Dutchess Transit’s scheduled service for most routes ends Oct 28, 2026, and they haven’t released updated data. The map shows the last full week in their schedule, for every route.");
     expect(listingEndedPanelLead('Dutchess Transit', 'Oct 28, 2026', true)).toContain('most routes ended Oct 28, 2026,');
   });
 });

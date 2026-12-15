@@ -7,6 +7,7 @@
     -82.5348
   ],
   "region": "Florida",
+  "ntdIdMissing": "Not an NTD reporter (airport)",
   "agencyId": "2",
   "feedUrl": "https://files.mobilitydatabase.org/mdb-325/latest.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-325/latest.zip",

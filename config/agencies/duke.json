@@ -12,6 +12,7 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-16",
   "region": "North Carolina",
+  "ntdIdMissing": "University/campus",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-378/latest.zip",
   "bbox": [
     35.97,

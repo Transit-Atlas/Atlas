@@ -3,7 +3,7 @@ import { shortDate } from '../../../shared/dateText';
 import React, { Fragment, useState, useEffect, useMemo } from 'react';
 import { Settings, SlidersHorizontal } from 'lucide-react';
 import { CompareSidePicker, SideBadge, type CompareSide } from './CompareControl';
-import { TOP_BAR_ICON_BTN, DROPDOWN_PANEL, dropdownAnim, TRANSITION_BASE, Z_MODAL_TOP, CARD_NOTE } from '../../styles';
+import { TOP_BAR_ICON_BTN, DROPDOWN_PANEL, dropdownAnim, TRANSITION_BASE, Z_MODAL_TOP, CARD_NOTE, CARD_NOTICE } from '../../styles';
 import Pill from '../ui/Pill';
 import ActiveDot from '../ui/ActiveDot';
 import Toggle from '../ui/Toggle';
@@ -614,7 +614,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
                   {compare?.side && (
                     <div className="px-5 pt-2 pb-3">
-                      <p className={`mb-2 flex items-center gap-1.5 ${CARD_NOTE}`}><SideBadge side="B" /> {COMPARE_B_PICKER_NOTE}</p>
+                      <p className={`mb-2 flex items-center gap-1.5 ${CARD_NOTICE}`}><SideBadge side="B" /> {COMPARE_B_PICKER_NOTE}</p>
                       <CompareSidePicker side={compare.side} onChange={compare.onChange} />
                     </div>
                   )}

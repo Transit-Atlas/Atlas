@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-301/latest.zip",
   "region": "Minnesota",
+  "ntdId": "50025",
   "lastFeedExpiry": "20270327",
   "lastFeedVersion": "20261203114706",
   "lastRefreshedAt": "2026-12-08",

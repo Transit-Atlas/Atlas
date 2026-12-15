@@ -13,7 +13,6 @@
       "Caldwell": {
         "serviceName": "VRT On-Demand",
         "serviceHours": "Monday to Friday 6 a.m. to 8 p.m. No weekend service.",
-        "hoursNote": "Holiday hours aren't stated on the route page.",
         "availability": {
           "Weekday": [
             {

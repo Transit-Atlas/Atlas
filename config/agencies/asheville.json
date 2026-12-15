@@ -12,6 +12,7 @@
   "lastFeedVersion": "UTC: 28-Aug-2026 23:04",
   "lastRefreshedAt": "2026-11-02",
   "region": "North Carolina",
+  "ntdId": "40005",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-903/latest.zip",
   "bbox": [
     35.42,

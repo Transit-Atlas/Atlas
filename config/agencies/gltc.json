@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-381/latest.zip",
   "region": "Virginia",
+  "ntdId": "30008",
   "lastFeedExpiry": "20270701",
   "lastFeedVersion": "UTC: 08-Dec-2026 21:55",
   "lastRefreshedAt": "2026-12-11",

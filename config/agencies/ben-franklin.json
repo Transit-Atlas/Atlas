@@ -13,6 +13,7 @@
   "lastFeedVersion": "0926 Fixed Rev 2",
   "lastRefreshedAt": "2026-11-02",
   "region": "Washington",
+  "ntdId": "00018",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2122/latest.zip",
   "bbox": [
     46.17,

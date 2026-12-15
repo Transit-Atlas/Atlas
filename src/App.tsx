@@ -657,7 +657,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
             {studioOn && (inStudio || studioLeaving) && (
               // CIV-3216: Studio's cold open shows the map's own loading pill, not a card.
               <React.Suspense fallback={inStudio ? <ViewLoadingPill what={PAGE_NAMES.studio} /> : null}>
-                <Studio active={inStudio} agencyCatalog={agencies} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} settings={studioSettings} searchBox={studioSearch} />
+                <Studio active={inStudio} agencyCatalog={agencies} centreSlugs={centreAgencySlugs} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} settings={studioSettings} searchBox={studioSearch} />
               </React.Suspense>
             )}
             {NightService && (nightOpened || inNight) && (

@@ -9,6 +9,7 @@
   ],
   "feedUrl": "https://realtimelctabus.availtec.com/InfoPoint/gtfs-zip.ashx",
   "region": "Pennsylvania",
+  "ntdId": "30015",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4555/latest.zip",
   "lastFeedExpiry": "20301214",
   "noFeedEnd": true,

@@ -9,6 +9,7 @@
   ],
   "feedUrl": "http://data.trilliumtransit.com/gtfs/tricountylink-sc-us/tricountylink-sc-us.zip",
   "region": "South Carolina",
+  "ntdId": "40206",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-40206/latest.zip",
   "bbox": [
     32.56,

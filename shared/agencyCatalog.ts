@@ -95,6 +95,7 @@ export interface AgencyCatalogFile {
  * `shortName` and `labelPlace` are read only by the agency page build, so it stays out of the catalog.
  * `internalNote` is engineering detail for maintainers (CIV-1060), never shown to users.
  * `exceptionNotes` (each fix setting's reason, issue and date, CIV-4176) is internal too.
+ * `ntdId` / `ntdIdMissing` (the agency's National Transit Database id, or why it has none; CIV-5779) are for matching NTD files, internal too.
  */
 export function buildAgencyCatalog(
   source: Array<Record<string, unknown>>,
@@ -102,7 +103,7 @@ export function buildAgencyCatalog(
 ): AgencyCatalogFile {
   const agencies = source
     .filter(agency => isAgencyVisibleInBrowser(agency, { mode }))
-    .map(({ feedUrl, mdbFeedUrl: _mdbFeedUrl, historyMdbFeedIds: _historyMdbFeedIds, historyZipUrls: _historyZipUrls, supplementalFeedUrls: _supplementalFeedUrls, nextServiceDatesFeedUrls: _nextServiceDatesFeedUrls, nextServiceDatesSkipWeekendEvents: _nextServiceDatesSkipWeekendEvents, supplementalIdPrefixes: _supplementalIdPrefixes, formerSlugs: _formerSlugs, shortName: _shortName, labelPlace: _labelPlace, internalNote: _internalNote, exceptionNotes: _exceptionNotes, shows, ...agency }) => {
+    .map(({ feedUrl, mdbFeedUrl: _mdbFeedUrl, historyMdbFeedIds: _historyMdbFeedIds, historyZipUrls: _historyZipUrls, supplementalFeedUrls: _supplementalFeedUrls, nextServiceDatesFeedUrls: _nextServiceDatesFeedUrls, nextServiceDatesSkipWeekendEvents: _nextServiceDatesSkipWeekendEvents, supplementalIdPrefixes: _supplementalIdPrefixes, formerSlugs: _formerSlugs, shortName: _shortName, labelPlace: _labelPlace, internalNote: _internalNote, exceptionNotes: _exceptionNotes, ntdId: _ntdId, ntdIdMissing: _ntdIdMissing, shows, ...agency }) => {
       const feedCredit = feedCreditFor(feedUrl);
       // The published files keep saying hidden / beta-only in their old words (derived from the setting), for a browser still
       // running an earlier build; this is the one place that writes them (CIV-4187).

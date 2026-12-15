@@ -16,6 +16,7 @@
   "feedUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11783/FST_GTFS.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-60086/latest.zip",
   "region": "Arkansas",
+  "ntdId": "60086",
   "cities": [
     "Fort Smith, Arkansas"
   ],

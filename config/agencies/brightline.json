@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Florida",
+  "ntdIdMissing": "Not an NTD reporter (private/intercity)",
   "center": [
     26.3538,
     -80.1455

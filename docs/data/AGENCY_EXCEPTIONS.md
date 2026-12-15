@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1188 config exceptions across 378 agencies (183 with reason, link and date); 39 in code.
+1189 config exceptions across 379 agencies (184 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -54,6 +54,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Route number from long name | `routeNumberFromLongName` | 1 | 1 | 0 | 0 | 0 |
 | History name from description | `historyNameFromDesc` | 1 | 1 | 0 | 0 | 0 |
 | History keeps routes the map excludes | `historyKeepsExcludedRoutes` | 1 | 1 | 1 | 1 | 1 |
+| History figure hidden | `historyHiddenFigures` | 1 | 1 | 1 | 1 | 1 |
 | Identical shapes merged | `mergeIdenticalShapeIds` | 6 | 6 | 0 | 0 | 0 |
 | Equivalent shape variants merged | `mergeEquivalentShapeVariants` | 1 | 1 | 0 | 0 | 0 |
 | Equivalent shape variants merged (all modes) | `mergeEquivalentShapeVariantsAllModes` | 3 | 3 | 0 | 0 | 0 |
@@ -1424,6 +1425,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | kingcountymetro | — | History keeps the two streetcars the map excludes only so they aren't drawn twice (seattle-streetcar has no History). | CIV-5447 | 2026-12-13 |
+
+## History figure hidden (`historyHiddenFigures`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| winnipeg | route 18, day rep, period 20120902, part pmPeak | History's Sep 2012 PM peak figure (every 169 min) is known wrong (the old largest-value rule) and its schedule file is gone, so it can't be re-read; hidden ins… | CIV-5448 | 2026-12-14 |
 
 ## Identical shapes merged (`mergeIdenticalShapeIds`)
 

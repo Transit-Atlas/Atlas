@@ -14,6 +14,7 @@
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": null,
   "region": "Illinois",
+  "ntdId": "50066",
   "preprocess": "cta-loop-directions",
   "lastRefreshedAt": "2026-11-16",
   "cities": [

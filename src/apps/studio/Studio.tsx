@@ -10,7 +10,7 @@ import ModeTab from '../../components/ModeTab';
 import { ModeTabsProvider } from '../../components/ModeTabLabel';
 import { AGENCY_COLUMN } from '../../../shared/noticeCopy';
 import { agencyNames } from '../../../shared/agencyName';
-import { getSavedStudioAgency, saveStudioAgency, studioAgencyAtMap } from '../../utils/studioAgency';
+import { getSavedStudioAgency, saveStudioAgency, studioAgencyAtMap, studioAgencyToFollow } from '../../utils/studioAgency';
 import { useSidebarFrame } from '../../context/SidebarFrame';
 import { PAGE_NAMES, tabTitle } from '../../../shared/pageNames';
 import { STUDIO_LEGACY_PARAMS, STUDIO_MANIFEST_DEV_URL, STUDIO_PAGES, parseStudioPath, studioAgencyFrom, studioAgencyListFrom, studioLegacyLocation, studioPageFor, studioPath, type StudioLocation, type StudioPageKey } from '../../../shared/studioAgencies';
@@ -25,6 +25,7 @@ import StudioNoData from './StudioNoData';
 import { type StudioMenu } from './StudioChips';
 import { STUDIO_NO_SEARCH, StudioSearchProvider, type StudioSearchState } from './StudioSearch';
 import { AgencyDataSourceLink } from '../../components/Interval/cardUi';
+import { AgenciesChip } from '../../components/Interval/FilterChips';
 import { useDevFile } from './useDevFile';
 import { ModeFoldSlot, MODE_EASE, useModeArriving, useModeLeaving } from '../../components/ModeTransition';
 import { FEATURES } from '../../../shared/config';
@@ -54,11 +55,13 @@ export interface StudioProps {
   settings?: StudioGeneralSettings;
   /** False while App is leaving Studio: the open page fades out, as the main map's modes do (CIV-1921). */
   active?: boolean;
+  /** CIV-5797: the agencies at the map's centre (Interval's centreAgencySlugs, the same source as the map's Now clock). */
+  centreSlugs?: readonly string[];
   /** The top bar's search box, App's (CIV-2001). */
   searchBox?: StudioSearchState;
 }
 
-export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settings, active = true, searchBox }: StudioProps) {
+export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settings, active = true, searchBox, centreSlugs }: StudioProps) {
   // The address is the frame's (CIV-1924): /studio, /studio/<page>/<agency>/<route>. Pages never read or write it.
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -140,7 +143,20 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   // A new page or agency starts with no route open.
   const selected = useMemo(() => agencyCatalog.find(a => a.slug === slug) ?? null, [agencyCatalog, slug]);
   // The agency choice and its own source (the agency card's Source link, CIV-1890) sit in Studio's Settings menu (CIV-3179).
-  const agencyMenu: StudioMenu | null = page && slug ? { key: 'agency', label: AGENCY_COLUMN, value: slug, options: agencyOptions, onPick: s => pick({ agency: s, route: null }), inSettings: true, after: selected ? <AgencyDataSourceLink agency={{ slug: selected.slug, websiteUrl: selected.websiteUrl ?? undefined }} /> : null } : null;
+  // CIV-5718 (Ryan, 2026-12-14: "in Live maybe we should move the agencies back into a filter thing like in normal map except
+  // you can only select one?"): on Live the choice is the main map's own Agencies chip in the top bar, one agency at a time.
+  const liveAgencies = useMemo(() => agencyCatalog.filter(a => (pageAgencies ?? []).includes(a.slug)), [agencyCatalog, pageAgencies]);
+  const onPickAgency = (s: string) => pick({ agency: s, route: null });
+  const agencyMenu: StudioMenu | null = page && slug ? {
+    key: 'agency', label: AGENCY_COLUMN, value: slug, options: agencyOptions, onPick: onPickAgency,
+    after: selected ? <AgencyDataSourceLink agency={{ slug: selected.slug, websiteUrl: selected.websiteUrl ?? undefined }} /> : null,
+    ...(page === 'live' ? {
+      chip: (open: boolean, toggle: () => void, close: () => void) => (
+        <AgenciesChip single agencies={liveAgencies} selectedAgencies={new Set([slug])} bounds={null} open={open} onToggle={toggle}
+          setSelectedAgencies={next => { const picked = [...(typeof next === 'function' ? next(new Set([slug])) : next)][0]; if (picked && picked !== slug) onPickAgency(picked); close(); }} />
+      ),
+    } : { inSettings: true }),
+  } : null;
   // The active page's tab toggles its panel off, like the main map's mode tabs (#1588): Studio stays open on its own map with the
   // agency still chosen and no panel (?panel=closed); any tab opens its page again.
   // Opening Studio with no page in the address is the same state: its map, the remembered agency, no panel (Ryan: Live and Fleet open only when clicked).
@@ -185,11 +201,30 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
     // opening a page from Studio's main menu while the map is already on this agency counts as framed too, so the map stays.
     // CIV-4420 (#2268): opened from Studio's menu over an agency no page lists (Calgary), the page opens on that agency and its
     // no-data note; slug there is the list's fallback (YRT), which moved the map to Newmarket.
-    const target = closed && inView ? inView : slug;
+    // CIV-5797: the map's centre as it is now (the map writes its position past the router), so reopening over Buffalo opens
+    // the NFTA, not the TTC Studio closed on.
+    const atMapNow = closed ? studioAgencyAtMap(window.location.search, agencyCatalog, listedAnywhere) : null;
+    const target = closed && atMapNow ? atMapNow : slug;
     const onAgency = closed && studioAgencyAtMap(window.location.search, agencyCatalog, listedAnywhere) === target;
     if (onAgency || framedMemory.current?.startsWith(`${target}:`)) framedMemory.current = studioFrameKey(target);
     go({ page: k, agency: target, route: keep });
   };
+  // CIV-5797 (Ryan opened Live over Buffalo, "No Live data for the NFTA yet", panned to Toronto and the NFTA note stayed): an
+  // open page follows the agency at the map's centre once the centre leaves its agency's area, without moving the map
+  // (counted as framed, CIV-4911). Over no agency's area (a lake) it keeps the one it has.
+  // A pick from the agency menu holds until the map's centre moves to another agency's area (CIV-5718's Agencies button):
+  // the centre the agency was shown at is kept, and only a different centre moves the page on.
+  const centreKey = (centreSlugs ?? []).join('|');
+  const shownAt = useRef<{ slug: string; centre: string } | null>(null);
+  useEffect(() => {
+    if (!open || !page || !slug) return;
+    if (shownAt.current?.slug !== slug) shownAt.current = { slug, centre: centreKey };
+    const next = studioAgencyToFollow(slug, centreSlugs ?? [], centreKey !== shownAt.current.centre, studioAgencyAtMap(window.location.search, agencyCatalog, listedAnywhere));
+    if (!next) return;
+    framedMemory.current = studioFrameKey(next);
+    userPicked.current = false;
+    go({ agency: next, route: null });
+  }, [open, page, slug, centreKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Remember the agency when it is the one asked for, never a fallback another page's list swapped in.
   useEffect(() => { if (active && page && slug && slug === wantedAgency && pageAgencies?.includes(slug)) saveStudioAgency(slug); }, [active, page, slug, wantedAgency, pageAgencies]);
   useEffect(() => { if (active) document.title = tabTitle(PAGE_NAMES.studio, agency); }, [active, agency]);

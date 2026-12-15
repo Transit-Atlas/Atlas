@@ -16,6 +16,7 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/wausau-wi-us/wausau-wi-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-830/latest.zip",
   "region": "Wisconsin",
+  "ntdId": "50091",
   "cities": [
     "Wausau, Wisconsin",
     "Marathon County, Wisconsin"

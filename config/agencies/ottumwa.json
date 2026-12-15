@@ -11,6 +11,7 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/10-15transit-ia-us/10-15transit-ia-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-195/latest.zip",
   "region": "Iowa",
+  "ntdId": "70242",
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "UTC: 20-Aug-2026 23:12",
   "lastRefreshedAt": "2026-11-02",

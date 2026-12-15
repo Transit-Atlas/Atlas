@@ -9,6 +9,7 @@
   "feedUrl": "https://mywaukeshametro.com/gtfs",
   "mdbFeedUrl": "https://mywaukeshametro.com/gtfs",
   "region": "Wisconsin",
+  "ntdId": "50096",
   "lastFeedExpiry": "20270110",
   "lastFeedVersion": "11/27/2026,Christmas,Fall 2026,Fall 2026 1/27,New Year's Day",
   "lastRefreshedAt": "2026-11-30",

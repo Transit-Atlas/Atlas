@@ -17,6 +17,7 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/capeann-ma-us/capeann-ma-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-447/latest.zip",
   "region": "Massachusetts",
+  "ntdId": "10053",
   "cities": [
     "Gloucester, Massachusetts",
     "Rockport, Massachusetts",

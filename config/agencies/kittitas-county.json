@@ -12,6 +12,7 @@
   "feedUrl": "https://data.trilliumtransit.com/gtfs/ellensburg-wa-us/ellensburg-wa-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2456/latest.zip",
   "region": "Washington",
+  "ntdId": "00312",
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "UTC: 15-Oct-2026 17:54",
   "lastRefreshedAt": "2026-11-02",

@@ -10,6 +10,7 @@
   "feedUrl": "https://gobg.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-40184/latest.zip",
   "region": "Kentucky",
+  "ntdId": "40184",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-23",

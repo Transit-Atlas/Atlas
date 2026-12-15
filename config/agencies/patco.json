@@ -9,6 +9,7 @@
     -75.12
   ],
   "region": "New Jersey",
+  "ntdId": "20075",
   "feedUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/13562/PATCO_GTFS.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3035/latest.zip",
   "lastFeedExpiry": "20271231",

@@ -7,6 +7,7 @@ import { MCP_CALL_LOG_RETENTION_MONTHS } from './rules/limits';
 import { MCP_LINK_KIND_KEPT, type McpDataKind, type McpLinkKind } from './mcpLinks';
 import { namedAiText, type TallyApp } from './mcpTestTally';
 import { MCP_APP_LABELS, type McpAppLabelKey } from './mcpAppLabels';
+import { TRAFFIC_GROUP_LABELS } from './trafficGroup';
 /**
  * CIV-1900: the words on the MCP docs page (/internal/mcp). New UI text, waiting on Ryan's word-for-word OK. The tool
  * list itself is not here: the page reads it from the tool definitions (mcp/toolDefs.ts).
@@ -19,7 +20,7 @@ const MCP_LINK = mcpTesterLink('<your key>');
 const MCP_DOCS_TITLE = PAGE_NAMES.mcpDocs;
 
 /** CIV-4927 (Ryan: "rename Outside tester to External"): the outside links' word, on the kind tabs and the Include menu (CIV-5502). */
-const EXTERNAL = 'External';
+const EXTERNAL = TRAFFIC_GROUP_LABELS.external;
 
 export const MCP_DOCS = {
   title: MCP_DOCS_TITLE,
