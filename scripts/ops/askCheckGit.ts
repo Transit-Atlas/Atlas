@@ -27,3 +27,12 @@ export function branchChange(branch: string, given: string): BranchChange {
   const lines = diff.split('\n').filter(l => !/^(@@|index )/.test(l)).join('\n');
   return { commit: git('rev-parse', branch).trim(), files, diff, messages: git('log', '--format=%B', `main..${branch}`), items: itemsOf(given, subjects), patch: createHash('sha256').update(lines).digest('hex').slice(0, 16) };
 }
+
+/**
+ * Whether the branch was built on the commit another item's check looked at, with no commit for that item since. Then
+ * that check still counts: the branch's own item answers for what it changed on top.
+ */
+export function builtOnChecked(branch: string, item: string, checked: string): boolean {
+  try { git('merge-base', '--is-ancestor', checked, branch); } catch { return false; }
+  return !itemsOf('', git('log', '--no-merges', '--format=%s', `${checked}..${branch}`, '--not', 'main').split('\n')).includes(item);
+}

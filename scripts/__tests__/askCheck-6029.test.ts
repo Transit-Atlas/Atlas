@@ -121,7 +121,7 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
   /** A finished check of branch b, as it stands now. */
   const record = (it_: AskItem, differences: Difference[]) => {
     const patch = execFileSync(resolve('node_modules/.bin/tsx'), ['-e', `import { branchChange } from ${JSON.stringify(resolve('scripts/ops/askCheckGit.ts'))}; console.log(branchChange('b', 'CIV-1').patch)`], { cwd: repo, env: ENV, encoding: 'utf8' }).trim();
-    write(`.git/ask-checks/${it_.id}.json`, JSON.stringify({ ...passed(it_, differences), patch }));
+    write(`.git/ask-checks/${it_.id}.json`, JSON.stringify({ ...passed(it_, differences), patch, commit: git('rev-parse', 'b') }));
   };
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'ask-check-'));
@@ -170,6 +170,16 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     branch('<p>4 buses</p>\n', 'CIV-5253: grey line');
     record(CIV_5469, []);
     expect(merge('b', 'CIV-5469').stdout).toContain('CIV-5253: no check record');
+  });
+  it('counts a finished check of the branch this one is built on, until that item changes again', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5297: base');
+    record(CIV_5297, []);
+    git('switch', '-q', 'b'); write('src/card.tsx', '<p>5 buses</p>\n'); git('commit', '-qam', 'CIV-5469: on top'); git('switch', '-q', 'main');
+    record(CIV_5469, []);
+    expect(merge('b', 'CIV-5469', '--check-only').status).toBe(0);
+    git('switch', '-q', 'b'); write('src/card.tsx', '<p>6 buses</p>\n'); git('commit', '-qam', 'CIV-5297: base again'); git('switch', '-q', 'main');
+    record(CIV_5469, []);
+    expect(merge('b', 'CIV-5469', '--check-only').stdout).toMatch(/CIV-5297: .*older version/);
   });
   it('lets a refactor through without a record, but not one whose words changed', () => {
     branch('<p>4 buses</p>\n', 'CIV-1: tidy\n\nVisible: no - moves code only');
