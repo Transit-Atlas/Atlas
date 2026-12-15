@@ -74,6 +74,11 @@ export function useSideHistoryOverlay(secondary: boolean): HistoryMapOverlay | n
   return secondary ? overlayB : overlay;
 }
 
+/** CIV-6062: an agency is open in History, so the map draws that year's routes (false outside the provider too). */
+export function useHistoryAgencyOpen(): boolean {
+  return !!useContext(HistoryMapOverlayContext)?.overlay;
+}
+
 /** CIV-4921: History Compare's sides, or null (also outside the provider, so a map rendered alone never needs it). */
 export function useHistoryCompareSides(): HistoryCompareSides | null {
   return useContext(HistoryMapOverlayContext)?.historyCompare ?? null;

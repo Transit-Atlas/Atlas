@@ -32,7 +32,7 @@ describe('the map says when its filters hide every route in view (CIV-5801)', ()
     expect(filtersEmptyViewText({ ...base, stats: null })).toBeNull();
     expect(filtersEmptyViewText({ ...base, compareActive: true })).toBeNull();
     expect(filtersEmptyViewText({ ...base, researchView: true })).toBeNull();
-    // Live and Bustang draw their routes whatever the map's filters say; History has its own.
+    // Live and Bustang draw their routes whatever the filters say; History with an agency open draws that year's.
     expect(filtersEmptyViewText({ ...base, filtersShown: false })).toBeNull();
   });
 
@@ -45,7 +45,7 @@ describe('the map says when its filters hide every route in view (CIV-5801)', ()
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const src = (...p: string[]) => readFileSync(join(import.meta.dirname, ...p), 'utf8');
-    expect(src('..', '..', 'Interval.tsx')).toMatch(/label: SHOW_ALL_ROUTES, onClick: \(\) => \{\s*setMaxHeadway\(Infinity\);/);
+    expect(src('..', '..', 'Interval.tsx')).toMatch(/label: SHOW_ALL_ROUTES, onClick: [\s\S]{0,240}?\n\s*setMaxHeadway\(Infinity\);/);
     const chips = src('..', '..', '..', 'components', 'Interval', 'FilterChips.tsx');
     expect(chips).toContain('SHOW_ALL_ROUTES');
     expect(chips).not.toContain(`'${SHOW_ALL_ROUTES}'`);
