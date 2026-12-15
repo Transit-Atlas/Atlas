@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { weekdayDate } from '../dateText';
 import { periodWithHours } from '../config';
-import { agencyNow } from '../nowClock';
+import { agencyNow } from '../../mcp/nowClock';
 import { parsePeriod } from '../../mcp/atlasData';
 
 // CIV-4001: the MCP writes times, dates and periods through the shared helpers, and reads a period one way.

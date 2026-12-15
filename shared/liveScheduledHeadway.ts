@@ -141,7 +141,7 @@ export function liveScheduledHeadway(
  * The agency's own clock (#2055): its service day type and hour in its time zone, not the viewer's, so a rider in
  * Vancouver looking at TTC at 8:30 AM Toronto time gets the AM peak. Before 6 AM is the previous day's service, as the
  * MCP reads it (serviceDayOf, #2061): 1 AM Saturday is Friday's Weekday late period. An agency with no Live zone reads
- * the runtime's clock. Not the MCP's agencyNow (shared/nowClock.ts), which needs a zone, throws without one and
+ * the runtime's clock. Not the MCP's agencyNow (mcp/nowClock.ts), which needs a zone, throws without one and
  * returns the period too (CIV-3937).
  */
 export function liveAgencyDayHour(slug: string, d: Date = new Date()): { day: DayType; hour: number } {

@@ -8,7 +8,7 @@ import { publicTierOf } from '../shared/rules/frequency';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { todayIso } from '../shared/nowClock';
+import { todayIso } from './nowClock';
 import { gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
 
 export const COMPARISON_STALE_DAYS = 45;

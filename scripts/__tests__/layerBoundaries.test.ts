@@ -31,11 +31,10 @@ const PIPELINE_IMPORTS_SCRIPTS_BASELINE = [
 ];
 
 const SCRIPTS_IMPORTS_SRC_BASELINE = [
-  'scripts/audit/headway-filter-audit-core.ts -> ../../src/hooks/useIntervalStats',
-  'scripts/ops/release-notes.ts -> ../../src/data/whatsNew',
 ];
 
 const SRC_IMPORTS_MCP_BASELINE = [
+  'src/apps/studio/Fleet.tsx -> ../../../mcp/nowClock',
   'src/pages/McpDocsPage.tsx -> ../../mcp/toolDefs',
   'src/pages/McpToolsPage.tsx -> ../../mcp/toolDefs',
   'src/pages/mcp/McpCalls.tsx -> ../../../mcp/toolDefs',

@@ -10,7 +10,7 @@ import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
 import { agencyNamedAsRoute, agencyOwnNameNote, findRoute, routeInOtherFileNote, routeList } from './routes';
 import { DAY_TYPES } from '../../shared/rules/days';
 import { joinList } from '../../shared/overflowText';
-import { todayIso } from '../../shared/nowClock';
+import { todayIso } from '../nowClock';
 import { routeName } from '../routeName';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 

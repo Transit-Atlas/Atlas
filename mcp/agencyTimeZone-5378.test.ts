@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { memoryStore } from '../shared/mcpMemoryStore';
-import { timeZoneText } from '../shared/nowClock';
+import { timeZoneText } from './nowClock';
 
 const AGENCY = { slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] };
 const JAN = Date.UTC(2027, 0, 15, 17), JUL = Date.UTC(2026, 6, 15, 17);

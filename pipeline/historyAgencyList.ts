@@ -6,7 +6,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { buildHistoryAgencyList, type HistoryEligibilityOptions } from './historyEligibility.js';
+import { buildHistoryAgencyList, type HistoryEligibilityOptions } from '../shared/historyEligibility.js';
 
 export const HISTORY_AGENCY_LIST_PATH = resolve(import.meta.dirname, './data/history-agencies.json');
 

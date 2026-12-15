@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scheduleEndsSoon, endedLongIso } from './toolHelpers';
-import { todayIso } from '../shared/nowClock';
+import { todayIso } from './nowClock';
 
 // Atlas-Internal#1603: the MCP gate failed on its own after UTC midnight, since end-date wording ("ends tomorrow", the
 // 7-day warning) read the real date. With the gate's fixed day (ATLAS_MCP_TODAY) the answers are the same on any day.

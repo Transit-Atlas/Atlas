@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { agencyNow, isNow, serviceDayOf } from '../../shared/nowClock';
+import { agencyNow, isNow, serviceDayOf } from '../../mcp/nowClock';
 
 const ttc = { slug: 'ttc', name: 'TTC' };
 // Unix ms for a Toronto wall-clock time in November (UTC-5).

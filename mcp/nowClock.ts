@@ -3,11 +3,11 @@
  * an assistant asked about "right now" passes "now" instead of guessing the period. Pure (no files, no network): the
  * hosted Worker uses it too. ATLAS_MCP_NOW_AT (unix seconds) fixes the clock for tests and checks.
  */
-import { PERIOD_KEYS, type PeriodKey, periodWithHours } from './config';
-import { clockTime } from './timeText';
-import { dayTypeOfDow, type DayType } from './rules/days';
-import { periodKeyForHour } from './rules/periods';
-import { LIVE_AGENCY_TIMEZONES } from './livePollingConfig';
+import { PERIOD_KEYS, type PeriodKey, periodWithHours } from '../shared/config';
+import { clockTime } from '../shared/timeText';
+import { dayTypeOfDow, type DayType } from '../shared/rules/days';
+import { periodKeyForHour } from '../shared/rules/periods';
+import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
 
 export interface NowInfo {
   day: DayType;
@@ -37,8 +37,8 @@ export const isNow = (v: unknown) => typeof v === 'string' && /^\s*(now|right no
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export { serviceDayOf } from './serviceDay';
-import { serviceDayOf } from './serviceDay';
+export { serviceDayOf } from '../shared/serviceDay';
+import { serviceDayOf } from '../shared/serviceDay';
 
 /**
  * The agency's "now". The time zone is the agency's own (config/agencies/<slug>.json, from its feed), else Live's table;

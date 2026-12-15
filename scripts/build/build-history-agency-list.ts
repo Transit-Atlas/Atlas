@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/config.js';
 import { historyV2FromEnv } from '../../pipeline/historyV2Flag.js';
-import { HISTORY_AGENCY_LIST_PATH, writeHistoryAgencyList } from '../../shared/historyAgencyList.js';
+import { HISTORY_AGENCY_LIST_PATH, writeHistoryAgencyList } from '../../pipeline/historyAgencyList.js';
 
 async function main() {
   const file = process.argv[2];
