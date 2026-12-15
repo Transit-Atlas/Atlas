@@ -16,6 +16,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live, the MBTA archive pick, the History rebuild's feed checks and the feed audits read quoted feed fields as written**: a quoted comma, doubled quote or newline used to shift every later column (route and stop names, trip times, archive versions, calendar dates).
 - **King County Metro's streetcars stay in History when older years are re-read**: two History rebuild tools applied the map's streetcar exclusion and would have dropped the South Lake Union and First Hill streetcars from past years.
 - **Route and stop figures say what each one measures**: Bainbridge's ferries read every 48 min by route and every 50 by stop with nothing saying the route figure is read at the slower direction's measuring stop while the stop figure is the typical wait at that terminal.
+- **Routes near a place find "Union Station Toronto"**: routes_near said no stop matched that place while the exact stop name worked; it now uses the closest-matching stops and names them.
 - **Live says it is recording an agency still collecting its first days**: MiWay's Live report and the Live map said Live didn't cover any of its routes while Live was recording them.
 - **The beta site counts its visits in Umami, as a site of its own**: beta visits weren't counted at all; they stay apart from the public site's, and internal and localhost visits still aren't counted.
 - **The map settles sooner after it first opens**: route lines were restyled again for nothing each time an agency's data arrived.
