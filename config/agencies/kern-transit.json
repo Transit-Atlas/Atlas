@@ -24,7 +24,7 @@
     "Lancaster, California",
     "Bakersfield, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -43,7 +43,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 3,
       "routeHeadwayMismatches": 0,
-      "featureCount": 48,
+      "featureCount": 49,
       "feedExpiry": "20270130",
       "routeCount": 12,
       "problemShapes": 3,
@@ -51,8 +51,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -71,5 +70,6 @@
     "attribution": "none",
     "name": "Kern Transit developer terms",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "36888bb69ad76253"
 }

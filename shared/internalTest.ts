@@ -1,3 +1,5 @@
+import { SITE_TEST_ORIGIN } from './rules/paths';
+import { trafficGroupOfVisit } from './trafficGroup';
 /** `?atlas_internal=1` marks a visit as Atlas's own: no analytics (GA, Umami, Vercel Analytics, Speed Insights) counts it. */
 export const INTERNAL_TEST_PARAM = 'atlas_internal';
 const INTERNAL_TEST_KEY = 'atlas.internal-test';
@@ -21,13 +23,19 @@ export function isLocalHost(hostname: string = typeof window === 'undefined' ? '
 
 /**
  * True for traffic that should never count as a visitor: locally served
- * builds (e.g. `vite preview`) and browsers marked with `?atlas_internal=1`.
+ * builds (e.g. `vite preview`), the Cloudflare test copy of the site (CIV-6007)
+ * and browsers marked with `?atlas_internal=1`.
  * The marker persists in localStorage. This is a testing convenience, not an
  * access-control mechanism.
  */
 export function isInternalTestSession(): boolean {
   if (typeof window === 'undefined') return false;
-  if (isLocalHost()) return true;
+  // CIV-5774: shared/trafficGroup's rule decides what is Internal; this reads the two things it asks about.
+  return trafficGroupOfVisit({ local: isLocalHost() || window.location.origin === SITE_TEST_ORIGIN, marked: internalMarked() }) === 'internal';
+}
+
+/** The ?atlas_internal=1 marker, kept in localStorage once seen. */
+function internalMarked(): boolean {
   const params = new URLSearchParams(window.location.search);
   try {
     if (params.get(INTERNAL_TEST_PARAM) === '1') {

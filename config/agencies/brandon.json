@@ -10,7 +10,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/tld-4820/latest.zip",
   "lastFeedExpiry": "20261227",
   "lastFeedVersion": "2026 11 02 - 2026 12 27",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-15",
   "region": "Manitoba",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4820/latest.zip",
   "bbox": [
@@ -19,7 +19,7 @@
     49.89,
     -99.85
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261227",
@@ -41,8 +41,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -51,8 +50,9 @@
   "lastPeekedExpiry": "20261227",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-4820/latest.zip",
-  "lastServiceWeek": "5913be6f161fc2dc",
+  "lastServiceWeek": "71a838148445b35e",
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20261102",
-  "lastRawArchiveKey": "20261227-a872dfcd53e86943"
+  "lastRawArchiveKey": "20261227-a872dfcd53e86943",
+  "lastProcessConfigKey": "39851ab03a07e869"
 }

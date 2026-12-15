@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "matched": "Safeway Eastside Transit Center (Washington Square)",
  "stopsRead": 1,
- "reads": "Departures at Safeway Eastside Transit Center (Washington Square), toward each destination, as the map's stop card shows them.",
+ "reads": "Departures at Safeway Eastside Transit Center (Washington Square), toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",
  "routes": [
   {
    "route": "2",
@@ -134,6 +134,8 @@ ok: true
      "Senior Ctr/SRJC/ Casa Grande HS/Frates Rd",
      "S McDowell/CGHS/ SRJC/Senior Ctr"
     ],
+    "firstDeparture": "6:30 AM",
+    "lastDeparture": "6 PM",
     "periods": {
      "AM peak (6–9 AM)": {
       "trips": 25,
@@ -153,7 +155,7 @@ ok: true
     }
    }
   ],
-  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
  },
  "mapLink": "https://www.transitatlas.fyi/?agencies=petaluma&day=Weekday",
  "scheduleValidThrough": "no end date",

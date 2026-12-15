@@ -20,7 +20,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
-import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
+import { LIVE_ARCHIVE_SLUGS, MAC_ONLY_ANALYSIS_SLUGS } from '../shared/liveAccess';
 import { liveCoverage, liveFiguresReady } from '../shared/liveCoverage';
 import { LIVE_ARCHIVE_BUCKET_BY_SLUG, DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_MIN_DAYS_TO_SHOW } from '../shared/rules/live';
 import { analyseArchivedAgency, LiveBuildFailed } from '../scripts/live/liveArchiveAnalysis';
@@ -124,7 +124,10 @@ const kept: string[] = []; // agencies whose old files stay (build failed)
 let failed = 0;
 // #1801: why each agency has figures or not, as reason codes and counts only (public log; never routes or figures).
 const reasons: string[] = [];
-for (const slug of LIVE_ARCHIVE_SLUGS.filter(s => !only || only.includes(s))) {
+// CIV-5878: with the Mac-only agencies (Spokane), into this private bucket only: the readers take them only on the Mac and for
+// the one tester link opened for them (shared/liveAccess.ts liveAnalysisReadable).
+const PUBLISHED_SLUGS = [...LIVE_ARCHIVE_SLUGS, ...MAC_ONLY_ANALYSIS_SLUGS.filter(s => !LIVE_ARCHIVE_SLUGS.includes(s))];
+for (const slug of PUBLISHED_SLUGS.filter(s => !only || only.includes(s))) {
   try {
     const coverage = liveCoverage(slug, await archiveDates(slug), today);
     if (coverage.daysRecorded == null) throw new LiveBuildFailed('archive');

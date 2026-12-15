@@ -19,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.ccbusinfo.com/InfoPoint/gtfs-zip.ashx",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270118",
@@ -42,8 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270118-8e18f338bef08a18",
   "lastFeedContentKey": "1e71e91e97678f18",
@@ -59,5 +58,6 @@
   "lastServiceWeek": "ec2556b2db17efbb",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "a17c39cb94348aa9",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "e9e423ad8ecb5c4b"
 }

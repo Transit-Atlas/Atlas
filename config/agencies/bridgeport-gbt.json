@@ -29,7 +29,7 @@
     "Milford, Connecticut",
     "East Norwalk, Connecticut"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270627",
@@ -51,8 +51,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -67,5 +66,6 @@
   "lastTimetableKey": "c7adfc628a69cb65",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270627-6471c2485c16217b",
-  "lastFeedContentKey": "18fae85e099453cd"
+  "lastFeedContentKey": "18fae85e099453cd",
+  "lastProcessConfigKey": "b7ed1fe469f92530"
 }

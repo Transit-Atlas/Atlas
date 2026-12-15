@@ -9,11 +9,11 @@
     -97.52
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2062/latest.zip",
-  "lastFeedExpiry": "20271210",
-  "lastFeedVersion": "09/12/2026-22:30",
+  "lastFeedExpiry": "20271214",
+  "lastFeedVersion": "13/12/2026-22:30",
   "region": "Oklahoma",
   "ntdId": "60017",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Oklahoma City, Oklahoma",
     "Edmond, Oklahoma",
@@ -21,10 +21,10 @@
     "Midwest City, Oklahoma",
     "Moore, Oklahoma"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271210",
+  "expiredFeedCheckExpiry": "20271214",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2062/latest.zip",
@@ -38,28 +38,27 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 166,
-      "feedExpiry": "20271210",
+      "feedExpiry": "20271214",
       "routeCount": 43,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastPeekedExpiry": "20271210",
-  "lastServiceWeek": "45a7303ae7891aac",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261012",
-  "lastRawArchiveKey": "20271210-121b5e969ba5418b",
-  "lastFeedContentKey": "827bcd60a24ae4f0",
-  "lastTimetableKey": "bf9b5454be6edfb8",
-  "timetableChangedAt": "20261211",
+  "lastPeekedExpiry": "20271214",
+  "lastServiceWeek": "075f073a23eeefe2",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261015",
+  "lastRawArchiveKey": "20271214-0d0172c94352b4ee",
+  "lastFeedContentKey": "90b61617111d1052",
+  "lastTimetableKey": "092db88a396b9f54",
+  "timetableChangedAt": "20261214",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -76,5 +75,7 @@
     "attribution": "none",
     "name": "EMBARK Terms of Use",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "fb7bac8994efaab7",
+  "nextResumeDate": "20270402"
 }

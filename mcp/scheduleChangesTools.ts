@@ -78,7 +78,13 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     const compares = `${file.day ?? 'one day'} service on ${date(file.before.date)} (before) with ${date(file.after.date)} (after)`;
     // CIV-5243: one route's answer (and each other route of the same name), so a planner can confirm theirs without paging.
     if (routeQuery != null && String(routeQuery).trim()) {
-      const matches = data.comparisonRoutes(file, String(routeQuery));
+      let matches = data.comparisonRoutes(file, String(routeQuery));
+      // Atlas-Internal#1816: an unchanged route is listed by its number alone ("02"), so "2 Barton" matched nothing there and the
+      // answer said the route was in neither schedule. The name is read as route_frequency reads it, then looked up by number.
+      if (!matches.length) {
+        const current = data.findRoute(await data.routeList(a, file.day ?? DAY_TYPES[0]), String(routeQuery));
+        if (current) matches = data.comparisonRoutes(file, current.shortName);
+      }
       if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {
         compares, agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
@@ -98,19 +104,23 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     const { from, size } = pageOf({ offset, limit });
     const paired = data.pairedChanges(file);
     const stepChanges = changes.filter(c => c.publicChange);
+    const added = paired.filter(c => !c.before), removed = paired.filter(c => !c.after);
+    const page = changes.slice(from, from + size);
+    // CIV-5869: an offset at or past the end showed "4–3"; an empty page reads as none of them shown.
+    const shown = page.length ? `${from + 1}–${from + page.length}` : `0 of ${changes.length} shown`;
     return {
       compares,
       agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
       figureNote: gradeFigure('before and after are each', 'route_frequency'),
-      routesAdded: paired.filter(c => !c.before).map(c => c.route), routesRemoved: paired.filter(c => !c.after).map(c => c.route),
+      routesAdded: added.map(c => c.route), routesRemoved: removed.map(c => c.route), ...(added.length || removed.length ? { addedRemovedScopeNote: MCP_ANSWER_NOTES.changesAddedRemovedWhole } : {}),
       ...(await removedRunsOtherDays(a, file.day, paired.filter(c => !c.after).map(c => c.route))),
       // Atlas-Internal#1650 (CIV-5377): each added or removed route's trips that day, so the trips a removal lost can be told.
       ...(paired.some(c => !c.before || !c.after) ? {
         routesAddedOrRemovedTrips: paired.filter(c => !c.before || !c.after).map(c => ({ route: c.route, ...(c.name ? { name: c.name } : {}), change: c.before ? 'removed' : 'added', tripsPerDay: (c.before ?? c.after)!.trips })),
         routesAddedOrRemovedTripsNote: MCP_ANSWER_NOTES.changesAddedRemovedTrips,
       } : {}),
-      frequencyChanges: changes.slice(from, from + size).map(changeRow),
-      frequencyChangeCount: stepChanges.length, ...(stepChanges.length < changes.length ? { sameOnTheMapNote: MCP_ANSWER_NOTES.changesSameOnMapCount(changes.length - stepChanges.length) } : {}), shown: `${from + 1}–${Math.min(from + size, changes.length)}`,
+      frequencyChanges: page.map(changeRow),
+      frequencyChangeCount: stepChanges.length, ...(stepChanges.length < changes.length ? { sameOnTheMapNote: MCP_ANSWER_NOTES.changesSameOnMapCount(changes.length - stepChanges.length) } : {}), shown,
       ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
       howToRead: MCP_ANSWER_NOTES.changesHowToRead,
       ...(changes.slice(from, from + size).some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),

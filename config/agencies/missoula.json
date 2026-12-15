@@ -23,7 +23,7 @@
   "cities": [
     "Missoula, Montana"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270215",
@@ -47,8 +47,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270215",
   "feedRefreshStatus": "current",
@@ -59,5 +58,6 @@
   "feedObtainedAt": "20260708",
   "lastFeedStart": "20260703",
   "lastTimetableKey": "6080cffe350ac06b",
-  "timetableChangedAt": "20260708"
+  "timetableChangedAt": "20260708",
+  "lastProcessConfigKey": "b3c090f0362de394"
 }

@@ -22,8 +22,8 @@ import { isEntryPoint, parseFlags } from './historyPublishLib.js';
 import { selectArchiveForAgency, type ArchiveObject } from './archiveSelection.js';
 import { supplementalArchiveStem } from './agencyFeeds.js';
 import { feedSetSha256 } from './feedPeek.js';
+import { parseCsv } from './parseGtfs.js';
 import JSZip from 'jszip';
-import Papa from 'papaparse';
 import { historyRouteKey } from './historyRouteKey.js';
 import { exchangeMdbToken, fetchMdbDatasets, MDB_FILES_FEED_ID_RE } from './mdbApi.js';
 
@@ -141,10 +141,12 @@ export interface ArchiveFeed { startDate: string; endDate: string; version: stri
 export const MBTA_ARCHIVE_INDEX_URL = 'https://cdn.mbta.com/archive/archived_feeds.txt';
 
 export function parseMbtaArchiveIndex(text: string): ArchiveFeed[] {
-  return text.trim().split(/\r?\n/).slice(1).flatMap(line => {
-    const fields = line.match(/(?:"([^"]*)"|([^,]*))(?:,|$)/g)?.map(f => f.replace(/,$/, '').replace(/^"|"$/g, '')) ?? [];
-    if (fields.length < 4 || !/^\d{8}$/.test(fields[0])) return [];
-    return [{ startDate: fields[0], endDate: fields[1], version: fields[2], url: fields[3] }];
+  // CIV-5850: through the shared CSV parser, so a doubled quote or a quoted newline in a version stays in its
+  // field (the regex match before it ended a quoted field at the first inner quote).
+  return parseCsv<Record<string, string>>(text).flatMap(r => {
+    const { feed_start_date: startDate, feed_end_date: endDate, feed_version: version, archive_url: url } = r;
+    if (!startDate || !/^\d{8}$/.test(startDate) || endDate === undefined || version === undefined || url === undefined) return [];
+    return [{ startDate, endDate, version, url }];
   });
 }
 
@@ -181,7 +183,8 @@ export async function zipHistoryRouteKeys(buf: Buffer): Promise<Set<string> | nu
   const zip = await JSZip.loadAsync(buf);
   const file = Object.values(zip.files).find(f => !f.dir && /(^|\/)routes\.txt$/.test(f.name));
   if (!file) return null;
-  const rows = Papa.parse<Record<string, string>>((await file.async('string')).replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: true }).data;
+  // CIV-5850: through the shared CSV parser, so quoted fields, the BOM and padded values read as the pipeline reads them.
+  const rows = parseCsv<Record<string, string>>(await file.async('string'));
   const keys = new Set<string>();
   for (const r of rows) {
     const key = historyRouteKey({ routeShortName: r.route_short_name, routeId: r.route_id, routeLongName: r.route_long_name }, { longNameFallback: true });
@@ -247,7 +250,7 @@ export async function zipServiceRange(buf: Buffer): Promise<{ start: string; end
   const zip = await JSZip.loadAsync(buf);
   const read = async (name: string) => {
     const file = Object.values(zip.files).find(f => !f.dir && new RegExp(`(^|/)${name}$`).test(f.name));
-    return file ? Papa.parse<Record<string, string>>((await file.async('string')).replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: true }).data : [];
+    return file ? parseCsv<Record<string, string>>(await file.async('string')) : [];
   };
   const dates: string[] = [];
   for (const r of await read('calendar.txt')) dates.push(r.start_date?.trim(), r.end_date?.trim());

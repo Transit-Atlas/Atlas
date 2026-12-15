@@ -16,7 +16,7 @@ import { compareRouteNumber } from '../../shared/sortCompare';
 import { modeLabel, effectiveMode } from '../../shared/modes';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { routeRuns, runsEveryHour } from '../../shared/routeRuns';
-import { ROUTE_TEXT_MATCH_MAX, ROUTE_TEXT_STARTS_MAX, routeTextMatchRank } from '../../shared/routeMatch';
+import { ROUTE_TEXT_MATCH_MAX, ROUTE_TEXT_STARTS_MAX, routeTextMatchRank, stripLeadingZeros } from '../../shared/routeMatch';
 import { joinList } from '../../shared/overflowText';
 import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
 import { nameWords } from '../../shared/agencyNameMatch';
@@ -228,7 +228,8 @@ export function findRoute<R extends Pick<RouteRows, 'shortName' | 'name' | 'long
   if (lineLess) return lineLess;
   // CIV-4981 (#1536): a route named by its number and its name's words in any order ("Line 4 Sheppard" is TTC 4, "Sheppard
   // Line"): every word typed is one of the route's words, and one of them is its number.
-  const byWords = routes.find(r => r.shortName && nameWords(q).includes(r.shortName.toLowerCase()) && holdsEveryWord(r, q));
+  // Atlas-Internal#1816: a number stored with leading zeros (Hamilton's "02" Barton) is typed without them ("2 Barton").
+  const byWords = routes.find(r => r.shortName && nameWords(q).map(numberWord).includes(numberWord(r.shortName.toLowerCase())) && holdsEveryWord(r, q));
   if (byWords) return byWords;
   // Otherwise the map's route-search rule (shared/routeMatch.ts): best match first, then, among routes matched only by
   // name, one holding the words typed as whole words ("E Line" is METRO E Line, not METRO Blue Line, "bluE LINE").
@@ -276,6 +277,9 @@ function afterLinePrefix<R extends Pick<RouteRows, 'shortName' | 'name' | 'longN
   return null;
 }
 
+/** #1816: a word that is all digits, without its leading zeros ("02" is "2"); any other word as it is. */
+const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
+
 /** CIV-4981: whether every word typed is one of a route's words (its number, name and long name), with two words at least. */
 function holdsEveryWord(r: Pick<RouteRows, 'shortName' | 'name' | 'longName'>, query: string): boolean {
   return nameWords(query).length >= 2 && routesHoldingWords([r], query).length > 0;
@@ -288,7 +292,7 @@ function holdsEveryWord(r: Pick<RouteRows, 'shortName' | 'name' | 'longName'>, q
 export function routesHoldingWords<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName'>>(routes: readonly R[], query: string): R[] {
   const q = nameWords(query);
   if (!q.length) return [];
-  return routes.filter(r => { const have = new Set([r.shortName, r.name, r.longName ?? ''].flatMap(nameWords)); return q.every(w => have.has(w)); });
+  return routes.filter(r => { const have = new Set([r.shortName, r.name, r.longName ?? ''].flatMap(nameWords).map(numberWord)); return q.every(w => have.has(numberWord(w))); });
 }
 
 /** The day types on which a route has service every hour in every direction (runsEveryHour), read from each day's own rows. */
@@ -568,8 +572,11 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
  * #1511: a failing route's row trimmed to what an answer needs: the route, its name, why it fails (the figures
  * of the periods it misses), its first and last trip and the span flags. A passing route is its name alone, in the answer.
  */
-export function failingStandardRow(r: { route: string; name: string; why?: string[]; first: string | null; last: string | null; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean }) {
-  return { route: r.route, name: r.name, why: r.why ?? [], first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
+export function failingStandardRow(r: { route: string; name: string; why?: string[]; periods?: ReadonlyArray<{ period: string; shown: string }>; first: string | null; last: string | null; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean }) {
+  // Atlas-Internal#1749 (CIV-5939): each tested period's figure, as route_frequency shows it, in periodsTested's order (a list, to
+  // keep a big agency's answer under #1511's size bar), so a per-route table needs no other call.
+  const figures = r.periods?.length ? { figures: r.periods.map(t => t.shown) } : {};
+  return { route: r.route, name: r.name, ...(r.why?.length ? { why: r.why } : {}), ...figures, first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
 }
 
 /**

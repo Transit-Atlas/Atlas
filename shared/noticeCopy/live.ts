@@ -21,7 +21,15 @@ const liveCoversNoRoutes = (agency: string) => `Live doesn’t cover any ${agenc
 /** Live doesn't cover this route: the Live map's line, also the report page's (Ryan, item 40, 2026-11-17). */
 const liveDoesNotCover = (agency: string, route: string) => `Live doesn’t cover ${agency} ${route}.`;
 
-export const liveNoAgencyAnalysis = (agency: string) => liveCoversNoRoutes(agency);
+/**
+ * CIV-5810 (Editorial's line): an agency Live records but without enough good days yet (MiWay, recorded since about
+ * Dec 13) says it is recording, never that Live doesn't cover it. `recordingDays`: the good days a week needs
+ * (LIVE_MIN_DAYS_TO_SHOW), passed only when Live records the agency.
+ */
+export const liveRecordingTooFewDays = (agency: string, days: number) => `Live is recording ${agency}. Its figures show once a week has ${days} days of good recordings.`;
+
+export const liveNoAgencyAnalysis = (agency: string, recordingDays?: number | null) =>
+  recordingDays != null ? liveRecordingTooFewDays(agency, recordingDays) : liveCoversNoRoutes(agency);
 
 export const liveNoRoute = (route: string, agency: string) => liveDoesNotCover(agency, route);
 
@@ -35,12 +43,13 @@ export const LIVE_OFF_BODY = { start: 'Live only runs on your own computer. Star
 /**
  * Why a picked route has no vehicles on the Live map. `feedFailed`: the agency's feed isn't answering (the pill reads
  * Unavailable), so Atlas has no reading, which is not "none running" (#1923): the pill's own "Unable to load".
+ * `recordingDays` (liveRecordingDays, CIV-5810): an agency the cloud recorder records says so, as the Live report page does.
  */
-export function liveRouteEmptyNotice(agencyName: string, routeShortName: string, polled: boolean, followed: readonly string[], feedFailed = false): string {
+export function liveRouteEmptyNotice(agencyName: string, routeShortName: string, polled: boolean, followed: readonly string[], feedFailed = false, recordingDays: number | null = null): string {
   if (!polled) {
     return followed.length > 0
       ? `${liveDoesNotCover(agencyName, routeShortName)} It covers ${agencyName} routes ${joinList(followed)}.`
-      : liveCoversNoRoutes(agencyName);
+      : liveNoAgencyAnalysis(agencyName, recordingDays);
   }
   if (feedFailed) return LIVE_UNABLE_TO_LOAD;
   return `No ${agencyName} ${routeShortName} vehicles are running right now.`;

@@ -21,7 +21,7 @@
   "cities": [
     "Saint-Jérôme, Quebec"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270807",
@@ -46,8 +46,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -59,5 +58,6 @@
   "lastRawArchiveKey": "20270807-c7e18525c8c8f1f5",
   "lastFeedContentKey": "e564a430da673e5b",
   "lastTimetableKey": "66d4e1fb068daa3b",
-  "timetableChangedAt": "20261102"
+  "timetableChangedAt": "20261102",
+  "lastProcessConfigKey": "3b51da4391942672"
 }

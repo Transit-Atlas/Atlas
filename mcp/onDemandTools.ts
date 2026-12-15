@@ -95,7 +95,7 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
     serviceHours: hours.length ? hours : z.serviceHours ?? null,
     ...(z.hoursNote ? { hoursNote: z.hoursNote } : {}),
     // #2344 (CIV-4973): a zone with a known last day says the date, not just that it ends "after its last day".
-    ...(z.validUntil ? { lastDay: z.validUntil } : {}),
+    ...(z.validUntil ? { lastDay: z.validUntil, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.validUntil) } : {}),
     ...(!hours.length && !z.serviceHours && !z.hoursNote ? { noHours: NO_HOURS } : {}),
     pickup: onDemandPickupSentence(service, areaName),
     tripRules: z.tripRules ?? null,
@@ -185,7 +185,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     const timeZone = (catalogAgency as { timezone?: string } | null)?.timezone ?? (entry.agency?.timezone as string | undefined);
     const service = onDemandZonesInEffect({ ...(entry.area as Omit<OnDemandServiceDetails, 'features'>), features: geometry.features, stopFeatures: geometry.stopFeatures }, localDateIn(timeZone)) as OnDemandServiceDetails & { features: GeoJSON.Feature[]; sourceUrl?: string };
     const zones = service.features as GeoJSON.Feature[];
-    const base = { agency: name, ...(entry.public ? {} : { beta: BETA_SERVICE_ROLLOUT_NOTICE }), source: SOURCE };  // #2307 (CIV-1784): no link to the agency's page, which is where riders book
+    const base = { agency: name, ...(entry.public ? {} : { beta: BETA_SERVICE_ROLLOUT_NOTICE }), riderRulesNote: MCP_ANSWER_NOTES.onDemandNoRiderRules, source: SOURCE };  // #2307 (CIV-1784): no link to the agency's page, which is where riders book
     // #2240 (CIV-4378): a service with no zone outline is either drawn as its stops alone (Ride CK), answered with the
     // map card's service wording and stop count, or not on the map at all, which says so in the map's own words.
     if (!zones.length) {

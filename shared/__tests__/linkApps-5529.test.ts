@@ -6,7 +6,7 @@ import { linkAppShares, MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY } from '../mcpTestTa
 // already logged; no location, nothing new collected.
 describe('a link\'s calls per app (CIV-5529)', () => {
   it('reads only the logged client name per link', () => {
-    expect(LINK_APPS_SQL).toBe('SELECT tester, client_name AS client, COUNT(*) AS calls FROM calls GROUP BY tester, client_name');
+    expect(LINK_APPS_SQL).toBe('SELECT tester, client_name AS client, COUNT(*) AS calls FROM calls WHERE COALESCE(internal_check, 0) = 0 GROUP BY tester, client_name');
   });
   it('gives each app\'s share, busiest first, counting checks together and unnamed clients as Unknown app', () => {
     expect(linkAppShares([

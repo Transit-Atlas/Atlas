@@ -40,7 +40,7 @@
     "Castro Valley, California",
     "Milpitas, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270403",
@@ -65,8 +65,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -78,5 +77,6 @@
   "lastRawArchiveKey": "20270403-073404069aa19e66",
   "lastFeedContentKey": "1c2346afe4f894f4",
   "lastTimetableKey": "c8159cd8b591af76",
-  "timetableChangedAt": "20260723"
+  "timetableChangedAt": "20260723",
+  "lastProcessConfigKey": "403a18da1280faa7"
 }

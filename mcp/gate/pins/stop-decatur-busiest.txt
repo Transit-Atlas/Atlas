@@ -10,7 +10,7 @@ ok: true
   "8"
  ],
  "servedWithoutDeparturesNote": "Routes 1, 2, 8 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
- "reads": "Departures at E WILLIAM ST & N FRANKLIN ST, toward each destination, as the map's stop card shows them.",
+ "reads": "Departures at E WILLIAM ST & N FRANKLIN ST, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",
  "routes": [
   {
    "route": "21",

@@ -5,6 +5,7 @@ import type { AtlasMode } from './config';
 import type { SupplementalFeedMeta } from './feedAvailability';
 import type { HiddenAgencyReason } from './hiddenAgencyNote';
 import type { CorrectionNotice } from './correctionNotices';
+import { agencyCount } from './agencyGroups';
 
 /**
  * CIV-461: the agency's own data licence page, as read on `checkedOn`. `credit` is the page's own wording, verbatim,
@@ -112,5 +113,6 @@ export function buildAgencyCatalog(
       return { ...agency, ...legacy, ...(feedCredit ? { feedCredit } : {}) } as unknown as AgencyCatalogEntry;
     });
 
-  return { mode, agencyCount: agencies.length, agencies };
+  // CIV-5843: a parent agency's feeds are one agency, counted with the shared agencyCount, never the feed count.
+  return { mode, agencyCount: agencyCount(agencies), agencies };
 }

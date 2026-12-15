@@ -81,11 +81,11 @@
     }
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-190/latest.zip",
-  "lastFeedExpiry": "20270228",
+  "lastFeedExpiry": "20270314",
   "lastFeedVersion": null,
   "region": "Missouri",
   "ntdId": "70006",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "St. Louis, Missouri",
     "Florissant, Missouri",
@@ -93,8 +93,8 @@
     "Saint Peters, Missouri"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270228-bbba2826dd135997",
-  "lastFeedCheckAt": "20261211",
+  "lastRawArchiveKey": "20270314-59d9bb14916a3e95",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270314",
@@ -113,16 +113,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 426,
-      "feedExpiry": "20270228",
+      "featureCount": 423,
+      "feedExpiry": "20270314",
       "routeCount": 61,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "modeOverrides": [
     {
@@ -138,17 +137,18 @@
       "reason": "MetroLink is light rail, published as route_type 2 (commuter rail)"
     }
   ],
-  "lastPeekedExpiry": "20270228",
-  "lastServiceWeek": "98fce254ba4024d1",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261125",
-  "lastFeedContentKey": "9a8b77d66c803241",
-  "lastTimetableKey": "672b7d14237da697",
-  "timetableChangedAt": "20261130",
-  "refusedFeedSha256": "efc72b0016cec2ace0b20197afd6032afcb53188f2504372c09ae5843c211001",
+  "lastPeekedExpiry": "20270314",
+  "lastServiceWeek": "665d990c80c7659f",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261210",
+  "lastFeedContentKey": "f5f6e7e5fa5bea40",
+  "lastTimetableKey": "5e19c67e04c70a5c",
+  "timetableChangedAt": "20261214",
   "dataLicense": {
     "url": "https://www.metrostlouis.org/developer-resources/",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "37cce40dfa283838",
+  "nextResumeDate": "20261221"
 }

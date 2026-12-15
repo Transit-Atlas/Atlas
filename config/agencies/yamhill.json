@@ -25,7 +25,7 @@
     "Tigard, Oregon",
     "Hillsboro, Oregon"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -46,8 +46,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -63,5 +62,6 @@
   "lastTimetableKey": "59f593cc82e7fac0",
   "timetableChangedAt": "20260823",
   "lastRawArchiveKey": "20271231-1448bc0ac88527c0",
-  "lastFeedContentKey": "1987931e78144220"
+  "lastFeedContentKey": "1987931e78144220",
+  "lastProcessConfigKey": "bb70558055d28cda"
 }

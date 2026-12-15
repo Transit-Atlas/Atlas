@@ -29,7 +29,7 @@
     "Near North Side, Illinois",
     "Oak Park, Illinois"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -45,7 +45,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 3,
-      "featureCount": 988,
+      "featureCount": 985,
       "feedExpiry": "20261231",
       "routeCount": 132,
       "problemShapes": 0,
@@ -53,8 +53,7 @@
       "mismatchRoutes": 3,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -76,5 +75,6 @@
     "name": "Developer License Agreement and Terms of Use",
     "credit": "Data provided by Chicago Transit Authority",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "42a44d72fedac821"
 }

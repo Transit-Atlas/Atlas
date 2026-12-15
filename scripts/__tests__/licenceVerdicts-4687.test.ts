@@ -16,12 +16,16 @@ describe('licence verdicts (CIV-4687)', () => {
     expect(config('metra').dataLicense.credit).toContain('not sponsored, affiliated, or operated by Metra');
     expect(config('metra').dataLicense.updatedLabel?.length).toBeGreaterThan(0);
   });
-  it('CityBus and Spokane stay on the map and off the hosted MCP, each with its reason', () => {
-    for (const slug of ['citybus-lafayette', 'spokane']) {
-      expect(agencyShows(slug, 'map', 'public')).toBe(true);
-      expect(agencyShows(slug, 'mcp', 'public')).toBe(false);
-      expect(REDISTRIBUTION_REASONS[slug]).toBeTruthy();
-    }
+  it('CityBus stays on the map and off the hosted MCP, with its reason', () => {
+    expect(agencyShows('citybus-lafayette', 'map', 'public')).toBe(true);
+    expect(agencyShows('citybus-lafayette', 'mcp', 'public')).toBe(false);
+    expect(REDISTRIBUTION_REASONS['citybus-lafayette']).toBeTruthy();
+  });
+  // CIV-5877 (Ryan, 2026-12-15: "The MCP is ok for scheduled data just not live"): Spokane's schedules are on the hosted MCP.
+  it('Spokane is on the map and the hosted MCP, with no terms reason', () => {
+    expect(agencyShows('spokane', 'map', 'public')).toBe(true);
+    expect(agencyShows('spokane', 'mcp', 'public')).toBe(true);
+    expect(REDISTRIBUTION_REASONS.spokane).toBeUndefined();
   });
   it('the agencies shown as-is have their terms read', () => {
     for (const slug of ['nyct-bus-manhattan', 'nyct-bus-queens', 'nyct-bus-bronx', 'nyct-bus-brooklyn', 'nyct-bus-si', 'mnr', 'mta-bus-company', 'njt', 'nice', 'knoxville']) {

@@ -33,7 +33,7 @@
       "default": "public",
       "liveMap": "mac",
       "liveAnalysis": "mac",
-      "mcp": "mac",
+      "mcp": "public",
       "studio": "mac"
     },
     "columbia-county-rider": "mac",

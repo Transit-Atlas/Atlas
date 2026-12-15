@@ -17,13 +17,13 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2209/latest.zip",
   "region": "South Carolina",
   "ntdId": "40141",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "lastFeedExpiry": "20270515",
-  "lastFeedVersion": "f5d219df-fe61-455f-818b-b8b227727f3f",
+  "lastFeedVersion": "2ad7f722-3f5d-4bb3-9bdd-4380a54ede06",
   "cities": [
     "Columbia, South Carolina"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270515",
@@ -39,16 +39,15 @@
       "validationWarnings": 1,
       "shapeAnomalies": 3,
       "routeHeadwayMismatches": 0,
-      "featureCount": 175,
+      "featureCount": 179,
       "feedExpiry": "20270515",
-      "routeCount": 41,
+      "routeCount": 43,
       "problemShapes": 2,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -58,11 +57,12 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "b2dacfd6740d8f92",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "958f40c2a54b77f8",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20260809",
-  "lastTimetableKey": "bd492f5790a01841",
-  "timetableChangedAt": "20261211",
-  "lastRawArchiveKey": "20270515-d3b61d936d0ccbb5",
-  "lastFeedContentKey": "d576f90f2d5158bc"
+  "lastTimetableKey": "6e4c16807d12a6cd",
+  "timetableChangedAt": "20261214",
+  "lastRawArchiveKey": "20270515-decfd3e16ee84b09",
+  "lastFeedContentKey": "ca764063b75831bb",
+  "lastProcessConfigKey": "5238c556dba25982"
 }

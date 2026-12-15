@@ -36,13 +36,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedExpiry": "20270923",
   "lastFeedVersion": "",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270923",
@@ -58,5 +57,6 @@
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20250924",
   "lastTimetableKey": "2ba6d1275384d6d8",
-  "timetableChangedAt": "20261102"
+  "timetableChangedAt": "20261102",
+  "lastProcessConfigKey": "41c17fbcea1a87b8"
 }

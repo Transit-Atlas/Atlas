@@ -1,4 +1,4 @@
-name: "Records: weekly change roll-up"
+name: "Monitor: weekly change roll-up"
 
 # CIV-5570: every Monday morning (Toronto), sum last week's per-publish change records (lines added, removed, changed, net,
 # agencies changed, schedule changes vs Atlas fixes) and add the week's corrections from git and GitHub. The result is
@@ -63,6 +63,7 @@ jobs:
           repository: Transit-Atlas/Atlas-Internal
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
           path: _atlas-records
+          persist-credentials: false
       - name: Roll up last week
         if: steps.token.outputs.have == 'true'
         continue-on-error: true
@@ -77,6 +78,10 @@ jobs:
         continue-on-error: true
         working-directory: _atlas-records
         run: |
+          # CIV-5856: the token is given to git for this step only; the checkout leaves none in .git/config.
+          auth="$(printf 'x-access-token:%s' "$RECORDS_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           label=$(jq -r '.week.label' "$RUNNER_TEMP/weekly.json")
           mkdir -p records/changes/weekly
           cp "$RUNNER_TEMP/weekly.json" "records/changes/weekly/$label.json"

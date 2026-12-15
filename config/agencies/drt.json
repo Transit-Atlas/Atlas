@@ -28,7 +28,7 @@
     "Newmarket, Ontario",
     "Barrie, Ontario"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -49,8 +49,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Toronto",
   "lastFeedSourceKind": "configured",
@@ -72,5 +71,6 @@
     "attribution": "optional",
     "name": "Region of Durham Open Data Licence v.1.0",
     "checkedOn": "2026-12-12"
-  }
+  },
+  "lastProcessConfigKey": "71069ca7eda00a1d"
 }

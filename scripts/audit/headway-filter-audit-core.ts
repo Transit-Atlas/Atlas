@@ -18,7 +18,8 @@ import { HEADWAY_TIERS, PERIOD_KEYS, type PeriodKey } from '../../shared/config'
 import { buildTileHeadwayFilterClause } from '../../shared/tileFilterExprs';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
 import { prepareAgencyRouteFeaturesForTiles } from '../../pipeline/prepareAgencyRoutesForTiles';
-import { passesRouteFilter, type ShapeProperties } from '../../src/hooks/useIntervalStats';
+import { passesRouteFilter } from '../../shared/routeFilter';
+import type { ShapeProperties } from '../../shared/cardTypes';
 
 export type AuditPeriod = 'all' | PeriodKey;
 export const AUDIT_PERIODS: AuditPeriod[] = ['all', ...PERIOD_KEYS];
