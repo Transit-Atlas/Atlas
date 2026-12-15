@@ -16,13 +16,14 @@
   ],
   "feedUrl": "https://data.trilliumtransit.com/gtfs/montgomerytransit-al-us/montgomerytransit-al-us.zip",
   "region": "Alabama",
+  "ntdId": "40044",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "UTC: 08-Jan-2026 10:11",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Montgomery, Alabama"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -50,7 +51,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

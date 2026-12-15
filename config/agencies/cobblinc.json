@@ -12,13 +12,14 @@
   "lastFeedExpiry": "20270327",
   "lastFeedVersion": "20261019",
   "region": "Georgia",
+  "ntdId": "40078",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Smyrna, Georgia",
     "Marietta, Georgia",
     "Atlanta, Georgia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270327",
@@ -43,7 +44,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

@@ -62,6 +62,23 @@ export type McpLinkChange =
   | { action: 'addRow'; name: string; city: string; kinds: McpDataKind[] }
   | { action: 'removeRow'; name: string; id: number };
 
+/**
+ * CIV-5775: the questions people on External links asked, newest first, for MCP Analytics and the Questions page (CIV-5772,
+ * Ryan's spec "listing every asked question": read a page of MCP_EXTERNAL_QUESTIONS_SHOWN at a time, by offset): one row per question (its ID on
+ * one UTC day, on one link; a blank ID is no question, #1706), with its words as the assistant last sent them. Internal
+ * links are left out (CIV-5774: a link's group is its kind; they go on Testing).
+ */
+export const MCP_EXTERNAL_QUESTIONS_SHOWN = 50;
+export const EXTERNAL_QUESTIONS_SQL = `SELECT MIN(c.at) AS at, c.tester, MAX(c.question) AS question, COUNT(*) AS calls FROM calls c JOIN testers t ON t.name = c.tester WHERE COALESCE(t.kind, '') != '${MCP_LINK_KIND_KEPT}' AND TRIM(COALESCE(c.question_id, '')) != '' GROUP BY c.tester, substr(c.at, 1, 10), c.question_id ORDER BY at DESC, c.tester, c.question_id LIMIT ? OFFSET ?`;
+export interface McpExternalQuestion { at: string; tester: string; question: string | null; calls: number }
+/** CIV-5772: one page of them; `more` is true when older questions follow (absent from a server before paging: no more). */
+export interface McpExternalQuestionPage { questions: McpExternalQuestion[]; more?: boolean }
+/** CIV-5772: a request's offset, a whole number from 0. */
+export const offsetOf = (raw: string | null): number => Math.max(0, Math.floor(Number(raw ?? 0)) || 0);
+/** CIV-5772: a page from rows read with LIMIT `limit + 1`: the first `limit`, and whether one more was there. */
+export const externalQuestionPage = <T>(rows: readonly T[], limit: number): { questions: T[]; more: boolean } =>
+  ({ questions: rows.slice(0, limit), more: rows.length > limit });
+
 /** How many of the Agency links' latest calls the MCP page lists. */
 export const MCP_AGENCY_CALLS_SHOWN = 100;
 /** One Agency link's call, as the MCP page lists it: the question, the tool, the answer and when. */

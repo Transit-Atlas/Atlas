@@ -9,6 +9,7 @@
     -122.1
   ],
   "region": "Washington",
+  "ntdId": "00040",
   "bbox": [
     47.15,
     -122.5,
@@ -47,7 +48,7 @@
     "Kent, Washington",
     "Federal Way, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270328",
@@ -69,7 +70,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11"
+    "checkedAt": "2026-12-11",
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { dailyOf, moreRequests, readWindow, windowRequests } from '../analytics';
-import { actionName, analyticsFailureReason, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
+import { dailyOf, engagedRequests, withNewAndReturning, moreRequests, readWindow, windowRequests } from '../analytics';
+import { actionName, analyticsFailureReason, ENGAGED_EVENTS, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
 
 // CIV-2068: the Analytics page's figures from the GA4 Data API (read-only key on this Mac).
 describe('Analytics through the local API', () => {
@@ -46,6 +46,7 @@ describe('Analytics through the local API', () => {
       actions: [],
       cities: [],
       filters: [],
+      engaged: { now: 0, previous: 0 },
     });
     const row = (name: string, v: string) => ({ dimensionValues: [{ value: name }], metricValues: [{ value: v }] });
     const more = readWindow(14, [], [
@@ -83,12 +84,33 @@ describe('Analytics through the local API', () => {
     expect(filters.dimensionFilter?.filter?.stringFilter?.value).toBe('filter_changed');
   });
 
+  it('asks a third batch for engaged visits in the window and the one before, and reads both (CIV-5781)', () => {
+    const [req] = engagedRequests(28);
+    expect(req.dateRanges).toEqual([{ startDate: '28daysAgo', endDate: 'yesterday' }, { startDate: '56daysAgo', endDate: '29daysAgo' }]);
+    expect(req.metrics).toEqual([{ name: 'sessions' }]);
+    expect(req.dimensionFilter.filter.inListFilter.values).toEqual([...ENGAGED_EVENTS]);
+    const range = (r: string, v: string) => ({ dimensionValues: [{ value: r }], metricValues: [{ value: v }] });
+    expect(readWindow(28, [], [], [{ rows: [range('date_range_1', '35'), range('date_range_0', '97')] }]).engaged).toEqual({ now: 97, previous: 35 });
+  });
+
   it('fills a day GA leaves out (no visits) with 0, across a month end', () => {
     const row = (date: string, v: string) => ({ dimensionValues: [{ value: date }], metricValues: [{ value: v }] });
     expect(dailyOf({ rows: [row('20261101', '3'), row('20261029', '4'), row('20261031', '2')] })).toEqual([
       { date: '20261029', visitors: 4 }, { date: '20261030', visitors: 0 }, { date: '20261031', visitors: 2 }, { date: '20261101', visitors: 3 },
     ]);
     expect(dailyOf(undefined)).toEqual([]);
+  });
+
+  // CIV-5783: the Visitors chart test needs each day's new and returning visitors; GA's "(not set)" is in neither.
+  it('adds each day\'s new and returning visitors from one date-by-newVsReturning report', () => {
+    expect(engagedRequests(28)[1]).toMatchObject({ dimensions: [{ name: 'date' }, { name: 'newVsReturning' }], metrics: [{ name: 'activeUsers' }] });
+    const r = (date: string, kind: string, v: string) => ({ dimensionValues: [{ value: date }, { value: kind }], metricValues: [{ value: v }] });
+    const daily = [{ date: '20261208', visitors: 103 }, { date: '20261209', visitors: 40 }];
+    expect(withNewAndReturning(daily, { rows: [r('20261208', 'new', '80'), r('20261208', 'returning', '21'), r('20261208', '(not set)', '2'), r('20261209', 'returning', '40')] })).toEqual([
+      { date: '20261208', visitors: 103, newVisitors: 80, returning: 21 },
+      { date: '20261209', visitors: 40, newVisitors: 0, returning: 40 },
+    ]);
+    expect(withNewAndReturning(daily, undefined)).toBe(daily);
   });
 
   it('answers not available without the key on this Mac', async () => {

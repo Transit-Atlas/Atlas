@@ -23,8 +23,8 @@
  * site shows all its lines in the panel.
  */
 
-import { EXPLORE_LABEL, TRY_IT_LABEL } from '../../shared/noticeCopy';
-import { AGENCY_INDEX_PATH, COMPARE_PATH } from '../../shared/pagePaths';
+import { EXPLORE_LABEL, TRY_IT_LABEL } from './noticeCopy';
+import { AGENCY_INDEX_PATH, COMPARE_PATH } from './pagePaths';
 
 /** Where and how one site lists a feature. */
 export interface WhatsNewLine {

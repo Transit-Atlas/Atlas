@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Washington",
+  "ntdId": "00064",
   "center": [
     46.0622,
     -118.339
@@ -18,7 +19,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-820/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -40,7 +41,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20271231-f1e15c047ee2bb46",
   "lastFeedContentKey": "2aaf7d58410adced",

@@ -19,6 +19,7 @@
   "lastFeedExpiry": "20261220",
   "lastFeedVersion": "V772-218-220-20261203",
   "region": "Texas",
+  "ntdId": "60056",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Dallas, Texas",
@@ -33,7 +34,7 @@
     "Frisco, Texas"
   ],
   "timezone": "America/Chicago",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261220",
@@ -57,7 +58,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

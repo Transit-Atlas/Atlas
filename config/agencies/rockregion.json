@@ -12,6 +12,7 @@
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": null,
   "region": "Arkansas",
+  "ntdId": "60033",
   "lastRefreshedAt": "2026-11-06",
   "cities": [
     "Little Rock, Arkansas",
@@ -19,14 +20,14 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20251019-9254f70ee7df65fe",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270320",
+  "expiredFeedCheckExpiry": "20270323",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "GTFS validation failed (3 error(s))",
-  "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 6,
+  "feedRefreshErrorAt": "20261215",
+  "feedRefreshRetryCount": 7,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.rrmetro.cadavl.com/RRMETRO/GTFS/GTFS_RRMETRO.zip",
   "feedQuality": {
@@ -47,7 +48,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20261231",
   "lastFeedStart": "20261008",

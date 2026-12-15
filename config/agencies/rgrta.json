@@ -4,6 +4,7 @@
   "displayArea": "Greater Rochester",
   "websiteUrl": "https://www.myRTS.com",
   "region": "New York",
+  "ntdId": "20113",
   "center": [
     43.157,
     -77.615
@@ -17,7 +18,7 @@
     "Rochester, New York",
     "Irondequoit, New York"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -40,7 +41,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://scheduledata.rgrta.com/google_transit.zip",

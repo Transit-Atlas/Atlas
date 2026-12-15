@@ -15,6 +15,7 @@
     -122.3439
   ],
   "region": "California",
+  "ntdId": "90009",
   "bbox": [
     37.36,
     -122.52,
@@ -37,7 +38,7 @@
     "San Francisco, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -59,7 +60,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",

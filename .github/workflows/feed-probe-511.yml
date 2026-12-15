@@ -1,4 +1,4 @@
-name: "Feeds: compare a 511 feed"
+name: "Monitor: compare a 511 feed"
 
 # CIV-3069: find an agency in 511's operator list and compare its 511 feed with the feed Atlas has configured.
 # Read-only: it holds only the 511 key (no R2 keys), changes no config and uploads only the report (never the 511

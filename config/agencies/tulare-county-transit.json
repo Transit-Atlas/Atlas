@@ -11,6 +11,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-646/latest.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-646/latest.zip",
   "region": "California",
+  "ntdId": "90310",
   "lastFeedExpiry": "20270430",
   "lastFeedVersion": "UTC: 02-Dec-2026 17:13",
   "lastRefreshedAt": "2026-12-08",
@@ -21,7 +22,7 @@
     "Delano, California",
     "Fresno, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -46,7 +47,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

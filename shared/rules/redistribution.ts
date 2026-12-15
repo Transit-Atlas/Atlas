@@ -25,7 +25,8 @@ export const REDISTRIBUTION_REASONS: Readonly<Record<string, string>> = {
   // CIV-2124, group C: the terms need the agency's consent; out until it gives it in writing.
   'norta': 'New Orleans RTA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'cata-lansing': 'CATA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
-  'spokane': 'Spokane Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  // CIV-5877 (Ryan, 2026-12-15: "The MCP is ok for scheduled data just not live"): Spokane's schedules are open to every
+  // tool; its Live recordings stay on the Mac (config shows: liveAnalysis, liveMap "mac").
   'trimet': 'TriMet’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'vre': 'VRE’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'rtcwashoe': 'RTC Washoe’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',

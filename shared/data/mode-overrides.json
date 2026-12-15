@@ -141,6 +141,13 @@
       "reason": "Buffalo Metro Rail is light rail, published as route_type 0 (tram); replaces the former agency-name rule (#811)"
     },
     {
+      "agencySlug": "nfta",
+      "routeType": 1,
+      "routeLongName": "Metro Rail",
+      "mode": 100,
+      "reason": "Buffalo Metro Rail is light rail; the rail feed has published it as route_type 1 (subway) since Dec 2026, so the gate read it as a lost tram/light rail mode (CIV-5947). The route_type 0 entry stays for the live data."
+    },
+    {
       "agencySlug": "detroit-people-mover",
       "routeType": 0,
       "routeShortName": "DPM",
@@ -545,6 +552,14 @@
       "routeShortName": "900",
       "mode": 100,
       "reason": "METRORail is light rail, published as route_type 0 (tram)"
+    },
+    {
+      "agencySlug": "nashvillemta",
+      "routeType": 3,
+      "routeShortName": "90",
+      "routeLongName": "WEGO STAR",
+      "mode": 2,
+      "reason": "WeGo Star (route 90) is commuter rail, published as route_type 3 (bus) (CIV-5947)"
     },
     {
       "agencySlug": "metrostlouis",

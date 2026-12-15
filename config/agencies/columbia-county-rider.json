@@ -8,6 +8,7 @@
   ],
   "feedUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/columbiacounty-or-us/columbiacounty-or-us.zip",
   "region": "Oregon",
+  "ntdId": "00375",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4210/latest.zip",
   "bbox": [
     45.5165,
@@ -24,7 +25,7 @@
   "shows": "mac",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/columbiacounty-or-us/columbiacounty-or-us.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -46,7 +47,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-11-23",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270501-9bb2be59ec0e4c95",
   "lastFeedContentKey": "41736f5c33ea4334",

@@ -9,38 +9,38 @@
   ],
   "feedUrl": "https://trackmybus.kmetro.org/InfoPoint/GTFS-Zip.ashx",
   "region": "Michigan",
+  "ntdId": "50035",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-674/latest.zip",
   "lastFeedExpiry": "20270329",
-  "lastFeedVersion": "20261123",
-  "lastRefreshedAt": "2026-11-23",
+  "lastFeedVersion": "20261214",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Kalamazoo, Michigan"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270329",
   "feedQuality": {
     "status": "review",
-    "score": 95,
+    "score": 94,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 16,
+      "shapeAnomalies": 24,
       "routeHeadwayMismatches": 1,
-      "featureCount": 102,
+      "featureCount": 96,
       "feedExpiry": "20270329",
-      "routeCount": 21,
+      "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Detroit",
   "feedRefreshStatus": "current",
@@ -50,11 +50,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://trackmybus.kmetro.org/InfoPoint/GTFS-Zip.ashx",
   "lastPeekedExpiry": "20270329",
-  "lastServiceWeek": "13c2ec35761f0072",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20261123",
-  "lastRawArchiveKey": "20270329-d8668d5ac2cf3a49",
-  "lastFeedContentKey": "2a4806a55c6e72f3",
-  "lastTimetableKey": "0cee32e01e596ad9",
-  "timetableChangedAt": "20261123"
+  "lastServiceWeek": "ffb6489c9b287dc1",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261214",
+  "lastRawArchiveKey": "20270329-c7b4e6b1b3fee555",
+  "lastFeedContentKey": "3fe20b4a9f13586e",
+  "lastTimetableKey": "6030995f248c4c32",
+  "timetableChangedAt": "20261215",
+  "lastProcessConfigKey": "6f7d11da34106716"
 }

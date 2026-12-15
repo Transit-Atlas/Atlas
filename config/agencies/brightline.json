@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Florida",
+  "ntdIdMissing": "Not an NTD reporter (private/intercity)",
   "center": [
     26.3538,
     -80.1455
@@ -24,50 +25,52 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-1126/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271006",
+  "expiredFeedCheckExpiry": "20271130",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "review",
+    "score": 90,
+    "reasons": [
+      "1 minor schedule issue found while reading the feed."
+    ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 0,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 9,
-      "feedExpiry": "20271006",
+      "feedExpiry": "20271130",
       "routeCount": 1,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20271006-0914665a0a867822",
-  "lastFeedContentKey": "944e5cf489a4b150",
-  "lastFeedExpiry": "20271006",
-  "lastPeekedExpiry": "20271006",
-  "lastFeedStart": "20261209",
+  "lastRawArchiveKey": "20271130-84448ae56ca626b6",
+  "lastFeedContentKey": "44544b2ee5d1077f",
+  "lastFeedExpiry": "20271130",
+  "lastPeekedExpiry": "20271130",
+  "lastFeedStart": "20261213",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "514d9afc0fbc67c1",
-  "feedObtainedAt": "20261211",
-  "lastTimetableKey": "bb7ecc97b82a41e3",
-  "timetableChangedAt": "20261211",
+  "lastServiceWeek": "b90b596c8d23a760",
+  "feedObtainedAt": "20261214",
+  "lastTimetableKey": "6679c8c969a28c7f",
+  "timetableChangedAt": "20261214",
   "exceptionNotes": {
     "dataLicense": {
       "reason": "Brightline’s site terms bar scraping scripts against gobrightline.com; Atlas never runs scripts against that site: its feed comes from the Mobility Database mirror (feedUrl), so the site terms aren’t engaged and it shows as-is everywhere.",
       "issue": "CIV-4687",
       "date": "2026-12-10"
     }
-  }
+  },
+  "lastProcessConfigKey": "00ec7116c5e631f6"
 }

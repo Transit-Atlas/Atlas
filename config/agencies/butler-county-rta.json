@@ -3,6 +3,7 @@
   "officialName": "Butler County Regional Transit Authority",
   "displayArea": "Butler County",
   "region": "Ohio",
+  "ntdId": "50157",
   "center": [
     39.425,
     -84.56
@@ -21,21 +22,21 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 50,
-      "feedExpiry": "20281204",
+      "featureCount": 42,
+      "feedExpiry": "20281215",
       "routeCount": 13,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15",
+    "scoredAt": "2026-12-15"
   },
   "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "Fall 2026 11172026",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedVersion": "Winter 26_27 Version 1.0",
+  "lastRefreshedAt": "2026-12-15",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -47,19 +48,20 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.buztrakr.com/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "9982db34265fa595",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261116",
-  "lastRawArchiveKey": "unknown-03c59e8120ba917f",
-  "lastFeedContentKey": "2dad187035b03561",
+  "lastServiceWeek": "f27e762a6091eabb",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "unknown-e98ab430bed208d8",
+  "lastFeedContentKey": "a0d4ef72afc72cec",
   "noFeedEnd": true,
-  "lastTimetableKey": "13ae2b8b39b53a8e",
-  "timetableChangedAt": "20261123",
+  "lastTimetableKey": "168d43051fe996fa",
+  "timetableChangedAt": "20261215",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "df4f4cfb4251935d"
 }

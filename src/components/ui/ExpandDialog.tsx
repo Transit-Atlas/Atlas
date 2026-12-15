@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Maximize2 } from 'lucide-react';
-import { CARD_NOTE, EXPAND_DIALOG_WIDTH, HOVER_TRANSITION } from '../../styles';
+import { EXPAND_DIALOG_WIDTH, HOVER_TRANSITION, CARD_NOTICE } from '../../styles';
 import { PanelCloseButton } from './PanelHeader';
 
 /**
@@ -74,7 +74,7 @@ export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClo
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-black text-[var(--text-primary)]">{title}</h2>
-            {note && <p className={`mt-1 ${CARD_NOTE}`}>{note}</p>}
+            {note && <p className={`mt-1 ${CARD_NOTICE}`}>{note}</p>}
           </div>
           <PanelCloseButton onClick={onClose} label={closeLabel} size="dialog" />
         </div>

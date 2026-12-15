@@ -24,7 +24,8 @@ import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
  * cards have real map pictures (scripts/planner-pictures/capture.mts); every other card keeps the empty picture area until it
  * has its own.
  */
-type ProductCopy = { intro: string; cards: readonly FeatureCardCopy[]; demo: string; demoNote?: DemoNote };
+/** `closing`: a card shown last, just above the demo card (CIV-5692: the MCP page's Tested With). */
+type ProductCopy = { intro: string; cards: readonly FeatureCardCopy[]; closing?: FeatureCardCopy | null; demo: string; demoNote?: DemoNote };
 
 /** CIV-4220, CIV-4287: an AI app is named only once it qualifies (appsForStudioPage); with none, the card stays off. */
 function mcpCopy(): ProductCopy {
@@ -58,24 +59,28 @@ export default function ProductPage({ product }: { product: keyof typeof PRODUCT
   const { title, line } = PRODUCT_CARDS[product];
   const copy = getCopy();
   const tiers = useHeadwayTiers();
-  const colours = featureCardColours(tiers, [...copy.cards.map(() => false), false], PAGE_PRODUCT[product]);
+  const shown = copy.closing ? [...copy.cards, copy.closing] : copy.cards;
+  const colours = featureCardColours(tiers, [...shown.map(() => false), false], PAGE_PRODUCT[product]);
+  const card = (c: FeatureCardCopy, i: number) => {
+    const href = cardLink(c, product);
+    return (
+      <FeatureCard key={c.title} title={c.title} color={colours[i]} picture={product === 'mcp' ? MCP_PICTURES.get(c.title) ?? null : null} flip={i % 2 === 1}>
+        <FeatureCardText {...c} />
+        {href && <ArrowLink href={href}>{AI_ASSISTANT_COPY.aboutCard.link}</ArrowLink>}
+      </FeatureCard>
+    );
+  };
   return (
     <PageShell variant="wide">
       <PageHero title={title} subtitle={line} intro={copy.intro} />
       <div className={`${FEATURE_CARD_SIZES.full.list} py-16 sm:py-20`}>
-        {copy.cards.map((card, i) => {
-          const href = cardLink(card, product);
-          return (
-            <FeatureCard key={card.title} title={card.title} color={colours[i]} picture={product === 'mcp' ? MCP_PICTURES.get(card.title) ?? null : null} flip={i % 2 === 1}>
-              <FeatureCardText {...card} />
-              {href && <ArrowLink href={href}>{AI_ASSISTANT_COPY.aboutCard.link}</ArrowLink>}
-            </FeatureCard>
-          );
-        })}
+        {copy.cards.map(card)}
       </div>
       <DataSourceSection />
-      <div className="pb-16 sm:pb-20">
-        <RequestDemoCard color={colours[copy.cards.length]} text={copy.demo} note={copy.demoNote} flip={copy.cards.length % 2 === 1} />
+      {/* CIV-5692: the closing card sits just above the demo card, in the same list spacing. */}
+      <div className={`${FEATURE_CARD_SIZES.full.list} pb-16 sm:pb-20`}>
+        {copy.closing && card(copy.closing, copy.cards.length)}
+        <RequestDemoCard color={colours[shown.length]} text={copy.demo} note={copy.demoNote} flip={shown.length % 2 === 1} />
       </div>
     </PageShell>
   );

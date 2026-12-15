@@ -9,7 +9,7 @@ import { createSign } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { analyticsFailureReason, ANALYTICS_ACTION_ROWS, ANALYTICS_RANGES, ANALYTICS_REGION_ROWS, GA_AUTOMATIC_EVENTS, ANALYTICS_TOP_ROWS, TILE_MAP_COUNTRIES, type AnalyticsDay, type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow } from '../shared/analyticsReport.js';
+import { analyticsFailureReason, ANALYTICS_ACTION_ROWS, ANALYTICS_RANGES, ANALYTICS_REGION_ROWS, ENGAGED_EVENTS, GA_AUTOMATIC_EVENTS, ANALYTICS_TOP_ROWS, TILE_MAP_COUNTRIES, type AnalyticsDay, type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow } from '../shared/analyticsReport.js';
 import { ANALYTICS_FILTER_ROWS, FILTER_CHANGED_EVENT, FILTER_NAME_DIMENSION, FILTER_VALUE_DIMENSION } from '../shared/analyticsFilters.js';
 
 const CREDENTIALS = join(homedir(), 'Developer/Credentials');
@@ -102,14 +102,46 @@ export function moreRequests(days: number) {
   ];
 }
 
+/**
+ * CIV-5781: the third batch: visits with an engaged event (ENGAGED_EVENTS), in the window and the one before it. GA counts a
+ * session once however many of the events it holds.
+ */
+export function engagedRequests(days: number) {
+  const dateRanges = [{ startDate: `${days}daysAgo`, endDate: 'yesterday' }, { startDate: `${days * 2}daysAgo`, endDate: `${days + 1}daysAgo` }];
+  return [
+    { dateRanges, metrics: [{ name: 'sessions' }], dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: [...ENGAGED_EVENTS] } } } },
+    // CIV-5783: visitors per day split into new and returning (GA's newVsReturning), for the Visitors chart test.
+    { dateRanges: [dateRanges[0]], dimensions: [{ name: 'date' }, { name: 'newVsReturning' }], metrics: [{ name: 'activeUsers' }] },
+  ];
+}
+
+/**
+ * CIV-5783: each day's new and returning visitors added to the daily list. GA counts a visitor once a day in each group;
+ * its "(not set)" visitors are in neither, so new + returning can come out under a day's visitors.
+ */
+export function withNewAndReturning(daily: AnalyticsDay[], report: GaReport | undefined): AnalyticsDay[] {
+  const by = new Map<string, { new: number; returning: number }>();
+  for (const r of report?.rows ?? []) {
+    const date = r.dimensionValues?.[0]?.value ?? '', kind = r.dimensionValues?.[1]?.value;
+    if (kind !== 'new' && kind !== 'returning') continue;
+    const d = by.get(date) ?? { new: 0, returning: 0 };
+    d[kind] += num(r.metricValues[0]?.value);
+    by.set(date, d);
+  }
+  if (!by.size) return daily;
+  return daily.map(d => ({ ...d, newVisitors: by.get(d.date)?.new ?? 0, returning: by.get(d.date)?.returning ?? 0 }));
+}
+
 const num = (v: string | undefined) => Number(v ?? 0) || 0;
 const rowsOf = (r: GaReport | undefined): AnalyticsRow[] => (r?.rows ?? []).map(x => ({ name: x.dimensionValues?.[0]?.value ?? '', value: num(x.metricValues[0]?.value) }));
 
 /** With two date ranges GA adds a dateRange dimension ("date_range_0", "date_range_1") and doesn't promise the order. */
-function totalsFor(report: GaReport | undefined, range: 'date_range_0' | 'date_range_1'): AnalyticsTotals {
+function rangeRow(report: GaReport | undefined, range: 'date_range_0' | 'date_range_1') {
   const rows = report?.rows ?? [];
-  const row = rows.find(r => r.dimensionValues?.[0]?.value === range) ?? (range === 'date_range_0' && !rows[0]?.dimensionValues ? rows[0] : undefined);
-  const t = row?.metricValues ?? [];
+  return rows.find(r => r.dimensionValues?.[0]?.value === range) ?? (range === 'date_range_0' && !rows[0]?.dimensionValues ? rows[0] : undefined);
+}
+function totalsFor(report: GaReport | undefined, range: 'date_range_0' | 'date_range_1'): AnalyticsTotals {
+  const t = rangeRow(report, range)?.metricValues ?? [];
   return { visits: num(t[0]?.value), visitors: num(t[1]?.value), pageViews: num(t[2]?.value), visitSeconds: num(t[3]?.value) };
 }
 
@@ -129,8 +161,8 @@ export function dailyOf(report: GaReport | undefined): AnalyticsDay[] {
   return out;
 }
 
-/** One window's figures from the two batchRunReports answers (reports in windowRequests' and moreRequests' order). */
-export function readWindow(days: (typeof ANALYTICS_RANGES)[number], reports: GaReport[], more: GaReport[] = []): AnalyticsWindow {
+/** One window's figures from the three batchRunReports answers (reports in windowRequests', moreRequests' and engagedRequests' order). */
+export function readWindow(days: (typeof ANALYTICS_RANGES)[number], reports: GaReport[], more: GaReport[] = [], engaged: GaReport[] = []): AnalyticsWindow {
   return {
     days,
     totals: totalsFor(reports[0], 'date_range_0'),
@@ -138,13 +170,14 @@ export function readWindow(days: (typeof ANALYTICS_RANGES)[number], reports: GaR
     pages: rowsOf(reports[1]),
     countries: rowsOf(reports[2]),
     sources: rowsOf(reports[3]),
-    daily: dailyOf(reports[4]),
+    daily: withNewAndReturning(dailyOf(reports[4]), engaged[1]),
     regions: rowsOf(more[0]),
     returning: rowsOf(more[1]).find(r => r.name === 'returning')?.value ?? 0,
     actions: rowsOf(more[2]),
     cities: rowsOf(more[3]),
     filters: (more[4]?.rows ?? []).map(x => ({ filter: x.dimensionValues?.[0]?.value ?? '', value: x.dimensionValues?.[1]?.value ?? '', count: num(x.metricValues[0]?.value) }))
       .filter(r => r.filter && r.filter !== '(not set)'),
+    engaged: { now: num(rangeRow(engaged[0], 'date_range_0')?.metricValues[0]?.value), previous: num(rangeRow(engaged[0], 'date_range_1')?.metricValues[0]?.value) },
   };
 }
 
@@ -165,8 +198,8 @@ export default {
         return ((await res.json()) as { reports: GaReport[] }).reports;
       };
       const windows = await Promise.all(ANALYTICS_RANGES.map(async days => {
-        const [reports, more] = await Promise.all([batch(windowRequests(days)), batch(moreRequests(days))]);
-        return readWindow(days, reports, more);
+        const [reports, more, engaged] = await Promise.all([batch(windowRequests(days)), batch(moreRequests(days)), batch(engagedRequests(days))]);
+        return readWindow(days, reports, more, engaged);
       }));
       return json({ available: true, windows });
     } catch (error) {

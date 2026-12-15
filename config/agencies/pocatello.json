@@ -12,6 +12,7 @@
   "lastFeedVersion": "14FEB26",
   "lastRefreshedAt": "2026-11-02",
   "region": "Idaho",
+  "ntdId": "00022",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-171/latest.zip",
   "bbox": [
     42.76,
@@ -22,7 +23,7 @@
   "cities": [
     "Pocatello, Idaho"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -48,7 +49,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

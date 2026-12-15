@@ -44,7 +44,7 @@ export function mapLink(view: { route?: { agency: string; routeId: string }; age
 }
 
 // The early-morning window rule lives with the hour-by-hour view that also reads it (#1868).
-export { startsInWindow, windowHas } from './atlasData';
+export { dayStartHas, startsInWindow, windowHas } from './atlasData';
 /** The schedule's end date, or for a feed that gives none Ryan's "no end date" words (CIV-3115), never the placeholder cap. */
 export const validThrough = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean; noFeedEndRolling?: boolean; timetableChangedAt?: string | null }, today = todayIso()) =>
   givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, today.replace(/-/g, '')) ? noEndDateValidThrough(a, today) : isoDate(a.lastFeedExpiry);

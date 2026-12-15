@@ -54,9 +54,12 @@ export default function LegalPage({ document }: { document: LegalDocument }) {
       contents={{ title: doc.title, items: doc.sections.map(({ id, title }) => ({ id, label: title })) }}
       articleClassName="text-sm leading-relaxed text-[var(--text-dim)]"
     >
-      <header><PageTitle className="text-[var(--text-primary)]">{doc.title}</PageTitle><p className="mt-3">{doc.updated}</p></header>
-      {/* CIV-5761: the intro is one block, its paragraphs as close as a section's, not a section gap apart. */}
-      <div className={DOCS_PARAGRAPH_GAP}>{doc.intro.map((paragraph, i) => <p key={i}><Inline paragraph={paragraph} /></p>)}</div>
+      {/* CIV-5761: the title, its "Last updated" line and the intro are one block, so the intro starts one paragraph gap
+          under the date line (Ryan: "is the spacding off here between paras"), not a section gap. */}
+      <div className={DOCS_PARAGRAPH_GAP}>
+        <header><PageTitle className="text-[var(--text-primary)]">{doc.title}</PageTitle><p className="mt-3">{doc.updated}</p></header>
+        {doc.intro.map((paragraph, i) => <p key={i}><Inline paragraph={paragraph} /></p>)}
+      </div>
       {doc.sections.map(section => section.id === 'contact'
         ? <Contact key={section.id} {...section} />
         : <Section key={section.id} id={section.id} title={section.title}>{section.paragraphs.map((paragraph, i) => <p key={i}><Inline paragraph={paragraph} /></p>)}</Section>)}

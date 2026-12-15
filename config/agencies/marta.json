@@ -10,10 +10,13 @@
     -84.388
   ],
   "feedUrl": "https://www.itsmarta.com/google_transit_feed/google_transit.zip",
-  "historyMdbFeedIds": ["mdb-368"],
+  "historyMdbFeedIds": [
+    "mdb-368"
+  ],
   "lastFeedExpiry": "20270416",
   "lastFeedVersion": null,
   "region": "Georgia",
+  "ntdId": "40022",
   "lastRefreshedAt": "2026-12-13",
   "cities": [
     "Atlanta, Georgia",
@@ -25,7 +28,7 @@
     "Roswell, Georgia",
     "Smyrna, Georgia"
   ],
-  "lastFeedCheckAt": "20261213",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270416",
@@ -47,7 +50,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-13"
+    "checkedAt": "2026-12-13",
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

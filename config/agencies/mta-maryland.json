@@ -14,12 +14,13 @@
     "https://mdotmta-gtfs.s3.amazonaws.com/mdotmta_gtfs_metro.zip"
   ],
   "lastFeedExpiry": "20271225",
-  "lastFeedVersion": "20261120",
+  "lastFeedVersion": "20261210",
   "region": "Maryland",
+  "ntdId": "30034",
   "parentAgency": "mta-maryland",
   "pageSlug": "mta-maryland-baltimore",
   "pageTitleQualifier": "Bus, Metro and Light Rail",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Baltimore, Maryland",
     "Towson, Maryland",
@@ -29,7 +30,7 @@
     "Bowie, Maryland",
     "Columbia, Maryland"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271225",
@@ -50,7 +51,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -80,11 +81,12 @@
     }
   ],
   "lastPeekedExpiry": "20271225",
-  "lastServiceWeek": "91c31e86c7cfebbb",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20261120",
-  "lastRawArchiveKey": "20270206-249706d76e1e926a",
-  "lastFeedContentKey": "718a4b9e6cb908bb",
-  "lastTimetableKey": "6f9cb2c099a28005",
-  "timetableChangedAt": "20261123"
+  "lastServiceWeek": "25aa01e30af8dba6",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261210",
+  "lastRawArchiveKey": "20270206-b4c08993e281bddb",
+  "lastFeedContentKey": "aa7794fc5789cca8",
+  "lastTimetableKey": "486a205439f14248",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "56507ffc947ef500"
 }

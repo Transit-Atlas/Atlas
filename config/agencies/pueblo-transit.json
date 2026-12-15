@@ -9,13 +9,14 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2232/latest.zip",
   "region": "Colorado",
+  "ntdId": "80007",
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "UTC: 20-Nov-2026 16:57",
   "lastRefreshedAt": "2026-11-23",
   "cities": [
     "Pueblo, Colorado"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -41,7 +42,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

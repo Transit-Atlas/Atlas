@@ -20,7 +20,7 @@ function files(dir: string): string[] {
 describe('one shared figure tile', () => {
   it('the site usage page and the MCP overview both use it', () => {
     for (const path of ['pages/AnalyticsPage.tsx', 'pages/mcp/McpOverview.tsx']) expect(read(path), path).toMatch(TILE_IMPORT);
-    expect(read('pages/McpAnalyticsPage.tsx')).toMatch(/<Overview include=\{include\} \/>/);
+    expect(read('pages/McpAnalyticsCombinedPage.tsx')).toMatch(/<Overview include=\{include\} \/>/);
   });
   it('no other file defines a figure tile or its change line', () => {
     const own = files(SRC).filter(p => !p.endsWith(join('components', 'ui', 'FigureTile.tsx')));

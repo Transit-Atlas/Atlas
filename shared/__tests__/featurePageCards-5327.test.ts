@@ -23,8 +23,10 @@ describe('pages read their feature cards from the inventory (CIV-5327)', () => {
     expect(titles.indexOf(LIVE_PRODUCT_COPY.cards.week.title)).toBe(titles.indexOf('Slowest Stretches') + 1);
     expect(pagesShowingWay('lateness', 'live')).toEqual(['live', 'studio']);
   });
-  it('the MCP page keeps its cards in order, with the tested card after Works with Your AI Tools', () => {
+  it('the MCP page keeps its cards in order, with the tested card last, by the demo card (CIV-5692)', () => {
     const tested = { title: 'Tested', text: 'x' };
-    expect(mcpProductCopy({ title: '', text: 'c' }, tested).cards.map(c => c.title)).toEqual([AI_ASSISTANT_COPY.cards.ask.title, AI_ASSISTANT_COPY.cards.covers.title, AI_ASSISTANT_COPY.cards.hosted.title, 'Tested']);
+    const copy = mcpProductCopy({ title: '', text: 'c' }, tested);
+    expect(copy.cards.map(c => c.title)).toEqual([AI_ASSISTANT_COPY.cards.ask.title, AI_ASSISTANT_COPY.cards.covers.title, AI_ASSISTANT_COPY.cards.hosted.title]);
+    expect(copy.closing).toBe(tested);
   });
 });
