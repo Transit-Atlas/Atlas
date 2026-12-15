@@ -166,8 +166,8 @@ export const MCP_DOCS = {
   // Testing (Internal links, automated runs, this Mac), and the earlier combined page kept as it was. Spec:
   // Atlas-Internal/docs/product/ANALYTICS_PAGES.md. Not asked for: these words.
   pages: {
-    analyticsIntro: 'People on External links: how many asked Atlas Studio questions, whether they came back, and what they asked. Our own chats and test rounds are on Testing.',
-    testingIntro: 'Our own use: test rounds and their scores, the test questions, our chats’ calls and this Mac’s local server, and the hosted server’s versions.',
+    analyticsIntro: `People on External links: how many asked ${MCP_PRODUCT_NAME} questions, whether they came back and what they asked. Our own chats and test rounds are on Testing.`,
+    testingIntro: 'Our own use: test rounds and their scores, the test questions, the hosted server’s versions and our chats’ calls, this Mac’s local server included.',
     combinedNote: 'The earlier page, with External and Internal links together. Analytics and Testing show them apart.',
     externalWho: 'External links',
     internalWho: 'Internal links',
