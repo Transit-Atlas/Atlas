@@ -17,6 +17,7 @@
   "feedUrl": "https://metracolumbus.com/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-40024/latest.zip",
   "region": "Georgia",
+  "ntdId": "40024",
   "cities": [
     "Columbus, Georgia",
     "Muscogee County, Georgia"

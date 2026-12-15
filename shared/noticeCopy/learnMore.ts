@@ -230,7 +230,7 @@ export const SELECT_NONE_LABEL = 'None';
 /** The Compare button and its screen-reader name. */
 export const COMPARE_LABEL = FEATURE_NAMES.compare;
 
-export const COMPARE_ARIA_LABEL = 'Compare two maps';
+export const COMPARE_ARIA_LABEL = 'Compare 2 maps';
 
 export const ROUTES_IN_VIEW_LABEL = 'Routes in view';
 

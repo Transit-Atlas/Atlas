@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11684/BMTA_GTFS.zip",
   "region": "Michigan",
+  "ntdId": "50029",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-50029/latest.zip",
   "lastFeedExpiry": "20270227",
   "lastFeedVersion": "20240313",

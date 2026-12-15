@@ -9,7 +9,8 @@ import { LAST_WEEK_COLUMN, THIS_WEEK_COLUMN } from '../../../shared/noticeCopy';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { percentText } from '../../../shared/numberText';
 import { weekForBand, type DashboardBand, type LiveV3 } from '../../../shared/liveDashboard';
-import { DEFAULT_CUTOFFS, cutoffFactorText, cutoffMinutesText, figuresAtCutoffs, type CustomFigure, type Cutoffs } from '../../../shared/liveCutoffs';
+import { DEFAULT_CUTOFFS, figuresAtCutoffs, type CustomFigure, type Cutoffs } from '../../../shared/liveCutoffs';
+import { STUDIO_CUTOFFS_PENDING } from '../../../shared/noticeCopy';
 import { STUDIO_SETTINGS_TEXT as S } from '../../../shared/liveWording';
 
 /**
@@ -31,20 +32,7 @@ export const STUDIO_CUTOFF_PRESETS: Record<keyof Cutoffs, readonly number[]> = {
 const ORDER: ReadonlyArray<keyof Cutoffs> = ['lateAfterMin', 'earlyBeforeMin', 'bunchedWithinMin', 'gappedFactor'];
 const FIGURE_KEY = { lateAfterMin: 'late', earlyBeforeMin: 'early', bunchedWithinMin: 'bunched', gappedFactor: 'gapped' } as const;
 
-/** The card's wording, pending Ryan's word-for-word OK (CIV-1886 wording list); the chip and its rows are approved (STUDIO_SETTINGS_TEXT). */
-export const STUDIO_CUTOFFS_PENDING = {
-  reset: 'Use the standard cut-offs',
-  title: 'Your cut-offs',
-  figure: (k: keyof Cutoffs, v: number) => ({
-    lateAfterMin: `Late, more than ${cutoffMinutesText(v)}`,
-    earlyBeforeMin: `Early, ${cutoffMinutesText(v)} or more ahead`,
-    bunchedWithinMin: `Bunched, gap under ${cutoffMinutesText(v)}`,
-    gappedFactor: `Gapped, gap over ${cutoffFactorText(v)} scheduled`,
-  })[k],
-  standardNote: 'The figures above and every ranking use the standard cut-offs.',
-  bothNote: 'At your own cut-offs a gap can count as both bunched and gapped, so there is no combined Bunching figure.',
-  noCounts: 'No figure at this cut-off yet for this route.',
-} as const;
+/** The card's wording lives in shared/noticeCopy (CIV-4779). */
 const W = STUDIO_CUTOFFS_PENDING;
 
 /** A choice as its number alone, in the cut-offs' own half steps ("5½", "1½"); the row's unit follows the numbers. */

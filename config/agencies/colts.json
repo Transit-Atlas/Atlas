@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://coltsivl.availtec.com/InfoPoint/gtfs-zip.ashx",
   "region": "Pennsylvania",
+  "ntdId": "30025",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4553/latest.zip",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20261118",

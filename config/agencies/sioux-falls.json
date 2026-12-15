@@ -13,6 +13,7 @@
   "lastFeedVersion": "111",
   "lastRefreshedAt": "2026-12-08",
   "region": "South Dakota",
+  "ntdId": "80002",
   "mdbFeedUrl": "https://s3.amazonaws.com/etatransit.gtfs/siouxareametro.etaspot.net/gtfs.zip",
   "bbox": [
     43.5,

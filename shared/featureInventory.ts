@@ -194,7 +194,7 @@ export const FEATURE_WAYS = {
     researchers: { title: 'Maps You Can Cite', text: 'Every saved map names its source and date, so it’s ready to cite. A link opens the same view with the latest schedules.' },
   },
   history: {
-    researchers: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they ran then, and open any route to see its frequency over the years.`, beta: true },
+    researchers: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they were scheduled then, and open any route to see its frequency over the years.`, beta: true },
   },
   liveMap: {
     live: { title: 'Where Vehicles Are Right Now', text: 'The map shows each vehicle from the agency’s own live data, with the stop it just passed and the next one. Open a route to see how far apart its vehicles are.' },
@@ -229,7 +229,7 @@ export const FEATURE_WAYS = {
     // CIV-4287: Ryan wrote this card's text and approved it word for word on 2026-12-07, with "existing" in italics; the title
     // is Editorial's, with no install or download angle (CIV-4406).
     mcpHosted: MCP_HOSTED,
-    mcpPrivacy: { title: 'Your Questions', text: 'Atlas keeps the questions asked through the tool, and deletes yours if you ask.' },
+    mcpPrivacy: { title: 'Your Questions', text: 'We keep the questions asked through the tool, and delete yours if you ask.' },
     // CIV-4287, Ryan 2026-12-05 on this card: "only claude/" (the help pages cover every AI app). Not asked for: the new words.
     about: { title: 'Use Atlas in Your Own AI Tools', text: 'Ask the AI tool you already use how often a route runs and get figures from the same published schedules as the map.', link: 'See how it works' },
     // CIV-4633: the same card as the AI page's, so the same title.

@@ -13,6 +13,7 @@
   "lastFeedVersion": "UTC: 07-Dec-2026 16:55",
   "lastRefreshedAt": "2026-12-08",
   "region": "North Dakota",
+  "ntdId": "80008",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2199/latest.zip",
   "bbox": [
     47.87,

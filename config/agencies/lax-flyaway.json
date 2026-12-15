@@ -9,6 +9,7 @@
     "checkedOn": "2026-12-09"
   },
   "region": "California",
+  "ntdIdMissing": "Not an NTD reporter (airport shuttle run by LAWA)",
   "center": [
     34.06,
     -118.36

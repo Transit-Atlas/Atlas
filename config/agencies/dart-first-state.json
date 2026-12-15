@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-1235/latest.zip",
   "region": "Delaware",
+  "ntdId": "30075",
   "lastFeedExpiry": "20270515",
   "lastFeedVersion": "November 2026_20261029",
   "lastRefreshedAt": "2026-12-08",

@@ -2,7 +2,7 @@ import { FIGURE_HEAD, FIGURE_MAIN, FIGURE_ROW_LABEL, FIGURE_SCOPE_HEAD, FiguresC
 import DataTable from '../../components/ui/DataTable';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { LIVE_TREND_MAX_WEEKS } from '../../../shared/rules/live';
-import { CARD_NOTE } from '../../styles';
+import { CARD_NOTICE } from '../../styles';
 import { dateRange } from '../../../shared/dateText';
 import { percentText } from '../../../shared/numberText';
 import { BUNCHING_LABEL, LATE_LABEL, SERVICE_DELIVERED_TITLE, STUDIO_WEEK_EXTRA_TEXT as T } from '../../../shared/liveWording';
@@ -48,7 +48,7 @@ export default function StudioWeekTrend({ v3, band }: { v3: LiveV3; band: Dashbo
           { key: 'delivered', header: <span className={FIGURE_HEAD}>{SERVICE_DELIVERED_TITLE}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.delivered?.share) },
         ]}
       />
-      {recordedSince ? <p className={CARD_NOTE}>{T.recordedSince(recordedSince)}</p> : null}
+      {recordedSince ? <p className={CARD_NOTICE}>{T.recordedSince(recordedSince)}</p> : null}
     </FiguresCard>
   );
 }

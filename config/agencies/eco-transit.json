@@ -9,6 +9,7 @@
   "feedUrl": "https://evta.org/gtfs.zip",
   "websiteUrl": "https://www.coretransit.org",
   "region": "Colorado",
+  "ntdId": "88305",
   "lastFeedExpiry": "20270410",
   "lastFeedVersion": "S1000107",
   "lastRefreshedAt": "2026-11-22",

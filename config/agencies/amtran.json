@@ -3,6 +3,7 @@
   "officialName": "Altoona Metro Transit",
   "commonName": "AMTRAN",
   "region": "Pennsylvania",
+  "ntdId": "30011",
   "center": [
     40.5044,
     -78.3945

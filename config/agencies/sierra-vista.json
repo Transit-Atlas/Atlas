@@ -11,6 +11,7 @@
   "feedUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/12009/VistaTransit_AZ_GTFS.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-679/latest.zip",
   "region": "Arizona",
+  "ntdId": "90239",
   "lastFeedExpiry": "20270622",
   "lastFeedVersion": "20250522",
   "lastRefreshedAt": "2026-11-02",

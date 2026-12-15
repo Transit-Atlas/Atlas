@@ -78,7 +78,7 @@ describe('visible days, peak label and run time wording', () => {
     const hours = DAY;
     const { container, rerender } = render(<LateByHourSection chart="mini" hours={hours} band="all" overall={0.07} days={4} leftOut={['2026-10-11']} />);
     // CIV-5473: the wording says "the recordings", not "our".
-    expect(screen.getByText('Excluding Oct 11').getAttribute('title')).toBe('Oct 11 left out: gaps in the recordings that day');
+    expect(screen.getByText('Excluding Oct 11').getAttribute('title')).toBe('Oct 11 left out because of gaps in the recordings that day');
     rerender(<LateByHourSection chart="mini" hours={hours} band="all" overall={0.07} days={7} leftOut={[]} />);
     expect(container.textContent).not.toMatch(/Excluding|of 7|counted/);
   });
@@ -152,8 +152,8 @@ describe('the days left out', () => {
 describe('naming the days, with the reason', () => {
   it('writes the hover reason with the days, singular or plural', () => {
     // CIV-5473: "the recordings"; two days join with "and".
-    expect(leftOutReason(['2026-10-11'])).toBe('Oct 11 left out: gaps in the recordings that day');
-    expect(leftOutReason(['2026-10-13', '2026-10-14'])).toBe('Oct 13 and 14 left out: gaps in the recordings those days');
+    expect(leftOutReason(['2026-10-11'])).toBe('Oct 11 left out because of gaps in the recordings that day');
+    expect(leftOutReason(['2026-10-13', '2026-10-14'])).toBe('Oct 13 and 14 left out because of gaps in the recordings those days');
     expect(leftOutReason([])).toBeNull();
   });
   it('names the days left out where this week and last week are compared, this week first (Ryan, CIV-910)', () => {

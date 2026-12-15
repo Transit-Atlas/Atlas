@@ -25,6 +25,7 @@
   "lastFeedVersion": "20260810",
   "lastRefreshedAt": "2026-11-02",
   "region": "Pennsylvania",
+  "ntdId": "30054",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-30054/latest.zip",
   "bbox": [
     40.75,

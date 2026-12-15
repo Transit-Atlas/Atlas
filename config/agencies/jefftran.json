@@ -16,6 +16,7 @@
   "feedUrl": "https://jctgtfsdownload.itcurves.us/DownloadGtfs",
   "websiteUrl": "https://www.jeffersoncitymo.gov/government/transit",
   "region": "Missouri",
+  "ntdId": "70043",
   "lastFeedExpiry": "20351004",
   "noFeedEnd": true,
   "noFeedEndFor": "20351004",

@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://data.trilliumtransit.com/gtfs/burlington-ia-us/burlington-ia-us.zip",
   "region": "Iowa",
+  "ntdId": "70111",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-199/latest.zip",
   "lastFeedExpiry": "20270401",
   "lastFeedVersion": "UTC: 24-Sep-2026 19:04",

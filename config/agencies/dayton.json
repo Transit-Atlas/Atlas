@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-403/latest.zip",
   "region": "Ohio",
+  "ntdId": "50017",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "S1000328",
   "lastRefreshedAt": "2026-11-16",

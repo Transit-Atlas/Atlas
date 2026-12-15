@@ -16,6 +16,7 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/masoncity-ia-us/masoncity-ia-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-204/latest.zip",
   "region": "Iowa",
+  "ntdId": "70260",
   "cities": [
     "Mason City, Iowa"
   ],

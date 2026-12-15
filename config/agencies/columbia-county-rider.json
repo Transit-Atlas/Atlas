@@ -8,6 +8,7 @@
   ],
   "feedUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/columbiacounty-or-us/columbiacounty-or-us.zip",
   "region": "Oregon",
+  "ntdId": "00375",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4210/latest.zip",
   "bbox": [
     45.5165,

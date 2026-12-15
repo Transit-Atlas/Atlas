@@ -13,6 +13,7 @@
     -122.0308
   ],
   "region": "California",
+  "ntdId": "90006",
   "feedUrl": "https://developer.scmetro.org/gtfs.zip",
   "lastFeedExpiry": "20270224",
   "lastFeedVersion": "S1000117-merged-S1000119",

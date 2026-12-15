@@ -13,6 +13,7 @@
   "lastFeedVersion": "S1000100",
   "lastRefreshedAt": "2026-11-02",
   "region": "Michigan",
+  "ntdId": "50158",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2072/latest.zip",
   "bbox": [
     42.26,

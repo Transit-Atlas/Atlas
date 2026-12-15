@@ -4,7 +4,7 @@ import { MAP_COLOURS_LABEL, TIME_LABEL } from '../../../shared/noticeCopy';
 import { vehiclesWord } from '../../../shared/modeVehicles';
 import { RouteTitleName } from '../../components/RouteRowName';
 import MapKey from '../../components/ui/MapKey';
-import { dashedLineSwatch } from '../../styles';
+import { dashedLineSwatch, CARD_NOTICE } from '../../styles';
 import { PanelBody } from '../../components/ui/Panel';
 import { StudioRouteSearch, useStudioSearchOpen } from './StudioSearch';
 import StudioPanel from '../../components/ui/WidePanel';
@@ -171,7 +171,7 @@ function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, schedul
       <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{(hoverHour != null ? hourTitle(hoverHour) : rowSeries ? rowPeriodLine(rowSeries, period) : periodLine(period)) ?? '\u00a0'}</p>
       <FleetNowTable modes={modes} runningNow={runningNow} scheduledNow={scheduledNow} onRowHover={setHoveredRow} />
       {/* CIV-2016: the scheduled figures are Atlas's, without the agency's spares (the MCP's buses_needed says the same). */}
-      <p className={`m-0 mt-2 ${CARD_NOTE}`}>{scheduledVehiclesNote(word)}</p>
+      <p className={`m-0 mt-2 ${CARD_NOTICE}`}>{scheduledVehiclesNote(word)}</p>
     </>
   );
 }

@@ -3,6 +3,7 @@
   "officialName": "CTtransit",
   "displayArea": "Connecticut",
   "region": "Connecticut",
+  "ntdId": "10102",
   "mergeIdenticalShapeIds": true,
   "center": [
     41.765,

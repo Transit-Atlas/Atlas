@@ -4,6 +4,7 @@
   "displayArea": "Banning",
   "websiteUrl": "http://www.ci.banning.ca.us/351/Bus-Schedules",
   "region": "California",
+  "ntdIdMissing": "Not found (Pass area city transit; no NTD record by name)",
   "center": [
     33.926,
     -116.8889

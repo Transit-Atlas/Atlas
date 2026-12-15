@@ -46,6 +46,7 @@
     }
   ],
   "region": "Colorado",
+  "ntdIdMissing": "Reports under Colorado DOT's state id 08R01 (not a 5-digit NTD id)",
   "parentAgency": "bustang",
   "bbox": [
     37.17,
