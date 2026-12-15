@@ -17,7 +17,7 @@ import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
-import { availableAgencies, escapeRegExp, excludedCatalog, findAgency, publicAgencies } from './catalog';
+import { availableAgencies, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
 import { store } from './state';
@@ -86,12 +86,13 @@ export function stopsNamed<S extends { name: string }>(stops: S[], parts: string
  * the place ("Harvard St @ Beacon St" and "Harvard Ave" read as Harvard Square's seeds and gave about 70 routes).
  */
 export function wholeNameFirst<S extends { name: string }>(named: S[], place: string): S[] {
+  // CIV-5866: a corner ("Jane and Finch") keeps every stop named for both streets, station platforms and a stop named
+  // exactly the corner included: narrowing to either dropped the street stops (route 36 at Jane St at Finch Ave West) from
+  // routes_near there.
+  if (placeParts(place).length > 1) return named;
   const want = stopMatchText(place);
   const exact = named.filter(s => stopMatchText(s.name) === want);
   if (exact.length) return exact;
-  // CIV-5866: a corner ("Jane and Finch") keeps every stop named for both streets, station platforms included: narrowing
-  // to the station's name part dropped the street stops (route 36 at Jane St at Finch Ave West) from routes_near there.
-  if (placeParts(place).length > 1) return named;
   // #1637: next, stops where one part of the name (split at " - ", " at ", "@", "/", ",", brackets) begins with the place
   // as whole words: "Finch Station" finds "Finch Station - Southbound Platform" and "Yonge St at Finch Ave West - Finch
   // Station", not "Jane and Finch Station - Eastbound Platform" (Line 6, about 8 km west, read at 0 m).
@@ -99,9 +100,10 @@ export function wholeNameFirst<S extends { name: string }>(named: S[], place: st
   return startsPart.length ? startsPart : named;
 }
 
-/** The agency's own place words (its cities, region and name): a typed place may add them ("Union Station Toronto"). */
-function agencyPlaceWords(agency: Pick<CatalogAgency, 'slug' | 'name' | 'region' | 'cities'>): Set<string> {
-  const text = [agency.slug, agency.name, agency.region ?? '', ...(agency.cities ?? []).map(c => c.split(',')[0])].map(stopMatchText).join(' ');
+/** The agency's own place words (its cities, region, name and search aliases such as Spokane's "STA"): a typed place may
+ *  add them ("Union Station Toronto", "STA Plaza"). */
+function agencyPlaceWords(agency: Pick<CatalogAgency, 'slug' | 'name' | 'region' | 'cities'>, aliases: readonly string[] = []): Set<string> {
+  const text = [agency.slug, agency.name, agency.region ?? '', ...(agency.cities ?? []).map(c => c.split(',')[0]), ...aliases].map(stopMatchText).join(' ');
   return new Set(text.split(' ').filter(Boolean));
 }
 
@@ -166,12 +168,18 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   const parts = placeParts(place);
   const stops = await stopsOf(agency);
   const named = wholeNameFirst(stopsNamed(stops, parts), place);
-  if (named.length) return { stops, seeds: named, corner: null, overlap: false as const };
+  if (named.length) return { stops, seeds: named, corner: null, overlap: false };
   const corner = cornerSeeds(stops, parts);
-  if (corner) return { stops, seeds: corner.stops, corner, overlap: false as const };
-  // CIV-5866: no name holds every part (a city word added, a common name for the place): the closest word match.
-  const overlap = bestOverlapStops(stops, place, agencyPlaceWords(agency));
-  return { stops, seeds: overlap, corner: null, overlap: overlap.length > 0 };
+  if (corner) return { stops, seeds: corner.stops, corner, overlap: false };
+  // CIV-5866: no name holds every part (a city word added, a common name for the place): the closest word match ("Union
+  // Station Toronto"); failing that, the place without the agency's own words and aliases, matched as strictly ("STA
+  // Plaza" is Spokane's "Plaza" stops). Either is named in the answer as a closest match.
+  const own = agencyPlaceWords(agency, (await searchAliases()).get(agency.slug) ?? []);
+  const overlap = bestOverlapStops(stops, place, own);
+  if (overlap.length) return { stops, seeds: overlap, corner: null, overlap: true };
+  const rest = stopMatchText(place).split(' ').filter(w => w && !own.has(w)).join(' ');
+  const again = rest && rest !== stopMatchText(place) ? wholeNameFirst(stopsNamed(stops, placeParts(rest)), rest) : [];
+  return { stops, seeds: again, corner: null, overlap: again.length > 0 };
 }
 
 // #2243 (CIV-4381): an all-night route (Staten Island Ferry) says it runs all night, as route_frequency does, where its

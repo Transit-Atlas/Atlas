@@ -20,13 +20,15 @@ const STOPS: Array<[string, [number, number]]> = [
   ['Jane St at Finch Ave West', [-79.52, 43.77]],
   ['Jane and Finch Station - Eastbound Platform', [-79.525, 43.775]],
   ['King St West at Bay St', [-79.39, 43.65]],
+  // CIV-5866 round: a stop named exactly the corner, as TTC has; it must not narrow the corner to itself.
+  ['Jane and Finch', [-79.5205, 43.7702]],
 ];
 const stopFeatures = STOPS.map(([stopName, coordinates], i) => ({ geometry: { type: 'Point', coordinates }, properties: { stopId: `s${i}`, stopName, routeIds: ['29'] } }));
 const AGENCY = { slug: 'ttc', name: 'Toronto Transit Commission', region: 'Ontario', cities: ['Toronto, Ontario'], lastFeedExpiry: '20271231', center: [43.65, -79.38] as [number, number] };
 
 async function setup() {
   const data = await import('./atlasData');
-  data.useStore(memoryStore({ catalog: [AGENCY], meta: { ttc: { shortName: 'TTC', parentAgency: null } }, files: { ttc: JSON.parse(JSON.stringify([...lineFeatures, ...stopFeatures])) } }));
+  data.useStore(memoryStore({ catalog: [AGENCY], meta: { ttc: { shortName: 'TTC', parentAgency: null, searchAliases: ['Toronto TTC'] } }, files: { ttc: JSON.parse(JSON.stringify([...lineFeatures, ...stopFeatures])) } }));
   return { data, a: (await data.findAgency('TTC'))! };
 }
 
@@ -71,6 +73,20 @@ describe('routes_near place matching (CIV-5866)', () => {
     expect(res.matchedStops).toContain('Jane St at Finch Ave West');
     expect(res.matchedStops).toContain('Jane and Finch Station - Eastbound Platform');
     expect(res.routes.flatMap(r => r.stops)).toContain('Jane St at Finch Ave West');
+  });
+
+  it('a corner with a stop named exactly for it still keeps the street stops (local MCP round: route 36 was missing)', async () => {
+    const { data, a } = await setup();
+    const res = await data.routesNear(a, 'Jane and Finch', NEARBY_SEARCH_METERS, async r => r.span);
+    expect(res.matchedStops).toEqual(expect.arrayContaining(['Jane and Finch', 'Jane St at Finch Ave West']));
+  });
+
+  it('a place typed with the agency\'s own word or alias first is matched without it, and named as a closest match ("STA Plaza")', async () => {
+    const { data, a } = await setup();
+    const res = await data.routesNear(a, 'TTC King St West at Bay St', NEARBY_SEARCH_METERS, async r => r.span);
+    expect(res.matchedStops).toEqual(['King St West at Bay St']);
+    expect(res.matchedAs).toContain('King St West at Bay St');
+    expect(res.routes.map(r => r.route)).toContain('29');
   });
 
   it('stop_frequency matching stays strict for the same place', async () => {
