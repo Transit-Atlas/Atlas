@@ -6,6 +6,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
+- **The internal Analytics page warns about high page views until the comparison period is past the Nov 22 fix**: the warning went once the shown 28 days were clean, while the "vs prior 28 days" change still compared with over-counted weeks.
+- **The internal Analytics page's Overview shows engaged visits and where visits came from, and each figure names its period**: the big numbers didn't say they covered 28 days, and nothing showed whether visitors did more than glance at the map.
 - **The internal Analytics page shows which map filters visitors change and to what**: it showed only a total for filter changes, so which ones people use (time, mode, frequency, agencies) couldn't be told.
 - **Notes written as sentences are no longer bold**: Fleet's spare-bus note, the Live weeks note, the Compare picker note, the map export note and others read as plain notes, not labels.
 - **Studio Live picks its agency from an Agencies chip, like the main map's, one agency at a time**: the choice was tucked away in the Settings menu, where it was easy to miss which agency Live had opened on.
