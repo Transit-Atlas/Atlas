@@ -17,7 +17,7 @@ import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
-import { availableAgencies, escapeRegExp, excludedCatalog, findAgency, publicAgencies } from './catalog';
+import { availableAgencies, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
 import { store } from './state';
@@ -86,6 +86,10 @@ export function stopsNamed<S extends { name: string }>(stops: S[], parts: string
  * the place ("Harvard St @ Beacon St" and "Harvard Ave" read as Harvard Square's seeds and gave about 70 routes).
  */
 export function wholeNameFirst<S extends { name: string }>(named: S[], place: string): S[] {
+  // CIV-5866: a corner ("Jane and Finch") keeps every stop named for both streets, station platforms and a stop named
+  // exactly the corner included: narrowing to either dropped the street stops (route 36 at Jane St at Finch Ave West) from
+  // routes_near there.
+  if (placeParts(place).length > 1) return named;
   const want = stopMatchText(place);
   const exact = named.filter(s => stopMatchText(s.name) === want);
   if (exact.length) return exact;
@@ -94,6 +98,37 @@ export function wholeNameFirst<S extends { name: string }>(named: S[], place: st
   // Station", not "Jane and Finch Station - Eastbound Platform" (Line 6, about 8 km west, read at 0 m).
   const startsPart = named.filter(s => nameParts(s.name).some(n => n === want || n.startsWith(`${want} `)));
   return startsPart.length ? startsPart : named;
+}
+
+/** The agency's own place words (its cities, region, name and search aliases such as Spokane's "STA"): a typed place may
+ *  add them ("Union Station Toronto", "STA Plaza"). */
+function agencyPlaceWords(agency: Pick<CatalogAgency, 'slug' | 'name' | 'region' | 'cities'>, aliases: readonly string[] = []): Set<string> {
+  const text = [agency.slug, agency.name, agency.region ?? '', ...(agency.cities ?? []).map(c => c.split(',')[0]), ...aliases].map(stopMatchText).join(' ');
+  return new Set(text.split(' ').filter(Boolean));
+}
+
+/**
+ * CIV-5866: the stops whose names hold the most words of a place no stop name holds whole ("Union Station Toronto"
+ * against "1 Front St West-Union Station": the city word is in no TTC stop name). routes_near only, through
+ * placeStops; stop_frequency's matchStopPlace keeps its strict matching. The threshold: at most one of the place's
+ * words missing, and at least two words matched, the agency's own place words not counted where two words remain
+ * without them. Every stop tied at the best count is a seed, so a station's stops read together; a bogus place
+ * ("Zzz Imaginary Nowhere") matches no word twice and finds none.
+ */
+export function bestOverlapStops<S extends { name: string }>(stops: S[], place: string, ownWords: ReadonlySet<string> = new Set()): S[] {
+  const typed = [...new Set(stopMatchText(place).split(' ').filter(w => w && w !== 'and' && w !== 'at'))];
+  const withoutOwn = typed.filter(w => !ownWords.has(w));
+  const words = withoutOwn.length >= 2 ? withoutOwn : typed;
+  if (words.length < 2) return [];
+  let best = 0;
+  const scored = stops.map(s => {
+    const mine = new Set(stopMatchText(s.name).split(' '));
+    const hits = words.filter(w => mine.has(w)).length;
+    best = Math.max(best, hits);
+    return { s, hits };
+  });
+  if (best < words.length - 1 || best < 2) return [];
+  return scored.filter(x => x.hits === best).map(x => x.s);
 }
 
 /** The parts of a stop name, each as matching text: "Yonge St at Finch Ave West - Finch Station" is "yonge street", "finch ave west", "finch station". */
@@ -133,8 +168,18 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   const parts = placeParts(place);
   const stops = await stopsOf(agency);
   const named = wholeNameFirst(stopsNamed(stops, parts), place);
-  const corner = named.length ? null : cornerSeeds(stops, parts);
-  return { stops, seeds: corner ? corner.stops : named, corner };
+  if (named.length) return { stops, seeds: named, corner: null, overlap: false };
+  const corner = cornerSeeds(stops, parts);
+  if (corner) return { stops, seeds: corner.stops, corner, overlap: false };
+  // CIV-5866: no name holds every part (a city word added, a common name for the place): the closest word match ("Union
+  // Station Toronto"); failing that, the place without the agency's own words and aliases, matched as strictly ("STA
+  // Plaza" is Spokane's "Plaza" stops). Either is named in the answer as a closest match.
+  const own = agencyPlaceWords(agency, (await searchAliases()).get(agency.slug) ?? []);
+  const overlap = bestOverlapStops(stops, place, own);
+  if (overlap.length) return { stops, seeds: overlap, corner: null, overlap: true };
+  const rest = stopMatchText(place).split(' ').filter(w => w && !own.has(w)).join(' ');
+  const again = rest && rest !== stopMatchText(place) ? wholeNameFirst(stopsNamed(stops, placeParts(rest)), rest) : [];
+  return { stops, seeds: again, corner: null, overlap: again.length > 0 };
 }
 
 // #2243 (CIV-4381): an all-night route (Staten Island Ferry) says it runs all night, as route_frequency does, where its
@@ -144,7 +189,7 @@ const weekdayServiceOf = async (agency: CatalogAgency, w: Awaited<ReturnType<typ
 
 export async function routesNear(agency: CatalogAgency, place: string, metres: number, spanOf: SpanOf) {
   const weekday = new Map((await routeList(agency, 'Weekday')).map(r => [r.name, r]));
-  const { stops, seeds, corner } = await placeStops(agency, place);
+  const { stops, seeds, corner, overlap } = await placeStops(agency, place);
   const near = stops.filter(s => seeds.some(t => withinMetres({ lat: s.lat, lon: s.lon }, { lat: t.lat, lon: t.lon }, metres)));
   // #1950: a station's stops can spread a few hundred metres, and the radius counts from each of them, so each route says
   // how far its closest stop is from the nearest matched stop, and lists its stops closest first.
@@ -161,7 +206,10 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
     }
   }
   const info = new Map([...routeNames.values()].map(v => [v.name, v]));
-  return { matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, weekdayServiceNote: MCP_ANSWER_NOTES.weekdayServiceWholeRoute, routes: (await Promise.all([...byRoute.entries()].map(async ([name, at]) => { const w = weekday.get(name); const closest = [...at.entries()].sort((x, y) => x[1] - y[1]); return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: closest.slice(0, 4).map(([n]) => n), weekdayService: w ? await weekdayServiceOf(agency, w, spanOf) : 'none: this route does not run on weekdays', ...(w && isNightRoute(w) ? { nightRoute: true } : {}) }; }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name)) };
+  // CIV-5866: every route found is listed (there is no limit here), and the total with the shown count says so, so
+  // an answer can relay completeness instead of leaving it to be guessed from the list's length.
+  const routes = (await Promise.all([...byRoute.entries()].map(async ([name, at]) => { const w = weekday.get(name); const closest = [...at.entries()].sort((x, y) => x[1] - y[1]); return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: closest.slice(0, 4).map(([n]) => n), weekdayService: w ? await weekdayServiceOf(agency, w, spanOf) : 'none: this route does not run on weekdays', ...(w && isNightRoute(w) ? { nightRoute: true } : {}) }; }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
+  return { matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${[...new Set(seeds.map(s => s.name))].slice(0, 8).join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, weekdayServiceNote: MCP_ANSWER_NOTES.weekdayServiceWholeRoute, routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), routes };
 }
 
 /**

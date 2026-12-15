@@ -6,12 +6,12 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1215 config exceptions across 399 agencies (210 with reason, link and date); 39 in code.
+1217 config exceptions across 400 agencies (212 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
 | Not shown everywhere | `shows` | 214 | 214 | 67 | 67 | 62 |
-| Mode corrected | `modeOverrides` | 43 | 117 | 117 | 34 | 0 |
+| Mode corrected | `modeOverrides` | 44 | 119 | 119 | 36 | 2 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
 | Route renamed | `routeRenames` | 7 | 97 | 6 | 6 | 6 |
 | Headsign renamed | `headsignRenames` | 3 | 15 | 8 | 8 | 8 |
@@ -384,8 +384,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | miami-dade-transit | routeShortName MMO | Metromover MMO is an automated people mover, published as route_type 0 (streetcar) | — | — |
 | miami-dade-transit | routeShortName MIA | Metromover MIA is an automated people mover, published as route_type 0 (streetcar) | — | — |
 | mta-maryland | routeShortName LIGHT RAILLINK | Baltimore Light RailLink is light rail, published as route_type 0 (tram) | — | — |
+| nashvillemta | routeShortName 90, routeLongName WEGO STAR | WeGo Star (route 90) is commuter rail, published as route_type 3 (bus) (CIV-5947) | CIV-5947 | 2026-12-15 |
 | nctd | routeLongName SPRINTER | SPRINTER is diesel light rail, published as route_type 0 (tram) | — | — |
 | nfta | routeLongName Metro Rail | Buffalo Metro Rail is light rail, published as route_type 0 (tram); replaces the former agency-name rule (#811) | #811 | — |
+| nfta | routeLongName Metro Rail | Buffalo Metro Rail is light rail; the rail feed has published it as route_type 1 (subway) since Dec 2026, so the gate read it as a lost tram/light rail mode (C… | CIV-5947 | 2026-12-15 |
 | njt | routeShortName HBLR | Hudson-Bergen, Newark and River LINE are light rail, published as route_type 0 (tram) | — | — |
 | njt | routeShortName NLR | Hudson-Bergen, Newark and River LINE are light rail, published as route_type 0 (tram) | — | — |
 | njt | routeShortName RVLN | Hudson-Bergen, Newark and River LINE are light rail, published as route_type 0 (tram) | — | — |

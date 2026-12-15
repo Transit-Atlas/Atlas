@@ -13,7 +13,8 @@ const U = C.usage;
 
 /** Questions per day, all testers together, read through the local API (`?usage`), at the bottom of the page. */
 /** CIV-5502: `include`, the groups the page's Include menu picks (every group when not given). */
-export function Usage({ include = MCP_INCLUDES }: { include?: readonly McpInclude[] }) {
+/** CIV-5775: `who`, the one group of links a page shows (Analytics, Testing); the intro names it instead of the Include menu. */
+export function Usage({ include = MCP_INCLUDES, who }: { include?: readonly McpInclude[]; who?: string }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?usage=1`, d => d as McpUsageResponse);
   const [days, setDays] = useState<McpUsageDayChoice>(MCP_USAGE_DAYS_DEFAULT);
   if (load.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
@@ -23,7 +24,7 @@ export function Usage({ include = MCP_INCLUDES }: { include?: readonly McpInclud
   const shown = usageDaysFor(usage, include).slice(-days);
   return (
     <>
-      <p className={PARAGRAPH}>{U.intro}</p>
+      <p className={PARAGRAPH}>{who ? U.introFor(who) : U.intro}</p>
       <div className="mt-4 flex">
         <PillGroup outlined label={U.daysLabel} value={days} onChange={setDays} options={MCP_USAGE_DAY_CHOICES.map(d => [d, U.days(d)] as const)} />
       </div>

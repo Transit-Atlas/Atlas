@@ -240,7 +240,7 @@ async function main() {
   console.log(`Generated ${historyData.length} agencies → atlas/history-config.json (R2)`);
   // Keep the UI's small eligible-agency list in step with what was just published (commit it).
   const eligible = writeHistoryAgencyList(historyData, { realYearsOnly: v2 });
-  console.log(`Wrote shared/data/history-agencies.json (${eligible} agencies) — commit it`);
+  console.log(`Wrote shared/data/history-agencies.json (${eligible} agencies); the site's build rereads it from the published file (CIV-5884)`);
 }
 
 main().catch(err => {

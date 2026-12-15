@@ -114,10 +114,17 @@ export const MCP_GENERATE_PATH = '/internal/mcp/generate';
 /** Ryan: "Why not make a page for Users and Analytrics": the MCP's Users and Analytics pages, local only like the MCP page. */
 export const MCP_USERS_PATH = '/internal/mcp/users';
 export const MCP_ANALYTICS_PATH = '/internal/mcp/analytics';
+/** CIV-5772 (Ryan: "the questions go on forever this is why i asked if we should have a separate questions page"): every test question, on its own page. */
+export const MCP_QUESTIONS_PATH = '/internal/mcp/questions';
+/** CIV-5775: Testing (our own use), and the earlier combined Analytics page kept as it was. */
+export const MCP_TESTING_PATH = '/internal/mcp/testing';
+export const MCP_ANALYTICS_COMBINED_PATH = '/internal/mcp/analytics/combined';
 /** CIV-4535: the MCP's full tool list, grouped, local only like the MCP page. */
 export const MCP_TOOLS_PATH = '/internal/mcp/tools';
 /** CIV-2068: site visits from Google Analytics (dev server only). */
 export const ANALYTICS_PATH = '/internal/analytics';
+/** CIV-5812: AI tokens used to build Atlas, from the chats' logs on this Mac (dev server only). */
+export const BUILD_STATS_PATH = '/internal/build-stats';
 /** CIV-5123: every study and dataset, from the Atlas-Internal and Atlas-Editorial indexes (dev server only). */
 export const INTERNAL_RESEARCH_PATH = '/internal/research';
 /** CIV-5327: every feature, where it shows today and where the plan puts it (dev server only). */
