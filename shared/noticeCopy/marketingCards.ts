@@ -4,6 +4,7 @@ import { FEATURES } from '../rules/flags';
 import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
+import { PRIVACY_PATH } from '../pagePaths';
 import { AI_EXAMPLE_EXCHANGE, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
@@ -128,6 +129,9 @@ export const AI_ASSISTANT_COPY = {
     text: `Our latest test round in each AI app: ${joinList(apps.map(a => `${a.app}, ${a.passed} of ${a.scored} answers right (${longDate(a.date)})`))}. We add an app here once we’ve tested it.`,
   }),
   access: 'It’s open by invitation while we test it. Ask us for a link and we’ll help you connect your AI tool.',
+  // CIV-5809 (Editorial, 2026-12-14, picked 1: after the demo card's text, "we" as the doer): the plain privacy line that
+  // replaces the removed privacy card; its link opens the Privacy Policy's Atlas MCP section.
+  privacy: { text: 'We keep the questions sent through your link, and delete them if you ask.', link: 'delete them if you ask', href: `${PRIVACY_PATH}#mcp` },
   /** The About page's card, on the same switch as the page (FEATURES.aiAssistant). */
   aboutCard: W.mcp.about,
 };
@@ -148,7 +152,7 @@ export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCop
     if (card.way === 'mcpHosted') return [words, ...(tested ? [tested] : [])];
     return [words];
   });
-  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], demo: AI_ASSISTANT_COPY.access };
+  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], demo: AI_ASSISTANT_COPY.access, demoNote: AI_ASSISTANT_COPY.privacy };
 };
 
 /**

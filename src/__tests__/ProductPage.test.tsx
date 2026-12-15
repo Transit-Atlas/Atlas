@@ -66,7 +66,7 @@ describe('MCP product page (CIV-4543)', () => {
     }
     expect(screen.queryByRole('heading', { level: 2, name: AI_ASSISTANT_COPY.cards.example.title })).toBeNull();
     expect(screen.getByText(AI_ASSISTANT_COPY.intro)).toBeInTheDocument();
-    expect(screen.getByText(AI_ASSISTANT_COPY.access)).toBeInTheDocument();
+    expect(screen.getByText(AI_ASSISTANT_COPY.access, { exact: false })).toBeInTheDocument();
   });
   it('shows real map pictures on Ask in Your Own Words and What You Can Ask only, and the files exist', () => {
     const { container } = render(<ProductPage product="mcp" />);
@@ -90,6 +90,23 @@ describe('MCP product page (CIV-4543)', () => {
     expect(screen.queryByText(/the answer said/i)).toBeNull();
     expect(copy.cards[1].text).toBe(`${covers.text} COVERAGE`);
     expect(mcpProductCopy({ title: 'x', text: 'y' }, { title: 'T', text: 't' }).cards[3].title).toBe('T');
+  });
+
+  it('closes Request a Demo with the plain privacy line, linked to the Privacy Policy\'s MCP section (CIV-5809)', () => {
+    const { privacy } = AI_ASSISTANT_COPY;
+    const { container } = render(<ProductPage product="mcp" />);
+    const link = screen.getByRole('link', { name: privacy.link });
+    expect(link).toHaveAttribute('href', privacy.href);
+    expect(link.closest('p')?.textContent).toContain(`${AI_ASSISTANT_COPY.access} ${privacy.text}`);
+    expect(container.textContent?.split(privacy.text)).toHaveLength(2);
+  });
+
+  it('shows no privacy line on Live or Studio (CIV-5809)', () => {
+    for (const product of ['live', 'studio'] as const) {
+      const { unmount } = render(<ProductPage product={product} />);
+      expect(screen.queryByText(AI_ASSISTANT_COPY.privacy.link)).toBeNull();
+      unmount();
+    }
   });
 });
 

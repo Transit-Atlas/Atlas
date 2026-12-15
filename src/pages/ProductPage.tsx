@@ -10,7 +10,7 @@ import { appsForStudioPage, testedWithApps } from '../../shared/mcpTestTally';
 import { PRODUCT_CARDS } from '../content/productCards';
 import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, FeatureCardText } from '../components/FeatureCard';
 import { featureCardColours, PAGE_PRODUCT } from '../components/cardColours';
-import RequestDemoCard from '../components/RequestDemoCard';
+import RequestDemoCard, { type DemoNote } from '../components/RequestDemoCard';
 import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
 /**
@@ -24,7 +24,7 @@ import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
  * cards have real map pictures (scripts/planner-pictures/capture.mts); every other card keeps the empty picture area until it
  * has its own.
  */
-type ProductCopy = { intro: string; cards: readonly FeatureCardCopy[]; demo: string };
+type ProductCopy = { intro: string; cards: readonly FeatureCardCopy[]; demo: string; demoNote?: DemoNote };
 
 /** CIV-4220, CIV-4287: an AI app is named only once it qualifies (appsForStudioPage); with none, the card stays off. */
 function mcpCopy(): ProductCopy {
@@ -75,7 +75,7 @@ export default function ProductPage({ product }: { product: keyof typeof PRODUCT
       </div>
       <DataSourceSection />
       <div className="pb-16 sm:pb-20">
-        <RequestDemoCard color={colours[copy.cards.length]} text={copy.demo} flip={copy.cards.length % 2 === 1} />
+        <RequestDemoCard color={colours[copy.cards.length]} text={copy.demo} note={copy.demoNote} flip={copy.cards.length % 2 === 1} />
       </div>
     </PageShell>
   );
