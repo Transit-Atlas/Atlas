@@ -9,6 +9,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio's Live route panel fits its width**: its week by week table was wider than the panel, which scrolled sideways and cut off the first columns.
 - **Studio's last week and this week figures sit on the same line as their labels**: each pair sat a line below its label, so it was hard to tell which it belonged to.
 - **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "Starts at 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
+- **Studio's Live says when a feed is late or down**: the same Live button as the main map, opening when the agency's buses last reported; before, old positions looked current.
 - **Studio's Live opens each bus, as Live does**: a destination's row lists its buses, and a bus in the list or on the map opens its own card; before, Studio only counted them.
 - **Opening a route in Studio's Live fades the other routes' lines**: only their vehicles faded, so the open route was hard to pick out.
 - **Atlas Studio no longer says Live doesn't record an agency it records but doesn't publish**: Spokane's Live answers on the public link said it wasn't recorded, which wasn't true; they now say Atlas has no public Live figures for it.
