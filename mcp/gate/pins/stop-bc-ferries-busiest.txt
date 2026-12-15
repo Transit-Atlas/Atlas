@@ -8,7 +8,7 @@ ok: true
   "Horseshoe Bay (Vancouver) Ferry Terminal"
  ],
  "otherStopsNote": "These stops also match the words asked for. Name them, and ask which one is meant if the question could mean another.",
- "reads": "Departures at Horseshoe Bay (Vancouver), toward each destination, as the map's stop card shows them.",
+ "reads": "Departures at Horseshoe Bay (Vancouver), toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",
  "loopsBackHereNote": "A row with loopsBackHere has trips headed back to Horseshoe Bay (Vancouver) itself (a loop), so it names no other destination.",
  "routes": [
   {
