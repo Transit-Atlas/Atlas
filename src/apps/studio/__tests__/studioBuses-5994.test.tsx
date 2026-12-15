@@ -16,6 +16,9 @@ vi.mock('../../../hooks/useAgencies', () => ({ useAgencies: () => ({ agencies: [
 vi.mock('../../../context/MapRoutes', () => ({ useMapRoutesFor: () => null, onMapRoutes: (x: unknown) => x }));
 vi.mock('../../../context/LiveVehiclesMapOverlay', async orig => ({ ...(await orig<object>()), useLiveVehiclesMapOverlay: () => ({ overlay: null, setOverlay }) }));
 vi.mock('../../live/components/LiveRoutePerformance', async orig => ({ ...(await orig<object>()), default: () => null }));
+// The route's card is built, with no scheduled row for the hour: each destination gets the panel's own row (no route shapes here to schedule one).
+vi.mock('../../../../shared/liveScheduledHeadway', async orig => ({ ...(await orig<object>()), liveCardModelNow: () => ({ fixture: true }), liveCardRowKeys: () => [] }));
+vi.mock('../../../components/Interval/panels/RouteCardHeadway', async orig => ({ ...(await orig<object>()), RouteCardRows: () => null }));
 vi.mock('../../live/liveVehicles/LiveVehicleCard', () => ({ LiveVehicleCard: (p: { cardVehicle: LiveVehicle; backTo: string; onBack: () => void }) => <button onClick={p.onBack}>{`card ${p.cardVehicle.id} back to ${p.backTo}`}</button> }));
 
 import RouteRightNow from '../RouteRightNow';
