@@ -9,6 +9,7 @@ import { tabTitle } from '../../shared/pageNames';
 import SparkTile, { type SparkDay } from '../components/charts/SparkTile';
 import { compactCountParts, compactCountText, countText, decimalText, percentText } from '../../shared/numberText';
 import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
+import { shiftDay } from '../../shared/mcpTesters';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { recentDateTimeText, shortDate } from '../../shared/dateText';
 import { addTokens, chatFamily, BUILD_STATS_API_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, type BuildStatsResponse, type TokenCounts } from '../../shared/buildStats';
@@ -23,6 +24,13 @@ const SECTIONS = [
   { id: 'build-daily', label: C.nav.daily },
   { id: 'build-chats', label: C.nav.chats },
 ] as const;
+
+/** Each day from `first` to `last`, inclusive (YYYY-MM-DD). */
+function everyDay(first: string, last: string): string[] {
+  const out: string[] = [];
+  for (let d = first; d <= last; d = shiftDay(d, 1)) out.push(d);
+  return out;
+}
 
 /** Hours from minutes: whole hours for a total, one decimal for a day. */
 const hoursText = (minutes: number) => countText(minutes / 60);
@@ -52,9 +60,11 @@ export default function BuildStatsPage() {
   const byTool = data ? sumBy(data.days, d => d.tool) : new Map();
   const byDay = data ? sumBy(data.days, d => `${d.day}|${d.tool}`) : new Map();
   const byChat = data ? sumBy(data.days, d => d.chat) : new Map();
-  // Newest day first, its tools in the tiles' order.
-  // CIV-5971: oldest day first, each day's bar stacked by tool in the tiles' order.
-  const tokenDays: SparkDay[] = [...new Set([...byDay.keys()].map(k => k.split('|')[0]))].sort()
+  // CIV-5971: oldest day first, each day's bar stacked by tool in the tiles' order. Every day from the first counted one (tokens
+  // or work) to the last gets a bar, so the token and work sparklines cover the same days.
+  const counted = [...[...byDay.keys()].map(k => k.split('|')[0]), ...(data?.work ?? []).filter(w => w.yourMinutes != null).map(w => w.day)].sort();
+  const shownDays = counted.length ? everyDay(counted[0], counted[counted.length - 1]) : [];
+  const tokenDays: SparkDay[] = shownDays
     .map(date => {
       const parts = BUILD_STATS_TOOLS.map(tool => tokenTotal(byDay.get(`${date}|${tool}`) ?? NO_TOKENS));
       return { date, value: parts.reduce((n, v) => n + v, 0), parts };
@@ -64,7 +74,8 @@ export default function BuildStatsPage() {
     return t && tokenTotal(t) ? [C.toolTokens(tool, compactCountText(tokenTotal(t)), compactCountText(t.input), compactCountText(t.cacheRead), compactCountText(t.cacheWrite), compactCountText(t.output))] : [];
   }).join('; '));
   // CIV-5970: the counted days, oldest first (days before the oldest log have no figures).
-  const work = (data?.work ?? []).filter(w => w.yourMinutes != null).sort((a, b) => a.day.localeCompare(b.day));
+  const workByDay = new Map((data?.work ?? []).map(w => [w.day, w]));
+  const work = shownDays.map(day => workByDay.get(day) ?? { day, yourMinutes: 0, aiMinutes: 0, messages: 0, commits: 0 });
   const sumWork = (k: 'yourMinutes' | 'aiMinutes' | 'messages' | 'commits') => work.reduce((s, w) => s + (w[k] ?? 0), 0);
   const workSpark = (k: 'yourMinutes' | 'aiMinutes' | 'commits') => work.map(w => ({ date: w.day, value: w[k] ?? 0 }));
   // CIV-5969 (Ryan picked 1): one row per chat family (data = data + data2 + data3) with its total, sorted by total, and each of

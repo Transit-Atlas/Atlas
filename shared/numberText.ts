@@ -20,10 +20,11 @@ export const compactCountText = (n: number): string => {
 /** compactCountText's two parts, for a tile that shows the figure large and its word ("billion") on the line under it. */
 export function compactCountParts(n: number): { figure: string; word: string } {
   const a = Math.abs(n);
-  const [div, word] = a >= 1e9 ? [1e9, 'billion'] : a >= 1e6 ? [1e6, 'million'] : [1, ''];
+  // CIV-5812 critic: the unit is picked on the figure as rounded, so 999.7 million reads "1.0 billion", never "1000 million".
+  const [div, word] = a >= 999.5e6 ? [1e9, 'billion'] : a >= 999_999.5 ? [1e6, 'million'] : [1, ''];
   if (!word) return { figure: countText(n), word: '' };
   const x = n / div;
-  return { figure: minus(Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(1)), word };
+  return { figure: minus(Math.abs(x) >= 99.95 ? x.toFixed(0) : x.toFixed(1)), word };
 }
 
 const SMALL_NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];

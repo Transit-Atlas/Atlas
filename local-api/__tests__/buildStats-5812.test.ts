@@ -122,5 +122,9 @@ describe('build stats (CIV-5812)', () => {
     expect(compactCountText(1_234_567_890)).toBe('1.2 billion');
     expect(compactCountText(345_600_000)).toBe('346 million');
     expect(compactCountText(12_345)).toBe('12,345');
+    // CIV-5812 critic: the unit follows the rounded figure, never "1000 million".
+    expect(compactCountText(999_700_000)).toBe('1.0 billion');
+    expect(compactCountText(999_999_700)).toBe('1.0 billion');
+    expect(compactCountText(99_960_000)).toBe('100 million');
   });
 });
