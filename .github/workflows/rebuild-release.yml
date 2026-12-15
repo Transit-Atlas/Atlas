@@ -742,6 +742,12 @@ jobs:
           node-version: '24'
           cache: npm
 
+      # CIV-6063: a rebuild reads each agency's week from today's date, like the refresh, so while the refresh safety stop
+      # is on it can publish what the stop is holding back. A warning only: whoever started this run decides.
+      - name: Warn while the refresh safety stop is on
+        continue-on-error: true
+        run: node pipeline/refreshSafetyStop.ts --warn-rebuild
+
       - run: npm ci
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,

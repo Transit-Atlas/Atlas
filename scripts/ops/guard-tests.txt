@@ -111,6 +111,7 @@ pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
 pipeline/__tests__/rebuildKeepsNoTrip-5184.test.ts
 pipeline/__tests__/refreshDropGuard.test.ts
+pipeline/__tests__/refreshSafetyStop-6063.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
 pipeline/__tests__/refusedConfigKey-5960.test.ts
 pipeline/__tests__/releaseDiffAnchorWeekGuard-5563.test.ts
