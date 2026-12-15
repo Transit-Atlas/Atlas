@@ -268,12 +268,6 @@ export function sidebarCardFrame(visible: boolean, { z = Z_PANEL, extra = '' }: 
   return `${SIDEBAR_CARD_SLOT} ${z} ${SIDEBAR_PANEL_WIDTH} ${extra} ${SIDEBAR_CARD_MAX_H} flex flex-col gap-3 transition-[opacity,transform] duration-200 ease-out ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'}`.replace(/\s+/g, ' ');
 }
 
-
-/** Live's sidebar placement, kept apart from the cards' while Live is rebuilt on its own branch
- *  (Live sidebars never scroll or collapse). */
-export const PANEL_SIDEBAR_SLOT = `absolute top-[68px] left-6 ${SIDEBAR_LEFT_EDGE}`;
-export const PANEL_SIDEBAR = `${PANEL_SIDEBAR_SLOT} ${Z_PANEL}`;
-
 /** Fallback sidebar left offset (px) — used until ResizeObserver measures the real position */
 export const SIDEBAR_LEFT_FALLBACK = 182;
 
