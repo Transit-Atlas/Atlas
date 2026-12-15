@@ -41,7 +41,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 51,
+      "featureCount": 53,
       "feedExpiry": "20301231",
       "routeCount": 17,
       "problemShapes": 0,
@@ -49,8 +49,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20301231",
   "feedRefreshStatus": "current",
@@ -68,5 +67,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "7a94276a5216f523"
 }

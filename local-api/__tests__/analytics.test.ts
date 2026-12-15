@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { dailyOf, engagedRequests, withNewAndReturning, moreRequests, readWindow, windowRequests } from '../analytics';
 import { actionName, analyticsFailureReason, ENGAGED_EVENTS, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
 
+// CIV-5980: never the real kept figures in tests.
+process.env.GA4_CACHE_FILE = join(mkdtempSync(join(tmpdir(), 'ga4-cache-')), 'none.json');
+
 // CIV-2068: the Analytics page's figures from the GA4 Data API (read-only key on this Mac).
 describe('Analytics through the local API', () => {
   it('asks for totals (and the window before), top pages, countries, sources and visitors per day, up to yesterday', () => {

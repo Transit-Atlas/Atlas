@@ -30,12 +30,15 @@ import { CompareCardTopProvider } from '../context/SidebarFrame';
 import { parseUrlView } from '../utils/regionView';
 import type { AreaSearchResult } from '../../shared/areaSearch';
 import { onDemandSelectionZoneId, resolveSelectedOnDemandSlug } from '../utils/onDemandSelection';
-import { NEAR_YOU_TITLE, LOCATE_ME_LABEL, DEFAULT_EXPORT_TITLE } from '../../shared/noticeCopy';
+import { NEAR_YOU_TITLE, LOCATE_ME_LABEL, DEFAULT_EXPORT_TITLE, SHOW_ALL_ROUTES } from '../../shared/noticeCopy';
 import { resolveRouteCardBack, type ListOpenedRoute } from '../utils/routeCardBack';
 import { NIGHT_LIST_TITLE } from '../../shared/researchRules';
 import { BUSTANG_LIST_TITLE } from '../utils/bustangConnections';
 import { isInCardLayer } from '../utils/cardLayer';
 import type { IntervalProps } from './intervalView/intervalProps';
+import { bboxInViewport } from '../utils/agencySearch';
+import { filtersEmptyView } from './intervalView/filtersEmptyView';
+import { MapNote } from '../components/ui/MapNote';
 import { EMPTY_LAYERS } from './intervalView/intervalParts';
 import { useSelectionAnalytics, useFilterAnalytics } from './intervalView/useIntervalAnalytics';
 import { useMapFilters, useMapFilterPersistence, useFilterUrlSync, useLinkPathRewrite } from './intervalView/useMapFilters';
@@ -381,6 +384,9 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   }, [selectedRoute, nightServiceView, bustangView, nightListRoute, nearYouRoute, userLocation, mapA]);
 
   const { researchCounts, researchEmptyNotice } = useResearchCounts({ nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency, frequentServiceWindow, selectedModes, layers: overlayLayers, agencies, isLoading });
+  // The agencies here that are switched off in the Agencies menu, by the menu's own in-view test (CIV-5801).
+  const offAgenciesInView = useMemo(() => agencies.filter(a => !selectedAgencies.has(a.slug) && !longEnded.has(a.slug) && bboxInViewport(a, bounds)).map(a => a.slug), [agencies, selectedAgencies, longEnded, bounds]);
+  const filtersEmptyNotice = filtersEmptyView({ filtersShown: showUi || studioFilters, modes: selectedModes, offAgencyInView: offAgenciesInView.length > 0, compareActive, researchView: nightServiceView || frequentServiceView, countsReady, stats, inViewRouteCount: showMapContext ? mapContextRouteCount : null, maxHeadway: mapMaxHeadway, period, day });
 
   const selectedRouteOutOfFilter = useSelectedRouteOutOfFilter({ selectedRoute, frequentServiceView, nightServiceView, bustangView, maxHeadway, period, day, layers, selectedAgencies, selectedModes, hideSpan, hideLimitedService, livePollingOnly, routesForStop });
 
@@ -479,13 +485,19 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         setMapA={setMapA} setMapB={setMapB}
       />
 
+      {/* CIV-5801: the filters leave no route in view: say so, with one click to show all routes (N147). */}
+      {filtersEmptyNotice && <MapNote action={{ label: SHOW_ALL_ROUTES, onClick: () => {
+        setMaxHeadway(Infinity);
+        if (filtersEmptyNotice.clears !== 'frequency') setSelectedModes(new Set());
+        if (filtersEmptyNotice.clears === 'agencies') setSelectedAgenciesByUser(new Set([...selectedAgencies, ...offAgenciesInView]));
+      } }}>{filtersEmptyNotice.text}</MapNote>}
       {showMapLegend && !nightServiceView && !pageView && <PersistentMapLegend contextMetric={contextLayerAvailable() ? contextMetric : null} />}
 
       <MapFooterRow
         footerRowRef={footerRowRef} compareActive={compareActive} contextMetric={contextMetric} contextYear={contextYear} liveOverlay={liveOverlay} agencies={agencies}
         drawnAgencySlugs={drawnAgencySlugs} onInfoOpen={onInfoOpen} countsRowShown={countsRowShown} isLoading={isLoading} isTilesLoading={isTilesLoading}
         isBasemapLoading={isBasemapLoading} onDemandFailedInFooter={!!onDemandFailedInFooter} stats={stats} researchCounts={researchCounts}
-        researchEmptyNotice={researchEmptyNotice} failedSlugs={failedSlugs} phoneErrorsInRow={phoneErrorsInRow} loadedCount={loadedCount} requestedCount={requestedCount}
+        researchEmptyNotice={researchEmptyNotice} filtersEmptyShown={!!filtersEmptyNotice} failedSlugs={failedSlugs} phoneErrorsInRow={phoneErrorsInRow} loadedCount={loadedCount} requestedCount={requestedCount}
         listedMapErrors={listedMapErrors} setListedMapErrors={setListedMapErrors} phoneMapErrors={phoneMapErrors} frequentServiceView={frequentServiceView}
         frequentServiceFrequency={frequentServiceFrequency} nightServiceView={nightServiceView} nightServiceFrequency={nightServiceFrequency} countsReady={countsReady}
         showMapContext={showMapContext} mapContextRouteCount={mapContextRouteCount} mapContextAgencyCount={mapContextAgencyCount} mapContextOpen={mapContextOpen}

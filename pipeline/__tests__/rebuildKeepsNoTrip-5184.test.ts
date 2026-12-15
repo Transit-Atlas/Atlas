@@ -24,7 +24,7 @@ describe('history-rebuild.yml period input (CIV-5184)', () => {
     expect(wf).toMatch(/\n      period:\n/);
     expect(wf.match(/PERIOD: \$\{\{ inputs\.period \}\}/g)).toHaveLength(2);
     expect(wf).toContain('[ -n "$PERIOD" ] && args+=(--period "$PERIOD")');
-    expect(wf).toMatch(/--replace-approved "\$TICKET" \$\{PERIOD:\+--period "\$PERIOD"\} --write/);
+    expect(wf).toMatch(/--replace-approved "\$TICKET" \$\{PERIOD:\+--period "\$PERIOD"\} --map-check "\$D\/map-check\.json" --write/);
     expect(wf.match(/period needs exactly one agency/g)).toHaveLength(2);
   });
 });

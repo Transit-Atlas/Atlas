@@ -16,7 +16,8 @@
 # It merges the tips onto the base and runs the MANAGER.md §5 checks plus the .vercelignore build, bisecting on a
 # failure, all through merge-batch-lib.sh, the same code merge-ready.sh runs on the Mac. The result file gets one line
 # per branch ("pass <index>" or "fail <index> <check>"), then "tree <sha>" for the files that passed, or one
-# "stop <reason>" line when the batch could not be merged. merge-ready.sh reads it and moves main.
+# "stop <reason>" line when the batch could not be merged. With message= and ident= lines in the tag (CIV-5842) it
+# also makes main's merges: "final <sha>" and merged.bundle beside the result. merge-ready.sh reads it and moves main.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -38,7 +39,7 @@ heavy="${MERGE_CHECK_HEAVY:-env}" checks="${MERGE_CHECK_RUNNER:-npx}" VERCEL_BUI
 detached=0
 msg_of() { printf 'Merge %s (%s)' "${NAMES[$1]}" "${C[$1]}"; }
 back_to_main() { git switch --quiet --detach "$before" && detached=0; }
-# Merges here are only for checking: the Mac makes the real ones, with its hooks.
+# The checking merges run without hooks; final_merges (CIV-5842) turns them on for the merges main gets.
 no_hooks() { git config core.hooksPath /dev/null; }
 installed=""
 [ "${MERGE_CHECK_INSTALLED:-0}" = 1 ] && installed="$(git rev-parse HEAD:package-lock.json 2>/dev/null || true)"
@@ -75,6 +76,35 @@ fi
 for i in ${todo[@]+"${todo[@]}"}; do echo "pass $i" >> "$result"; done
 for i in ${bad[@]+"${bad[@]}"}; do echo "fail $i ${WHY[$i]:-a check}" >> "$result"; done
 [ ${#todo[@]} -gt 0 ] && echo "tree $(git rev-parse 'HEAD^{tree}')" >> "$result"
+
+# CIV-5842: main's merges, made here so the Mac runs no merge, hook or rebuild. When the tag sends each merge's message
+# (message=<index> <base64>) and who makes them (ident=Name <email>), the passing branches are merged again on the base
+# with those messages, that identity and the repo's hooks (the commit-msg gate refuses here as it would on the Mac).
+# Only merges holding exactly the checked files are sent: "final <sha>" in the result and merged.bundle beside it. Any
+# other outcome sends none, and the Mac merges itself as before.
+final_merges() {
+  local checked ident name email i line idx b64 bundle
+  checked="$(git rev-parse 'HEAD^{tree}')"
+  ident="$(sed -n 's/^ident=\(.*\)$/\1/p' "$msg_file" | head -1)"
+  [ -n "$ident" ] && grep -q '^message=' "$msg_file" || return 0
+  name="${ident% <*}"; email="${ident##*<}"; email="${email%>}"
+  MSG=()
+  while read -r idx b64; do MSG[$idx]="$(printf '%s' "$b64" | base64 -d)"; done < <(sed -n 's/^message=\([0-9]* .*\)$/\1/p' "$msg_file")
+  for i in "${todo[@]}"; do [ -n "${MSG[$i]:-}" ] || { echo "No merge message for ${NAMES[$i]}: the Mac merges." >&2; return 0; }; done
+  msg_of() { printf '%s' "${MSG[$1]}"; }
+  git config user.name "$name"; git config user.email "$email"
+  git config core.hooksPath "${MERGE_CHECK_HOOKS:-.githooks}"
+  if ! build "${todo[@]}"; then
+    no_hooks; echo "The final merges failed (see above): the Mac merges." >&2; return 0
+  fi
+  no_hooks
+  if [ "$(git rev-parse 'HEAD^{tree}')" != "$checked" ]; then
+    echo "The final merges hold different files from the checked ones: the Mac merges." >&2; return 0
+  fi
+  bundle="$(dirname "$result")/merged.bundle"
+  git bundle create --quiet "$bundle" HEAD "^$before" && echo "final $(git rev-parse HEAD)" >> "$result"
+}
+[ ${#todo[@]} -gt 0 ] && final_merges
 
 {
   echo "## Merge checks for \`${GITHUB_REF_NAME:-local}\`"

@@ -14,8 +14,7 @@ import Card from '../components/ui/Card';
 import {
   FEATURE_INVENTORY_COPY as C, FEATURE_WAYS, FEATURES_INVENTORY, PAGE_CARDS, PAGE_CARD_SIZE, cardWords, featurePageName, pagesShowingWay,
   type FeatureCardCopy, type FeaturePage, type PageCard,
-  PAGE_JOBS, type PageJob, isPublicFeature, FEATURE_OTHER_VERSIONS, JOB_OTHER_VERSIONS,
-} from '../../shared/featureInventory';
+  PAGE_JOBS, type PageJob, isPublicFeature, FEATURE_OTHER_VERSIONS, JOB_OTHER_VERSIONS } from '../../shared/featureInventory';
 import { tabTitle } from '../../shared/pageNames';
 import { PRODUCT_LINE_VERSIONS } from '../../shared/noticeCopy/marketingCards';
 import cardLineAlternatives from '../../shared/noticeCopy/cardLineAlternatives.json';
@@ -24,10 +23,7 @@ import cardLineAlternatives from '../../shared/noticeCopy/cardLineAlternatives.j
 const CARD_LINE_ALTERNATIVES: readonly { id: string; where: string; alternatives: readonly { label: string; text: string; reason: string }[] }[] = cardLineAlternatives;
 
 const pages = (list: readonly FeaturePage[]) => (list.length ? list.map(featurePageName).join(', ') : C.noPage);
-const sizeText = (page: keyof typeof PAGE_CARD_SIZE): string => {
-  const s = PAGE_CARD_SIZE[page];
-  return s.size === 'mini' ? `${C.sizes.mini}, ${C.sizes[s.picture]}` : C.sizes.full;
-};
+const sizeText = (page: keyof typeof PAGE_CARD_SIZE): string => C.sizes[PAGE_CARD_SIZE[page].size];
 const MUTED = 'text-[var(--text-muted)]';
 
 function Wording({ label, title, text, shownOn, exchange }: { label: string; title?: string; text: string | null; shownOn?: string; exchange?: FeatureCardCopy['exchange'] }) {

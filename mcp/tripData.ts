@@ -22,6 +22,7 @@ import { closePairs, departureMerge, heldToBestPart } from '../shared/combinedSe
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { serviceClock } from './atlasData/serviceSpan';
 import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlasData';
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
@@ -246,25 +247,35 @@ const periodReadings = (starts: readonly number[], byRoute?: ReadonlyMap<string,
     byRoute ? new Map([...byRoute].map(([r, list]) => [r, list.map(onPeriodClock)])) : undefined)] as const)
   .filter(([, r]) => r.departures > 0);
 
+/**
+ * CIV-5941 (Atlas-Internal#1744: MiWay 70, 71 and 108 at Kipling read as "morning only", since every row gave only its parts
+ * of the day): a stop side's first and last departure of the service day, on the service clock (a GTFS time past midnight
+ * reads "(after midnight)"), so the hours this stop is served are stated, not pieced together from the period rows.
+ */
+export const stopSideSpan = (starts: readonly number[]) => starts.length
+  ? { firstDeparture: serviceClock(Math.min(...starts)), lastDeparture: serviceClock(Math.max(...starts)) }
+  : {};
+
 /** stop_frequency's every-route reading (CIV-2089): each side of the stop by part of the day, by the combined_frequency rule. */
 export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = false, countsOnly = false) {
   // #1558 (West Coast Express at Waterfront: the stop card's "every 35" beside this reading's "every 38" for the same trains):
   // where the card has the route's own row here, the one-route reading gives counts only, so the MCP says what the card says.
   if (countsOnly) return {
-    stops: stops.map(s => ({ towards: s.towards, periods: Object.fromEntries(periodReadings(s.starts).map(([label, { trips, departures }]) => [label, { trips, departures }])) })),
-    rule: `Only this route's departures at this stop, one entry per side of the street or platform: trips listed, and departures after counting trips in the same minute as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
+    stops: stops.map(s => ({ towards: s.towards, ...stopSideSpan(s.starts), periods: Object.fromEntries(periodReadings(s.starts).map(([label, { trips, departures }]) => [label, { trips, departures }])) })),
+    rule: `Only this route's departures at this stop, one entry per side of the street or platform, with ${MCP_ANSWER_NOTES.stopSideSpan}: trips listed, and departures after counting trips in the same minute as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
   };
   return {
     stops: stops.map(s => ({
       // CIV-2915: destinations in normal case, as everywhere else. #2178: through the cards' cleanup ("West: Downtown Los
       // Angeles" reads "Downtown Los Angeles"); several routes share a stop, so no one route's number is stripped.
       towards: s.towards,
+      ...stopSideSpan(s.starts),
       // #1686 (CIV-5404): every route together is held to the best route's own departures at this stop (never its card row,
       // which may be read at the route's measuring stop: Queen/Spadina's 501 row says 9, its departures here read 10).
       periods: Object.fromEntries(periodReadings(s.starts, !oneRoute && s.byRoute && s.byRoute.size > 1 ? s.byRoute : undefined)),
     })),
     // #2228: with a route asked for, the reading is that route's alone, and says so.
-    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board.`,
+    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with ${MCP_ANSWER_NOTES.stopSideSpan}.`,
   };
 }
 

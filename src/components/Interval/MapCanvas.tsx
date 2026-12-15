@@ -44,6 +44,7 @@ import { useMapContextMenu } from './map/useMapContextMenu';
 import { CardReportButton } from './cardUi/reportButton';
 import { locateUser } from './map/locateUser';
 import { MapContextMenu, MapControls, MapNotices } from './map/MapCanvasOverlays';
+import { pickLiveVehicles } from './map/liveVehiclePick';
 
 // Keep the Live/Deck.gl graph out of public builds entirely when Live is disabled.
 // Read directly, not through FEATURES.live: the bundler only drops the import when it sees the literal env read
@@ -369,7 +370,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
       {PageMapOverlayLayer && pageView && (
         <React.Suspense fallback={null}>
-          <PageMapOverlayLayer map={mapLoaded ? mapRef.current : null} light={lightMode} />
+          <PageMapOverlayLayer map={mapLoaded ? mapRef.current : null} light={lightMode} vehicleAt={point => pickLiveVehicles(deckOverlayRef.current, point).length > 0} />
         </React.Suspense>
       )}
 

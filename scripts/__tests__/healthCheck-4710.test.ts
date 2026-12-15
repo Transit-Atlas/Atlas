@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   credentialProblem, daysLeft, errorSpike, EXPIRY_WARN_DAYS, isoDay, loadCredentials, markerProblems,
-  parseMetrics, problemMarker, reportBody, SPIKE_MIN_ERRORS, type CredentialResult,
+  parseMetrics, problemMarker, RECORD_GRACE_MS, recordLine, releasesWithoutRecord, reportBody, SPIKE_MIN_ERRORS, type CredentialResult,
 } from '../ops/health-check';
 import { oneIssueAction } from '../ops/oneIssue';
 
@@ -48,6 +48,26 @@ describe('tokens', () => {
       expect(c.expires === null || /^\d{4}-\d{2}-\d{2}$/.test(c.expires), c.name).toBe(true);
     }
     expect(readFileSync('config/credential-expiries.json', 'utf8')).not.toMatch(/"(value|token|key)"\s*:/);
+  });
+});
+
+describe('release change records (CIV-6026)', () => {
+  const at = (hoursAgo: number) => new Date(NOW - hoursAgo * 3_600_000).toISOString();
+  const history = [{ releaseId: 'r1', generatedAt: at(96) }, { releaseId: 'r2', generatedAt: at(72) }, { releaseId: 'r3', generatedAt: at(48) }, { releaseId: 'r4', generatedAt: at(24) }];
+  it('names each kept release with no record, but not one whose predecessor is already pruned', () => {
+    expect(releasesWithoutRecord(history, [], NOW)).toEqual(['r3', 'r4']);
+    expect(releasesWithoutRecord(history, ['r3.json'], NOW)).toEqual(['r4']);
+    expect(releasesWithoutRecord(history, ['r3.json', 'r4.json'], NOW)).toEqual([]);
+  });
+  it('gives a release that was just published time to have its record written', () => {
+    const fresh = { releaseId: 'r5', generatedAt: new Date(NOW - RECORD_GRACE_MS + 1).toISOString() };
+    expect(releasesWithoutRecord([...history, fresh], ['r4.json'], NOW)).toEqual([]);
+  });
+  it('says so in the report, and flags the records token when it is not set', () => {
+    expect(recordLine(['r4'])).toBe('Release change records: none for r4.');
+    expect(recordLine([])).toContain('every kept release has one');
+    expect(credentialProblem(cred({ works: false, note: 'not set' }), NOW)).toBe('X_TOKEN is not set, so its job only warns and skips');
+    expect(loadCredentials().find(c => c.name === 'ATLAS_INTERNAL_RECORDS_TOKEN')).toMatchObject({ check: 'github-pat', required: true });
   });
 });
 

@@ -24,8 +24,8 @@ describe('the Questions page filters (CIV-5772)', () => {
     expect(rows.filter(r => matchesLink(r, QUESTION_ALL_LINKS))).toHaveLength(3);
     expect(rows.filter(r => matchesLink(r, 'A'))).toHaveLength(1);
   });
-  it('the page opens on every group, so it is never empty on arrival', () => {
+  it('the page opens on every link question, with no group menu to hide them (CIV-5979: only link questions are left)', () => {
     const page = readFileSync(resolve(__dirname, '../../src/pages/McpQuestionsPage.tsx'), 'utf8');
-    expect(page).toContain('useInclude(MCP_INCLUDES)');
+    expect(page).not.toContain('useInclude(');
   });
 });

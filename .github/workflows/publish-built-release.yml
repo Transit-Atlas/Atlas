@@ -21,9 +21,7 @@ on:
         default: ''
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 concurrency:
   group: atlas-data-release
@@ -31,6 +29,11 @@ concurrency:
 
 jobs:
   publish:
+    # CIV-5856: contents and pull-requests: the agency pages pull request and its auto-merge. actions: dispatch ci.yml on it.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -109,6 +112,10 @@ jobs:
         uses: ./.github/actions/change-record
         with:
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
+          r2-bucket-name: ${{ secrets.R2_BUCKET_NAME }}
+          r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       - name: Move the agency page files onto main
         id: pages

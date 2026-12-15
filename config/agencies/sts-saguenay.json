@@ -1,0 +1,32 @@
+{
+  "slug": "sts-saguenay",
+  "officialName": "Société de transport du Saguenay",
+  "displayArea": "Saguenay",
+  "websiteUrl": "https://sts.saguenay.ca",
+  "dataLicense": {
+    "url": "https://sts.saguenay.ca",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Quebec",
+  "shows": "mac",
+  "center": [
+    48.4115,
+    -71.0809
+  ],
+  "bbox": [
+    48.2997,
+    -71.3285,
+    48.6022,
+    -70.8393
+  ],
+  "feedUrl": "https://saguenay.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/",
+  "timezone": "America/Montreal",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}

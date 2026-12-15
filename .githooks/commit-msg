@@ -25,6 +25,10 @@
 # counts for those, as one under pipeline/__tests__ does for the pipeline files.
 
 msg_file="$1"
+# CIV-6058: merge_refusal (scripts/ops/merge-batch-lib.sh) asks this hook about a merge before it's made: $2 is the branch
+# tip being merged and $3 what it goes onto, with the merged files in the index. Git itself passes only the message file.
+merging="${2:-MERGE_HEAD}"
+onto="${3:-HEAD}"
 
 # CIV-5315: no commit names an AI (or anyone) as a co-author; every commit is Ryan Hanna's alone. The Cursor CLI added
 # "Co-authored-by: ... <cursoragent@cursor.com>" on its first job, so this refuses the line whatever tool writes it.
@@ -66,24 +70,27 @@ if grep -iqE '(^|[^[:alnum:]])(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]
   echo "commit-msg: warning: write \"Fixes Transit-Atlas/Atlas-Internal#N\" for an Atlas-Internal bug; a bare #N names the public repo's issue (CIV-5321)." >&2
 fi
 
-staged=$(git diff --cached --name-only)
+staged=$(git diff --cached --name-only ${3:+"$onto"})
 
 # CIV-3199: the MCP answer gate's pins move only through npm run mcp-gate:update (or :roll), and the commit says why, so a
 # reviewer reads the pins' diff (git diff main -- mcp/gate/pins) instead of a pin quietly changing to let a broken answer through.
 # CIV-5200: one file per pin under mcp/gate/pins/; mcp/gate/pins.json is the older single file, still read for old commits.
-# A merge passes when every merged commit that changed the pins already gave its own MCP-pins: line.
+# A merge passes when every merged commit that changed the pins is explained and the merge itself edits no pin by hand
+# (scripts/ops/pins-explained.sh, CIV-6058); otherwise the commits are named below.
+pins_tool="$(dirname "$0")/../scripts/ops/pins-explained.sh"
+unexplained=""
 pins_unexplained() {
   grep -qE '^MCP-pins: .+' "$msg_file" && return 1
-  if merge_head=$(git rev-parse -q --verify MERGE_HEAD); then
-    for c in $(git rev-list HEAD.."$merge_head" -- mcp/gate/pins mcp/gate/pins.json); do
-      git log -1 --format=%B "$c" | grep -qE '^MCP-pins: .+' || return 0
-    done
-    return 1
+  if merge_head=$(git rev-parse -q --verify "$merging"); then
+    unexplained=$(bash "$pins_tool" "$onto" "$merge_head") || return 0
+    bash "$pins_tool" --merge "$onto" "$merge_head" "$(git write-tree)" && return 1
+    unexplained="this merge itself (a pin edited or picked by hand while merging)"
   fi
   return 0
 }
 if echo "$staged" | grep -qE '^mcp/gate/pins(\.json$|/)' && pins_unexplained; then
   echo "commit-msg: blocked: this commit changes the MCP answer gate's pins (mcp/gate/pins/)."
+  [ -n "$unexplained" ] && echo "No reason given by: $unexplained"
   echo "Add a line saying why the answers changed (the reviewer reads git diff main -- mcp/gate/pins), e.g.:"
   echo "  MCP-pins: route_frequency now names the branch row (CIV-1234); 12 answers"
   echo "  MCP-pins: snapshot rolled to release-abc123"
