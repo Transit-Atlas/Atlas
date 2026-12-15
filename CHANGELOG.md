@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Atlas Studio answers coverage questions from its coverage table**: asked what share of a city lives near frequent transit, answers guessed from memory or counted routes instead.
+- **Atlas Studio's coverage answers keep to the table's own figures**: a ranking of metros by people counts was the answer's own arithmetic given as Atlas's, and the country's overall share went missing.
 - **The internal coverage page's History column keeps itself current**: it read a list that had to be rebuilt and committed by hand after each History build, so new History agencies were missing until someone did.
 - **New History agencies appear with the next deploy**: History's agency list was a file someone had to rebuild and commit after each History build; the site's build now reads it from the published History data.
 - **Site copy names parts of the day by Atlas's own labels**: "morning rush" and "rush hour" read as extra times of day the schedules never use; the copy now says AM peak.

@@ -364,6 +364,9 @@ export const MCP_ANSWER_NOTES = {
   noCoverage: (q: string) => `Atlas has no coverage figure for ${q}. It has one only for the metros in its coverage table (whichMetrosNote below); say so rather than estimating.`,
   coverageRun: 'Give the date and the rule with the figures: they come from one coverage run, not a live calculation.',
   // CIV-4902 (round 5 FC6): an answer ranked metros "highest" and "lowest" as if the share graded their service.
+  // Atlas-Internal#1834 (CIV-5353 round b3 FC5): an answer ranked Canadian metros by people counts it worked out itself
+  // (share times population), given as Atlas's, and left out Canada's own share and the rule for which metros are listed.
+  coverageCounts: 'The table gives each metro\'s population and its shares, not a count of people near frequent service: a count worked out from them (share times population) is yours, so say so in the same sentence, and rank by the shares the table gives unless asked for counts. Give each country\'s own shares (its withinWalkOfEvery15 and withinWalkOfEvery30, over every metro it counted) with its metros, and say that metrosListed of its metrosCounted metros are listed, by the rule whichMetrosNote gives.',
   coverageNotQuality: 'The share is how many people live near frequent service, not a grade of a city\'s transit: don\'t call a metro best or worst from it.',
 
   // docsTools.ts
