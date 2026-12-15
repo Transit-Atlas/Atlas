@@ -1,3 +1,5 @@
+import type { OpenInfoFn } from '../../components/InfoPanel';
+import { StudioInfoProvider } from './studioInfo';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import StudioChips from './StudioChips';
@@ -47,6 +49,8 @@ import { NOW_PERIOD, type PeriodSetting } from '../../utils/nowPeriod';
 const PAGE_ICONS: Record<StudioPageKey, typeof Bus> = { live: LiveIcon, fleet: Bus, schedules: GitCompare };
 
 export interface StudioProps {
+  /** Opens App's About panel (a card's Learn more). */
+  onInfoOpen?: OpenInfoFn;
   agencyCatalog: Agency[];
   /** App's top-bar slot for the view's chips (headerPortalRef). */
   headerPortal: Element | null;
@@ -62,7 +66,7 @@ export interface StudioProps {
   searchBox?: StudioSearchState;
 }
 
-export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settings, active = true, searchBox, centreSlugs }: StudioProps) {
+export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settings, active = true, searchBox, centreSlugs, onInfoOpen }: StudioProps) {
   // The address is the frame's (CIV-1924): /studio, /studio/<page>/<agency>/<route>. Pages never read or write it.
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -232,6 +236,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   const frameStyle = useSidebarFrame().style;
 
   return (
+    <StudioInfoProvider value={onInfoOpen}>
     <StudioSettingsProvider value={settings ?? null}>
     <StudioSearchProvider value={searchBox ?? STUDIO_NO_SEARCH}>
     <StudioMapFrameProvider value={mapFrame}>
@@ -276,5 +281,6 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
     </StudioMapFrameProvider>
     </StudioSearchProvider>
     </StudioSettingsProvider>
+    </StudioInfoProvider>
   );
 }

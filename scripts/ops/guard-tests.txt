@@ -314,6 +314,7 @@ src/apps/studio/__tests__/studioLiveVehicles-5723.test.ts
 src/apps/studio/__tests__/schedulesImpactGroups.test.ts
 src/apps/studio/__tests__/schedulesPage.test.ts
 src/apps/studio/__tests__/studioNoDataLiveList.test.tsx
+src/apps/studio/__tests__/studioRouteNotes-6048.test.ts
 src/apps/studio/__tests__/studioRunningRoutes-6000.test.tsx
 src/apps/studio/__tests__/studioSharedGuard.test.ts
 src/components/Interval/__tests__/cardFigureRowGuard.test.tsx
