@@ -22,7 +22,7 @@ import { DEFAULT_NIGHT_GRADE, NIGHT_GRADES, type NightServiceFrequency } from '.
 import { useColorMode } from '../../hooks/useColorMode';
 import ArrowLink from '../ui/ArrowLink';
 import LegendItem from '../ui/LegendItem';
-import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipLabel, useFrequencyOptions } from './pickers';
+import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipContent, useFrequencyOptions } from './pickers';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import type { MapFilterControls } from './mapFilterControls';
 import { SideBadge } from '../ui/SideBadge';
@@ -416,7 +416,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   const periodChip = (className: string) => (
     // CIV-4422: with Now picked the chip reads "Now · Midday", and the menu leads with Now. CIV-4570: Now's hint sits directly
     // under it, only while Now is hovered or picked.
-    <ChipMenu className={className} label={timeChipLabel(!!periodNow?.active, period)} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
+    <ChipMenu className={className} label={timeChipContent(!!periodNow?.active, period)} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
           <ChipOptions value={periodNow?.active ? NOW_PERIOD : period} onPick={p => { if (p === NOW_PERIOD) periodNow?.pick(); else setPeriod(p as TimePeriod); setOpenChip(null); }}
             options={periodChoices(PERIOD_KEYS, periodNow ? period : undefined).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint className="px-3 pb-1" /> } : {}) }))} />
     </ChipMenu>
