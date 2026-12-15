@@ -315,6 +315,7 @@ src/apps/studio/__tests__/liveVehiclesOnlyPanel.test.ts
 src/apps/studio/__tests__/studioBusSearch-6001.test.tsx
 src/apps/studio/__tests__/studioBuses-5994.test.tsx
 src/apps/studio/__tests__/studioFeedStatus-5999.test.tsx
+src/apps/studio/__tests__/studioFollow-6003.test.tsx
 src/apps/studio/__tests__/studioLiveLink-6002.test.tsx
 src/apps/studio/__tests__/studioLiveVehicles-5723.test.ts
 src/apps/studio/__tests__/schedulesImpactGroups.test.ts

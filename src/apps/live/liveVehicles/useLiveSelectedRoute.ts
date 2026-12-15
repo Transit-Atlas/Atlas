@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { Agency } from '../../../App';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { useLiveTripDirections } from '../../../hooks/useLiveTripDirections';
@@ -8,6 +8,7 @@ import { buildRouteKey } from '../../../../shared/routeKey';
 import { routeDirectionLabels } from '../../../../shared/liveGrouping';
 import type { VehicleCardFrom } from './vehicleCardBack';
 import type { RouteGroup, RouteLayerFn, SetState } from './types';
+import { useFollowVehicle } from './useFollowVehicle';
 import { useVehicleCardReadings } from './useVehicleCardReadings';
 import { useSelectedRouteInfo } from './useSelectedRouteInfo';
 
@@ -37,11 +38,7 @@ export function useLiveSelectedRoute({ routeGroups, selectedRoute, vehicleCard, 
     ? selectedGroup?.vehicles.find(v => v.id === vehicleCard.id) ?? null
     : null;
   const { cardNowSec, measuredLateness, cardAnalysis, cardAnalysisSettled } = useVehicleCardReadings(selectedGroup, cardVehicle);
-  // CIV-5301: Follow is on for one vehicle; it ends when its card closes (no card, no follow) or the map is dragged.
-  const [followId, setFollowId] = useState<string | null>(null);
-  const followSlug = cardVehicle && followId === cardVehicle.id ? cardVehicle.agencySlug : null;
-  const followVehicle = useMemo(() => (followSlug && followId ? { agencySlug: followSlug, id: followId } : null), [followSlug, followId]);
-  const endFollow = useCallback(() => setFollowId(null), []);
+  const { followVehicle, endFollow, toggleFollow } = useFollowVehicle(cardVehicle);
   // The picked route's trip directions, kept on the route card and the vehicle card alike (a card opened from a link
   // has never shown the route card) (CIV-1068).
   // CIV-3173 part 2 (one model): the pairing reads the route's vehicles placed by shape alone, as Studio's panel does. Fed
@@ -80,7 +77,7 @@ export function useLiveSelectedRoute({ routeGroups, selectedRoute, vehicleCard, 
   }, [selectedGroup, routeLayer]);
 
   return {
-    selectedGroup, cardVehicle, cardNowSec, setFollowId, followVehicle, endFollow, measuredLateness, cardDirectionsReady, selectedAgencyName,
+    selectedGroup, cardVehicle, cardNowSec, followVehicle, endFollow, toggleFollow, measuredLateness, cardDirectionsReady, selectedAgencyName,
     selectedRouteLongName, selectedRouteType, selectedRouteModeLabel, modeWordFor, vehicleNounFor, selectedRouteModeWord,
     pickVehicles, cardAnalysis, cardAnalysisSettled, directionLabels,
   };

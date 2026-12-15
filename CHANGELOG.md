@@ -25,6 +25,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Every MCP test question is on the Testing page, and the Questions page has only what people asked through links**: the two kinds sat together on one page, and Analytics repeated the latest few.
 - **The MCP tools chart shows every tool with 3+ calls in the days picked, at half the height**: it showed the most-used tools of all time, whatever days the page showed.
 - **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "Starts at 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
+- **Studio's Live can follow a bus**: the Follow icon on a bus's card keeps the map on it as it moves, as in Live; before, it was only on the main map.
 - **Studio's Live says when a feed is late or down**: the same Live button as the main map, opening when the agency's buses last reported; before, old positions looked current.
 - **Studio's Live lists every route running now**: each with its vehicles out and how many are late, as Live does; before, only cities without weekly figures had a list.
 - **Studio's Live finds a bus by its number**: type it in the search box to open that bus's card, as Live's search does; before, it found routes only.

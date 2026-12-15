@@ -13,6 +13,7 @@ import { routeFeatureForShortName } from '../../../shared/routeKey';
 import { liveRouteKeyNow } from '../live/liveVehicles/liveRouteKeyNow';
 import { useStatusFeeds } from '../live/liveVehicles/useLiveFeedStatus';
 import { useLiveStatusList } from '../live/liveVehicles/useLiveStatusList';
+import { useFollowVehicle } from '../live/liveVehicles/useFollowVehicle';
 import { useLiveMapOverlay } from '../live/liveVehicles/useLiveMapOverlay';
 import { useSelectedRouteInfo } from '../live/liveVehicles/useSelectedRouteInfo';
 import type { VehicleCardFrom } from '../live/liveVehicles/vehicleCardBack';
@@ -24,6 +25,9 @@ const NO_VEHICLES: LiveVehicle[] = [];
 export interface StudioBuses {
   /** The open vehicle's card: the vehicle and where it was opened from; null with none open. */
   card: { id: string; from: VehicleCardFrom } | null;
+  /** CIV-6003: whether the map stays on the open vehicle, and its card's Follow icon. */
+  following: boolean;
+  toggleFollow: () => void;
   openVehicle: (v: LiveVehicle) => void;
   /** Closes the vehicle's card, back to its route's card. */
   closeVehicle: () => void;
@@ -124,6 +128,9 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
     return was;
   }, []);
 
+  // CIV-6003: Follow, as on main Live's card.
+  const { followVehicle, endFollow, toggleFollow } = useFollowVehicle(card ? { id: card.id, agencySlug: slug } : null);
+
   // CIV-6002: the open vehicle and destination in the address, as main Live's link, so a shared link reopens them.
   const onRoute = useMemo(() => { const vs = shortName ? all.filter(v => v.routeShortName === shortName) : []; return vs.length ? { vehicles: vs } : null; }, [all, shortName]);
   useLiveViewUrl({
@@ -138,10 +145,10 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   const mapRouteKey = useMemo(() => (shortName ? liveRouteKeyNow(slug, geo, shortName) : null), [slug, geo, shortName]);
   const focus = useMemo<MapFocus | null>(() => (shortName ? { agencySlug: slug, routeShortName: shortName, ids: focusIds != null ? focusIds.split(',').filter(Boolean) : null } : null), [slug, shortName, focusIds]);
   const { setOverlay } = useLiveVehiclesMapOverlay();
-  useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick });
+  useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow });
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return {
     vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status,
-    buses: { card, openVehicle, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
+    buses: { card, following: followVehicle != null, toggleFollow, openVehicle, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
   };
 }
