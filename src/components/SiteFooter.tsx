@@ -14,11 +14,14 @@ type FooterLink = { href: string; label: string };
 
 const LINK = 'text-[var(--accent)] hover:underline';
 
-// Sm-and-up grid templates by link-column count: the logo column, then one auto column per group (static strings for Tailwind).
+// Sm-and-up grid templates by link-column count: the logo column, then one column per group (static strings for Tailwind).
+// CIV-5793 (Ryan: "why does the learn column look wider than the rest"): the link columns were sized by their words, so
+// Learn, holding What's New, came out widest. Each is now the same width (6.5rem, wider than any column's words), never
+// narrower than its own words, so the columns sit evenly apart.
 const GRID_COLS: Record<number, string> = {
-  3: 'sm:grid-cols-[1fr_auto_auto_auto] sm:gap-x-20',
+  3: 'sm:grid-cols-[1fr_repeat(3,minmax(max-content,6.5rem))] sm:gap-x-20',
   // CIV-1699: a fourth column (beta's Product) tightens the gaps below 1024px so all four fit beside the logo.
-  4: 'sm:grid-cols-[1fr_auto_auto_auto_auto] sm:gap-x-10 lg:gap-x-20',
+  4: 'sm:grid-cols-[1fr_repeat(4,minmax(max-content,6.5rem))] sm:gap-x-10 lg:gap-x-20',
 };
 const SPAN_COLS: Record<number, string> = { 3: 'sm:col-span-3', 4: 'sm:col-span-4' };
 
