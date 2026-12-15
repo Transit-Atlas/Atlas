@@ -133,6 +133,16 @@ async function newDayHourly(a: Awaited<ReturnType<typeof needAgency>>, found: No
   return { newDayHourly: { day, window: timeRange(start, end), hourly: data.hourlyFrequency(r, start, end, await data.endOfRows(a, day, r), await data.stopNameOfRows(a, day, r), true), note: MCP_ANSWER_NOTES.newDay(day, 'newDayHourly') } };
 }
 
+/**
+ * Atlas-Internal#1852 (CIV-5957): every is required. Left out, it read as NaN, so no route met it and every route was
+ * listed as shown slower than asked (Spokane Route 1, every 10). An error asks for it instead.
+ */
+function everyMinutes(n: unknown): number {
+  const minutes = Number(n);
+  if (n == null || n === '' || !(minutes > 0)) throw inputError(MCP_ANSWER_NOTES.badArgument('every', n ?? null, 'a frequency in minutes, such as 10 or 15', false));
+  return minutes;
+}
+
 export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   ...liveHandlers,
   // CIV-4073: route_speed and network_slow_spots, from Live's Speed files.
@@ -488,7 +498,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   routes_at_frequency: async ({ agency: q, period: p, every: n, day: d }) => {
     const a = await needAgency(q);
     const { key, dayType, now } = await periodOrNow(a, p, d);
-    const minutes = Number(n);
+    const minutes = everyMinutes(n);
     const all = await data.routesMeeting(a, dayType, key, minutes);
     // #1952 (CIV-4390): a route counts only where its shown figure (route_frequency's) also meets the figure asked; one the
     // map's filter passes while its shown says Irregular or slower (TTC 87 Sunday evening, YRT 004 weekday PM peak) is
@@ -531,7 +541,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const first = found[0]?.e ?? null;
     if (isNow(p) && !first) throw inputError('Name the agencies to compare.');
     const { key, dayType, now } = first ? await periodOrNow(first.members[0], p, d) : { key: needPeriod(p), dayType: data.parseDay(d), now: null };
-    const minutes = Number(n);
+    const minutes = everyMinutes(n);
     // CIV-3208: a second day and part of the day to set against the first ("weekday to Sunday"), counted the same way.
     const vs = vd != null || vp != null ? { dayType: vd != null ? data.parseDay(vd) : dayType, key: vp != null ? needPeriod(vp) : key } : null;
     // One entry per agency or region (shared/agencyGroups.ts): "MTA New York" is its feeds together, a route in two of
@@ -707,6 +717,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   routes_near: async ({ agency: q, place, metres, when }) => {
     const a = await needAgency(q);
     const res = await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS, w => routeServiceSpan(a.slug, w, 'Weekday'));
+    // Atlas-Internal#1849 (CIV-5954): the closest stop names sit at separate sites; each is offered, none is answered for.
+    if ('sites' in res && res.sites) return { agency: a.name, place, routes: [], places: res.sites.map(names => names.slice(0, 3)), note: MCP_ANSWER_NOTES.severalPlaces(res.sites.length), scheduleValidThrough: validThrough(a) };
     if (!res.matchedStops.length) {
       // CIV-5278 (Atlas-Internal#1637): the closest stop names, so "Downtown Brampton Terminal" offers "Downtown Terminal".
       const closest = await data.closestStopNames(a, String(place));

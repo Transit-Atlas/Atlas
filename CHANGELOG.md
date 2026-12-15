@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio asks which place is meant when a name matches stops far apart**: "Spokane Transit Center" pooled three sites kilometres apart into one list of routes nearby and called it complete.
+- **Atlas Studio's "why figures differ" explanation starts with the reasons**: it opened with how the map is built, and a frequency search with no frequency now asks for one instead of listing every route as slower than asked.
 - **Atlas Studio's standards check gives every route's figures**: asked for a table of routes against a standard, answers had figures only for the failing routes.
 - **Atlas Studio says when an agency's bus counts are for the preset frequencies only**: it promised any frequency, then had no figure for TTC 32 every 5 minutes.
 - **Atlas Studio gives every route and slow stretch it lists, says it can't be edited, and labels shuttle bus counts as estimates**: answers named a few rows as if they were all, agreed to "fix" a published figure, and sized a bus shuttle on the train's trip time.

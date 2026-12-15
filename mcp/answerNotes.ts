@@ -187,6 +187,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-4720: stop "Oakwood & Eglinton" with stop_id 5916 answered for Oakwood & St Clair without a word.
   stopIdNameDiffers: (stopId: string, matched: string, asked: string) => `Stop ID ${stopId} is ${matched}, not "${asked}": these figures are for ${matched}. Say so, or ask which stop was meant.`,
   stopIdNotFound: (agency: string, stopId: string | null) => `${agency} has no stop with ID ${stopId}. Ask by the stop's name instead.`,
+  // Atlas-Internal#1849 (CIV-5954): a place no stop is named for, whose closest stop names sit at separate sites.
+  severalPlaces: (n: number) => `No stop is named for this place exactly, and the closest stop names are at ${n} separate places, too far apart to be one. Atlas lists no routes for them together: ask which place is meant, naming each by its stops here, or call again with one of these stop names exactly.`,
   severalStops: 'Several stops match. Ask which one is meant, or call again with one of these names exactly.',
   noPlaceMatchClosest: 'No stop name matches every part of that place. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   noStopMatch: 'No stop name matches every part of that. Try the stop as the agency names it, or a corner.',
