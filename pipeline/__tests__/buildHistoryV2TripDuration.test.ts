@@ -35,7 +35,7 @@ vi.mock('fs', async importOriginal => {
   const mkdirSync = (() => undefined) as unknown as typeof actual.mkdirSync;
   return { ...actual, readFileSync, writeFileSync, mkdirSync, default: { ...actual, readFileSync, writeFileSync, mkdirSync } };
 });
-vi.mock('../historyAgencyList.js', async () => {
+vi.mock('../../scripts/build/build-history-agency-list.js', async () => {
   const { buildHistoryAgencyList } = await import('../../shared/historyEligibility.js');
   const { capture } = await import('./historyBuild/harness.js');
   return {

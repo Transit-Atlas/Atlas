@@ -3,8 +3,7 @@
 // own build (every push and the daily deploy), never rebuilt and committed by hand.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { publishedHistoryOptions } from '../build/build-history-agency-list';
-import { HISTORY_AGENCY_LIST_PATH } from '../../pipeline/historyAgencyList';
+import { HISTORY_AGENCY_LIST_PATH, publishedHistoryOptions } from '../build/build-history-agency-list';
 
 describe('History\'s agency list comes from the published file at build time (CIV-5884)', () => {
   it('the deploy build and the local build run it before vite, keeping the committed list only when R2 cannot be read', () => {
@@ -27,7 +26,7 @@ describe('History\'s agency list comes from the published file at build time (CI
     expect(readFileSync('pipeline/build-history.ts', 'utf8')).not.toMatch(/history-agencies\.json[^\n]*commit it/);
     expect(readFileSync('.github/workflows/verify-history.yml', 'utf8')).not.toMatch(/to commit by hand/);
   });
-  it('writes the committed seed in shared/data, wherever the writer lives (CIV-5855 moved it to pipeline/)', () => {
+  it('writes the committed seed in shared/data, (CIV-5855)', () => {
     expect(HISTORY_AGENCY_LIST_PATH.endsWith('/shared/data/history-agencies.json')).toBe(true);
     expect(existsSync(HISTORY_AGENCY_LIST_PATH)).toBe(true);
   });
