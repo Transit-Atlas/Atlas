@@ -7,6 +7,7 @@
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { setPriority } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { AtlasStore } from '../shared/mcpStore';
 import { mayRedistribute } from '../shared/rules/redistribution';
@@ -77,12 +78,14 @@ export async function macSplitFolder(releaseId: string, stamp: string, slugs: st
   }
   if (!got.length) { rmSync(work, { recursive: true, force: true }); return null; }
   const ok = await new Promise<boolean>(done => {
-    const child = spawn('nice', ['-n', '15', process.execPath, resolve(ATLAS_ROOT, 'node_modules/tsx/dist/cli.mjs'), resolve(ATLAS_ROOT, 'mcp/macSplit.ts'), join(work, 'split'), ...got], {
+    const child = spawn(process.execPath, [resolve(ATLAS_ROOT, 'node_modules/tsx/dist/cli.mjs'), resolve(ATLAS_ROOT, 'mcp/macSplit.ts'), join(work, 'split'), ...got], {
       cwd: ATLAS_ROOT,
       // stdout is the MCP protocol channel: the build's output never reaches it.
       stdio: ['ignore', 'ignore', 'pipe'],
       env: { ...process.env, ATLAS_ROOT, ATLAS_MCP_DATA_DIR: routes, ATLAS_MCP_RELEASE: releaseId },
     });
+    // A low priority, as the release build runs (nice 15), so a build never slows the Mac.
+    if (child.pid) try { setPriority(child.pid, 15); } catch { /* left at normal priority */ }
     let tail = '';
     child.stderr.on('data', (b: Buffer) => { tail = (tail + b.toString()).slice(-2000); });
     child.on('error', () => done(false));
