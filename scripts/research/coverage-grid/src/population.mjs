@@ -7,6 +7,7 @@
 //   boundary file, ArcGIS REST: DBRPLAMX/DBRPLAMY). If that layer can't be read, dissemination areas (DA.csv).
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import Papa from 'papaparse';
 import { US_STATE_FIPS } from './bundles.mjs';
 
 const exec = promisify(execFile);
@@ -50,15 +51,14 @@ export async function usBlockPoints(zipPath, area) {
   });
 }
 
-/** One CSV line into fields (quoted fields may hold commas). */
+/** Whole-text CSV records through PapaParse, as pipeline/parseGtfs.ts parseCsv does: a quoted field may hold commas, doubled quotes and newlines (CIV-5850; this file runs under plain node, so it cannot import the TS helper). */
+export function csvRows(text) {
+  return Papa.parse(text, { header: false, skipEmptyLines: 'greedy' }).data;
+}
+
+/** One CSV line into fields. */
 export function csvFields(line) {
-  const out = []; let cur = '', quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quoted) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') quoted = false; else cur += c; }
-    else if (c === '"') quoted = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c;
-  }
-  out.push(cur); return out;
+  return csvRows(line)[0] ?? [''];
 }
 
 /** The GeoSuite columns for one level: id, population, representative point (names vary: "DApop_2021", "DBpop2021"). */
@@ -117,7 +117,7 @@ export async function caBlockPoints(zipPath, province, { blockPoints = dbReprese
   if (!code) throw new Error(`No StatCan code for ${province}`);
   const read = async member => (await exec('unzip', ['-p', zipPath, member], { encoding: 'latin1', maxBuffer: 2 * 1024 ** 3 })).stdout;
   const parse = (text, level) => {
-    const lines = text.trim().split(/\r?\n/); const head = csvFields(lines.shift() ?? '');
+    const [head = [], ...lines] = csvRows(text);
     return { lines, head, col: geosuiteColumns(head, level) };
   };
   const inProvince = (v, col) => (col.pr >= 0 ? v[col.pr] === code : String(v[col.id]).startsWith(code));
@@ -128,7 +128,7 @@ export async function caBlockPoints(zipPath, province, { blockPoints = dbReprese
     if (inside?.size) {
       let missing = 0;
       const points = db.lines.flatMap(line => {
-        const v = csvFields(line); const population = Number(v[db.col.pop]);
+        const v = line; const population = Number(v[db.col.pop]);
         if (!inProvince(v, db.col) || !(population > 0)) return [];
         const point = inside.get(String(v[db.col.id]));
         if (!point) { missing++; return []; }
@@ -147,7 +147,7 @@ export async function caBlockPoints(zipPath, province, { blockPoints = dbReprese
   const { lines, head, col } = table;
   if ([col.id, col.pop, col.lat, col.lon].some(i => i < 0)) throw new Error(`GeoSuite ${level}.csv columns not found; header: ${head.join(', ')}`);
   const points = lines.flatMap(line => {
-    const v = csvFields(line);
+    const v = line;
     const population = Number(v[col.pop]), la = Number(v[col.lat]), lo = Number(v[col.lon]);
     return inProvince(v, col) && population > 0 && Number.isFinite(la) && Number.isFinite(lo) ? [{ id: v[col.id], population, point: [lo, la], area: province }] : [];
   });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boundedDistances, countedAndNot, gridCsv, gridForArea, slotOf, stopBestTiers } from '../src/grid.mjs';
-import { csvFields, dbRepresentativePoints, geosuiteColumns, readDbf as readDbfForTest, statcanLambertToLonLat } from '../src/population.mjs';
+import { csvFields, csvRows, dbRepresentativePoints, geosuiteColumns, readDbf as readDbfForTest, statcanLambertToLonLat } from '../src/population.mjs';
 
 const r = { tiers: [10, 15, 30], periods: ['amPeak', 'midday'], days: ['Weekday', 'Sunday'] };
 
@@ -80,6 +80,13 @@ test('reads a dBASE table', () => {
   buf[32 + fields.length * 32] = 0x0d;
   buf.write(' ' + '  12' + 'abc', headerLen, 'latin1');
   assert.deepEqual(readDbfForTest(buf), [{ POP20: '12', GEOID20: 'abc' }]);
+});
+
+test('reads whole-text CSV records: quoted commas, doubled quotes and a quoted newline stay in their field (CIV-5850)', () => {
+  assert.deepEqual(csvRows('"1001","St. John\'s, NL",12\n"1002","say ""hi""\nnow",5\n'), [
+    ['1001', "St. John's, NL", '12'],
+    ['1002', 'say "hi"\nnow', '5'],
+  ]);
 });
 
 test('reads GeoSuite columns whatever their spelling, and quoted CSV fields', () => {
