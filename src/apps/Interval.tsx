@@ -386,7 +386,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const { researchCounts, researchEmptyNotice } = useResearchCounts({ nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency, frequentServiceWindow, selectedModes, layers: overlayLayers, agencies, isLoading });
   // The agencies here that are switched off in the Agencies menu, by the menu's own in-view test (CIV-5801).
   const offAgenciesInView = useMemo(() => agencies.filter(a => !selectedAgencies.has(a.slug) && !longEnded.has(a.slug) && bboxInViewport(a, bounds)).map(a => a.slug), [agencies, selectedAgencies, longEnded, bounds]);
-  const filtersEmptyNotice = filtersEmptyView({ modes: selectedModes, offAgencyInView: offAgenciesInView.length > 0, compareActive, researchView: nightServiceView || frequentServiceView, countsReady, stats, inViewRouteCount: showMapContext ? mapContextRouteCount : null, maxHeadway: mapMaxHeadway, period, day });
+  const filtersEmptyNotice = filtersEmptyView({ filtersShown: showUi || studioFilters, modes: selectedModes, offAgencyInView: offAgenciesInView.length > 0, compareActive, researchView: nightServiceView || frequentServiceView, countsReady, stats, inViewRouteCount: showMapContext ? mapContextRouteCount : null, maxHeadway: mapMaxHeadway, period, day });
 
   const selectedRouteOutOfFilter = useSelectedRouteOutOfFilter({ selectedRoute, frequentServiceView, nightServiceView, bustangView, maxHeadway, period, day, layers, selectedAgencies, selectedModes, hideSpan, hideLimitedService, livePollingOnly, routesForStop });
 

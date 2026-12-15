@@ -9,7 +9,7 @@ import { filtersEmptyView } from '../filtersEmptyView';
 
 const filtersEmptyViewText = (o: Parameters<typeof filtersEmptyView>[0]) => filtersEmptyView(o)?.text ?? null;
 
-const base = { modes: new Set<number>(), offAgencyInView: false, compareActive: false, researchView: false, countsReady: true, stats: { matching: 0, matchingAnyFrequency: 5 }, inViewRouteCount: 0, maxHeadway: 15, period: 'evening', day: 'Weekday' as const };
+const base = { filtersShown: true, modes: new Set<number>(), offAgencyInView: false, compareActive: false, researchView: false, countsReady: true, stats: { matching: 0, matchingAnyFrequency: 5 }, inViewRouteCount: 0, maxHeadway: 15, period: 'evening', day: 'Weekday' as const };
 const evening = TIME_PERIODS.find(p => p.key === 'evening')!;
 
 describe('the map says when its filters hide every route in view (CIV-5801)', () => {
@@ -32,6 +32,8 @@ describe('the map says when its filters hide every route in view (CIV-5801)', ()
     expect(filtersEmptyViewText({ ...base, stats: null })).toBeNull();
     expect(filtersEmptyViewText({ ...base, compareActive: true })).toBeNull();
     expect(filtersEmptyViewText({ ...base, researchView: true })).toBeNull();
+    // Live, History and Bustang show no filters and draw their routes anyway.
+    expect(filtersEmptyViewText({ ...base, filtersShown: false })).toBeNull();
   });
 
   it('without an in-view count (the public map), the routes the filters keep decide', () => {
