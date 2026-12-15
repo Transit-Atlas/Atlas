@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **AI answers pass on every route and caveat the tools return**: answers were silently dropping routes, hours, and warnings the tools had given, so they read complete when they were not.
+- **Archive tools read a feed's end date and version correctly when its feed_info quotes them**: a quoted version containing a comma used to shift the end date into the wrong column, and doubled quotes stayed doubled.
 - **Live says it is recording an agency still collecting its first days**: MiWay's Live report and the Live map said Live didn't cover any of its routes while Live was recording them.
 - **The beta site counts its visits in Umami, as a site of its own**: beta visits weren't counted at all; they stay apart from the public site's, and internal and localhost visits still aren't counted.
 - **The map settles sooner after it first opens**: route lines were restyled again for nothing each time an agency's data arrived.
