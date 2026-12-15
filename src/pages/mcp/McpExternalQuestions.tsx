@@ -7,6 +7,10 @@ import type { McpExternalQuestion } from '../../../shared/mcpLinks';
 import DataTable, { figureColumn, nameColumn, type DataTableColumn } from '../../components/ui/DataTable';
 import ScrollX from '../../components/ui/ScrollX';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { Link } from 'react-router';
+import ArrowLink from '../../components/ui/ArrowLink';
+import { MCP_RECENT_QUESTIONS_SHOWN } from '../../../shared/rules/limits';
+import { MCP_QUESTIONS_PATH } from '../../../shared/rules/paths';
 import { PARAGRAPH } from './mcpShared';
 
 const P = C.pages;
@@ -38,10 +42,12 @@ export function ExternalQuestions() {
   const rows = load.data;
   if (!rows) return <p className={PARAGRAPH}>{T.unavailable}</p>;
   if (!rows.length) return <p className={PARAGRAPH}>{P.externalQuestionsNone}</p>;
+  // CIV-5772 (Ryan: "the questions go on forever"): Analytics shows the latest few; every question is on the Questions page.
   return (
     <>
-      <p className={PARAGRAPH}>{P.externalQuestionsIntro}</p>
-      <ExternalQuestionsTable rows={rows} />
+      <p className={PARAGRAPH}>{P.externalQuestionsRecentIntro(MCP_RECENT_QUESTIONS_SHOWN)}</p>
+      <ExternalQuestionsTable rows={rows.slice(0, MCP_RECENT_QUESTIONS_SHOWN)} />
+      <p className="mt-3"><ArrowLink as={Link} to={MCP_QUESTIONS_PATH} tone="page">{C.questions.seeAll}</ArrowLink></p>
     </>
   );
 }

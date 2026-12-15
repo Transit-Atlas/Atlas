@@ -177,6 +177,8 @@ export const MCP_DOCS = {
     internalWho: 'Internal links',
     externalQuestionsIntro: 'The latest questions people on External links asked, newest first.',
     externalQuestionsNone: 'No External link has asked a question yet.',
+    /** CIV-5772: Analytics' short list of them. */
+    externalQuestionsRecentIntro: (n: number) => `The ${n} latest questions people on External links asked, newest first.`,
     asked: 'Asked', link: 'Link', calls: 'Calls',
     testQuestionsLink: 'See all test questions',
   },

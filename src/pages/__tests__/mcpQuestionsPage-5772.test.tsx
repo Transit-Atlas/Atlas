@@ -29,6 +29,11 @@ describe('the Questions page (CIV-5772)', () => {
       expect(src(page)).not.toMatch(/questionTableRows\(/);
       expect(src(page)).toMatch(/to=\{MCP_QUESTIONS_PATH\}/);
     }
+    // CIV-5772 critic: Analytics' External questions keep only the latest few too, with the link.
+    const external = src('../mcp/McpExternalQuestions.tsx');
+    const analyticsPart = external.slice(external.indexOf('export function ExternalQuestions()'));
+    expect(analyticsPart).toMatch(/rows=\{rows\.slice\(0, MCP_RECENT_QUESTIONS_SHOWN\)\}/);
+    expect(analyticsPart).toMatch(/to=\{MCP_QUESTIONS_PATH\}/);
   });
 
   it('the page uses the shared layout, table and Include menu, and its search matches ID, words or area', () => {
