@@ -83,6 +83,7 @@ pipeline/__tests__/historyRereadAlreadyRead-4374.test.ts
 pipeline/__tests__/historySameFeed-4374.test.ts
 pipeline/__tests__/historyV1OverV2Guard.test.ts
 pipeline/__tests__/historyV1Reread-4851.test.ts
+pipeline/__tests__/historyV2Restore-6037.test.ts
 pipeline/__tests__/hourReaderGuard.test.ts
 pipeline/__tests__/irregularRange-4731.test.ts
 pipeline/__tests__/leg-continuing-guards.test.ts
