@@ -69,7 +69,7 @@ export type McpLinkChange =
  * links are left out (CIV-5774: a link's group is its kind; they go on Testing).
  */
 export const MCP_EXTERNAL_QUESTIONS_SHOWN = 50;
-export const EXTERNAL_QUESTIONS_SQL = `SELECT MIN(c.at) AS at, c.tester, MAX(c.question) AS question, COUNT(*) AS calls FROM calls c JOIN testers t ON t.name = c.tester WHERE COALESCE(t.kind, '') != '${MCP_LINK_KIND_KEPT}' AND TRIM(COALESCE(c.question_id, '')) != '' GROUP BY c.tester, substr(c.at, 1, 10), c.question_id ORDER BY at DESC LIMIT ? OFFSET ?`;
+export const EXTERNAL_QUESTIONS_SQL = `SELECT MIN(c.at) AS at, c.tester, MAX(c.question) AS question, COUNT(*) AS calls FROM calls c JOIN testers t ON t.name = c.tester WHERE COALESCE(t.kind, '') != '${MCP_LINK_KIND_KEPT}' AND TRIM(COALESCE(c.question_id, '')) != '' GROUP BY c.tester, substr(c.at, 1, 10), c.question_id ORDER BY at DESC, c.tester, c.question_id LIMIT ? OFFSET ?`;
 export interface McpExternalQuestion { at: string; tester: string; question: string | null; calls: number }
 /** CIV-5772: one page of them; `more` is true when older questions follow (absent from a server before paging: no more). */
 export interface McpExternalQuestionPage { questions: McpExternalQuestion[]; more?: boolean }

@@ -79,7 +79,8 @@ export default function McpQuestionsPage() {
             : <p className={PARAGRAPH}>{NO_SEARCH_MATCHES}</p>}
           {/* CIV-5772: every question, a page at a time ("listing every asked question"). */}
           {external.more && <p className="mt-3"><Pill {...ACTION_PILL} onClick={external.showMore}>{SHOW_MORE_RESULTS_LABEL}</Pill></p>}
-          {external.reading && external.data && <p className={PARAGRAPH}>{C.testers.loading}</p>}
+          {external.reading && <p className={PARAGRAPH}>{C.testers.loading}</p>}
+          {external.moreFailed && <p className={PARAGRAPH}>{C.testers.unavailable}</p>}
         </section>
       )}
 
