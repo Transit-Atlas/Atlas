@@ -32,6 +32,7 @@ const FS_ALLOWED: Record<string, string> = {
   'local-api/mcp-coverage.ts': 'the read-only key file (CIV-5732), and the main checkout\'s .env.local for the Live feed keys',
   'local-api/analytics.ts': 'the read-only Analytics credentials file',
   'local-api/mcp-testers.ts': 'the MCP admin credentials file',
+  'local-api/build-stats.ts': 'the AI chats\' own logs and its saved totals on this Mac (CIV-5812: Build stats, not a Live or MCP reader)',
   'local-api/agencyName.ts': 'the committed agency registry (config/agencies)',
   'local-api/live-studio-agencies.ts': 'the committed agency registry (config/agencies)',
   'local-api/researchIndex.ts': 'the Atlas-Internal and Atlas-Editorial study indexes (CIV-5123), not Live or MCP data',
