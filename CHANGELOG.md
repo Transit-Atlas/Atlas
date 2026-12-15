@@ -7,6 +7,23 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Build stats opens at once and keeps itself up to date**: it read every chat log each time it opened and failed when the local API wasn't running; this Mac now saves the figures every 3 hours.
 - **Build stats shows your hours, the AI's working hours and your messages, with the days as sparklines**: "hours with a chat active" counted any clock hour a chat answered in, which wasn't hours of work; messages and answers under 15 minutes apart now join into stretches, tokens by day stack by tool, and the Claude chats table groups each chat family (data, data2, data3) under one total.
+- **The MCP analytics Questions and Calls tiles draw the route card's own sparkline row**: each day now takes a card hour's width, where 14 days had spread across the tile and stopped looking like the card's chart.
+- **Every MCP test question is on the Testing page, and the Questions page has only what people asked through links**: the two kinds sat together on one page, and Analytics repeated the latest few.
+- **The MCP tools chart shows every tool with 3+ calls in the days picked, at half the height**: it showed the most-used tools of all time, whatever days the page showed.
+- **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "Starts at 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
+- **Opening a route in Studio's Live fades the other routes' lines**: only their vehicles faded, so the open route was hard to pick out.
+- **Atlas Studio no longer says Live doesn't record an agency it records but doesn't publish**: Spokane's Live answers on the public link said it wasn't recorded, which wasn't true; they now say Atlas has no public Live figures for it.
+- **Atlas Studio points to History when an agency has no schedule-change list**: asked what changed in Spokane's schedules, it answered with nothing, though History holds 14 years of them.
+- **Atlas Studio asks which place is meant when a name matches stops far apart**: "Spokane Transit Center" pooled three sites kilometres apart into one list of routes nearby and called it complete.
+- **Atlas Studio's "why figures differ" explanation starts with the reasons**: it opened with how the map is built, and a frequency search with no frequency now asks for one instead of listing every route as slower than asked.
+- **Atlas Studio's standards check gives every route's figures**: asked for a table of routes against a standard, answers had figures only for the failing routes.
+- **Atlas Studio says when an agency's bus counts are for the preset frequencies only**: it promised any frequency, then had no figure for TTC 32 every 5 minutes.
+- **Atlas Studio gives every route and slow stretch it lists, says it can't be edited, and labels shuttle bus counts as estimates**: answers named a few rows as if they were all, agreed to "fix" a published figure, and sized a bus shuttle on the train's trip time.
+- **Atlas Studio finds a route typed without its leading zero**: Hamilton's "2 Barton" matched no route, and its schedule-change answer said the route was in neither schedule.
+- **Atlas Studio picks the right tool for speed, place, on-demand and "running now" questions**: those tools opened with what they return rather than when to use them, so answers went to the wrong tool or none.
+- **Atlas Studio says it has no rules on who may ride on-demand service**: its tool still promised them after they were taken out, so answers looked for an age rule or gave one from memory.
+- **Atlas Studio finds an agency named with one of its routes**: "RFTA BRT" found nothing, so answers said Atlas didn't cover RFTA.
+- **The footer's link columns sit evenly apart**: each column was as wide as its words, so Learn, which holds What's New, looked wider than the rest.
 - **The Time chip shows its period in light text, like "Live 12"**: "Now · Evening" was all bold, so the period read as part of the chip's name.
 - **The MCP page says plainly that Atlas keeps the questions asked through it**: privacy was shown as a feature card, as if it were something the tool does; now it's one line in Request a Demo, linked to the Privacy Policy.
 - **The MCP says when one night route is the only one, gives an on-demand zone's hours with its last day, and says it has no alerts or cancellations**: answers left these out and read as fuller or surer than Atlas's data.

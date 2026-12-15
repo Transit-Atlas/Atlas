@@ -5,6 +5,7 @@ local-api/__tests__/buildStatsJob-6006.test.ts
 local-api/__tests__/liveReadKeyFile-5732.test.ts
 local-api/__tests__/publishedFiles.test.ts
 mcp/agencyLookup-5340.test.ts
+mcp/agencyWithRouteWords-1806.test.ts
 mcp/answerAccuracy-5510.test.ts
 mcp/answerNotes-4728.test.ts
 mcp/answerNotesGuard.test.ts
@@ -12,9 +13,11 @@ mcp/answerShape-4539.test.ts
 mcp/answerSteer.test.ts
 mcp/argumentCheck-1634.test.ts
 mcp/assistantSlips-4902.test.ts
+mcp/b3Leftovers-1838.test.ts
 mcp/branchShared-4789.test.ts
 mcp/branchTripsNote-r4m7.test.ts
 mcp/busesAnyTarget-5234.test.ts
+mcp/busesPresetsOnly-1787.test.ts
 mcp/cardLines-4734.test.ts
 mcp/cardLinesDirection-4792.test.ts
 mcp/closestNames-1671.test.ts
@@ -37,6 +40,7 @@ mcp/mcpCopies-5339.test.ts
 mcp/mcpToolRules-4972.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
+mcp/onDemandNoRiderRules-1836.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
 mcp/plainAnswerText-5525.test.ts
@@ -44,10 +48,12 @@ mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/rankingWeek-5688.test.ts
 mcp/round3Tools-4418.test.ts
+mcp/routeLeadingZero-1816.test.ts
 mcp/routeSpanOneReader-1720.test.ts
 mcp/routesByHoursFirst-2284.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
+mcp/spokaneDemoFindings-1849.test.ts
 mcp/spokaneLiveLink-5878.test.ts
 mcp/stampedVersion-5152.test.ts
 mcp/stationPlatforms-4982.test.ts
@@ -333,6 +339,7 @@ src/components/__tests__/spokenNameMatchesText.test.tsx
 src/components/__tests__/topBarTransitionGuard.test.ts
 src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
+src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
@@ -386,6 +393,7 @@ src/pages/__tests__/mcpColumnWidths-5501.test.ts
 src/pages/__tests__/mcpQuestions-5500.test.tsx
 src/pages/__tests__/mcpQuestionsPage-5772.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
+src/pages/__tests__/mcpToolChart-5978.test.tsx
 src/pages/__tests__/mcpTwoPages-5775.test.ts
 src/pages/__tests__/pageShell-5347.test.tsx
 src/pages/__tests__/trafficSplit-5774.test.ts

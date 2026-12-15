@@ -22,7 +22,6 @@ export const SECTIONS = [
   { id: 'mcp-rounds', label: C.contents.tests },
   { id: 'mcp-questions', label: C.contents.questions },
   { id: 'mcp-calls', label: C.contents.calls },
-  { id: 'mcp-external-questions', label: C.contents.externalQuestions },
 ] as const;
 
 // #1671: the same lead style as the other internal pages.

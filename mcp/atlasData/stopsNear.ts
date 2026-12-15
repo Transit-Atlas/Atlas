@@ -176,10 +176,25 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   // Plaza" is Spokane's "Plaza" stops). Either is named in the answer as a closest match.
   const own = agencyPlaceWords(agency, (await searchAliases()).get(agency.slug) ?? []);
   const overlap = bestOverlapStops(stops, place, own);
-  if (overlap.length) return { stops, seeds: overlap, corner: null, overlap: true };
   const rest = stopMatchText(place).split(' ').filter(w => w && !own.has(w)).join(' ');
-  const again = rest && rest !== stopMatchText(place) ? wholeNameFirst(stopsNamed(stops, placeParts(rest)), rest) : [];
-  return { stops, seeds: again, corner: null, overlap: again.length > 0 };
+  const closest = overlap.length ? overlap : rest && rest !== stopMatchText(place) ? wholeNameFirst(stopsNamed(stops, placeParts(rest)), rest) : [];
+  // Atlas-Internal#1849 (CIV-5954): a closest match whose stops sit at separate sites ("Spokane Transit Center" matched
+  // Boone, SCC and Valley Transit Center, kilometres apart) is several places, each named apart, never one pooled list.
+  const sites = stopSites(closest);
+  if (sites.length > 1) return { stops, seeds: [] as typeof closest, corner: null, overlap: true, sites: sites.map(g => [...new Set(g.map(x => x.name))]) };
+  return { stops, seeds: closest, corner: null, overlap: closest.length > 0 };
+}
+
+/** Stops grouped into sites: each stop within STATION_STOPS_MAX_APART_M of another in its group (oneStationName's distance). */
+export function stopSites<S extends { lat: number; lon: number }>(stops: readonly S[]): S[][] {
+  const groups: S[][] = [];
+  for (const s of stops) {
+    const near = groups.filter(g => g.some(t => metresBetween({ lat: s.lat, lon: s.lon }, { lat: t.lat, lon: t.lon }) <= STATION_STOPS_MAX_APART_M));
+    const merged = [s, ...near.flat()];
+    for (const g of near) groups.splice(groups.indexOf(g), 1);
+    groups.push(merged);
+  }
+  return groups;
 }
 
 // #2243 (CIV-4381): an all-night route (Staten Island Ferry) says it runs all night, as route_frequency does, where its
@@ -189,7 +204,8 @@ const weekdayServiceOf = async (agency: CatalogAgency, w: Awaited<ReturnType<typ
 
 export async function routesNear(agency: CatalogAgency, place: string, metres: number, spanOf: SpanOf) {
   const weekday = new Map((await routeList(agency, 'Weekday')).map(r => [r.name, r]));
-  const { stops, seeds, corner, overlap } = await placeStops(agency, place);
+  const { stops, seeds, corner, overlap, ...found } = await placeStops(agency, place);
+  if ('sites' in found && found.sites) return { matchedStops: [] as string[], sites: found.sites, routes: [] };
   const near = stops.filter(s => seeds.some(t => withinMetres({ lat: s.lat, lon: s.lon }, { lat: t.lat, lon: t.lon }, metres)));
   // #1950: a station's stops can spread a few hundred metres, and the radius counts from each of them, so each route says
   // how far its closest stop is from the nearest matched stop, and lists its stops closest first.
