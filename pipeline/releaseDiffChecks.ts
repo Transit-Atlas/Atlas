@@ -328,8 +328,8 @@ export function seasonalPause(live: ArtifactSummary, next: ArtifactSummary, serv
 }
 
 /**
- * CIV-3974: lines live has that the new output lacks and that don't run again later in the feed (no resumingRoutes date
- * for any of their live route ids), each with the end of the calendar that served it last, or "not in the feed". A
+ * CIV-3974: every line live has that the new output lacks, each with the end of the calendar that served it last, "not in
+ * the feed", or (CIV-6064) the date it runs again later in the feed. None is left out, whatever the reason. A
  * calendar whose name says it runs past its own end ("Nov - May" ending Dec 1) is called out. Listed whatever the share,
  * so 3 lost lines of 150 are seen as well as 3 of 12 (Advance Transit, #2074; Dutchess County, #1313).
  */
@@ -339,7 +339,8 @@ export interface LostLine {
   contradiction?: string;
   /**
    * CIV-4307: why the gate passes this line (renamed, or its live feed ended before this one starts); CIV-4398: or its own
-   * calendar ends before the feed does ('own-end'), or its own live service ended before its live feed did ('seasonal').
+   * calendar ends before the feed does ('own-end'), or its own live service ended before its live feed did ('seasonal');
+   * CIV-6064: or it runs again later in this feed ('later').
    * Listed, not held.
    */
   pass?: string;
@@ -441,7 +442,6 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
   };
   for (const line of missing) {
     const ids = live.lineRouteIds?.[line] ?? [line];
-    if (ids.some(id => resumingIds[id]) && !anchored.has(line)) continue;
     const sameId = ids.find(id => newLineByRouteId.has(id));
     if (sameId) { out.push({ line, text: `${line} renamed ${newLineByRouteId.get(sameId)} (same route id ${sameId})`, pass: 'renamed' }); continue; }
     const renamed = renameOf(live, next, line, newLines);
@@ -449,7 +449,8 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
     // CIV-5675 (Atlas-Internal#1736): a line kept here only by CIV-5563's anchor-week rule runs again later in this feed
     // (Intercity NL, Madison 81 and 82 after a campus break): it is in the feed, with no trips in the week read.
     const resumes = ids.map(id => resumingIds[id]).filter((d): d is string => !!d).sort()[0];
-    if (resumes) { add(line, { line, text: `${line} has no trips in the week read; runs again later in this feed, first on ${resumes}`, later: resumes }); continue; }
+    // CIV-6064: one with no trips in the anchor week either is paused, so it passes, but it is always listed.
+    if (resumes) { out.push({ line, text: `${line} has no trips in the week read; runs again later in this feed, first on ${resumes}`, later: resumes, ...(anchored.has(line) ? {} : { pass: 'later' }) }); continue; }
     const last = ids.map(id => ended[id]).filter((e): e is EndedRoute => !!e).sort((a, b) => b.end.localeCompare(a.end))[0];
     if (!last) {
       // CIV-4398: a seasonal line: its own service in the live feed ended before that feed did, and before this one starts
