@@ -38,11 +38,20 @@ function anchorAt(x: number, left: number, right: number): 'start' | 'middle' | 
  */
 const LINE_COLOR = 'var(--text-primary)';
 const SECOND_LINE_COLOR = 'var(--color-brand)';
+/** CIV-5783: a bar takes this share of its day's column, up to a set width. */
+const BAR_SHARE = 0.7;
+const BAR_MAX_W = 24;
 
 /** A second line on the same axes: one value per main point (same order), and its name in the key and table. */
 export interface SecondLine {
   name: string;
   values: ReadonlyArray<number | null>;
+}
+
+/** CIV-5783: a stacked bar's lower part (one value per main point, same order) and the names of both parts in the key. */
+export interface BarStack extends SecondLine {
+  /** The upper part's name: what's left of each bar's total once the lower part is taken away. */
+  restName: string;
 }
 
 /**
@@ -54,7 +63,7 @@ export interface SecondLine {
  * leaving (with a mouse or pen) brings them back to the highest point. A tap keeps its point labelled until the next tap. A gap in the data (`null`
  * between two points) breaks the line rather than joining them. Number formats and the axis title come from the caller.
  */
-export default function LineChart({ points, label, yTitle, formatY, height = 240, yMin, xTickLabels, name, second }: {
+export default function LineChart({ points, label, yTitle, formatY, height = 240, yMin, xTickLabels, name, second, bars = false, stack }: {
   /** In x order; a `null` breaks the line there. */
   points: ReadonlyArray<LinePoint | null>;
   label: string;
@@ -67,6 +76,10 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
   /** The main line's name in the key; with `second`, a key above the chart names both lines. */
   name?: string;
   second?: SecondLine;
+  /** CIV-5783: draw the main series as bars from zero (the second series stays a line). */
+  bars?: boolean;
+  /** CIV-5783: with `bars`, split each bar: `stack` at the bottom, the rest of the point's value above it. */
+  stack?: BarStack;
 }) {
   const tableId = useId();
   const [hover, setHover] = useState<number | null>(null);
@@ -78,7 +91,9 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
   if (second) points.forEach((p, i) => { const v = second.values[i]; if (p != null && v != null) secondOf.set(p, v); });
   const xs = real.map(p => p.x), ys = [...real.map(p => p.y), ...secondOf.values()];
   const x0 = Math.min(...xs), x1 = Math.max(...xs);
-  const ya = niceAxis(yMin ?? Math.min(...ys), Math.max(...ys));
+  const stackOf = new Map<LinePoint, number>();
+  if (bars && stack) points.forEach((p, i) => { const v = stack.values[i]; if (p != null && v != null) stackOf.set(p, Math.min(v, p.y)); });
+  const ya = niceAxis(bars ? 0 : yMin ?? Math.min(...ys), Math.max(...ys));
   const plotW = Math.max(0, width - PAD.left - PAD.right);
   const plotH = height - PAD.top - PAD.bottom;
   const px = (v: number) => PAD.left + (x1 > x0 ? ((v - x0) / (x1 - x0)) * plotW : plotW / 2);
@@ -96,10 +111,13 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
   const showTick = xTickLabels ?? (() => true);
   return (
     <figure className="m-0">
-      {second && name && (
+      {((second && name) || (bars && stack)) && (
         <div className={`mb-2 flex flex-wrap gap-x-4 gap-y-1 ${CHART_TEXT}`} aria-hidden="true">
-          <LegendItem kind="line" color={LINE_COLOR}>{name}</LegendItem>
-          <LegendItem kind="line" color={SECOND_LINE_COLOR}>{second.name}</LegendItem>
+          {bars && stack ? <>
+            <LegendItem kind="dot" color={LINE_COLOR}>{stack.restName}</LegendItem>
+            <LegendItem kind="dot" color={SECOND_LINE_COLOR}>{stack.name}</LegendItem>
+          </> : <LegendItem kind={bars ? 'dot' : 'line'} color={LINE_COLOR}>{name}</LegendItem>}
+          {second && <LegendItem kind="line" color={SECOND_LINE_COLOR}>{second.name}</LegendItem>}
         </div>
       )}
       <div className={`h-5 truncate ${CHART_TEXT}`} aria-hidden="true">
@@ -116,15 +134,30 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
               </g>
             ))}
             <text x={0} y={10} className={CHART_LABEL} fill="var(--text-dim)">{yTitle}</text>
-            {second && runs.map((r, k) => {
+            {!bars && second && runs.map((r, k) => {
               const pts = r.filter(p => secondOf.has(p));
               return pts.length > 1 && <path key={`s${k}`} d={pts.map((p, i) => `${i ? 'L' : 'M'}${px(p.x)},${py(secondOf.get(p)!)}`).join('')} fill="none" stroke={SECOND_LINE_COLOR} strokeWidth={2} strokeLinejoin="round" />;
             })}
-            {real.map((p, i) => secondOf.has(p) && <circle key={`s${i}`} cx={px(p.x)} cy={py(secondOf.get(p)!)} r={3.5} fill={SECOND_LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
-            {runs.map((r, k) => r.length > 1 && (
+            {!bars && real.map((p, i) => secondOf.has(p) && <circle key={`s${i}`} cx={px(p.x)} cy={py(secondOf.get(p)!)} r={3.5} fill={SECOND_LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
+            {bars && real.map((p, i) => {
+              const w = Math.max(2, Math.min(colW * BAR_SHARE, BAR_MAX_W)), lower = stackOf.get(p) ?? 0;
+              return (
+                <g key={`b${i}`} data-bar>
+                  <rect x={px(p.x) - w / 2} y={py(p.y)} width={w} height={Math.max(0, py(lower) - py(p.y))} fill={LINE_COLOR} />
+                  {lower > 0 && <rect data-bar-lower x={px(p.x) - w / 2} y={py(lower)} width={w} height={Math.max(0, py(0) - py(lower))} fill={SECOND_LINE_COLOR} />}
+                </g>
+              );
+            })}
+            {/* The second line goes over the bars. */}
+            {bars && second && runs.map((r, k) => {
+              const pts = r.filter(p => secondOf.has(p));
+              return pts.length > 1 && <path key={`sb${k}`} d={pts.map((p, i) => `${i ? 'L' : 'M'}${px(p.x)},${py(secondOf.get(p)!)}`).join('')} fill="none" stroke={SECOND_LINE_COLOR} strokeWidth={2} strokeLinejoin="round" />;
+            })}
+            {bars && real.map((p, i) => secondOf.has(p) && <circle key={`sb${i}`} cx={px(p.x)} cy={py(secondOf.get(p)!)} r={3.5} fill={SECOND_LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
+            {!bars && runs.map((r, k) => r.length > 1 && (
               <path key={k} d={r.map((p, i) => `${i ? 'L' : 'M'}${px(p.x)},${py(p.y)}`).join('')} fill="none" stroke={LINE_COLOR} strokeWidth={2} strokeLinejoin="round" />
             ))}
-            {real.map((p, i) => <circle key={i} cx={px(p.x)} cy={py(p.y)} r={3.5} fill={LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
+            {!bars && real.map((p, i) => <circle key={i} cx={px(p.x)} cy={py(p.y)} r={3.5} fill={LINE_COLOR} stroke="var(--bg-panel)" strokeWidth={1.5} />)}
             {labelled && (
               <text data-point-label x={px(labelled.x)} y={py(labelled.y) - 10} textAnchor={anchorAt(px(labelled.x), PAD.left, PAD.left + plotW)} className={CHART_LABEL} fill="var(--text-primary)">
                 <tspan className="font-bold">{formatY(labelled.y)}</tspan> {labelled.label}
@@ -149,6 +182,7 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
             { key: 'label', header: '', rowHeader: true, className: 'font-normal', cell: p => p.label },
             { key: 'y', header: second && name ? name : yTitle, cell: p => formatY(p.y) },
             ...(second ? [{ key: 'second', header: second.name, cell: (p: LinePoint) => { const v = secondOf.get(p); return v == null ? '' : formatY(v); } }] : []),
+            ...(bars && stack ? [{ key: 'stack', header: stack.name, cell: (p: LinePoint) => { const v = stackOf.get(p); return v == null ? '' : formatY(v); } }] : []),
           ]}
         />
       </div>

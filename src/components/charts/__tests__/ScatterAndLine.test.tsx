@@ -105,6 +105,28 @@ describe('with a measured width the charts draw their marks', () => {
   });
 });
 
+describe('bars (CIV-5783)', () => {
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  beforeEach(() => { HTMLElement.prototype.getBoundingClientRect = () => ({ width: 400, height: 200, top: 0, left: 0, right: 400, bottom: 200, x: 0, y: 0, toJSON: () => ({}) }); });
+  afterEach(() => { HTMLElement.prototype.getBoundingClientRect = original; });
+  const pts = [{ x: 1, y: 40, label: 'Dec 7', sentence: 'a' }, { x: 2, y: 103, label: 'Dec 8', sentence: 'b' }];
+
+  it('draws a bar per day with the second series as a line over them, and keeps the peak label', () => {
+    const { container } = render(<LineChart bars label="L" yTitle="Visitors" formatY={String} name="Visitors" points={pts} second={{ name: 'Returning visitors', values: [10, 30] }} />);
+    expect(container.querySelectorAll('[data-bar]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-bar-lower]')).toHaveLength(0);
+    expect(container.querySelectorAll('path')).toHaveLength(1);
+    expect(container.querySelector('[data-point-label]')?.textContent).toBe('103 Dec 8');
+  });
+
+  it('stacks the lower part under the rest, names both in the key and the table', () => {
+    const { container } = render(<LineChart bars label="L" yTitle="Visitors" formatY={String} points={pts} stack={{ name: 'Returning visitors', restName: 'New visitors', values: [10, 30] }} />);
+    expect(container.querySelectorAll('[data-bar-lower]')).toHaveLength(2);
+    expect(container.querySelector('figure')?.textContent).toContain('New visitors');
+    expect(screen.getByRole('columnheader', { name: 'Returning visitors', hidden: true })).toBeInTheDocument();
+  });
+});
+
 describe('peakIndex (CIV-5782)', () => {
   it('picks the highest point, the first on a tie', async () => {
     const { peakIndex } = await import('../LineChart');
