@@ -17,12 +17,12 @@ export const FIGURE_HEAD = 'block text-right font-normal whitespace-nowrap text-
 export const FIGURE_HEAD_WRAP = 'block text-right font-normal text-[var(--text-dim)]';
 /** The row-name column's header when it only names the rows ("Direction"). */
 export const FIGURE_ROW_HEAD = 'font-normal text-[var(--text-dim)]';
-/** A row's name (the row header cell). */
-export const FIGURE_ROW_LABEL = 'font-bold text-[var(--text-muted)] whitespace-normal break-words';
+/** A row's name (the row header cell). CIV-5993: it and its figures share one baseline, the name's first line where it wraps. */
+export const FIGURE_ROW_LABEL = 'align-baseline font-bold text-[var(--text-muted)] whitespace-normal break-words';
 /** The main figure, bold. */
-export const FIGURE_MAIN = 'text-right text-sm font-black tracking-tight whitespace-nowrap';
+export const FIGURE_MAIN = 'align-baseline text-right text-sm font-black tracking-tight whitespace-nowrap';
 /** The figure it is compared with, muted. */
-export const FIGURE_OTHER = 'text-right text-sm whitespace-nowrap text-[var(--text-muted)]';
+export const FIGURE_OTHER = 'align-baseline text-right text-sm whitespace-nowrap text-[var(--text-muted)]';
 /**
  * CIV-5888 (#1840: "the Typical gap cells (\"22.4 min (scheduled 23 min)\") are cut off at the right edge"; Ryan, CIV-4891:
  * "dont wanna have to scroll sideways here too"): a figure with the one it is compared with on its own line under it,

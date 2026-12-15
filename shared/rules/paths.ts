@@ -150,6 +150,9 @@ export const MCP_ORIGIN = 'https://mcp.transitatlas.fyi';
 export const MCP_WORKERS_DEV_ORIGIN = 'https://atlas-studio-mcp.rhanna-334.workers.dev';
 /** The read-only live-vehicles Worker's address (workers.dev). shared/liveCloud.ts re-exports it as LIVE_CLOUD_ORIGIN. */
 export const LIVE_READ_ORIGIN = 'https://atlas-live-read.rhanna-334.workers.dev';
+/** CIV-6007: the test copy of the site on Cloudflare (workers/atlas-site-test), and where it passes the map data through. */
+export const SITE_TEST_ORIGIN = 'https://atlas-site-test.rhanna-334.workers.dev';
+export const SITE_TEST_DATA_PATH = '/atlas-data';
 
 /** The public data bucket's origin, and the beta bucket's (the defaults when no env setting names another). */
 export const DEFAULT_R2_PUBLIC_URL = 'https://data.transitatlas.fyi';

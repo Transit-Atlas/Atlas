@@ -43,15 +43,15 @@ export default function StudioWeekTrend({ v3, band }: { v3: LiveV3; band: Dashbo
         caption={T.trendTitle}
         rows={rows}
         rowKey={r => r.key}
+        smallGaps
         rowGroupLabel={r => <span className={FIGURE_SCOPE_HEAD}>{r.week}</span>}
-        alignTop
         columns={[
-          { key: 'late', header: <span className={FIGURE_HEAD_WRAP}>{LATE_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.late?.share) },
-          { key: 'bunching', header: <span className={FIGURE_HEAD_WRAP}>{BUNCHING_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.bunching?.share) },
-          { key: 'gap', header: <span className={FIGURE_HEAD_WRAP}><FigureWithCompared main={T.gapColumn} compared={T.gapScheduledHead} /></span>, className: FIGURE_MAIN, cell: r => (r.f?.bunching?.typicalGapMin != null
+          { key: 'late', sortable: false, header: <span className={FIGURE_HEAD_WRAP}>{LATE_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.late?.share) },
+          { key: 'bunching', sortable: false, header: <span className={FIGURE_HEAD_WRAP}>{BUNCHING_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.bunching?.share) },
+          { key: 'gap', sortable: false, header: <span className={FIGURE_HEAD_WRAP}><FigureWithCompared main={T.gapColumn} compared={T.gapScheduledHead} /></span>, className: FIGURE_MAIN, cell: r => (r.f?.bunching?.typicalGapMin != null
             ? <FigureWithCompared main={T.gapCell(r.f.bunching.typicalGapMin)} compared={r.f.bunching.scheduledGapMin != null ? T.gapScheduled(r.f.bunching.scheduledGapMin) : undefined} />
             : MISSING_VALUE) },
-          { key: 'delivered', header: <span className={FIGURE_HEAD_WRAP}>{SERVICE_DELIVERED_TITLE}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.delivered?.share) },
+          { key: 'delivered', sortable: false, header: <span className={FIGURE_HEAD_WRAP}>{SERVICE_DELIVERED_TITLE}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.delivered?.share) },
         ]}
       />
       {recordedSince ? <p className={CARD_NOTICE}>{T.recordedSince(recordedSince)}</p> : null}

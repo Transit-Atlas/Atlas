@@ -21,9 +21,7 @@ on:
         default: ''
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 concurrency:
   group: atlas-data-release
@@ -31,6 +29,11 @@ concurrency:
 
 jobs:
   publish:
+    # CIV-5856: contents and pull-requests: the agency pages pull request and its auto-merge. actions: dispatch ci.yml on it.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90

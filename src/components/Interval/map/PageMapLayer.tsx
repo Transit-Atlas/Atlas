@@ -251,8 +251,15 @@ export default function PageMapLayer({ map, light, prefix = '', vehicleAt, layer
 
 /** The page overlay's drawing on the main map (MapCanvas): whatever page has set one (usePageMapOverlay), else nothing. */
 export function PageMapOverlayLayer({ map, light, vehicleAt }: Pick<Props, 'map' | 'light' | 'vehicleAt'>) {
-  const { overlay } = usePageMapOverlay();
-  return overlay ? <PageMapLayer map={map} light={light} vehicleAt={vehicleAt} prefix={PAGE_LAYER_PREFIX} {...overlay} /> : null;
+  const { overlay, onDismiss } = usePageMapOverlay();
+  if (!overlay) return null;
+  // CIV-5989: an empty click first closes what the page has open (its picked stop or stretch, then its route); with nothing
+  // left open it dismisses the page's panel, as on the main map.
+  const onPick: PageMapOverlay['onPick'] = (pick, at) => {
+    if (!pick && !overlay.selected && !overlay.closeOpen?.()) onDismiss();
+    overlay.onPick(pick, at);
+  };
+  return <PageMapLayer map={map} light={light} vehicleAt={vehicleAt} prefix={PAGE_LAYER_PREFIX} {...overlay} onPick={onPick} />;
 }
 
 /** The main map's page layers' id prefix, apart from the map's own ids. */
