@@ -16,6 +16,13 @@
 # CIV-3490 (Ryan, 2026-11-30: "Should it not auto deploy at the same time as the pushes?", picked 1): the atlas-live-read
 # Worker (Studio's and the test site's Live reads) deploys in this run too, at the same commit, so it never needs a hand
 # redeploy. It runs even when the MCP deploy fails, and fails the run if it fails itself.
+#
+# CIV-5857 (speed audit 2026-12-14; median push-to-live was 13.4h that week): a green Batch check whose commit is on
+# main starts this workflow too, so a landed batch goes live the same hour and the morning cron is only the backstop.
+# Batch check runs on a batch/<sha> tag before main holds the commit (its pass lets the pre-push hook send main up), so
+# the batch-guard job waits briefly for the commit to land on main and skips while a feed refresh is running (a refresh
+# mid-publish must not have its pending release promoted under it, refresh-feeds.yml). The deploy itself is unchanged:
+# this workflow, at one main commit, site + MCP + live-read together.
 name: "Site: daily deploy"
 
 # CIV-3277: no `schedule:` here. GitHub ran this repo's crons 7-11 hours late, so the Cloudflare Worker
@@ -29,6 +36,12 @@ on:
         description: 'Only check the Live recorder (deploys nothing)'
         type: boolean
         default: false
+  # CIV-5857: deploy a landed batch the same hour instead of waiting for the cron above. The name is Batch check's own
+  # `name:` (batch-check.yml); it fires on every completion, and the batch-guard job below acts only on a success whose
+  # commit is on main, exactly as publish-pending-release.yml acts only on this workflow's success.
+  workflow_run:
+    workflows: ["Batch check: full suite before a main push"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -51,7 +64,62 @@ env:
   MIN_AGENCIES: 500
 
 jobs:
+  # CIV-5857: go/no-go for a batch-triggered run only. A dispatched run (the Cloudflare cron, a hand "Run workflow")
+  # skips this job and always deploys, as before. Skipping is the safe answer to every doubt here (the morning cron
+  # deploys anyway): this job succeeds with go=false rather than failing.
+  batch-guard:
+    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - name: Require the batch commit on main, with no feed refresh running
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          go=false
+          reason=""
+          refresh_active() {
+            # An unreadable answer counts as active: when in doubt, do not deploy under a refresh.
+            [ "$(gh run list --workflow refresh-feeds.yml --status in_progress --limit 1 --json databaseId --jq 'length' 2>/dev/null || echo 1)" != "0" ]
+          }
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            reason="unexpected Batch check head_sha: $HEAD_SHA"
+          elif refresh_active; then
+            reason="a Feeds refresh is in progress; the morning cron deploys instead"
+          else
+            # Batch check passed on its tag before main held the commit, and its head_branch is that tag, never main:
+            # the landed-on-main test is ancestry, waited for briefly while the hook sends main up (compare reports
+            # ahead/identical exactly when the commit is in main's history).
+            for attempt in $(seq 1 10); do
+              status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$HEAD_SHA...main" --jq .status 2>/dev/null || true)
+              case "$status" in
+                ahead|identical)
+                  if refresh_active; then
+                    reason="a Feeds refresh started meanwhile; the morning cron deploys instead"
+                  else
+                    go=true
+                    reason="Batch check commit $HEAD_SHA is on main (compare: $status)"
+                  fi
+                  break
+                  ;;
+              esac
+              if [ "$attempt" -lt 10 ]; then sleep 30; fi
+            done
+            [ "$go" = "true" ] || reason="${reason:-Batch check commit $HEAD_SHA did not land on main in time; the morning cron deploys instead}"
+          fi
+          echo "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
   deploy:
+    # CIV-5857: a batch-triggered run deploys only on batch-guard's go; a dispatched run always deploys. always() so
+    # the job still runs when batch-guard was skipped (every dispatched run).
+    needs: batch-guard
+    if: ${{ always() && (github.event_name != 'workflow_run' || needs.batch-guard.outputs.go == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
