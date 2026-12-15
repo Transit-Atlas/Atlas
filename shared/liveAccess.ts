@@ -49,7 +49,7 @@ export const requestLiveExtra = (): readonly string[] => requestLiveSlugs().filt
 /** May this request read an agency's Live analysis: shown where this runs, or opened for this request's link (CIV-5878). */
 export const liveAnalysisReadable = (slug: string): boolean => agencyShows(slug, 'liveAnalysis') || requestLiveExtra().includes(slug);
 /**
- * CIV-5878: the Mac-only Live agencies a tester link's own rows open: a row whose city is the agency (its id, "spokane", in
+ * CIV-5878: the Mac-only Live agencies a tester link's own rows open: a row whose city is the agency (its id, in
  * any case, dashes as spaces) with a Live kind ("live-now" or "live-past", shared/mcpLinks.ts). Nothing else opens them.
  */
 export function linkLiveSlugs(rows: ReadonlyArray<{ city: string; kinds: readonly string[] }>): string[] {
