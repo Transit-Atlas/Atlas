@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../../hooks/useIntervalStats';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { directionReadings } from '../../../shared/routeCardRows';
-import { directionHourSeries } from '../../../shared/hourChartModel';
+import { directionHourSeries, directionHourTrips } from '../../../shared/hourChartModel';
 
 // CIV-5314 (Atlas-Internal#1661): DRT 900 Saturday eastbound has one row, Centennial Circle to Ritson, a tail that covers the main
 // stretch. Pickering Parkway's trips join it on the main stretch, so the card reads "Shared stretch every 15" at Dundas @ Jeffery.
@@ -56,7 +56,7 @@ describe('a lone row that covers the main stretch reads the Shared stretch by th
     const main = {
       ...meta.main, period: { amPeak: 30, midday: 15, pmPeak: 15, evening: 39 },
       departuresByHour: { 6: 2, 7: 3, 8: 5, 11: 3, 19: 4, 20: 4, 21: 4, 22: 2, 23: 1 },
-      hourly: { 6: 30, 7: 15, 8: 10, 11: 15, 19: 15, 20: 15, 21: 15, 22: 36 },
+      hourly: { 6: 30, 7: 15, 8: 10, 11: 15, 19: 15, 20: 15, 21: 15, 22: 36, 23: 36 },
     };
     const drt = {
       ...lone, headwayByPeriod: { amPeak: 30, midday: 30, pmPeak: 30, evening: 33 }, stretchMeta: { ...meta, main },
@@ -66,9 +66,13 @@ describe('a lone row that covers the main stretch reads the Shared stretch by th
         { ...pieceReadings.pieces[1], periods: { amPeak: { t: 'reading', v: 30 }, midday: { t: 'reading', v: 30 }, evening: { t: 'reading', v: 32 } } },
       ] },
     } as unknown as ShapeProperties;
-    const gf = (p: TimePeriod) => buildDirectionGroups({ routeShortName: '900', routeLongName: 'Pulse Highway 2', directions: [drt] }, p);
+    const r = { routeShortName: '900', routeLongName: 'Pulse Highway 2', directions: [drt] };
+    const gf = (p: TimePeriod) => buildDirectionGroups(r, p);
     const si = directionReadings({ directions: [drt], maxHeadway: Infinity, nightView: false, groupsFor: gf }).headlineIn;
-    const series = directionHourSeries(gf('evening').find(g => g.dirId === 0)!, 'evening', [6, 7, 8, 11, 19, 20, 21, 22], si);
-    expect(series).toEqual({ 6: 30, 7: 15, 8: 10, 11: 15, 19: 15, 20: 15, 21: 15, 22: 36 });
+    const series = directionHourSeries(gf('evening').find(g => g.dirId === 0)!, 'evening', [6, 7, 8, 11, 19, 20, 21, 22, 23], si);
+    // 11 PM has one bus, so no figure (CIV-4882), though the stored value borrows the buses before it.
+    expect(series).toEqual({ 6: 30, 7: 15, 8: 10, 11: 15, 19: 15, 20: 15, 21: 15, 22: 36, 23: null });
+    expect(directionHourTrips(0, [drt], 23, si)).toBe(1);
+    expect(directionHourTrips(0, [{ ...drt, departuresByHour: {} } as unknown as ShapeProperties], 23, si)).toBe(1);
   });
 });

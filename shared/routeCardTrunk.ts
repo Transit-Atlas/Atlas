@@ -303,7 +303,9 @@ export function trunkSparklineByHour(
 export function mainStretchHour(rows: readonly ShapeProperties[], h: number): number | null | undefined {
   const row = rows.find(r => directionHourly(r));
   if (!row) return undefined;
-  return directionHourly(row)?.[h] ?? (directionStretch(row)?.departuresByHour && mainStretchTripsInHour([row], h) < 2 ? null : undefined);
+  // The stored figure widens past an hour with few trips, so one bus at 7:50 would read the 8 AM buses' every 10.
+  if (directionStretch(row)?.departuresByHour && mainStretchTripsInHour([row], h) < 2) return null;
+  return directionHourly(row)?.[h] ?? undefined;
 }
 
 /**
