@@ -82,6 +82,11 @@ export const EXPAND_DIALOG_WIDTH = 'max-w-[900px]';
 /** CIV-5530 (Ryan picked 1): a dialog of one column (the MCP link's settings), no wider than its content needs. */
 export const EXPAND_DIALOG_NARROW_WIDTH = 'max-w-[560px]';
 export const EXPAND_DIALOG_WIDE_WIDTH = 'max-w-6xl';
+/**
+ * CIV-5975 (Ryan, twice: "I said prev that the panel shoudlnt change size between tabs"): a tabbed dialog's one height,
+ * the same on every tab; a longer tab scrolls inside it. Set, not measured, so no tab can change it.
+ */
+export const EXPAND_DIALOG_TABBED_HEIGHT = 'h-[min(640px,calc(100vh-2rem))]';
 
 /** Width constant for panels and cards; matches the responsive search bar on desktop. */
 /** CIV-5477: the card column's width from the sm breakpoint up, for a panel that keeps its own phone layout (What's New). */
