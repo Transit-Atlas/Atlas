@@ -5,7 +5,7 @@ import { DAY_NAMES, dayNumber, ymdOf } from './days.js';
 import { type ServiceDayTableInput } from './types.js';
 import { buildServiceDayTable } from './table.js';
 import { pickServiceWeek, type ServiceWeek } from './serviceWeek.js';
-import { anchorWeekOf, routesInWeek, routesLeftOutOfPick } from './anchorWeek.js';
+import { anchorWeekOf, routesInWeek, routesLeftOutOfPick, skipAnchorWeekHolidays } from './anchorWeek.js';
 import { findListingEnd, type ListingEnd, type ListingRoutes } from './listingEnd.js';
 
 export interface RiderWeek {
@@ -45,7 +45,8 @@ export function pickRiderWeek(input: Pick<ServiceDayTableInput, 'calendar' | 'ca
   const table = buildServiceDayTable({ calendar: input.calendar, calendarDates: input.calendarDates, trips: input.trips, anchor });
   let week = pickServiceWeek(table);
   // The anchor's own week, read as it is: the routes it has that the voted week lacks (the gate reads them from the artifact).
-  const anchorWeek = anchorWeekOf(anchor === input.anchor ? table : buildServiceDayTable({ calendar: input.calendar, calendarDates: input.calendarDates, trips: input.trips, anchor: input.anchor }));
+  const anchorTable = anchor === input.anchor ? table : buildServiceDayTable({ calendar: input.calendar, calendarDates: input.calendarDates, trips: input.trips, anchor: input.anchor });
+  const anchorWeek = anchorWeekOf(anchorTable);
   let anchorWeekLeftOut: string[] = [];
   if (anchorWeek) {
     const routesOfService = new Map<string, Set<string>>();
@@ -54,7 +55,8 @@ export function pickRiderWeek(input: Pick<ServiceDayTableInput, 'calendar' | 'ca
   }
   let anchorWeekRead: string[] | undefined;
   if (input.anchorWeekWhenRoutesDrop && anchorWeek && anchorWeekLeftOut.length > 0) {
-    week = anchorWeek;
+    // CIV-5981: a holiday weekday of the anchor week reads the nearest regular date of that weekday.
+    week = skipAnchorWeekHolidays(anchorWeek, anchorTable);
     anchorWeekRead = anchorWeekLeftOut;
     anchorWeekLeftOut = [];
   }

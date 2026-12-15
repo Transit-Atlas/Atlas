@@ -646,10 +646,13 @@ export const STUDIO_WEEK_EXTRA_TEXT = {
   trendTitle: 'Week by week',
   // CIV-5237 (Editorial, CIV-4304): under the trend when it starts later than the longest trend kept (TTC's other routes from Nov 24, 2026).
   recordedSince: (date: string) => `Recorded since ${shortDate(date) ?? date}, so earlier weeks have no figures.`,
-  weekColumn: 'Week',
   gapColumn: 'Typical gap',
   /** A typical gap cell: the recorded gap, then the timetable's. */
-  gapCell: (recordedMin: number, scheduledMin: number | null) => (scheduledMin == null ? minutesText(recordedMin) : `${minutesText(recordedMin)} (scheduled ${minutesText(scheduledMin)})`),
+  // CIV-5888: the recorded gap and the timetable's, drawn on two lines (FigureWithCompared) under a two-line header
+  // ("Typical gap" / "scheduled"), so the column fits Studio's route card.
+  gapScheduledHead: 'scheduled',
+  gapCell: (recordedMin: number) => minutesText(recordedMin),
+  gapScheduled: (scheduledMin: number) => minutesText(scheduledMin),
 } as const;
 
 /**

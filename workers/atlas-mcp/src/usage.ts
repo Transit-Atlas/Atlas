@@ -1,4 +1,5 @@
 import { TAGS_SQL, type McpTagsKey } from '../../../shared/mcpInclude';
+import { countedCall } from '../../../shared/mcpLinks';
 import { MCP_USAGE_DAYS, shiftDay, usageDay, usageFromCalls, type McpUsageDay } from '../../../shared/mcpTesters';
 
 /**
@@ -9,7 +10,7 @@ import { MCP_USAGE_DAYS, shiftDay, usageDay, usageFromCalls, type McpUsageDay } 
  * question (#1706).
  */
 /** CIV-5502: each call with its link's Include tags, for the page's Include picks. */
-export const USAGE_SQL = `SELECT c.at, c.question_id, ${TAGS_SQL} AS tags FROM calls c LEFT JOIN testers t ON t.name = c.tester WHERE c.at >= ?`;
+export const USAGE_SQL = `SELECT c.at, c.question_id, ${TAGS_SQL} AS tags FROM calls c LEFT JOIN testers t ON t.name = c.tester WHERE c.at >= ? AND ${countedCall()}`;
 
 /** The first moment read: midnight UTC a day before the first Toronto day needed, which is never later than it starts. */
 export function usageSince(now: Date, days: number = MCP_USAGE_DAYS): string {

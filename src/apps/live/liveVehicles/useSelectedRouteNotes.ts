@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { Agency } from '../../../App';
-import { LIVE_POLLING_ROUTES, liveFollowsRoute } from '../../../../shared/livePollingConfig';
+import { LIVE_POLLING_ROUTES } from '../../../../shared/livePollingConfig';
+import { liveFollowsHere } from '../../../lib/liveFollowsHere';
 import { agencyNameBySlug } from '../../../../shared/agencyName';
 import { periodKeyForHour } from '../../../../shared/config';
 import { routeDirectionOverrides } from '../../../../shared/routeCardDirectionGroups';
@@ -49,7 +50,7 @@ export function useRequestedRouteNote(selectedRoute: string | null, selectedGrou
     if (!selectedRoute || selectedGroup || isLoading) return null;
     const { agencySlug: slug, routeId: routeShortName } = splitRouteKey(selectedRoute);
     const agencyName = agencyNameBySlug(agencies, slug);
-    if (!liveFollowsRoute(slug, routeShortName)) {
+    if (!liveFollowsHere(slug, routeShortName)) {
       const followed = LIVE_POLLING_ROUTES.filter(r => r.slug === slug).map(r => r.displayRouteShortName);
       return liveRouteEmptyNotice(agencyName, routeShortName, false, followed, false, liveRecordingDays(slug));
     }

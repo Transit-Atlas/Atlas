@@ -7,7 +7,7 @@ import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay'
 import { LiveStatusPanel } from './components/LiveStatusPill';
 import type { LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
 import { useViewport } from '../../context/ViewportContext';
-import { ICON_BTN, TRANSITION_SLOW, PANEL_SIDEBAR, Z_HEADER, PANEL_TITLE, PANEL_SECTION_HEAD, SIDEBAR_PANEL_WIDTH } from '../../styles';
+import { ICON_BTN, TRANSITION_SLOW, SIDEBAR_CARD, SIDEBAR_CARD_MAX_H, Z_HEADER, PANEL_TITLE, PANEL_SECTION_HEAD, SIDEBAR_PANEL_WIDTH } from '../../styles';
 import { BOTTOM_SHEET_FIT_CONTENT, BOTTOM_SHEET_FRAME, BottomSheetHandle, bottomSheetBodyClass } from '../../components/ui/BottomSheet';
 import LiveCityList, { BrowseLiveAgenciesLink } from './components/LiveCityList';
 import RouteCardTitle from '../../components/RouteCardTitle';
@@ -293,7 +293,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
         ref={cardRef}
         className={sheetMode
           ? `${BOTTOM_SHEET_FRAME} ${fade}`
-          : `${PANEL_SIDEBAR} ${SIDEBAR_PANEL_WIDTH} max-h-[calc(100dvh-170px)] sm:max-h-[calc(100vh-132px)] flex flex-col gap-3 transition-opacity ${TRANSITION_SLOW} ${fade}`}
+          : `${SIDEBAR_CARD} ${SIDEBAR_PANEL_WIDTH} ${SIDEBAR_CARD_MAX_H} flex flex-col gap-3 transition-opacity ${TRANSITION_SLOW} ${fade}`}
         style={sheetMode ? undefined : frameStyle}
       >
         {liveListOpen && liveStatusFeeds && <LiveStatusPanel ref={liveListRef} feeds={liveStatusFeeds} />}

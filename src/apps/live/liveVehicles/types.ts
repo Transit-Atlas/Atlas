@@ -33,6 +33,9 @@ export interface RouteGroup {
   dominantStatus: LiveVehicle['status'];
 }
 
+/** A route by its agency and the number riders know: all a card or list needs of a RouteGroup. */
+export type RouteId = Pick<RouteGroup, 'agencySlug' | 'routeShortName'>;
+
 export type RouteLayerFn = (slug: string) => GeoJSON.FeatureCollection | undefined;
 export type ColorMode = 'friendly' | 'default';
 export type VehicleFly = { lat: number; lon: number; ts: number };
