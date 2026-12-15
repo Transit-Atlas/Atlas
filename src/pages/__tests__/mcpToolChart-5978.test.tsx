@@ -3,6 +3,7 @@
 // MCP_TOOL_CHART_MIN_CALLS calls in those days, titled so, at half its old height.
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MCP_TOOL_CHART_MIN_CALLS, usageDayStartIso, usageWindowStartIso } from '../../../shared/mcpTesters';
 import { CALL_GROUPS_SINCE_SQL, CALL_GROUPS_SQL, callsSinceOf } from '../../../shared/mcpCallLog';
@@ -30,8 +31,8 @@ describe('the tools chart follows the page\'s days (CIV-5978)', () => {
     // Required at run time: the bundler doesn't know this built-in module.
     const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
     const db = new DatabaseSync(':memory:');
-    const dir = new URL('../../../workers/atlas-mcp/migrations/', import.meta.url);
-    for (const f of readdirSync(dir).filter(x => x.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
+    const dir = join(import.meta.dirname, '../../../workers/atlas-mcp/migrations');
+    for (const f of readdirSync(dir).filter(x => x.endsWith('.sql')).sort()) db.exec(readFileSync(join(dir, f), 'utf8'));
     const add = db.prepare('INSERT INTO calls (at, tester, tool, ok, ms, internal_check) VALUES (?, ?, ?, 1, 5, ?)');
     add.run('2026-12-01T12:00:00.000Z', 'a', 'find_route', 0);
     add.run('2026-12-10T12:00:00.000Z', 'a', 'find_route', 0);

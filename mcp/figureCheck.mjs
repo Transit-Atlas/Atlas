@@ -106,7 +106,8 @@ p.stdout.on('data', d => {
   while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 1); if (l.trim()) { const m = JSON.parse(l); replies.set(m.id, m); } }
 });
 const send = (id, method, params) => p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-send(0, 'initialize', { protocolVersion: '2025-06-18' });
+// Named as an Atlas check (shared/mcpTestTally.ts MCP_GRADER_CLIENT, which plain node can't import), so it is never counted.
+send(0, 'initialize', { protocolVersion: '2025-06-18', clientInfo: { name: 'atlas-grader', version: '1' } });
 checks.forEach((c, i) => send(i + 1, 'tools/call', { name: c.call[0], arguments: c.call[1] }));
 
 const started = Date.now();
