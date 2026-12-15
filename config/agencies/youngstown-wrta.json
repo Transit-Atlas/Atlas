@@ -48,8 +48,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -65,5 +64,6 @@
   "lastRawArchiveKey": "20270301-9297227012bb715f",
   "lastFeedContentKey": "684fbe86ba26056b",
   "lastTimetableKey": "d508d932d5387005",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "lastProcessConfigKey": "7526c42f7c207ce4"
 }
