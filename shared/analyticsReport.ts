@@ -1,6 +1,8 @@
 import { apiPath } from './rules/paths.js';
 import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
 import type { AnalyticsFilterRow } from './analyticsFilters.js';
+import { dateTimeText } from './dateText.js';
+
 /**
  * CIV-2068: the internal Analytics page (dev server only). Ryan: "Well GA we have been using though", then picked 1: the
  * page reads Google Analytics (the GA4 Data API) through the local API (local-api/analytics.ts), with a read-only
@@ -90,7 +92,18 @@ export function pageViewsOverCounted(days: number, lastDay: string): boolean {
   return comparisonStart.toISOString().slice(0, 10) < PAGE_VIEWS_FIXED_ON;
 }
 /** `reason` (CIV-4931): why Google's answer failed, in a few words, for the page's unavailable line. Absent without the key. */
-export type AnalyticsResponse = { available: true; windows: AnalyticsWindow[] } | { available: false; reason?: string };
+/**
+ * CIV-5980: `asOf` is when Google last answered (ISO). `staleBecause` is set when the latest read failed and the page shows
+ * the last good figures instead.
+ */
+export type AnalyticsResponse = { available: true; windows: AnalyticsWindow[]; asOf?: string; staleBecause?: string } | { available: false; reason?: string };
+
+/**
+ * CIV-5980: the local API reads Google Analytics at most once in this many hours and keeps the answer (the figures end
+ * yesterday, so they change once a day). Every page load used to read GA afresh (6 batches, 24 reports) and ran out
+ * Google's hourly quota (429).
+ */
+export const ANALYTICS_FRESH_HOURS = 1;
 
 export const ANALYTICS_COPY = {
   title: 'Analytics',
@@ -127,6 +140,10 @@ export const ANALYTICS_COPY = {
   unavailable: 'Analytics can’t be read: the Google Analytics key isn’t on this Mac, or Google didn’t answer.',
   /** CIV-4931: the unavailable line when the local API says why. */
   unavailableBecause: (reason: string) => `Analytics can’t be read: ${reason}.`,
+  /** CIV-5980: when the figures were read from Google. */
+  asOf: (when: string) => `Figures as of ${when}.`,
+  /** CIV-5980: the latest read failed, so the page shows the last good figures. */
+  staleBecause: (reason: string, when: string) => `Showing figures from ${when}: the latest read failed (${reason}).`,
   /** CIV-4931: the reasons the local API gives (analyticsFailureReason). */
   reasons: {
     timedOut: 'Google Analytics timed out',
@@ -237,4 +254,10 @@ export function analyticsFailureReason(error: unknown): string {
   const status = /^(token|report) (\d{3})$/.exec(message);
   if (status) return status[1] === 'token' ? R.signIn(status[2]) : R.report(status[2]);
   return R.unreachable;
+}
+
+/** CIV-5980: when the figures were read from Google, and why they are older when the latest read failed. */
+export function analyticsAsOfLine(asOf: string, staleBecause?: string): string {
+  const when = dateTimeText(asOf) ?? asOf;
+  return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when) : ANALYTICS_COPY.asOf(when);
 }

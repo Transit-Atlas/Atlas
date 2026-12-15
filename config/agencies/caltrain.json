@@ -59,8 +59,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -77,5 +76,6 @@
     "attribution": "none",
     "name": "Developer License Agreement",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "a8ce251053fe46bb"
 }

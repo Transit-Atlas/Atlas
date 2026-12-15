@@ -200,7 +200,8 @@ export const isSpeedFileName = (name: string) => name.endsWith(SPEED_FILE_SUFFIX
 /**
  * CIV-4070: an agency's network Speed file, every measured stretch across its routes in one file, so a network answer
  * (the MCP's network_slow_spots) reads one file instead of one per route. Built from the route Speed files by
- * `speedNetworkFile`; no lines on the map (each route's own file has them) and no unmeasured stretches, to stay small.
+ * `speedNetworkFile`; no lines on the map (each route's own file has them) and no unmeasured stretches, to stay small
+ * (each route's line ends, found from all its stretches, go in lineEnds instead).
  */
 export interface SpeedNetworkFile {
   schema: 1;
@@ -220,6 +221,12 @@ export interface SpeedNetworkFile {
     stopIdsOnMap?: true;
     /** Measured stretches only, in route order. */
     stretches: Array<Omit<SpeedFileStretch, 'coordinates'>>;
+    /**
+     * CIV-5937 (Atlas-Internal#1751): the route's line ends (lineEndStops keys), found from every stretch with a figure or
+     * not, as route_speed finds them. Without it the ends were read from the measured stretches left here, so the stretch next
+     * to an unmeasured end counted as one and was dropped (TTC 510's 4.8 km/h Queens Quay West to Front St). Older files lack it.
+     */
+    lineEnds?: string[];
   }>;
 }
 
@@ -237,7 +244,7 @@ export function speedNetworkFile(agency: string, files: readonly SpeedFile[], ti
     if (!stretches.length) continue;
     for (const d of f.dates) dates.add(d);
     const title = titleOf(f.route);
-    routes.push({ route: f.route, ...(title ? { title } : {}), directionLabels: f.directionLabels, ...(f.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}), stretches });
+    routes.push({ route: f.route, ...(title ? { title } : {}), directionLabels: f.directionLabels, ...(f.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}), stretches, lineEnds: [...lineEndStops(f.stretches)].sort() });
   }
   return { schema: SPEED_FILE_SCHEMA, agency, generatedAt, timeZone: files[0]?.timeZone ?? '', dates: [...dates].sort(), ...(demoMins.length ? { minWeekdays: Math.min(...demoMins) } : {}), routes };
 }

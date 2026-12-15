@@ -104,12 +104,11 @@ export const MCP_DOCS = {
     kindHeading: (label: string, links: number) => `${label} (${countText(links)})`,
     // CIV-4927 (Ryan: "also rename to Retention: Forever format"): how long a kind's calls are kept, beside the tabs.
     kindKeeps: (kind: McpLinkKind) => (kind === MCP_LINK_KIND_KEPT ? 'Retention: Forever' : `Retention: ${MCP_CALL_LOG_RETENTION_MONTHS} months`),
-    // CIV-4237: a link's rows, one city each with the data kinds it opens. Not asked for: these words and the note that
-    // access doesn't read them yet (CIV-4238).
+    // CIV-4237: a link's rows, one city each with the data kinds it opens. Not asked for: these words. CIV-5975: the note that
+    // access didn't read them yet went once CIV-5878 read them.
     rows: {
       heading: 'Extra access',
       none: 'No rows. This link gets what the public site shows.',
-      stored: 'Saved with the link. Access doesn’t read them yet.',
       city: 'City',
       dataKinds: { schedules: 'Schedules', history: 'History', 'live-now': 'Live now', 'live-past': 'Live past' } satisfies Record<McpDataKind, string>,
       row: (city: string, kinds: string) => `${city}: ${kinds}`,

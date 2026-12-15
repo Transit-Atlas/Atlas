@@ -43,7 +43,7 @@
       "validationWarnings": 2,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 42,
+      "featureCount": 43,
       "feedExpiry": "20271231",
       "routeCount": 11,
       "problemShapes": 0,
@@ -51,13 +51,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "refusedFeedSha256": "edc080433e5fb2644533a96c706f30e8ecadad988f8b9ab6d30f4f1a1583e4dd",
   "lastFeedStart": "20261017",
   "lastTimetableKey": "4f592e17f1dd3383",
   "timetableChangedAt": "20261128",
   "feedRefreshStatus": "held",
-  "refusedSince": "20261214"
+  "refusedSince": "20261214",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "ce6cd689b2e2078f"
 }

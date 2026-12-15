@@ -34,7 +34,10 @@ export interface BuiltSnapshot {
   periodKey: string;
   label: string;
   year: number;
-  /** null only for a weekend-only snapshot (see BuildOptions.weekendOnlyRoute): the weekday value is blank, never 0. */
+  /**
+   * null only for a weekend-only snapshot (see BuildOptions.weekendOnlyRoute) or a limited reading (v2.rep.lim, CIV-5952):
+   * the weekday value is blank or "limited", never 0.
+   */
   weekdayHeadwayMin: number | null;
   headwayByPeriod?: HeadwayByPeriod;
   /** CIV-555: the shared-stretch value, so History can headline "every 8–60" as the live card does. */
@@ -48,6 +51,13 @@ export interface BuiltSnapshot {
   processedAt?: string;
   /** CIV-5110: an extra reading at a schedule change (not the year's main reading); published as scheduleChanges. */
   scheduleChange?: true;
+  /**
+   * CIV-5952: the year's own reading is this limited one; the snapshot holding it is another period's number. Never
+   * published: applyLimitedReadings swaps it in once the build has decided which years the route shows.
+   */
+  limitedReading?: BuiltSnapshot;
+  /** CIV-5952: after that swap, this number stays as a schedule change (an every-schedule-change agency's dense year). */
+  keepAsScheduleChange?: true;
 }
 
 export type DropReason =
@@ -75,10 +85,15 @@ export interface BuildReport {
   repickedPeriods: RepickedPeriod[];
   /** Years whose routes lack real shape lines (CIV-843). */
   shapeGaps: ShapeGap[];
+  /**
+   * CIV-5952: route-years whose reading is limited (published as "limited", never another period's number). Before
+   * CIV-5952 a limited reading was dropped and the year showed another period's value.
+   */
+  limitedYears: Array<{ slug: string; route: string; year: number; refDate: string }>;
 }
 
 export function newBuildReport(): BuildReport {
-  return { drops: [], yearDisagreements: [], superseded: 0, mixedMethodRoutes: [], visibility: [], droppedHolidayPeriods: [], repickedPeriods: [], shapeGaps: [] };
+  return { drops: [], yearDisagreements: [], superseded: 0, mixedMethodRoutes: [], visibility: [], droppedHolidayPeriods: [], repickedPeriods: [], shapeGaps: [], limitedYears: [] };
 }
 
 export interface VisibilitySpike { route: string; label: string; year: number; value: number; prev: number; next: number }
@@ -250,6 +265,8 @@ export function buildRouteSnapshots(
 ): BuiltSnapshot[] {
   const buildYm = opts.buildYm ?? buildYear * 100 + 12;
   const valid: BuiltSnapshot[] = [];
+  /** CIV-5952: limited readings, in the pick only so that no other period's number stands in for them. */
+  const limitedReadings = new Set<BuiltSnapshot>();
   let usedV1 = false;
   let usedV2 = false;
   for (const c of candidates) {
@@ -270,9 +287,12 @@ export function buildRouteSnapshots(
     const h = v2 ? v2.rep.h : c.change?.headway;
     const weekendOnly = h == null && opts.weekendOnlyRoute === true && v2 !== undefined
       && [v2.sat, v2.sun].some(d => d !== undefined && !('none' in d));
-    if (h == null && !weekendOnly) { report.drops.push({ slug, route, label, reason: 'no weekday headline' }); continue; }
+    // CIV-5952 (Ryan, 2026-12-15, accuracy first): a limited reading stays in the year's pick and reads "limited". Dropping
+    // it let another period's number speak for the year (Spokane 124 in 2025 showed January's every 24), which no rule approved.
+    const limited = h == null && v2?.rep.lim === true;
+    if (h == null && !weekendOnly && !limited) { report.drops.push({ slug, route, label, reason: 'no weekday headline' }); continue; }
     if (v2) usedV2 = true; else usedV1 = true;
-    valid.push({
+    const snapshot: BuiltSnapshot = {
       periodKey: c.periodKey,
       label,
       year,
@@ -289,7 +309,9 @@ export function buildRouteSnapshots(
       // own mark still decides where the figures come from the sidecar.
       ...((!v2 && !c.change?.gradeReread) || c.v2?.olderReading ? { olderReading: true as const } : {}),
       processedAt: c.change?.processedAt,
-    });
+    };
+    valid.push(snapshot);
+    if (limited && !weekendOnly) limitedReadings.add(snapshot);
   }
   if (usedV1 && usedV2) report.mixedMethodRoutes.push(`${slug}/${route}`);
 
@@ -320,6 +342,7 @@ export function buildRouteSnapshots(
   const winners = new Map<number, BuiltSnapshot>();
   const extras = new Map<number, BuiltSnapshot[]>();
   for (const s of valid) {
+    if (limitedReadings.has(s)) { report.drops.push({ slug, route, label: s.label, reason: 'no weekday headline' }); continue; }
     const cur = winners.get(s.year);
     if (!cur) { winners.set(s.year, s); continue; }
     const [won, lost] = main(s, cur) ? [s, cur] : [cur, s];
@@ -328,11 +351,38 @@ export function buildRouteSnapshots(
     report.superseded++;
     if (disagree(cur.weekdayHeadwayMin, s.weekdayHeadwayMin)) report.yearDisagreements.push({ slug, route, year: s.year });
   }
+  // CIV-5952: where a limited reading, not the winner, is the year's own reading, the winner carries it (applyLimitedReadings).
+  for (const s of limitedReadings) {
+    const won = winners.get(s.year);
+    if (!won || !main(s, won.limitedReading ?? won)) continue;
+    winners.set(s.year, { ...won, limitedReading: s, ...(isDense(s) && isDense(won) && s.v2!.refDate !== won.v2!.refDate ? { keepAsScheduleChange: true as const } : {}) });
+  }
   const changes = [...extras.values()].flat()
     // one reading per refDate: two period files read on the same day are the same schedule
     .filter((s, i, all) => s.v2!.refDate !== winners.get(s.year)!.v2?.refDate && all.findIndex(o => o.v2!.refDate === s.v2!.refDate) === i)
     .map(s => ({ ...s, scheduleChange: true as const }));
   return [...winners.values(), ...changes].sort((a, b) => rank(a) - rank(b) || a.year - b.year);
+}
+
+/**
+ * CIV-5952: swaps in the limited reading of each published year whose number came from another period, and lists it in
+ * report.limitedYears. Runs after the publish rules (change-only, single-point, flat), so it never adds a year or a route:
+ * it only stops another month's number standing in for a limited year. `displaced` holds the numbers to keep as dated
+ * schedule changes.
+ */
+export function applyLimitedReadings<T extends { year: number; limitedReading?: BuiltSnapshot; keepAsScheduleChange?: true }>(
+  slug: string, route: string, snapshots: T[], report: BuildReport,
+): { snapshots: T[]; displaced: T[] } {
+  const displaced: T[] = [];
+  const out = snapshots.map(s => {
+    const { limitedReading, keepAsScheduleChange, ...own } = s;
+    if (!limitedReading) return s;
+    report.limitedYears.push({ slug, route, year: s.year, refDate: limitedReading.v2!.refDate });
+    if (keepAsScheduleChange) displaced.push(own as T);
+    const { periodKey: _pk, processedAt: _pa, ...limited } = limitedReading;
+    return limited as unknown as T;
+  });
+  return { snapshots: out, displaced };
 }
 
 /**

@@ -4,6 +4,7 @@
 local-api/__tests__/liveReadKeyFile-5732.test.ts
 local-api/__tests__/publishedFiles.test.ts
 mcp/agencyLookup-5340.test.ts
+mcp/agencyWithRouteWords-1806.test.ts
 mcp/answerAccuracy-5510.test.ts
 mcp/answerNotes-4728.test.ts
 mcp/answerNotesGuard.test.ts
@@ -11,9 +12,11 @@ mcp/answerShape-4539.test.ts
 mcp/answerSteer.test.ts
 mcp/argumentCheck-1634.test.ts
 mcp/assistantSlips-4902.test.ts
+mcp/b3Leftovers-1838.test.ts
 mcp/branchShared-4789.test.ts
 mcp/branchTripsNote-r4m7.test.ts
 mcp/busesAnyTarget-5234.test.ts
+mcp/busesPresetsOnly-1787.test.ts
 mcp/cardLines-4734.test.ts
 mcp/cardLinesDirection-4792.test.ts
 mcp/closestNames-1671.test.ts
@@ -36,6 +39,7 @@ mcp/mcpCopies-5339.test.ts
 mcp/mcpToolRules-4972.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
+mcp/onDemandNoRiderRules-1836.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
 mcp/plainAnswerText-5525.test.ts
@@ -43,10 +47,12 @@ mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/rankingWeek-5688.test.ts
 mcp/round3Tools-4418.test.ts
+mcp/routeLeadingZero-1816.test.ts
 mcp/routeSpanOneReader-1720.test.ts
 mcp/routesByHoursFirst-2284.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
+mcp/spokaneDemoFindings-1849.test.ts
 mcp/spokaneLiveLink-5878.test.ts
 mcp/stampedVersion-5152.test.ts
 mcp/stationPlatforms-4982.test.ts
@@ -99,6 +105,7 @@ pipeline/__tests__/r2NoWrite-4139.test.ts
 pipeline/__tests__/rebuildKeepsNoTrip-5184.test.ts
 pipeline/__tests__/refreshDropGuard.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
+pipeline/__tests__/refusedConfigKey-5960.test.ts
 pipeline/__tests__/releaseDiffAnchorWeekGuard-5563.test.ts
 pipeline/__tests__/releaseGuard.test.ts
 pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
@@ -296,10 +303,13 @@ src/apps/live/components/__tests__/liveRecentReading.test.ts
 src/apps/live/components/__tests__/noReplacementBusesNotice.test.ts
 src/apps/studio/__tests__/agencyCardOnce-5554.test.ts
 src/apps/studio/__tests__/liveVehiclesOnlyPanel.test.ts
+src/apps/studio/__tests__/studioBuses-5994.test.tsx
+src/apps/studio/__tests__/studioFeedStatus-5999.test.tsx
 src/apps/studio/__tests__/studioLiveVehicles-5723.test.ts
 src/apps/studio/__tests__/schedulesImpactGroups.test.ts
 src/apps/studio/__tests__/schedulesPage.test.ts
 src/apps/studio/__tests__/studioNoDataLiveList.test.tsx
+src/apps/studio/__tests__/studioRunningRoutes-6000.test.tsx
 src/apps/studio/__tests__/studioSharedGuard.test.ts
 src/components/Interval/__tests__/cardFigureRowGuard.test.tsx
 src/components/Interval/__tests__/civ987CardDump.test.tsx
@@ -338,6 +348,7 @@ src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
+src/components/ui/__tests__/leftPanelTop-5996.test.ts
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/pillLabelValue-5798.test.tsx
 src/components/ui/__tests__/sharedUiGuard.test.ts
@@ -369,13 +380,16 @@ src/hooks/__tests__/aboutToggleReopen-5553.dom.test.tsx
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/routeFilterParity.test.ts
+src/hooks/__tests__/spokaneLiveHeld-5998.dom.test.ts
 src/hooks/__tests__/useGroupSqueezed.dom.test.tsx
 src/hooks/__tests__/useMapDismiss.dom.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
 src/hooks/__tests__/useStretchesAvailable.dom.test.ts
 src/lib/__tests__/analyticsEvents-5693.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
+src/lib/__tests__/liveFollowsHere-5998.test.ts
 src/lib/__tests__/loadFailures-5466.dom.test.ts
+src/lib/__tests__/releaseHoldsAgency-5958.test.ts
 src/lib/__tests__/umami.dom.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/pages/__tests__/docsParagraphGap-5761.test.ts
@@ -423,6 +437,7 @@ workers/atlas-live-read/src/index.test.ts
 workers/atlas-mcp/src/blockedCalls.test.ts
 workers/atlas-mcp/src/callRun.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts
+workers/atlas-mcp/src/internalChecks-5974.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts
 workers/atlas-mcp/src/linkAutomated.test.ts
 workers/atlas-mcp/src/linkExpiry.test.ts
@@ -437,3 +452,4 @@ shared/__tests__/externalQuestionPaging-5772.test.ts
 src/context/__tests__/mapRoutes-5794.test.ts
 src/utils/__tests__/centreTimezone-5794.test.ts
 src/utils/__tests__/studioFollowCentre-5797.test.ts
+src/apps/studio/__tests__/weekTrendGapFits-5888.test.tsx
