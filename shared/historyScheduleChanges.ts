@@ -15,7 +15,8 @@ export interface ScheduleChangeHistory {
 
 export const HISTORY_EVERY_SCHEDULE_CHANGE: Readonly<Record<string, ScheduleChangeHistory>> = {
   // MBTA's fall schedule is the yearly reading (CIV-3743); its 4 ratings a year since Winter 2023 are the pilot.
-  mbta: { sinceYear: 2023, anchorMmdd: 900 },
+  // From 2022: the Winter 2023 rating is read in December 2022, and a period's year is its reading date's.
+  mbta: { sinceYear: 2022, anchorMmdd: 900 },
 };
 
 /** How far a refDate (YYYYMMDD) sits from the anchor, in month-day units within its year. */
