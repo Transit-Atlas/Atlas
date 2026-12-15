@@ -67,9 +67,10 @@ export const BUILD_STATS_COPY = {
   lead: 'Tokens the AI chats used building Atlas, read from their logs on this Mac each time the page opens.',
   mainCheckout: 'main checkout',
   nav: { overview: 'Overview', daily: 'By day', chats: 'Claude chats' },
-  totalNote: (output: string) => `${output} output`,
-  allTime: 'All time',
-  columns: { day: 'Day', chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
+  /** The tile's lines: the figure's unit ("billion tokens, all time"), then output and the cache's share. */
+  tileUnit: (word: string) => `${word ? `${word} ` : ''}tokens, all time`,
+  totalNote: (output: string, cacheShare: string) => `${output} output; ${cacheShare} read from the cache`,
+  columns: { day: 'Day', tool: 'Tool', chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
   unavailable: 'Build stats can’t be read: the local API isn’t running.',
   logsNote: 'Counts only, from this Mac’s atlas user. Codex and Gemini count all their sessions here; Claude counts its Atlas folders.',
   /** The tools delete old logs (Claude Code after 30 days); each day's total is saved once read, so totals start at the oldest log left the first time. */
