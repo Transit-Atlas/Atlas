@@ -256,6 +256,7 @@ src/__tests__/lateLimitGuard.test.ts
 src/__tests__/liveDaysRecordedHeader.test.ts
 src/__tests__/liveIconGuard.test.ts
 src/__tests__/liveParityGuard.test.ts
+src/__tests__/liveRecordingNotice-5810.test.ts
 src/__tests__/liveStates.test.tsx
 src/__tests__/mapPillHeight-4910.test.ts
 src/__tests__/mcpSetupApps.test.ts
