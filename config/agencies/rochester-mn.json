@@ -10,6 +10,7 @@
     "checkedOn": "2026-11-25"
   },
   "region": "Minnesota",
+  "ntdId": "50092",
   "center": [
     44.0341,
     -92.4744
@@ -18,10 +19,10 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.rpt.cadavl.com/RPT/GTFS/GTFS_RPT.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270310",
+  "expiredFeedCheckExpiry": "20270314",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -31,33 +32,31 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 51,
-      "feedExpiry": "20261231",
+      "featureCount": 50,
+      "feedExpiry": "20270314",
       "routeCount": 22,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20261231-955c74378570f62f",
-  "lastFeedContentKey": "5a7225309c67925e",
-  "lastFeedExpiry": "20261231",
-  "lastPeekedExpiry": "20261231",
-  "lastFeedStart": "20261130",
+  "lastRawArchiveKey": "20270314-6a2d6291cdbe6248",
+  "lastFeedContentKey": "70944d9221825895",
+  "lastFeedExpiry": "20270314",
+  "lastPeekedExpiry": "20270314",
+  "lastFeedStart": "20261215",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "da7781bda2e643e2",
-  "feedObtainedAt": "20261130",
-  "lastTimetableKey": "e0357575562c6b0b",
-  "timetableChangedAt": "20261127",
-  "refusedFeedSha256": "28265557d5235aaa8596629ee71129a403d46fdedf150dfe84b21a0dd2ee4615",
+  "lastServiceWeek": "71793d2a6e9c63b5",
+  "feedObtainedAt": "20261215",
+  "lastTimetableKey": "300be1ec19b2076a",
+  "timetableChangedAt": "20261215",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -68,5 +67,7 @@
       "issue": "CIV-4687",
       "date": "2026-12-10"
     }
-  }
+  },
+  "lastProcessConfigKey": "4b75c8c4e572c041",
+  "nextResumeDate": "20270201"
 }

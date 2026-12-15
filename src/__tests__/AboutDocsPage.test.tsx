@@ -52,7 +52,7 @@ describe('Docs page in the public build (CIV-1440)', () => {
   const PICK3 = 'The shared stretch, where all branches run, gets its own colour, and each branch gets its own.';
   const PICK5 = 'State and province pages do the same for every agency in one state or province, and link to its main area pages.';
   const PICK6 = 'It never fills in a year Atlas has no schedule for.';
-  const PICK7 = 'Before new data goes live, Atlas compares each agency with what is live.';
+  const PICK7 = 'Before new data is published, Atlas compares each agency with the data already published.';
   const PICK8 = 'A route that runs for only part of a period shows the hours it runs, and says when it has no trips or runs less often the rest of the time.';
 
   /** The page rendered with only the named switches on (every other FEATURES switch off, as in the public build). */

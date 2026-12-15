@@ -58,6 +58,8 @@ describe('.vercelignore', () => {
     const entries = [
       ...npmScriptFiles('prebuild', pkg.scripts),
       ...npmScriptFiles('build', pkg.scripts),
+      // vercel.json's buildCommand (CIV-5884: it rebuilds History's agency list before vite).
+      ...npmScriptFiles('build:vercel', pkg.scripts),
       ...npmScriptFiles('postbuild', pkg.scripts),
       'vite.config.ts',
       // `npm run build` starts with `tsc`, which type-checks tests too (#1301 broke deploys this way).

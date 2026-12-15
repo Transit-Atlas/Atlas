@@ -28,8 +28,8 @@ export const SEARCH_AGENCIES_PLACEHOLDER = searchPlaceholder('agencies');
 /** Settings: the hidden-routes list. */
 export const SEARCH_HIDDEN_ROUTES_PLACEHOLDER = searchPlaceholder('hidden routes');
 
-/** Settings: the hidden feeds list. */
-export const SEARCH_FEEDS_PLACEHOLDER = searchPlaceholder('feeds');
+/** Settings: the hidden agencies list, named for agencies as the list shows them (wording sweep 4: no "feeds" on screen). */
+export const SEARCH_FEEDS_PLACEHOLDER = SEARCH_AGENCIES_PLACEHOLDER;
 
 /** The agency filter chip's list, where the box is narrow. */
 export const SEARCH_ANY_PLACEHOLDER = searchPlaceholder();

@@ -4,6 +4,7 @@
   "displayArea": "Kern County",
   "websiteUrl": "http://kerntransit.org/?referrer=gtfs",
   "region": "California",
+  "ntdId": "91059",
   "center": [
     35.3802,
     -118.6695
@@ -23,7 +24,7 @@
     "Lancaster, California",
     "Bakersfield, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -51,7 +52,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

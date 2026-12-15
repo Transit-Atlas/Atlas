@@ -5,6 +5,7 @@
   "nameQualifier": "Buffalo",
   "websiteUrl": "http://www.nfta.com/",
   "region": "New York",
+  "ntdId": "20004",
   "center": [
     42.8864,
     -78.8784
@@ -29,7 +30,7 @@
     "Cheektowaga, New York",
     "Niagara Falls, Ontario"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270227",
@@ -55,10 +56,10 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held, expired",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -77,6 +78,14 @@
       "routeLongName": "Metro Rail",
       "mode": 100,
       "reason": "Buffalo Metro Rail is light rail, published as route_type 0 (tram); replaces the former agency-name rule (#811)"
+    },
+    {
+      "routeType": 1,
+      "routeLongName": "Metro Rail",
+      "mode": 100,
+      "reason": "Buffalo Metro Rail is light rail; the rail feed has published it as route_type 1 (subway) since Dec 2026, so the gate read it as a lost tram/light rail mode (CIV-5947). The route_type 0 entry stays for the live data.",
+      "issue": "CIV-5947",
+      "date": "2026-12-15"
     }
   ],
   "lastPeekedExpiry": "20261205",
@@ -93,5 +102,6 @@
     "attribution": "none",
     "name": "General Transit Feed Specification (GTFS) License Agreement",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "refusedSince": "20261214"
 }

@@ -41,7 +41,8 @@ describe('Live agency page', () => {
   it('never shows another agency\'s figures under this agency\'s name (#1486)', async () => {
     // The answer is TTC's file, asked for MiWay (a local stub serving one file for every agency).
     render(<MemoryRouter initialEntries={['/apps/live/miway']}><Routes><Route path="/apps/live/:agency" element={<LiveAgencyPage />} /></Routes></MemoryRouter>);
-    expect(await screen.findByText(/doesn’t cover any .* routes/i)).toBeTruthy();
+    // CIV-5810: MiWay is recorded, so the page says Live is recording it, never "doesn’t cover any".
+    expect(await screen.findByText(/^Live is recording .*\. Its figures show once a week has \d+ days of good recordings\.$/)).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Where Bunching Forms' })).toBeNull();
   });
 });

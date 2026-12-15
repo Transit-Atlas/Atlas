@@ -9,6 +9,7 @@
     -122.7019
   ],
   "region": "Oregon",
+  "ntdId": "00330",
   "bbox": [
     45.15,
     -122.84,
@@ -20,7 +21,7 @@
   "lastFeedExpiry": "20270701",
   "lastFeedVersion": "UTC: 08-Dec-2026 20:40",
   "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270701",
@@ -43,7 +44,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

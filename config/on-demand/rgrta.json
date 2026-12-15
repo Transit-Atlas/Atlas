@@ -22,8 +22,7 @@
           "url": "https://myrts.com/blog/Article/442/RTS-On-Demand-Service-Changes-Sept-7-2026",
           "retrievedAt": "2026-12-09"
         },
-        "validUntil": "2027-01-22",
-        "hoursNote": "RTS On Demand ends in this zone after its last day (myRTS service changes page)."
+        "validUntil": "2027-01-22"
       },
       "Greece": {
         "serviceHours": "Monday to Friday 5 a.m. to 8 p.m. No weekend service.",
@@ -41,8 +40,7 @@
           "url": "https://myrts.com/blog/Article/442/RTS-On-Demand-Service-Changes-Sept-7-2026",
           "retrievedAt": "2026-12-09"
         },
-        "validUntil": "2027-04-02",
-        "hoursNote": "RTS On Demand ends in this zone after its last day (myRTS service changes page)."
+        "validUntil": "2027-04-02"
       },
       "Henrietta": {
         "serviceHours": "Monday to Friday 5 a.m. to 8 p.m. No weekend service.",
@@ -60,8 +58,7 @@
           "url": "https://myrts.com/blog/Article/442/RTS-On-Demand-Service-Changes-Sept-7-2026",
           "retrievedAt": "2026-12-09"
         },
-        "validUntil": "2027-04-02",
-        "hoursNote": "RTS On Demand ends in this zone after its last day (myRTS service changes page)."
+        "validUntil": "2027-04-02"
       },
       "Irondequoit": {
         "serviceHours": "Monday to Friday 5 a.m. to 8 p.m. No weekend service.",
@@ -79,8 +76,7 @@
           "url": "https://myrts.com/blog/Article/442/RTS-On-Demand-Service-Changes-Sept-7-2026",
           "retrievedAt": "2026-12-09"
         },
-        "validUntil": "2027-01-22",
-        "hoursNote": "RTS On Demand ends in this zone after its last day (myRTS service changes page)."
+        "validUntil": "2027-01-22"
       },
       "Lexington": {
         "serviceHours": "Monday to Friday 5 a.m. to 8 p.m. No weekend service.",
@@ -98,8 +94,7 @@
           "url": "https://myrts.com/blog/Article/442/RTS-On-Demand-Service-Changes-Sept-7-2026",
           "retrievedAt": "2026-12-09"
         },
-        "validUntil": "2027-04-02",
-        "hoursNote": "RTS On Demand ends in this zone after its last day (myRTS service changes page)."
+        "validUntil": "2027-04-02"
       },
       "Pittsford/Eastview": {
         "serviceHours": "Monday to Friday 5 a.m. to 8 p.m. No weekend service.",
@@ -117,8 +112,7 @@
           "url": "https://myrts.com/blog/Article/442/RTS-On-Demand-Service-Changes-Sept-7-2026",
           "retrievedAt": "2026-12-09"
         },
-        "validUntil": "2027-01-22",
-        "hoursNote": "RTS On Demand ends in this zone after its last day (myRTS service changes page)."
+        "validUntil": "2027-01-22"
       },
       "Webster": {
         "serviceHours": "Monday to Friday 5 a.m. to 8 p.m. No weekend service.",
@@ -136,8 +130,7 @@
           "url": "https://myrts.com/blog/Article/442/RTS-On-Demand-Service-Changes-Sept-7-2026",
           "retrievedAt": "2026-12-09"
         },
-        "validUntil": "2027-01-22",
-        "hoursNote": "RTS On Demand ends in this zone after its last day (myRTS service changes page)."
+        "validUntil": "2027-01-22"
       }
     }
   },

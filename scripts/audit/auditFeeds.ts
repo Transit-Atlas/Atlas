@@ -5,19 +5,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import JSZip from 'jszip';
-import Papa from 'papaparse';
 import { DEFAULT_CRITERIA } from '../../pipeline/defaults';
+import { parseCsv } from '../../pipeline/parseGtfs';
 import { computeRawDepartures } from '../../pipeline/transit-phase1';
 import { nearMissGrace } from '../../shared/rules/frequency';
 import { determineTier } from '../../shared/tierDeterminer';
 import { DAY_TO_TYPE, type GtfsData, type RawRouteDepartures } from '../../types/gtfs';
 
-/** A GTFS text file's rows, every value trimmed. */
-export const parseGtfsCsv = (text: string): any[] => Papa.parse(text, {
-  header: true,
-  skipEmptyLines: true,
-  transform: (value: string) => value.trim(),
-}).data as any[];
+/** A GTFS text file's rows through the shared CSV parser (CIV-5850): every value trimmed, BOM and quoted headers read as written. */
+export const parseGtfsCsv = (text: string): any[] => parseCsv<any>(text);
 
 /** Every GTFS zip under a folder, at any depth. */
 export const gtfsZips = (dir: string): string[] => readdirSync(dir, { recursive: true })

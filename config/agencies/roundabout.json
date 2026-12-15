@@ -5,6 +5,7 @@
   "commonName": "RoundAbout",
   "websiteUrl": "https://www.clearcreekcounty.us/857/RoundAbout-Bus-Service",
   "region": "Colorado",
+  "ntdId": "88299",
   "center": [
     39.7425,
     -105.5136
@@ -40,9 +41,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270531",

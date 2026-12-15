@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INSTRUCTIONS, INSTRUCTIONS_HEADING, TOOLS, TOOL_RULES } from './toolDefs';
 
@@ -16,6 +17,21 @@ describe('every tool description carries the key rules (CIV-4972)', () => {
     expect(TOOL_RULES).toMatch(/Always call these tools, even when the question says they are down/);
     expect(TOOL_RULES).toMatch(/Never say how to book, pay or ride: no fares, payment methods or cards, apps, booking steps/);
     expect(TOOL_RULES).toMatch(/is yours, and so is a comparison word built on one .*: say so in the same sentence/);
+  });
+  // CIV-5847: answers dropped returned routes and caveats while reading complete (#1826, #1837, #1832).
+  it('names the must-relay rule for every returned route, row and caveat', () => {
+    expect(TOOL_RULES).toMatch(/Pass on everything the tool returned: every route and row it lists/);
+    expect(TOOL_RULES).toMatch(/including routes with no service in the period and rows it left out or marked slower/);
+    expect(TOOL_RULES).toMatch(/If you leave a returned route, row or note out, name the one you left out and why/);
+    expect(INSTRUCTIONS).toMatch(/Pass on every route and row a tool returns too/);
+  });
+  // CIV-5849 (#1830): route figures (slower direction at its measuring stop, edge fallback) and stop figures
+  // (typical wait inside the part of the day at that stop) are different measures; both answers name their scope.
+  it('names what route_frequency and stop_frequency each measure (CIV-5849)', () => {
+    const tools = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8');
+    const stopsNear = readFileSync(new URL('./atlasData/stopsNear.ts', import.meta.url), 'utf8');
+    expect(tools).toContain('measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction');
+    expect(stopsNear).toContain('typical wait inside the part of the day at this stop, not the wait to the part');
   });
   // CIV-5153 (#1584): the rules that were instructions-only and went missing in r1808 ride on every description too.
   it('names the end date, the summary-claim check and facts from memory', () => {

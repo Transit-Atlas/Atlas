@@ -8,6 +8,7 @@
     -118.316
   ],
   "region": "California",
+  "ntdId": "90010",
   "feedUrl": "https://transit.torranceca.gov/home/showpublisheddocument/16673/639196160075870000",
   "lastFeedExpiry": "20270109",
   "lastFeedVersion": "S1000178",
@@ -26,7 +27,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270109-f87a51f4d561b631",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -48,7 +49,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

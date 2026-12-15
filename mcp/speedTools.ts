@@ -10,7 +10,7 @@ import { SPEED_LIST_DEFAULT, SPEED_LIST_MAX } from '../shared/rules/limits';
 import { LIVE_PERIOD_KEYS, type LivePeriodKey } from '../shared/rules/periods';
 import { SPEED_FILE_SCHEMA, SPEED_FILE_SUFFIX, speedFileName, speedNetworkFileName, type SpeedFile, type SpeedNetworkFile } from '../shared/liveSpeed';
 import { rankNetworkStretches, rankRouteStretches, type SlowStretch } from '../shared/liveSpeedRank';
-import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
+import { liveArchiveSlugsNow } from '../shared/liveAccess';
 import { STUDIO_LIVE_PENDING } from '../shared/liveWording';
 import { liveFiles } from '../local-api/liveFiles';
 import { liveReader } from './liveData';
@@ -99,9 +99,9 @@ async function speedAgency(q: unknown, found?: LiveAgency) {
   const a = found ?? await liveAgencyFor(q);
   const routes = await speedRoutes(a.slug);
   if (routes.length) return { a, routes };
-  const note = !LIVE_ARCHIVE_SLUGS.includes(a.slug)
-    ? `Atlas does not record Live data for ${a.name}, so it has no figures for how fast its routes actually ran. It has the published schedule (trip_time).`
-    : `Atlas records Live data for ${a.name} but has no speed figures for it yet. It has the published schedule (trip_time).`;
+  const note = !liveArchiveSlugsNow().includes(a.slug)
+    ? `${PRODUCT_NAMES.live} doesn’t record ${a.name}, so it has no figures for how fast its routes actually ran. It has the published schedule (trip_time).`
+    : `${PRODUCT_NAMES.live} records ${a.name} but has no speed figures for it yet. It has the published schedule (trip_time).`;
   return { none: { agency: a.name, speed: null, note, scheduleValidThrough: validThrough(a) } };
 }
 
@@ -130,9 +130,20 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const f = read?.stopIdsOnMap ? withScheduleStopNames(read, await scheduleStopName(a)) : read;
     if (!f) return { agency: a.name, route: hit.shortName, speed: null, note: MCP_ANSWER_NOTES.noSpeedRoute(id), scheduleValidThrough: validThrough(a) };
     const { slowest, notMeasured, atLineEnds } = rankRouteStretches(f.stretches, band, f.minWeekdays);
+    // CIV-5866: the slowest list is cut at the limit (50 at most, under TTC 501's 103 stretches with a figure), so
+    // the fastest stretch was unreachable from it; overallSpeedRange names the extremes over every stretch with a
+    // figure, and slowestShown counts the listed stretches beside it (CIV-5849), whatever the limit.
+    const fastestStretch = slowest.at(-1);
     return {
       agency: a.name, route: hit.shortName, name: speedLabel(a, hit), weekdays: weekdaysOf(f), measured: measuredText(band),
       stretches: { total: f.stretches.length, withFigure: slowest.length, withoutFigure: notMeasured.length, atLineEnds },
+      ...(slowest.length && fastestStretch ? {
+        overallSpeedRange: {
+          slowestKmh: slowest[0].kmh, fastestKmh: fastestStretch.kmh,
+          slowestStretch: row(f, slowest[0], f.minWeekdays), fastestStretch: row(f, fastestStretch, f.minWeekdays),
+        },
+        slowestShown: MCP_ANSWER_NOTES.speedSlowestShown(Math.min(n, slowest.length), slowest.length),
+      } : {}),
       // CIV-4234: the list leaves out stretches at a line end, and says why, as Studio's list does.
       lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
       slowest: slowest.slice(0, n).map(s => row(f, s, f.minWeekdays)),

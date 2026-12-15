@@ -11,6 +11,7 @@
   "lastFeedExpiry": "20250705",
   "lastFeedVersion": "S1000101",
   "region": "Georgia",
+  "ntdId": "42000",
   "lastRefreshedAt": "20260811",
   "websiteUrl": "http://www.xpressga.com/",
   "cities": [
@@ -23,14 +24,14 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20250705-37f33282ddbabbdf",
-  "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 6,
+  "lastFeedCheckAt": "20261215",
+  "expiredFeedCheckCount": 7,
   "expiredFeedCheckSince": "20260918",
   "expiredFeedCheckExpiry": "20260918",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20260918)",
-  "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 12,
+  "feedRefreshErrorAt": "20261215",
+  "feedRefreshRetryCount": 13,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gamobility.info/wp-content/uploads/2025/09/google_transit.zip"
 }

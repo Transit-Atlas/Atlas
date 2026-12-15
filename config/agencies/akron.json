@@ -4,6 +4,7 @@
   "displayArea": "Summit County",
   "websiteUrl": "https://www.yourmetrobus.org/",
   "region": "Ohio",
+  "ntdId": "50010",
   "center": [
     41.081,
     -81.519
@@ -18,7 +19,7 @@
     "Parma, Ohio",
     "Cleveland, Ohio"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270116",
@@ -40,7 +41,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",

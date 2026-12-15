@@ -9,10 +9,11 @@
     -119.14
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2122/latest.zip",
-  "lastFeedExpiry": "20270313",
-  "lastFeedVersion": "0926 Fixed Rev 2",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270612",
+  "lastFeedVersion": "1226 Fixed Rev 1",
+  "lastRefreshedAt": "2026-12-15",
   "region": "Washington",
+  "ntdId": "00018",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2122/latest.zip",
   "bbox": [
     46.17,
@@ -26,10 +27,10 @@
     "Kennewick, Washington",
     "Pasco, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270313",
+  "expiredFeedCheckExpiry": "20270612",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "healthy",
@@ -40,25 +41,27 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 107,
-      "feedExpiry": "20270313",
+      "featureCount": 108,
+      "feedExpiry": "20270612",
       "routeCount": 30,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2122/latest.zip",
-  "lastPeekedExpiry": "20270313",
+  "lastPeekedExpiry": "20270612",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c3cbc2e4199054ee",
-  "feedObtainedAt": "20260903",
-  "lastFeedStart": "20260906"
+  "lastServiceWeek": "099ac1be4e364d22",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20270612-a3ccc820db72bac9",
+  "lastProcessConfigKey": "44c675c9f329e74e",
+  "nextResumeDate": "20270306"
 }

@@ -10,9 +10,10 @@
   ],
   "feedUrl": "https://rideconnecttransit.com/gtfs",
   "lastFeedExpiry": "20281208",
-  "lastFeedVersion": "Christmas Eve,ISU Spring Semester,Regular Service,Winter-Spring 2026/2027 Interim No ISU,Winter-Spring 2026/2027 No ISU",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "Christmas Eve,ISU Spring Semester,Winter-Spring 2026/2027 Interim No ISU,Winter-Spring 2026/2027 No ISU",
+  "lastRefreshedAt": "2026-12-15",
   "region": "Illinois",
+  "ntdId": "50047",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2267/latest.zip",
   "bbox": [
     40.44,
@@ -24,7 +25,7 @@
     "Bloomington, Illinois",
     "Normal, Illinois"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -37,16 +38,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 96,
-      "feedExpiry": "20281208",
-      "routeCount": 17,
+      "featureCount": 87,
+      "feedExpiry": "20281214",
+      "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -56,13 +56,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rideconnecttransit.com/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "939d1f69c1e73399",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "unknown-664544eaa43a0e3d",
-  "lastFeedContentKey": "310e9862a26b6fae",
-  "lastTimetableKey": "7a796ee5ca9b560f",
-  "timetableChangedAt": "20261130",
+  "lastServiceWeek": "bbdc1055922324ee",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261212",
+  "lastRawArchiveKey": "unknown-50bf5b3fc02f4221",
+  "lastFeedContentKey": "5b3039b8e4574af0",
+  "lastTimetableKey": "036ede90c53860ad",
+  "timetableChangedAt": "20261214",
   "noFeedEnd": true,
   "exceptionNotes": {
     "noFeedEnd": {
@@ -70,5 +70,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "19b0244658901750"
 }

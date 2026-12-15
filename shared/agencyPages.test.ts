@@ -171,7 +171,7 @@ describe('dates', () => {
     expect(agencyDatesText(dutchess, '2026-10-27', '20261103')).toContain('but most of its routes ended Oct 28, 2026.');
     // No through date: N25 as on the cards.
     expect(agencyDatesText({ ...dutchess, validThrough: null }, '2026-10-27', '20261027'))
-      .toContain("This agency’s scheduled service for most routes ends Oct 28, 2026, and they have not released updated data.");
+      .toContain("This agency’s scheduled service for most routes ends Oct 28, 2026, and they haven’t released updated data.");
     expect(agencyDatesText({ ...dutchess, validThrough: null }, '2026-10-27', '20261028')).toContain('for most routes ended Oct 28, 2026,');
     // An ended timetable says more, so it wins.
     expect(agencyDatesText({ lastRefreshedAt: '2026-01-05', validThrough: '20260901', listingEndedOn: '20260814' }, '2026-10-13', '20261013'))
@@ -181,8 +181,8 @@ describe('dates', () => {
   it('N25: switches tense on the agency-local listing-end date', () => {
     expect(listingEndHasPassed('20261028', '20261027')).toBe(false);
     expect(listingEndHasPassed('20261028', '20261028')).toBe(true);
-    expect(listingEndedNotice('Oct 28, 2026', false)).toBe("This agency’s scheduled service for most routes ends Oct 28, 2026, and they have not released updated data.");
-    expect(listingEndedNotice('Oct 28, 2026', true)).toBe("This agency’s scheduled service for most routes ended Oct 28, 2026, and they have not released updated data.");
+    expect(listingEndedNotice('Oct 28, 2026', false)).toBe("This agency’s scheduled service for most routes ends Oct 28, 2026, and they haven’t released updated data.");
+    expect(listingEndedNotice('Oct 28, 2026', true)).toBe("This agency’s scheduled service for most routes ended Oct 28, 2026, and they haven’t released updated data.");
     // Agency-local: 11 PM Oct 27 in New York is already Oct 28 in UTC, but still "ends".
     expect(listingEndHasPassed('20261028', agencyTodayYmd({ timezone: 'America/New_York' }, new Date('2026-10-28T03:00:00Z')))).toBe(false);
   });

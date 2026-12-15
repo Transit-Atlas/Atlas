@@ -12,6 +12,7 @@ import { liveReliabilityFile, type LiveReliabilityFile } from '../shared/liveRel
 import type { LiveV3 } from '../shared/liveDashboard';
 import type { AgencySummary } from '../shared/liveAgency';
 import type { LiveCoverage } from '../shared/liveCoverage';
+import { liveAnalysisReadable } from '../shared/liveAccess';
 
 export interface LiveManifest { agency: string; generatedAt?: string; thisWeek: { from: string; to: string } | null; lastWeek: { from: string; to: string } | null; routes: string[] }
 export type LiveRanking = Pick<AgencySummary, 'generatedAt' | 'covered' | 'held'> & { routes: Array<Pick<AgencySummary['routes'][number], 'route' | 'titleLabel' | 'lateShare' | 'lateN' | 'lateLastWeek' | 'bunchingShare' | 'bunchedShare' | 'gappedShare' | 'deliveredShare'>> };
@@ -92,10 +93,12 @@ export function slimRanking(summary: AgencySummary): LiveRanking {
  */
 export function splitLiveReader(read: (path: string) => Promise<unknown | null>): LiveReader {
   const listed = async (slug: string) => ((await read(liveIndexPath)) as LiveIndex | null)?.agencies[slug]?.figures === true;
+  // CIV-5878: an agency whose Live analysis this request may not read (Spokane's, outside the Mac and its one link) is
+  // never read, though the private bucket holds its files.
   return {
-    coverage: async slug => (await read(liveSplitPaths.coverage(slug))) as LiveCoverage | null,
-    manifest: async slug => (await listed(slug)) ? (await read(liveSplitPaths.manifest(slug))) as LiveManifest | null : null,
-    ranking: async slug => (await read(liveSplitPaths.ranking(slug))) as LiveRanking | null,
-    route: async (slug, route) => (await read(liveSplitPaths.route(slug, route))) as LiveReliabilityFile | null,
+    coverage: async slug => liveAnalysisReadable(slug) ? (await read(liveSplitPaths.coverage(slug))) as LiveCoverage | null : null,
+    manifest: async slug => liveAnalysisReadable(slug) && (await listed(slug)) ? (await read(liveSplitPaths.manifest(slug))) as LiveManifest | null : null,
+    ranking: async slug => liveAnalysisReadable(slug) ? (await read(liveSplitPaths.ranking(slug))) as LiveRanking | null : null,
+    route: async (slug, route) => liveAnalysisReadable(slug) ? (await read(liveSplitPaths.route(slug, route))) as LiveReliabilityFile | null : null,
   };
 }

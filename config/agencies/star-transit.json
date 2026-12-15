@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Virginia",
+  "ntdId": "30114",
   "center": [
     37.6998,
     -75.7178
@@ -25,7 +26,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/startransit-va-us/startransit-va-us--flex-v2.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -49,7 +50,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270501-55d09405a6216c04",
   "lastFeedContentKey": "e12574d8221f8e7e",

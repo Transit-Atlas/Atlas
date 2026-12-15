@@ -10,6 +10,7 @@
   "feedUrl": "https://gis.ci.galesburg.il.us/cityofgalesburg-il-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-50502/latest.zip",
   "region": "Illinois",
+  "ntdId": "50502",
   "lastFeedExpiry": "20280131",
   "lastFeedVersion": "27.1",
   "lastRefreshedAt": "2026-12-08",
@@ -33,11 +34,11 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gis.ci.galesburg.il.us/cityofgalesburg-il-us.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280131",

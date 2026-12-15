@@ -11,6 +11,7 @@
   "lastFeedExpiry": "20270327",
   "lastFeedVersion": "S1000085",
   "region": "Virginia",
+  "ntdId": "30081",
   "lastRefreshedAt": "2026-11-09",
   "cities": [
     "Leesburg, Virginia",
@@ -19,7 +20,7 @@
     "Washington, District of Columbia",
     "Downtown DC, District of Columbia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270327",
@@ -48,7 +49,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.loudoun.gov/loudountransitgtfs",
