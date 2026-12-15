@@ -35,6 +35,11 @@ describe('the change record step after every publish path (CIV-5570)', () => {
       expect(String(step.if === undefined ? '' : step.if)).toContain(condition);
       expect(String(step.if)).not.toMatch(/always\(\)|failure\(\)/); // runs only after the publish succeeded
       expect(JSON.stringify(step)).toContain(TOKEN);
+      // It reads the releases through R2 (the public address answers GitHub's machines 403), with the read-only keys.
+      expect((step as { with?: Record<string, string> }).with).toMatchObject({
+        'r2-account-id': '${{ secrets.R2_ACCOUNT_ID }}', 'r2-bucket-name': '${{ secrets.R2_BUCKET_NAME }}',
+        'r2-read-key-id': '${{ secrets.R2_RO_ACCESS_KEY_ID }}', 'r2-read-secret': '${{ secrets.R2_RO_SECRET_ACCESS_KEY }}',
+      });
       expect(job).toBeTruthy();
     });
   }
@@ -49,10 +54,17 @@ describe('the change record step after every publish path (CIV-5570)', () => {
     }
   });
 
-  it('the action writes only to Atlas-Internal records/changes and never touches R2', () => {
+  it('the action writes only to Atlas-Internal records/changes and only reads R2', () => {
     const text = read('.github/actions/change-record/action.yml');
     expect(text).toContain('records/changes/$year/$id.json');
-    expect(text).not.toMatch(/R2_|publish-data-release|refresh-release/);
+    expect(text).not.toMatch(/secrets\.R2_(?!RO_)|publish-data-release|refresh-release/);
+    expect(read('scripts/records/change-record.ts')).not.toMatch(/r2Put|r2Delete/);
+  });
+
+  it('a record that wasn\'t saved shows as an error on the run, though the publish stays green', () => {
+    const action = load(read('.github/actions/change-record/action.yml')) as { runs: { steps: Step[] } };
+    expect(action.runs.steps.find(s => s.if === 'failure()')?.run).toContain('::error');
+    expect(action.runs.steps.find(s => s.name === 'Write the change record')?.run).toContain('--from-r2');
   });
 });
 

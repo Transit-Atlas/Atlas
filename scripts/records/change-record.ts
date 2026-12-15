@@ -1,8 +1,11 @@
 /**
  * CIV-5570: write the change record of the release that was just published, against the one it replaced. Both are still
- * in the public bucket at publish time (releases are pruned to 3), read over HTTPS only. Writes nothing to R2.
+ * in the public bucket at publish time (releases are pruned to 3). Writes nothing to R2.
  *
- *   npx tsx scripts/records/change-record.ts --out tmp/change-record.json [--to <releaseId>] [--from <releaseId>]
+ *   npx tsx scripts/records/change-record.ts --out tmp/change-record.json [--to <releaseId>] [--from <releaseId>] [--from-r2]
+ *
+ * Reads the public address; --from-r2 reads the same files through R2 with the keys in the environment. The publish step
+ * uses that, because Cloudflare answers GitHub's machines with 403 on the public address (release-mxp2f3yr got no record).
  *
  * Needs public/data/index.json (the agency list; the publish step has it). Whether an agency's feed changed is read from the
  * two releases' agency files (builtFrom.feed, CIV-5570), never from config: a file built before that stamp reads as unknown.
@@ -27,8 +30,9 @@ export function previousReleaseId(history: Array<{ releaseId?: unknown }>, toId:
 async function main() {
   const out = cliArg('--out');
   if (!out) throw new Error('Give --out <file>.');
-  const base = (process.env.R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '');
-  const get = publicBucketGetter(base);
+  const get = process.argv.includes('--from-r2')
+    ? (await import('../../pipeline/r2.js')).r2Get
+    : publicBucketGetter((process.env.R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, ''));
   const json = async <T>(key: string): Promise<T> => {
     const text = await get(key);
     if (text == null) throw new Error(`${key} is not in the public bucket`);
