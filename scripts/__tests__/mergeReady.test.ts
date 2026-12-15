@@ -23,7 +23,7 @@ const write = (file: string, text: string) => {
   mkdirSync(join(repo, file, '..'), { recursive: true });
   writeFileSync(join(repo, file), text);
 };
-const commit = (msg: string) => { git('add', '-A'); git('commit', '-q', '-m', msg); };
+const commit = (msg: string) => { git('add', '-A'); git('commit', '-q', '-m', msg, '-m', 'Visible: no - a test change'); };
 const merge = (...args: string[]) => spawnSync('bash', [SCRIPT, ...args], {
   // Own lock per test, so a real merge holding /tmp/atlas-merge-ready.lock doesn't make these runs refuse.
   cwd: repo, env: { ...ENV, ATLAS_TOOLS_DIR: tools, MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md') }, encoding: 'utf8',
@@ -64,7 +64,7 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     expect(r.status, r.stdout + r.stderr).toBe(0);
     expect(git('log', '-1', '--format=%s')).toBe('Merge admin/clean (CIV-1: x is 2)');
     expect(git('branch', '--list', 'admin/clean')).toBe('');
-    expect(r.stdout).toMatch(/Linear \(CIV-1\): Ready to Ship, merged [0-9a-f]{7}\./);
+    expect(r.stdout).toMatch(/Linear \(CIV-1\): Ready to Ship, merged [0-9a-f]{7} \(/);
     const ran = readFileSync(join(dir, 'ran.log'), 'utf8');
     for (const c of ['npm run -s typecheck', 'npm run typecheck:workers', 'npm run check:unused', 'npm run check:agency-index', 'npm run check:agency-exceptions', 'npm run check:line-counts', 'check-duplicates.mjs', 'npm run -s check:mcp-gate', 'src/components/ui/__tests__', 'vitest related src/x.ts --run']) {
       expect(ran).toContain(c);
@@ -356,7 +356,7 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     expect(git('log', '--first-parent', '--format=%s', `${head}..main`).split('\n'))
       .toEqual(['Merge admin/b (CIV-22)', 'Merge admin/a (CIV-21: a is 1)']);
     expect(git('branch', '--list', 'admin/a', 'admin/b')).toBe('');
-    expect(r.stdout).toMatch(/Linear \(CIV-21\): Ready to Ship, merged [0-9a-f]{7}\.\nLinear \(CIV-22\): Ready to Ship, merged [0-9a-f]{7}\./);
+    expect(r.stdout).toMatch(/Linear \(CIV-21\): Ready to Ship, merged [0-9a-f]{7} \(\nLinear \(CIV-22\): Ready to Ship, merged [0-9a-f]{7}\./);
     expect(new Set(readFileSync(join(dir, 'main.log'), 'utf8').trim().split('\n'))).toEqual(new Set([head]));
   });
 

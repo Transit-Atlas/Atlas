@@ -27,7 +27,7 @@ const write = (file: string, text: string) => {
   mkdirSync(join(repo, file, '..'), { recursive: true });
   writeFileSync(join(repo, file), text);
 };
-const commit = (msg: string) => { git('add', '-A'); git('commit', '-q', '-m', msg); };
+const commit = (msg: string) => { git('add', '-A'); git('commit', '-q', '-m', msg, '-m', 'Visible: no - a test change'); };
 const branch = (name: string, file: string, text: string) => {
   git('switch', '-q', '-c', name, 'main');
   write(file, text);

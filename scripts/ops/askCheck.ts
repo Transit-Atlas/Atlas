@@ -1,0 +1,220 @@
+/**
+ * CIV-6029: the check record behind "Ready to Ship". CIV-5297 and CIV-5554 were passed although the reviewer had written
+ * down what was missing from Ryan's ask. Now each difference needs an outcome before merge-ready.sh merges the branch:
+ * Ryan's own words accepting it, or an open Linear item. "It differs by context" is not one.
+ *
+ * ask-check.ts writes the record and the reviewer's brief from Linear; ask-check-gate.ts (run by merge-ready.sh) reads it.
+ * Records live in the git folder every worktree shares (<git common dir>/ask-checks), never in a commit.
+ */
+
+/** A difference is settled only by one of these. `option` goes with a bare pick ("1"): the words of what he picked. */
+export type Outcome = { ryan: string; option?: string } | { open: string };
+export interface Judged { words: string; from: string; result: 'PASS' | 'FAIL' | null; saw: string; /** His later words that replace this ask. */ replacedBy?: string }
+export interface Step { step: string; saw: string }
+export interface Difference { what: string; outcome: Outcome | null }
+export interface AskRecord {
+  item: string; title: string; branch: string; commit: string; /** patchOf the visible change that was checked. */ patch: string; at: string;
+  /** The item and its comments as read from Linear when the check started: where his words are looked up. */
+  source: string;
+  quotes: Judged[]; steps: Step[]; differences: Difference[];
+  /** The reviewer says so when there are none, so an empty list is never a forgotten one. */
+  noDifferences: boolean;
+}
+
+export interface AskItem { id: string; title: string; description: string; comments: Array<{ body: string; createdAt: string }> }
+
+/** What every check does, whatever the item (CIV-6027's causes: nobody clicked, one city, half the pages). */
+export const STEPS = [
+  'Put the change side by side with the screen Ryan pointed to, or the one his words name. List every difference, however small.',
+  'Click or tap everything that can be clicked on both. Say what each one did.',
+  'Look at the city in his screenshot and two others. Say which.',
+  'Open each page the item names once as a first-time visitor (a fresh browser profile).',
+] as const;
+
+// ---------- Ryan's words ----------
+
+const QUOTED = /"((?:\\.|[^"\\])+)"|“([^”]+)”/g;
+/** Straight after his name, or after "his (exact) words", with only a short lead-in (a date, "in the admin chat") between. */
+const ATTRIBUTED = /(?:\bRyan\b|\b[Hh]is (?:exact )?words|\bQuote:)[^"“”\n]{0,160}(?=["“])/g;
+/** What may sit between two of his quotes in a row: `"a" and "b"`, `"a" / "b"`, `"a". Then: "b"`. */
+const JOIN = /^[\s.,;:/]*(?:(?:and|then|also)[\s.,;:/]*)*$/i;
+
+/** Every quote attributed to Ryan in the text, in order, without repeats. */
+export function ryanQuotes(text: string): string[] {
+  const out: string[] = [];
+  for (const line of text.split('\n')) {
+    for (const lead of line.matchAll(ATTRIBUTED)) {
+      let at = lead.index + lead[0].length;
+      for (const q of line.slice(at).matchAll(QUOTED)) {
+        const start = lead.index + lead[0].length + q.index;
+        if (!JOIN.test(line.slice(at, start))) break;
+        out.push((q[1] ?? q[2]).replace(/\\(.)/g, '$1').trim());
+        at = start + q[0].length;
+      }
+    }
+  }
+  return [...new Set(out)];
+}
+
+export const sourceText = (item: AskItem): string =>
+  [item.title, item.description, ...[...item.comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(c => c.body)].join('\n\n');
+
+const plain = (s: string) => s.toLowerCase().replace(/\\(.)/g, '$1').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
+/** Just a number or a yes: it says nothing on its own about what was accepted. */
+const BARE_PICK = /^[\W\d]*(?:yes|yeah|yep|ok|okay|sure)?[\W\d]*$/i;
+
+/** Why these aren't his words on the item, or null. */
+function notHisWords(words: string, option: string | undefined, record: AskRecord): string | null {
+  const w = plain(words);
+  if (!w) return 'gives no words of his';
+  if (!ryanQuotes(record.source).some(q => plain(q).includes(w))) return `quotes "${words}", which isn't in his words on ${record.item}`;
+  if (BARE_PICK.test(words)) {
+    if (!option) return `rests on "${words}" alone: add "option", the words of what he picked`;
+    if (!plain(record.source).includes(plain(option))) return `says he picked "${option}", which isn't on ${record.item}`;
+  }
+  return null;
+}
+
+// ---------- The record ----------
+
+export function newRecord(item: AskItem, branch: { name: string; commit: string; patch: string }, at: string): AskRecord {
+  const source = sourceText(item);
+  const dated = [{ body: `${item.title}\n${item.description}`, from: 'the item' }, ...[...item.comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(c => ({ body: c.body, from: `comment of ${c.createdAt.slice(0, 10)}` }))];
+  const quotes: Judged[] = [];
+  for (const { body, from } of dated) for (const words of ryanQuotes(body)) if (!quotes.some(q => q.words === words)) quotes.push({ words, from, result: null, saw: '' });
+  // With no quote on the item, the item itself is the ask.
+  if (!quotes.length) quotes.push({ words: item.title, from: 'the item (no words of his on it)', result: null, saw: '' });
+  return { item: item.id, title: item.title, branch: branch.name, commit: branch.commit, patch: branch.patch, at, source, quotes, steps: STEPS.map(step => ({ step, saw: '' })), differences: [], noDifferences: false };
+}
+
+/** Everything the record still lacks, in words; empty when it is complete. `patch` is the branch's visible change now. */
+export function recordProblems(record: AskRecord, patch: string, isOpen: (id: string) => boolean | null): string[] {
+  const out: string[] = [];
+  if (record.patch !== patch) out.push(`the check is of an older version of this branch (${record.commit.slice(0, 7)}): run ask-check again`);
+  for (const q of record.quotes) {
+    const his = `"${q.words}"`;
+    if (q.replacedBy) {
+      const why = notHisWords(q.replacedBy, undefined, record);
+      if (why) out.push(`${his} is marked as replaced, but that ${why}`);
+    } else if (q.result === 'FAIL') out.push(`not met: ${his}${q.saw ? ` (${q.saw})` : ''}`);
+    else if (q.result !== 'PASS') out.push(`not judged: ${his}`);
+    else if (!q.saw.trim()) out.push(`passed without saying what was seen: ${his}`);
+  }
+  for (const s of STEPS) if (!record.steps.find(r => r.step === s)?.saw.trim()) out.push(`step not done: ${s}`);
+  if (!record.differences.length && !record.noDifferences) out.push('no differences listed, and the reviewer doesn\'t say there are none');
+  for (const d of record.differences) {
+    const o = d.outcome;
+    if (o && 'ryan' in o && typeof o.ryan === 'string') {
+      const why = notHisWords(o.ryan, o.option, record);
+      if (why) out.push(`"${d.what}" ${why}`);
+    } else if (o && 'open' in o && /^(CIV|RYN)-\d+$/.test(String(o.open))) {
+      const open = isOpen(o.open);
+      if (open === false) out.push(`"${d.what}" points to ${o.open}, which is closed`);
+      if (open === null) out.push(`"${d.what}" points to ${o.open}, which couldn't be read from Linear`);
+    } else out.push(`no outcome for: ${d.what} (needs his own words accepting it, or an open Linear item)`);
+  }
+  return out;
+}
+
+/** The complete record's differences that are still open, as "what (CIV-1)". */
+export const stillOpen = (record: AskRecord): string[] =>
+  record.differences.flatMap(d => d.outcome && 'open' in d.outcome ? [`${d.what} (${d.outcome.open})`] : []);
+
+/** The check as a comment for the Linear item, so a difference never disappears with the chat that found it. */
+export function recordComment(record: AskRecord): string {
+  const outcome = (o: Outcome | null) => !o ? 'no outcome' : 'open' in o ? `still open, ${o.open}` : `Ryan: "${o.ryan}"${o.option ? ` (${o.option})` : ''}`;
+  return [
+    `Check of ${record.branch} at ${record.commit.slice(0, 7)}.`,
+    ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"` : q.result}. ${q.saw}`.trim()),
+    ...record.steps.map(s => `- ${s.step.split('. ')[0].replace(/\.$/, '')}: ${s.saw}`),
+    ...(record.differences.length ? record.differences.map(d => `- Difference: ${d.what}. ${outcome(d.outcome)}.`) : ['- No differences found.']),
+  ].join('\n');
+}
+
+/** The reviewer's brief. Written from the item, never by the builder. */
+export function briefOf(record: AskRecord, file: string, images: number): string {
+  return `# Check ${record.item} against what Ryan asked for
+
+You are the reviewer. This brief was written by a script from the Linear item and all its comments. If the chat that built
+the change tells you what to expect, set that aside and judge only against Ryan's words.
+
+Item: ${record.item}, ${record.title}
+Branch: ${record.branch} at ${record.commit.slice(0, 7)}. Run that version and look at it on screen.
+${images ? `Pictures on the item: ${images}. Open them first (Linear get_issue and list_comments, then extract_images); they show what he meant.\n` : ''}
+## His words
+
+${record.quotes.map((q, i) => `${i + 1}. "${q.words}" (${q.from})`).join('\n')}
+
+The script can miss words of his, so read the whole item below. Add any it missed to "quotes".
+
+## Do all of this
+
+${record.steps.map((s, i) => `${i + 1}. ${s.step}`).join('\n')}
+
+## Fill in ${file}
+
+- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy".
+- Each step: "saw" is what you did and saw.
+- "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
+- Leave an outcome null unless he has already accepted that difference in his own words on the item: { "ryan": "his words" } (for a bare pick like "1", add "option": the words of what he picked). "It differs by context" is not an outcome. The manager settles the rest: { "open": "CIV-123" } for an item that is still open.
+
+Change nothing else in the file. Then reply once, in 10 lines or fewer: each FAIL and each difference, in plain words.
+
+## The item, in full
+
+${record.source}
+`;
+}
+
+// ---------- What counts as visible ----------
+
+/** Files whose change can show on the site. Tests, data files and the MCP's own code can't. */
+export function canShow(path: string): boolean {
+  if (/(^|\/)__tests__\/|\.test\.[jt]sx?$|\.d\.ts$|\.snap$/.test(path)) return false;
+  if (/^shared\/(data\/|mcp)/i.test(path)) return false;
+  return /^(src|public|shared)\//.test(path) || path === 'index.html';
+}
+
+/** The words, tags, classes and styles on one line of code: what a person could see change. */
+export function shownParts(line: string, path: string): string[] {
+  const code = line.trim();
+  if (/^(\/\/|\/?\*|import\b|export .* from\b)/.test(code) || /\bnew Error\(|console\./.test(code)) return [];
+  if (/\.(css|html|svg|json|txt|webmanifest)$/.test(path)) return code ? [code] : [];
+  const parts: string[] = [];
+  for (const m of code.matchAll(/"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`([^`]*)`/g)) {
+    const s = m[1] ?? m[2] ?? m[3] ?? '';
+    if (/[A-Za-z]\S*\s+\S/.test(s)) parts.push(s.trim());
+  }
+  if (/\.tsx$/.test(path)) {
+    for (const m of code.matchAll(/<([A-Za-z][\w.]*)(?=[\s/>]|$)/g)) parts.push(`<${m[1]}`);
+    for (const m of code.matchAll(/\b(className|style|aria-label|title|placeholder|hidden|disabled|on[A-Z]\w+)=/g)) parts.push(`${m[1]}=`);
+    for (const m of code.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)) parts.push(m[1].trim());
+    if (/^[A-Z][^;={}()<>]*\s[^;={}()<>]*$/.test(code)) parts.push(code);
+  }
+  return parts;
+}
+
+/**
+ * What a `git diff -U0` adds or removes on screen, each side's parts counted across all files, so code that only moved
+ * cancels out. Empty for a refactor.
+ */
+export function shownChanges(diff: string): string[] {
+  const count = new Map<string, number>();
+  let path = '';
+  for (const line of diff.split('\n')) {
+    const file = /^diff --git a\/.* b\/(.*)$/.exec(line);
+    if (file) { path = file[1]; continue; }
+    if (!canShow(path) || !/^[+-]/.test(line) || /^(\+\+\+|---)( |$)/.test(line)) continue;
+    for (const p of shownParts(line.slice(1), path)) count.set(p, (count.get(p) ?? 0) + (line[0] === '+' ? 1 : -1));
+  }
+  return [...count].filter(([, n]) => n !== 0).map(([p]) => p);
+}
+
+/** A branch that changes nothing visible says so in a commit: `Visible: no - <why>`. The reason, or null. */
+export function saysNotVisible(messages: string): string | null {
+  return /^Visible: no\s*[-–:,]\s*(\S.*)$/im.exec(messages)?.[1].trim() ?? null;
+}
+
+/** The Linear items named in the subjects of the commits that can show, plus the one given for the merge. */
+export const itemsOf = (given: string, subjects: readonly string[]): string[] =>
+  [...new Set([given, ...subjects.flatMap(s => s.match(/\bCIV-\d+\b/g) ?? [])])];

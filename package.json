@@ -25,6 +25,7 @@
     "prerender": "vite build --ssr src/prerender.tsx --outDir .prerender && npx tsx scripts/prerender-routes.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.api.json && node scripts/ops/typecheck-pipeline.mjs && tsc --noEmit -p workers/atlas-mcp/tsconfig.json",
+    "ask-check": "tsx scripts/ops/ask-check.ts",
     "check:vercel": "bash scripts/ops/check-vercel.sh",
     "typecheck:workers": "tsc --noEmit -p tsconfig.workers.json && tsc --noEmit -p workers/atlas-live-read/tsconfig.json",
     "typecheck:mcp-worker": "tsc --noEmit -p workers/atlas-mcp/tsconfig.json",

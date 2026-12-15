@@ -1,0 +1,183 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { briefOf, newRecord, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
+
+// CIV-6029: a visible change isn't merged while a difference from Ryan's ask has no outcome. The cases are real ones,
+// with the item text and the reviewer's report as they were (CIV-6027's study).
+const BRANCH = { name: 'b', commit: 'abcdef1234', patch: 'p1' };
+const AT = '2026-12-13T00:42:00Z';
+const open = () => true;
+const item = (id: string, title: string, description: string, comments: string[] = []): AskItem =>
+  ({ id, title, description, comments: comments.map((body, i) => ({ body, createdAt: `2026-12-14T0${i}:00:00Z` })) });
+/** The record a reviewer who passed everything would leave, with the differences they wrote down. */
+const passed = (it_: AskItem, differences: Difference[]): AskRecord => {
+  const r = newRecord(it_, BRANCH, AT);
+  return { ...r, quotes: r.quotes.map(q => ({ ...q, result: 'PASS' as const, saw: 'seen on screen' })), steps: r.steps.map(s => ({ ...s, saw: 'done' })), differences, noDifferences: !differences.length };
+};
+const noOutcome = (what: string): Difference => ({ what, outcome: null });
+
+const CIV_5297 = item('CIV-5297', 'Studio\'s Live route card uses the same card as the Live app',
+  'Ryan, 2026-12-12, with a screenshot of the Live app\'s route card for Burlington Transit 1 Plains-Fairview (a back link, the hour chart with PM peak highlighted, then "Southbound / to Hamilton / 3 buses › / live 13–25 min / schedule 14 min"): "like should the live card ui in studio look more like this for example"',
+  ['Ryan\'s answer (Questions chat, 2026-12-12).\n1. Yes, the same card (Recommended).\n\nHis exact words: "1"']);
+const CIV_5554 = item('CIV-5554', 'Studio Live network card is messy: 4 separate notices',
+  'Ryan, 2026-12-14, on the Studio Live (YRT) network card: "this is sitll so messy 4 different notices". The card shows, in order:\n1. "All routes · Evening ·"',
+  ['Ryan, 2026-12-14 (screenshot): "it literally says \\"All routes · Evening\\" twice too omfg".',
+    'Ryan, 2026-12-14, when told the "All routes · Evening" card is Live\'s agency card: "lmfao well it does not look like an agency card whatsoever".']);
+const CIV_3188 = item('CIV-3188', 'No-data panel: name agencies and word it like the rest of the app', 'Two gaps against his words remain.');
+const CIV_5469 = item('CIV-5469', 'Studio Live: "live 27 min" doesn\'t say what it is',
+  'Ryan, 2026-12-13, on localhost:5182/studio/live/yrt/605 (midday): "what does \'live 27 min\' mean" and "why is the word \'live\' there". Then: "There is so many issues".',
+  ['**Ryan\'s answer (Questions chat, 2026-12-13): "1"**, confirmed as "whatever option 1 is which i said 1 for lol"\n1. "27 min apart now" over "scheduled 21 min apart" (Recommended)']);
+
+describe('replaying the old cases', () => {
+  it('refuses CIV-5297: "it has no bus list" is written down but nobody settled it', () => {
+    const chevron = 'Live shows a "›" after the bus counts and Studio doesn\'t. In Live it opens the bus list, which Studio doesn\'t have';
+    const r = passed(CIV_5297, [noOutcome(chevron), noOutcome('Studio\'s back link says "Back to Burlington Transit" and Live\'s says "Back to Live"')]);
+    expect(recordProblems(r, 'p1', open)).toEqual([expect.stringContaining(`no outcome for: ${chevron}`), expect.stringContaining('no outcome for: Studio\'s back link')]);
+  });
+  it('refuses "context" as an outcome, however it is written', () => {
+    for (const outcome of ['context', { context: 'Studio has no bus list' }, { ryan: 'context difference' }, { ryan: '' }, { ryan: '1' }, { open: 'context' }]) {
+      expect(recordProblems(passed(CIV_5297, [{ what: 'no bus list', outcome: outcome as Difference['outcome'] }]), 'p1', open), JSON.stringify(outcome)).toHaveLength(1);
+    }
+  });
+  it('refuses CIV-5554: the card lacks the back link, region line and flag', () => {
+    const r = passed(CIV_5554, [noOutcome('The main map\'s card also has a "← Back to map" link, a region subtitle and a flag icon, which Studio doesn\'t show')]);
+    expect(recordProblems(r, 'p1', open)).toEqual([expect.stringContaining('no outcome for: The main map\'s card')]);
+  });
+  it('refuses CIV-3188: closed with two gaps against his words', () => {
+    expect(recordProblems(passed(CIV_3188, [noOutcome('gap one'), noOutcome('gap two')]), 'p1', open)).toHaveLength(2);
+  });
+  it('passes CIV-5469, whose one difference went to an item', () => {
+    const r = passed(CIV_5469, [{ what: 'limited-service rows keep their old wording', outcome: { open: 'CIV-9001' } }]);
+    expect(recordProblems(r, 'p1', open)).toEqual([]);
+    expect(stillOpen(r)).toEqual(['limited-service rows keep their old wording (CIV-9001)']);
+  });
+});
+
+describe('the record', () => {
+  it('takes his words only from the item, and wants a bare pick to say what was picked', () => {
+    const accept = (ryan: string, option?: string) => recordProblems(passed(CIV_5297, [{ what: 'd', outcome: { ryan, ...(option ? { option } : {}) } }]), 'p1', open);
+    expect(accept('fine, leave it')).toEqual([expect.stringContaining('isn\'t in his words on CIV-5297')]);
+    expect(accept('1')).toEqual([expect.stringContaining('alone')]);
+    expect(accept('1', 'no bus list in Studio')).toEqual([expect.stringContaining('isn\'t on CIV-5297')]);
+    expect(accept('1', 'Yes, the same card')).toEqual([]);
+  });
+  it('is refused when older than the branch, unjudged, failed, unfinished or silent about differences', () => {
+    const good = passed(CIV_5469, []);
+    expect(recordProblems(good, 'p1', open)).toEqual([]);
+    expect(recordProblems(good, 'p2', open)).toEqual([expect.stringContaining('older version')]);
+    expect(recordProblems({ ...good, quotes: [{ ...good.quotes[0], result: 'FAIL' }, ...good.quotes.slice(1)] }, 'p1', open)).toEqual([expect.stringContaining('not met')]);
+    expect(recordProblems({ ...good, steps: good.steps.slice(1) }, 'p1', open)).toEqual([`step not done: ${STEPS[0]}`]);
+    expect(recordProblems({ ...good, noDifferences: false }, 'p1', open)).toHaveLength(1);
+    expect(recordProblems(newRecord(CIV_5469, BRANCH, AT), 'p1', open).length).toBeGreaterThan(STEPS.length);
+  });
+  it('refuses a closed item, and one it couldn\'t read', () => {
+    const r = passed(CIV_5469, [{ what: 'd', outcome: { open: 'CIV-1' } }]);
+    expect(recordProblems(r, 'p1', () => false)).toEqual([expect.stringContaining('closed')]);
+    expect(recordProblems(r, 'p1', () => null)).toEqual([expect.stringContaining('couldn\'t be read')]);
+  });
+});
+
+describe('the reviewer\'s brief', () => {
+  it('finds his words on the item and in its comments, and not the labels around them', () => {
+    expect(newRecord(CIV_5297, BRANCH, AT).quotes.map(q => q.words)).toEqual(['like should the live card ui in studio look more like this for example', '1']);
+    expect(newRecord(CIV_5554, BRANCH, AT).quotes.map(q => q.words)).toEqual(['this is sitll so messy 4 different notices', 'it literally says "All routes · Evening" twice too omfg', 'lmfao well it does not look like an agency card whatsoever']);
+    expect(newRecord(CIV_5469, BRANCH, AT).quotes.map(q => q.words)).toEqual(['what does \'live 27 min\' mean', 'why is the word \'live\' there', 'There is so many issues', '1', 'whatever option 1 is which i said 1 for lol']);
+    expect(ryanQuotes('The card says "All routes" twice.')).toEqual([]);
+  });
+  it('carries every quote, every step and the whole item', () => {
+    const r = newRecord(CIV_5554, BRANCH, AT);
+    const brief = briefOf(r, '/x/CIV-5554.json', 1);
+    for (const part of [...r.quotes.map(q => q.words), ...STEPS, CIV_5554.description]) expect(brief).toContain(part);
+  });
+});
+
+describe('what counts as visible', () => {
+  const diff = (path: string, ...lines: string[]) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n${lines.join('\n')}`;
+  it('sees new words, tags and styles, and lets moved code cancel out', () => {
+    expect(shownChanges(diff('src/a.tsx', '-  <p className="x y">Old words here</p>', '+  <p className="x y">New words here</p>'))).not.toEqual([]);
+    expect(shownChanges(`${diff('src/a.tsx', '-  <p className="x y">Same words</p>')}\n${diff('src/b.tsx', '+  <p className="x y">Same words</p>')}`)).toEqual([]);
+    expect(shownChanges(diff('src/a.css', '-  color: red;', '+  color: blue;'))).not.toEqual([]);
+    expect(shownChanges(diff('src/a.ts', '-const a = one();', '+const a = two();'))).toEqual([]);
+    expect(shownChanges(diff('pipeline/a.ts', '+const a = "new words here";'))).toEqual([]);
+  });
+  it('reads the commit line', () => {
+    expect(saysNotVisible('Split the file\n\nVisible: no - moves code only')).toBe('moves code only');
+    expect(saysNotVisible('Visible: no')).toBeNull();
+  });
+});
+
+describe('merge-ready.sh', { timeout: 60_000 }, () => {
+  let dir: string, repo: string;
+  const ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: ENV, encoding: 'utf8' }).trim();
+  const write = (f: string, text: string) => { mkdirSync(join(repo, f, '..'), { recursive: true }); writeFileSync(join(repo, f), text); };
+  const merge = (...args: string[]) => spawnSync('bash', [resolve('scripts/ops/merge-ready.sh'), ...args], {
+    cwd: repo, encoding: 'utf8', env: { ...ENV, ATLAS_TOOLS_DIR: join(dir, 'tools'), MERGE_READY_LOCK: join(dir, 'lock'), ATLAS_CHATS_FILE: join(dir, 'none'), ASK_CHECK_STATES_FILE: join(dir, 'states.json') },
+  });
+  const branch = (text: string, message: string) => { git('switch', '-q', '-c', 'b', 'main'); write('src/card.tsx', text); git('commit', '-qam', message); git('switch', '-q', 'main'); };
+  /** A finished check of branch b, as it stands now. */
+  const record = (it_: AskItem, differences: Difference[]) => {
+    const patch = execFileSync(resolve('node_modules/.bin/tsx'), ['-e', `import { branchChange } from ${JSON.stringify(resolve('scripts/ops/askCheckGit.ts'))}; console.log(branchChange('b', 'CIV-1').patch)`], { cwd: repo, env: ENV, encoding: 'utf8' }).trim();
+    write(`.git/ask-checks/${it_.id}.json`, JSON.stringify({ ...passed(it_, differences), patch }));
+  };
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'ask-check-'));
+    repo = join(dir, 'repo');
+    mkdirSync(repo); mkdirSync(join(dir, 'tools'));
+    for (const name of ['run-checks.sh', 'run-heavy.sh']) writeFileSync(join(dir, 'tools', name), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+    writeFileSync(join(dir, 'states.json'), JSON.stringify({ 'CIV-9001': true, 'CIV-9002': false }));
+    git('init', '-q', '-b', 'main');
+    write('src/card.tsx', '<p>3 buses</p>\n');
+    git('add', 'src/card.tsx'); git('commit', '-qm', 'one');
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('refuses a visible change with no record, and --yes doesn\'t skip it', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5297: same card');
+    const before = git('rev-parse', 'main');
+    const r = merge('b', 'CIV-5297', '--yes');
+    expect(r.status, r.stdout + r.stderr).toBe(9);
+    expect(r.stdout).toContain('CIV-5297: no check record');
+    expect(r.stdout).not.toContain('Ready to Ship');
+    expect(git('rev-parse', 'main')).toBe(before);
+  });
+  it('refuses CIV-5297\'s real report, then merges it with the gap on an open item and keeps it In Progress', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5297: same card');
+    record(CIV_5297, [noOutcome('Studio has no "›": it has no bus list')]);
+    const refused = merge('b', 'CIV-5297');
+    expect(refused.status).toBe(9);
+    expect(refused.stdout).toContain('no outcome for: Studio has no "›"');
+    record(CIV_5297, [{ what: 'Studio has no bus list', outcome: { open: 'CIV-9002' } }]);
+    expect(merge('b', 'CIV-5297').stdout).toContain('CIV-9002, which is closed');
+    record(CIV_5297, [{ what: 'Studio has no bus list', outcome: { open: 'CIV-9001' } }]);
+    const r = merge('b', 'CIV-5297');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/Linear \(CIV-5297\): merged [0-9a-f]{7}, still open: Studio has no bus list \(CIV-9001\)/);
+    expect(r.stdout).not.toContain('Ready to Ship');
+  });
+  it('says Ready to Ship for a complete check, and wants a new one after the branch changes', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5469: wording');
+    record(CIV_5469, []);
+    git('switch', '-q', 'b'); write('src/card.tsx', '<p>5 buses</p>\n'); git('commit', '-qam', 'CIV-5469: more'); git('switch', '-q', 'main');
+    expect(merge('b', 'CIV-5469').stdout).toContain('older version of this branch');
+    record(CIV_5469, []);
+    expect(merge('b', 'CIV-5469').stdout).toMatch(/Linear \(CIV-5469\): Ready to Ship, merged [0-9a-f]{7} \(check passed\)/);
+  });
+  it('wants a record for every item the branch\'s commits name', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5253: grey line');
+    record(CIV_5469, []);
+    expect(merge('b', 'CIV-5469').stdout).toContain('CIV-5253: no check record');
+  });
+  it('lets a refactor through without a record, but not one whose words changed', () => {
+    branch('<p>4 buses</p>\n', 'CIV-1: tidy\n\nVisible: no - moves code only');
+    const r = merge('b', 'CIV-1');
+    expect(r.status).toBe(9);
+    expect(r.stdout).toContain('says nothing visible changed, but these did');
+    git('branch', '-qD', 'b');
+    branch('const n = 3;\n<p>3 buses</p>\n', 'CIV-1: tidy\n\nVisible: no - moves code only');
+    expect(merge('b', 'CIV-1').stdout).toMatch(/Ready to Ship, merged [0-9a-f]{7} \(nothing visible changed: moves code only\)/);
+  });
+});

@@ -11,6 +11,10 @@
 #   2. Flags what needs a second look (MANAGER.md §5, CIV-3783): files a branch deletes, files it puts back to an
 #      older version from main's history (a stale-file revert), and, with an area, files outside those paths.
 #      Any flag stops here with the list; rerun with --yes once you've read them.
+#      Then, for a branch that changes something visible, it wants a complete check record for each of its Linear items
+#      (CIV-6029, scripts/ops/ask-check-gate.ts): every one of Ryan's quotes met, every step done, and every difference
+#      accepted in his own words or on an open Linear item. --yes doesn't skip this. A branch that changes nothing
+#      visible passes when a commit says "Visible: no - <why>" and its words, tags and styles bear that out.
 #   3. Merges each branch in order with --no-ff ("Merge <branch> (<CIV-ID>: <summary>)"). The commit-msg hook's pipeline
 #      gate wants a "Validated:" line: the validated field gives it; without it, a branch whose own commits carry one gets
 #      "Validated: n/a - merge of <branch>; its commits carry the validation". A conflict stops before any check and
@@ -28,7 +32,8 @@
 #      match the ones the cloud checked (exit 8 if not). The tag deletes itself; MERGE_CLOUD_WAIT_MIN caps the wait (120).
 #   5. Deletes each merged branch (and a short-lived worktree holding it; chat homes stay and are named).
 #   6. Brings the review bundle (worktree `bundle`) up to main.
-#   7. Prints each merge SHA and the Linear line to post (Ready to Ship). Linear stays out of the script.
+#   7. Prints each merge SHA and the Linear line to post: Ready to Ship only for an item whose check is complete with
+#      nothing still open; otherwise what is still open. The script only reads Linear.
 # It never pushes main or any branch (--cloud pushes only its own check/ tag). --check-only stops after step 2.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -163,6 +168,21 @@ if [ ${#flags[@]} -gt 0 ]; then
   echo "--yes given: going ahead."
 else
   echo "Nothing deleted, restored or out of area."
+fi
+
+# CIV-6029: the check against what Ryan asked for. GATE[i] holds the branch's report lines for step 7.
+GATE=() unready=0
+tsx="$here/../../node_modules/.bin/tsx"
+for i in "${!B[@]}"; do
+  if GATE[$i]="$("$tsx" "$here/ask-check-gate.ts" "${B[$i]}" "${C[$i]}")"; then continue; fi
+  unready=1
+  echo "Not ready to merge: ${B[$i]} (${C[$i]})"
+  sed 's/^/  - /' <<<"${GATE[$i]:-the check could not run}"
+done
+if [ "$unready" = 1 ]; then
+  echo
+  echo "Stopped before merging: the list above is what is missing. --yes does not skip it."
+  exit 9
 fi
 [ "$check_only" = 1 ] && { echo "--check-only: stopping before the merge."; exit 0; }
 
@@ -335,7 +355,12 @@ fi
 # ---- Step 7: report ------------------------------------------------------------------------------
 echo
 echo "Done: merged into local main as $sha. Not pushed."
-for i in "${todo[@]}"; do echo "Linear (${C[$i]}): Ready to Ship, merged ${SHA[$i]}."; done
+for i in "${todo[@]}"; do
+  while IFS='|' read -r item kind why; do
+    if [ "$kind" = ship ]; then echo "Linear ($item): Ready to Ship, merged ${SHA[$i]} ($why)."
+    else echo "Linear ($item): merged ${SHA[$i]}, still open: $why. Keep it In Progress and tell Ryan."; fi
+  done <<<"${GATE[$i]}"
+done
 if [ ${#bad[@]} -gt 0 ]; then
   for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; done
   exit 5
