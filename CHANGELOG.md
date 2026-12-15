@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio gives every route and slow stretch it lists, says it can't be edited, and labels shuttle bus counts as estimates**: answers named a few rows as if they were all, agreed to "fix" a published figure, and sized a bus shuttle on the train's trip time.
 - **Atlas Studio finds a route typed without its leading zero**: Hamilton's "2 Barton" matched no route, and its schedule-change answer said the route was in neither schedule.
 - **Atlas Studio picks the right tool for speed, place, on-demand and "running now" questions**: those tools opened with what they return rather than when to use them, so answers went to the wrong tool or none.
 - **Atlas Studio says it has no rules on who may ride on-demand service**: its tool still promised them after they were taken out, so answers looked for an age rule or gave one from memory.

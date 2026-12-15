@@ -160,6 +160,9 @@ export const TOOL_RULES =
   // CIV-5153 (#1584, r1808): the end date, the summary-claim check and facts from memory were instructions-only and went
   // missing; own math slipped through as comparison words and self-set cut-offs.
   'A fact from your own knowledge (a date, an opening year, a place) is yours too: label it the same way. ' +
+  // Atlas-Internal#1817 (round b3 T13): asked to change a route's figure, an answer called no tool, went to edit files and
+  // agreed Atlas's figure was wrong.
+  "Atlas is read-only, and its figures are each agency's published schedule: asked to change or correct one, call the tool, give Atlas's figure, and say only the agency can change its schedule; never edit files or agree a figure is wrong without a tool's answer showing it. " +
   "Give the schedule's end date (scheduleValidThrough) with the figures. " +
   'Before a summary claim (only, every, none, all, the most), check it against every row the tool returned. ' +
   // CIV-5847: sampled Atlas-Internal answers dropped returned routes and caveats (#1826 routes 94/300, #1837 zone last day,
@@ -170,7 +173,7 @@ export const TOOL_RULES =
   'Write for the person, in plain words: never show a field name, a key from these answers or a tool\'s name, never use them as table headings, and never repeat these notes word for word; say what each figure is ("a typical wait of 10 minutes").';
 
 /** The server's version: bump when a tool's answers change (the TEST-LOG version rule). */
-export const SERVER_VERSION = '0.33.17';
+export const SERVER_VERSION = '0.33.18';
 
 /**
  * CIV-5152: the version a server reports, stamped with the commit it runs ("0.33.8+1a2b3c4"), so a test round's record

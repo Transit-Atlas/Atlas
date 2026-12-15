@@ -198,6 +198,8 @@ export const MCP_ANSWER_NOTES = {
   noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   // #1670 (CIV-5359): an agency left out or sent empty.
   // CIV-5525 (#1716): which figure the answer gives, for the AI; moved here from tools.ts as figureNote, not figure.
+  // Atlas-Internal#1838, #1823 (round b3): a list answer named a few of its rows as if they were all, and added one it lacked.
+  giveEveryRow: (n: number, what: string) => `Give all ${n} ${what} listed here, not a few of them: a short list reads as the whole list. Name none that isn't listed. If you leave one out, name it and say why.`,
   figureTypical: (typical: string) => `waitMinutes is ${typical}`,
   // CIV-5869: each count names its wait basis beside its headline, so a History count and today's count are not relayed as one measure (TTC AM peak: network_history's 84 of 172 for 2026 read against routes_at_frequency's 100 of 187 today).
   routesAtFrequencyFigure: (typical: string) => `waitMinutes is ${typical}, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.`,

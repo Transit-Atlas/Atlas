@@ -12,6 +12,7 @@ mcp/answerShape-4539.test.ts
 mcp/answerSteer.test.ts
 mcp/argumentCheck-1634.test.ts
 mcp/assistantSlips-4902.test.ts
+mcp/b3Leftovers-1838.test.ts
 mcp/branchShared-4789.test.ts
 mcp/branchTripsNote-r4m7.test.ts
 mcp/busesAnyTarget-5234.test.ts
@@ -45,8 +46,8 @@ mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/rankingWeek-5688.test.ts
 mcp/round3Tools-4418.test.ts
-mcp/routeSpanOneReader-1720.test.ts
 mcp/routeLeadingZero-1816.test.ts
+mcp/routeSpanOneReader-1720.test.ts
 mcp/routesByHoursFirst-2284.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts

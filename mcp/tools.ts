@@ -695,12 +695,14 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       return { agency: a.name, place, routes: [], ...(closest.length ? { closest } : {}), note: closest.length ? MCP_ANSWER_NOTES.noPlaceMatchClosest : MCP_ANSWER_NOTES.noPlaceMatch, scheduleValidThrough: validThrough(a) };
     }
     const ownFiguresNote = MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureNear);
-    if (!isNow(when)) return { agency: a.name, place, ...res, ownFiguresNote, scheduleValidThrough: validThrough(a), source: SOURCE };
+    // Atlas-Internal#1823, #1826 (round b3): answers named one or a few of the routes listed here, as if they were all.
+    const everyRowNote = res.routes.length > 1 ? { everyRowNote: MCP_ANSWER_NOTES.giveEveryRow(res.routes.length, 'routes') } : {};
+    if (!isNow(when)) return { agency: a.name, place, ...res, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
     // when "now" (#1627): each route's service in the current part of the day, on today's day type.
     const now = await nowAt(a);
     const today = new Map((await data.routeList(a, now.day)).map(r => [r.name, r.figures[now.period]?.shown ?? 'no service']));
     const routes = res.routes.map(r => ({ ...r, now: today.get(r.route) ?? 'no service' }));
-    return { agency: a.name, place, ...nowBlock(now, routes.every(r => r.now === 'no service')), ...res, routes, ownFiguresNote, scheduleValidThrough: validThrough(a), source: SOURCE };
+    return { agency: a.name, place, ...nowBlock(now, routes.every(r => r.now === 'no service')), ...res, routes, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
   stop_frequency: async ({ agency: q, stop, stop_id, route, day: d }) => {
     const a = await needAgency(q, route);

@@ -179,6 +179,8 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       ...clamped,
       ...(Array.isArray(recorded) && recorded.length > net.routes.length ? { routesCoverage: MCP_ANSWER_NOTES.speedCoverage(net.routes.length, recorded.length, definitionsFor(net.minWeekdays).minimums) } : {}),
       ownCountNote: MCP_ANSWER_NOTES.ownCountRows,
+      // Atlas-Internal#1838 (round b3 SP4): an answer named 2 of the 10 slowest stretches, then a route the list didn't have.
+      ...(Math.min(n, ranked.length) > 1 ? { everyRowNote: MCP_ANSWER_NOTES.giveEveryRow(Math.min(n, ranked.length), 'stretches') } : {}),
       definitions: definitionsFor(net.minWeekdays), scheduleValidThrough: validThrough(a), source: SPEED_SOURCE,
       note: MCP_ANSWER_NOTES.speedWeekdays,
     };

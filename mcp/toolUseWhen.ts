@@ -17,6 +17,8 @@ export const USE_WHEN: Readonly<Record<string, string>> = {
   route_now: 'Use this when someone asks how a route is running right now or where its vehicles are.',
   // Atlas-Internal#1839, #1826, #1818, #1820, #1824, #1836 (round b3): questions these tools answer went to route_frequency,
   // stop_frequency, service_amounts or no tool at all, since their descriptions opened with what they return, not when to call them.
+  // Atlas-Internal#1807 (round b3 T4): a shuttle question got a bus count built on the train's trip time, given as fact.
+  buses_needed: "Use this when someone asks how many buses or vehicles a route needs at a frequency. For buses replacing a closed rail stretch (a shuttle), Atlas has no road travel times: give the line's frequency and trip time from Atlas, and any bus count as your own estimate, saying it uses the train's time.",
   route_speed: 'Use this when someone asks how fast a route moves or how slow it is ("how fast does route 12 go"), not how often it runs.',
   routes_near: 'Use this when someone asks which routes serve a corner, street, station or place ("which routes serve Bathurst and Bloor"): it lists every route there, then give each one\'s frequency.',
   route_standards: `Use this when someone asks how an agency's routes do against a frequency over the day, or for an average or overall figure across all its routes ("average midday frequency across all TTC routes"): call it at each of the map's bars (${headwayEveryList(PUBLIC_TIER_MAXES, 'comma')}) and give the count at each.`,
