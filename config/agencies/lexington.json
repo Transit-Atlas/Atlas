@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://mystop.lextran.com/InfoPoint/gtfs-zip.ashx",
   "region": "Kentucky",
+  "ntdId": "40017",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2067/latest.zip",
   "lastFeedExpiry": "20261219",
   "lastFeedVersion": "20261202",

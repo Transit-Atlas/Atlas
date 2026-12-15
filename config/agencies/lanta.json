@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://realtimelanta.availtec.com/InfoPoint/gtfs-zip.ashx",
   "region": "Pennsylvania",
+  "ntdId": "30010",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-30010/latest.zip",
   "lastFeedExpiry": "20270124",
   "lastFeedVersion": "20261201",

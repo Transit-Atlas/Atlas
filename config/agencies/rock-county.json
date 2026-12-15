@@ -16,6 +16,7 @@
   "feedUrl": "https://passio3.com/beloit/passioTransit/gtfs/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-77/latest.zip",
   "region": "Wisconsin",
+  "ntdId": "50109",
   "cities": [
     "Beloit, Wisconsin",
     "Rock County, Wisconsin"

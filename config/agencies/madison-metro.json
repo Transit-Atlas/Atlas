@@ -10,6 +10,7 @@
   "feedUrl": "http://transitdata.cityofmadison.com/GTFS/mmt_gtfs.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-394/latest.zip",
   "region": "Wisconsin",
+  "ntdId": "50005",
   "lastFeedExpiry": "20270306",
   "lastFeedVersion": "S074_202612021413",
   "lastRefreshedAt": "2026-12-14",

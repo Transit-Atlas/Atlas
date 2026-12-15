@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://raw.githubusercontent.com/gocarta/gtfs/refs/heads/master/gtfs_current.zip",
   "region": "Tennessee",
+  "ntdId": "40001",
   "lastRefreshedAt": "2026-11-16",
   "lastFeedExpiry": "20270509",
   "lastFeedVersion": "S1000125",

@@ -9,6 +9,7 @@
   ],
   "feedUrl": "https://gismap.augustaga.gov/AugGAgis/GISWebLinks/Transit/GTFS/google_transit.zip",
   "region": "Georgia",
+  "ntdId": "40023",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-5780/latest.zip",
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "08012026Augusta",

@@ -8,6 +8,7 @@
   ],
   "feedUrl": "https://trackmygta.com/gtfs",
   "region": "North Carolina",
+  "ntdId": "40093",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-615/latest.zip",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": "Route 11 Updates",

@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://gtfs.remix.com/el_metro_laredo_transit_us.zip",
   "region": "Texas",
+  "ntdId": "60009",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7038/latest.zip",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "Updated: Oct 6, 2026, 7:25 PM",

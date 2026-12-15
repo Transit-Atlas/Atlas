@@ -4,6 +4,7 @@
   "displayArea": "New York City",
   "websiteUrl": "https://www.jfkairport.com/to-from-airport/air-train",
   "region": "New York",
+  "ntdIdMissing": "Not found (Port Authority of NY and NJ airport train; no NTD record)",
   "center": [
     40.6552,
     -73.7974

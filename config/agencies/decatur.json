@@ -16,6 +16,7 @@
   "feedUrl": "https://gtfs.remix.com/dpts_decatur_il_us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7036/latest.zip",
   "region": "Illinois",
+  "ntdId": "50061",
   "cities": [
     "Decatur, Illinois"
   ],

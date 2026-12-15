@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://gtfs.ccrta.cadavl.com/CCRTA/GTFS/GTFS_CCRTA.zip",
   "region": "Texas",
+  "ntdId": "60051",
   "lastFeedExpiry": "20270117",
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-11",

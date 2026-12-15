@@ -15,6 +15,7 @@
   "feedUrl": "https://data.trilliumtransit.com/gtfs/snowmassvillagetransportation-co-us/snowmassvillagetransportation-co-us.zip",
   "websiteUrl": "https://www.snowmasstransit.com/133/Routes-Schedules",
   "region": "Colorado",
+  "ntdId": "80263",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-164/latest.zip",
   "excludeRouteShortNames": [
     "BC-SMI",

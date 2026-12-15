@@ -16,6 +16,7 @@
   "feedUrl": "https://thekauaibus.com/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-90237/latest.zip",
   "region": "Hawaii",
+  "ntdId": "90237",
   "cities": [
     "Kauaʻi County, Hawaii"
   ],

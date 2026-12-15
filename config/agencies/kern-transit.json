@@ -4,6 +4,7 @@
   "displayArea": "Kern County",
   "websiteUrl": "http://kerntransit.org/?referrer=gtfs",
   "region": "California",
+  "ntdId": "91059",
   "center": [
     35.3802,
     -118.6695

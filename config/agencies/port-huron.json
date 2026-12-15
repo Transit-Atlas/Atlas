@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://gtfs.remix.com/bwat_porthuron_mi_us.zip",
   "region": "Michigan",
+  "ntdId": "50148",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7035/latest.zip",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "Updated: Jun 2, 2026, 11:45 AM",

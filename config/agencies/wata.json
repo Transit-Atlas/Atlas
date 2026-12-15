@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://gtfs.wata.cadavl.com/WATA/GTFS/GTFS_WATA.zip",
   "region": "Virginia",
+  "ntdId": "30076",
   "lastFeedExpiry": "20270111",
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-11",
