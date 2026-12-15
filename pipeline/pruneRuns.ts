@@ -3,16 +3,16 @@
  * decided in runsPrune.ts. The full list is printed before anything is deleted, and a list longer than `maxRuns`
  * deletes nothing.
  */
-import { r2DeleteKeys, r2Get, r2ListObjects } from './r2.js';
+import { r2DeleteKeys, r2Get, r2ListObjects, type R2ObjectInfo } from './r2.js';
 import { RELEASE_HISTORY_KEY, parseReleaseHistory } from '../shared/releaseHistory.js';
 import { planReleasePrune } from './releasePrune.js';
 import { releasePrefixOf } from './releaseGuard.js';
-import { MAX_RUNS_PER_PRUNE, RUN_PREFIX, assertDeletableRunKeys, planRunsPrune, runIdOfKey, type KeptRelease, type RunOutcome, type RunsPrunePlan } from './runsPrune.js';
+import { MAX_RUNS_PER_PRUNE, RUN_PREFIX, assertDeletableRunKeys, planRunsPrune, runIdOfKey, type KeptRelease, type RunInfo, type RunOutcome, type RunsPrunePlan } from './runsPrune.js';
 import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
 
 export interface RunsPruneIo {
   getText: (key: string) => Promise<string | null>;
-  listObjects: (prefix: string) => Promise<Array<{ key: string; size?: number; lastModified?: Date }>>;
+  listObjects: (prefix: string) => Promise<R2ObjectInfo[]>;
   deleteKeys: (keys: string[]) => Promise<number>;
   outcomeOf: (runId: string) => Promise<RunOutcome>;
 }
@@ -72,7 +72,7 @@ export async function pruneOldRuns(opts: { dryRun: boolean; maxRuns?: number; no
     byRun.set(id, run);
   }
 
-  const runs = [];
+  const runs: RunInfo[] = [];
   for (const [id, r] of byRun) runs.push({ id, newest: r.newest, outcome: await io.outcomeOf(id) });
   const plan = planRunsPrune({ runs, kept, now: opts.now ?? Date.now() });
   const gb = (bytes: number) => `${(bytes / 1e9).toFixed(2)} GB`;
