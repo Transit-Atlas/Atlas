@@ -30,9 +30,8 @@ describe('every tool description carries the key rules (CIV-4972)', () => {
   it('names what route_frequency and stop_frequency each measure (CIV-5849)', () => {
     const tools = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8');
     const stopsNear = readFileSync(new URL('./atlasData/stopsNear.ts', import.meta.url), 'utf8');
-    expect(tools).toContain('read at that direction\'s measuring stop');
-    expect(tools).toContain('falls back to the slower direction\'s wait across the part\'s edge');
-    expect(stopsNear).toContain('typical wait inside the part of the day at this stop, not the wait to the part\'s edge');
+    expect(tools).toContain('measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction');
+    expect(stopsNear).toContain('typical wait inside the part of the day at this stop, not the wait to the part');
   });
   // CIV-5153 (#1584): the rules that were instructions-only and went missing in r1808 ride on every description too.
   it('names the end date, the summary-claim check and facts from memory', () => {
