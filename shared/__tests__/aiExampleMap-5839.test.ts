@@ -1,32 +1,51 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AI_EXAMPLE_ANSWER, AI_EXAMPLE_MAP, AI_EXAMPLE_MAP_LABEL, AI_EXAMPLE_QUESTION } from '../featureInventory';
+import { AI_EXAMPLE_ANSWER, AI_EXAMPLE_MAP_LABEL, AI_EXAMPLE_MAP_PERIODS, AI_EXAMPLE_QUESTION, AI_EXAMPLE_WINDOW } from '../featureInventory';
 import { TIME_PERIODS } from '../rules/periods';
-import { hourTime } from '../timeText';
+import { hourRange } from '../timeText';
 
-// CIV-5839: the MCP Ask card's picture showed "Sunday · Midday" beside a question about Sunday mornings. Its map and label now
-// come from the example's own data, and agree with the question and the answer's main figure.
+// CIV-5839: the MCP Ask card's picture showed "Sunday · Midday" beside a question about Sunday mornings. Its maps and label
+// now come from the example's own hours, and the drawn hours cover the whole question.
 describe('the Ask card picture matches its example (CIV-5839)', () => {
-  const period = TIME_PERIODS.find(p => p.key === AI_EXAMPLE_MAP.period)!;
+  const periods = TIME_PERIODS.filter(p => AI_EXAMPLE_MAP_PERIODS.includes(p.key));
+  const first = periods[0];
+  const last = periods[periods.length - 1];
 
   it('draws the day the question asks about', () => {
-    expect(AI_EXAMPLE_QUESTION).toContain(AI_EXAMPLE_MAP.day);
+    expect(AI_EXAMPLE_QUESTION).toContain(AI_EXAMPLE_WINDOW.day);
   });
 
-  it('draws the part of the day holding the answer\'s main figure ("from 9 AM …")', () => {
-    expect(AI_EXAMPLE_ANSWER).toContain(`from ${hourTime(period.startHour)}`);
+  it('the drawn periods cover every hour of the question, with no gap between them', () => {
+    expect(first.startHour).toBeLessThanOrEqual(AI_EXAMPLE_WINDOW.startHour);
+    expect(last.endHour).toBeGreaterThanOrEqual(AI_EXAMPLE_WINDOW.endHour);
+    periods.slice(1).forEach((p, i) => expect(p.startHour).toBe(periods[i].endHour));
   });
 
-  it('labels the map with the day, the part of the day and its hours', () => {
-    expect(AI_EXAMPLE_MAP_LABEL).toBe(`${AI_EXAMPLE_MAP.day} · ${period.label}, 9 AM–3 PM`);
+  it('draws only periods the question touches', () => {
+    for (const p of periods) {
+      expect(p.startHour < AI_EXAMPLE_WINDOW.endHour && p.endHour > AI_EXAMPLE_WINDOW.startHour).toBe(true);
+    }
   });
 
-  it('the picture script reads the shared map and label, never typed', () => {
+  it('the answer\'s first trip falls inside the drawn hours', () => {
+    const firstTrip = AI_EXAMPLE_ANSWER.match(/first trip leaves at (\d+):(\d+) AM/)!;
+    const hour = Number(firstTrip[1]) + Number(firstTrip[2]) / 60;
+    expect(hour).toBeGreaterThanOrEqual(first.startHour);
+    expect(hour).toBeLessThan(last.endHour);
+  });
+
+  it('labels the picture with the day, every drawn period and their hours', () => {
+    expect(AI_EXAMPLE_MAP_LABEL.startsWith(`${AI_EXAMPLE_WINDOW.day} · `)).toBe(true);
+    for (const p of periods) expect(AI_EXAMPLE_MAP_LABEL).toContain(p.label);
+    expect(AI_EXAMPLE_MAP_LABEL.endsWith(hourRange(first.startHour, last.endHour))).toBe(true);
+  });
+
+  it('the picture script reads the shared periods and label, never typed', () => {
     const script = readFileSync(resolve(__dirname, '../../scripts/planner-pictures/capture.mts'), 'utf8');
-    const line = script.split('\n').find(l => l.includes("'mcp-ask':"))!;
-    expect(line).toContain('AI_EXAMPLE_MAP.period');
-    expect(line).toContain('AI_EXAMPLE_MAP_LABEL');
-    expect(line).not.toMatch(/label: '/);
+    const block = script.slice(script.indexOf("'mcp-ask':"), script.indexOf("'mcp-covers':"));
+    expect(block).toContain('AI_EXAMPLE_MAP_PERIODS');
+    expect(block).toContain('AI_EXAMPLE_MAP_LABEL');
+    expect(block).not.toMatch(/label: '|p: '|day: '/);
   });
 });

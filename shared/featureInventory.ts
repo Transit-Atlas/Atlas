@@ -10,9 +10,10 @@
  * one (or even multiple different ways) we speak/describe each feature". `short` and `long` are Editorial's (CIV-5325),
  * null until written; FEATURE_WAYS (below) holds every wording the pages show today, which pages read from here.
  */
-import { DAY_TYPES, dayInSentence } from './dayTypes';
-import { PUBLIC_TIER_MAXES, formatPeriodRange } from './config';
-import { PERIOD_LABELS, type PeriodKey } from './rules/periods';
+import { DAY_TYPES, dayInSentence, type DayType } from './dayTypes';
+import { PUBLIC_TIER_MAXES } from './config';
+import { PERIOD_LABELS, TIME_PERIODS, type PeriodKey } from './rules/periods';
+import { hourRange } from './timeText';
 import { headwayEvery } from './headwayText';
 import { joinList } from './overflowText';
 import { longDate } from './dateText';
@@ -159,16 +160,23 @@ export type FeatureCardCopy = { title: string; text: string; /** Shows the Beta 
 const AI_EXAMPLE_SCHEDULE_END = '20261221';
 /** The example question, asked once on the Ask card and quoted on the Real Answer card. */
 export const AI_EXAMPLE_QUESTION = 'How often does the 504 run on Sunday mornings?';
-/** Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure. */
+/** Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, AI_EXAMPLE_WINDOW below). A dated quote, not a live figure. */
 export const AI_EXAMPLE_ANSWER = `The first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.`;
 
+/** The hours Atlas's answer was asked for (route_frequency TTC 504, Sunday, 8 AM–12 PM): the question's "Sunday mornings". */
+export const AI_EXAMPLE_WINDOW = { day: 'Sunday', startHour: 8, endHour: 12 } as const satisfies { day: DayType; startHour: number; endHour: number };
+
 /**
- * CIV-5839 (Editorial, 2026-12-14, picked 1): the map the Ask card's picture draws for the example, and its label. The map can
- * show one part of the day; Midday holds the answer's main figure ("from 9 AM each branch runs every 10 minutes"), and the
- * label names what the map draws with its hours ("Sunday · Midday, 9 AM–3 PM"), never "Midday" alone beside "mornings".
+ * CIV-5839: the maps the Ask card's picture draws for the example, and its label. Every shared period the question's hours
+ * touch (AM peak and Midday for 8 AM–12 PM), so the drawn hours cover the whole question and the answer's 7:37 AM first trip;
+ * two periods draw as Compare's split, one map each. The label names them with their hours ("Sunday · AM peak and Midday,
+ * 6 AM–3 PM").
  */
-export const AI_EXAMPLE_MAP = { day: 'Sunday', period: 'midday' satisfies PeriodKey } as const;
-export const AI_EXAMPLE_MAP_LABEL = `${AI_EXAMPLE_MAP.day} · ${PERIOD_LABELS[AI_EXAMPLE_MAP.period]}, ${formatPeriodRange(AI_EXAMPLE_MAP.period)}`;
+export const AI_EXAMPLE_MAP_PERIODS: readonly PeriodKey[] = TIME_PERIODS
+  .filter(p => p.startHour < AI_EXAMPLE_WINDOW.endHour && p.endHour > AI_EXAMPLE_WINDOW.startHour)
+  .map(p => p.key);
+const exampleMapHours = TIME_PERIODS.filter(p => AI_EXAMPLE_MAP_PERIODS.includes(p.key));
+export const AI_EXAMPLE_MAP_LABEL = `${AI_EXAMPLE_WINDOW.day} · ${joinList(AI_EXAMPLE_MAP_PERIODS.map(k => PERIOD_LABELS[k]))}, ${hourRange(exampleMapHours[0].startHour, exampleMapHours[exampleMapHours.length - 1].endHour)}`;
 
 /** CIV-5712: the example as it reads in a chat, the question and Atlas's answer as given (one source: the two lines above). */
 export const AI_EXAMPLE_EXCHANGE = { question: AI_EXAMPLE_QUESTION, answer: AI_EXAMPLE_ANSWER } as const;
@@ -229,7 +237,7 @@ export const FEATURE_WAYS = {
   mcp: {
     // CIV-5712: the example question shows under the text as asked (exchange), so the text no longer quotes it inline.
     mcpAsk: { title: 'Ask in Your Own Words', text: 'Ask the AI tool you already use, the way you’d ask a colleague. The answer gives the figures with the hours they cover and where they come from.' },
-    // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
+    // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, AI_EXAMPLE_WINDOW below). A dated quote, not a live figure.
     // CIV-5712 (Ryan: "If we want to say that, then we should show it"): the answer itself, shown with its question.
     mcpExample: { title: 'A Real Answer', text: AI_EXAMPLE_ANSWER, exchange: AI_EXAMPLE_EXCHANGE },
     // CIV-5225 (Editorial, 2026-12-12, CIV-4304 rule; Ryan on "Where Atlas has the data" and "Where Atlas records live
