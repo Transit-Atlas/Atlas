@@ -427,3 +427,4 @@ pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
 src/context/__tests__/mapRoutes-5794.test.ts
 src/utils/__tests__/centreTimezone-5794.test.ts
 src/utils/__tests__/studioFollowCentre-5797.test.ts
+src/apps/studio/__tests__/weekTrendGapFits-5888.test.tsx
