@@ -40,7 +40,8 @@
     { "binding": "ATLAS_DATA", "bucket_name": "atlas" }
   ],
   // CIV-3233: stop_now reads the Live stop card's reader (atlas-live-read /live/stop) through this binding.
-  "services": [{ "binding": "LIVE_READ", "service": "atlas-live-read" }],
+  // CIV-5878: its MacLiveRead entrypoint, reachable only through this binding, for the one link opened for a Mac-only Live agency.
+  "services": [{ "binding": "LIVE_READ", "service": "atlas-live-read" }, { "binding": "LIVE_READ_MAC", "service": "atlas-live-read", "entrypoint": "MacLiveRead" }],
   "ratelimits": [
     // 30 calls a minute per tester, per Cloudflare location (approximate). The namespace id is a placeholder.
     { "name": "TESTER_LIMIT", "namespace_id": "184001", "simple": { "limit": 30, "period": 60 } },

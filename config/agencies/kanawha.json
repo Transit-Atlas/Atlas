@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "West Virginia",
+  "ntdId": "30001",
   "center": [
     38.36,
     -81.64
@@ -19,10 +20,10 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.krt.cadavl.com/KRT/GTFS/GTFS_KRT.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270111",
+  "expiredFeedCheckExpiry": "20270114",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -33,29 +34,29 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 52,
-      "feedExpiry": "20270111",
+      "feedExpiry": "20270114",
       "routeCount": 14,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20261231-310cfd16b880a449",
-  "lastFeedContentKey": "32ab8aba15c8ee7c",
-  "lastFeedExpiry": "20270111",
-  "lastPeekedExpiry": "20270111",
+  "lastRawArchiveKey": "20261231-6f82e91c811c7972",
+  "lastFeedContentKey": "5b17d12473a7f2e5",
+  "lastFeedExpiry": "20270114",
+  "lastPeekedExpiry": "20270114",
   "lastFeedStart": "20251012",
   "lastFeedVersion": "Updated: Sep 4, 2026, 7:58 AM",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "e6fc51b9b1566483",
-  "feedObtainedAt": "20261211",
+  "feedObtainedAt": "20261214",
   "lastTimetableKey": "4629ae485e9d7744",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "13af731f19f0326f"
 }

@@ -4,6 +4,7 @@
   "displayArea": "Hobbs",
   "websiteUrl": "https://www.hobbsnm.org/hobbs_express.html",
   "region": "New Mexico",
+  "ntdId": "60190",
   "center": [
     32.7,
     -103.14
@@ -19,7 +20,7 @@
   "lastFeedExpiry": "20270331",
   "lastFeedVersion": "20230901",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270331",
@@ -45,7 +46,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

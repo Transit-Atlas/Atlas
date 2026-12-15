@@ -12,6 +12,7 @@
   "lastFeedExpiry": "20270103",
   "lastFeedVersion": "20260810_20260710b",
   "region": "California",
+  "ntdId": "90029",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "San Bernardino, California",
@@ -26,7 +27,7 @@
     "Chino, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-97/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -52,7 +53,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

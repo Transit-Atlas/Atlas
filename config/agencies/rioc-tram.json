@@ -4,6 +4,7 @@
   "displayArea": "Roosevelt Island",
   "websiteUrl": "https://www.rioc.ny.gov/community/transportation/tram",
   "region": "New York",
+  "ntdIdMissing": "Not found (Roosevelt Island Operating Corp; no NTD record)",
   "center": [
     40.7611,
     -73.9512
@@ -23,7 +24,7 @@
     "Astoria, New York",
     "Manhattan, New York"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -56,7 +57,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270201",
   "feedRefreshStatus": "current",

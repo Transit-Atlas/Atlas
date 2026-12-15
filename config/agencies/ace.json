@@ -7,6 +7,7 @@
     -121.72
   ],
   "region": "California",
+  "ntdId": "90182",
   "bbox": [
     37.33,
     -122.04,
@@ -34,7 +35,7 @@
     "San Jose, California",
     "Pleasanton, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -59,7 +60,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

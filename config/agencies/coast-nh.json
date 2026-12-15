@@ -13,6 +13,7 @@
   "lastFeedVersion": "20250228",
   "lastRefreshedAt": "2026-08-10",
   "region": "New Hampshire",
+  "ntdId": "10086",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4668/latest.zip",
   "bbox": [
     43.02,
@@ -23,7 +24,7 @@
   "cities": [
     "Haverhill, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -51,10 +52,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "refusedFeedSha256": "085d53c195e5946b1d0f7ad029c847c2098cc662d340aa13886015ccadbdc56e",
+  "refusedFeedSha256": "edc080433e5fb2644533a96c706f30e8ecadad988f8b9ab6d30f4f1a1583e4dd",
   "lastFeedStart": "20261017",
   "lastTimetableKey": "4f592e17f1dd3383",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "feedRefreshStatus": "held",
+  "refusedSince": "20261214"
 }

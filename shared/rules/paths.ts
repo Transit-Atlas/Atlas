@@ -123,7 +123,10 @@ export const BUILD_STATS_PATH = '/internal/build-stats';
 /** CIV-5123: every study and dataset, from the Atlas-Internal and Atlas-Editorial indexes (dev server only). */
 export const INTERNAL_RESEARCH_PATH = '/internal/research';
 /** CIV-5327: every feature, where it shows today and where the plan puts it (dev server only). */
+/** CIV-5786: the old address of the Roadmap page (it was "Features"); it redirects to INTERNAL_ROADMAP_PATH. */
 export const INTERNAL_FEATURES_PATH = '/internal/features';
+/** CIV-5786 (Ryan picked 1: "rename to Roadmap, in its own Planning section"): the feature inventory and plan page. */
+export const INTERNAL_ROADMAP_PATH = '/internal/roadmap';
 
 /** The map's address parameter that opens an agency card (`/?operator=<slug>`); shareUrlState.ts re-exports it (CIV-1783). */
 export const AGENCY_CARD_PARAM = 'operator';

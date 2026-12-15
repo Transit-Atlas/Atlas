@@ -46,13 +46,14 @@ import { useViewportBounds, useMapErrorsCard, useMergedSearch, useResearchCounts
 import { MapFooterRow } from './intervalView/MapFooterRow';
 import { SelectionCards } from './intervalView/SelectionCards';
 import { HeaderControls } from './intervalView/HeaderControls';
-import { NOW_PERIOD } from '../utils/nowPeriod';
+import { NOW_PERIOD, centreTimezone } from '../utils/nowPeriod';
 import { CompareMapPanes } from './intervalView/CompareMapPanes';
 import { useHistoryCompareSides } from '../context/HistoryMapOverlay';
 import { linkCompareMaps } from '../utils/compareMapSync';
 import { moveMapView } from '../components/Interval/map/mapView';
+import { mapRoutesKey, mapRoutesOf } from '../context/MapRoutes';
 
-function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQuery, onStatsChange, resetViewKey, showUi = true, showSelectionUi = false, showRouteLayers = true, liveRoutesOnly = false, filterToAgencies = false, agencyFilterSlugs = null, focusAgencySlugs = null, onHistoryRouteClick, onInfoOpen, selectedAgencySlug, setSelectedAgencySlug, onAgencyCardClose, historyView, onMapDismiss, externalPanelOpen = false, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, bustangView = false, pendingBustangRoute, connectionsBar = null, onPendingBustangRouteHandled, routeCardExtra, stopCardExtra, fallbackMapBounds = null, searchFocused = false, setSearchFocused, hideFilterPanel = false, studioFilters = false, pageView = false, day, setDay, onLayersChange, onViewportAgencySlugsChange, onCentreAgencySlugsChange, onUserMoveMap, onSelectedMapAgencyChange, onSelectionActiveChange, onLiveRouteSelected, onCompareActiveChange, headerPortalContainer, viewTabsPortalContainer, compareTabElsewhere, moreMenuPortalContainer, onMoreMenuDone, nightServiceView = false, nightServiceFrequency = DEFAULT_NIGHT_GRADE, setNightServiceFrequency, frequentServiceView = false, frequentServiceDays = ['Weekday'], frequentServiceFrequency = DEFAULT_FREQUENT_GRADE, frequentServiceWindow = 'daytime', setFrequentServiceDays, setFrequentServiceFrequency, setFrequentServiceWindow, showMapContext = false, showMatchPercentage = false, sidebarLeft, searchBarWidth, searchEnterRef, analyticsApp = 'frequency', hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, slowConnectionActive = false, slowPrompt = null, setDataSaver, exportEnabled = false, exportTitle = DEFAULT_EXPORT_TITLE }: IntervalProps) {
+function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQuery, onStatsChange, resetViewKey, showUi = true, showSelectionUi = false, showRouteLayers = true, liveRoutesOnly = false, filterToAgencies = false, agencyFilterSlugs = null, focusAgencySlugs = null, onHistoryRouteClick, onInfoOpen, selectedAgencySlug, setSelectedAgencySlug, onAgencyCardClose, historyView, onMapDismiss, externalPanelOpen = false, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, bustangView = false, pendingBustangRoute, connectionsBar = null, onPendingBustangRouteHandled, routeCardExtra, stopCardExtra, fallbackMapBounds = null, searchFocused = false, setSearchFocused, hideFilterPanel = false, studioFilters = false, pageView = false, day, setDay, onLayersChange, onViewportAgencySlugsChange, onCentreAgencySlugsChange, onMapRoutesChange, onUserMoveMap, onSelectedMapAgencyChange, onSelectionActiveChange, onLiveRouteSelected, onCompareActiveChange, headerPortalContainer, viewTabsPortalContainer, compareTabElsewhere, moreMenuPortalContainer, onMoreMenuDone, nightServiceView = false, nightServiceFrequency = DEFAULT_NIGHT_GRADE, setNightServiceFrequency, frequentServiceView = false, frequentServiceDays = ['Weekday'], frequentServiceFrequency = DEFAULT_FREQUENT_GRADE, frequentServiceWindow = 'daytime', setFrequentServiceDays, setFrequentServiceFrequency, setFrequentServiceWindow, showMapContext = false, showMatchPercentage = false, sidebarLeft, searchBarWidth, searchEnterRef, analyticsApp = 'frequency', hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, slowConnectionActive = false, slowPrompt = null, setDataSaver, exportEnabled = false, exportTitle = DEFAULT_EXPORT_TITLE }: IntervalProps) {
   const [searchParams] = useSearchParams();
   // Router path: Compare has its own address (/apps/compare); the link sync below also follows it.
   const { pathname } = useLocation();
@@ -152,6 +153,8 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     prevSearchFocused.current = searchFocused;
   }, [searchFocused, setHoveredBranch]);
 
+  // CIV-5794: the clock Now reads, set from the map's centre below (centreTimezone); the viewer's until the map has one.
+  const [viewTimezone, setViewTimezone] = useState<string | null>(null);
   const {
     maxHeadway, setMaxHeadway,
     selectedAgencies, setSelectedAgenciesByUser,
@@ -161,7 +164,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     hideSpan, setHideSpan,
     hideLimitedService, setHideLimitedService,
     livePollingOnly, setLivePollingOnly,
-  } = useMapFilters({ searchParams, agencies, onDemandAllowed, selectedRoute, selectedStop });
+  } = useMapFilters({ searchParams, agencies, onDemandAllowed, selectedRoute, selectedStop, viewTimezone });
 
   // Compare mode (beta): side A is the normal day, time and frequency; side B has its own day, time
   // and frequency. Modes, agencies and the irregular-route settings are shared by both maps.
@@ -250,6 +253,8 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     onViewportAgencySlugsChange?.(viewportSlugKey ? viewportSlugKey.split('|') : []);
   }, [viewportSlugKey, onViewportAgencySlugsChange]);
   const centreSlugKey = useMemo(() => centreAgencySlugs(agencies, bounds).sort().join('|'), [agencies, bounds]);
+  // CIV-5794: Now on the map reads the clock of the agencies at its centre (centreTimezone), as Studio and Live do.
+  useEffect(() => { setViewTimezone(centreTimezone(agencies, centreSlugKey ? centreSlugKey.split('|') : [])); }, [agencies, centreSlugKey]);
   useEffect(() => {
     onCentreAgencySlugsChange?.(centreSlugKey ? centreSlugKey.split('|') : []);
   }, [centreSlugKey, onCentreAgencySlugsChange]);
@@ -319,6 +324,10 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     showCorridorBand: false,
     hoveredBranch,
   });
+  // CIV-5794: the routes the map's filters keep, reported for Studio's pages (MapRoutes), only when they change.
+  const mapRoutesNow = useMemo(() => mapRoutesOf(mapFilteredLayers), [mapFilteredLayers]);
+  const mapRoutesId = mapRoutesKey(mapRoutesNow);
+  useEffect(() => { onMapRoutesChange?.(mapRoutesNow); }, [mapRoutesId, onMapRoutesChange]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { indexSearch, searchMatchResults, searchStopMatchResults } = useMergedSearch({ agencies, searchFocused, query, bounds, layers, loadedRouteMatches, loadedStopMatches });
 

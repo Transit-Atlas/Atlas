@@ -4,6 +4,7 @@
   "displayArea": "Dutchess County",
   "websiteUrl": "https://dutchessny.gov/departments/public-transit/routes-schedules.htm",
   "region": "New York",
+  "ntdId": "20010",
   "center": [
     41.7,
     -73.9
@@ -23,7 +24,7 @@
   "cities": [
     "Danbury, Connecticut"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501001",
@@ -52,7 +53,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

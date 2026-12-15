@@ -11,6 +11,7 @@
   "lastFeedExpiry": "20261024",
   "lastFeedVersion": "2026 (1) Spring_20260422",
   "region": "Colorado",
+  "ntdId": "80005",
   "lastRefreshedAt": "2026-10-14",
   "websiteUrl": "https://coloradosprings.gov/busroutes",
   "cities": [
@@ -18,8 +19,8 @@
   ],
   "timezone": "America/Denver",
   "lastRawArchiveKey": "20250927-1abb7aaac18b1cfe",
-  "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 8,
+  "lastFeedCheckAt": "20261215",
+  "expiredFeedCheckCount": 9,
   "expiredFeedCheckSince": "20261024",
   "expiredFeedCheckExpiry": "20261024",
   "lastFeedSourceKind": "configured",
@@ -39,11 +40,11 @@
       "feedExpiry": "20261024"
     },
     "checkedAt": "2026-10-14",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20261024",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261024)",
-  "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 8
+  "feedRefreshErrorAt": "20261215",
+  "feedRefreshRetryCount": 9
 }

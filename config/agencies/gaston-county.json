@@ -4,6 +4,7 @@
   "displayArea": "Gaston County",
   "websiteUrl": "https://www.gastongov.com/164/ACCESS---Transportation",
   "region": "North Carolina",
+  "ntdId": "40221",
   "center": [
     35.2621,
     -81.1873
@@ -36,14 +37,14 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedExpiry": "20301001",
   "noFeedEnd": true,
   "noFeedEndFor": "20301001",
   "lastFeedVersion": "1",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301031",

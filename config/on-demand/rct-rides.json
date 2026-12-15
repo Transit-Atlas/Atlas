@@ -39,7 +39,7 @@
       "Lamoille": {
         "serviceName": "RCT Rides",
         "serviceHours": "Monday to Friday 7:30 a.m. to 5 p.m.; Saturday 8 a.m. to 2 p.m.",
-        "hoursNote": "No service on federal holidays (listed on the RCT Rides page).",
+        "hoursNote": "No service on federal holidays.",
         "availability": {
           "Weekday": [
             {
@@ -63,7 +63,7 @@
       "Newport-Derby": {
         "serviceName": "RCT Rides",
         "serviceHours": "Monday to Saturday 7:30 a.m. to 5 p.m.",
-        "hoursNote": "No service on federal holidays (listed on the RCT Rides page).",
+        "hoursNote": "No service on federal holidays.",
         "availability": {
           "Weekday": [
             {

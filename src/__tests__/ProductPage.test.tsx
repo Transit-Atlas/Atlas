@@ -89,7 +89,7 @@ describe('MCP product page (CIV-4543)', () => {
     expect(screen.getByText(/^The first trip leaves at 7:37 AM/)).toBeInTheDocument();
     expect(screen.queryByText(/the answer said/i)).toBeNull();
     expect(copy.cards[1].text).toBe(`${covers.text} COVERAGE`);
-    expect(mcpProductCopy({ title: 'x', text: 'y' }, { title: 'T', text: 't' }).cards[3].title).toBe('T');
+    expect(mcpProductCopy({ title: 'x', text: 'y' }, { title: 'T', text: 't' }).closing?.title).toBe('T');
   });
 });
 

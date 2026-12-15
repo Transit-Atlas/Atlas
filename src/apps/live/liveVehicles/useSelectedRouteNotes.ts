@@ -7,6 +7,7 @@ import { routeDirectionOverrides } from '../../../../shared/routeCardDirectionGr
 import { splitRouteKey } from '../../../../shared/routeKey';
 import { liveRouteKeyNow } from './liveRouteKeyNow';
 import { liveRouteEmptyNotice } from '../../../../shared/noticeCopy';
+import { liveRecordingDays } from '../../../../shared/liveRecorderFeeds';
 import { scheduleEndedLong } from '../../../../shared/feedAvailability';
 import { liveAgencyDayHour, liveScheduledHeadway } from '../../../../shared/liveScheduledHeadway';
 import { capitalizeFirst, headwayAbout, headwayEvery } from '../../../utils/headwayText';
@@ -50,7 +51,7 @@ export function useRequestedRouteNote(selectedRoute: string | null, selectedGrou
     const agencyName = agencyNameBySlug(agencies, slug);
     if (!liveFollowsRoute(slug, routeShortName)) {
       const followed = LIVE_POLLING_ROUTES.filter(r => r.slug === slug).map(r => r.displayRouteShortName);
-      return liveRouteEmptyNotice(agencyName, routeShortName, false, followed);
+      return liveRouteEmptyNotice(agencyName, routeShortName, false, followed, false, liveRecordingDays(slug));
     }
     return liveRouteEmptyNotice(agencyName, routeShortName, true, [], errorBySlug[slug] != null);
   }, [selectedRoute, selectedGroup, isLoading, agencies, errorBySlug]);

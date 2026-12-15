@@ -10,8 +10,10 @@
  * one (or even multiple different ways) we speak/describe each feature". `short` and `long` are Editorial's (CIV-5325),
  * null until written; FEATURE_WAYS (below) holds every wording the pages show today, which pages read from here.
  */
-import { DAY_TYPES, dayInSentence } from './dayTypes';
+import { DAY_TYPES, dayInSentence, type DayType } from './dayTypes';
 import { PUBLIC_TIER_MAXES } from './config';
+import { PERIOD_LABELS, TIME_PERIODS, type PeriodKey } from './rules/periods';
+import { hourRange } from './timeText';
 import { headwayEvery } from './headwayText';
 import { joinList } from './overflowText';
 import { longDate } from './dateText';
@@ -115,7 +117,7 @@ export const PAGE_JOBS = {
 
 /** Words on the /internal/features page (dev only). */
 export const FEATURE_INVENTORY_COPY = {
-  title: 'Features',
+  title: PAGE_NAMES.roadmap,
   card: 'Every feature, where it shows today and where the plan puts it.',
   lead: 'Every Atlas feature once, with its short and long versions and every way the site words it today, side by side, each with the pages that show it. Then the cards on each page, in order.',
   columns: { feature: 'Feature', state: 'Who sees it', today: 'Described today on', home: 'Plan: home', also: 'Plan: line and link on' },
@@ -158,8 +160,23 @@ export type FeatureCardCopy = { title: string; text: string; /** Shows the Beta 
 const AI_EXAMPLE_SCHEDULE_END = '20261221';
 /** The example question, asked once on the Ask card and quoted on the Real Answer card. */
 export const AI_EXAMPLE_QUESTION = 'How often does the 504 run on Sunday mornings?';
-/** Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure. */
+/** Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, AI_EXAMPLE_WINDOW below). A dated quote, not a live figure. */
 export const AI_EXAMPLE_ANSWER = `The first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.`;
+
+/** The hours Atlas's answer was asked for (route_frequency TTC 504, Sunday, 8 AM–12 PM): the question's "Sunday mornings". */
+export const AI_EXAMPLE_WINDOW = { day: 'Sunday', startHour: 8, endHour: 12 } as const satisfies { day: DayType; startHour: number; endHour: number };
+
+/**
+ * CIV-5839: the maps the Ask card's picture draws for the example, and its label. Every shared period the question's hours
+ * touch (AM peak and Midday for 8 AM–12 PM), so the drawn hours cover the whole question and the answer's 7:37 AM first trip;
+ * two periods draw as Compare's split, one map each. The label names them with their hours ("Sunday · AM peak and Midday,
+ * 6 AM–3 PM").
+ */
+export const AI_EXAMPLE_MAP_PERIODS: readonly PeriodKey[] = TIME_PERIODS
+  .filter(p => p.startHour < AI_EXAMPLE_WINDOW.endHour && p.endHour > AI_EXAMPLE_WINDOW.startHour)
+  .map(p => p.key);
+const exampleMapHours = TIME_PERIODS.filter(p => AI_EXAMPLE_MAP_PERIODS.includes(p.key));
+export const AI_EXAMPLE_MAP_LABEL = `${AI_EXAMPLE_WINDOW.day} · ${joinList(AI_EXAMPLE_MAP_PERIODS.map(k => PERIOD_LABELS[k]))}, ${hourRange(exampleMapHours[0].startHour, exampleMapHours[exampleMapHours.length - 1].endHour)}`;
 
 /** CIV-5712: the example as it reads in a chat, the question and Atlas's answer as given (one source: the two lines above). */
 export const AI_EXAMPLE_EXCHANGE = { question: AI_EXAMPLE_QUESTION, answer: AI_EXAMPLE_ANSWER } as const;
@@ -194,7 +211,7 @@ export const FEATURE_WAYS = {
     researchers: { title: 'Maps You Can Cite', text: 'Every saved map names its source and date, so it’s ready to cite. A link opens the same view with the latest schedules.' },
   },
   history: {
-    researchers: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they ran then, and open any route to see its frequency over the years.`, beta: true },
+    researchers: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they were scheduled then, and open any route to see its frequency over the years.`, beta: true },
   },
   liveMap: {
     live: { title: 'Where Vehicles Are Right Now', text: 'The map shows each vehicle from the agency’s own live data, with the stop it just passed and the next one. Open a route to see how far apart its vehicles are.' },
@@ -220,7 +237,7 @@ export const FEATURE_WAYS = {
   mcp: {
     // CIV-5712: the example question shows under the text as asked (exchange), so the text no longer quotes it inline.
     mcpAsk: { title: 'Ask in Your Own Words', text: 'Ask the AI tool you already use, the way you’d ask a colleague. The answer gives the figures with the hours they cover and where they come from.' },
-    // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
+    // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, AI_EXAMPLE_WINDOW below). A dated quote, not a live figure.
     // CIV-5712 (Ryan: "If we want to say that, then we should show it"): the answer itself, shown with its question.
     mcpExample: { title: 'A Real Answer', text: AI_EXAMPLE_ANSWER, exchange: AI_EXAMPLE_EXCHANGE },
     // CIV-5225 (Editorial, 2026-12-12, CIV-4304 rule; Ryan on "Where Atlas has the data" and "Where Atlas records live
@@ -229,7 +246,7 @@ export const FEATURE_WAYS = {
     // CIV-4287: Ryan wrote this card's text and approved it word for word on 2026-12-07, with "existing" in italics; the title
     // is Editorial's, with no install or download angle (CIV-4406).
     mcpHosted: MCP_HOSTED,
-    mcpPrivacy: { title: 'Your Questions', text: 'Atlas keeps the questions asked through the tool, and deletes yours if you ask.' },
+    mcpPrivacy: { title: 'Your Questions', text: 'We keep the questions asked through the tool, and delete yours if you ask.' },
     // CIV-4287, Ryan 2026-12-05 on this card: "only claude/" (the help pages cover every AI app). Not asked for: the new words.
     about: { title: 'Use Atlas in Your Own AI Tools', text: 'Ask the AI tool you already use how often a route runs and get figures from the same published schedules as the map.', link: 'See how it works' },
     // CIV-4633: the same card as the AI page's, so the same title.

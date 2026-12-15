@@ -33,6 +33,8 @@ export interface StudioMenu {
    * (the agency choice and its Source link).
    */
   inSettings?: boolean;
+  /** CIV-5718: the menu is a chip of the main map's own (its Agencies filter) in the row, opened and shut with the others. */
+  chip?: (open: boolean, toggle: () => void, close: () => void) => ReactNode;
 }
 
 /**
@@ -52,12 +54,12 @@ export default function StudioChips({ container, menus, settings }: { container:
     <div ref={rowRef} className="hidden sm:flex min-w-0 flex-wrap justify-end items-center gap-2 pointer-events-auto">
       {menus.map(m => m && !m.inSettings && (
         <Fragment key={m.key}>
-        <ChipMenu key={m.key} label={m.label} active={m.active ?? true} width={m.width} arrow={m.arrow}
+        {m.chip ? m.chip(openChip === m.key, () => toggle(m.key), () => setOpenChip(null)) : <ChipMenu key={m.key} label={m.label} active={m.active ?? true} width={m.width} arrow={m.arrow}
           open={openChip === m.key} onToggle={() => toggle(m.key)} panelClassName={m.panelClassName ?? 'w-56 max-h-[70vh] overflow-y-auto'}>
           {m.content ? m.content(() => setOpenChip(null))
             : <ChipOptions value={m.value} onPick={k => { m.onPick(k); setOpenChip(null); }} options={chipOptions(m)}
                 search={m.searchPlaceholder ? { placeholder: m.searchPlaceholder, text: o => o.ariaLabel ?? o.key } : undefined} />}
-        </ChipMenu>
+        </ChipMenu>}
         {m.after}
         </Fragment>
       ))}
