@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { headwayPeriodShape, headwayScheduleLine } from '../shared/headwayText';
+import { timeRange } from '../shared/timeText';
 import { periodEdgeText } from '../shared/periodEdgeWords';
 import { cardPeriodFor } from './atlasData/cardLines';
 import { scheduleRow } from './atlasData/figures';
@@ -24,6 +25,14 @@ describe('the schedule line (CIV-5967)', () => {
     expect(am(headwayPeriodShape({ every: 15, until: '8 AM', then: 25, thenGap: 37 }))).toBe('Every 15 min from 6 AM to 8 AM, then every 25 min to 9 AM, with one 37 min gap');
     expect(am(headwayPeriodShape({ every: 17, from: '7:30 AM', before: 32 }))).toBe('Every 32 min from 6 AM, then every 17 min from 7:30 AM to 9 AM');
     expect(am(headwayPeriodShape({ every: 15, gap: 26 }))).toBe('Every 15 min from 6 AM to 9 AM, with one 26 min gap');
+  });
+
+  it('keeps a range of end times, never both the part of the day\'s end and the range (TTC 505 Saturday Late)', () => {
+    const late = (text: string) => headwayScheduleLine(text, '11 PM', '2 AM');
+    expect(late(`every 8 min until ${timeRange(25 * 60 + 19, 25 * 60 + 22)}`)).toBe(`Every 8 min from 11 PM until ${timeRange(25 * 60 + 19, 25 * 60 + 22)}`);
+    expect(late(`every 8 min until ${timeRange(23 * 60 + 50, 24 * 60 + 5)}`)).toBe(`Every 8 min from 11 PM until ${timeRange(23 * 60 + 50, 24 * 60 + 5)}`);
+    // Words of no known form are left alone, never half-read.
+    expect(late('every 8 min until late')).toBe('every 8 min until late');
   });
 
   it('says "Starts at" only for the direction\'s first bus of the day, "At" otherwise (Spokane 25)', () => {

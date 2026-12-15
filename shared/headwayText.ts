@@ -233,15 +233,18 @@ export function headwayPeriodShape(shape: { from?: string; until?: string; every
 
 /** A clock time as clockTime writes it ("6 AM", "9:21 PM"). */
 const CLOCK = '\\d{1,2}(?::\\d{2})? [AP]M';
+/** An end time routes' directions reach apart (timeRange: "1:25–1:37 AM", "11:50 PM–12:05 AM"). */
+const CLOCK_RANGE = `\\d{1,2}(?::\\d{2})?(?: [AP]M)?\u2060?–\u2060?${CLOCK}`;
+const ONE_CLOCK = new RegExp(`^${CLOCK}$`);
 const FIRST_BUS = new RegExp(`^At (${CLOCK}), then (.+)$`);
 const SLOW_START = new RegExp(`^(every .+? min), then every (.+?) from (${CLOCK})(.*)$`);
-const SPACING = new RegExp(`^(every [\\d–]+ min)(?: from (${CLOCK}))?(?: until (${CLOCK}))?(?:, then (every [\\d–]+ min))?(, with .+| [^,]+)?$`);
+const SPACING = new RegExp(`^(every [\\d–]+ min)(?: from (${CLOCK}))?(?: until (${CLOCK_RANGE}|${CLOCK}))?(?:, then (every [\\d–]+ min))?(, with .+| (?!from |until )[^,]+)?$`);
 
 /**
  * CIV-5967 (Ryan, 2026-12-15: "The MCP could reply with Starts at X Then every X minutes from X to X"): a part of the day's
  * words (headwayPeriodShape, periodEdgeText) with both ends named: "every 15 min" is "Every 15 min from 9 AM to 3 PM",
  * "At 6 AM, then every 15 min from 6:38 AM" is "At 6 AM, then every 15 min from 6:38 AM to 9 AM", and "every 30 min until
- * 9:21 PM, then every 60 min" is "Every 30 min from 7 PM to 9:21 PM, then every 60 min to 11 PM". `start` and `end` are the part
+ * 9:21 PM, then every 60 min" is "Every 30 min from 7 PM to 9:21 PM, then every 60 min to 11 PM"; an end that is a range keeps "until" ("Every 8 min from 11 PM until 1:19–1:22 AM"). `start` and `end` are the part
  * of the day's own ends as clock text. `firstOfDay`: the one earlier bus is the direction's first of the day, so it reads
  * "Starts at". Words with no spacing ("Irregular", "2 trips from 8–11 PM") come back as they are.
  */
@@ -252,7 +255,7 @@ export function headwayScheduleLine(text: string, start: string, end: string, fi
   const line = slow
     ? `${slow[1]} from ${start}, then every ${slow[2]} min from ${slow[3]} to ${end}${slow[4]}`
     : rest.replace(SPACING, (_all, every: string, from?: string, until?: string, then?: string, tail?: string) =>
-      `${every} from ${from ?? start} to ${until ?? end}${then ? `, then ${then} to ${end}` : ''}${tail ?? ''}`);
+      `${every} from ${from ?? start} ${until != null && !ONE_CLOCK.test(until) ? 'until' : 'to'} ${until ?? end}${then ? `, then ${then} to ${end}` : ''}${tail ?? ''}`);
   if (line === rest) return text;
   return bus ? `${firstOfDay ? 'Starts at' : 'At'} ${bus[1]}, then ${line}` : `${line[0].toUpperCase()}${line.slice(1)}`;
 }
