@@ -4,7 +4,7 @@
  * rule for what is Internal:
  * - an MCP call from a link of kind Internal (MCP_LINK_KIND_KEPT, set on /internal/mcp);
  * - every call in the local server's log, and every test round;
- * - a site visit from this machine or the local network, or from a browser marked ?atlas_internal=1 (src/lib/internalTest.ts).
+ * - a site visit from this machine or the local network, or from a browser marked ?atlas_internal=1 (shared/internalTest.ts).
  * Everything else is External. Automation (a script or job) is a tag on top, not a third group: an automated call is still
  * External or Internal by its link.
  */
@@ -22,5 +22,5 @@ export const TRAFFIC_GROUP_LABELS: Record<TrafficGroup, string> = { external: 'E
 export const trafficGroupOfLinkKind = (kind: string | null | undefined): TrafficGroup => (kind === MCP_LINK_KIND_KEPT ? 'internal' : 'external');
 /** The local server's log and the test rounds are always ours. */
 export const LOCAL_LOG_GROUP: TrafficGroup = 'internal';
-/** A site visit's group: `local` is src/lib/internalTest's isLocalHost, `marked` its ?atlas_internal=1 marker. */
+/** A site visit's group: `local` is shared/internalTest's isLocalHost, `marked` its ?atlas_internal=1 marker. */
 export const trafficGroupOfVisit = ({ local, marked }: { local: boolean; marked: boolean }): TrafficGroup => (local || marked ? 'internal' : 'external');

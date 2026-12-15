@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RELEASES, WHATS_NEW, visibleWhatsNew } from './whatsNew';
+import { RELEASES, WHATS_NEW, visibleWhatsNew } from '../../shared/whatsNew';
 
 describe('what\'s new per site (CIV-1999)', () => {
   const versions = RELEASES.map(r => r.version);
