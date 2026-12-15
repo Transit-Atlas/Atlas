@@ -14,7 +14,9 @@ import { HOVER_TRANSITION } from '../styles';
 
 /** Published research, then stories still being built where they will go once published (dev server only; CIV-1550). */
 const DRAFT_CARDS: ReadonlyArray<{ href: string; Icon: (typeof RESEARCH)[number]['Icon']; kind: string; title: string; body?: string; linkText?: string; draft?: boolean }> =
-  RESEARCH_DRAFTS.map(({ href, Icon, kind, title }) => ({ href, Icon, kind, title, draft: true }));
+  // CIV-5749 (Ryan, 2026-12-14: "I still don't see the airport story here because why?"): the airport draft's card read only
+  // "Is there a bus when you land?". Each draft card shows its study line too (index.line), so its subject is on the card.
+  RESEARCH_DRAFTS.map(({ href, Icon, kind, title, index }) => ({ href, Icon, kind, title, body: index?.line, draft: true }));
 
 export default function ResearchPage() {
   return (

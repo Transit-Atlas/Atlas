@@ -33,14 +33,14 @@ interface Case {
   data: unknown;
   h1: string;
   notFoundH1: string;
-  /** sha256 of the not-found page's HTML (its year in the footer replaced), taken before the fold; re-pinned for the Research link the header and footer show once a story is published (CIV-5482). */
+  /** sha256 of the not-found page's HTML (its year in the footer replaced), taken before the fold. */
   notFoundSha: string;
 }
 
 const CASES: Case[] = [
-  { name: 'AreaPage', Page: AreaPage as Case['Page'], scriptId: AREA_DATA_SCRIPT_ID, slug: 'austin', data: devAreaPageData('austin'), h1: 'Austin Area', notFoundH1: 'No Page for This Area', notFoundSha: '38520c6bfa1f1540f95f51c061f2518809deebe50c4c07e1a67fc07027e18c8d' },
-  { name: 'RegionPage', Page: RegionPage as Case['Page'], scriptId: REGION_DATA_SCRIPT_ID, slug: 'ohio', data: devRegionPageData('ohio'), h1: 'Ohio', notFoundH1: 'No Page for This Region', notFoundSha: 'e2d4e06a418f297751b04e00ff10654e84e572d595bd3f7a60e09e2bdfbc7e7f' },
-  { name: 'AgencyPage', Page: AgencyPage as Case['Page'], scriptId: AGENCY_DATA_SCRIPT_ID, slug: 'gcrta', data: devAgencyPageData('gcrta'), h1: 'GCRTA', notFoundH1: 'No Page for This Agency', notFoundSha: '719375ee8ef8e3de36b01d6339d74e5191be146620dda9f610d6d9391dcffbff' },
+  { name: 'AreaPage', Page: AreaPage as Case['Page'], scriptId: AREA_DATA_SCRIPT_ID, slug: 'austin', data: devAreaPageData('austin'), h1: 'Austin Area', notFoundH1: 'No Page for This Area', notFoundSha: 'e55f1ee62bf2e9bd43b05a4fb46fb437bbb114cca113dce9853ed8fc43ec9afb' },
+  { name: 'RegionPage', Page: RegionPage as Case['Page'], scriptId: REGION_DATA_SCRIPT_ID, slug: 'ohio', data: devRegionPageData('ohio'), h1: 'Ohio', notFoundH1: 'No Page for This Region', notFoundSha: '39d4ecd107f7657c614ada0401a98b8d3b8f57898b67fa5c118fe7e11f713385' },
+  { name: 'AgencyPage', Page: AgencyPage as Case['Page'], scriptId: AGENCY_DATA_SCRIPT_ID, slug: 'gcrta', data: devAgencyPageData('gcrta'), h1: 'GCRTA', notFoundH1: 'No Page for This Agency', notFoundSha: '7ca28c4778e38f5522aca5d71e8a5d6ae4a27cf5c364c151b85065a0a89f4706' },
 ];
 
 function mount(Page: Case['Page'], slug: string, data?: unknown) {

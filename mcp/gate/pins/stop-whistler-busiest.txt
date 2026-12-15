@@ -73,7 +73,10 @@ ok: true
       "Late (11 PM–2 AM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "Irregular"
+   }
   },
   {
    "route": "10",
@@ -138,7 +141,10 @@ ok: true
       "Evening (7–11 PM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "Overnight (2–6 AM)": "3 trips from 2⁠–⁠3 AM and 5⁠–⁠6 AM"
+   }
   },
   {
    "route": "20X",
@@ -208,6 +214,14 @@ ok: true
    ]
   },
   {
+   "route": "25",
+   "name": "25 — Whistler Creek",
+   "destinations": [],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "Irregular"
+   }
+  },
+  {
    "route": "30",
    "name": "30 — Emerald",
    "destinations": [
@@ -219,7 +233,11 @@ ok: true
       "Late (11 PM–2 AM)": "every 30 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠7 AM",
+    "Overnight (2–6 AM)": "3 trips from 2⁠–⁠4 AM"
+   }
   },
   {
    "route": "31",
@@ -272,13 +290,13 @@ ok: true
       "Midday (9 AM–3 PM)": "every 41 min"
      }
     }
-   ]
+   ],
+   "allDestinations": {
+    "PM peak (3–7 PM)": "2 trips from 3⁠–⁠4 PM and 6⁠–⁠7 PM",
+    "Evening (7–11 PM)": "2 trips from 7⁠–⁠8 PM"
+   }
   }
  ],
- "noCardRow": [
-  "25"
- ],
- "noCardRowNote": "The map's stop card has no row for route 25 at this stop, so Atlas gives no figure for it here, but the timetable lists its departures from this stop and allRoutes counts them. Ask with the route for its own departures.",
  "allRoutes": {
   "stops": [
    {

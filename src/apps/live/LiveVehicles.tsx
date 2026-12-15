@@ -117,7 +117,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const { liveStatusFeeds, liveListOpen, liveListRef } = useLiveStatusList(active, hasAnyError, nextPollAt);
 
   const liveCard = useLiveRouteCard(selectedGroup, selectedRoute, routeLayer, agencies);
-  const { routeCard, scheduledRowsFor } = liveCard;
+  const { routeCard, scheduledRowsFor, noTripsAt } = liveCard;
 
   const { destinationGaps, onDestinationGaps, shownDirs, onShownDirections, liveRowFor, sectionGroups } = useLiveRowModel({
     selectedRoute, selectedGroup, vehiclesByDirection, selectedRouteModeWord, routeCard, canGroupByDirection, directionLabels, setSelectedDirection,
@@ -202,6 +202,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
         vehicles={selectedGroup.vehicles}
         feedDegraded={!!degradedBySlug[selectedGroup.agencySlug] || !!errorBySlug[selectedGroup.agencySlug]}
         scheduledRowsFor={scheduledRowsFor}
+        noTripsAt={noTripsAt}
         onDestinationGaps={onRows ? onDestinationGaps : undefined}
         rowVehicles={vehiclesByDirection ?? undefined}
         staleInHeading={false}

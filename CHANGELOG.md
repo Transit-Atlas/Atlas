@@ -6,6 +6,18 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The Atlas MCP page no longer compares asking it to asking a colleague**: the tool answers from Atlas’s figures, which a colleague can’t, so the comparison undersold it.
+- **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
+- **The internal Analytics page shows which map filters visitors change and to what**: it showed only a total for filter changes, so which ones people use (time, mode, frequency, agencies) couldn't be told.
+- **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
+- **The Atlas Studio MCP asks which agency when a route number comes with none**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
+- **The Atlas Studio MCP asks which agency when a route number comes with none, naming the agencies that run it**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
+- **Live maps draw stretches with no reading as plain faint grey, not dotted**: in Halifax most of the network was dotted, which read as a pattern rather than as missing data.
+- **Studio's map draws every route at one width until one is picked**: a route's two directions were drawn side by side, so streets both ran on looked twice as thick as the rest.
+- **The Atlas Studio MCP lists the same routes at a stop as the map's stop card**: a route with trips at the stop but no frequency there (MiWay 307 at Kipling Platform 11) was said to have no card row, though the card shows it as Irregular.
+- **Opening and closing a Studio page, History or Live folds the top bar's filters in and out again**: they popped in and out because each page drew its own row of filters, so the old fold had nothing to animate.
+- **Terms, Privacy and Docs space their paragraphs evenly**: the opening paragraphs of Terms and Privacy sat a whole section apart while other paragraphs were cramped together.
+
+- **Grand River Transit's iXpress buses are recorded again for Studio Live**: Atlas was reading a GRT feed that stopped updating in February, so none of its trips matched the timetable.
 - **Atlas Studio opens on the agency the map is showing**: with no place in the address it opened the last agency used, even with the map on another city, so Live could open on York Region with the map over Milton.
 - **Studio's maps draw a network's route lines as thin as the main map's**: Studio Live drew every route at the picked route's width with a halo, about twice as thick; only the picked route is drawn wide now.
 - **Atlas Studio's Live page shows where each agency's vehicles are now**: only cities without weekly figures drew them, so TTC, Spokane and the other recorded agencies showed no vehicles at all.
@@ -13,6 +25,15 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio Live's view chip reads "View", with the shown view's name beside it in light text**: the chip showed only the view's name ("Frequency"), so it didn't read as the place to change views.
 - **Live shows MiWay's Express routes**: Mississauga's 101, 103, 107, 108, 109, 110, 126 and 135 were recorded but left off the map.
 - **The pointer turns to a hand-pointer over everything you can click, on every map**: on Studio's Live page it stayed the open hand over the lines, because the vehicle hover reset it a moment later.
+
+- **Picking or unpicking a route in Studio leaves the map where it is**: unpicking a route zoomed the map out to the whole agency.
+- **Where Live is on, the About headline and the Planners intro cover Live too**: they say Atlas Live shows where vehicles ran late or close together, for the agencies it records, instead of naming schedules alone.
+- **The AI tool page no longer talks about agencies left out by their data terms**: its What You Can Ask card says the answers cover most of the agencies on the map.
+- **The MCP page shows its example question and Atlas's answer as a chat**: a sentence retelling what the answer said read badly; now the real exchange is shown.
+- **Site wording on the home, About, product and audience pages is tightened**: plainer lines, and links that say they lead to a page about each product.
+- **History rebuilds read the feed a period was published from**: where a period had several archived feeds, the rebuild took the first by name, because its recorded fingerprint never matched.
+- **History figures follow one rule across every period**: a period read again from the same feed now takes today's rules instead of keeping the figures it was first published with; a period whose feed differs is still kept and flagged.
+- **Live says when a route has no trips in this part of the day**: a route that doesn't run then (MiWay 108 late at night) showed no line saying so; Live, Studio's Live panel and Atlas Studio's route_now now give the route card's own "No trips from ..." line and no scheduled figure, while a part of the day with some trips keeps the card's own words.
 - **Studio Live flags a recorder feed whose trip-match rate collapses**: the daily watch now opens its issue when a feed matches under half as many live trips to the timetable as its 7-day level, and keeps a daily health row per feed.
 -- **Stop cards give a route's end time where it runs later than the stop Atlas measures it at**: YRT 85 toward Leslie St read "every 30 min" in the evening with no end time, as its evening buses don't pass the stop it is measured at; it now says when they stop, read at the stop most of them pass. No figure changes.
  **Atlas Studio finds a place typed with its city**: "King and James, Hamilton" found no stops while "King and James" did, because the city was read as a third street.
@@ -37,7 +58,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Problem reports say "no end date" for schedules without one**: a card's report gave Petaluma's schedule as running to 2099-12-31, a placeholder the rest of Atlas already treats as no end date.
 
 - **Atlas Studio's AI tools say when a route has no figure for the part of the day asked**: TTC 510's late-evening bunching came back empty with no reason; it now names the parts of the day that have figures.
-- **New on Research: "Schedules mostly hold"**: across 12 of the agencies Atlas Live records, someone who turns up without checking the time waits less than a minute longer than the schedule promises.
 - **Map and data load failures are now reported**: when the agency list, a route file or map tiles fail to load for a visitor, Atlas hears about it.
 - **Atlas Studio's AI tools ask apps to answer in plain words**: Gemini showed internal field names like "waitMinutes" as table headings; every tool now tells the app to say what each figure is, and the lines apps repeat carry no field names. An Overnight line now reads "None run through the night" instead of "All 3 start the morning".
 

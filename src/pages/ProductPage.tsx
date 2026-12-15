@@ -5,7 +5,6 @@ import { AI_ASSISTANT_COPY, LIVE_PRODUCT_COPY, mcpProductCopy, STUDIO_PRODUCT_CO
 import { PAGE_CARDS, cardWords, type PageCard } from '../../shared/featureInventory';
 import { FEATURES, FEATURE_ROUTES, MCP_TESTED_WITH_ENABLED } from '../../shared/rules/flags';
 import { coverageAgenciesText } from '../../shared/rules/coverage';
-import { redistributionExcludedSlugs } from '../../shared/rules/redistribution';
 import { countOf } from '../../shared/overflowText';
 import { appsForStudioPage, testedWithApps } from '../../shared/mcpTestTally';
 import { PRODUCT_CARDS } from '../content/productCards';
@@ -29,7 +28,7 @@ type ProductCopy = { intro: string; cards: readonly FeatureCardCopy[]; demo: str
 
 /** CIV-4220, CIV-4287: an AI app is named only once it qualifies (appsForStudioPage); with none, the card stays off. */
 function mcpCopy(): ProductCopy {
-  const coverage = AI_ASSISTANT_COPY.coverage(coverageAgenciesText(), countOf(redistributionExcludedSlugs().length, 'agency', 'agencies'));
+  const coverage = AI_ASSISTANT_COPY.coverage(coverageAgenciesText());
   const testedApps = appsForStudioPage();
   const tested = testedApps.length ? AI_ASSISTANT_COPY.tested(testedApps.map(a => ({ app: a.app, questions: countOf(a.questions, 'question') }))) : null;
   // CIV-5376: on the dev server, the "Tested with" mock stands in until an app qualifies.

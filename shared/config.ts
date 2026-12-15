@@ -65,7 +65,6 @@ export function getAgencyArtifactUrls(slug: string, options?: { previewOnly?: bo
     stopEdgesUrl: `${base}/atlas/${slug}-stop-edges.json`,
     /** CIV-1092: the "Combine shared stretches" lines, every day type (pipeline/combinedStretches.ts). */
     stretchesUrl: `${base}/${agencyStretchesKey(slug)}`,
-    livePollingUrl: `${base}/atlas/live-polling/${slug}.json`,
   };
 }
 

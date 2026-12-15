@@ -14,8 +14,6 @@ import { calendarBlanketYearEnd, calendarWithTrips, latestAdvertisedServiceDate 
 import { assessFeedQuality } from '../shared/feedQuality.js';
 import { recordedFeedExpiry } from './refreshMeta.js';
 import { pipelineRunDateYmd } from './pipelineTimeZone.js';
-import { LIVE_POLLING_ROUTES } from '../shared/livePollingConfig.js';
-import { computeLivePollingOffsets, computeLiveTripStopTimes } from './live-polling-offsets.js';
 import { bookingRequiredRouteIds } from './bookedRoutes.js';
 import { tripLastStopId } from './terminalReadings.js';
 
@@ -166,44 +164,6 @@ export function resultFeedQuality(args: {
     feedExpiry: recordedFeedExpiry(feedInfo?.feed_end_date ?? null, calendarExpiry, pipelineRunDateYmd(), calendarOnlyEnd), // #1537: the run's Toronto date, not UTC
   });
   return feedQuality;
-}
-
-/** Live polling sidecar for an agency with watched Live routes (LIVE_POLLING_ROUTES). */
-export function buildLivePollingSidecar(options: { slug?: string } | undefined, gtfs: GtfsData, mainFeatures: readonly GeoJsonFeature[]): Record<string, any> | undefined {
-  let livePollingSidecar: Record<string, any> | undefined;
-  if (options?.slug) {
-    const slug = options.slug;
-    const configs = LIVE_POLLING_ROUTES.filter(c => c.slug === slug);
-    if (configs.length > 0) {
-      livePollingSidecar = {};
-      for (const cfg of configs) {
-        let headway = cfg.scheduledHeadwayMin;
-        let minHw = Infinity;
-        for (const f of mainFeatures) {
-          const p = f.properties;
-          if (p.routeShortName === cfg.displayRouteShortName && p.day === 'Weekday' && p.headway != null) {
-            const h = Number(p.headway);
-            if (h < minHw) {
-              minHw = h;
-            }
-          }
-        }
-        if (minHw !== Infinity) {
-          headway = minHw;
-        }
-
-        const scheduleOffsetMin = computeLivePollingOffsets(gtfs, cfg);
-        const tripStopTimes = computeLiveTripStopTimes(gtfs, cfg);
-
-        livePollingSidecar[cfg.displayRouteShortName] = {
-          scheduledHeadwayMin: headway,
-          scheduleOffsetMin,
-          tripStopTimes,
-        };
-      }
-    }
-  }
-  return livePollingSidecar;
 }
 
 /** CIV-1006: routes riders must book ahead read as on-demand (shared/modes.ts) and get the card's booking notice. Returns how many. */

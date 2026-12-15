@@ -12,30 +12,7 @@ import { selectedRouteFadeMatch, studioAgencyFocus } from './selectedRouteFadeMa
 import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedSharedStretchRoutes, type computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
 import type { OnDemandFocusTarget } from './onDemandFocus';
-import {
-  concatFilters,
-  routeKeyMatchExpression,
-  buildServingStopMatchExpression,
-  buildEffectiveHeadwayColorExpression,
-  buildFriendlyRouteWidthExpression,
-  ROUTE_LINE_WIDTH_BY_ZOOM,
-  SELECTED_ROUTE_WIDTH_BY_ZOOM,
-  selectedRouteFade,
-  setRouteLayerFade,
-  liveContextPaint,
-  hoveredBranchWidth,
-  hoveredCoreRowWidth,
-  stopServingWidth,
-  agencyFocusWidth,
-  setRouteLayerPaint,
-  resetRoutesLayerDefaultPaint,
-  frequentServiceColorExpression,
-  researchOverlayPaint,
-  RESEARCH_OVERLAY_LAYERS,
-  PART_PERIOD_ROUTES_LAYER,
-  PART_PERIOD_LINE_OPACITY_BY_ZOOM,
-  partPeriodLineFilter,
-} from './routeStyle';
+import { concatFilters, routeKeyMatchExpression, buildServingStopMatchExpression, buildEffectiveHeadwayColorExpression, buildFriendlyRouteWidthExpression, ROUTE_LINE_WIDTH_BY_ZOOM, SELECTED_ROUTE_WIDTH_BY_ZOOM, selectedRouteFade, setRouteLayerFade, liveContextPaint, hoveredBranchWidth, hoveredCoreRowWidth, stopServingWidth, agencyFocusWidth, setRouteLayerPaint, resetRoutesLayerDefaultPaint, frequentServiceColorExpression, researchOverlayPaint, RESEARCH_OVERLAY_LAYERS, PART_PERIOD_ROUTES_LAYER, PART_PERIOD_LINE_OPACITY_BY_ZOOM, partPeriodLineFilter, setLineWidth, setRouteLayerWidth } from './routeStyle';
 
 import { historyTileKeyExpression, historyYearColorExpression, onTodaysLines } from '../../../../shared/historyYearMap';
 import { hoveredLineMatch } from './hoveredLineMatch';
@@ -267,7 +244,7 @@ function applyRouteSegmentsPaint(
       ? selectionFadeOverlayOpacity(fadeMatch)
       : ['interpolate', ['linear'], ['zoom'], 8, segmentStop(0.7), 11, segmentStop(0.8), 14, segmentStop(0.9)]) as any);
     // Stop focus narrows it below (CIV-1058); every other state draws the layer's own width.
-    map.setPaintProperty('route-segments-layer', 'line-width', ROUTE_LINE_WIDTH_BY_ZOOM as any);
+    setLineWidth(map, 'route-segments-layer', ROUTE_LINE_WIDTH_BY_ZOOM);
   }
 }
 
@@ -282,7 +259,7 @@ function applyLiveContextPaint(map: maplibregl.Map, period: TimePeriod, colorMod
     // CIV-3814: the shared fade, opacity and width (CIV-3837: selectedRouteFade, through liveContextPaint).
     const liveContext = liveContextPaint(selectedRoute);
     map.setPaintProperty(id, 'line-opacity', liveContext.opacity as any);
-    map.setPaintProperty(id, 'line-width', liveContext.width as any);
+    setLineWidth(map, id, liveContext.width);
   }
 }
 
@@ -358,7 +335,7 @@ function applyRouteColors(map: maplibregl.Map, has: RouteLayerPresence, lineColo
   if (has.hasRoutes) map.setPaintProperty('routes-layer', 'line-color', lineColorExpr);
   if (map.getLayer('selected-route-layer')) {
     map.setPaintProperty('selected-route-layer', 'line-color', lineColorExpr);
-    map.setPaintProperty('selected-route-layer', 'line-width', SELECTED_ROUTE_WIDTH_BY_ZOOM as any);
+    setLineWidth(map, 'selected-route-layer', SELECTED_ROUTE_WIDTH_BY_ZOOM);
   }
   if (frequentServiceView && map.getLayer('frequent-service-routes-layer')) {
     map.setPaintProperty('frequent-service-routes-layer', 'line-color', frequentServiceColorExpression(colorMode) as any);
@@ -406,7 +383,7 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
       const ownShapeMatch = ['==', ['get', 'routeShortName'], historyOverlay.routeShortName];
       const ownShapeFade = selectedRouteFade(ownShapeMatch);
       map.setPaintProperty('history-routes-layer', 'line-opacity', ownShapeFade.opacity as any);
-      map.setPaintProperty('history-routes-layer', 'line-width', ownShapeFade.width as any);
+      setLineWidth(map, 'history-routes-layer', ownShapeFade.width);
     }
   } else if (historyOverlay?.slug || studioAgencyFocus(fadeState)) {
     // History agency selection keeps the whole agency visible while dimming
@@ -415,10 +392,10 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
     const historyAgencyMatch: any = ['in', ['get', 'agencySlug'], ['literal', historyOverlay?.slug ? historyOverlaySlugs(historyOverlay) : focusAgencySlugs!]];
     setRouteLayerPaint(map, 'line-opacity', buildFocusCase(historyAgencyMatch, 1.0, DIM_OPACITY) as any);
     // The agency's lines at the regular route widths, the rest dimmed.
-    setRouteLayerPaint(map, 'line-width', agencyFocusWidth(historyAgencyMatch) as any);
+    setRouteLayerWidth(map, agencyFocusWidth(historyAgencyMatch));
     if (map.getLayer('history-routes-layer')) {
       map.setPaintProperty('history-routes-layer', 'line-opacity', 1);
-      map.setPaintProperty('history-routes-layer', 'line-width', ROUTE_LINE_WIDTH_BY_ZOOM as any);
+      setLineWidth(map, 'history-routes-layer', ROUTE_LINE_WIDTH_BY_ZOOM);
     }
   } else if (focusRoutes?.length) {
     // The selected route's own fade (below), for the set of routes at once.
@@ -432,14 +409,14 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
       setRouteLayerPaint(map, 'line-opacity', [
         'case', routeMatch, 0.4, DIM_OPACITY,
       ]);
-      setRouteLayerPaint(map, 'line-width', hoveredCoreRowWidth(routeMatch));
+      setRouteLayerWidth(map, hoveredCoreRowWidth(routeMatch));
     } else if (hoveredBranch) {
       // #1064, CIV-5558, CIV-5564: the hovered row's own line, or the line its trips ride (hoveredLineMatch).
       const branchMatch: any = ['all', routeMatch, ...hoveredLineMatch(hoveredBranch)];
       setRouteLayerPaint(map, 'line-opacity', [
         'case', branchMatch, 1.0, routeMatch, 0.4, DIM_OPACITY,
       ]);
-      setRouteLayerPaint(map, 'line-width', hoveredBranchWidth(branchMatch, routeMatch));
+      setRouteLayerWidth(map, hoveredBranchWidth(branchMatch, routeMatch));
       setSelectedRouteOpacity(map, ['case', branchMatch, 1, 0.25]);
     } else {
       // Same fade as History's route and search hover: the selected route stands out
@@ -477,17 +454,17 @@ function applyStopFocusPaint(
     stopFocusOpacity = ['case', branchMatch, 1.0, servingMatch, 0.4, DIM_OPACITY];
     setRouteLayerPaint(map, 'line-opacity', stopFocusOpacity);
     stopFocusWidth = hoveredBranchWidth(branchMatch, servingMatch);
-    setRouteLayerPaint(map, 'line-width', stopFocusWidth);
+    setRouteLayerWidth(map, stopFocusWidth);
   } else {
     stopFocusOpacity = ['case', servingMatch, 1.0, DIM_OPACITY];
     setRouteLayerPaint(map, 'line-opacity', stopFocusOpacity);
     stopFocusWidth = stopServingWidth(servingMatch);
-    setRouteLayerPaint(map, 'line-width', stopFocusWidth);
+    setRouteLayerWidth(map, stopFocusWidth);
   }
   // The section colours (beta) fade with the route lines they sit on (CIV-1058).
   if (map.getLayer('route-segments-layer')) {
     map.setPaintProperty('route-segments-layer', 'line-opacity', stopFocusOpacity);
-    map.setPaintProperty('route-segments-layer', 'line-width', stopFocusWidth);
+    setLineWidth(map, 'route-segments-layer', stopFocusWidth);
   }
 }
 
@@ -496,9 +473,9 @@ function applyDefaultRoutePaint(
   map: maplibregl.Map, has: RouteLayerPresence,
   { colorVisionFriendly, headwayExpr, gateHeadwayExpr, frequencySegmentOverlay }: RoutePaintInput,
 ) {
-  setRouteLayerPaint(map, 'line-width', colorVisionFriendly
+  setRouteLayerWidth(map, colorVisionFriendly
     ? buildFriendlyRouteWidthExpression(headwayExpr)
-    : ROUTE_LINE_WIDTH_BY_ZOOM as any);
+    : ROUTE_LINE_WIDTH_BY_ZOOM);
   // Dim routes that only pass the active frequency filter because part of their stops
   // qualify (#317) -- the bright frequency-qualifying-segments-layer overlay above draws
   // the real qualifying stretch on top, so the full-length base line reads as background
@@ -532,7 +509,7 @@ function applyResearchOverlayPaint(map: maplibregl.Map, nightServiceView: boolea
     const viewOn = overlay.view === 'night' ? nightServiceView : frequentServiceView;
     const paint = researchOverlayPaint(overlay.width, viewOn ? selectedRoute : null);
     map.setPaintProperty(overlay.id, 'line-opacity', paint.opacity as any);
-    map.setPaintProperty(overlay.id, 'line-width', paint.width as any);
+    setLineWidth(map, overlay.id, paint.width);
   }
 }
 

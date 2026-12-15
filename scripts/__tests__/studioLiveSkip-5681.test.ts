@@ -8,6 +8,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { failedBuiltBefore } from '../studioLiveRun';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const SCRIPT = join(ROOT, 'scripts/ci/refresh-last-success.sh');
@@ -46,6 +47,12 @@ describe('a publish that left an agency unbuilt never stops the next scheduled r
     const wf = readFileSync(join(ROOT, '.github/workflows/studio-live-refresh.yml'), 'utf8');
     expect(wf).toContain("refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' 'Every agency built'");
     expect(wf).toMatch(/- name: Every agency built\n\s+if: env\.MODE == 'publish'\n\s+continue-on-error: true/);
-    expect(readFileSync(join(ROOT, 'scripts/studio/studio-live-cloud.ts'), 'utf8')).toContain("writeFileSync(join(work, 'not-built'), String(failed));");
+    expect(readFileSync(join(ROOT, 'scripts/studio/studio-live-cloud.ts'), 'utf8')).toContain("writeFileSync(join(work, 'not-built'), String(failedBuiltBefore(failedSlugs, previous)));");
+  });
+  it('counts only failed agencies that built before: a never-built GRT stays out, a failed TTC still counts', () => {
+    const previous = { agencies: { ttc: {} as never, halifax: {} as never } };
+    expect(failedBuiltBefore(['grt'], previous)).toBe(0);
+    expect(failedBuiltBefore(['grt', 'ttc'], previous)).toBe(1);
+    expect(failedBuiltBefore(['ttc'], null)).toBe(0);
   });
 });

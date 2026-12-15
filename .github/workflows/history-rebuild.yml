@@ -225,6 +225,9 @@ jobs:
               cp "$D/rebuilt-$sh/$s-report.json" "$D/rebuilt/$s-report-$sh.json" 2>/dev/null || true
               mkdir -p "$D/full-rebuild/history-v2/$s"
               cp "$D/rebuilt-$sh"/full-rebuild/history-v2/"$s"/*.json "$D/full-rebuild/history-v2/$s/" 2>/dev/null || true
+              # CIV-4374: what each period's rebuild read, so the upload can tell a later rule change from a different feed.
+              mkdir -p "$D/full-rebuild/history-v2-read/$s"
+              cp "$D/rebuilt-$sh"/full-rebuild/history-v2-read/"$s"/*.json "$D/full-rebuild/history-v2-read/$s/" 2>/dev/null || true
               grep -E "PINNED|NOT PINNABLE|FAILED|^Pinned:" "$D/backfill-$sh.log" || true
             done
           done
