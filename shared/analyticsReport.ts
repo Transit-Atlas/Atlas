@@ -97,6 +97,9 @@ export const ANALYTICS_COPY = {
     unreachable: 'Google Analytics couldn’t be reached',
   },
   loading: LOADING_LABEL,
+  // CIV-5774 (Ryan: "split up ... all the analytics page(s) into internal and external"): Atlas's own visits never reach Google
+  // Analytics (src/lib/internalTest.ts), so the Internal tab has no figures. Not asked for: this wording.
+  internalNone: 'Atlas’s own visits aren’t counted: Google Analytics never loads on this machine, the local network or a browser opened with ?atlas_internal=1, so there are no Internal figures. Everything on the External tab is outside visitors.',
   totals: { visits: 'Visits', visitors: 'Visitors', pageViews: 'Page views', visitSeconds: 'Time per visit', returning: 'Returning visitors' },
   pages: 'Top Pages',
   where: 'Where Visitors Are',

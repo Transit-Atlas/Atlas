@@ -21,6 +21,7 @@ import { minutesText } from '../../shared/liveFormat';
 import { dateRange, isoDate, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { HOME_PATH } from '../../shared/rules/paths';
+import { useTrafficGroup } from '../components/ui/TrafficTabs';
 import { filterBreakdown } from '../../shared/analyticsFilters';
 
 /**
@@ -220,11 +221,16 @@ export default function AnalyticsPage() {
   const windows = data?.available ? data.windows : [];
   const w = windows.find(x => x.days === ANALYTICS_MAIN_DAYS);
   const shorter = windows.find(x => x.days < ANALYTICS_MAIN_DAYS);
+  // CIV-5774: the shared External / Internal switch; Google Analytics only ever holds External visits.
+  const { group, tabs } = useTrafficGroup();
+  const internal = group === 'internal';
   return (
-    <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [] }}>
+    <DocsPageLayout contents={{ title: C.title, items: w && !internal ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [] }}>
       <PageTitle>{C.title}</PageTitle>
       <p className={PAGE_LEAD}>{C.intro(ANALYTICS_MAIN_DAYS)}</p>
-      {data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
+      <div className="mt-4">{tabs}</div>
+      {internal ? <p className={PAGE_LEAD}>{C.internalNone}</p>
+        : data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !w ? <p className={PAGE_LEAD}>{!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable}</p>
           : (
             <>
