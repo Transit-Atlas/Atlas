@@ -72,9 +72,11 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   const groups = useMemo(() => mergeIntoCardRows(groupVehiclesByDirection(vehicles, directionLabels), rowKeys), [directionLabels, rowKeys, vehicles]);
   // The open destination, its vehicles listed under its row; a new route closes it, a vehicle's card keeps it for the way back.
   const routeKey = `${slug}::${routeShortName}`;
-  const [openRow, setOpenRow] = useState<string | null>(null);
-  useEffect(() => { setOpenRow(null); }, [routeKey]);
-  const toggleRow = (key: string) => setOpenRow(prev => (prev === key ? null : key));
+  // The route's own panel shares it with the page, which keeps it in the link (CIV-6002); a row in the agency's list keeps its own.
+  const [ownRow, setOwnRow] = useState<string | null>(null);
+  useEffect(() => { setOwnRow(null); }, [routeKey]);
+  const [openRow, setOpenRow] = card ? [buses.openRow, buses.setOpenRow] : [ownRow, setOwnRow];
+  const toggleRow = (key: string) => setOpenRow(openRow === key ? null : key);
   const routeLayer = useCallback((s: string) => (s === slug ? geo ?? undefined : undefined), [slug, geo]);
   const { allListed, vehicleListRef, shownVehicles, hiddenVehicles } = useVehicleListFit({ destination: openRow, vehiclesByDirection: groups, listVehicles: vehicles, selectedGroup: routeId, routeLayer, selectedRoute: routeKey, selectedDirection: openRow, fit: false });
   const colorMode = useColorMode();

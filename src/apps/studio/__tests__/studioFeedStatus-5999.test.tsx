@@ -55,6 +55,10 @@ describe('the list opens above the panel (CIV-5999)', () => {
     expect(screen.getByTestId('live-status-panel').compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('panel')).toBe(panel);
   });
+  it('and never sets the panel\'s width, which would sweep it over the map as the list closes (CIV-6002)', () => {
+    const column = readFileSync(join(import.meta.dirname, '../StudioLivePanel.tsx'), 'utf8').match(/const STATUS_COLUMN = `([^`]*)`/)![1];
+    expect(column).not.toMatch(/\*:!?(min-|max-)?w-/);
+  });
   it("main Live and Studio share the status, the button's list and what closes it", () => {
     const read = (p: string) => readFileSync(join(import.meta.dirname, '../..', p), 'utf8');
     expect(read('live/liveVehicles/useLiveFeedStatus.ts')).toContain('= useStatusFeeds(');

@@ -5,6 +5,7 @@ import { useLiveVehiclesMapOverlay, type LiveVehicle } from '../../context/LiveV
 import { useAgencies } from '../../hooks/useAgencies';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { useLiveFeeds } from '../../hooks/useLiveFeeds';
+import { useLiveViewUrl } from '../../hooks/useLiveView';
 import { resolveLiveVehicles } from '../../utils/liveResolveVehicles';
 import type { MapFocus } from '../../utils/routeFocus';
 import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
@@ -28,6 +29,9 @@ export interface StudioBuses {
   closeVehicle: () => void;
   /** The vehicles of the open destination, which stay at full strength on the map; null for the whole route. */
   setFocusIds: (ids: string | null) => void;
+  /** The open destination on the route's own panel, its vehicles listed under its row; null with none open. */
+  openRow: string | null;
+  setOpenRow: (key: string | null) => void;
   /** Overlapping vehicles under the last click, to pick one from. */
   pickVehicles: LiveVehicle[];
   modeWordFor: ReturnType<typeof useSelectedRouteInfo>['modeWordFor'];
@@ -93,10 +97,14 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
     setVehicleFly({ lat: v.lat, lon: v.lon, ts: Date.now() });
     setFocusedVehicle({ id: v.id, lat: v.lat, lon: v.lon, ts: Date.now() });
   }, []);
+  // The open destination belongs to its route: another route, or none, closes it; a vehicle's card keeps it for the way back.
+  const [openedRow, setRow] = useState<{ route: string; key: string } | null>(null);
+  const openRow = openedRow && openedRow.route === route ? openedRow.key : null;
+  const setOpenRow = useCallback((key: string | null) => setRow(key != null && route ? { route, key } : null), [route]);
   const closeVehicle = useCallback(() => { setOpened(null); setFocusedVehicle(null); }, []);
   // A vehicle's card belongs to its route: leaving the route (Back, an empty-map click, the search) closes it.
   const card = opened && opened.slug === slug && opened.routeShortName === shortName && all.some(v => v.id === opened.id) ? opened : null;
-  useEffect(() => { if (!route) closeVehicle(); setVehiclePick(null); }, [slug, route, closeVehicle]);
+  useEffect(() => { if (!route) { closeVehicle(); setRow(null); } setVehiclePick(null); }, [slug, route, closeVehicle]);
   const pickVehicles = useMemo(() => (vehiclePick ?? []).flatMap(id => all.find(v => v.id === id) ?? []), [vehiclePick, all]);
 
   const listOpen = useRef(false);
@@ -116,6 +124,13 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
     return was;
   }, []);
 
+  // CIV-6002: the open vehicle and destination in the address, as main Live's link, so a shared link reopens them.
+  const onRoute = useMemo(() => { const vs = shortName ? all.filter(v => v.routeShortName === shortName) : []; return vs.length ? { vehicles: vs } : null; }, [all, shortName]);
+  useLiveViewUrl({
+    active: true, cardVehicleId: card?.id ?? null, selectedDirection: openRow, selectedGroup: onRoute,
+    onRestore: (vehicle, group) => { if (vehicle) openVehicle(vehicle); if (group) setOpenRow(group); },
+  });
+
   const routeFeature = useCallback((_slug: string, name: string) => (geo ? routeFeatureForShortName(geo.features, name) : undefined), [geo]);
   const { modeWordFor, vehicleNounFor } = useSelectedRouteInfo(null, routeFeature);
 
@@ -127,6 +142,6 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return {
     vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status,
-    buses: { card, openVehicle, closeVehicle, setFocusIds, pickVehicles, modeWordFor, vehicleNounFor },
+    buses: { card, openVehicle, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
   };
 }
