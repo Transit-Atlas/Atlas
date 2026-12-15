@@ -1,0 +1,77 @@
+name: "Monitor: weekly R2 inventory"
+
+# CIV-5833: every Monday, list every R2 bucket (object counts and sizes by prefix) with a read-only key and commit the
+# report to Atlas-Internal at docs/operations/R2_INVENTORY.md, which ARCHITECTURE.md links to. It replaces the table
+# that was pasted by hand; nothing is written to R2. Secrets: R2_ACCOUNT_ID, R2_INVENTORY_ACCESS_KEY_ID and
+# R2_INVENTORY_SECRET_ACCESS_KEY (read only; never the pipeline's write pair), ATLAS_INTERNAL_RECORDS_TOKEN to commit.
+# Without the inventory key or the records token it warns and skips.
+
+on:
+  schedule:
+    # Mondays 11:00 UTC, before the 12:00 change roll-up.
+    - cron: '0 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-inventory-weekly
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_INVENTORY_ACCESS_KEY_ID: ${{ secrets.R2_INVENTORY_ACCESS_KEY_ID }}
+      R2_INVENTORY_SECRET_ACCESS_KEY: ${{ secrets.R2_INVENTORY_SECRET_ACCESS_KEY }}
+      R2_INVENTORY_BUCKETS: atlas atlas-archive atlas-live atlas-mcp-live atlas-navigation atlas-staging
+      RECORDS_TOKEN: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+    steps:
+      - name: Need the keys
+        id: keys
+        run: |
+          if [ -z "$R2_INVENTORY_ACCESS_KEY_ID" ] || [ -z "$RECORDS_TOKEN" ]; then
+            echo "::warning::R2_INVENTORY_ACCESS_KEY_ID or ATLAS_INTERNAL_RECORDS_TOKEN is not set, so the R2 inventory was not written."
+            echo "have=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.have == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.keys.outputs.have == 'true'
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install
+        if: steps.keys.outputs.have == 'true'
+        run: npm ci --ignore-scripts
+      - name: List the buckets
+        if: steps.keys.outputs.have == 'true'
+        run: npx tsx scripts/ops/r2-inventory.ts --out "$RUNNER_TEMP/R2_INVENTORY.md"
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.have == 'true'
+        with:
+          repository: Transit-Atlas/Atlas-Internal
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          path: _atlas-internal
+      - name: Commit the report to Atlas-Internal
+        if: steps.keys.outputs.have == 'true'
+        working-directory: _atlas-internal
+        run: |
+          mkdir -p docs/operations
+          cp "$RUNNER_TEMP/R2_INVENTORY.md" docs/operations/R2_INVENTORY.md
+          git config user.name "Ryan Hanna"
+          git config user.email "36575799+ryanphanna@users.noreply.github.com"
+          git add docs/operations/R2_INVENTORY.md
+          if git diff --cached --quiet; then echo "The inventory is unchanged."; exit 0; fi
+          git commit -m "R2 inventory, $(date -u +%Y-%m-%d) (CIV-5833)"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase --quiet
+          done
+          echo "::warning::The R2 inventory was written but could not be pushed to Atlas-Internal."
+          exit 1
