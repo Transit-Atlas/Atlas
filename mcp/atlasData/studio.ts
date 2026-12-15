@@ -3,6 +3,7 @@ import { frequencyChange } from '../../shared/frequencyChange';
 import { pairFigures } from '../../shared/studioFigureText';
 import type { StudioBeforeAfterFile } from '../../shared/studioBeforeAfter';
 import { pairChanges } from '../../shared/scheduleChangePairing';
+import { publicTierOf } from '../../shared/rules/frequency';
 import { studioGroups, type StudioDay, type StudioVehicleGroup } from '../../shared/studioVehicles';
 import { findRoute, otherExactMatches } from './routes';
 import { store } from './state';
@@ -37,7 +38,11 @@ export function frequencyChanges(file: StudioBeforeAfterFile) {
     const change = frequencyChange(before, after);
     // CIV-4800 (#1508): where a side runs only part of the period, both sides in the route card's words, as Studio shows them.
     const cardWords = c.before?.edge?.[period] || c.after?.edge?.[period] ? pairFigures(c.before ?? null, c.after ?? null, period) : null;
-    if (change) out.push({ cardWords, route: c.route, name: c.name, period: PERIOD_LABELS[period], hours: formatPeriodRange(period), before, after, beforeRuns: runsInPeriod(c.before, period), afterRuns: runsInPeriod(c.after, period), steps: change.steps, better: change.better, publicChange: change.publicChange, tripsBefore: c.before?.trips ?? null, tripsAfter: c.after?.trips ?? null });
+    const beforeRuns = runsInPeriod(c.before, period), afterRuns = runsInPeriod(c.after, period);
+    // CIV-5869: both sides reading Irregular (still running, no map grade on either side: a wait past the slowest
+    // grade against no figure) is no frequency change, however the waits differ; a part-period row keeps its card words.
+    if (change && !cardWords && beforeRuns && afterRuns && (before == null || publicTierOf(before) == null) && (after == null || publicTierOf(after) == null)) continue;
+    if (change) out.push({ cardWords, route: c.route, name: c.name, period: PERIOD_LABELS[period], hours: formatPeriodRange(period), before, after, beforeRuns, afterRuns, steps: change.steps, better: change.better, publicChange: change.publicChange, tripsBefore: c.before?.trips ?? null, tripsAfter: c.after?.trips ?? null });
   }
   return out.sort((a, b) => b.steps - a.steps || Number(b.publicChange) - Number(a.publicChange));
 }

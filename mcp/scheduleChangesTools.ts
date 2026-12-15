@@ -98,19 +98,23 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     const { from, size } = pageOf({ offset, limit });
     const paired = data.pairedChanges(file);
     const stepChanges = changes.filter(c => c.publicChange);
+    const added = paired.filter(c => !c.before), removed = paired.filter(c => !c.after);
+    const page = changes.slice(from, from + size);
+    // CIV-5869: an offset at or past the end showed "4–3"; an empty page reads as none of them shown.
+    const shown = page.length ? `${from + 1}–${from + page.length}` : `0 of ${changes.length} shown`;
     return {
       compares,
       agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
       figureNote: gradeFigure('before and after are each', 'route_frequency'),
-      routesAdded: paired.filter(c => !c.before).map(c => c.route), routesRemoved: paired.filter(c => !c.after).map(c => c.route),
+      routesAdded: added.map(c => c.route), routesRemoved: removed.map(c => c.route), ...(added.length || removed.length ? { addedRemovedScopeNote: MCP_ANSWER_NOTES.changesAddedRemovedWhole } : {}),
       ...(await removedRunsOtherDays(a, file.day, paired.filter(c => !c.after).map(c => c.route))),
       // Atlas-Internal#1650 (CIV-5377): each added or removed route's trips that day, so the trips a removal lost can be told.
       ...(paired.some(c => !c.before || !c.after) ? {
         routesAddedOrRemovedTrips: paired.filter(c => !c.before || !c.after).map(c => ({ route: c.route, ...(c.name ? { name: c.name } : {}), change: c.before ? 'removed' : 'added', tripsPerDay: (c.before ?? c.after)!.trips })),
         routesAddedOrRemovedTripsNote: MCP_ANSWER_NOTES.changesAddedRemovedTrips,
       } : {}),
-      frequencyChanges: changes.slice(from, from + size).map(changeRow),
-      frequencyChangeCount: stepChanges.length, ...(stepChanges.length < changes.length ? { sameOnTheMapNote: MCP_ANSWER_NOTES.changesSameOnMapCount(changes.length - stepChanges.length) } : {}), shown: `${from + 1}–${Math.min(from + size, changes.length)}`,
+      frequencyChanges: page.map(changeRow),
+      frequencyChangeCount: stepChanges.length, ...(stepChanges.length < changes.length ? { sameOnTheMapNote: MCP_ANSWER_NOTES.changesSameOnMapCount(changes.length - stepChanges.length) } : {}), shown,
       ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
       howToRead: MCP_ANSWER_NOTES.changesHowToRead,
       ...(changes.slice(from, from + size).some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),
