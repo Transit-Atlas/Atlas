@@ -730,9 +730,10 @@
       "lastHeld": "2026-12-15",
       "runs": 4,
       "message": "loses Tram/Light Rail (live Bus, Tram/Light Rail; new Bus, Subway/Metro)",
-      "outcome": "held",
+      "outcome": "cleared",
       "cause": "needs Ryan: mode-lost: loses Tram/Light Rail (live Bus, Tram/Light Rail; new Bus, Subway/Metro)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "ozark",
