@@ -33,6 +33,7 @@ mcp/liveGaps-1594.test.ts
 mcp/liveWeekdaysDays-5492.test.ts
 mcp/macAgencies.test.ts
 mcp/mcpCopies-5339.test.ts
+mcp/mcpToolRules-4972.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
 mcp/overnightFirst-1581.test.ts
