@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio opens over its agency with its routes drawn**: a cold load sometimes left the map on Toronto with nothing in view, because the map had already saved its starting view by the time Studio asked whether to frame.
 - **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
 - **The internal Analytics page shows which map filters visitors change and to what**: it showed only a total for filter changes, so which ones people use (time, mode, frequency, agencies) couldn't be told.
 - **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
