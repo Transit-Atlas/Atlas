@@ -51,8 +51,8 @@ function refuse(reason: string): ArchiveSelection {
   return { ok: false, noArchive: false, reason: `cannot tell which archived zip is newest: ${reason}` };
 }
 
-/** The single most recently uploaded zip, or null when timestamps are missing or tied. */
-function newestUpload(zips: ArchiveObject[]): ArchiveObject | null {
+/** The single most recently uploaded zip, or null when timestamps are missing or tied (also History's vote tie, CIV-5805). */
+export function newestUpload(zips: ArchiveObject[]): ArchiveObject | null {
   if (zips.some(obj => !obj.lastModified)) return null;
   const byTime = [...zips].sort((a, b) => b.lastModified!.getTime() - a.lastModified!.getTime());
   const [top, second] = byTime;

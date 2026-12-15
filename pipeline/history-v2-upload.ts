@@ -94,7 +94,7 @@ export interface UploadItem {
 
 /**
  * CIV-4374 (History B): what the fetch (history-v2-fetch-pinned.ts) wrote to sources.json beside the zip folder: the
- * periods whose zip it picked by vote, and the periods it kept as published because the vote split or no zip covered
+ * periods whose zip it picked by vote, and the periods it kept as published because the vote tied with no upload order or no zip covered
  * the anchor week. Empty when the file is missing or unreadable.
  */
 export function readFetchVotes(zipDir: string): { picked: Set<string>; kept: Array<{ periodKey: string; reason: string }> } {

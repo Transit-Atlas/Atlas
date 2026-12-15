@@ -11,7 +11,7 @@
  * A period's zip is, in order: the archived zip whose key ends with the sidecar's mainZipSha256, an archived
  * zip gtfs/archive/{slug}/ named by the period key (when several are, the one whose own hash gives the sidecar's
  * feedSha256, checked after download: CIV-5721; when no stored hash names one, the zip in force in the week the period
- * was read, by vote: CIV-4374, pickPeriodZipByVote; a split or uncovered week keeps the published period), then (MBTA only) MBTA's own archive
+ * was read, by vote: CIV-4374, pickPeriodZipByVote; a tie reads the newest upload of the tied zips, CIV-5805; an uncovered week keeps the published period), then (MBTA only) MBTA's own archive
  * (cdn.mbta.com/archive/archived_feeds.txt): the file named by the period key, the feed ending on it, then the
  * one feed in force on the sidecar's refDate; then (CIV-1862, any agency whose config names an MDB feed id, with
  * MDB_REFRESH_TOKEN set) the Mobility Database dataset in force on refDate (pickMdbSource). Uses only list and
@@ -20,7 +20,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isEntryPoint, parseFlags } from './historyPublishLib.js';
-import { selectArchiveForAgency, type ArchiveObject } from './archiveSelection.js';
+import { newestUpload, selectArchiveForAgency, type ArchiveObject } from './archiveSelection.js';
 import { supplementalArchiveStem } from './agencyFeeds.js';
 import { feedSetSha256, zipSha256 } from './feedPeek.js';
 import { readFeedTables } from './feedDates.js';
@@ -140,20 +140,23 @@ export function periodAnchorWeek(sc: { refDate: string; refDateQuality?: unknown
 export interface ZipVote { key: string; sha256: string | null; trips: number; inForce: boolean }
 
 /** CIV-4374: why a vote picks no zip; the period is then kept as published. */
-export const VOTE_SPLIT = 'vote split';
+export const VOTE_TIE_NO_ORDER = 'vote tie, upload order unknown';
 export const VOTE_NO_COVER = 'no zip covers the anchor week';
 
 /**
  * CIV-4374 (History B): several archived zips carry the period key and no stored hash names one. Each is read in the
  * period's anchor week (periodAnchorWeek) as firstFullWeekAnchor reads a week (weekInForce); the one zip in force that
- * week with the most trips wins. A tie at the top is a split and no zip in force is no cover: either way no source
- * (reason VOTE_SPLIT / VOTE_NO_COVER), so the period is not rebuilt and its published file stays. The pick's
+ * week with the most trips wins. CIV-5805: a tie at the top reads the newest upload among the tied zips only
+ * (newestUpload, the order selectArchiveForAgency uses; `listUploads` is the archive listing, read only on a tie); a zip
+ * that lost the vote is never picked. Upload times missing or equal among the tied zips (VOTE_TIE_NO_ORDER), or no zip
+ * in force (VOTE_NO_COVER), give no source, so the period is not rebuilt and its published file stays. The pick's
  * candidates are the winner alone: a winner lacking published routes is not traded for a zip that lost the vote.
  */
 export async function pickPeriodZipByVote(
   pick: { source: ZipSource | null; reason?: string; candidates: string[] },
   weekStart: string,
   read: (key: string) => Promise<Buffer | null>,
+  listUploads: () => Promise<readonly ArchiveObject[]>,
 ): Promise<{ pick: { source: ZipSource | null; reason?: string; candidates: string[] }; buf?: Buffer; votes: ZipVote[] }> {
   const votes: ZipVote[] = [];
   const bufs = new Map<string, Buffer>();
@@ -169,9 +172,16 @@ export async function pickPeriodZipByVote(
   if (covering.length === 0) return { pick: { source: null, reason: VOTE_NO_COVER, candidates: pick.candidates }, votes };
   const top = Math.max(...covering.map(v => v.trips));
   const winners = covering.filter(v => v.trips === top);
-  if (winners.length > 1) return { pick: { source: null, reason: VOTE_SPLIT, candidates: pick.candidates }, votes };
-  const key = winners[0].key;
-  const why = `vote: the zip in force in the week of ${weekStart} (${pick.candidates.indexOf(key) + 1} of ${pick.candidates.length})`;
+  let key = winners[0].key;
+  let why = `vote: the zip in force in the week of ${weekStart} (${pick.candidates.indexOf(key) + 1} of ${pick.candidates.length})`;
+  if (winners.length > 1) {
+    const listing = await listUploads();
+    const tied = winners.map(w => listing.find(o => o.key === w.key) ?? { key: w.key, lastModified: null });
+    const newest = newestUpload(tied);
+    if (!newest) return { pick: { source: null, reason: VOTE_TIE_NO_ORDER, candidates: pick.candidates }, votes };
+    key = newest.key;
+    why = `vote tie between ${winners.length} zips in force in the week of ${weekStart}; newest upload ${key} (CIV-5805)`;
+  }
   return { pick: { source: { kind: 'r2', key, why }, candidates: [key] }, buf: bufs.get(key), votes };
 }
 
@@ -477,6 +487,9 @@ async function main(): Promise<void> {
   if (mdbNote) console.log(`Mobility Database not searched: ${mdbNote}`);
 
   const sources: Array<Record<string, unknown>> = [];
+  // CIV-5805: the archive listing, read once and only when a vote ties.
+  let archiveListing: Promise<ArchiveObject[]> | undefined;
+  const listArchive = () => (archiveListing ??= r2.r2ListArchiveObjects(`gtfs/archive/${slug}/`));
   for (const key of sidecarKeys) {
     const periodKey = key.slice(key.lastIndexOf('/') + 1, -'.json'.length);
     const body = await r2.r2GetArchive(key);
@@ -541,7 +554,7 @@ async function main(): Promise<void> {
         // CIV-4374: no stored hash names one of the zips: the one in force in the week the period was read, by vote.
         if (!hashed && pick.source?.kind === 'r2' && pick.candidates.length > 1) {
           const weekStart = periodAnchorWeek(sc);
-          const vote = await pickPeriodZipByVote(pick, weekStart, k => r2.r2GetArchiveBuffer(k));
+          const vote = await pickPeriodZipByVote(pick, weekStart, k => r2.r2GetArchiveBuffer(k), listArchive);
           for (const v of vote.votes) console.log(`${periodKey}: vote ${v.key} sha256 ${v.sha256?.slice(0, 16) ?? '(unreadable)'}: ${v.trips} trips in the week of ${weekStart}${v.inForce ? '' : ', not in force'}`);
           row.vote = { weekStart, candidates: vote.votes.map(v => ({ ...v, sha256: v.sha256?.slice(0, 16) ?? null })) };
           if (!vote.pick.source) {
