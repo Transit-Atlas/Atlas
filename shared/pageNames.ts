@@ -102,6 +102,17 @@ export const FOOTER_HEADINGS = {
   atlas: 'Atlas',
 } as const;
 
+/**
+ * The internal home's section headings (/internal). CIV-5973 (Ryan, 2026-12-15, picked 1 twice, "1 and next"): Analytics
+ * and Build stats get their own "Stats" section beside Planning.
+ */
+export const INTERNAL_HEADINGS = {
+  tools: 'Tools',
+  planning: 'Planning',
+  stats: 'Stats',
+  diagnostics: 'Diagnostics',
+} as const;
+
 /** Browser tab titles stay within this many characters (shared/rules/limits.ts). */
 export { TAB_TITLE_MAX };
 

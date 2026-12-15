@@ -8,9 +8,10 @@ import SparkTile from '../SparkTile';
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 describe('usage tiles draw the route card sparkline (CIV-5771)', () => {
-  it('the card chart and the tile both render through the shared SparkBar and SparkColumnBox', () => {
+  it('the card chart and the tile both render through the shared SparkBar and SparkColumns', () => {
     for (const file of ['../../Interval/HeadwaySparkline.tsx', '../SparkTile.tsx']) {
-      expect(src(file)).toMatch(/import \{[^}]*SparkBar[^}]*SparkColumnBox[^}]*\} from '(\.\.\/charts|\.)\/SparkBar'/);
+      // CIV-5976: the whole row now (SparkColumns, which draws SparkColumnBox), not only the column and bar.
+      expect(src(file)).toMatch(/import \{[^}]*SparkBar[^}]*SparkColumns[^}]*\} from '(\.\.\/charts|\.)\/SparkBar'/);
       expect(src(file)).toMatch(/<SparkBar /);
     }
     // No bar of its own: the tile has no inline-styled bar span left.

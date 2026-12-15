@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { groupCalls, type McpCallGroup, type McpLocalCall } from '../shared/mcpCallLog';
-import { tagsOfLocalClient } from '../shared/mcpTestTally';
+import { isLocalCheckClient, tagsOfLocalClient } from '../shared/mcpTestTally';
 import { MCP_PRODUCT_NAME } from '../shared/pageNames';
 
 /** The log folder, or null when logging is off or the main checkout can't be found. */
@@ -32,14 +32,18 @@ export function recordCall(dir: string | null, call: McpLocalCall): void {
   } catch (e) { console.error(`${MCP_PRODUCT_NAME}: the call wasn't logged (${(e as Error).message})`); }
 }
 
-/** Every logged call's totals per app and tool, for the MCP page; null when there is no log folder. */
-export function localCallGroups(dir: string | null = callLogDir()): McpCallGroup[] | null {
+/** Every logged call's totals per app and tool, for the MCP page, our own checks left out (isLocalCheckClient); null when there is no log folder. */
+/** CIV-5978: `since` (an ISO time) keeps only the calls from then on. */
+export function localCallGroups(dir: string | null = callLogDir(), since: string | null = null): McpCallGroup[] | null {
   if (!dir || !existsSync(dir)) return null;
   const calls: McpLocalCall[] = [];
   for (const f of readdirSync(dir).filter(n => /^\d{4}-\d{2}\.jsonl$/.test(n)).sort()) {
     for (const line of readFileSync(join(dir, f), 'utf8').split('\n')) {
       if (!line.trim()) continue;
-      try { calls.push(JSON.parse(line) as McpLocalCall); } catch { /* a line cut short by a crash */ }
+      try {
+        const call = JSON.parse(line) as McpLocalCall;
+        if ((!since || call.at >= since) && !isLocalCheckClient(call.client)) calls.push(call);
+      } catch { /* a line cut short by a crash */ }
     }
   }
   return groupCalls(calls, tagsOfLocalClient);

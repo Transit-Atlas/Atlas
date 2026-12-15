@@ -13,8 +13,8 @@ import Pill from '../ui/Pill';
 import ExpandDialog, { ExpandButton } from '../ui/ExpandDialog';
 import LegendItem from '../ui/LegendItem';
 import { headwayEvery, runTimeAmount } from '../../utils/headwayText';
-import { SPARK_BAR_OPACITY, SparkBar, SparkColumnBox } from '../charts/SparkBar';
-import { TripTimeStrip, AxisOverlay, tripTimeAxisTicks, tripTimeHeading, FULL_DAY_BAR_SHAPE, CARD_BAR_SHAPE, FULL_DAY_COLUMN_ROW, type TripTimeStack } from './TripTimeStrip';
+import { SPARK_BAR_OPACITY, SparkBar, SparkColumns, type SparkColumn } from '../charts/SparkBar';
+import { TripTimeStrip, AxisOverlay, tripTimeAxisTicks, tripTimeHeading, FULL_DAY_BAR_SHAPE, CARD_BAR_SHAPE, type TripTimeStack } from './TripTimeStrip';
 import { type TripTimeSeries } from '../../utils/tripTime';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
@@ -312,8 +312,7 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
             }}
           />
         ))}
-        <div className={`relative z-10 ${FULL_DAY_COLUMN_ROW} items-end`}>
-          {HOURS.map(h => {
+        <SparkColumns className="relative z-10" height={H} columns={HOURS.map((h): SparkColumn => {
             const hw = displayedByHour[h];
             const maxGap = maxGapByHour?.[h];
             const hasValue = hw != null;
@@ -327,13 +326,12 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
             const opacity = !hasValue ? undefined : BAR_OPACITY[hourBarEmphasis(h, activePeriodKey, litPeriod)];
             // CIV-4882: trips but no gap figure: the smallest bar, no-tier grey, its trip count as the title.
             const tripsOnly = !hasValue && (tripsByHour?.[h] ?? 0) > 0 ? tripsByHour![h] : 0;
-            return (
-              <div
-                key={h}
-                className="flex-1 min-w-0 flex flex-col items-center"
-                title={hasValue && !expanded && hourTitle ? hourTitle(h) : tripsOnly > 0 && !expanded ? countOf(tripsOnly, 'trip') : undefined}
-              >
-                <SparkColumnBox height={H} hovered={isTooltipHover && hasValue}>
+            return {
+              key: h,
+              hovered: isTooltipHover && hasValue,
+              title: hasValue && !expanded && hourTitle ? hourTitle(h) : tripsOnly > 0 && !expanded ? countOf(tripsOnly, 'trip') : undefined,
+              bar: (
+                <>
                   {tripsOnly > 0 && (
                     <div
                       data-testid="sparkline-trips-only"
@@ -358,11 +356,11 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
                       <SparkBar height={barH} color={barColor!} shape={barShape} opacity={opacity} hovered={isTooltipHover} />
                     )
                   )}
-                </SparkColumnBox>
-              </div>
-            );
+                </>
+              ),
+            };
           })}
-        </div>
+        />
 
       </div>
       {expanded && !sharedMode && (

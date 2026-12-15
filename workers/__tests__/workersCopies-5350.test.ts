@@ -11,7 +11,7 @@ import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
 import { livePackKey } from '../../shared/liveArchivePack';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { SITE_URL, MCP_ENDPOINT_PATH } from '../../shared/rules/paths';
-import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY } from '../../shared/mcpLinks';
+import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_CHECK_HEADER } from '../../shared/mcpLinks';
 import { MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../shared/mcpTesters';
 
 // The hosted MCP and the Live reader are typed by their own tsconfigs (workers/*/tsconfig.json), which tsconfig.workers.json
@@ -216,11 +216,11 @@ describe('the hosted MCP call log and admin reads', () => {
   const NOW = new Date('2026-11-18T12:00:00.000Z');
   const SINCE = '2026-11-17T12:00:00.000Z';
   // CIV-5878: with the link's own rows, whose Live kinds may open a Mac-only Live agency for that link alone.
-  const TESTER_SQL = 'SELECT t.name, t.kind, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used, (SELECT json_group_array(json_object(\'city\', r.city, \'kinds\', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL';
-  const MORE_SQL = 'SELECT t.name, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used FROM testers t WHERE substr(t.token_hash, 1, ?) = ? AND t.revoked_at IS NULL';
-  const FREEING_SQL = 'SELECT at FROM calls WHERE tester = ? AND at >= ? ORDER BY at LIMIT 1 OFFSET ?';
-  const INSERT_TOOL = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-  const INSERT_REQUEST = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  const TESTER_SQL = 'SELECT t.name, t.kind, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0) AS used, (SELECT json_group_array(json_object(\'city\', r.city, \'kinds\', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL';
+  const MORE_SQL = 'SELECT t.name, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0) AS used FROM testers t WHERE substr(t.token_hash, 1, ?) = ? AND t.revoked_at IS NULL';
+  const FREEING_SQL = 'SELECT at FROM calls WHERE tester = ? AND at >= ? AND COALESCE(internal_check, 0) = 0 ORDER BY at LIMIT 1 OFFSET ?';
+  const INSERT_TOOL = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check, token_via) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  const INSERT_REQUEST = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check, token_via) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
   const tool = SERVER_TOOLS.map(t => t.name).find(n => !LIVE_TOOLS.includes(n))!;
 
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); });
@@ -257,7 +257,7 @@ describe('the hosted MCP call log and admin reads', () => {
         const { calls, send } = setup();
         await send(admin(`${path}${p === null ? '' : `?limit=${p}`}`));
         out.push(calls[0].args.at(-1));
-        if (p === null) expect(calls[0].sql).toBe(path.includes('agency') ? 'SELECT c.id, c.at, c.tester, c.tool, c.question, c.ok, c.result FROM calls c JOIN testers t ON t.name = c.tester WHERE t.kind = ? ORDER BY c.id DESC LIMIT ?' : 'SELECT id, at, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo FROM calls WHERE tester = ? ORDER BY id DESC LIMIT ?');
+        if (p === null) expect(calls[0].sql).toBe(path.includes('agency') ? 'SELECT c.id, c.at, c.tester, c.tool, c.question, c.ok, c.result FROM calls c JOIN testers t ON t.name = c.tester WHERE COALESCE(c.internal_check, 0) = 0 AND t.kind = ? ORDER BY c.id DESC LIMIT ?' : 'SELECT id, at, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo FROM calls WHERE tester = ? AND COALESCE(internal_check, 0) = 0 ORDER BY id DESC LIMIT ?');
       }
       return out;
     };
@@ -287,14 +287,28 @@ describe('the hosted MCP call log and admin reads', () => {
       expect(res.status).toBe(200);
       expect(calls[0]).toEqual({ sql: TESTER_SQL, args: [SINCE, HASH] });
       const insert = calls.find(c => c.sql === INSERT_TOOL)!;
-      expect(insert.args).toHaveLength(17);
+      expect(insert.args).toHaveLength(19);
+      // CIV-5856: the way the token arrived, never the token.
+      expect(insert.args.at(-1)).toBe('path');
       const [at, tester, name, args, q, id, ok, badInput, result, ms, release, clientName, clientVersion, server] = insert.args;
       expect([at, tester, name, args, q, id, release, clientName, clientVersion, server]).toEqual([NOW.toISOString(), 'bob', tool, '{"agency":"x"}', wantQuestion, wantId, 'local', null, null, stampedVersion('abc1234')]);
       expect([typeof ok, typeof badInput, typeof result, ms]).toEqual(['number', 'number', 'string', 0]);
       // CIV-5465: the answer's size, a cold start flag, and the colo (none on a test request, which has no cf).
-      const [resultChars, cold, colo] = insert.args.slice(14);
+      const [resultChars, cold, colo, check] = insert.args.slice(14);
       expect([resultChars, [0, 1].includes(cold as number), colo]).toEqual([(result as string).length, true, null]);
+      // CIV-5974: a call without the check header is a person's call (internal_check 0).
+      expect(check).toBe(0);
     }
+  });
+
+  // CIV-5974: our own check sends the header, and its call is logged as a check.
+  it('logs a call that sends the check header as a check', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}', { status: 404 }));
+    const { calls, send } = setup({ tester: row });
+    const req = rpc(tool, { question: 'q', question_id: 'i', agency: 'x' });
+    const res = await send(new Request(req, { headers: { ...Object.fromEntries(req.headers), [MCP_CHECK_HEADER]: '1' } }));
+    expect(res.status).toBe(200);
+    expect(calls.find(c => c.sql === INSERT_TOOL)!.args.slice(-2)).toEqual([1, 'path']);
   });
 
   it('logs a request for more use the same way, without bad_input', async () => {
@@ -302,7 +316,8 @@ describe('the hosted MCP call log and admin reads', () => {
     const res = await send(rpc('request_more_use', { question: 'q'.repeat(2500), question_id: `  ${'i'.repeat(150)}  `, contact: 'a@b.test' }));
     expect(res.status).toBe(200);
     const insert = calls.find(c => c.sql === INSERT_REQUEST)!;
-    expect(insert.args).toHaveLength(16);
+    expect(insert.args).toHaveLength(18);
+    expect(insert.args.at(-1)).toBe('path');
     const [at, tester, name, args, q, id, ok, result, ms, release, clientName, clientVersion, server] = insert.args;
     expect([at, tester, name, args, q, id, ok, release, clientName, clientVersion, server]).toEqual([NOW.toISOString(), 'bob', 'request_more_use', '{"contact":"(given)"}', 'q'.repeat(2000), 'i'.repeat(100), 0, null, null, null, stampedVersion('abc1234')]);
     expect([typeof result, ms]).toEqual(['string', 0]);

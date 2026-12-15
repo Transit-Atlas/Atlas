@@ -9,6 +9,7 @@
  * <out>/{slug}-summary.md. --write (ticket CIV-4851 only) first copies every changed file to
  * history-v1-replaced/CIV-4851/<original key>, then overwrites; see historyV1Reread.ts. The workflow runs it only at main's tip.
  */
+import { applyPublishFlags, assertPublishFlagsSet } from './publishFlags.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isEntryPoint, parseFlags } from './historyPublishLib.js';
@@ -20,6 +21,9 @@ const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 async function main(): Promise<number> {
   await import('./loadEnv.js');
+  // CIV-6037: here, not only per period, where a failure is recorded as a skip.
+  applyPublishFlags();
+  assertPublishFlagsSet();
   const { values, bools } = parseFlags(process.argv.slice(2), ['--slug', '--out', '--period', '--ticket'], ['--write']);
   const slug = values['--slug'];
   const out = values['--out'];

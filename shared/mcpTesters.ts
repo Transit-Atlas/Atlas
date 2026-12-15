@@ -37,6 +37,12 @@ export const MCP_DAILY_CAP_BY_KIND: Readonly<Record<McpLinkKind, number | null>>
 export const MCP_CALL_TOOLS_SHOWN = 3;
 /** The MCP page's usage chart: the days it can show, ending today (UTC). The local API reads the longest. */
 export const MCP_USAGE_DAY_CHOICES = [7, 14, 28] as const;
+/**
+ * CIV-5978 (Ryan, of the tools chart: "why is it 6? should it be tools with more than x calls in the timeframe the page
+ * uses?"): the chart shows each tool with at least this many calls in the days the page's day picker shows. Not asked for:
+ * the value 3.
+ */
+export const MCP_TOOL_CHART_MIN_CALLS = 3;
 export type McpUsageDayChoice = typeof MCP_USAGE_DAY_CHOICES[number];
 /** CIV-2944 (Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28"); superseded by CIV-5526: it opens on 14 days. */
 // CIV-5526 (Ryan: "maybe we make it 14 days by default so they look less empty").
@@ -59,6 +65,13 @@ export function usageDay(at: string | Date): string {
   const p = Object.fromEntries(usageDayFormat.formatToParts(typeof at === 'string' ? new Date(at) : at).map(x => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}`;
 }
+/** CIV-5978: the first instant of a Toronto day as the ISO time the call logs record (midnight is 04:00 or 05:00 UTC). */
+export function usageDayStartIso(day: string): string {
+  const edt = `${day}T04:00:00.000Z`;
+  return usageDay(edt) === day ? edt : `${day}T05:00:00.000Z`;
+}
+/** CIV-5978: the start of the last `days` Toronto days, today included: the days the usage tiles show. */
+export const usageWindowStartIso = (days: number, today: Date = new Date()): string => usageDayStartIso(shiftDay(usageDay(today), -(days - 1)));
 /** A day ("2026-11-22") `by` days later (earlier when negative). */
 export function shiftDay(date: string, by: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);

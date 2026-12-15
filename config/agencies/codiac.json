@@ -42,7 +42,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 70,
+      "featureCount": 72,
       "feedExpiry": "20270220",
       "routeCount": 22,
       "problemShapes": 0,
@@ -50,8 +50,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "headsignFromLastStop": true,
   "timezone": "America/Halifax",
@@ -65,5 +64,6 @@
   "lastServiceWeek": "a218089f009567d4",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20270220-ac31f1fb4544d51a"
+  "lastRawArchiveKey": "20270220-ac31f1fb4544d51a",
+  "lastProcessConfigKey": "4ecca479c84ca345"
 }

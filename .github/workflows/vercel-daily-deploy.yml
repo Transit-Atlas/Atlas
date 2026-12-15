@@ -290,7 +290,9 @@ jobs:
       # loses no minute (a stateless cron Worker). Runs whenever the token check passed, like atlas-live-read.
       - name: Deploy the Live recorder when its files changed
         if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.install.outcome == 'success' }}
-        run: npx tsx scripts/live/recorder-daily-deploy.ts ${{ inputs.check_only && '--check' || '' }}
+        env:
+          CHECK_ARG: ${{ inputs.check_only && '--check' || '' }}
+        run: npx tsx scripts/live/recorder-daily-deploy.ts $CHECK_ARG
 
       # Ryan, 2026-12-11 ("then do it with no ai note"): any failed step in this deploy opens one issue in Atlas-Internal
       # naming the steps that failed, so a failed deploy is noticed without anyone watching; closed when a deploy passes.

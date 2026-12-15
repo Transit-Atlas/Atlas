@@ -76,6 +76,8 @@ ok: true
      "Main Street Rotary Sconset",
      "Nantucket Memorial Airport"
     ],
+    "firstDeparture": "7:02 AM",
+    "lastDeparture": "9:17 PM",
     "periods": {
      "AM peak (6–9 AM)": {
       "trips": 11,
@@ -100,7 +102,7 @@ ok: true
     }
    }
   ],
-  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
  },
  "mapLink": "https://www.transitatlas.fyi/?agencies=nantucket&day=Weekday",
  "scheduleValidThrough": "2027-03-01",

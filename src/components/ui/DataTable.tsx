@@ -178,6 +178,8 @@ interface DataTableProps<T> {
    * cells are vertically centred.
    */
   alignTop?: boolean;
+  /** CIV-5993: smaller gaps between the columns, for a table in a sidebar card; heads and cells alike. */
+  smallGaps?: boolean;
   /** Current sort, for the sortable columns' arrow and aria-sort. */
   sort?: DataTableSort;
   /**
@@ -227,7 +229,7 @@ export type DataTableLayout = 'content' | 'fixed' | 'fill' | 'page';
 const SELECTION_ROW = 'bg-[var(--selection-active-bg)] shadow-[inset_2px_0_0_var(--selection-active-border)]';
 
 /** Plain data table. Wrap it in an overflow-x-auto element where it may be wider than its container. */
-export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant = 'compact', caption, layout = 'content', narrowFit = false, rowHref, rowHover = false, rowCurrent, rowMuted, rowTitle, rowDetail, rowGroupLabel, alignTop = false, sort: givenSort, onSort: givenOnSort }: DataTableProps<T>) {
+export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant = 'compact', caption, layout = 'content', narrowFit = false, rowHref, rowHover = false, rowCurrent, rowMuted, rowTitle, rowDetail, rowGroupLabel, alignTop = false, smallGaps = false, sort: givenSort, onSort: givenOnSort }: DataTableProps<T>) {
   const openPath = useOpenPath();
   // CIV-4628: a table the page doesn't sort sorts itself by any column whose values can be read.
   // Values come from a column's `sortValue`, else from each cell's text as drawn, so a link, route badge or period cell
@@ -272,7 +274,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
   const shown = columns.map(c => !(fit && c.narrowHide));
   // The last column drawn on a phone carries no gap on its right.
   const lastNarrow = shown.lastIndexOf(true);
-  const pad = (i: number) => (v.gap && i < columns.length - 1 ? (fit && i !== lastNarrow ? ' pr-3 sm:pr-4' : fit ? ' pr-0 sm:pr-4' : ' pr-4') : '');
+  const pad = (i: number) => (v.gap && i < columns.length - 1 ? (fit && i !== lastNarrow ? ' pr-3 sm:pr-4' : fit ? ' pr-0 sm:pr-4' : smallGaps ? ' pr-2' : ' pr-4') : '');
   const hide = (i: number) => (fit && columns[i].narrowHide ? ' max-sm:hidden' : '') + (end && columns[i].grow ? ' max-lg:hidden' : '');
   // A growing column (CIV-1787): from lg up the table lays out by content and that column takes the rest.
   const grows = end && !fit && columns.some(c => c.grow);

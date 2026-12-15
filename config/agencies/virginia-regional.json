@@ -42,7 +42,7 @@
       "validationWarnings": 4,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 33,
+      "featureCount": 34,
       "feedExpiry": "20270301",
       "routeCount": 12,
       "problemShapes": 1,
@@ -50,8 +50,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270301-2e9608f988332870",
   "lastFeedContentKey": "a8e510633ffed70f",
@@ -67,5 +66,6 @@
   "lastServiceWeek": "cf272e35f3afb665",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "73a45777250ed35f",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "b1a9eaa7c04be12c"
 }

@@ -84,4 +84,44 @@ describe('commit-msg: MCP-pins line (CIV-3199)', () => {
     r.git('merge', '-q', '--no-ff', '--no-commit', 'gate');
     expect(r.hookPasses('Merge gate\n')).toBe(false);
   });
+
+  /** Two branches that each change a pin and say why, merged into "b" with no line of its own (CIV-5966's ccf454611). */
+  function mergedBranches(handEdit = false) {
+    const r = repo();
+    for (const [name, id] of [['a', 'one'], ['b', 'two']]) {
+      r.git('switch', '-q', '-c', name, 'main');
+      r.pins(`[${id}]\n`, id);
+      r.git('add', '.');
+      r.git('commit', '-q', '-m', `Pin ${id}\n\nMCP-pins: ${id} (test)`);
+    }
+    r.git('merge', '-q', '--no-ff', '--no-commit', 'a');
+    if (handEdit) { r.pins('[edited while merging]\n', 'one'); r.git('add', '.'); }
+    r.git('commit', '-q', '-m', 'Merge a into b');
+    const merge = r.git('rev-parse', '--short', 'HEAD').trim();
+    r.git('switch', '-q', 'main');
+    writeFileSync(join(r.dir, 'other.txt'), 'b\n');
+    r.git('commit', '-q', '-am', 'main moves');
+    r.git('merge', '-q', '--no-ff', '--no-commit', 'b');
+    return { ...r, merge };
+  }
+
+  it('counts a merge commit as explained when the commits it merged explain its pins (CIV-6058)', () => {
+    expect(mergedBranches().hookPasses('Merge b\n')).toBe(true);
+  });
+
+  it('still blocks a pin edited by hand inside a merge commit, and names that commit (CIV-6058)', () => {
+    const r = mergedBranches(true);
+    writeFileSync(join(r.dir, 'MSG'), 'Merge b\n');
+    const run = spawnSync('sh', [HOOK, join(r.dir, 'MSG')], { cwd: r.dir, encoding: 'utf8' });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain(`No reason given by: ${r.merge} Merge a into b`);
+  });
+
+  it('blocks a pin edited by hand in the merge being made, until it has a line (CIV-6058)', () => {
+    const r = mergedBranches();
+    r.pins('[edited now]\n', 'two');
+    r.git('add', '.');
+    expect(r.hookPasses('Merge b\n')).toBe(false);
+    expect(r.hookPasses('Merge b\n\nMCP-pins: two re-read (test)\n')).toBe(true);
+  });
 });

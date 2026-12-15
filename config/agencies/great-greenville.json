@@ -1,0 +1,34 @@
+{
+  "slug": "great-greenville",
+  "officialName": "Greenville Area Transit",
+  "displayArea": "Greenville",
+  "nameQualifier": "Greenville NC",
+  "websiteUrl": "https://www.greenvillenc.gov/government/public-works/great-bus",
+  "dataLicense": {
+    "url": "https://great.etaspot.net",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "North Carolina",
+  "ntdId": "40095",
+  "shows": "mac",
+  "center": [
+    35.603,
+    -77.3774
+  ],
+  "bbox": [
+    35.5496,
+    -77.4336,
+    35.6639,
+    -77.3081
+  ],
+  "feedUrl": "https://s3.amazonaws.com/etatransit.gtfs/great.etaspot.net/gtfs.zip",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}

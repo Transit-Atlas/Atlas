@@ -4,6 +4,8 @@
  *     a spike is flagged.
  *  2. The tokens and keys Atlas relies on (config/credential-expiries.json): the expiry read live where an API tells
  *     it, else the date recorded there; and, where it's cheap and read-only, whether the token still works.
+ *  3. The published releases' change records (CIV-6026): each kept release with no record in Atlas-Internal is flagged,
+ *     since releases are pruned to 3 and a pruned one's record can never be written.
  * Anything wrong opens or updates one issue in Transit-Atlas/Atlas-Internal; the issue closes itself when all is well.
  * Reads only: no token is created, changed or printed. `--dry-run` prints the report and what it would post.
  *
@@ -15,8 +17,10 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
+import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.ts';
 import { ISSUES_REPO } from '../agents/lib/github.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
+import { reportTokenVia } from './mcp-token-via.ts';
 
 export const HEALTH_ISSUE_TITLE = 'Daily health check: something needs attention';
 /** A token this close to its expiry (or past it) is flagged. */
@@ -32,7 +36,7 @@ const TIMEOUT_MS = 20_000;
 const DAY_MS = 86_400_000;
 
 export type CredentialCheck = 'github-pat' | 'cloudflare-token' | 'r2-key' | 'linear-key' | 'mdb-refresh' | 'anthropic-key' | 'none';
-export interface Credential { name: string; where: string; use: string; check: CredentialCheck; expires: string | null }
+export interface Credential { name: string; where: string; use: string; check: CredentialCheck; expires: string | null; /** CIV-6026: flagged when the secret isn't set, for one whose job only warns and skips without it. */ required?: boolean }
 
 export function loadCredentials(path = CONFIG_PATH): Credential[] {
   return (JSON.parse(readFileSync(path, 'utf8')) as { credentials: Credential[] }).credentials;
@@ -84,6 +88,8 @@ async function readErrors(now: number): Promise<ErrorReport | string> {
 
 export interface CredentialResult { name: string; where: string; use: string; expires: string | null; expirySource: 'live' | 'config' | null; works: boolean | null; note?: string }
 
+const NOT_SET = 'not set';
+
 /** Whole days from today (UTC) to the expiry date; negative once it has passed. */
 export function daysLeft(expires: string, now: number): number {
   return Math.floor((Date.parse(expires.slice(0, 10)) - Date.parse(new Date(now).toISOString().slice(0, 10))) / DAY_MS);
@@ -91,6 +97,7 @@ export function daysLeft(expires: string, now: number): number {
 
 /** Why a credential needs attention, or null. A credential with no known expiry that still works is fine. */
 export function credentialProblem(r: CredentialResult, now: number): string | null {
+  if (r.note === NOT_SET) return `${r.name} is not set, so its job only warns and skips`;
   if (r.works === false) return `${r.name} was refused${r.note ? ` (${r.note})` : ''}`;
   if (!r.expires) return null;
   const left = daysLeft(r.expires, now);
@@ -123,7 +130,7 @@ async function checkOne(c: Credential): Promise<CredentialResult> {
   const base: CredentialResult = { name: c.name, where: c.where, use: c.use, expires: c.expires, expirySource: c.expires ? 'config' : null, works: null };
   const value = process.env[c.name];
   if (c.check === 'none') return base;
-  if (c.check !== 'r2-key' && !value) return { ...base, note: 'not passed to this check' };
+  if (c.check !== 'r2-key' && !value) return c.required ? { ...base, works: false, note: NOT_SET } : { ...base, note: 'not passed to this check' };
   try {
     switch (c.check) {
       case 'github-pat': {
@@ -169,6 +176,52 @@ async function checkOne(c: Credential): Promise<CredentialResult> {
   return base;
 }
 
+// ---------- 3. Change records ----------
+
+export interface PublishedRelease { releaseId: string; generatedAt?: string | null }
+/** Releases kept in the bucket (older ones are pruned). */
+export const KEPT_RELEASES = 3;
+/** A release this new may still be having its record written. */
+export const RECORD_GRACE_MS = 2 * 3_600_000;
+
+/**
+ * The kept releases with no change record, oldest first. `history` is release-history.json (oldest first), `records` the
+ * file names under records/changes/<year>/. The oldest kept release is left out: the one it replaced is already pruned.
+ */
+export function releasesWithoutRecord(history: readonly PublishedRelease[], records: readonly string[], now: number): string[] {
+  const have = new Set(records);
+  return history.slice(-KEPT_RELEASES).slice(1)
+    .filter(r => !have.has(`${r.releaseId}.json`) && !(r.generatedAt && now - Date.parse(r.generatedAt) < RECORD_GRACE_MS))
+    .map(r => r.releaseId);
+}
+
+/** The releases with no record, or why that couldn't be read. */
+async function readMissingRecords(now: number): Promise<string[] | string> {
+  const token = process.env.ATLAS_INTERNAL_READ_TOKEN;
+  if (!token) return 'not checked: no ATLAS_INTERNAL_READ_TOKEN';
+  try {
+    const res = await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/release-history.json`, timed());
+    if (!res.ok) return `not checked: the release list answered HTTP ${res.status}`;
+    const history = await res.json() as PublishedRelease[];
+    const year = new Date(now).getUTCFullYear();
+    const records: string[] = [];
+    for (const y of [year - 1, year]) {
+      const tree = await fetch(`https://api.github.com/repos/${ISSUES_REPO}/git/trees/main:records/changes/${y}`, timed({ headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } }));
+      if (tree.status === 404) { await tree.body?.cancel(); continue; } // no record that year yet
+      if (!tree.ok) return `not checked: Atlas-Internal answered HTTP ${tree.status}`;
+      records.push(...((await tree.json()) as { tree: Array<{ path: string }> }).tree.map(f => f.path));
+    }
+    return releasesWithoutRecord(history, records, now);
+  } catch (error) {
+    return `not checked: ${error instanceof Error ? error.name : 'error'}`;
+  }
+}
+
+export function recordLine(missing: readonly string[] | string): string {
+  if (typeof missing === 'string') return `Release change records: ${missing}.`;
+  return missing.length ? `Release change records: none for ${missing.join(', ')}.` : 'Release change records: every kept release has one.';
+}
+
 // ---------- Report and issue ----------
 
 export function problemMarker(problems: readonly string[]): string {
@@ -185,7 +238,7 @@ export function errorLine(errors: ErrorReport | string): string {
   return `Site server errors (5xx) in the last 24 hours: ${errors.last24h}, against a daily average of ${errors.priorDailyAverage.toFixed(1)} over the 7 days before${errors.spike ? ' (spike)' : ''}.`;
 }
 
-export function reportBody(problems: readonly string[], errors: ErrorReport | string, results: readonly CredentialResult[], now: number, runUrl?: string): string {
+export function reportBody(problems: readonly string[], errors: ErrorReport | string, results: readonly CredentialResult[], now: number, runUrl?: string, missingRecords: readonly string[] | string = 'not checked'): string {
   const expiry = (r: CredentialResult) => r.expires ? `${r.expires} (${daysLeft(r.expires, now)} days, ${r.expirySource === 'live' ? 'read live' : 'recorded'})` : 'none known';
   const works = (r: CredentialResult) => r.works === null ? (r.note ?? 'not checked') : r.works ? 'yes' : `no${r.note ? ` (${r.note})` : ''}`;
   return [
@@ -194,6 +247,8 @@ export function reportBody(problems: readonly string[], errors: ErrorReport | st
     ...problems.map(p => `- ${p}`),
     ...(problems.length ? [''] : []),
     errorLine(errors),
+    '',
+    recordLine(missingRecords),
     '',
     '| Token or key | Where | Used for | Expires | Works |',
     '|---|---|---|---|---|',
@@ -210,15 +265,19 @@ export function reportBody(problems: readonly string[], errors: ErrorReport | st
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
   const now = Date.now();
-  const [errors, results] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne))]);
+  const [errors, results, missingRecords] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now)]);
   const problems = [
     ...(typeof errors !== 'string' && errors.spike ? [`Site server errors spiked: ${errors.last24h} in the last 24 hours, against ${errors.priorDailyAverage.toFixed(1)} a day the week before`] : []),
+    ...(typeof missingRecords === 'string' ? [] : missingRecords.map(id => `${id} has no change record, and can't get one once it is pruned`)),
     ...results.map(r => credentialProblem(r, now)).filter((p): p is string => p !== null),
   ];
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
-  const body = reportBody(problems, errors, results, now, runUrl);
+  const body = reportBody(problems, errors, results, now, runUrl, missingRecords);
   console.log(body);
   if (process.env.GITHUB_STEP_SUMMARY) (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${body}\n`);
+
+  // CIV-5856: from Dec 30, 2026, one issue with how hosted MCP tokens arrive. It never stops the health check's own issue.
+  await reportTokenVia(now, dryRun).catch(e => { console.error(`MCP ?key= count not filed: ${e instanceof Error ? e.message : 'error'}`); process.exitCode = 1; });
 
   const open = dryRun ? null : await findOpenIssueByTitle(HEALTH_ISSUE_TITLE);
   const action = oneIssueAction(problems, open ? markerProblems(open.body) : null);

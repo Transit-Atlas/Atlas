@@ -168,7 +168,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
     }
     const byRoute = new Map(net.routes.map(r => [r.route, r]));
     const named = new Map((await speedRouteNames(a, net.routes.map(r => r.route))).map(r => [r.id, r]));
-    const ranked = rankNetworkStretches(net.routes.map(r => ({ route: r.route, stretches: r.stretches })), band);
+    const ranked = rankNetworkStretches(net.routes.map(r => ({ route: r.route, stretches: r.stretches, lineEnds: r.lineEnds })), band);
     // CIV-5508 (D4): "network" is the routes with a Speed file; say how many routes Live analysed (route_reliability's list) beside them.
     const recorded = (await liveReader().manifest(a.slug))?.routes;
     return {

@@ -324,11 +324,6 @@
     "where": "MCP / product intro; noticeCopy/marketingCards.ts AI_ASSISTANT_COPY.intro",
     "alternatives": [
       {
-        "label": "Ask like asking a colleague",
-        "text": "Ask the way you’d ask a colleague, with no map to open and no special commands. Your AI tool gives back how often a route is scheduled to run, with the hours each figure covers and where it comes from.",
-        "reason": "7.0"
-      },
-      {
         "label": "Map figures in AI tool",
         "text": "The figures on the map, now inside the AI tool you already use. Ask how often a route is scheduled to run, and each answer comes from the same published schedules, with its hours and the date its schedule runs to.",
         "reason": "7.0"
@@ -680,11 +675,6 @@
     "id": "product-line-mcpAsk",
     "where": "MCP / product page line; noticeCopy/marketingCards.ts PRODUCT_LINE_VERSIONS[mcpAsk]",
     "alternatives": [
-      {
-        "label": "Current: ask like a colleague",
-        "text": "Ask the way you’d ask a colleague, such as “How often does the 504 run on Sunday mornings?” The answer gives the figures and says where they come from.",
-        "reason": "7.2"
-      },
       {
         "label": "Type the question plainly",
         "text": "Type the question as you’d say it, such as “How often does the 504 run on Sunday mornings?” You get the figures and where they come from.",
