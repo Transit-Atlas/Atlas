@@ -71,6 +71,21 @@
         "date": "20261118"
       }
     },
+    "spokane": {
+      "vehicles": {
+        "feed": { "archive": "20270116-e098649c8a1e5073" },
+        "anchor": "20261118"
+      },
+      "before": {
+        "feed": { "mdb": "mdb-290-202605190145" },
+        "date": "20260819"
+      },
+      "after": {
+        "feed": { "archive": "20270116-e098649c8a1e5073" },
+        "date": "20261118"
+      },
+      "dryRunOnly": true
+    },
     "ttc": {
       "vehicles": {
         "feed": { "archive": "20261219-a2c8d495bf7b06fe" },

@@ -6,7 +6,9 @@
  */
 import { agencyTodayYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
 import { addDaysYmd } from '../shared/ymdDates.js';
-import { isZipBuffer } from './agencyFeeds.js';
+import { createHash } from 'node:crypto';
+import { isZipBuffer, processConfigKey, type AgencyFeedConfig } from './agencyFeeds.js';
+import { readGateApprovals, type GateApproval } from './releaseDiffOverrides.js';
 import { isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
 import { feedSetSha256, peekFeedInfo, pickFeedSource } from './feedPeek.js';
 import { buildFeedCandidates, type FeedCandidate } from './feedSourceCandidates.js';
@@ -32,6 +34,8 @@ export interface ExpiryCheckAgency extends AgencyCountrySource {
   heldFeedStart?: string | null;
   /** The zips the release gate last refused (feedSetSha256). */
   refusedFeedSha256?: string | null;
+  /** CIV-5960: the agency's settings (refusalSettingsKey) when the gate refused that feed. */
+  refusedConfigKey?: string | null;
 }
 
 export interface FeedToPeek {
@@ -50,6 +54,16 @@ export interface ExpiryCandidate {
   refusedFeedSha256?: string | null;
 }
 
+/**
+ * CIV-5960: the agency's settings a release-gate refusal depends on: what processing reads (processConfigKey), the mode
+ * overrides the gate reads (shared/data/mode-overrides.json is built from them), and the gate approvals named for it
+ * (config/gate-approvals.json). Refresh records it with each refusal; a merged change to any of them changes the key.
+ */
+export function refusalSettingsKey(agency: AgencyFeedConfig & { modeOverrides?: unknown }, approvals: GateApproval[] = readGateApprovals()): string {
+  const approved = approvals.filter(a => a.slug === agency.slug).map(a => a.flag).sort();
+  return createHash('sha256').update(JSON.stringify([processConfigKey(agency), agency.modeOverrides ?? null, approved])).digest('hex').slice(0, 16);
+}
+
 const later = (a: string | null | undefined, b: string | null | undefined): string | null =>
   a && b ? (a > b ? a : b) : a ?? b ?? null;
 
@@ -62,8 +76,9 @@ export { addDaysYmd };
  */
 export function expiringFeedCandidates(
   agencies: ExpiryCheckAgency[],
-  opts: { todayYmd: string; days: number; pending?: ExpiryCheckAgency[] },
+  opts: { todayYmd: string; days: number; pending?: ExpiryCheckAgency[]; approvals?: GateApproval[] },
 ): ExpiryCandidate[] {
+  const approvals = opts.approvals ?? readGateApprovals();
   const horizon = addDaysYmd(opts.todayYmd, opts.days);
   const pendingBySlug = new Map((opts.pending ?? []).map(a => [a.slug, a]));
   const out: ExpiryCandidate[] = [];
@@ -105,7 +120,11 @@ export function expiringFeedCandidates(
     if (mainCandidates.length > 0) feeds.push({ kind: 'main', candidates: mainCandidates, recorded: mainRecorded });
     (agency.supplementalFeedUrls ?? []).forEach((url, i) =>
       feeds.push({ kind: 'supplemental', candidates: [{ kind: 'configured', url }], recorded: supplementalRecorded[i] }));
-    const refusedFeedSha256 = pending ? pending.refusedFeedSha256 : agency.refusedFeedSha256;
+    const refusal = pending ?? agency;
+    // CIV-5960: a refusal holds only under the settings it was refused with. Once a config fix merges (or for a refusal
+    // recorded before the key was), the same zips are tried again the next day instead of waiting for the weekly refresh.
+    const refusedFeedSha256 = refusal.refusedFeedSha256 && refusal.refusedConfigKey === refusalSettingsKey(agency as unknown as AgencyFeedConfig, approvals)
+      ? refusal.refusedFeedSha256 : null;
     out.push({ slug: agency.slug, reason: reasons.join('; '), timezone: agency.timezone, feeds, ...(refusedFeedSha256 ? { refusedFeedSha256 } : {}) });
   }
   return out;

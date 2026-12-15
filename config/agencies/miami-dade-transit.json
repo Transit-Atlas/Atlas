@@ -69,8 +69,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-331/latest.zip",
@@ -122,5 +121,6 @@
     "url": "https://web.archive.org/web/20251112233946/https://www.miamidade.gov/global/transportation/open-data-feeds.page",
     "attribution": "none",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "0d46fa4f7f885113"
 }

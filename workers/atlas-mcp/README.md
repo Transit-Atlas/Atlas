@@ -28,6 +28,10 @@ A Cloudflare Worker that serves Atlas Studio's published-data tools (`mcp/tools.
 | `DELETE /admin/testers/<name>/log` | Deletes their log |
 | `DELETE /admin/testers/<name>` | Deletes the tester and their log |
 
+## Our own checks on a link (CIV-5974)
+
+Any call we make to check a link (a person's or agency's link included) sends the header `x-atlas-check: 1` (shared/mcpLinks.ts `MCP_CHECK_HEADER`). The call is logged as a check and left out of the link's counts, daily cap and call log, the Agency and Testing lists, and MCP Analytics. With curl: `-H 'x-atlas-check: 1'`. In a Claude Code MCP entry: `"headers": {"x-atlas-check": "1"}`. `mcp/goldenWorker.mjs` and `mcp/measureCpu.mjs` send it already. Never test on an agency's link without telling the manager first.
+
 ## Run it locally
 
 All local: no deploy, and no Cloudflare KV, D1 or R2 writes (`wrangler dev --local` keeps state in `.wrangler/`, which git ignores).

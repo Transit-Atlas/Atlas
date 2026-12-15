@@ -58,7 +58,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 256,
+      "featureCount": 255,
       "feedExpiry": "20270102",
       "routeCount": 64,
       "problemShapes": 0,
@@ -66,8 +66,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270102",
   "lastServiceWeek": "b5612c9f877e86db",
@@ -109,5 +108,6 @@
     "attribution": "none",
     "name": "License Agreement",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "cf7d33f7708976e1"
 }

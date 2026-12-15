@@ -8,7 +8,7 @@ import { DAY_TYPES, dayInSentence, dayPlural } from '../shared/rules/days';
 import { ALL_DAY_LABEL } from './allDayLabel';
 import * as data from './atlasData';
 import { liveReader } from './liveData';
-import { liveArchiveSlugsNow } from '../shared/liveAccess';
+import { liveArchiveSlugsNow, liveHeldBack } from '../shared/liveAccess';
 import { coverageLimits, recordedRouteNames, routeIsRecorded } from '../shared/liveCoverage';
 import { RELIABILITY_BANDS, reliabilityDefinitionText, thinEvidence } from '../shared/liveReliability';
 import { needPublicAgency, type Args } from './toolHelpers';
@@ -117,7 +117,7 @@ async function liveAgency(a: Parameters<typeof data.routeIdNames>[0]) {
   const limits = coverage ? coverageLimits(coverage, manifest?.routes.length ?? 0, undefined, recorded) : undefined;
   if (!manifest) {
     const note = !liveArchiveSlugsNow().includes(a.slug)
-      ? MCP_ANSWER_NOTES.liveNotRecorded(a)
+      ? MCP_ANSWER_NOTES.liveNotRecorded(a, liveHeldBack(a.slug))
       : MCP_ANSWER_NOTES.liveNoFiguresYet(a);
     return { none: { agency: a.name, live: null, note, ...(limits ? { limits } : {}) } };
   }
@@ -213,6 +213,15 @@ function fewTripsNote(fewTrips: readonly string[] | undefined, band: string | nu
   return parts.length ? { fewTrips: MCP_ANSWER_NOTES.fewTripsParts(joinList(parts)) } : {};
 }
 
+/**
+ * CIV-5923 (Atlas-Internal#1792): a part of the day whose weeks have no bunching figure and no stop with a gap counted says
+ * why, so null weeks and an empty stop list aren't read as missing data.
+ */
+export function bunchingNoGapsNote(band: string, v: { thisWeek: unknown; lastWeek: unknown; byDirection: ReadonlyArray<{ worstStops: ReadonlyArray<{ departures?: number | null }> }> }): { noGapsNote?: string } {
+  const noStop = v.byDirection.every(d => d.worstStops.every(st => !st.departures));
+  return v.thisWeek == null && v.lastWeek == null && noStop ? { noGapsNote: MCP_ANSWER_NOTES.bunchingNoGaps(bandLabel(band)) } : {};
+}
+
 /** The Live tools (CIV-1860). The hosted pilot hides them until Ryan decides whether testers see Live figures. */
 export const LIVE_TOOLS: readonly string[] = ['route_reliability', 'route_bunching', 'route_now', 'network_now', 'stop_now', 'route_speed', 'network_slow_spots'];
 
@@ -222,8 +231,9 @@ export const LIVE_TOOLS: readonly string[] = ['route_reliability', 'route_bunchi
  */
 export function withThinStops<S extends { departures?: number | null }, D extends { worstStops: S[]; stopsMeasured?: number }>(byDirection: D[]): { byDirection: Array<Omit<D, 'stopsMeasured'> & { worstStops: Array<S & { thin?: true }>; worstStopsMore?: string }>; thinStopsNote?: string } {
   // CIV-5508 (D12): worstStops is the worst few of the stops measured; where the file counts them, a cut says how many were.
+  // CIV-5923: a file written before routeBunching left out unmeasured stops can still list one with 0 departures.
   const rows = byDirection.map(({ stopsMeasured, ...d }) => ({
-    ...d, worstStops: d.worstStops.map(st => (thinEvidence(st.departures) ? { ...st, thin: true as const } : st)),
+    ...d, worstStops: d.worstStops.filter(st => st.departures !== 0).map(st => (thinEvidence(st.departures) ? { ...st, thin: true as const } : st)),
     ...(stopsMeasured != null && stopsMeasured > d.worstStops.length ? { worstStopsMore: MCP_ANSWER_NOTES.shownOf(d.worstStops.length, stopsMeasured, 'these are the stops with the largest share of bunched or gapped departures; Atlas gives no list of the rest') } : {}),
   }));
   return { byDirection: rows, ...(rows.some(d => d.worstStops.some(st => 'thin' in st)) ? { thinStopsNote: MCP_ANSWER_NOTES.bunchingThinStops } : {}) };
@@ -291,7 +301,7 @@ export const liveHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       if (!v) return [bandLabel(k), v];
       const { cutoffCounts, ...rest } = v;
       // CIV-5258: each direction by its label only; Live's direction numbers aren't the schedule's.
-      return [bandLabel(k), { ...rest, ...withThinStops(rest.byDirection.map(({ directionId: _n, ...d }) => d)), ...(custom.length ? { atYourCutoffs: { thisWeek: figuresAtCutoffs(cutoffCounts?.thisWeek, cutoffs, custom), lastWeek: figuresAtCutoffs(cutoffCounts?.lastWeek, cutoffs, custom) } } : {}) }];
+      return [bandLabel(k), { ...rest, ...withThinStops(rest.byDirection.map(({ directionId: _n, ...d }) => d)), ...bunchingNoGapsNote(k, rest), ...(custom.length ? { atYourCutoffs: { thisWeek: figuresAtCutoffs(cutoffCounts?.thisWeek, cutoffs, custom), lastWeek: figuresAtCutoffs(cutoffCounts?.lastWeek, cutoffs, custom) } } : {}) }];
     }));
     return { agency: a.name, route: f.file.routeTitle, ...routeWeeks(f.file.reliability.bands, live.manifest), days: hasWeekdays(bands) ? BUNCHING_DAYS_WITH_WEEKDAYS : BUNCHING_DAYS, byPartOfDay: bands, ...fewTripsNote(f.file.bunching.fewTrips, band), ...partOfDayMissing(band, f.file.bunching.bands, f.file.bunching.fewTrips), ...byDirectionDaysOf(bands, f.file.bunching.dates), ...(live.limits ? { limits: live.limits } : {}), definitions: { ...liveDefinitions(a.slug), typicalGapMin: MCP_ANSWER_NOTES.typicalGapMin, ...weekdaysDefinition(hasWeekdays(bands)) }, ...(custom.length ? { cutoffs: `Only atYourCutoffs uses the cut-offs asked for. badShare, bunchedShare and byDirection (pattern, formsAt, worstStops) keep the standard cut-offs in definitions, so they differ from atYourCutoffs: never mix them. atYourCutoffs gives bunched and gapped at the cut-offs asked for, each worded beside it: share, and count of outOf (count is the gaps bunched or gapped; outOf is every gap counted); give them with that wording. At your own cut-offs there is no combined bunched-or-gapped share, since one gap could count as both. ${STANDARD_RANKING}` } : {}), source: LIVE_SOURCE, note: MCP_ANSWER_NOTES.bunchingStart };
   },

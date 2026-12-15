@@ -275,7 +275,7 @@ ok: true
  "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
  "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
  "someTripsOnlyNote": "19 routes have some trips in these periods but too few for a frequency figure, so Atlas does not count them as running, as routes_at_frequency and the map do not. They are named in someTripsOnlyRoutes; do not call them passing or failing.",
- "compactNote": "Totals first. failing names every failing route (122), so the whole list of misses is already here; only their figures come a page at a time (1–40 of 122). Asked which routes miss, list every name in failing, not only the ones with figures. Passing routes (32) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "compactNote": "Totals first. failing names every failing route (122), so the whole list of misses is already here; only their figures come a page at a time (1–40 of 122). Asked which routes miss, list every name in failing, not only the ones with figures. Each failing route's row gives figures, each tested period's figure in periodsTested's order, and its first and last trips. Passing routes (32) are named in passing; for a table of every route, call again with list \"passing\" for their rows the same way. Every route is counted in the totals.",
  "failingRoutes": [
   {
    "route": "7",
@@ -283,6 +283,10 @@ ok: true
    "why": [
     "Midday: every 45 min (every 24 min until 10:49 AM, then every 35–45 min), not every 15 min or better",
     "Evening: every 42 min (every 19 min until 8:01 PM, then every 36–42 min), not every 15 min or better"
+   ],
+   "figures": [
+    "every 24 min until 10:49 AM, then every 35–45 min",
+    "every 19 min until 8:01 PM, then every 36–42 min"
    ],
    "first": "5:15 AM",
    "last": "10:26 PM",
@@ -295,6 +299,10 @@ ok: true
     "Midday: every 46 min (every 46 min), not every 15 min or better",
     "Evening: every 35 min (every 35 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 46 min",
+    "every 35 min"
+   ],
    "first": "5:10 AM",
    "last": "12:25 AM (after midnight)"
   },
@@ -304,6 +312,10 @@ ok: true
    "why": [
     "Midday: every 37 min (every 37 min), not every 15 min or better",
     "Evening: every 31 min (every 31 min), not every 15 min or better"
+   ],
+   "figures": [
+    "every 37 min",
+    "every 31 min"
    ],
    "first": "during the 5 AM hour",
    "last": "1:15 AM (after midnight)"
@@ -315,6 +327,10 @@ ok: true
     "Midday: every 40 min (every 40 min), not every 15 min or better",
     "Evening: every 61 min (Irregular), not every 15 min or better"
    ],
+   "figures": [
+    "every 40 min",
+    "Irregular"
+   ],
    "first": "5:09 AM",
    "last": "1:15 AM (after midnight)"
   },
@@ -324,6 +340,10 @@ ok: true
    "why": [
     "Midday: every 63 min (every 63 min), not every 15 min or better",
     "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "figures": [
+    "every 63 min",
+    "some trips (2), but no regular frequency"
    ],
    "first": "5:40 AM",
    "last": "7:10 PM",
@@ -335,6 +355,10 @@ ok: true
    "why": [
     "Midday: every 30 min (every 14–30 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 14–30 min",
+    "every 15 min"
+   ],
    "first": "during the 5 AM hour",
    "last": "1:42 AM (after midnight)"
   },
@@ -344,6 +368,10 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 73 min (Irregular), not every 15 min or better"
+   ],
+   "figures": [
+    "every 30 min",
+    "Irregular"
    ],
    "first": "during the 5 AM hour",
    "last": "10:05 PM",
@@ -356,6 +384,10 @@ ok: true
     "Midday: every 95 min (every 85–95 min), not every 15 min or better",
     "Evening: no regular frequency (some trips (1), but no regular frequency), so it does not meet every 15 min"
    ],
+   "figures": [
+    "every 85–95 min",
+    "some trips (1), but no regular frequency"
+   ],
    "first": "6:55 AM",
    "last": "7:05 PM",
    "endsBeforeSpanCloses": true
@@ -366,6 +398,10 @@ ok: true
    "why": [
     "Midday: every 70 min (Irregular), not every 15 min or better",
     "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "figures": [
+    "Irregular",
+    "some trips (4), but no regular frequency"
    ],
    "first": "5:50 AM",
    "last": "7:20 PM",
@@ -378,6 +414,10 @@ ok: true
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 20 min (every 20 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 20 min",
+    "every 20 min"
+   ],
    "first": "during the 5 AM hour",
    "last": "12:39 AM (after midnight)"
   },
@@ -387,6 +427,10 @@ ok: true
    "why": [
     "Midday: every 40 min (every 40 min), not every 15 min or better",
     "Evening: every 40 min (every 40 min), not every 15 min or better"
+   ],
+   "figures": [
+    "every 40 min",
+    "every 40 min"
    ],
    "first": "5 AM",
    "last": "1:04 AM (after midnight)"
@@ -398,6 +442,10 @@ ok: true
     "Midday: every 35 min (every 35 min), not every 15 min or better",
     "Evening: every 32 min (every 32 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 35 min",
+    "every 32 min"
+   ],
    "first": "during the 5 AM hour",
    "last": "1:18 AM (after midnight)"
   },
@@ -407,6 +455,10 @@ ok: true
    "why": [
     "Midday: every 90 min (Irregular), not every 15 min or better",
     "Evening: every 75 min (every 70 min), not every 15 min or better"
+   ],
+   "figures": [
+    "Irregular",
+    "every 70 min"
    ],
    "first": "6:20 AM",
    "last": "1 AM (after midnight)"
@@ -418,6 +470,10 @@ ok: true
     "Midday: every 55 min (every 35–55 min), not every 15 min or better",
     "Evening: every 42 min (every 42 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 35–55 min",
+    "every 42 min"
+   ],
    "first": "5:25 AM",
    "last": "12:35 AM (after midnight)"
   },
@@ -427,6 +483,10 @@ ok: true
    "why": [
     "Midday: every 82 min (every 64 min), not every 15 min or better",
     "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "figures": [
+    "every 64 min",
+    "some trips (4), but no regular frequency"
    ],
    "first": "5:12 AM",
    "last": "7:50 PM",
@@ -439,6 +499,10 @@ ok: true
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 29 min (every 29 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 30 min",
+    "every 29 min"
+   ],
    "first": "during the 5 AM hour",
    "last": "1:35 AM (after midnight)"
   },
@@ -449,6 +513,10 @@ ok: true
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 50 min (every 30–50 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 30 min",
+    "every 30–50 min"
+   ],
    "first": "during the 5 AM hour",
    "last": "1 AM (after midnight)"
   },
@@ -458,6 +526,10 @@ ok: true
    "why": [
     "Midday: every 40 min (every 35–40 min), not every 15 min or better",
     "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
+   ],
+   "figures": [
+    "every 35–40 min",
+    "Irregular"
    ],
    "first": "5:20 AM",
    "last": "9:13 PM",
@@ -470,6 +542,10 @@ ok: true
     "Midday: every 68 min (every 41–135 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 41–135 min",
+    "every 30 min"
+   ],
    "first": "during the 5 AM hour",
    "last": "1:30 AM (after midnight)"
   },
@@ -479,6 +555,10 @@ ok: true
    "why": [
     "Midday: every 43 min (every 43 min), not every 15 min or better",
     "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "figures": [
+    "every 43 min",
+    "some trips (5), but no regular frequency"
    ],
    "first": "5:40 AM",
    "last": "7:36 PM",
@@ -491,6 +571,10 @@ ok: true
     "Midday: every 60 min (every 60 min), not every 15 min or better",
     "Evening: every 129 min (every 102–129 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 60 min",
+    "every 102–129 min"
+   ],
    "first": "5:30 AM",
    "last": "11:20 PM"
   },
@@ -500,6 +584,10 @@ ok: true
    "why": [
     "Midday: every 62 min (every 62 min), not every 15 min or better",
     "Evening: every 103 min (Irregular), not every 15 min or better"
+   ],
+   "figures": [
+    "every 62 min",
+    "Irregular"
    ],
    "first": "5:20 AM",
    "last": "9:35 PM",
@@ -512,6 +600,10 @@ ok: true
     "Midday: every 49 min (every 49 min), not every 15 min or better",
     "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
    ],
+   "figures": [
+    "every 49 min",
+    "Irregular"
+   ],
    "first": "5:05 AM",
    "last": "9:03 PM",
    "endsBeforeSpanCloses": true
@@ -523,6 +615,10 @@ ok: true
     "Midday: every 23 min (every 23 min), not every 15 min or better",
     "Evening: every 25 min (every 25 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 23 min",
+    "every 25 min"
+   ],
    "first": "5 AM",
    "last": "12:50 AM (after midnight)"
   },
@@ -532,6 +628,10 @@ ok: true
    "why": [
     "Midday: every 45 min (every 45 min), not every 15 min or better",
     "Evening: every 45 min (every 45 min), not every 15 min or better"
+   ],
+   "figures": [
+    "every 45 min",
+    "every 45 min"
    ],
    "first": "5 AM",
    "last": "12:45 AM (after midnight)"
@@ -543,6 +643,10 @@ ok: true
     "Midday: every 29 min (every 29 min), not every 15 min or better",
     "Evening: every 29 min (every 23–29 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 29 min",
+    "every 23–29 min"
+   ],
    "first": "5:08 AM",
    "last": "1:10 AM (after midnight)"
   },
@@ -552,6 +656,10 @@ ok: true
    "why": [
     "Midday: every 25 min (every 25 min), not every 15 min or better",
     "Evening: every 30 min (every 21 min until 8:16 PM, then every 30 min), not every 15 min or better"
+   ],
+   "figures": [
+    "every 25 min",
+    "every 21 min until 8:16 PM, then every 30 min"
    ],
    "first": "during the 5 AM hour",
    "last": "1 AM (after midnight)"
@@ -563,6 +671,10 @@ ok: true
     "Midday: every 30 min (every 20 min until 10:55 AM, then every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 20 min until 10:55 AM, then every 30 min",
+    "every 30 min"
+   ],
    "first": "5:18 AM",
    "last": "1 AM (after midnight)"
   },
@@ -572,6 +684,10 @@ ok: true
    "why": [
     "Midday: every 56 min (every 56 min), not every 15 min or better",
     "Evening: every 60 min (every 60 min), not every 15 min or better"
+   ],
+   "figures": [
+    "every 56 min",
+    "every 60 min"
    ],
    "first": "6 AM",
    "last": "10:25 PM",
@@ -584,6 +700,10 @@ ok: true
     "Midday: every 62 min (every 62 min), not every 15 min or better",
     "Evening: every 86 min (Irregular), not every 15 min or better"
    ],
+   "figures": [
+    "every 62 min",
+    "Irregular"
+   ],
    "first": "5:55 AM",
    "last": "10 PM",
    "endsBeforeSpanCloses": true
@@ -595,6 +715,10 @@ ok: true
     "Midday: every 52 min (every 52 min), not every 15 min or better",
     "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
+   "figures": [
+    "every 52 min",
+    "no service"
+   ],
    "first": "6:25 AM",
    "last": "6:51 PM",
    "endsBeforeSpanCloses": true
@@ -605,6 +729,10 @@ ok: true
    "why": [
     "Midday: every 81 min (Irregular), not every 15 min or better",
     "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "figures": [
+    "Irregular",
+    "no service"
    ],
    "first": "9:50 AM",
    "last": "3:50 PM",
@@ -618,6 +746,10 @@ ok: true
     "Midday: every 50 min (every 50 min), not every 15 min or better",
     "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
    ],
+   "figures": [
+    "every 50 min",
+    "some trips (4), but no regular frequency"
+   ],
    "first": "6:05 AM",
    "last": "7:50 PM",
    "endsBeforeSpanCloses": true
@@ -629,6 +761,10 @@ ok: true
     "Midday: every 80 min (every 80 min), not every 15 min or better",
     "Evening: every 60 min (every 34 min until 8:30 PM, then every 60 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 80 min",
+    "every 34 min until 8:30 PM, then every 60 min"
+   ],
    "first": "during the 5 AM hour",
    "last": "12:16 AM (after midnight)"
   },
@@ -638,6 +774,10 @@ ok: true
    "why": [
     "Midday: every 60 min (every 60 min), not every 15 min or better",
     "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
+   ],
+   "figures": [
+    "every 60 min",
+    "some trips (4), but no regular frequency"
    ],
    "first": "5:55 AM",
    "last": "8:11 PM",
@@ -650,6 +790,10 @@ ok: true
     "Midday: every 63 min (every 58–63 min), not every 15 min or better",
     "Evening: every 35 min (every 35 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 58–63 min",
+    "every 35 min"
+   ],
    "first": "5:10 AM",
    "last": "10:25 PM",
    "endsBeforeSpanCloses": true
@@ -661,6 +805,10 @@ ok: true
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
+   "figures": [
+    "every 30 min",
+    "every 30 min"
+   ],
    "first": "5:05 AM",
    "last": "1:03 AM (after midnight)"
   },
@@ -670,6 +818,10 @@ ok: true
    "why": [
     "Midday: every 30 min (every 15 min until 9:50 AM, then every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 14 min until 7:45 PM, then every 30 min), not every 15 min or better"
+   ],
+   "figures": [
+    "every 15 min until 9:50 AM, then every 30 min",
+    "every 14 min until 7:45 PM, then every 30 min"
    ],
    "first": "5 AM",
    "last": "1:05 AM (after midnight)"
@@ -681,6 +833,10 @@ ok: true
     "Midday: every 50 min (every 50 min), not every 15 min or better",
     "Evening: no regular frequency (some trips (7), but no regular frequency), so it does not meet every 15 min"
    ],
+   "figures": [
+    "every 50 min",
+    "some trips (7), but no regular frequency"
+   ],
    "first": "6 AM",
    "last": "8:20 PM",
    "endsBeforeSpanCloses": true
@@ -691,6 +847,10 @@ ok: true
    "why": [
     "Midday: every 40 min (every 40 min), not every 15 min or better",
     "Evening: no regular frequency (no service), so it does not meet every 15 min"
+   ],
+   "figures": [
+    "every 40 min",
+    "no service"
    ],
    "first": "6:25 AM",
    "last": "6:15 PM",

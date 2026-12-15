@@ -14,10 +14,10 @@ import { cardTripEnd, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRow
 import { CARD_NOTE } from '../../../styles';
 import { LiveStopStrip, fadeIn } from './LiveStopStrip';
 import type { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
-import type { ColorMode, RouteGroup } from './types';
+import type { ColorMode, RouteId } from './types';
 
 interface Props {
-  selectedGroup: RouteGroup;
+  selectedGroup: RouteId;
   cardVehicle: LiveVehicle;
   routeCardTitle: ReactNode;
   reportAgencyName: string | null;
