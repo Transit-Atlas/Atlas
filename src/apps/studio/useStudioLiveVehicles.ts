@@ -1,3 +1,4 @@
+import { isInCardLayer } from '../../utils/cardLayer';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onMapRoutes, useMapRoutesFor } from '../../context/MapRoutes';
 import { useLiveVehiclesMapOverlay, type LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
@@ -104,7 +105,7 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   const statusOpen = useRef(false), statusOpenAtPress = useRef(false);
   statusOpen.current = status.liveListOpen;
   useEffect(() => {
-    const onPress = () => { statusOpenAtPress.current = statusOpen.current; };
+    const onPress = (e: PointerEvent) => { statusOpenAtPress.current = statusOpen.current && !isInCardLayer(e.target); };
     document.addEventListener('pointerdown', onPress, true);
     return () => document.removeEventListener('pointerdown', onPress, true);
   }, []);
