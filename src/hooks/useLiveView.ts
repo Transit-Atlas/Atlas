@@ -9,14 +9,15 @@ import { buildRouteKey, splitRouteKey } from '../../shared/routeKey';
  * open (not the vehicle the map is centred on) and the vehicle-list direction (the route card
  * keeps its own p, dir, stretch and view).
  * The vehicle card and direction are restored once the linked route is open.
+ * CIV-6002: Studio's Live page keeps the same two; its route is in the address itself, so it passes no selectedRoute.
  */
 export function useLiveViewUrl({ active, selectedRoute, cardVehicleId, selectedDirection, selectedGroup, pendingRouteRef, onRestore }: {
   active: boolean;
-  selectedRoute: string | null;
+  selectedRoute?: string | null;
   cardVehicleId: string | null;
   selectedDirection: string | null;
   selectedGroup: { vehicles: LiveVehicle[] } | null;
-  pendingRouteRef: React.RefObject<string | null>;
+  pendingRouteRef?: React.RefObject<string | null>;
   onRestore: (vehicle: LiveVehicle | null, group: string | null) => void;
 }) {
   const restoreRef = useRef(active ? (() => {
@@ -24,9 +25,12 @@ export function useLiveViewUrl({ active, selectedRoute, cardVehicleId, selectedD
     return { vehicle: link.vehicle ?? null, group: link.group ?? null };
   })() : null);
   useEffect(() => {
-    if (!active || pendingRouteRef.current) return;
-    syncUrlParams(linkUpdate(LIVE_MAP_URL, { route: selectedRoute, vehicle: cardVehicleId, group: selectedDirection }));
+    if (!active || pendingRouteRef?.current) return;
+    syncUrlParams(linkUpdate(LIVE_MAP_URL, { ...(selectedRoute === undefined ? {} : { route: selectedRoute }), vehicle: cardVehicleId, group: selectedDirection }));
   }, [active, selectedRoute, cardVehicleId, selectedDirection, pendingRouteRef]);
+  // Studio's Live is a page of its own: leaving it (Fleet, the map) takes them out of the address. Main Live stays mounted.
+  const ownPage = selectedRoute === undefined;
+  useEffect(() => (ownPage ? () => syncUrlParams(linkUpdate(LIVE_MAP_URL, { vehicle: null, group: null })) : undefined), [ownPage]);
   useEffect(() => {
     const r = restoreRef.current;
     if (!r || !selectedGroup) return;

@@ -45,7 +45,7 @@ vi.mock('../components/Interval/panels/RouteCardHeadway', () => ({
 import RouteRightNow from '../apps/studio/RouteRightNow';
 import type { StudioBuses } from '../apps/studio/useStudioLiveVehicles';
 
-const noBuses: StudioBuses = { card: null, openVehicle: () => {}, closeVehicle: () => {}, setFocusIds: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus' };
+const noBuses: StudioBuses = { card: null, openVehicle: () => {}, closeVehicle: () => {}, setFocusIds: () => {}, openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus' };
 
 describe("Studio Live's route rows show each destination's live range (CIV-3188)", () => {
   it('draws the range the live reading measured on the destination row', async () => {

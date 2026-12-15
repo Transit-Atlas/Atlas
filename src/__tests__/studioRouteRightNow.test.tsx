@@ -15,7 +15,7 @@ import { DIRECTION_UNCLEAR } from '../../shared/liveGrouping';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 import type { StudioBuses } from '../apps/studio/useStudioLiveVehicles';
 
-const noBuses: StudioBuses = { card: null, openVehicle: () => {}, closeVehicle: () => {}, setFocusIds: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus' };
+const noBuses: StudioBuses = { card: null, openVehicle: () => {}, closeVehicle: () => {}, setFocusIds: () => {}, openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus' };
 
 describe("Studio's Live route panel shows main Live's right-now card (CIV-2021)", () => {
   it("hands the card the route's own live vehicles and every direction's rows (#1921)", () => {

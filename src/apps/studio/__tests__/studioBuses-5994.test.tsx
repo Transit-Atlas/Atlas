@@ -1,6 +1,7 @@
 // CIV-5994 (Ryan: "INSIDE SRTUDIO LIVE I CANT SEE INDIVUDAL BUSES but in norma llive i can"): Studio's Live opens a vehicle from its route
 // panel and from the map with main Live's own list, card and map overlay, never a copy.
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -60,13 +61,14 @@ describe('Studio opens a vehicle from the map (CIV-5994)', () => {
 });
 
 describe("Studio's route panel lists and opens its vehicles (CIV-5994)", () => {
-  const buses = (over: Partial<StudioBuses> = {}): StudioBuses => ({ card: null, openVehicle: vi.fn(), closeVehicle: vi.fn(), setFocusIds: vi.fn(), pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus', ...over });
+  const buses = (over: Partial<StudioBuses> = {}): StudioBuses => ({ card: null, openVehicle: vi.fn(), closeVehicle: vi.fn(), setFocusIds: vi.fn(), openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus', ...over });
   const backOut = vi.fn();
   const card = { back: { to: 'York Region Transit', onClick: backOut }, header: <h2>Viva Blue</h2> };
 
   it("a destination's row opens its vehicles, and a vehicle opens", () => {
     const b = buses();
-    render(<RouteRightNow buses={b} slug="yrt" routeShortName="blue" card={{ ...card }} />);
+    const Page = () => { const [openRow, setOpenRow] = useState<string | null>(null); return <RouteRightNow buses={{ ...b, openRow, setOpenRow }} slug="yrt" routeShortName="blue" card={card} />; };
+    render(<Page />);
     const before = screen.queryAllByRole('button').length;
     const row = screen.queryByRole('button', { name: /Finch/ });
     if (!row) throw new Error('the destination row is not a button');
