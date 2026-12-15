@@ -414,3 +414,4 @@ workers/atlas-mcp/src/requestMore.test.ts
 workers/atlas-mcp/src/connections.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
 shared/__tests__/mcpQuestionFilters-5772.test.ts
+shared/__tests__/externalQuestionPaging-5772.test.ts

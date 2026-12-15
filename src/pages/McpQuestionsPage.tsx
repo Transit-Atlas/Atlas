@@ -10,14 +10,15 @@ import {
   QUESTION_ALL_LINKS, QUESTION_DATE_DEFAULT, QUESTION_DATE_WINDOWS, QUESTION_RESULT_DEFAULT, QUESTION_RESULTS,
   inDateWindow, matchesLink, matchesResult, questionLinks, type QuestionDateWindow, type QuestionResult,
 } from '../../shared/mcpQuestionFilters';
-import { NO_SEARCH_MATCHES } from '../../shared/noticeCopy';
+import { NO_SEARCH_MATCHES, SHOW_MORE_RESULTS_LABEL } from '../../shared/noticeCopy';
 import { tabTitle } from '../../shared/pageNames';
 import { MCP_QUESTIONS_PATH } from '../../shared/rules/paths';
 import { useLiveMcpTestTally } from '../hooks/useLiveMcpTestTally';
 import McpPageLayout from './McpPageLayout';
 import { questionColumns, questionMatches, questionTableRows } from './mcpTestColumns';
 import { ExternalQuestionsTable, useExternalQuestions } from './mcp/McpExternalQuestions';
-import { PARAGRAPH, useInclude } from './mcp/mcpShared';
+import { ACTION_PILL, PARAGRAPH, useInclude } from './mcp/mcpShared';
+import Pill from '../components/ui/Pill';
 
 const F = C.questions.filters;
 
@@ -76,6 +77,9 @@ export default function McpQuestionsPage() {
             : !externalAll.length ? <p className={PARAGRAPH}>{C.pages.externalQuestionsNone}</p>
             : externalRows.length ? <ExternalQuestionsTable rows={externalRows} />
             : <p className={PARAGRAPH}>{NO_SEARCH_MATCHES}</p>}
+          {/* CIV-5772: every question, a page at a time ("listing every asked question"). */}
+          {external.more && <p className="mt-3"><Pill {...ACTION_PILL} onClick={external.showMore}>{SHOW_MORE_RESULTS_LABEL}</Pill></p>}
+          {external.reading && external.data && <p className={PARAGRAPH}>{C.testers.loading}</p>}
         </section>
       )}
 

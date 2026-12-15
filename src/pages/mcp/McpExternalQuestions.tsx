@@ -3,7 +3,8 @@ import { recentDateTimeText } from '../../../shared/dateText';
 import { countText } from '../../../shared/numberText';
 import { listIn, MCP_TESTERS_API_URL } from '../../../shared/mcpTesters';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
-import type { McpExternalQuestion } from '../../../shared/mcpLinks';
+import { useEffect, useState } from 'react';
+import type { McpExternalQuestion, McpExternalQuestionPage } from '../../../shared/mcpLinks';
 import DataTable, { figureColumn, nameColumn, type DataTableColumn } from '../../components/ui/DataTable';
 import ScrollX from '../../components/ui/ScrollX';
 import { useFetchJson } from '../../hooks/useFetchJson';
@@ -16,9 +17,36 @@ import { PARAGRAPH } from './mcpShared';
 const P = C.pages;
 const T = C.testers;
 
-/** CIV-5772: the hosted log's External questions, shared by Analytics and the Questions page. */
-export const useExternalQuestions = () =>
-  useFetchJson(`${MCP_TESTERS_API_URL}?externalQuestions=1`, d => listIn<McpExternalQuestion>(d, 'questions'));
+/** CIV-5772: one page of the hosted log's External questions, newest first; `more` when older ones follow. */
+const readPage = (d: unknown): McpExternalQuestionPage | null => {
+  const questions = listIn<McpExternalQuestion>(d, 'questions');
+  return questions ? { questions, more: (d as { more?: unknown }).more === true } : null;
+};
+
+/**
+ * CIV-5772 (Ryan's spec: "listing every asked question"): the External questions a page at a time. The first page reads at
+ * once; `showMore` reads the next and adds it. Analytics uses the first page only.
+ */
+export function useExternalQuestions() {
+  const [offset, setOffset] = useState(0);
+  const [pages, setPages] = useState<Map<number, McpExternalQuestionPage>>(new Map());
+  const load = useFetchJson(`${MCP_TESTERS_API_URL}?externalQuestions=1&offset=${offset}`, readPage);
+  useEffect(() => {
+    if (load.state === 'ready') setPages(now => (now.has(offset) ? now : new Map(now).set(offset, load.data)));
+  }, [load, offset]);
+  const read = [...pages.entries()].sort(([a], [b]) => a - b).map(([, p]) => p);
+  const rows = read.flatMap(p => p.questions);
+  const last = read[read.length - 1];
+  const reading = load.state === 'loading';
+  const first: 'loading' | 'error' = load.state === 'error' ? 'error' : 'loading';
+  return {
+    state: pages.size ? 'ready' as const : first,
+    data: pages.size ? rows : null,
+    more: !reading && !!last?.more,
+    reading,
+    showMore: () => setOffset(rows.length),
+  };
+}
 
 const columns: DataTableColumn<McpExternalQuestion>[] = [
   nameColumn({ key: 'question', header: C.questions.question, rowHeader: true, className: 'font-normal', cell: q => q.question ?? MISSING_VALUE }),
