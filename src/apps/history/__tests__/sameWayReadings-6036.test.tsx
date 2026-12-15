@@ -1,0 +1,41 @@
+// CIV-6036: History shows a change only between two readings made the same way. STM 64, AM peak: 30 in 2015 (read the current
+// way) and 8 in 2026 (an older save, one direction's own wait; the timetable says 31), so "30 to 8" was never a change.
+import { describe, expect, it } from 'vitest';
+import { readSameWay, snapshotReadingWay } from '../../../../shared/historyV2Reader';
+import { changeSummary, historyEnds, historyStep } from '../historySnapshots';
+import type { RouteHistoryEntry, RouteSnapshot } from '../types';
+
+const v2 = (amPeak: number) => ({ refDate: '20150901', rep: { p: { amPeak } } });
+/** A save as the History file holds it; `body` and `olderReading` say how it was read. */
+const snap = (year: number, amPeak: number, how: { v2?: boolean; olderReading?: true }): RouteSnapshot => ({
+  label: `Sep ${year}`, year, weekdayHeadwayMin: amPeak, headwayByPeriod: { amPeak },
+  ...(how.v2 ? { v2: v2(amPeak) } : {}), ...(how.olderReading ? { olderReading: true } : {}),
+} as unknown as RouteSnapshot);
+const route = (...snapshots: RouteSnapshot[]): RouteHistoryEntry => ({ routeShortName: '64', routeName: 'Grenet', snapshots });
+
+const CURRENT = { v2: true }, OLDER = { v2: true, olderReading: true as const }, SINGLE = { olderReading: true as const }, REREAD = {};
+
+describe('History compares only readings made the same way (CIV-6036)', () => {
+  it('names each way of reading, and only the same way compares', () => {
+    const ways = [CURRENT, OLDER, SINGLE, REREAD].map(h => snap(2020, 10, h));
+    expect(ways.map(snapshotReadingWay)).toEqual(['current', 'older', 'single', 'reread']);
+    ways.forEach((a, i) => ways.forEach((b, j) => expect(readSameWay(a, b)).toBe(i === j)));
+  });
+
+  it('STM 64: "30 to 8" shows no box, no step and no line colour', () => {
+    const [old, now] = [snap(2015, 30, CURRENT), snap(2026, 8, SINGLE)];
+    const stm = route(old, now);
+    expect(changeSummary(stm, 'amPeak')).toBeNull();
+    expect(historyStep(now, old, 'amPeak')).toBeNull();
+    expect(historyEnds(stm, 'amPeak')).toMatchObject({ firstMin: 30, lastMin: 8, comparable: false });
+  });
+
+  it('two readings made the same way still show their change', () => {
+    for (const how of [CURRENT, OLDER, SINGLE, REREAD]) {
+      const [old, now] = [snap(2015, 30, how), snap(2026, 8, how)];
+      expect(changeSummary(route(old, now), 'amPeak')?.worse).toBe(false);
+      expect(historyStep(now, old, 'amPeak')).toBe(-22);
+      expect(historyEnds(route(old, now), 'amPeak')?.comparable).toBe(true);
+    }
+  });
+});

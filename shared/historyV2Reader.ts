@@ -68,6 +68,23 @@ export function snapshotReadOlderWay(s: { v2?: unknown; olderReading?: unknown }
 }
 
 /**
+ * CIV-6036: how a snapshot's figure was read. 'current' is today's way; 'older' is a v2 body read by the slowest branch;
+ * 'single' is a pre-v2 save (one direction's own wait), and 'reread' a pre-v2 save re-read to the map's grade (CIV-5068).
+ */
+export type HistoryReadingWay = 'current' | 'older' | 'single' | 'reread';
+export function snapshotReadingWay(s: { v2?: unknown; olderReading?: unknown }): HistoryReadingWay {
+  const marked = s.olderReading === true;
+  return s.v2 ? (marked ? 'older' : 'current') : marked ? 'single' : 'reread';
+}
+
+/**
+ * CIV-6036: whether two snapshots can be compared: only when both were read the same way. A difference between two ways of
+ * reading can be the reading alone (STM 64's AM peak, 30 in 2015 and 8 in 2026: the 8 is one direction's wait).
+ */
+export const readSameWay = (a: { v2?: unknown; olderReading?: unknown }, b: { v2?: unknown; olderReading?: unknown }): boolean =>
+  snapshotReadingWay(a) === snapshotReadingWay(b);
+
+/**
  * CIV-4921: whether an agency's year was read the older way (CIV-4851): any snapshot in that year was. History Compare
  * labels a pick across that line, since a compare across it can show changes that are only the reading.
  */
