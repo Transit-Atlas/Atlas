@@ -33,7 +33,7 @@ describe('the tools chart follows the page\'s days (CIV-5978)', () => {
     const db = new DatabaseSync(':memory:');
     const dir = join(import.meta.dirname, '../../../workers/atlas-mcp/migrations');
     for (const f of readdirSync(dir).filter(x => x.endsWith('.sql')).sort()) db.exec(readFileSync(join(dir, f), 'utf8'));
-    const add = db.prepare('INSERT INTO calls (at, tester, tool, ok, ms, internal_check) VALUES (?, ?, ?, 1, 5, ?)');
+    const add = db.prepare('INSERT INTO calls (at, tester, tool, args, ok, result, ms, internal_check) VALUES (?, ?, ?, '{}', 1, '', 5, ?)');
     add.run('2026-12-01T12:00:00.000Z', 'a', 'find_route', 0);
     add.run('2026-12-10T12:00:00.000Z', 'a', 'find_route', 0);
     add.run('2026-12-01T12:00:00.000Z', 'a', 'find_route', 1);
