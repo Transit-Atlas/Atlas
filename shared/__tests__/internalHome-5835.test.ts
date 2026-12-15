@@ -35,8 +35,10 @@ describe('internal home and header (CIV-5835, CIV-5785, CIV-5786)', () => {
   });
 
   it('never names the page "Features" again', () => {
-    for (const file of ['../internalPages.ts', '../featureInventory.ts', '../pageNames.ts']) {
+    for (const file of ['../internalPages.ts', '../featureInventory.ts']) {
       expect(readFileSync(resolve(__dirname, file), 'utf8')).not.toMatch(/title: 'Features'|: 'Features',/);
     }
+    // CIV-5787: "Features" now names Studio's page of what each agency has, never the Roadmap.
+    expect(readFileSync(resolve(__dirname, '../pageNames.ts'), 'utf8')).toMatch(/\n  roadmap: 'Roadmap',/);
   });
 });
