@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **History's map follows History's own Frequency, Day and Time buttons**: opened from a filtered map, it kept that map's filters with nothing on screen to show it, so it could sit blank; when its own frequency hides every route, it now says so.
 - **The map says when your filters hide every route in view**: it sat blank, which read as broken; it now says so, with a button to show all routes.
 - **Live's vehicle list opens at the same height as every other left panel**: it started lower under the search bar than the route, stop and agency cards.
 - **Studio's agency panels hide when you click the map**: they stayed up until their tab was closed; a button with the panel's name brings one back.
