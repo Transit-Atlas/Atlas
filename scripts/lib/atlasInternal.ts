@@ -29,7 +29,7 @@ export const TEST_LOG_FILE = () => atlasInternalPath('mcp', 'TEST-LOG.md');
  */
 export function atlasInternalForTests(what: string): boolean {
   if (existsSync(join(atlasInternalDir(), 'docs'))) return true;
-  if (process.env.GITHUB_ACTIONS) throw new Error(`${what} reads Atlas-Internal, which CI must check out (ATLAS_INTERNAL_DIR=${atlasInternalDir()} has no docs/).`);
+  if (process.env.GITHUB_ACTIONS) throw new Error(`${what} reads Atlas-Internal, which CI must check out (ATLAS_INTERNAL_DIR=${atlasInternalDir()} has no docs/); a test that reads it belongs in scripts/ci/internal-repo-tests.txt (CIV-5856).`);
   console.warn(`Skipped: ${what} reads Atlas-Internal, which isn't at ${atlasInternalDir()}.`);
   return false;
 }

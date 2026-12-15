@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { load } from 'js-yaml';
 
 /**
@@ -46,6 +47,13 @@ describe('every workflow job that runs the tests checks out Atlas-Internal (CIV-
     const test = jobs.find(j => j.file === 'ci.yml' && j.job === 'test');
     expect(test && runsTestsIn(test.steps)).toBe(true);
     expect(testJobs.some(j => j.file === 'ci.yml' && j.job === 'test')).toBe(false);
+  });
+  it('every test that calls atlasInternalForTests is in scripts/ci/internal-repo-tests.txt (CIV-5856)', () => {
+    const listed = new Set(readFileSync(join(ROOT, 'scripts/ci/internal-repo-tests.txt'), 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean));
+    const callers = execFileSync('git', ['grep', '-l', 'atlasInternalForTests(', '--', '*.test.ts', '*.test.tsx', '*.test.mjs'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+    expect(callers.length).toBeGreaterThan(0);
+    expect(callers.filter(f => !listed.has(f)), 'add these paths to scripts/ci/internal-repo-tests.txt').toEqual([]);
+    for (const f of listed) expect(existsSync(join(ROOT, f)), f).toBe(true);
   });
   for (const { file, job, steps } of testJobs) {
     it(`${file} > ${job}`, () => {
