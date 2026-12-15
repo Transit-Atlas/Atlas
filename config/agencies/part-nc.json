@@ -25,7 +25,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-373/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271115",
@@ -46,23 +46,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20271115-3744a58058a04c61",
-  "lastFeedContentKey": "7df58af1423b9aeb",
+  "lastRawArchiveKey": "20271115-c9b7abc8aa851e6e",
+  "lastFeedContentKey": "2b1943ee21fce865",
   "lastFeedExpiry": "20271115",
   "lastPeekedExpiry": "20271115",
-  "lastFeedStart": "20261123",
-  "lastFeedVersion": "20261123",
-  "lastRefreshedAt": "2026-11-27",
+  "lastFeedStart": "20261214",
+  "lastFeedVersion": "20261214",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "37f7f954b8429eda",
-  "feedObtainedAt": "20261127",
-  "lastTimetableKey": "58ffff2d550b2b16",
-  "timetableChangedAt": "20261127",
-  "heldFeedStart": "20261214"
+  "lastServiceWeek": "8d0e29c0b323183a",
+  "feedObtainedAt": "20261214",
+  "lastTimetableKey": "69d55576e5f5c77c",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "cb39754ce38ddf3b"
 }

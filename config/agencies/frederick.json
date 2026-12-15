@@ -19,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2432/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,22 +42,31 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20270109-ce0faa3e68b68984",
-  "lastFeedContentKey": "6eceb6305ad1260d",
+  "lastRawArchiveKey": "20270113-913a70d68afc37fa",
+  "lastFeedContentKey": "a6857e3739d439da",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261209",
+  "lastFeedStart": "20261213",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "7fe9309e5f6a0348",
-  "feedObtainedAt": "20261211",
+  "feedObtainedAt": "20261214",
   "lastTimetableKey": "b734d1bd8ba5647d",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "b14454b9dea80eb5"
 }

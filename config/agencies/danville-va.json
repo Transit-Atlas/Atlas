@@ -141,13 +141,13 @@
   ],
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/danville-va-us/danville-va-us--flex-v2.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
   "feedQuality": {
-    "status": "degraded",
-    "score": 59,
+    "status": "review",
+    "score": 70,
     "reasons": [
       "3 minor schedule issues found while reading the feed.",
       "1 route shape needed adjustment before display."
@@ -157,16 +157,15 @@
       "validationWarnings": 3,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 16,
+      "featureCount": 15,
       "feedExpiry": "20270401",
-      "routeCount": 9,
+      "routeCount": 8,
       "problemShapes": 1,
-      "problemShapeRoutes": 1,
+      "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270401-ae8fee2b7f88de8e",
   "lastFeedContentKey": "6d350b7f5ecf124c",
@@ -174,13 +173,15 @@
   "lastPeekedExpiry": "20270401",
   "lastFeedStart": "20261001",
   "lastFeedVersion": "UTC: 06-Oct-2026 15:28",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "91d91f5d3734df7e",
+  "lastServiceWeek": "03243a5cd410b164",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "6bdbbefb0594a5ed",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "lastProcessConfigKey": "9997a3394fbb8a28",
+  "nextResumeDate": "20270113"
 }

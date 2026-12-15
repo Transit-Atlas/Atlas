@@ -89,7 +89,7 @@
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://laxflyaway.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271230",
@@ -113,7 +113,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20271230-8619d75a82bd12bb",
   "lastFeedContentKey": "11c44a1e19933cf3",

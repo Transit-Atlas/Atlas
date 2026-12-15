@@ -22,7 +22,7 @@
   "cities": [
     "Athens, Georgia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -51,9 +51,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -64,5 +64,6 @@
   "lastFeedContentKey": "8495d4cf8efb46b1",
   "lastTimetableKey": "9df1d1d4831b75e0",
   "timetableChangedAt": "20261123",
-  "refusedFeedSha256": "852f6f053e0e63eca3a73fa325147a140a717a7fb768285995f23f3719e573fa"
+  "refusedFeedSha256": "436eb85fb352c8593072d5403b6115e0f76e082b67c0bc153a67853fb0416662",
+  "refusedSince": "20261214"
 }

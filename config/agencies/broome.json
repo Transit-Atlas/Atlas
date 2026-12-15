@@ -11,20 +11,20 @@
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260822",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2079/latest.zip",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-15",
   "websiteUrl": "https://gobroomecounty.com/transit",
   "dataLicense": {
     "url": "https://www.gobroomecounty.com/transit/gtfs",
     "attribution": "none",
     "checkedOn": "2026-11-21"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
   "feedQuality": {
     "status": "review",
-    "score": 86,
+    "score": 85,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
       "1 route has stops whose frequency differs from the overall route schedule."
@@ -36,14 +36,13 @@
       "routeHeadwayMismatches": 1,
       "featureCount": 84,
       "feedExpiry": "20271231",
-      "routeCount": 23,
+      "routeCount": 22,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -53,7 +52,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4470a9be4d7dbd97",
+  "lastServiceWeek": "29f091b9a1c20927",
   "feedObtainedAt": "20260824",
   "lastFeedStart": "20260821",
   "lastRawArchiveKey": "20271231-83fc42d626c6ce5d",
@@ -84,5 +83,6 @@
       "issue": "CIV-4854",
       "reason": "Every weekday inbound trip runs Oakdale Commons (3562.2) to BC Junction (1) under one headsign, about every 40 minutes, on 7inb_with_AR (4 trips, 7:50 AM and 3:10-4:30 PM), 7inb_with_Walmart (0.640 of the longest, 14 trips) or 7inb_No_Walmart (0.573, the evening trips): full-route versions. Naming only two left the AM and PM peak reading 75 and 100 against the timetable's 40. 7inb_LB (starts at Legacy Bay) stays out. Hand-checked against the feed, 2026-12-09."
     }
-  ]
+  ],
+  "lastProcessConfigKey": "12a2d6d9c1a4d18b"
 }

@@ -10,7 +10,7 @@
   "feedUrl": "https://passio3.com/athenstransit/passioTransit/gtfs/google_transit.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "region": "Ohio",
   "mdbFeedUrl": "https://passio3.com/athenstransit/passioTransit/gtfs/google_transit.zip",
   "bbox": [
@@ -20,8 +20,8 @@
     -82.02
   ],
   "timezone": "America/New_York",
-  "lastRawArchiveKey": "20270110-6f5ea95c97bbb466",
-  "lastFeedCheckAt": "20261211",
+  "lastRawArchiveKey": "20270113-2c659c4a82256cfe",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,8 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -53,9 +52,19 @@
   "lastFeedSourceUrl": "https://passio3.com/athenstransit/passioTransit/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20271231",
   "lastServiceWeek": "75170ffdd5a3dc95+w04456a84",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261210",
-  "lastFeedContentKey": "aea6dabf9401c833",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261213",
+  "lastFeedContentKey": "c52e14a1c4eff343",
   "lastTimetableKey": "0e5423ec28e56869",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "7bb4ab5c7c8294df"
 }

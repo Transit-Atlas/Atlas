@@ -10,13 +10,13 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-46/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261125",
+  "lastFeedVersion": "20261214",
   "region": "California",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Bakersfield, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -40,19 +40,19 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "639ae6628f31aa24",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "60e1ff3ecc886187",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20260908",
-  "lastTimetableKey": "07baf321e86ad559",
-  "timetableChangedAt": "20261130",
-  "lastRawArchiveKey": "20271231-7795edf7090bd666",
-  "lastFeedContentKey": "99df03d1066f9468"
+  "lastTimetableKey": "89042f25fe3989b2",
+  "timetableChangedAt": "20261214",
+  "lastRawArchiveKey": "20271231-cff6edad3963555f",
+  "lastFeedContentKey": "845f85396797d54d",
+  "lastProcessConfigKey": "e3d4254e4592d851"
 }

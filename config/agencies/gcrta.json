@@ -18,7 +18,7 @@
   "feedUrl": "https://www.riderta.com/sites/default/files/gtfs/latest/google_transit.zip",
   "lastFeedExpiry": "20270313",
   "lastFeedVersion": "2611a",
-  "lastRefreshedAt": "2026-11-29",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Cleveland, Ohio",
     "Parma, Ohio",
@@ -26,7 +26,7 @@
     "Elyria, Ohio"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-406/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270313",
@@ -40,16 +40,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 293,
+      "featureCount": 291,
       "feedExpiry": "20270313",
-      "routeCount": 44,
+      "routeCount": 43,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -58,7 +57,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.riderta.com/sites/default/files/gtfs/latest/google_transit.zip",
   "lastPeekedExpiry": "20270313",
-  "lastServiceWeek": "b738c1d7145e4f22",
+  "lastServiceWeek": "ed4d0f95ebff0214",
   "feedObtainedAt": "20261129",
   "lastFeedStart": "20261129",
   "modeOverrides": [
@@ -84,5 +83,7 @@
   "lastTimetableKey": "b97f160f010853db",
   "timetableChangedAt": "20261129",
   "lastRawArchiveKey": "20270313-a973fff0a740af63",
-  "lastFeedContentKey": "7418a3b53a28fba1"
+  "lastFeedContentKey": "7418a3b53a28fba1",
+  "lastProcessConfigKey": "dd5715b928040714",
+  "nextResumeDate": "20261221"
 }

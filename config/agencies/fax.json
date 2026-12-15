@@ -19,8 +19,8 @@
     "Clovis, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-90/latest.zip",
-  "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 2,
+  "lastFeedCheckAt": "20261215",
+  "expiredFeedCheckCount": 3,
   "expiredFeedCheckSince": "20261211",
   "expiredFeedCheckExpiry": "20261101",
   "timezone": "America/Los_Angeles",
@@ -45,12 +45,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261101)",
-  "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 2,
+  "feedRefreshErrorAt": "20261215",
+  "feedRefreshRetryCount": 3,
   "lastRawArchiveKey": "20270110-1b617e83edfe558f",
   "lastFeedContentKey": "34f3c78df8b31bc4",
   "lastFeedStart": "20261102",
