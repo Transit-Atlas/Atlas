@@ -193,6 +193,50 @@ export function ModeCollapse({ open, children, rootRef }: { open: boolean; child
   );
 }
 
+/** Most a fold moves on in one frame: about two frames' worth, so a fold of 300 ms always shows at least eight steps. */
+export const FOLD_FRAME_MAX_MS = 34;
+const FOLD_PROPERTIES = new Set(['opacity', 'grid-template-columns', 'border-color', 'margin']);
+const isFold = (a: Animation) => 'transitionProperty' in a && (FOLD_PROPERTIES.has(String(a.transitionProperty)) || /^(margin|border)-/.test(String(a.transitionProperty)));
+
+/**
+ * CIV-5733: runs every fold inside `root` (the top bar) by the frames drawn, not the clock. Closing History or a Studio page
+ * holds the page for 150-400 ms at a time while its view is taken down, so a fold timed by the clock was over before its
+ * second frame: the chips swapped in one. Each fold is paused as it starts and moved on at most `FOLD_FRAME_MAX_MS` a frame,
+ * so it waits out a held page. One listener for every app and mode: nothing to add when a new one folds its chips.
+ */
+export function steadyFolds(root: HTMLElement): () => void {
+  const running = new Set<Animation>();
+  let frame = 0;
+  let last = 0;
+  const step = (now: number) => {
+    const by = Math.min(Math.max(now - last, 0), FOLD_FRAME_MAX_MS);
+    last = now;
+    for (const a of running) {
+      // Turned round part-way, or its element gone: the browser has dropped it (a new transition has its own event).
+      if (a.playState !== 'paused') { running.delete(a); continue; }
+      const at = Number(a.currentTime ?? 0) + by;
+      if (at >= Number(a.effect?.getComputedTiming().endTime ?? 0)) { running.delete(a); a.finish(); } else a.currentTime = at;
+    }
+    frame = running.size ? requestAnimationFrame(step) : 0;
+  };
+  const onRun = (e: TransitionEvent) => {
+    const el = e.target as Element;
+    for (const a of el.getAnimations?.() ?? []) {
+      if (!isFold(a) || running.has(a) || a.playState !== 'running') continue;
+      a.pause();
+      a.currentTime = 0;
+      running.add(a);
+    }
+    if (running.size && !frame) { last = performance.now(); frame = requestAnimationFrame(step); }
+  };
+  root.addEventListener('transitionrun', onRun);
+  return () => {
+    root.removeEventListener('transitionrun', onRun);
+    cancelAnimationFrame(frame);
+    for (const a of running) if (a.playState === 'paused') a.finish();
+  };
+}
+
 /** A little longer than FOLD_SHUT's 300 ms, so a folding copy is gone only once it has folded. */
 const FOLD_OUT_MS = 340;
 
@@ -233,7 +277,9 @@ export function ModeFoldIn({ children }: { children: ReactNode }) {
         ghost.className = modeCollapseClass(false);
         (ghost.firstElementChild as HTMLElement | null)?.setAttribute('class', modeCollapseInnerClass(false));
       });
-      setTimeout(() => ghost.remove(), FOLD_OUT_MS);
+      // Gone once its fold is over: a held page (`steadyFolds`) makes that later than the clock says.
+      const drop = () => { if (ghost.getAnimations?.({ subtree: true }).some(isFold)) requestAnimationFrame(drop); else ghost.remove(); };
+      setTimeout(drop, FOLD_OUT_MS);
     };
   }, []);
   return <ModeCollapse open={open} rootRef={ref}>{children}</ModeCollapse>;
