@@ -80,9 +80,9 @@ export default function SparkTile({ label, days, totalLabel, latestLabel, dayTex
         </div>
       )}
       {parts && (
-        <ul className="m-0 mt-1.5 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-xs text-[var(--text-muted)]">
-          {parts.map(p => <li key={p.label}><LegendItem color={p.color}>{p.label}</LegendItem></li>)}
-        </ul>
+        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
+          {parts.map(p => <LegendItem key={p.label} color={p.color}>{p.label}</LegendItem>)}
+        </div>
       )}
     </figure>
   );
