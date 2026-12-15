@@ -12,7 +12,7 @@ import { serviceDayOf } from '../shared/serviceDay';
 import { DAY_TYPES } from '../shared/rules/days';
 import { MINUTES_PER_DAY, periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
-import { RECORDING_SLUGS, LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
+import { liveArchiveSlugsNow, recordingSlugsNow } from '../shared/liveAccess';
 import { routeIsRecorded } from '../shared/liveCoverage';
 import { bunchedText, cutoffsFrom, gappedText } from '../shared/liveCutoffs';
 import { NOW_RECENT_MIN, NOW_WINDOW_MIN, directionOtherPatternStops, directionStopsInOrder, gapKind, loneTripTowards, nowDirections, routeNow, type NowRouteRow } from '../shared/liveNow';
@@ -121,7 +121,7 @@ function pairedCore(core: readonly DirectionNow[], ids: readonly string[]): Dire
  */
 async function liveToolAgency(q: unknown) {
   const a = await needPublicAgency(q);
-  const recording = !LIVE_ARCHIVE_SLUGS.includes(a.slug) ? 'notRecorded' as const : !RECORDING_SLUGS.includes(a.slug) ? 'paused' as const : 'recording' as const;
+  const recording = !liveArchiveSlugsNow().includes(a.slug) ? 'notRecorded' as const : !recordingSlugsNow().includes(a.slug) ? 'paused' as const : 'recording' as const;
   return { a, liveMap: isLiveEligibleSlug(a.slug), recording };
 }
 

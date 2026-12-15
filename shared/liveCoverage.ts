@@ -4,10 +4,9 @@
  * service dates found in the archive; the release step lists them, and the MCP's Live tools read the result.
  */
 import { LIVE_ARCHIVE_POSITION_FEEDS, LIVE_ARCHIVE_TRIP_FEEDS } from './liveArchiveFeeds.ts';
-import { RECORDER_SLUGS } from './liveAccess.ts';
+import { RECORDER_SLUGS, liveAnalysisReadable } from './liveAccess.ts';
 import { liveRecorderFeed } from './liveRecorderFeeds.ts';
 import { LIVE_MIN_DAYS_TO_SHOW } from './rules/live.ts';
-import { agencyShows } from './agencyShows.ts';
 import { HEALTHY_DAY_SHARE, dayHealth } from './routeMetrics.ts';
 import { dayTypeOfDow } from './rules/days.ts';
 import { percentText } from './numberText.ts';
@@ -82,7 +81,7 @@ export function recordedRouteNames(slug: string, idNames: ReadonlyMap<string, { 
  * ids are any of the recorded ones counts as recorded; an agency with no position feed records none.
  */
 export function routeIsRecorded(slug: string, routeIds: readonly string[]): boolean {
-  if (!agencyShows(slug, 'liveAnalysis')) return false; // CIV-4071, CIV-4187
+  if (!liveAnalysisReadable(slug)) return false; // CIV-4071, CIV-4187; CIV-5878: or opened for this request's link
   const filter = positionFilterSource(slug);
   if (!filter) return false;
   const re = new RegExp(filter);

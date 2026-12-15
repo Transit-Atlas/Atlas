@@ -215,7 +215,8 @@ describe('the archiver parsers read a trip descriptor alike', () => {
 describe('the hosted MCP call log and admin reads', () => {
   const NOW = new Date('2026-11-18T12:00:00.000Z');
   const SINCE = '2026-11-17T12:00:00.000Z';
-  const TESTER_SQL = 'SELECT t.name, t.kind, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL';
+  // CIV-5878: with the link's own rows, whose Live kinds may open a Mac-only Live agency for that link alone.
+  const TESTER_SQL = 'SELECT t.name, t.kind, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used, (SELECT json_group_array(json_object(\'city\', r.city, \'kinds\', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL';
   const MORE_SQL = 'SELECT t.name, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used FROM testers t WHERE substr(t.token_hash, 1, ?) = ? AND t.revoked_at IS NULL';
   const FREEING_SQL = 'SELECT at FROM calls WHERE tester = ? AND at >= ? ORDER BY at LIMIT 1 OFFSET ?';
   const INSERT_TOOL = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
