@@ -440,9 +440,11 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     ...(stopId ? { stopId: at[0].id } : {}),
     ...(!stopId && m.alsoNamed ? { otherStopsNamedAlike: m.alsoNamed, otherStopsNote: MCP_ANSWER_NOTES.otherStops } : {}),
     // #2025: say what each figure reads, since route_frequency reads the whole route and its hour chart each branch's end stop.
+    // CIV-5849 (#1830): each figure is the typical wait inside the part of the day at this stop, against
+    // route_frequency's slower-direction measuring-stop figure (with its edge fallback), so the two can differ.
     reads: stopId
-      ? `Departures at stop ${at[0].id} (${name}) only, toward each destination.`
-      : `Departures at ${name}, toward each destination, as the map's stop card shows them.`,
+      ? `Departures at stop ${at[0].id} (${name}) only, toward each destination. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`
+      : `Departures at ${name}, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`,
     ...([...routes.values()].some(r => [...r.destinations.values()].some(d => d.loopsBackHere)) ? { loopsBackHereNote: MCP_ANSWER_NOTES.loopsBackHere(name) } : {}),
     ...(eachStop ? { eachStop, eachStopNote: MCP_ANSWER_NOTES.eachStop(at) } : {}),
     ...(wanted == null && routeName ? { routeNotFound: routeName } : {}),

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INSTRUCTIONS, INSTRUCTIONS_HEADING, TOOLS, TOOL_RULES } from './toolDefs';
 
@@ -23,6 +24,15 @@ describe('every tool description carries the key rules (CIV-4972)', () => {
     expect(TOOL_RULES).toMatch(/including routes with no service in the period and rows it left out or marked slower/);
     expect(TOOL_RULES).toMatch(/If you leave a returned route, row or note out, name the one you left out and why/);
     expect(INSTRUCTIONS).toMatch(/Pass on every route and row a tool returns too/);
+  });
+  // CIV-5849 (#1830): route figures (slower direction at its measuring stop, edge fallback) and stop figures
+  // (typical wait inside the part of the day at that stop) are different measures; both answers name their scope.
+  it('names what route_frequency and stop_frequency each measure (CIV-5849)', () => {
+    const tools = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8');
+    const stopsNear = readFileSync(new URL('./atlasData/stopsNear.ts', import.meta.url), 'utf8');
+    expect(tools).toContain('read at that direction\'s measuring stop');
+    expect(tools).toContain('falls back to the slower direction\'s wait across the part\'s edge');
+    expect(stopsNear).toContain('typical wait inside the part of the day at this stop, not the wait to the part\'s edge');
   });
   // CIV-5153 (#1584): the rules that were instructions-only and went missing in r1808 ride on every description too.
   it('names the end date, the summary-claim check and facts from memory', () => {
