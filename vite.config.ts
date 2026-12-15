@@ -108,7 +108,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     transformIndexHtml: html => html
       .replace('__ATLAS_R2_PUBLIC_URL__', clientR2Url)
       // Map tiles always come from the public domain (see PMTILES_PUBLIC_URL in src/lib/dataRelease.ts).
-      .replace('__ATLAS_PMTILES_URL__', DEFAULT_R2_PUBLIC_URL.replace(/\/$/, '')),
+      .replace('__ATLAS_PMTILES_URL__', (process.env.VITE_PMTILES_PUBLIC_URL || env.VITE_PMTILES_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '')),
   };
   // Local dry-run artifacts are opt-in so ignored, potentially stale files cannot silently
   // replace the live R2 data during ordinary localhost testing.
