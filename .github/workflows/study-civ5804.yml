@@ -39,8 +39,8 @@ jobs:
           known:citibus:drop:pair=20270305-8d24dc7784f2c829,20270601-948533c8eb622832,20261211
           known:ncsu-wolfline:headway-shift:pair=20270107-347c3a48d96a25a8,20270112-4bbdc41473404d3d,20261211
           known:wsf:drop:pair=20270117-9f5ea80416c9922f,20270131-8b7b6856f1243c18,20261211
-          known:tri-valley:day-lost:pair=20261231-5a247c6665ce50d2,current
-          known:nashvillemta:mode-lost:pair=20270102-7e6c57f7f20b6608,current
+          known:breck-free-ride:line-lost:pair=20270404-0ea1dc941f44cb68,current
+          known:cascades-east:line-lost:pair=20261230-12cb9f821fb51015,current
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
