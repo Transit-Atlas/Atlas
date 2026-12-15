@@ -23,8 +23,9 @@ describe('cut-off rules give the same answer with seconds as with whole minutes 
 
   it('WMATA D6X Saturday AM: a 7:00:38 start passes the 60 cap as the 60-minute wait it prints as; the published wait stays exact', () => {
     const secs = [hm(7, 0, 38), hm(7, 12, 38), hm(7, 24, 38), hm(7, 36, 38), hm(7, 48, 38), hm(8, 0, 38), hm(8, 12, 38), hm(8, 24, 38), hm(8, 36, 38), hm(8, 48, 38)];
-    expect(computePeriodCoverageHeadways(secs).amPeak).toBe(61);
-    expect(computePeriodCoverageHeadways(clockTimes(secs)).amPeak).toBe(60);
+    // CIV-5566: a late start followed by steady service is measured from its first trip, so both read the spacing.
+    expect(computePeriodCoverageHeadways(secs).amPeak).toBe(12);
+    expect(computePeriodCoverageHeadways(clockTimes(secs)).amPeak).toBe(12);
     const p = { counts: true, countsSettled: true, value: 12, headway: 12, coverage: 61, coverageClock: 60, sustained: true, sustainedMid: true, oneGap: false, uneven: false };
     expect(stretchFilterValue(p)).toBe(12);
     expect(stretchFilterValue({ ...p, coverageClock: undefined })).toBe(61);
@@ -67,6 +68,6 @@ describe('while times are whole minutes (today), the clock-minute reading change
   it('reads interpolated and frequencies.txt fractions exactly, as before', () => {
     expect(clockMinute(437.5)).toBe(437.5);
     const secs = Array.from({ length: 10 }, (_, i) => hm(7, 0, 38) + i * 12);
-    expect(computePeriodCoverageHeadways(clockTimes(secs)).amPeak).toBe(61);
+    expect(computePeriodCoverageHeadways(clockTimes(secs)).amPeak).toBe(12); // CIV-5566: measured from the first trip
   });
 });

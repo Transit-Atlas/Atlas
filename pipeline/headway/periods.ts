@@ -4,6 +4,7 @@ import { PERIOD_MINUTES as PERIODS, SPARKLINE_HOURS, type HeadwayByHourMaxGap, t
 import { LONE_PAIR_MAX_MINUTES, MIN_SCHEDULE_DEPARTURES, RANGE_HOLE_MIN_EXTRA_MINUTES, RANGE_HOLE_MIN_GAPS, RANGE_HOLE_MIN_RATIO } from '../../shared/rules/frequency.js';
 import { adaptiveMedianHeadwayInWindow, clockMinute, departuresInWindow, forCrossMidnightWindow, medianHeadwayInWindow, oncePerClockMinute, withNextMorning } from './windows.js';
 import { isSteadyPeriodGaps, isSustainedHeadway, periodHeadwayInWindow } from './sustained.js';
+import { lateStartRun, waitFromFirstTrip } from './lateStart.js';
 
 /** A window the period readers read: a period, or a CIV-2013 chart window read the same way (pipeline/tripSets.ts). */
 export type ReadWindow = { readonly key: string; readonly start: number; readonly end: number };
@@ -23,7 +24,8 @@ export function computePeriodHeadways(departureTimes: number[], typical = true, 
 }
 
 /** Worst wait across the entire period, including both window edges, rounded up to minutes.
- * Unlike the historical median and max gap, this also measures late starts and early finishes.
+ * Unlike the historical median and max gap, this also measures late starts and early finishes, except a late start
+ * followed by steady service, measured from its first trip (CIV-5566, lateStartRun).
  * One departure is enough to measure coverage; no departure inside the window means no service.
  * A period is [start, end): a departure exactly at the end belongs to the next period. That
  * includes overnight, whose 30:00 end is the next morning's 06:00 AM-peak start, so a route's
@@ -35,6 +37,11 @@ export function computePeriodCoverageHeadways(departureTimes: number[], windows:
     const times = departuresInWindow(departureTimes, start, end, false);
     if (times.length === 0) {
       result[key] = null;
+      continue;
+    }
+    // CIV-5566: a late start followed by steady service is measured from its first trip; the card says "every N from <time>".
+    if (lateStartRun(times, start, end, departureTimes)) {
+      result[key] = waitFromFirstTrip(times, end);
       continue;
     }
     let worstWait = Math.max(times[0] - start, end - times[times.length - 1]);

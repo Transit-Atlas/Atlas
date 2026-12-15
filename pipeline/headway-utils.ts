@@ -9,3 +9,4 @@ export * from './headway/windows.js';
 export * from './headway/terminal.js';
 export * from './headway/sustained.js';
 export * from './headway/periods.js';
+export * from './headway/lateStart.js';

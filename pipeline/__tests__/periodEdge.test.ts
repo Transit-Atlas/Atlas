@@ -25,7 +25,12 @@ describe('periodEdge (#934)', () => {
     expect(periodEdge(t, 360, 540, 77)).toBeNull();
   });
   it('none for a steady period: its value is its spacing (10), not its wait', () => {
-    expect(periodEdge([372, 382, 392, 402, 412, 422, 432, 442, 452, 462, 472, 482, 492, 502, 512, 522, 532], 360, 540, 10)).toBeNull();
+    expect(periodEdge([362, 372, 382, 392, 402, 412, 422, 432, 442, 452, 462, 472, 482, 492, 502, 512, 522, 532], 360, 540, 10)).toBeNull();
+  });
+  it('CIV-5566: a late start whose wait is measured from its first trip still says when it starts (Niagara 115-like)', () => {
+    const t = [442, 462, 482, 502, 522, 539];
+    expect(periodEdge(t, 360, 540, 20)).toEqual({ from: 442, every: 20 });
+    expect(periodEdge(t, 360, 540, 82)).toEqual({ from: 442, every: 20 });
   });
   it('a late start under an hour reads the same way, with no fixed minute cut-off (every 5 from 6:45: wait 45)', () => {
     const t = Array.from({ length: 28 }, (_, i) => 405 + i * 5);

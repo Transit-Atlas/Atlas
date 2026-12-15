@@ -14,6 +14,8 @@ import {
   UNEVEN_GAP_RATIO,
   HEADLINE_MIN_DEPARTURES,
   clockTimes,
+  lateStartRun,
+  waitFromFirstTrip,
 } from './headway-utils.js';
 import type { StretchPeriod } from './stretchPeriods.js';
 
@@ -45,6 +47,10 @@ export function periodEdge(stretchTimes: readonly number[], start: number, end: 
 }
 
 function lateStartOrEarlyEnd(t: readonly number[], start: number, end: number, value: number, all: readonly number[] = t): StretchPeriodEdge | null {
+  // CIV-5566: the late start's test is shared with computePeriodCoverageHeadways, whose wait then starts at the first
+  // trip, so `value` is that wait (or the full-window wait from a reader that still counts the lead).
+  const late = lateStartRun(t, start, end, all);
+  if (late) return value === waitFromFirstTrip(t, end) || value === Math.ceil(t[0] - start) ? late : null;
   const gaps = t.slice(1).map((x, i) => x - t[i]);
   const lead = t[0] - start;
   const trail = end - t[t.length - 1];
@@ -54,15 +60,14 @@ function lateStartOrEarlyEnd(t: readonly number[], start: number, end: number, v
   if (every == null || every <= 0 || !isSustainedHeadway(gaps, every)) return null;
   // The wait is rounded up to whole minutes; frequencies.txt spacing can leave fractional times.
   const fromEdge = Math.ceil(lead) === value, untilEdge = Math.ceil(trail) === value;
-  if (fromEdge === untilEdge) return null;
+  // A late start that passes is handled above; one that fails its cross-edge test keeps the plain reading.
+  if (fromEdge || !untilEdge) return null;
   // CIV-3121 (#1906): service that runs on across the period's edge at the same spacing neither starts nor stops there.
   // TransLink R2 toward Park Royal runs every 8 through 3 PM, so the wait from 3:00 to its 3:10 bus is the period line,
   // not a late start: no "every 8 min from 3:10 PM". The same steadiness test, with the gap across the edge added.
-  const prev = fromEdge ? Math.max(-Infinity, ...all.filter(x => x < t[0] && x < start)) : -Infinity;
-  const next = untilEdge ? Math.min(Infinity, ...all.filter(x => x > t[t.length - 1] && x >= end)) : Infinity;
-  if (fromEdge && Number.isFinite(prev) && isSustainedHeadway([t[0] - prev, ...gaps], every)) return null;
-  if (untilEdge && Number.isFinite(next) && isSustainedHeadway([...gaps, next - t[t.length - 1]], every)) return null;
-  return fromEdge ? { from: t[0], every } : { until: t[t.length - 1], every };
+  const next = Math.min(Infinity, ...all.filter(x => x > t[t.length - 1] && x >= end));
+  if (Number.isFinite(next) && isSustainedHeadway([...gaps, next - t[t.length - 1]], every)) return null;
+  return { until: t[t.length - 1], every };
 }
 
 /**

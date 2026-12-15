@@ -3,9 +3,9 @@ import { withNextMorning, runsBeforeNightMidpoint, computeDepartureSpan, countDa
 import { SPARKLINE_HOURS, TIME_PERIODS } from '../../shared/config';
 
 describe('computePeriodCoverageHeadways', () => {
-  it('counts the missing early morning service in a Calgary-style late-start pattern', () => {
+  it('measures a late start followed by steady service from its first trip (CIV-5566)', () => {
     const times = [480, 490, 500, 510, 520, 530, 540];
-    expect(computePeriodCoverageHeadways(times).amPeak).toBe(120);
+    expect(computePeriodCoverageHeadways(times).amPeak).toBe(10);
     expect(computePeriodHeadways(times).amPeak).toBe(10);
     expect(computePeriodMaxGaps(times).amPeak).toBe(10);
   });
@@ -13,6 +13,17 @@ describe('computePeriodCoverageHeadways', () => {
   it.each(TIME_PERIODS)('keeps true full-window service in $key', ({ key, startHour, endHour }) => {
     const times = Array.from({ length: (endHour - startHour) * 6 + 1 }, (_, i) => startHour * 60 + i * 10);
     expect(computePeriodCoverageHeadways(times)[key]).toBe(10);
+  });
+
+  it('keeps the wait from the period start when service runs on across it or the run after is not steady (CIV-5566)', () => {
+    // Niagara 115-like: no trip before 7:22, then every 20: measured from 7:22.
+    expect(computePeriodCoverageHeadways([442, 462, 482, 502, 522, 539]).amPeak).toBe(20);
+    // Every 8 from 5:58 on across 6:00 (CIV-3121, TransLink R2-like): no late start, the 6:00 to 6:11 wait stays.
+    expect(computePeriodCoverageHeadways([358, ...Array.from({ length: 21 }, (_, i) => 371 + i * 8)]).amPeak).toBe(11);
+    // A late start whose run after has a long hole: the lead stays counted.
+    expect(computePeriodCoverageHeadways([450, 455, 460, 520, 525, 530]).amPeak).toBe(90);
+    // Late start and early end tie: the lead stays counted.
+    expect(computePeriodCoverageHeadways([420, 430, 440, 450, 460, 470, 480]).amPeak).toBe(60);
   });
 
   it('counts the end gap even when there is no later departure', () => {
@@ -52,7 +63,8 @@ describe('computePeriodCoverageHeadways', () => {
     const times = [540, 380.1, 360, 380.1, 520];
     expect(computePeriodCoverageHeadways(times).amPeak).toBe(140);
     expect(times).toEqual([540, 380.1, 360, 380.1, 520]);
-    expect(computePeriodCoverageHeadways([380.1, 400, 420, 440, 460, 480, 500, 520, 540]).amPeak).toBe(21);
+    // CIV-5566: a late start at 6:20 then every 20 is measured from its first trip; the 6:00 to 6:20.1 wait (21) is left out.
+    expect(computePeriodCoverageHeadways([380.1, 400, 420, 440, 460, 480, 500, 520, 540]).amPeak).toBe(20);
   });
 
   it('treats plain, extended, and mixed midnight notation identically', () => {
