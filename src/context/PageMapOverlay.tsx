@@ -43,6 +43,9 @@ export interface PageMapOverlay {
   selected: MapPick | null;
   /** A click on a segment, stop or line, with where it landed; a click on empty map gives null. */
   onPick: (pick: MapPick | null, at: [number, number] | null) => void;
+  /** An empty click with nothing selected: closes what else the page has open (a list in its panel) and says whether it did; with
+   *  nothing to close, the click hides the panel (CIV-5989). */
+  closeOpen?: () => boolean;
   /** Where the card is anchored (longitude, latitude), and what it shows. The card follows the map as it moves. */
   anchor?: [number, number] | null;
   card?: ReactNode;
