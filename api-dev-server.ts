@@ -49,9 +49,6 @@ async function loadHandlers() {
   handlers['/api/mcp-testers'] = mcpTesters.fetch;
   const { default: analytics } = await import('./local-api/analytics.js');
   handlers['/api/analytics'] = analytics.fetch;
-  // CIV-5812: Build stats' token counts from the chats' logs on this Mac.
-  const { default: buildStats } = await import('./local-api/build-stats.js');
-  handlers['/api/build-stats'] = buildStats.fetch;
   const { default: routeNow } = await import('./local-api/route-now.js');
   handlers['/api/route-now'] = routeNow.fetch;
   handlers['/api/privacy-region'] = privacyRegionResponse;
