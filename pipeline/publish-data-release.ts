@@ -262,6 +262,15 @@ try {
 } catch (err) {
   console.warn(`Release published, but pruning old releases failed: ${err instanceof Error ? err.message : err}`);
 }
+// Old rebuild folders, atlas/runs/<run id>/ (CIV-6066): listed after every release, deleted only once
+// DELETE_OLD_RUNS_AFTER_RELEASE is on. Imported here, not at the top: publish-built-release runs this file on an
+// older commit's tree, which may not have the module.
+try {
+  const [{ pruneOldRuns }, { DELETE_OLD_RUNS_AFTER_RELEASE }] = await Promise.all([import('./pruneRuns.js'), import('./runsPrune.js')]);
+  await pruneOldRuns({ dryRun: !DELETE_OLD_RUNS_AFTER_RELEASE || process.argv.includes('--prune-dry-run') });
+} catch (err) {
+  console.warn(`::warning::Release published, but old rebuild folders were not cleaned up: ${err instanceof Error ? err.message : err}`);
+}
 // Search index files no release names any more (CIV-1056): a dry run unless --prune-search, until
 // the first real delete has been reviewed. Runs after the release prune, so it keeps exactly what the
 // remaining releases name.

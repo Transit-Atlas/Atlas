@@ -1126,6 +1126,8 @@ jobs:
           for pair in $ALLOW_INPUT; do allow_args+=(--allow "$pair"); done
           npm run publish-data-release -- "${allow_args[@]}"
         env:
+          # CIV-6066: asks GitHub how each old rebuild run ended, before its folder may go.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
