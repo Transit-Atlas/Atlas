@@ -82,6 +82,9 @@ function notHisWords(words: string, option: string | undefined, record: AskRecor
 
 // ---------- The record ----------
 
+/** A merged item's record has no branch of its own to go stale against; this stands in for its patch. */
+export const MERGED = 'merged';
+
 export function newRecord(item: AskItem, branch: { name: string; commit: string; patch: string }, at: string): AskRecord {
   const source = sourceText(item);
   const dated = [{ body: `${item.title}\n${item.description}`, from: 'the item' }, ...[...item.comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(c => ({ body: c.body, from: `comment of ${c.createdAt.slice(0, 10)}` }))];
@@ -144,7 +147,7 @@ You are the reviewer. This brief was written by a script from the Linear item an
 the change tells you what to expect, set that aside and judge only against Ryan's words.
 
 Item: ${record.item}, ${record.title}
-Branch: ${record.branch} at ${record.commit.slice(0, 7)}. Run that version and look at it on screen.
+${record.patch === MERGED ? 'Already merged. Look at main' : `Branch: ${record.branch}`} at ${record.commit.slice(0, 7)}. Run that version and look at it on screen.
 ${images ? `Pictures on the item: ${images}. Open them first (Linear get_issue and list_comments, then extract_images); they show what he meant.\n` : ''}
 ## His words
 
@@ -223,3 +226,9 @@ export function saysNotVisible(messages: string): string | null {
 /** The Linear items named in the subjects of the commits that can show, plus the one given for the merge. */
 export const itemsOf = (given: string, subjects: readonly string[]): string[] =>
   [...new Set([given, ...subjects.flatMap(s => s.match(/\bCIV-\d+\b/g) ?? [])])];
+
+// ---------- What the check can't see ----------
+
+/** Files that can change a figure without changing a word on screen. This check can't judge those: the merge only warns. */
+export const canMoveFigures = (path: string): boolean => /^(pipeline|config|shared)\//.test(path) && !/(^|\/)__tests__\/|\.test\.[jt]sx?$|\.d\.ts$/.test(path);
+export const FIGURES_WARNING = 'figures may change: needs a data read';

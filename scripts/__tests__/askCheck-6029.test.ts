@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { briefOf, newRecord, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
+import { briefOf, canMoveFigures, MERGED, newRecord, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
 
 // CIV-6029: a visible change isn't merged while a difference from Ryan's ask has no outcome. The cases are real ones,
 // with the item text and the reviewer's report as they were (CIV-6027's study).
@@ -103,6 +103,9 @@ describe('what counts as visible', () => {
     expect(shownChanges(diff('src/a.ts', '-const a = one();', '+const a = two();'))).toEqual([]);
     expect(shownChanges(diff('pipeline/a.ts', '+const a = "new words here";'))).toEqual([]);
   });
+  it('knows which files can change a figure', () => {
+    expect(['pipeline/a.ts', 'config/a.json', 'shared/rules/a.ts', 'shared/__tests__/a.test.ts', 'src/a.tsx', 'scripts/a.ts'].filter(canMoveFigures)).toEqual(['pipeline/a.ts', 'config/a.json', 'shared/rules/a.ts']);
+  });
   it('reads the commit line', () => {
     expect(saysNotVisible('Split the file\n\nVisible: no - moves code only')).toBe('moves code only');
     expect(saysNotVisible('Visible: no')).toBeNull();
@@ -180,6 +183,27 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     git('switch', '-q', 'b'); write('src/card.tsx', '<p>6 buses</p>\n'); git('commit', '-qam', 'CIV-5297: base again'); git('switch', '-q', 'main');
     record(CIV_5469, []);
     expect(merge('b', 'CIV-5469', '--check-only').stdout).toMatch(/CIV-5297: .*older version/);
+  });
+  it('warns about a branch that can change figures, and still merges it', () => {
+    git('switch', '-q', '-c', 'b', 'main'); write('pipeline/a.ts', 'one\n'); git('add', 'pipeline/a.ts'); git('commit', '-qm', 'CIV-1: rule'); git('switch', '-q', 'main');
+    const r = merge('b', 'CIV-1');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stderr).toContain('b (CIV-1): figures may change: needs a data read (pipeline/a.ts)');
+    expect(r.stdout).toMatch(/Ready to Ship, merged [0-9a-f]{7} \(nothing in it shows on the site; figures may change: needs a data read\)/);
+  });
+  it('reads back the check of an item that is already merged, however main moves on', () => {
+    const status = () => spawnSync(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), 'CIV-5297', '--status'], { cwd: repo, encoding: 'utf8', env: { ...ENV, ASK_CHECK_STATES_FILE: join(dir, 'states.json') } });
+    const save = (differences: Difference[]) => write('.git/ask-checks/CIV-5297.json', JSON.stringify({ ...passed(CIV_5297, differences), branch: 'main', patch: MERGED, commit: git('rev-parse', 'main') }));
+    save([]);
+    expect(status().stderr).toContain('no commit on main names CIV-5297');
+    write('src/card.tsx', '<p>4 buses</p>\n'); git('commit', '-qam', 'CIV-5297: same card');
+    save([noOutcome('no bus list')]);
+    expect(status()).toMatchObject({ status: 1, stdout: expect.stringContaining('no outcome for: no bus list') });
+    save([{ what: 'no bus list', outcome: { open: 'CIV-9001' } }]);
+    write('src/card.tsx', '<p>5 buses</p>\n'); git('commit', '-qam', 'CIV-2: later');
+    expect(status()).toMatchObject({ status: 0, stdout: expect.stringContaining('still open: no bus list (CIV-9001). Keep it In Progress.') });
+    save([]);
+    expect(status().stdout).toContain('CIV-5297: the check is complete.');
   });
   it('lets a refactor through without a record, but not one whose words changed', () => {
     branch('<p>4 buses</p>\n', 'CIV-1: tidy\n\nVisible: no - moves code only');
