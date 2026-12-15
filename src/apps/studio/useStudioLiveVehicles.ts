@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onMapRoutes, useMapRoutesFor } from '../../context/MapRoutes';
 import { useLiveVehiclesMapOverlay, type LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
+import { useAgencies } from '../../hooks/useAgencies';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { useLiveFeeds } from '../../hooks/useLiveFeeds';
 import { resolveLiveVehicles } from '../../utils/liveResolveVehicles';
@@ -8,6 +9,8 @@ import type { MapFocus } from '../../utils/routeFocus';
 import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
 import { routeFeatureForShortName } from '../../../shared/routeKey';
 import { liveRouteKeyNow } from '../live/liveVehicles/liveRouteKeyNow';
+import { useStatusFeeds } from '../live/liveVehicles/useLiveFeedStatus';
+import { useLiveStatusList } from '../live/liveVehicles/useLiveStatusList';
 import { useLiveMapOverlay } from '../live/liveVehicles/useLiveMapOverlay';
 import { useSelectedRouteInfo } from '../live/liveVehicles/useSelectedRouteInfo';
 import type { VehicleCardFrom } from '../live/liveVehicles/vehicleCardBack';
@@ -36,6 +39,8 @@ export interface StudioLiveVehicles {
   answered: boolean;
   feedError: string | null;
   buses: StudioBuses;
+  /** CIV-5999: main Live's feed status: the list its bottom-bar button opens. */
+  status: ReturnType<typeof useLiveStatusList>;
   /** The page's panel, which the map keeps a picked vehicle clear of. */
   cardRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -50,8 +55,13 @@ type RouteRows = Parameters<typeof findLiveRouteRow>[0];
  * main Live's own map overlay (useLiveMapOverlay). `rows`: the agency's figures rows, whose keys name the page's routes.
  */
 export function useStudioLiveVehicles(slug: string, route: string | null, setRoute: (r: string | null) => void, rows: RouteRows): StudioLiveVehicles {
-  const { vehiclesBySlug, errorBySlug } = useLiveFeeds(true, [slug], slug);
+  const { vehiclesBySlug, errorBySlug, nextPollAt } = useLiveFeeds(true, [slug], slug);
   const feedError = errorBySlug[slug] ?? null;
+  // CIV-5999 (Ryan: "i literally asked for these both to be brought up to parity"): the feed's status, in main Live's button and list.
+  const { agencies } = useAgencies();
+  const slugs = useMemo(() => [slug], [slug]);
+  useStatusFeeds(true, agencies, slugs, vehiclesBySlug, errorBySlug);
+  const status = useLiveStatusList(true, !!feedError && !vehiclesBySlug[slug]?.length, nextPollAt);
   const geo = useAgencyGeo(slug);
   // The page's route is the figures' key (Viva Blue's "601"); vehicles and shapes go by the number riders know ("blue").
   const row = route ? findLiveRouteRow(rows, route) : null;
@@ -96,7 +106,7 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick });
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return {
-    vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef,
+    vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, status,
     buses: { card, openVehicle, closeVehicle, setFocusIds, pickVehicles, modeWordFor, vehicleNounFor },
   };
 }
