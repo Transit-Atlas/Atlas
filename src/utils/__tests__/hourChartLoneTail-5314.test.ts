@@ -49,4 +49,26 @@ describe('a lone row that covers the main stretch reads the Shared stretch by th
     const series = directionHourSeries(gf('pmPeak').find(g => g.dirId === 0)!, 'pmPeak', [15, 16, 17, 18], si);
     expect(series[17]).toBe(15);
   });
+
+  // The published Saturday figures (release-mxp2f3yr). The evening's card line is every 33, set by its slow last hour, and the AM
+  // peak's every 30, set by the buses before 7:20; each hour reads its own buses at Jeffery (CIV-4252, CIV-4878, CIV-5406).
+  it('each hour reads its own buses on the shared stretch, not the figure for the whole part of the day', () => {
+    const main = {
+      ...meta.main, period: { amPeak: 30, midday: 15, pmPeak: 15, evening: 39 },
+      departuresByHour: { 6: 2, 7: 3, 8: 5, 11: 3, 19: 4, 20: 4, 21: 4, 22: 2, 23: 1 },
+      hourly: { 6: 30, 7: 15, 8: 10, 11: 15, 19: 15, 20: 15, 21: 15, 22: 36 },
+    };
+    const drt = {
+      ...lone, headwayByPeriod: { amPeak: 30, midday: 30, pmPeak: 30, evening: 33 }, stretchMeta: { ...meta, main },
+      headwayByHour: { 6: 30, 7: 27, 8: 26, 11: 30, 19: 23, 20: 33, 21: 37, 22: 33 }, departuresByHour: { 6: 2, 7: 2, 8: 2, 11: 1, 19: 2, 20: 2, 21: 2, 22: 2, 23: 1 },
+      pieceReadings: { pieces: [
+        { ...pieceReadings.pieces[0], periods: { amPeak: { t: 'reading', v: 30 }, midday: { t: 'reading', v: 15 }, evening: { t: 'reading', v: 39 } } },
+        { ...pieceReadings.pieces[1], periods: { amPeak: { t: 'reading', v: 30 }, midday: { t: 'reading', v: 30 }, evening: { t: 'reading', v: 32 } } },
+      ] },
+    } as unknown as ShapeProperties;
+    const gf = (p: TimePeriod) => buildDirectionGroups({ routeShortName: '900', routeLongName: 'Pulse Highway 2', directions: [drt] }, p);
+    const si = directionReadings({ directions: [drt], maxHeadway: Infinity, nightView: false, groupsFor: gf }).headlineIn;
+    const series = directionHourSeries(gf('evening').find(g => g.dirId === 0)!, 'evening', [6, 7, 8, 11, 19, 20, 21, 22], si);
+    expect(series).toEqual({ 6: 30, 7: 15, 8: 10, 11: 15, 19: 15, 20: 15, 21: 15, 22: 36 });
+  });
 });

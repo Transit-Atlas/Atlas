@@ -14,6 +14,7 @@ import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
 import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
 import { mainStretchData, mainStretchTripsInHour } from './routeReading';
+import { directionHourly, directionStretch } from './measuringStop';
 import { minutesPerTrip } from './hourWait';
 
 // dirIdNum lives in routeBranchGeometry; re-exported so the card model's importers keep their path.
@@ -283,10 +284,26 @@ export function trunkSparklineByHour(
     // overnight runs 2 an hour there, where 30 and 30 added made 15. An hour the branches give no number keeps no bar.
     const added = !inService || shared ? null : groupTrunkHeadway(branches, pk!);
     const stretchTrips = added == null ? 0 : mainStretchTripsInHour(branches, h);
+    // CIV-5314: an hour the shared part has a figure of its own for needs no thin-hour check: it is counted from every trip there.
+    const own = inService && shared ? mainStretchHour(branches, h) : undefined;
+    if (own !== undefined) { out[h] = own; continue; }
     const trunk = !inService ? null : !shared ? (stretchTrips > 0 ? Math.round(minutesPerTrip(stretchTrips)) : added) : sharedReadingInHour(shared, h);
     out[h] = trunk == null ? null : thinHourHeadway(branches, h, trunk) ?? trunk;
   }
   return out;
+}
+
+/**
+ * CIV-5314: the shared part's own figure for one hour, by Ryan's hour rule (CIV-4252, CIV-4878, CIV-5406: "An hour's figure is the
+ * middle gap between that hour's departures, or its average gap if that is longer", for every hour figure), from every trip at
+ * the stretch's stop. Null with one trip or none there: one bus gives no frequency (CIV-4882). Undefined on data without the
+ * figure, where the hour still reads the card's line for its period (sharedReadingInHour). DRT 900 Saturday eastbound read every
+ * 33 from 7 to 10 PM, the evening's one slow last hour, where a bus comes every 15.
+ */
+export function mainStretchHour(rows: readonly ShapeProperties[], h: number): number | null | undefined {
+  const row = rows.find(r => directionHourly(r));
+  if (!row) return undefined;
+  return directionHourly(row)?.[h] ?? (directionStretch(row)?.departuresByHour && mainStretchTripsInHour([row], h) < 2 ? null : undefined);
 }
 
 /**
