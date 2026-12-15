@@ -287,7 +287,9 @@ describe('the hosted MCP call log and admin reads', () => {
       expect(res.status).toBe(200);
       expect(calls[0]).toEqual({ sql: TESTER_SQL, args: [SINCE, HASH] });
       const insert = calls.find(c => c.sql === INSERT_TOOL)!;
-      expect(insert.args).toHaveLength(18);
+      expect(insert.args).toHaveLength(19);
+      // CIV-5856: the way the token arrived, never the token.
+      expect(insert.args.at(-1)).toBe('path');
       const [at, tester, name, args, q, id, ok, badInput, result, ms, release, clientName, clientVersion, server] = insert.args;
       expect([at, tester, name, args, q, id, release, clientName, clientVersion, server]).toEqual([NOW.toISOString(), 'bob', tool, '{"agency":"x"}', wantQuestion, wantId, 'local', null, null, stampedVersion('abc1234')]);
       expect([typeof ok, typeof badInput, typeof result, ms]).toEqual(['number', 'number', 'string', 0]);
@@ -306,7 +308,7 @@ describe('the hosted MCP call log and admin reads', () => {
     const req = rpc(tool, { question: 'q', question_id: 'i', agency: 'x' });
     const res = await send(new Request(req, { headers: { ...Object.fromEntries(req.headers), [MCP_CHECK_HEADER]: '1' } }));
     expect(res.status).toBe(200);
-    expect(calls.find(c => c.sql === INSERT_TOOL)!.args.at(-1)).toBe(1);
+    expect(calls.find(c => c.sql === INSERT_TOOL)!.args.slice(-2)).toEqual([1, 'path']);
   });
 
   it('logs a request for more use the same way, without bad_input', async () => {
@@ -314,7 +316,8 @@ describe('the hosted MCP call log and admin reads', () => {
     const res = await send(rpc('request_more_use', { question: 'q'.repeat(2500), question_id: `  ${'i'.repeat(150)}  `, contact: 'a@b.test' }));
     expect(res.status).toBe(200);
     const insert = calls.find(c => c.sql === INSERT_REQUEST)!;
-    expect(insert.args).toHaveLength(17);
+    expect(insert.args).toHaveLength(18);
+    expect(insert.args.at(-1)).toBe('path');
     const [at, tester, name, args, q, id, ok, result, ms, release, clientName, clientVersion, server] = insert.args;
     expect([at, tester, name, args, q, id, ok, release, clientName, clientVersion, server]).toEqual([NOW.toISOString(), 'bob', 'request_more_use', '{"contact":"(given)"}', 'q'.repeat(2000), 'i'.repeat(100), 0, null, null, null, stampedVersion('abc1234')]);
     expect([typeof result, ms]).toEqual(['string', 0]);
