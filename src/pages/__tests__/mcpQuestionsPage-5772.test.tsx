@@ -46,6 +46,6 @@ describe('the Questions page (CIV-5772)', () => {
   it('the Test Questions table, with its filters, is on the Testing page (CIV-5979, Ryan picked 1)', () => {
     expect(src('../McpTestingPage.tsx')).toMatch(/<Section id="mcp-questions"><TestQuestions tally=\{tally\} \/><\/Section>/);
     const table = src('../mcp/McpTestQuestions.tsx');
-    for (const used of ['questionColumns', 'questionTableRows', 'matchesResult', 'inDateWindow', 'SearchBox', 'DataTable']) expect(table).toContain(used);
+    for (const used of ['questionColumns', 'questionTableRows', 'matchesResult', 'inDateWindow', 'SearchBox', 'DataTable', 'rows.slice(0, MCP_RECENT_QUESTIONS_SHOWN)', 'SHOW_MORE_RESULTS_LABEL']) expect(table).toContain(used);
   });
 });
