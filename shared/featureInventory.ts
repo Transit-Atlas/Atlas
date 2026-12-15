@@ -11,7 +11,8 @@
  * null until written; FEATURE_WAYS (below) holds every wording the pages show today, which pages read from here.
  */
 import { DAY_TYPES, dayInSentence } from './dayTypes';
-import { PUBLIC_TIER_MAXES } from './config';
+import { PUBLIC_TIER_MAXES, formatPeriodRange } from './config';
+import { PERIOD_LABELS, type PeriodKey } from './rules/periods';
 import { headwayEvery } from './headwayText';
 import { joinList } from './overflowText';
 import { longDate } from './dateText';
@@ -160,6 +161,14 @@ const AI_EXAMPLE_SCHEDULE_END = '20261221';
 export const AI_EXAMPLE_QUESTION = 'How often does the 504 run on Sunday mornings?';
 /** Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure. */
 export const AI_EXAMPLE_ANSWER = `The first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.`;
+
+/**
+ * CIV-5839 (Editorial, 2026-12-14, picked 1): the map the Ask card's picture draws for the example, and its label. The map can
+ * show one part of the day; Midday holds the answer's main figure ("from 9 AM each branch runs every 10 minutes"), and the
+ * label names what the map draws with its hours ("Sunday · Midday, 9 AM–3 PM"), never "Midday" alone beside "mornings".
+ */
+export const AI_EXAMPLE_MAP = { day: 'Sunday', period: 'midday' satisfies PeriodKey } as const;
+export const AI_EXAMPLE_MAP_LABEL = `${AI_EXAMPLE_MAP.day} · ${PERIOD_LABELS[AI_EXAMPLE_MAP.period]}, ${formatPeriodRange(AI_EXAMPLE_MAP.period)}`;
 
 /** CIV-5712: the example as it reads in a chat, the question and Atlas's answer as given (one source: the two lines above). */
 export const AI_EXAMPLE_EXCHANGE = { question: AI_EXAMPLE_QUESTION, answer: AI_EXAMPLE_ANSWER } as const;

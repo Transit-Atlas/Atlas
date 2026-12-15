@@ -14,6 +14,7 @@ import { resolve } from 'node:path';
 import { handleCartoTiles } from '../../local-api/carto-tiles';
 import { getTierColor } from '../../shared/colors';
 import { PAGE_BACKGROUND, TEXT_ON_LIGHT } from '../../shared/rules/colours';
+import { AI_EXAMPLE_MAP, AI_EXAMPLE_MAP_LABEL } from '../../shared/featureInventory';
 
 const BASE = process.env.ATLAS_URL ?? 'http://localhost:5300';
 const WORK = resolve(process.argv[2] ?? 'tmp-planner-pictures');
@@ -89,7 +90,8 @@ const CARD_PICTURES: Record<string, Card> = {
   // For Researchers: Maps You Can Cite. The citation line every exported map carries.
   cite: { view: { lat: 43.6700, lon: -79.4100, z: 12, ...DAY, h: 60 }, label: 'Schedules from TTC · transitatlas.fyi' },
   // CIV-4543, Atlas Studio MCP: Ask in Your Own Words. The example question's 504 along King St, on its Sunday midday map.
-  'mcp-ask': { view: { lat: 43.6470, lon: -79.3990, z: 13, p: 'midday', day: 'Sunday', h: 60 }, label: 'Sunday · Midday' },
+  // CIV-5839: the day, part of the day and label come from the example's shared map (AI_EXAMPLE_MAP), never typed here.
+  'mcp-ask': { view: { lat: 43.6470, lon: -79.3990, z: 13, p: AI_EXAMPLE_MAP.period, day: AI_EXAMPLE_MAP.day, h: 60 }, label: AI_EXAMPLE_MAP_LABEL },
   // CIV-4543, Atlas Studio MCP: What You Can Ask. The routes near a station, one of the questions the card names.
   'mcp-covers': { view: { lat: 43.6453, lon: -79.3806, z: 14, ...DAY, h: 60 }, label: 'Routes near Union Station' },
 };

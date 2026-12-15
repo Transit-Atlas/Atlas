@@ -195,6 +195,7 @@ scripts/records/changeRecordWorkflow.test.ts
 scripts/vercel-asset-cache.test.ts
 scripts/vercelignore-build-graph.test.ts
 shared/__tests__/agencyShows.test.ts
+shared/__tests__/aiExampleMap-5839.test.ts
 shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
 shared/__tests__/corridorsSwitch-1092.test.ts
