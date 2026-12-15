@@ -10,7 +10,9 @@ import { PickVehicleList } from '../live/liveVehicles/PickVehicleList';
 import { useStudioSearchOpen } from './StudioSearch';
 import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 
-const STATUS_COLUMN = `${SIDEBAR_CARD} ${SIDEBAR_PANEL_WIDTH} ${SIDEBAR_CARD_MAX_H} ${SIDEBAR_CARD_ABOVE_KEY} flex flex-col gap-3 *:!relative *:!inset-auto *:!w-full *:last:min-h-0`;
+// No width on the panel here: it keeps its own. A percentage one animated back through the map's full width as the list closed,
+// so for a moment the panel covered the map and took the click meant for a vehicle (CIV-6002).
+const STATUS_COLUMN = `${SIDEBAR_CARD} ${SIDEBAR_PANEL_WIDTH} ${SIDEBAR_CARD_MAX_H} ${SIDEBAR_CARD_ABOVE_KEY} flex flex-col gap-3 *:!relative *:!inset-auto *:last:min-h-0`;
 
 /**
  * What takes the place of a Studio Live page's panel, the same on both pages (with weekly figures, or vehicles only): the
