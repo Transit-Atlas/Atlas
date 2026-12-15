@@ -18,7 +18,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://www.fonddulac.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20330130",
@@ -42,7 +42,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "noFeedEnd": true,
   "lastRawArchiveKey": "20330130-4c5945dde247cdf8",

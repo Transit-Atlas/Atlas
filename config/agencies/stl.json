@@ -22,7 +22,7 @@
   ],
   "feedUrl": "https://www.stlaval.ca/datas/opendata/GTF_STL.zip",
   "lastFeedExpiry": "20270319",
-  "lastFeedVersion": "20261211045042",
+  "lastFeedVersion": "20261214045028",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3190/latest.zip",
   "directionRoutePairs": {
     "suffixes": [
@@ -36,7 +36,7 @@
       ]
     ]
   },
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Laval, Quebec",
     "Chomedey, Quebec",
@@ -49,7 +49,7 @@
     "Saint-Léonard, Quebec",
     "Saint-Laurent, Quebec"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270319",
@@ -73,8 +73,7 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
@@ -85,10 +84,12 @@
   "lastFeedSourceUrl": "https://www.stlaval.ca/datas/opendata/GTF_STL.zip",
   "lastPeekedExpiry": "20270319",
   "lastFeedStart": "20261031",
-  "lastTimetableKey": "428583379f2f56f8",
-  "timetableChangedAt": "20261211",
-  "lastRawArchiveKey": "20270319-f88569a23fb23234",
-  "lastFeedContentKey": "05ad2e6feb5ed6a1",
-  "lastServiceWeek": "2b05a92a7a2723d9",
-  "feedObtainedAt": "20261211"
+  "lastTimetableKey": "c923e63080e1e8dd",
+  "timetableChangedAt": "20261214",
+  "lastRawArchiveKey": "20270319-48dfaed593f660b3",
+  "lastFeedContentKey": "836b31029962b3e4",
+  "lastServiceWeek": "b3df8f8e49124032",
+  "feedObtainedAt": "20261214",
+  "lastProcessConfigKey": "d0074529484b9392",
+  "nextResumeDate": "20270109"
 }

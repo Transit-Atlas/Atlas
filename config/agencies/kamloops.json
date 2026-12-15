@@ -17,13 +17,13 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=46",
   "lastFeedExpiry": "20270424",
-  "lastFeedVersion": "202612110/20261210 21:00:00/20261211 04:00:00",
+  "lastFeedVersion": "202612140/20261213 21:00:00/20261214 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2551/latest.zip",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Kamloops, British Columbia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270424",
@@ -44,22 +44,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Vancouver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=46",
   "lastPeekedExpiry": "20270424",
-  "lastFeedStart": "20261209",
+  "lastFeedStart": "20261212",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "c1a5e22ae91f34e7",
-  "feedObtainedAt": "20261211",
-  "lastRawArchiveKey": "20270424-9aca67e6276df51b",
-  "lastFeedContentKey": "0e272d34b5f915f2",
+  "feedObtainedAt": "20261214",
+  "lastRawArchiveKey": "20270424-3ecdaddd26e269a0",
+  "lastFeedContentKey": "ca1338ce92b597d8",
   "lastTimetableKey": "cb55ef41e67b3c43",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "6ba9462d49b73866"
 }

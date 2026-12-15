@@ -21,8 +21,8 @@
     -104.8
   ],
   "lastFeedExpiry": "20270327",
-  "lastFeedVersion": "Sep26-37419-23-24-20261203-104927",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "Sep26-37484-25-26-20261211-135956",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Denver, Colorado",
     "Colorado Springs, Colorado",
@@ -33,7 +33,7 @@
     "Boulder, Colorado",
     "Centennial, Colorado"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270327",
@@ -48,16 +48,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 5,
-      "featureCount": 27,
+      "featureCount": 39,
       "feedExpiry": "20270327",
-      "routeCount": 4,
+      "routeCount": 5,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Denver",
   "feedRefreshStatus": "current",
@@ -68,10 +67,11 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2280/latest.zip",
   "lastPeekedExpiry": "20270327",
   "lastFeedStart": "20260927",
-  "lastRawArchiveKey": "20270327-0a67d4cd182c2d8b",
-  "lastFeedContentKey": "ce0ce21880456a02",
-  "lastServiceWeek": "8b0b47560ed4987b",
-  "feedObtainedAt": "20261208",
-  "lastTimetableKey": "377d26851cc2c385",
-  "timetableChangedAt": "20261208"
+  "lastRawArchiveKey": "20270327-fcdfe841a2104210",
+  "lastFeedContentKey": "98fe3817590cedc7",
+  "lastServiceWeek": "8cfb7a7250bb3342",
+  "feedObtainedAt": "20261214",
+  "lastTimetableKey": "e6b4c387aac60f92",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "3ae316c310e0c14c"
 }

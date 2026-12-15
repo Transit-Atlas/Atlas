@@ -14,20 +14,23 @@
     -82.26
   ],
   "feedUrl": "https://go-rts.com/wp-content/uploads/2026/08/RTSGTFS_Fall2026-1.zip",
-  "historyMdbFeedIds": ["mdb-2412", "mdb-345"],
+  "historyMdbFeedIds": [
+    "mdb-2412",
+    "mdb-345"
+  ],
   "region": "Florida",
   "ntdId": "40030",
   "lastFeedExpiry": "20270502",
   "lastFeedVersion": "Updated: Aug 24, 2026, 6:35 AM",
   "mdbFeedUrl": "https://go-rts.com/wp-content/uploads/2026/08/RTSGTFS_Fall2026-1.zip",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-15",
   "websiteUrl": "http://www.go-rts.com/",
   "cities": [
     "Gainesville, Florida"
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270502-b273632dde42ba6d",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270502",
@@ -43,22 +46,21 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 118,
+      "featureCount": 110,
       "feedExpiry": "20270502",
-      "routeCount": 27,
+      "routeCount": 23,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "caa526cda86613a9",
+  "lastServiceWeek": "4271bc63bae37484",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260817",
   "lastFeedContentKey": "6ee6530142fb8e21",
@@ -68,5 +70,7 @@
     "url": "https://go-rts.com/rts-data/",
     "attribution": "none",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "378791579e6eaed7",
+  "nextResumeDate": "20270104"
 }

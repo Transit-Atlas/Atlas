@@ -33,14 +33,16 @@
     40.84,
     -77.8
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261213",
+  "expiredFeedCheckExpiry": "20270509",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "degraded",
+    "score": 65,
+    "reasons": [
+      "The schedule dates in this feed have passed."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
@@ -55,13 +57,13 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-30054/latest.zip",
   "lastPeekedExpiry": "20261213",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held, expired",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -74,5 +76,7 @@
     "url": "https://catabus.com/developer-tools/",
     "attribution": "none",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "refusedFeedSha256": "a5398ff450bb464d7c05c5bfdbc6ec6244e7c9ebceca5027aae24ade5b8724bb",
+  "refusedSince": "20261214"
 }

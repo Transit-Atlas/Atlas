@@ -8,7 +8,9 @@
     -81.0746
   ],
   "feedUrl": "https://www.votran.org/file/6120/google_transit_October-2026.zip",
-  "historyMdbFeedIds": ["mdb-349"],
+  "historyMdbFeedIds": [
+    "mdb-349"
+  ],
   "lastFeedExpiry": "20271002",
   "lastFeedVersion": "20260916",
   "region": "Florida",
@@ -22,7 +24,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20271002-c0837203089d5890",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271002",
@@ -44,7 +46,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

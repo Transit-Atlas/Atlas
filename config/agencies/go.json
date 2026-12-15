@@ -17,7 +17,7 @@
   "feedUrl": "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip",
   "lastFeedExpiry": "20270101",
   "lastFeedVersion": "20261203115515",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Mississauga, Ontario",
     "Brampton, Ontario",
@@ -32,13 +32,13 @@
   ],
   "timezone": "America/Toronto",
   "directionLabels": {
-    "LW": {
-      "0": "Westbound",
-      "1": "Eastbound"
-    },
     "47": {
       "0": "Eastbound",
       "1": "Westbound"
+    },
+    "LW": {
+      "0": "Westbound",
+      "1": "Eastbound"
     }
   },
   "exceptionNotes": {
@@ -48,7 +48,7 @@
       "date": "2026-12-14"
     }
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -63,7 +63,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 15,
-      "featureCount": 409,
+      "featureCount": 410,
       "feedExpiry": "20270101",
       "routeCount": 44,
       "problemShapes": 0,
@@ -71,8 +71,7 @@
       "mismatchRoutes": 8,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -81,7 +80,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip",
   "lastPeekedExpiry": "20270101",
-  "lastServiceWeek": "8d661b4e6dd5e5ac",
+  "lastServiceWeek": "141a18532f17887a",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261203",
   "endSectionRows": [
@@ -114,5 +113,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "3e3ac1cf818aac55",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "66713a5ef5973718"
 }

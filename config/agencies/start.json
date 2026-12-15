@@ -21,12 +21,14 @@
     "Turlock, California",
     "Manteca, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2273/latest.zip",
-  "refusedFeedSha256": "24f22efe831678ae39694074ac24a5b9abfa28910d3e6ee8df42d197dbe03061"
+  "refusedFeedSha256": "24f22efe831678ae39694074ac24a5b9abfa28910d3e6ee8df42d197dbe03061",
+  "feedRefreshStatus": "held",
+  "refusedSince": "20261214"
 }
