@@ -3,15 +3,16 @@ import { LIVE_PATH } from '../pagePaths';
 import { METHOD_TITLE, updatedAgoText } from '../liveWording';
 import { countOf, joinList } from '../overflowText';
 import { headwayOrBetter } from '../headwayText';
+import { cutoffFactorText, cutoffMinutesText, type Cutoffs } from '../liveCutoffs';
 
 // ---- Live ----
 // Live's notice, empty-state and error texts (CIV-1045), word for word as they were in the Live components.
 // Live's own figure wording stays in shared/liveWording.ts.
 
 /** A Live section that failed to draw (its error boundary). */
-export const liveDrawError = (what: string) => `${what} could not be drawn.`;
+export const liveDrawError = (what: string) => `${what} couldn’t be drawn.`;
 
-export const LIVE_METHOD_DRAW_ERROR = `${METHOD_TITLE} could not be drawn.`;
+export const LIVE_METHOD_DRAW_ERROR = `${METHOD_TITLE} couldn’t be drawn.`;
 
 /** `agency`: the agency's short name (useLiveAgencyName), never the address in capitals (CIV-1160 question 7). */
 /** Live covers none of an agency's routes: the Live map's line, also the report page's (Ryan, item 40, 2026-11-17). */
@@ -24,7 +25,7 @@ export const liveNoAgencyAnalysis = (agency: string) => liveCoversNoRoutes(agenc
 
 export const liveNoRoute = (route: string, agency: string) => liveDoesNotCover(agency, route);
 
-export const LIVE_API_NO_ANSWER = 'The Live API did not answer. Start Live with "npm run live" and open this page on the address it prints.';
+export const LIVE_API_NO_ANSWER = 'The Live API didn’t answer. Start Live with "npm run live" and open this page on the address it prints.';
 
 export const LIVE_OFF_TITLE = 'Live is switched off in this copy of Atlas';
 
@@ -147,3 +148,19 @@ export const LIVE_COVERED_ROUTES_HEADING = 'Routes Live covers here';
 
 // N25 listing-ended (Ryan's exact text, CIV-1011; shown since CIV-1055). Defined beside the agency page text it shares.
 export { listingEndedNotice, listingEndedPageLine, listingEndHasPassed, NO_END_DATE_LEAD, timetableStaleLine } from '../agencyPages';
+
+// ---- Studio's cut-offs card (CIV-4779: moved here from src/apps/studio/StudioCutoffs.tsx unchanged) ----
+/** The card's wording, pending Ryan's word-for-word OK (CIV-1886 wording list); the chip and its rows are approved (STUDIO_SETTINGS_TEXT). */
+export const STUDIO_CUTOFFS_PENDING = {
+  reset: 'Use the standard cut-offs',
+  title: 'Your cut-offs',
+  figure: (k: keyof Cutoffs, v: number) => ({
+    lateAfterMin: `Late, more than ${cutoffMinutesText(v)}`,
+    earlyBeforeMin: `Early, ${cutoffMinutesText(v)} or more ahead`,
+    bunchedWithinMin: `Bunched, gap under ${cutoffMinutesText(v)}`,
+    gappedFactor: `Gapped, gap over ${cutoffFactorText(v)} scheduled`,
+  })[k],
+  standardNote: 'The figures above and every ranking use the standard cut-offs.',
+  bothNote: 'At your own cut-offs a gap can count as both bunched and gapped, so there is no combined Bunching figure.',
+  noCounts: 'No figure at this cut-off yet for this route.',
+} as const;

@@ -102,7 +102,7 @@ describe('route_speed (CIV-4073)', () => {
 
   it('says Atlas has no speed figures for an agency with no Speed files', async () => {
     const h = await setup([file('7', [stretch('A', 'B', kmh(18, 15, 12, 20))])]);
-    expect(await h.route_speed({ agency: 'Kingston Transit', route: '1' })).toMatchObject({ speed: null, note: expect.stringMatching(/Kingston Transit.*(no speed figures|does not record Live data)/) });
+    expect(await h.route_speed({ agency: 'Kingston Transit', route: '1' })).toMatchObject({ speed: null, note: expect.stringMatching(/Kingston Transit.*(no speed figures|doesn’t record)/) });
   });
 
   it('never gives stuck time (M4), even if a file carries it', async () => {

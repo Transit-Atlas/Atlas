@@ -974,7 +974,7 @@
     "src/apps/studio/RouteRightNow.tsx": 114,
     "src/apps/studio/Studio.tsx": 209,
     "src/apps/studio/StudioChips.tsx": 71,
-    "src/apps/studio/StudioCutoffs.tsx": 117,
+    "src/apps/studio/StudioCutoffs.tsx": 105,
     "src/apps/studio/StudioNoData.tsx": 63,
     "src/apps/studio/StudioRouteTable.tsx": 126,
     "src/apps/studio/StudioSearch.tsx": 66,

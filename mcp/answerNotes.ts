@@ -8,7 +8,7 @@ import { headwayAmount, headwayEvery, headwayEveryList, headwayEveryToSecond, he
 import { clockTime } from '../shared/timeText';
 import { STUDIO_MINUTE_RANGE, STUDIO_TARGETS } from '../shared/studioVehicles';
 import { BASELINE_STOPS, LIVE_MIN_SAMPLE, LIVE_SHORT_TRIP_MAX_STOPS, LIVE_SHORT_TRIP_MIN_SEC, LIVE_STALE_SEC } from '../shared/rules/live';
-import { joinList } from '../shared/overflowText';
+import { countOf, joinList } from '../shared/overflowText';
 import { CLOSE_PAIR_MAX_MINUTES } from '../shared/combinedService';
 import { NIGHT_HOURS_LABEL } from '../shared/nightService';
 import { ALONG_ROUTE_METRES, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
@@ -45,7 +45,9 @@ export const MCP_ANSWER_NOTES = {
   combinedHeldToRoute: (route: string) => `The longest wait here is held to route ${route}'s own: read together, the routes' trips gave a longer wait than ${route} alone, and adding trips can't make anyone wait longer.`,
   // #1656 (CIV-5383): "Express" listed only agencies named for it, so "which agencies run Express routes" was under-answered.
   alsoInRouteNames: (query: unknown, count: number, shown: number) => `${count === 1 ? 'One other agency has' : `These ${count} other agencies have`} "${query}" in route names${count > shown ? ` (the first ${shown} shown)` : ''}; give them when the question is about routes or services, not agency names.`,
-  agencyInRouteNames: (query: unknown, agencies: readonly string[]) => `No agency is named "${query}". It appears in route names at these agencies, so it may be a service run by one of them: ${agencies.join(', ')}.`,
+  agencyInRouteNames: (query: unknown, agencies: readonly string[]) => agencies.length === 1
+    ? `No agency is named "${query}". It appears in route names at ${agencies[0]}, so it may be a service run by that agency.`
+    : `No agency is named "${query}". It appears in route names at these agencies, so it may be a service run by one of them: ${agencies.join(', ')}.`,
   operatorRuns: (operator: string, members: readonly string[]) => `${operator} runs ${members.join(' and ')}; Atlas lists each as its own agency.`,
   firstAgenciesShown: 'First 40 shown; narrow the filter for the rest.',
 
@@ -106,7 +108,7 @@ export const MCP_ANSWER_NOTES = {
   serviceAmountsNotBuilt: (agency: string) => `Atlas has not built service amounts for ${agency} yet: they come with its next schedule rebuild.`,
   inService: 'Trip-hours count each trip\'s scheduled time from its first stop to its last. An agency\'s own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.',
   total: 'The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.',
-  notCounted: 'These routes are on the map that day but have no trips in Atlas\'s timetable, so they are not in the total.',
+  notCounted: 'These routes are on the map that day but have no trips in Atlas\'s schedule, so they are not in the total.',
   km: 'tripsWithoutKm are trips with no shape to measure; their km is not in the figure.',
   // #1568 (CIV-5095): the agency's published timetable predates km, so no km is given at all.
   kmNotBuilt: (agency: string) => `Atlas has no km figure for ${agency} yet: its published timetable was built before Atlas measured km. Give trips and trip-hours only; never work out a km figure.`,
@@ -207,14 +209,16 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5688 (Atlas-Internal#1771): the ranking's week is the agency's; each route's figures count the days it ran and was recorded in it.
   rankingWeek: 'This week is the agency\'s recorded week. Each route\'s figures count only the days that route ran and was recorded in it, so a route asked about on its own gives its own days (a weekday express reads Monday to Friday). Say which days when you compare a route\'s answer with this ranking.',
   rankingWholeDay: (period: string) => `The agency-wide ranking is for the whole day only; Live has no ranking by part of the day, so ${period} isn't applied here. Say so, and for ${period} ask about one route with period.`,
-  routeNotHere: (wanted: string | null, name: string, servingHere: readonly string[]) => `Route ${wanted} doesn't stop at ${name}${servingHere.length ? `; the routes that do are ${servingHere.join(', ')}` : ''}. Atlas gives no figure for ${wanted} here: say it doesn't stop here, and give no other route's figure as ${wanted}'s.`,
+  routeNotHere: (wanted: string | null, name: string, servingHere: readonly string[]) => `Route ${wanted} doesn't stop at ${name}${servingHere.length === 1 ? `; the route that does is ${servingHere[0]}` : servingHere.length ? `; the routes that do are ${servingHere.join(', ')}` : ''}. Atlas gives no figure for ${wanted} here: say it doesn't stop here, and give no other route's figure as ${wanted}'s.`,
 
   // route_history and network_history
   noHistory: "Atlas's History has no data for this agency.",
   // CIV-5382 (#1655, stress3 W43): "which agencies does Atlas have history for" had no tool to answer it.
   liveList: `This lists every agency ${PAGE_NAMES.liveProduct} records on this server. recording: its vehicles are being recorded now; paused: nothing new is being recorded (route_reliability may still have a recorded week). The dates are the first and last day of the recordings Atlas keeps, not when Live began. An agency not listed has no Live recordings here.`,
   historyList: "This lists every agency Atlas's History has on this server, with the first and last year it has a schedule for; some years between may be missing (network_history lists them). An agency not listed has no History here.",
-  noHistoryRoute: (routes: number | undefined, route: unknown) => `Atlas's History has ${routes} routes for this agency, none matching "${route}".`,
+  noHistoryRoute: (routes: number | undefined, route: unknown) => routes == null
+    ? `Atlas's History has no route matching "${route}" for this agency.`
+    : `Atlas's History has ${countOf(routes, 'route')} for this agency, none matching "${route}".`,
   // #1951: the note gave a cause (the edge-of-period rule) that didn't hold for TTC 504 Late, which runs every 10 until 2 AM.
   // CIV-4539 (HD2): today's first and last trips and whether it runs in the evening, from the current schedule.
   historyToday: 'todaysService is the current schedule\'s first and last trips on this day, as route_frequency gives them: give them with today\'s row.',

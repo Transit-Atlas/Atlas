@@ -286,6 +286,7 @@ export {
   listingEndHasPassed,
   NO_END_DATE_LEAD,
   timetableStaleLine,
+  STUDIO_CUTOFFS_PENDING,
 } from './noticeCopy/live';
 export {
   listingEndedPanelLead,

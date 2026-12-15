@@ -30,11 +30,11 @@ Calls made through your link are logged as described in the [Privacy Policy](/pr
 
 ## Third-Party Services {#third-party}
 
-Transit feeds, map data, map tiles, linked agency resources, and other third-party materials remain subject to their own terms, licenses, and availability. Atlas does not control third-party services and is not responsible for their content or outages.
+Transit feeds, map data, map tiles, linked agency resources, and other third-party materials remain subject to their own terms, licences, and availability. Atlas does not control third-party services and is not responsible for their content or outages.
 
 ## Attribution {#attribution}
 
-Civic Minds owns Atlas’s software, branding, presentation, and original analysis except where stated otherwise. You must preserve applicable attribution and license notices for third-party data and services.
+Civic Minds owns Atlas’s software, branding, presentation, and original analysis except where stated otherwise. You must preserve applicable attribution and licence notices for third-party data and services.
 
 ## Licence {#licence}
 

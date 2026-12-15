@@ -45,7 +45,7 @@ function GapsBlock({ data, gaps, label }: { data: DashboardBunchingBand; gaps: R
           </select>
         </label>
       </div>
-      <GapsChart gaps={gaps[stop.stopId]} ariaLabel={`${label}: every gap between cars at ${stop.name} through the day, against the schedule.`} />
+      <GapsChart gaps={gaps[stop.stopId]} ariaLabel={`${label}: every gap between vehicles at ${stop.name} through the day, against the schedule.`} />
     </div>
   );
 }
