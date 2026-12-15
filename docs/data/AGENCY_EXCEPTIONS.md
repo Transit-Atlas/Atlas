@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1218 config exceptions across 401 agencies (213 with reason, link and date); 39 in code.
+1219 config exceptions across 401 agencies (214 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -50,7 +50,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference stop set | `refStopOverrides` | 2 | 2 | 2 | 2 | 1 |
 | Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
-| Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 1 | 1 | 1 | 1 | 1 |
+| Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 2 | 2 | 2 | 2 | 2 |
 | Route number from long name | `routeNumberFromLongName` | 1 | 1 | 0 | 0 | 0 |
 | History name from description | `historyNameFromDesc` | 1 | 1 | 0 | 0 | 0 |
 | History keeps routes the map excludes | `historyKeepsExcludedRoutes` | 1 | 1 | 1 | 1 | 1 |
@@ -1408,6 +1408,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| pvta | — | PVTA publishes each UMass and Five College week as its own short calendar (finals to Dec 22-23, then winter break), so no weekday pattern repeats long enough t… | CIV-5959 | 2026-12-15 |
 | wsf | — | WSF lists its central Sound routes only about 2 weeks ahead (one-day calendars) and the islands about 7 weeks, so the voted week of a later month has none of t… | CIV-5563 | 2026-12-13 |
 
 ## Route number from long name (`routeNumberFromLongName`)
