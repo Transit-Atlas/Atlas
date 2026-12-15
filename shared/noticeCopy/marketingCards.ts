@@ -4,6 +4,7 @@ import { FEATURES } from '../rules/flags';
 import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
+import { LIVE_MAP_TITLE } from '../liveWording';
 import { AI_EXAMPLE_EXCHANGE, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
@@ -162,6 +163,17 @@ export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCop
  * three readers didn't know what "MCP" meant). Editorial wrote the lines under CIV-4304, one form for all three: a short
  * imperative sentence saying what the page lets you do; the MCP line is Ryan's own example.
  */
+/**
+ * CIV-5790 (Ryan, second time: ""about" on all3 is not much better", "like we can use a different word for each if we want",
+ * "based on the tool u know"): each product card's link says what you do next with that tool. Panel picks (run in-session,
+ * 2026-12-14), settled by Editorial; each still leads to the product's page, not into the product.
+ */
+export const PRODUCT_CARD_LINKS = {
+  live: `Take a look at ${LIVE_MAP_TITLE}`,
+  studio: `See what ${PAGE_NAMES.studio} does`,
+  mcp: 'See how to connect',
+} as const;
+
 export const PRODUCT_SUBHEADINGS = {
   live: 'See where transit is running right now.',
   studio: 'Look closer at one agency’s service, route by route.',
