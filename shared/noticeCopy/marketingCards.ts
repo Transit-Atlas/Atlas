@@ -105,7 +105,6 @@ export const AI_ASSISTANT_COPY = {
     example: W.mcp.mcpExample,
     covers: W.mcp.mcpCovers,
     hosted: W.mcp.mcpHosted,
-    privacy: W.mcp.mcpPrivacy,
   } satisfies Record<string, FeatureCardCopy>,
   // CIV-5713 (Ryan, 2026-12-14: "the fact we ever said "except 26 agencies whose data terms don't allow Atlas to pass their
   // data on to other tools" in a actual marketing card is insane"): a marketing card never names left-out agencies or data

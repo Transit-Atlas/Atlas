@@ -60,8 +60,8 @@ describe('MCP product page (CIV-4543)', () => {
     render(<ProductPage product="mcp" />);
     expect(PAGE_NAMES.aiAssistant).toBe('Atlas MCP'); // CIV-4977 (Ryan, picked 1): "Atlas MCP", like Atlas Live and Atlas Studio
     expect(screen.getByRole('heading', { level: 1, name: PAGE_NAMES.aiAssistant })).toBeInTheDocument();
-    const { ask, covers, hosted, privacy } = AI_ASSISTANT_COPY.cards;
-    for (const name of [ask.title, covers.title, hosted.title, privacy.title, DATA_SOURCE_TITLE, 'Request a Demo']) {
+    const { ask, covers, hosted } = AI_ASSISTANT_COPY.cards;
+    for (const name of [ask.title, covers.title, hosted.title, DATA_SOURCE_TITLE, 'Request a Demo']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     expect(screen.queryByRole('heading', { level: 2, name: AI_ASSISTANT_COPY.cards.example.title })).toBeNull();
@@ -81,7 +81,7 @@ describe('MCP product page (CIV-4543)', () => {
   it('shows the real question and answer on Ask in Your Own Words and folds the coverage line into What You Can Ask', () => {
     const { ask, covers } = AI_ASSISTANT_COPY.cards;
     const copy = mcpProductCopy({ title: 'x', text: 'COVERAGE' }, null);
-    expect(copy.cards.map(c => c.title)).toEqual([ask.title, covers.title, AI_ASSISTANT_COPY.cards.hosted.title, AI_ASSISTANT_COPY.cards.privacy.title]);
+    expect(copy.cards.map(c => c.title)).toEqual([ask.title, covers.title, AI_ASSISTANT_COPY.cards.hosted.title]);
     // CIV-5712: the question and answer show as asked, the question once.
     expect(copy.cards[0]).toEqual({ title: ask.title, text: ask.text, exchange: AI_ASSISTANT_COPY.cards.example.exchange });
     render(<ProductPage product="mcp" />);

@@ -229,7 +229,6 @@ export const FEATURE_WAYS = {
     // CIV-4287: Ryan wrote this card's text and approved it word for word on 2026-12-07, with "existing" in italics; the title
     // is Editorial's, with no install or download angle (CIV-4406).
     mcpHosted: MCP_HOSTED,
-    mcpPrivacy: { title: 'Your Questions', text: 'Atlas keeps the questions asked through the tool, and deletes yours if you ask.' },
     // CIV-4287, Ryan 2026-12-05 on this card: "only claude/" (the help pages cover every AI app). Not asked for: the new words.
     about: { title: 'Use Atlas in Your Own AI Tools', text: 'Ask the AI tool you already use how often a route runs and get figures from the same published schedules as the map.', link: 'See how it works' },
     // CIV-4633: the same card as the AI page's, so the same title.
@@ -278,7 +277,6 @@ export const PAGE_CARDS = {
     { feature: 'mcp', way: 'mcpAsk', picture: 'card-mcp-ask' },
     { feature: 'mcp', way: 'mcpCovers', picture: 'card-mcp-covers' },
     { feature: 'mcp', way: 'mcpHosted' },
-    { feature: 'mcp', way: 'mcpPrivacy' },
   ],
 } as const satisfies Partial<Record<FeaturePage, readonly PageCard[]>>;
 
