@@ -11,7 +11,7 @@ import { type ServiceWeek } from './serviceWeek.js';
  * Ryan's pick on CIV-6050, the one line to change. true: the normal week at Christmas, and a school break as it runs.
  * false: always the normal week, so a break is read from the last week before it.
  */
-export const SCHOOL_BREAKS_READ_AS_THEY_RUN: boolean = true;
+export const SCHOOL_BREAKS_READ_AS_THEY_RUN: boolean = false;
 
 /** A week is a break when its usual weekday has at most this share of the trips of the weeks on both sides of it. */
 const BREAK_TRIP_SHARE = 0.95;
