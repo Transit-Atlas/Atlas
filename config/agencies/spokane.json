@@ -1,6 +1,9 @@
 {
   "slug": "spokane",
   "officialName": "Spokane Transit Authority",
+  "searchAliases": [
+    "STA"
+  ],
   "displayArea": "Spokane County",
   "websiteUrl": "http://www.spokanetransit.com",
   "center": [

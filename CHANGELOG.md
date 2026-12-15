@@ -7,11 +7,14 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Each Atlas Studio MCP version number now stands for one set of answers**: new MCP code deployed under the same number takes the next number itself, so two different builds never share a version.
 - **Studio opens over its agency with its routes drawn**: a cold load usually left the map on Toronto with nothing in view, because Studio's check for a first visit was used up by a render that was thrown away while Studio loaded.
+- **The map shows the timetable running now in the days before a timetable change**: a change starting later in the week was read early (Winter Park's holiday service showed from Dec 15, four days before it starts).
+- **Atlas Studio finds an agency by the abbreviation riders use**: "STA" found Stark, Stanford and StarMetro, never Spokane Transit.
 - **AI answers pass on every route and caveat the tools return**: answers were silently dropping routes, hours, and warnings the tools had given, so they read complete when they were not.
 - **Archive tools read a feed's end date and version correctly when its feed_info quotes them**: a quoted version containing a comma used to shift the end date into the wrong column, and doubled quotes stayed doubled.
 - **"WA Ferries" finds Washington State Ferries**: list_agencies with query "WA Ferries" matched 0 agencies and find_route with agency "WA Ferries" said it matched no agency here, although Washington State Ferries exists; a capitalised state abbreviation in a name ("WA", "OR") now reads as the state.
 - **Studio's Live page keeps to the map's filters**: with "every 15 min or better" set, the map drew 7 Halifax routes but Studio Live drew every recorded route; it now draws the same 7.
 - **Live, the MBTA archive pick, the History rebuild's feed checks and the feed audits read quoted feed fields as written**: a quoted comma, doubled quote or newline used to shift every later column (route and stop names, trip times, archive versions, calendar dates).
+- **King County Metro's streetcars stay in History when older years are re-read**: two History rebuild tools applied the map's streetcar exclusion and would have dropped the South Lake Union and First Hill streetcars from past years.
 - **Live says it is recording an agency still collecting its first days**: MiWay's Live report and the Live map said Live didn't cover any of its routes while Live was recording them.
 - **The beta site counts its visits in Umami, as a site of its own**: beta visits weren't counted at all; they stay apart from the public site's, and internal and localhost visits still aren't counted.
 - **The map settles sooner after it first opens**: route lines were restyled again for nothing each time an agency's data arrived.

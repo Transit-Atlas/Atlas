@@ -1,12 +1,19 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { searchForWorkspaceRoot } from 'vite';
 import { editorialDir, editorialDrafts, editorialStoriesDir } from './scripts/editorialDrafts';
 
 // CIV-5082: the research drafts' own tests, run from the Atlas-Editorial checkout when this Mac has one (never on GitHub).
 const draftStories = process.env.GITHUB_ACTIONS ? null : editorialStoriesDir();
+
+// CIV-5856: the tests that read the private Atlas-Internal checkout (scripts/ci/internal-repo-tests.txt, the one list;
+// ci.yml's `internal-tests` job runs the same file). CI's sharded test job never checks that repo out, so it sets
+// ATLAS_SKIP_INTERNAL_TESTS=1 to exclude them there.
+const internalRepoTests = process.env.ATLAS_SKIP_INTERNAL_TESTS
+    ? readFileSync(resolve(import.meta.dirname, 'scripts/ci/internal-repo-tests.txt'), 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean)
+    : [];
 
 // Only tests that use a page need a DOM. Running everything else under plain Node instead of
 // jsdom cuts its run time by about three quarters (CIV-1017).
@@ -50,7 +57,7 @@ export default defineConfig({
                         'local-api/**/*.test.ts',
                         'workers/**/*.test.ts',
                     ],
-                    exclude: [...configDefaults.exclude, '**/*.dom.test.ts'],
+                    exclude: [...configDefaults.exclude, '**/*.dom.test.ts', ...internalRepoTests],
                     setupFiles: ['./src/test/clearRunClock.ts'],
                 },
             },

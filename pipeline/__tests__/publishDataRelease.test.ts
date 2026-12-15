@@ -62,6 +62,8 @@ function stockBucket(overrides: { stamp?: string; skip?: string[]; agencySnapsho
   for (const slug of ['alpha', 'beta']) {
     if (overrides.skip?.includes(slug)) continue;
     bucket.set(`${manifest.agencyPrefix}/${slug}.json`, overrides.agencySnapshot?.(slug) ?? routeFile(overrides.stamp ?? RELEASE, `${slug}-1`));
+    // CIV-5881: every public agency's stretch lines are in the release too.
+    bucket.set(`${manifest.agencyPrefix}/${slug}-stretches.json`, JSON.stringify({ atlasReleaseId: overrides.stamp ?? RELEASE, type: 'FeatureCollection', features: [] }));
   }
   pmtilesNames.set(manifest.pmtilesKey, RELEASE);
   pmtilesNames.set(manifest.overviewPmtilesKey, RELEASE);
@@ -192,6 +194,12 @@ describe('publish-data-release', () => {
       init?.method === 'HEAD' && String(input).includes('/beta.json') ? new Response(null, { status: 404 }) : real(input, init)
     )));
     await expect(runScript()).rejects.toThrow(/1 public agencies have no route file .*: beta/);
+    expect(r2Put).not.toHaveBeenCalled();
+  });
+
+  it('refuses when a public agency has no stretches file in the release (CIV-5881)', async () => {
+    bucket.delete(`${manifest.agencyPrefix}/beta-stretches.json`);
+    await expect(runScript()).rejects.toThrow(/1 public agencies have no stretches file .*: beta/);
     expect(r2Put).not.toHaveBeenCalled();
   });
 

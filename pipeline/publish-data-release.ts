@@ -169,6 +169,18 @@ if (missingPublic.length) {
     + 'Hide each one (shows + issueUrl) or refresh it into a release first.');
 }
 console.log(`All ${publicSlugs.length} public agencies have a route file in ${manifest.releaseId}.`);
+// CIV-5881: and its stretch lines (CIV-1092), every public agency, not only the 4 sampled for stamps above: the map's
+// "Combine shared stretches" reads `<slug>-stretches.json` from the release for every agency in view.
+const stretchSlugs = new Set((await runWithConcurrency(
+  publicSlugs.map(slug => async () => (await releaseFileExists(`${base}/${manifest.agencyPrefix.replace(/\/$/, '')}/${slug}${STRETCHES_SUFFIX}.json?${bust}`)) ? slug : null),
+  6,
+)).filter((slug): slug is string => slug !== null));
+const missingStretches = publicAgenciesMissingFromRelease(indexAgencies, slug => stretchSlugs.has(slug));
+if (missingStretches.length) {
+  throw new Error(`Refusing to publish data release ${manifest.releaseId}: ${missingStretches.length} public agencies have no stretches file in it: ${missingStretches.join(', ')}. `
+    + 'Refresh or reprocess each one into a release first.');
+}
+console.log(`All ${publicSlugs.length} public agencies have a stretches file in ${manifest.releaseId}.`);
 
 // Release diff gate: every agency in the new release against the public one.
 const currentRelease = await fetchJson(RELEASE_POINTER_KEY) as Partial<ReleaseManifest> | null;
