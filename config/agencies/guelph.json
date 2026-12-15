@@ -60,8 +60,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270102",
   "feedRefreshStatus": "current",
@@ -80,5 +79,6 @@
       "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1599",
       "date": "2026-12-12"
     }
-  }
+  },
+  "lastProcessConfigKey": "94e54527147e7b98"
 }
