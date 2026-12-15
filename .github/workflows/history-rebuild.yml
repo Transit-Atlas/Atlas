@@ -80,6 +80,11 @@ on:
         required: false
         default: ''
         type: string
+      map_allow:
+        description: 'CIV-6037: how many routes per agency may read differently from the live map, after reading the dry run''s list. Normally 0.'
+        required: false
+        default: '0'
+        type: string
       period:
         description: 'Optional, one agency only: upload (and plan) just this period key, e.g. 20251011 (CIV-5184). Empty = every period.'
         required: false
@@ -292,6 +297,22 @@ jobs:
       # Continue-on-error so the report still uploads; but a CONFLICT the write would refuse fails the dry run in the
       # next step (CIV-4374: dry run 49146482743 passed with the CONFLICT that stopped write run 49195334925). Every
       # agency is planned, so the dry run lists every conflict, not only the first agency's.
+      # CIV-6037: builds each agency's current feed with this job's settings and compares it with the live release, so a job
+      # that reads routes another way than the map can't pass by matching its own dry run.
+      - name: Check this job reads routes as the live map does
+        if: always() && env.FETCH_ONLY != 'true'
+        env:
+          MAP_ALLOW: ${{ inputs.map_allow || '0' }}
+        run: |
+          rc=0
+          for s in $LIST; do
+            D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
+            npx tsx pipeline/history-map-check.ts --slug "$s" --out "$D/map-check.json" --allow "$MAP_ALLOW" 2>&1 | tee "$D/map-check.txt"
+            [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+            grep -A10 "^MAP CHECK" "$D/map-check.txt" >> "$GITHUB_STEP_SUMMARY" || true
+          done
+          exit $rc
+
       - name: Upload plan (dry run, with the approved-replacement check)
         if: always() && env.FETCH_ONLY != 'true'
         continue-on-error: true
@@ -342,6 +363,8 @@ jobs:
             ${{ env.OUT }}/diff-weekend-merge.json
             ${{ env.OUT }}/diff-weekend-merge.md
             ${{ env.OUT }}/upload-plan.txt
+            ${{ env.OUT }}/map-check.json
+            ${{ env.OUT }}/*/map-check.json
             ${{ env.OUT }}/backfill-*.log
             ${{ env.OUT }}/*/sources.json
             ${{ env.OUT }}/*/published/
@@ -492,6 +515,22 @@ jobs:
             cat "$D/diff.md" >> "$GITHUB_STEP_SUMMARY"
           done
 
+      # CIV-6037: builds each agency's current feed with this job's settings and compares it with the live release, so a job
+      # that reads routes another way than the map can't pass by matching its own dry run.
+      - name: Check this job reads routes as the live map does
+        env:
+          MAP_ALLOW: ${{ inputs.map_allow || '0' }}
+        run: |
+          rc=0
+          for s in $LIST; do
+            D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
+            npx tsx pipeline/history-map-check.ts --slug "$s" --out "$D/map-check.json" --allow "$MAP_ALLOW" 2>&1 | tee "$D/map-check.txt"
+            [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+            grep -A10 "^MAP CHECK" "$D/map-check.txt" >> "$GITHUB_STEP_SUMMARY" || true
+          done
+          # Only a re-read (CIV-4374) is refused on it; the upload asks for the report too.
+          [ "$TICKET" != CIV-4374 ] || exit $rc
+
       # The full rebuild (backfill writes it under rebuilt/full-rebuild/). Replaces each differing sidecar that passes
       # the ticket's check; any refusal stops the run before the first write. Each replaced file is backed up under
       # history-v2-replaced/<ticket>/ first.
@@ -505,7 +544,7 @@ jobs:
           # skipped (exit 0) and listed at the end, so the agencies after it still go. Any other refusal still stops.
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
-            npx tsx pipeline/history-v2-upload.ts --slug "$s" --dir "$D/rebuilt/full-rebuild" --zip-dir "$D/zips" --replace-approved "$TICKET" ${PERIOD:+--period "$PERIOD"} --write 2>&1 | tee "$D/upload.txt"
+            npx tsx pipeline/history-v2-upload.ts --slug "$s" --dir "$D/rebuilt/full-rebuild" --zip-dir "$D/zips" --replace-approved "$TICKET" ${PERIOD:+--period "$PERIOD"} --map-check "$D/map-check.json" --write 2>&1 | tee "$D/upload.txt"
           done
           skipped="$(cat "$OUT"/upload.txt "$OUT"/*/upload.txt 2>/dev/null | grep "^NOTHING TO REBUILD: " || true)"
           if [ -n "$skipped" ]; then printf '%s\n' "$skipped"; { echo "### Nothing to rebuild"; printf '%s\n' "$skipped" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi
@@ -530,6 +569,8 @@ jobs:
             ${{ env.OUT }}/*/diff.json
             ${{ env.OUT }}/*/diff.md
             ${{ env.OUT }}/*/upload.txt
+            ${{ env.OUT }}/map-check.json
+            ${{ env.OUT }}/*/map-check.json
             ${{ env.OUT }}/*/backfill.log
             ${{ env.OUT }}/*/backfill-bus-only.log
             ${{ env.OUT }}/*/sources.json

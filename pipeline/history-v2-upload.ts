@@ -51,6 +51,7 @@
  *                                 move. That check lists the archive, so it runs on --write and on a credentialed dry
  *                                 run; an uncredentialed dry run says it was skipped. Not combinable with --replace-approved.
  */
+import { mapCheckRefusal } from './history-map-check.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseHistoryV2Sidecar } from '../shared/historyV2Reader.js';
@@ -243,7 +244,7 @@ export function hasZips(dir: string): boolean {
 
 export async function runUpload(opts: UploadRunOptions): Promise<number> {
   const log = opts.log ?? (l => console.log(l));
-  const { values, bools } = parseFlags(opts.argv, ['--slug', '--dir', '--period', '--replace-approved', '--rail-only', '--zip-dir'], ['--write']);
+  const { values, bools } = parseFlags(opts.argv, ['--slug', '--dir', '--period', '--replace-approved', '--rail-only', '--zip-dir', '--map-check'], ['--write']);
   const write = bools.has('--write');
   assertWriteGate(write, opts.env);
   const slug = values['--slug'];
@@ -254,6 +255,11 @@ export async function runUpload(opts: UploadRunOptions): Promise<number> {
   if (period && !PERIOD_RE.test(period)) throw new Error(`bad --period "${period}"`);
   const ticket = values['--replace-approved'];
   const mode: ReplacementMode | null = ticket ? assertReplacementApproved(ticket, slug) : null;
+  // CIV-6037: a real write of a re-read needs proof that this job reads routes as the live map does.
+  if (write && mode === 'reread' && !opts.makeRemote) {
+    const refusal = mapCheckRefusal(slug, values['--map-check']);
+    if (refusal) throw new Error(`--write refused: ${refusal}`);
+  }
   const railTicket = values['--rail-only'];
   if (railTicket && ticket) throw new Error('--rail-only and --replace-approved cannot be combined (a rail-only upload never replaces)');
   if (railTicket) assertRailOnlyApproved(railTicket, slug);
