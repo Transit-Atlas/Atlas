@@ -5,6 +5,7 @@
  * liveTools.ts, and trip times and combined frequency in tripTools.ts.
  */
 import { PERIOD_KEYS, PERIOD_LABELS, periodWithHours } from '../shared/config';
+import { PERIOD_WORD } from '../shared/periodWords';
 import type { DayType } from '../shared/rules/days';
 import type { PeriodKey } from '../shared/config';
 import { countryForRegion } from '../shared/regionCountry';
@@ -592,7 +593,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // Fleet page reads (agencyFleet), for the period and, when asked, the one target.
     // CIV-5620: a route name's mode label, and the period's label inside a sentence ("the AM peak", "the midday").
     const modeOf = (n: string) => list.find(r => r.shortName === n || r.name === n)?.mode;
-    const periodInSentence = PERIOD_LABELS[key].replace(/^(?![AP]M)\w/, c => c.toLowerCase());
+    const periodInSentence = PERIOD_WORD[key]; // CIV-5848: the shared in-sentence name, not hand-cased here
     const totalFor = async (): Promise<Record<string, unknown> | null> => {
       const all = await data.agencyBusesNeeded(a.slug, key, dayType);
       if (!all.cached || !all.groups.length) return null;
