@@ -63,7 +63,7 @@ describe('the change record step after every publish path (CIV-5570)', () => {
 
   it('a record that wasn\'t saved shows as an error on the run, though the publish stays green', () => {
     const action = load(read('.github/actions/change-record/action.yml')) as { runs: { steps: Step[] } };
-    expect(action.runs.steps.find(s => s.if === 'failure()')?.run).toContain('::error');
+    expect(action.runs.steps.find(s => String(s.if).startsWith('failure()'))?.run).toContain('::error');
     expect(action.runs.steps.find(s => s.name === 'Write the change record')?.run).toContain('--from-r2');
   });
 });

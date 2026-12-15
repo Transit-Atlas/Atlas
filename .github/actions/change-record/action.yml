@@ -73,7 +73,7 @@ runs:
         exit 1
     # The calling step is continue-on-error, so a failure here shows as a green step (release-mxp2f3yr, 2026-12-15).
     - name: Say so when the record was not saved
-      if: failure()
+      if: failure() && steps.token.outputs.have == 'true'
       shell: bash
       run: echo "::error title=No change record::This release's change record was not saved to Atlas-Internal. Write it by hand before two more releases replace the files it compares."
     # The checkout sits inside the workspace; later steps of the calling job use git there, so it must not be left behind.
