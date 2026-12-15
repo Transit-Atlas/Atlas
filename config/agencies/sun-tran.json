@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://GTFS-RT.suntran.com/TMGTFSRealTimeWebService/Static/SunTranGTFS.zip",
   "region": "Arizona",
+  "ntdId": "90033",
   "cities": [
     "Tucson, Arizona",
     "Casas Adobes, Arizona",
@@ -26,7 +27,7 @@
   "lastFeedVersion": "Nov2926_20261111",
   "lastRawArchiveKey": "20270213-ee038d006023303e",
   "lastRefreshedAt": "2026-11-29",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -50,7 +51,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs-rt.suntran.com/TMGTFSRealTimeWebService/Static/SunTranGTFS.zip",

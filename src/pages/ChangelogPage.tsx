@@ -1,7 +1,7 @@
 import { WhatsNewItemText } from '../components/WhatsNewItemText';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import { buildChangelog } from '../lib/changelog';
-import { visibleWhatsNew } from '../data/whatsNew';
+import { visibleWhatsNew } from '../../shared/whatsNew';
 import { FEATURES } from '../../shared/config';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import { PAGE_NAMES } from '../../shared/pageNames';

@@ -274,7 +274,7 @@ ok: true
    "earliest": "2026-12-12",
    "latest": "2028-01-30"
   },
-  "note": "These totals are the site's own: the Agencies page's agency count and each agency page's route count, a parent agency once and each route once. answeredHere is the part Atlas has figures for on this server; notAnsweredHere is left out by its data terms (the map still shows it) or has no schedules here; schedulesEnded is counted in the total but has no figures. Give the totals as Atlas's; never add agencies or routes up yourself."
+  "note": "These totals are the site's own: the Agencies page's agency count and each agency page's route count, a parent agency once and each route once. answeredHere is the part Atlas has figures for on this server; notAnsweredHere is left out by its data terms (the map still shows it) or has no schedules here; schedulesEnded is not counted in the total and has no figures. Give the totals as Atlas's; never add agencies or routes up yourself."
  },
  "agencies": [
   "Tompkins Consolidated Area Transit | New York | 2026-12-19 | America/New_York, UTC-5 now",

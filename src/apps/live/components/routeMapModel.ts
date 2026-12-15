@@ -15,7 +15,7 @@ import { DELAY_STARTS_LABEL, STUDIO_LIVE_PENDING } from '../../../../shared/live
 import { SPEED_MAP_STEPS_KMH_PENDING, STUCK_MAP_STEPS_MIN_PENDING, STUCK_VIEW_SHOWN } from '../../../../shared/rules/live';
 import type { SpeedFile } from '../../../../shared/liveSpeed';
 import { lineEndStops, touchesLineEnd } from '../../../../shared/liveSpeedRank';
-import { TIME_LOSS_LIST_FROM_SEC, TIME_LOSS_RED_FROM_SEC } from '../../../utils/timeLossReport';
+import { TIME_LOSS_LIST_FROM_SEC, TIME_LOSS_RED_FROM_SEC } from '../../../../shared/timeLossReport';
 
 /**
  * `fallsBehind` (CIV-1828, Studio's Live page): each stop pair by how much longer it takes than scheduled (the time-loss report's rows).

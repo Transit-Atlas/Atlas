@@ -4,6 +4,7 @@
   "displayArea": "Avon",
   "websiteUrl": "https://www.avon.org/2038/Mobility",
   "region": "Colorado",
+  "ntdId": "88228",
   "center": [
     39.6314,
     -106.5222
@@ -37,9 +38,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270412",

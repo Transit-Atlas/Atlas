@@ -4,6 +4,7 @@
   "displayArea": "Texarkana",
   "websiteUrl": "https://www.t-linebus.org/",
   "region": "Texas",
+  "ntdId": "60093",
   "center": [
     33.44,
     -94.07
@@ -19,7 +20,7 @@
   "lastFeedExpiry": "20280131",
   "lastFeedVersion": "02-2025",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20281231",
@@ -45,7 +46,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -55,5 +56,14 @@
   "feedObtainedAt": "20260326",
   "lastFeedStart": "20250101",
   "lastTimetableKey": "cb95b40da61b6114",
-  "timetableChangedAt": "20260326"
+  "timetableChangedAt": "20260326",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  }
 }

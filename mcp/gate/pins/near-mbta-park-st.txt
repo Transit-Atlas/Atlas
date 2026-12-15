@@ -8,6 +8,9 @@ ok: true
  "within": 500,
  "withinNote": "Counted from each matched stop. metresAway is how far the route's closest stop (closestStop) is from the nearest matched stop; give it with that stop's name, never with another stop in stops (CIV-5278).",
  "weekdayServiceNote": "Each weekdayService is the whole route's first and last trips, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.",
+ "routesTotal": 23,
+ "routesShown": 23,
+ "routesNote": "All 23 routes within 500 m of the matched stops are shown here: 23 of 23 routes, so this list is complete. Give the total with the routes.",
  "routes": [
   {
    "route": "4",
@@ -395,6 +398,7 @@ ok: true
   }
  ],
  "ownFiguresNote": "Atlas gives distances in metres, not walking times. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "everyRowNote": "Give all 23 routes listed here, not a few of them: a short list reads as the whole list. Name none that isn't listed. If you leave one out, name it and say why.",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",
  "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",

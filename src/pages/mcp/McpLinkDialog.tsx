@@ -130,7 +130,7 @@ function LinkUsage({ name }: { name: string }) {
   return (
     <div className="mt-4">
       <div className="grid grid-cols-2 gap-3">{tile(T.questions, 'questions')}{tile(T.calls, 'calls')}</div>
-      {!usage.complete && <p className={`mt-1 ${CARD_NOTE}`}>{L.partial}</p>}
+      {!usage.complete && <p className={`mt-1 ${CARD_NOTICE}`}>{L.partial}</p>}
     </div>
   );
 }

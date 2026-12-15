@@ -5,6 +5,7 @@
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1386",
   "websiteUrl": "BrownsvilleMetro.transloc.com",
   "region": "Texas",
+  "ntdId": "60014",
   "center": [
     25.9017,
     -97.4975
@@ -31,7 +32,7 @@
   "cities": [
     "Brownsville, Texas"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -82,7 +83,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20501230",
   "feedRefreshStatus": "current",

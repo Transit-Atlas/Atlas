@@ -8,6 +8,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Missouri",
+  "ntdId": "70016",
   "center": [
     38.9551,
     -92.3253
@@ -19,7 +20,7 @@
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1183",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://s3.amazonaws.com/etatransit.gtfs/gocomotransit.etaspot.net/gtfs.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271209",
@@ -41,7 +42,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20271209-21541396268c965a",
   "lastFeedContentKey": "ce2160d605c65458",

@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 24,
  "routesRunningInPeriod": 14,
  "routesWithSomeTripsOnly": 8,

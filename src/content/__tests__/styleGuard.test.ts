@@ -51,7 +51,7 @@ const RULES: Rule[] = [
   // (agencies/<slug>/timetable/...), not text anyone reads.
   { name: '"timetable" (say "schedule")', doc: 'TEXT.md', pattern: /\b[Tt]imetabled?\b/, slip: '<Fact label="Gaps off the timetable" />',
     allowed: ['shared/timetable.ts', 'shared/mcpSplitStore.ts', 'shared/mcpStore.ts'] },
-  { name: '"steady" (say "consistent")', doc: 'TEXT.md', pattern: /\b[Ss]teady\b/, slip: "const t = 'Steady service';",
+  { name: '"steady" or "steadily" (say "consistent", "consistently"; CIV-4779)', doc: 'TEXT.md', pattern: /\b[Ss]tead(?:y|ily)\b/, slip: "const t = 'Steady service';",
     allowed: ['shared/worstDirection.ts'] }, // the all-day pool's `steady` field
   // CIV-211, #933. The data value 'time-limited' is a code name.
   { name: '"Time-limited" (say "Part-time")', doc: 'TEXT.md', pattern: /\bTime-limited\b|\btime-limited (routes?|service)\b/, slip: "label: 'Time-limited routes'" },
@@ -94,7 +94,7 @@ const RULES: Rule[] = [
     allowed: ['shared/headwayText.ts'] },
   // "minutes" only in the exact approved texts in APPROVED_TEXT.
   // CIV-1613: also "Every", "every 10 or 15 minutes" and "15-minute"; the TTC's own "5-minute standard" is its name for a rule.
-  { name: '"every N minutes" as a frequency (write "every N min")', doc: 'TEXT.md', pattern: /(\d|\})(-| | )minute\b(?! standard)|[Ee]very (\$\{[^}]*\}|\d+|\d+[–-]\d+|\d+ or \d+)(\\u00A0| | )?minutes\b/, slip: "'Buses come every 15 minutes or better.'" },
+  { name: '"every N minutes" as a frequency (write "every N min")', doc: 'TEXT.md', pattern: /(\d|\})(-| | )minute\b(?! standard| walk)|[Ee]very (\$\{[^}]*\}|\d+|\d+[–-]\d+|\d+ or \d+)(\\u00A0| | )?minutes\b/, slip: "'Buses come every 15 minutes or better.'" },
   // #938: a column never mixes units.
   { name: 'a frequency in hours (write "every 90 min")', doc: 'TEXT.md', pattern: /every (\$\{[^}]*\}|\d+|\d+[–-]\d+)(\\u00A0| | )?(hours?|hrs?)\b/, slip: '`every ${h} hours`' },
 
@@ -223,6 +223,8 @@ const PENDING: Record<string, string[]> = {};
 const APPROVED_TEXT: Record<string, string[]> = {
   // CIV-4905: the size words of Ryan's CIV-4405 line (OK'd word for word, 2026-12-07), one constant the Docs page reuses.
   'src/pages/AboutDocsPage.tsx': ["'at least 5 stops and 1 km'"],
+  // Live's method term, Ryan's pick word for word (CIV-1795 question 12, option a); CIV-4684 keeps its "cutoff".
+  'shared/liveWording.ts': ["'Close to the cutoff'"],
   // A round figure reads better as "about 1 km"; TriMet's own rule for its Sandy zone.
   // CIV-5584: the delay-starts definition moved to shared/liveGlossary.ts, worded from HOLDS_M (1000 m, "about 1 km").
   'shared/liveGlossary.ts': ['(about ${HOLDS_M / 1000} km)'],

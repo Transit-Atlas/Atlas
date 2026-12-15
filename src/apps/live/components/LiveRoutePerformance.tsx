@@ -76,7 +76,7 @@ interface Props {
   scheduledRows?: ReadonlyArray<LiveScheduledRow> | null;
   /** Main Live (CIV-2901 v3): each direction's own destination rows (liveScheduledRowsNow), so every direction shows at once. */
   scheduledRowsFor?: (directionId: number, label: string) => ReadonlyArray<LiveScheduledRow> | null;
-  /** CIV-5765: the route card's no-trips line at an instant (liveNoTripsNow), shown when the route has no trips in the part of the day. */
+  /** CIV-5765, CIV-5788: the not-running line at an instant (liveNotRunningNow): no trip under way now, or none in this part of the day. */
   noTripsAt?: (ms: number) => string | null;
   /** "Right now" · last updated 2:04 PM" once the reports are stale (CIV-1034); main Live's card passes false, its clock
    *  beside the flag says it (CIV-3047 B). */

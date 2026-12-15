@@ -84,6 +84,55 @@ describe('with a measured width the charts draw their marks', () => {
     ]} />);
     expect(container.querySelectorAll('path')).toHaveLength(2);
   });
+
+  // CIV-5782 (Ryan: "the tallest point should always have its number shown by the dot then if u hover to another area it
+  // shows the number for there").
+  it('line: the highest point is labelled; hovering or tapping another moves the label; leaving with a mouse brings it back', () => {
+    const { container } = render(<LineChart label="L" yTitle="Visitors" formatY={v => `${v}`} points={[
+      { x: 1, y: 40, label: 'Dec 7', sentence: 'a' }, { x: 2, y: 103, label: 'Dec 8', sentence: 'b' }, { x: 3, y: 60, label: 'Dec 9', sentence: 'c' },
+    ]} />);
+    const label = () => container.querySelector('[data-point-label]')?.textContent;
+    expect(label()).toBe('103 Dec 8');
+    const hits = container.querySelectorAll('rect[fill="transparent"]');
+    fireEvent.pointerEnter(hits[2]);
+    expect(label()).toBe('60 Dec 9');
+    fireEvent.pointerLeave(container.querySelector('svg')!, { pointerType: 'mouse' });
+    expect(label()).toBe('103 Dec 8');
+    // A tap keeps its point labelled after the finger lifts.
+    fireEvent.pointerDown(hits[0]);
+    fireEvent.pointerLeave(container.querySelector('svg')!, { pointerType: 'touch' });
+    expect(label()).toBe('40 Dec 7');
+  });
+});
+
+describe('bars (CIV-5783)', () => {
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  beforeEach(() => { HTMLElement.prototype.getBoundingClientRect = () => ({ width: 400, height: 200, top: 0, left: 0, right: 400, bottom: 200, x: 0, y: 0, toJSON: () => ({}) }); });
+  afterEach(() => { HTMLElement.prototype.getBoundingClientRect = original; });
+  const pts = [{ x: 1, y: 40, label: 'Dec 7', sentence: 'a' }, { x: 2, y: 103, label: 'Dec 8', sentence: 'b' }];
+
+  it('draws a bar per day with the second series as a line over them, and keeps the peak label', () => {
+    const { container } = render(<LineChart bars label="L" yTitle="Visitors" formatY={String} name="Visitors" points={pts} second={{ name: 'Returning visitors', values: [10, 30] }} />);
+    expect(container.querySelectorAll('[data-bar]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-bar-lower]')).toHaveLength(0);
+    expect(container.querySelectorAll('path')).toHaveLength(1);
+    expect(container.querySelector('[data-point-label]')?.textContent).toBe('103 Dec 8');
+  });
+
+  it('stacks the lower part under the rest, names both in the key and the table', () => {
+    const { container } = render(<LineChart bars label="L" yTitle="Visitors" formatY={String} points={pts} stack={{ name: 'Returning visitors', restName: 'New visitors', values: [10, 30] }} />);
+    expect(container.querySelectorAll('[data-bar-lower]')).toHaveLength(2);
+    expect(container.querySelector('figure')?.textContent).toContain('New visitors');
+    expect(screen.getByRole('columnheader', { name: 'Returning visitors', hidden: true })).toBeInTheDocument();
+  });
+});
+
+describe('peakIndex (CIV-5782)', () => {
+  it('picks the highest point, the first on a tie', async () => {
+    const { peakIndex } = await import('../LineChart');
+    const pt = (y: number) => ({ x: y, y, label: '', sentence: '' });
+    expect(peakIndex([pt(1), pt(5), pt(5), pt(2)])).toBe(1);
+  });
 });
 
 // CIV-4928 (Questions, on the MCP tools scatter: the dots had no names): each dot's name goes beside it, never on another.

@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://cat.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "region": "Pennsylvania",
+  "ntdId": "30014",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4298/latest.zip",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20260918",
@@ -17,7 +18,7 @@
   "cities": [
     "Harrisburg, Pennsylvania"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -43,7 +44,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

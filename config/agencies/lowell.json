@@ -9,6 +9,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
+  "ntdId": "10005",
   "center": [
     42.6129,
     -71.3054
@@ -19,10 +20,10 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.lrta.cadavl.com/LRTA/GTFS/GTFS_LRTA.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270111",
+  "expiredFeedCheckExpiry": "20270114",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
@@ -37,25 +38,25 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 79,
-      "feedExpiry": "20270111",
+      "feedExpiry": "20270114",
       "routeCount": 21,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20270111-73382f6826fc3c40",
-  "lastFeedContentKey": "078cdc839da6a947",
-  "lastFeedExpiry": "20270111",
-  "lastPeekedExpiry": "20270111",
-  "lastFeedStart": "20261211",
+  "lastRawArchiveKey": "20270114-5da0d0caf89e8e3e",
+  "lastFeedContentKey": "63a0431b466fa6ce",
+  "lastFeedExpiry": "20270114",
+  "lastPeekedExpiry": "20270114",
+  "lastFeedStart": "20261214",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "lastServiceWeek": "8fb1f68121935803",
-  "feedObtainedAt": "20261211",
+  "feedObtainedAt": "20261214",
   "lastTimetableKey": "ed9d68598618df2f",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "4b50a63e6e72be14"
 }

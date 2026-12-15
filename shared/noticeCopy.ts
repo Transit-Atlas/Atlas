@@ -99,6 +99,7 @@ export {
   NOW_PERIOD_LABEL,
   NOW_PERIOD_HINT,
   nowPeriodChipLabel,
+  PILL_VALUE_SEPARATOR,
   MODE_LABEL,
   TRIPS_PER_HOUR_LABEL,
   DEFAULT_EXPORT_TITLE,
@@ -251,6 +252,7 @@ export {
   LIVE_OFF_TITLE,
   LIVE_OFF_BODY,
   LIVE_NO_VEHICLES_ON_ROUTE,
+  liveNotRunningText,
   liveLocationsUpdatedAt,
   LIVE_NO_ROUTE_MATCHES,
   LIVE_FEED_INCOMPLETE,
@@ -285,6 +287,7 @@ export {
   listingEndHasPassed,
   NO_END_DATE_LEAD,
   timetableStaleLine,
+  STUDIO_CUTOFFS_PENDING,
 } from './noticeCopy/live';
 export {
   listingEndedPanelLead,
@@ -325,6 +328,7 @@ export {
   RESEARCHERS_COPY,
   AI_ASSISTANT_COPY,
   LIVE_PRODUCT_COPY,
+  PRODUCT_CARD_LINKS,
   PRODUCT_SUBHEADINGS,
   STUDIO_PRODUCT_COPY,
   mcpProductCopy,
@@ -344,6 +348,7 @@ export type {
   LearnMoreCode,
 } from './noticeCopy/explainers';
 export {
+  onDemandEndsSentence,
   onDemandPickupSentence,
   searchGroupHeadLabel,
   NOTICE_PARTS,

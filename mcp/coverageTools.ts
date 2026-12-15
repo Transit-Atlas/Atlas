@@ -43,6 +43,7 @@ export const coverageHandlers: Record<string, (args: Args) => unknown | Promise<
       if (!list.length) return { country, metros: [], note: MCP_ANSWER_NOTES.coverageCountries(COUNTRY_LABEL), source: SOURCE };
       return {
         countries: list.map(c => countryRow(c!)),
+        note: MCP_ANSWER_NOTES.coverageRun, qualityNote: MCP_ANSWER_NOTES.coverageNotQuality, countsNote: MCP_ANSWER_NOTES.coverageCounts,
         source: SOURCE,
       };
     }
@@ -54,6 +55,6 @@ export const coverageHandlers: Record<string, (args: Args) => unknown | Promise<
     // #2328: a city's figure comes with its country's total and other metros, so a comparison doesn't rest on memory.
     const shownCountries = new Set(hits.slice(0, COVERAGE_METROS_SHOWN).map(h => h.country));
     const comparison = coverageMetros.countries.filter(c => shownCountries.has(COUNTRY_LABEL[c.country])).map(countryRow);
-    return { city: q, metros: hits.slice(0, COVERAGE_METROS_SHOWN), ...(hits.length > COVERAGE_METROS_SHOWN ? { more: MCP_ANSWER_NOTES.moreLeftOut(hits.length - COVERAGE_METROS_SHOWN, 'metros matching that name', 'ask with more of the name') } : {}), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, qualityNote: MCP_ANSWER_NOTES.coverageNotQuality, source: SOURCE };
+    return { city: q, metros: hits.slice(0, COVERAGE_METROS_SHOWN), ...(hits.length > COVERAGE_METROS_SHOWN ? { more: MCP_ANSWER_NOTES.moreLeftOut(hits.length - COVERAGE_METROS_SHOWN, 'metros matching that name', 'ask with more of the name') } : {}), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, qualityNote: MCP_ANSWER_NOTES.coverageNotQuality, countsNote: MCP_ANSWER_NOTES.coverageCounts, source: SOURCE };
   },
 };

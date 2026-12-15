@@ -14,6 +14,7 @@
     -121.7393
   ],
   "region": "California",
+  "ntdId": "90142",
   "bbox": [
     38.53,
     -121.79,
@@ -22,16 +23,16 @@
   ],
   "feedUrl": "https://unitrans.ucdavis.edu/media/gtfs/Unitrans_GTFS.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-82/latest.zip",
-  "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "Fall-WinterBrk2026_V3",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedExpiry": "20270321",
+  "lastFeedVersion": "Winter2027_V2",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Davis, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270321",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "review",
@@ -44,16 +45,15 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 62,
-      "feedExpiry": "20270103",
-      "routeCount": 22,
+      "featureCount": 36,
+      "feedExpiry": "20270321",
+      "routeCount": 7,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -61,13 +61,19 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://unitrans.ucdavis.edu/media/gtfs/Unitrans_GTFS.zip",
-  "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "d7a7725b736cb4f9",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261124",
-  "lastRawArchiveKey": "20270103-396acc9f867d1cca",
-  "lastFeedContentKey": "6acaf50a7af64984",
-  "lastTimetableKey": "74f80afc018dffc5",
-  "timetableChangedAt": "20261208",
-  "listingEndedOn": "20261211"
+  "lastPeekedExpiry": "20270321",
+  "lastServiceWeek": "b8b21af3073dcc14",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261214",
+  "lastRawArchiveKey": "20270321-e3b9b209e8ce25c8",
+  "lastFeedContentKey": "fef7cd338dcf5419",
+  "lastTimetableKey": "caf871d89a58e2b9",
+  "timetableChangedAt": "20261215",
+  "newPeriodMatch": {
+    "live": "20261207-20261211",
+    "next": "20261212-20270103",
+    "refreshedAt": "2026-12-15"
+  },
+  "lastProcessConfigKey": "c0de71ec15a3b3d0",
+  "nextResumeDate": "20270104"
 }

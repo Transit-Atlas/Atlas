@@ -36,7 +36,7 @@
       "Zone 1": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -65,7 +65,7 @@
       "Zone 2": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -94,7 +94,7 @@
       "Zone 3": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -123,7 +123,7 @@
       "Zone 4": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -152,7 +152,7 @@
       "Zone 5": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -181,7 +181,7 @@
       "Zone 6": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -210,7 +210,7 @@
       "Zone 7": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -239,7 +239,7 @@
       "Zone 8": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -268,7 +268,7 @@
       "Zone 9": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -297,7 +297,7 @@
       "Zone 10": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {
@@ -326,7 +326,7 @@
       "Zone 11": {
         "serviceName": "GP Transit On-Demand",
         "serviceHours": "Monday to Friday 6:00 a.m. to 9:00 p.m.; Saturday 8:00 a.m. to 7:15 p.m.; Sunday 8:00 a.m. to 6:00 p.m.",
-        "hoursNote": "Daytime On-Demand runs during regular transit hours. Sources differ on the Sunday end time (6:15 p.m. in the FAQ, 6 p.m. in a holiday notice), so the earlier 6 p.m. is shown.",
+        "hoursNote": "Daytime On-Demand runs during regular transit hours. On Sundays it ends at 6 p.m. or 6:15 p.m. (the agency gives both), so the earlier time is shown.",
         "availability": {
           "Weekday": [
             {

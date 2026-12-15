@@ -25,6 +25,10 @@ printf '\n\n---\nFiled by %s on the public Atlas repo as #%s and moved here auto
 url=$(GH_TOKEN="$INTERNAL_TOKEN" gh issue create -R "$TARGET" --title "$title" --body-file "$body_file")
 rm -f "$body_file"
 gh issue comment "$issue" -R "$SOURCE" --body "Moved to Atlas-Internal: $url. Team issues are kept there (CIV-5399)."
-gh issue close "$issue" -R "$SOURCE"
+# CIV-5820: close it as a duplicate of the copy, not "completed" (nothing was fixed). This repo's token can't always see the
+# private copy, so a refused cross-repo duplicate falls back to "not planned"; the comment above carries the link.
+if ! gh issue close "$issue" -R "$SOURCE" --duplicate-of "$url"; then
+  gh issue close "$issue" -R "$SOURCE" --reason "not planned"
+fi
 echo "Moved #$issue (opened by $author) to $url"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "Moved #$issue (opened by $author) to $url" >> "$GITHUB_STEP_SUMMARY"; fi

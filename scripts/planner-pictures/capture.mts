@@ -14,6 +14,8 @@ import { resolve } from 'node:path';
 import { handleCartoTiles } from '../../local-api/carto-tiles';
 import { getTierColor } from '../../shared/colors';
 import { PAGE_BACKGROUND, TEXT_ON_LIGHT } from '../../shared/rules/colours';
+import { PERIOD_LABELS } from '../../shared/rules/periods';
+import { AI_EXAMPLE_MAP_LABEL, AI_EXAMPLE_MAP_PERIODS, AI_EXAMPLE_WINDOW } from '../../shared/featureInventory';
 
 const BASE = process.env.ATLAS_URL ?? 'http://localhost:5300';
 const WORK = resolve(process.argv[2] ?? 'tmp-planner-pictures');
@@ -71,6 +73,8 @@ type Card = {
   label: string;
   /** A frequency colour dot before the label, as the map's own key pills have: the tier whose colour it takes (getTierColor). */
   dot?: string;
+  /** CIV-5839: on a Compare split, a small tag at the top of each half naming what it draws, left half first. */
+  halves?: readonly string[];
 };
 
 // One map treatment for every picture: the same zoom offset, the same faded basemap without place names.
@@ -89,7 +93,11 @@ const CARD_PICTURES: Record<string, Card> = {
   // For Researchers: Maps You Can Cite. The citation line every exported map carries.
   cite: { view: { lat: 43.6700, lon: -79.4100, z: 12, ...DAY, h: 60 }, label: 'Schedules from TTC · transitatlas.fyi' },
   // CIV-4543, Atlas Studio MCP: Ask in Your Own Words. The example question's 504 along King St, on its Sunday midday map.
-  'mcp-ask': { view: { lat: 43.6470, lon: -79.3990, z: 13, p: 'midday', day: 'Sunday', h: 60 }, label: 'Sunday · Midday' },
+  // CIV-5839: every period the question's hours touch, from the example's shared data (never typed here): one map, or
+  // Compare's split for two (AM peak | Midday for "Sunday mornings").
+  'mcp-ask': AI_EXAMPLE_MAP_PERIODS.length === 1
+    ? { view: { lat: 43.6470, lon: -79.3990, z: 13, p: AI_EXAMPLE_MAP_PERIODS[0], day: AI_EXAMPLE_WINDOW.day, h: 60 }, label: AI_EXAMPLE_MAP_LABEL }
+    : { view: { lat: 43.6470, lon: -79.3990, z: 13, p: AI_EXAMPLE_MAP_PERIODS[0], day: AI_EXAMPLE_WINDOW.day, h: 60, cday: AI_EXAMPLE_WINDOW.day, cp: AI_EXAMPLE_MAP_PERIODS[1], ch: 60 }, path: '/apps/compare', label: AI_EXAMPLE_MAP_LABEL, halves: AI_EXAMPLE_MAP_PERIODS.map(k => PERIOD_LABELS[k]) },
   // CIV-4543, Atlas Studio MCP: What You Can Ask. The routes near a station, one of the questions the card names.
   'mcp-covers': { view: { lat: 43.6453, lon: -79.3806, z: 14, ...DAY, h: 60 }, label: 'Routes near Union Station' },
 };
@@ -115,7 +123,8 @@ const scene = (name: string, t: Theme, size: Size) => {
   const c = pal(t), card = CARD_PICTURES[name], small = size === 'phone';
   const dot = card.dot != null ? `<span style="display:inline-block;width:${small ? 8 : 10}px;height:${small ? 8 : 10}px;border-radius:50%;background:${getTierColor(card.dot)}"></span>` : '';
   return `<img src="${f(`map-${name}-${size}-${t}`)}" style="position:absolute;inset:0;width:100%;height:100%">`
-    + `<div style="position:absolute;left:${MARGIN(size)}px;bottom:${MARGIN(size)}px;display:flex;align-items:center;gap:${small ? 6 : 8}px;height:${small ? 24 : 30}px;padding:0 ${small ? 10 : 12}px;border-radius:999px;background:${c.panel};border:1px solid ${c.border};color:${c.text};font:700 ${small ? 11 : 13}px Inter,ui-sans-serif,system-ui,sans-serif;white-space:nowrap">${dot}${card.label}</div>`;
+    + `<div style="position:absolute;left:${MARGIN(size)}px;bottom:${MARGIN(size)}px;display:flex;align-items:center;gap:${small ? 6 : 8}px;height:${small ? 24 : 30}px;padding:0 ${small ? 10 : 12}px;border-radius:999px;background:${c.panel};border:1px solid ${c.border};color:${c.text};font:700 ${small ? 11 : 13}px Inter,ui-sans-serif,system-ui,sans-serif;white-space:nowrap">${dot}${card.label}</div>`
+    + (card.halves ?? []).map((tag, i, all) => `<div style="position:absolute;left:calc(${(100 * i) / all.length}% + ${MARGIN(size)}px);top:${MARGIN(size)}px;display:flex;align-items:center;height:${small ? 20 : 24}px;padding:0 ${small ? 8 : 10}px;border-radius:999px;background:${c.panel};border:1px solid ${c.border};color:${c.text};font:700 ${small ? 10 : 12}px Inter,ui-sans-serif,system-ui,sans-serif;white-space:nowrap">${tag}</div>`).join('');
 };
 
 const b2 = await launchBrowser();

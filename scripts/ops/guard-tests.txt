@@ -4,6 +4,7 @@
 local-api/__tests__/liveReadKeyFile-5732.test.ts
 local-api/__tests__/publishedFiles.test.ts
 mcp/agencyLookup-5340.test.ts
+mcp/agencyWithRouteWords-1806.test.ts
 mcp/answerAccuracy-5510.test.ts
 mcp/answerNotes-4728.test.ts
 mcp/answerNotesGuard.test.ts
@@ -11,9 +12,11 @@ mcp/answerShape-4539.test.ts
 mcp/answerSteer.test.ts
 mcp/argumentCheck-1634.test.ts
 mcp/assistantSlips-4902.test.ts
+mcp/b3Leftovers-1838.test.ts
 mcp/branchShared-4789.test.ts
 mcp/branchTripsNote-r4m7.test.ts
 mcp/busesAnyTarget-5234.test.ts
+mcp/busesPresetsOnly-1787.test.ts
 mcp/cardLines-4734.test.ts
 mcp/cardLinesDirection-4792.test.ts
 mcp/closestNames-1671.test.ts
@@ -31,9 +34,12 @@ mcp/lateStopsVsRoute-5494.test.ts
 mcp/listAgenciesRouteNames-1656.test.ts
 mcp/liveGaps-1594.test.ts
 mcp/liveWeekdaysDays-5492.test.ts
+mcp/macAgencies.test.ts
 mcp/mcpCopies-5339.test.ts
+mcp/mcpToolRules-4972.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
+mcp/onDemandNoRiderRules-1836.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
 mcp/plainAnswerText-5525.test.ts
@@ -41,10 +47,13 @@ mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/rankingWeek-5688.test.ts
 mcp/round3Tools-4418.test.ts
+mcp/routeLeadingZero-1816.test.ts
 mcp/routeSpanOneReader-1720.test.ts
 mcp/routesByHoursFirst-2284.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
+mcp/spokaneDemoFindings-1849.test.ts
+mcp/spokaneLiveLink-5878.test.ts
 mcp/stampedVersion-5152.test.ts
 mcp/stationPlatforms-4982.test.ts
 mcp/stopEdgesStaged-5390.test.ts
@@ -54,6 +63,7 @@ mcp/stopNowTowards-5102.test.ts
 mcp/store.test.ts
 mcp/testTally.test.ts
 mcp/tripTimeOutsidePeriods-4988.test.ts
+mcp/uploadCheck-5857.test.ts
 pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
 pipeline/__tests__/agencyShowsSchedules.test.ts
@@ -61,6 +71,7 @@ pipeline/__tests__/archiveListingPin-5172.test.ts
 pipeline/__tests__/buildStamps-5516.test.ts
 pipeline/__tests__/calendarSwitch-5547.test.ts
 pipeline/__tests__/civ5337Equivalence.test.ts
+pipeline/__tests__/csvParseGuard-5850.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
@@ -70,6 +81,7 @@ pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyBackfillWeekendParity-5110.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
+pipeline/__tests__/historyPastPeriodKeepsStreetcars-5858.test.ts
 pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
@@ -133,7 +145,9 @@ scripts/__tests__/feedSwitchZips.test.ts
 scripts/__tests__/feedUrlCheckWorkflow.test.ts
 scripts/__tests__/ghWait-5567.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
+scripts/__tests__/historyAgencyListBuild-5884.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
+scripts/__tests__/historyRebuildMatrix-5857.test.ts
 scripts/__tests__/issuesRepoGuard.test.ts
 scripts/__tests__/judgmentCalls-5351.test.ts
 scripts/__tests__/keepGateReport-5461.test.ts
@@ -195,6 +209,7 @@ scripts/records/changeRecordWorkflow.test.ts
 scripts/vercel-asset-cache.test.ts
 scripts/vercelignore-build-graph.test.ts
 shared/__tests__/agencyShows.test.ts
+shared/__tests__/aiExampleMap-5839.test.ts
 shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
 shared/__tests__/corridorsSwitch-1092.test.ts
@@ -206,6 +221,8 @@ shared/__tests__/frequencyDisplay.test.ts
 shared/__tests__/frequencyScales.test.ts
 shared/__tests__/goLwDirection-1623.test.ts
 shared/__tests__/hourSeriesGuard.test.ts
+shared/__tests__/internalHome-5835.test.ts
+shared/__tests__/studioFeaturesName-5787.test.ts
 shared/__tests__/lightRailRuleParity.test.ts
 shared/__tests__/listPartPeriod-5403.test.ts
 shared/__tests__/liveApartNow-5469.test.ts
@@ -217,10 +234,12 @@ shared/__tests__/liveTtcFollowedRoutes.test.ts
 shared/__tests__/longEndedListed-4830.test.ts
 shared/__tests__/mcpAppLabels-5527.test.ts
 shared/__tests__/mcpRelease.test.ts
+shared/__tests__/mcpVersionRows-5773.test.ts
 shared/__tests__/measuringStopGuard.test.ts
 shared/__tests__/noLiveHeadwayFallback-5747.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
 shared/__tests__/oneLongWait.test.ts
+shared/__tests__/pageViewsNote-5807.test.ts
 shared/__tests__/recorderFetchLimiterGuard.test.ts
 shared/__tests__/routePathsGuard.test.ts
 shared/__tests__/sharedCalls-5342.test.ts
@@ -242,6 +261,7 @@ shared/shareImage.test.ts
 shared/sharePreview.test.ts
 shared/tileRouteProperties.test.ts
 src/__tests__/aboutProductCards-5207.test.tsx
+src/__tests__/agencyCardHeaderShared-5554.test.ts
 src/__tests__/aiAssistantPage.test.ts
 src/__tests__/coverageLiveTwoLines.test.ts
 src/__tests__/docsPageSharedText.test.ts
@@ -254,6 +274,7 @@ src/__tests__/lateLimitGuard.test.ts
 src/__tests__/liveDaysRecordedHeader.test.ts
 src/__tests__/liveIconGuard.test.ts
 src/__tests__/liveParityGuard.test.ts
+src/__tests__/liveRecordingNotice-5810.test.ts
 src/__tests__/liveStates.test.tsx
 src/__tests__/mapPillHeight-4910.test.ts
 src/__tests__/mcpSetupApps.test.ts
@@ -294,6 +315,7 @@ src/components/Interval/__tests__/searchHeadCounts.test.ts
 src/components/Interval/__tests__/settingsNoDividers.test.ts
 src/components/Interval/map/__tests__/corridorsPublic-1092.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
+src/components/Interval/map/__tests__/firstVisit-5748.test.ts
 src/components/Interval/map/__tests__/hoveredLineMatch-5564.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
@@ -316,11 +338,14 @@ src/components/__tests__/spokenNameMatchesText.test.tsx
 src/components/__tests__/topBarTransitionGuard.test.ts
 src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
+src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
+src/components/ui/__tests__/cardNoteSentences-5795.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/pageShellHeader.test.tsx
+src/components/ui/__tests__/pillLabelValue-5798.test.tsx
 src/components/ui/__tests__/sharedUiGuard.test.ts
 src/components/ui/__tests__/tagFaint-5528.test.tsx
 src/content/__tests__/aiAssistantCopy.test.ts
@@ -357,14 +382,18 @@ src/hooks/__tests__/useStretchesAvailable.dom.test.ts
 src/lib/__tests__/analyticsEvents-5693.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
 src/lib/__tests__/loadFailures-5466.dom.test.ts
+src/lib/__tests__/umami.dom.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/pages/__tests__/docsParagraphGap-5761.test.ts
 src/pages/__tests__/figureTileShared-5591.test.ts
 src/pages/__tests__/mcpCalls-5501.test.tsx
 src/pages/__tests__/mcpColumnWidths-5501.test.ts
 src/pages/__tests__/mcpQuestions-5500.test.tsx
+src/pages/__tests__/mcpQuestionsPage-5772.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
+src/pages/__tests__/mcpTwoPages-5775.test.ts
 src/pages/__tests__/pageShell-5347.test.tsx
+src/pages/__tests__/trafficSplit-5774.test.ts
 src/styles/__tests__/cssColourParity.test.ts
 src/styles/__tests__/logoDisc.test.ts
 src/styles/__tests__/rootFontSize-5394.test.ts
@@ -409,3 +438,8 @@ workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
 workers/atlas-mcp/src/connections.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
+shared/__tests__/mcpQuestionFilters-5772.test.ts
+shared/__tests__/externalQuestionPaging-5772.test.ts
+src/context/__tests__/mapRoutes-5794.test.ts
+src/utils/__tests__/centreTimezone-5794.test.ts
+src/utils/__tests__/studioFollowCentre-5797.test.ts

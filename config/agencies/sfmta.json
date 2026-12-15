@@ -4,7 +4,10 @@
   "displayArea": "San Francisco",
   "commonName": "SFMTA - Muni",
   "shortName": "SFMTA",
-  "searchAliases": ["SF Muni", "San Francisco Muni"],
+  "searchAliases": [
+    "SF Muni",
+    "San Francisco Muni"
+  ],
   "websiteUrl": "http://www.sfmta.com",
   "dataLicense": {
     "url": "https://www.sfmta.com/reports/gtfs-transit-data",
@@ -18,6 +21,7 @@
     -122.4354
   ],
   "region": "California",
+  "ntdId": "90015",
   "originOwnTripRows": [
     {
       "routeShortName": "38",
@@ -75,7 +79,7 @@
     "Daly City, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270129",
@@ -146,7 +150,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastServiceWeek": "393b456ae8b48d99",
   "feedObtainedAt": "20261211",
