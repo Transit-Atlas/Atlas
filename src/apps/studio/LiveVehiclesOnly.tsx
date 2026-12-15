@@ -10,7 +10,7 @@ import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { LIVE_NOTHING_ACTIVE, LIVE_NOTHING_ACTIVE_HINT } from '../../../shared/noticeCopy';
 import { usePageMapOverlay } from '../../context/PageMapOverlay';
 import type { StudioLiveVehicles } from './useStudioLiveVehicles';
-import { liveFollowsRoute } from '../../../shared/livePollingConfig';
+import { liveFollowsHere } from '../../lib/liveFollowsHere';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
@@ -52,7 +52,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
     const seen = new Map<string, { route: string; longName: string | null; routeType: number | null; label: RouteLabel }>();
     for (const f of geo?.features ?? []) {
       const p = f.properties as ShapeProperties | null;
-      if (p?.routeShortName && !seen.has(p.routeShortName) && liveFollowsRoute(slug, p.routeShortName)) seen.set(p.routeShortName, { route: p.routeShortName, longName: p.routeLongName ?? null, routeType: p.routeType ?? null, label: buildRouteFacts(p, slug).label });
+      if (p?.routeShortName && !seen.has(p.routeShortName) && liveFollowsHere(slug, p.routeShortName)) seen.set(p.routeShortName, { route: p.routeShortName, longName: p.routeLongName ?? null, routeType: p.routeType ?? null, label: buildRouteFacts(p, slug).label });
     }
     return [...seen.values()];
   }, [geo, slug]);

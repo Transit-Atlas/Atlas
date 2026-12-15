@@ -377,12 +377,14 @@ src/hooks/__tests__/aboutToggleReopen-5553.dom.test.tsx
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/routeFilterParity.test.ts
+src/hooks/__tests__/spokaneLiveHeld-5998.dom.test.ts
 src/hooks/__tests__/useGroupSqueezed.dom.test.tsx
 src/hooks/__tests__/useMapDismiss.dom.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
 src/hooks/__tests__/useStretchesAvailable.dom.test.ts
 src/lib/__tests__/analyticsEvents-5693.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
+src/lib/__tests__/liveFollowsHere-5998.test.ts
 src/lib/__tests__/loadFailures-5466.dom.test.ts
 src/lib/__tests__/releaseHoldsAgency-5958.test.ts
 src/lib/__tests__/umami.dom.test.ts
