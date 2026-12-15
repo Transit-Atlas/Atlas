@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 3,
  "pass": 0,
  "fail": 3,
@@ -44,13 +44,13 @@ ok: true
   {
    "route": "Huron Transit",
    "name": "Huron Transit",
-   "why": [
-    "Midday: every 210 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "Irregular",
     "no service"
+   ],
+   "why": [
+    "Midday: every 210 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "9 AM",
    "last": "4:18 PM",
@@ -59,13 +59,13 @@ ok: true
   {
    "route": "Kingsburg-Reedley",
    "name": "Kingsburg-Reedley",
-   "why": [
-    "Midday: every 210 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "Irregular",
     "no service"
+   ],
+   "why": [
+    "Midday: every 210 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7 AM",
    "last": "3:45 PM",
@@ -74,13 +74,13 @@ ok: true
   {
    "route": "Sanger Express",
    "name": "Sanger Express",
-   "why": [
-    "Midday: every 195 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "Irregular",
     "no service"
+   ],
+   "why": [
+    "Midday: every 195 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:45 AM",
    "last": "4:05 PM",

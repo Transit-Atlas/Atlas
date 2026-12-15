@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 24,
  "pass": 0,
  "fail": 24,
@@ -86,13 +86,13 @@ ok: true
   {
    "route": "1",
    "name": "1 — Montreal St - St Lawrence College",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "5:30 AM",
    "last": "11 PM"
@@ -100,13 +100,13 @@ ok: true
   {
    "route": "2",
    "name": "2 — Division St - Train Station",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 57 min (every 57 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 57 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 57 min (every 57 min), not every 15 min or better"
    ],
    "first": "4:42 AM",
    "last": "11:54 PM"
@@ -114,13 +114,13 @@ ok: true
   {
    "route": "4",
    "name": "4 — Downtown - Cataraqui Centre",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 64 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 64 min (Irregular), not every 15 min or better"
    ],
    "first": "6:15 AM",
    "last": "10:15 PM",
@@ -129,13 +129,13 @@ ok: true
   {
    "route": "6",
    "name": "6 — Cataraqui Centre - St Lawrence College",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:10 AM",
    "last": "11 PM"
@@ -143,13 +143,13 @@ ok: true
   {
    "route": "7",
    "name": "7 — Grant Timmins / Dalton - Cataraqui Centre",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 59 min (every 30–45 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30–45 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 59 min (every 30–45 min), not every 15 min or better"
    ],
    "first": "5 AM",
    "last": "11:30 PM"
@@ -157,13 +157,13 @@ ok: true
   {
    "route": "10",
    "name": "10 — Amherstview - Cataraqui Centre",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "5:30 AM",
    "last": "10:30 PM",
@@ -172,13 +172,13 @@ ok: true
   {
    "route": "11",
    "name": "11 — Cataraqui Centre - Train Station",
-   "why": [
-    "Midday: every 61 min (every 61 min), not every 15 min or better",
-    "Evening: every 110 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 61 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 61 min (every 61 min), not every 15 min or better",
+    "Evening: every 110 min (Irregular), not every 15 min or better"
    ],
    "first": "6:45 AM",
    "last": "9:40 PM",
@@ -187,13 +187,13 @@ ok: true
   {
    "route": "12",
    "name": "12 — St. Lawrence College - CFB Kingston",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:25 AM",
    "last": "5:57 PM",
@@ -202,13 +202,13 @@ ok: true
   {
    "route": "13",
    "name": "13 — Cataraqui North - Waterloo",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 59 min (every 59 min), not every 15 min or better"
-   ],
    "figures": [
     "every 60 min",
     "every 59 min"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 59 min (every 59 min), not every 15 min or better"
    ],
    "first": "6:07 AM",
    "last": "10:30 PM",
@@ -217,13 +217,13 @@ ok: true
   {
    "route": "14",
    "name": "14 — Cataraqui North - INVISTA Centre",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 41 min (every 41 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 41 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 41 min (every 41 min), not every 15 min or better"
    ],
    "first": "5:10 AM",
    "last": "10:02 PM",
@@ -232,13 +232,13 @@ ok: true
   {
    "route": "15",
    "name": "15 — Centre 70 Park & Ride - Cataraqui Centre",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 30 min until 8:58 PM, then every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min until 8:58 PM, then every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 30 min until 8:58 PM, then every 60 min), not every 15 min or better"
    ],
    "first": "6:25 AM",
    "last": "10:30 PM",
@@ -247,13 +247,13 @@ ok: true
   {
    "route": "16",
    "name": "16 — First Canada - St Lawrence College",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min until 10:04 PM), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min until 10:04 PM"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min until 10:04 PM), not every 15 min or better"
    ],
    "first": "5:47 AM",
    "last": "10:15 PM",
@@ -262,13 +262,13 @@ ok: true
   {
    "route": "19",
    "name": "19 — Woodhaven - Cataraqui Centre",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "8:20 AM",
    "last": "11:20 PM"
@@ -276,13 +276,13 @@ ok: true
   {
    "route": "22",
    "name": "22 — First Canada - Innovation/15",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 103 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 103 min (Irregular), not every 15 min or better"
    ],
    "first": "5:52 AM",
    "last": "11:38 PM"
@@ -290,13 +290,13 @@ ok: true
   {
    "route": "31",
    "name": "31 — Providence Care Hospital - St Lawrence College",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "11:25 PM"
@@ -304,13 +304,13 @@ ok: true
   {
    "route": "32",
    "name": "32 — St. Lawrence College - Providence Care Hospital",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "4:29 AM",
    "last": "11:10 PM"
@@ -318,13 +318,13 @@ ok: true
   {
    "route": "501",
    "name": "501 — Express - Cataraqui Centre - Downtown",
-   "why": [
-    "Midday: every 30 min (every 15–30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 15–30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 15–30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "5:30 AM",
    "last": "11:22 PM"
@@ -332,13 +332,13 @@ ok: true
   {
    "route": "502",
    "name": "502 — Express - Cataraqui Centre - Downtown",
-   "why": [
-    "Midday: every 30 min (every 15–30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 15–30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 15–30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "5:25 AM",
    "last": "11:30 PM"
@@ -346,13 +346,13 @@ ok: true
   {
    "route": "601",
    "name": "601 — Express - Queen's / KGH - Innovation / 15",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "6:07 AM",
    "last": "10:40 PM",
@@ -361,13 +361,13 @@ ok: true
   {
    "route": "602",
    "name": "602 — Express - Innovation / 15 - Queen's / KGH",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "6:06 AM",
    "last": "11:11 PM"
@@ -375,13 +375,13 @@ ok: true
   {
    "route": "701",
    "name": "701 — Express - King's Crossing - Cataraqui Centre",
-   "why": [
-    "Midday: every 30 min (every 15–30 min), not every 15 min or better",
-    "Evening: every 30 min (every 15 min until 8:45 PM, then every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 15–30 min",
     "every 15 min until 8:45 PM, then every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 15–30 min), not every 15 min or better",
+    "Evening: every 30 min (every 15 min until 8:45 PM, then every 30 min), not every 15 min or better"
    ],
    "first": "5:45 AM",
    "last": "12:05 AM (after midnight)"
@@ -389,13 +389,13 @@ ok: true
   {
    "route": "702",
    "name": "702 — Express - Cataraqui Centre - King's Crossing",
-   "why": [
-    "Midday: every 30 min (every 15–30 min), not every 15 min or better",
-    "Evening: every 30 min (every 15 min until 9:26 PM, then every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 15–30 min",
     "every 15 min until 9:26 PM, then every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 15–30 min), not every 15 min or better",
+    "Evening: every 30 min (every 15 min until 9:26 PM, then every 30 min), not every 15 min or better"
    ],
    "first": "6:05 AM",
    "last": "11:40 PM"
@@ -403,13 +403,13 @@ ok: true
   {
    "route": "801",
    "name": "801 — Express - Montreal St Park & Ride - Downtown",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "some trips (3), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:50 AM",
    "last": "8:15 PM",
@@ -418,13 +418,13 @@ ok: true
   {
    "route": "802",
    "name": "802 — Express - Downtown - Montreal St Park & Ride",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 89 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 89 min (Irregular), not every 15 min or better"
    ],
    "first": "6:05 AM",
    "last": "9:25 PM",

@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 2,
  "pass": 0,
  "fail": 2,
@@ -38,12 +38,12 @@ ok: true
   {
    "route": "Hollis",
    "name": "Hollis",
-   "why": [
-    "Evening: every 87 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 15 min",
     "Irregular"
+   ],
+   "why": [
+    "Evening: every 87 min (Irregular), not every 15 min or better"
    ],
    "first": "5:30 AM",
    "last": "9:20 PM",
@@ -52,12 +52,12 @@ ok: true
   {
    "route": "Shell/Pow",
    "name": "Shell/Pow — Shellmound/Powell WD",
-   "why": [
-    "Evening: every 15 min typical wait is within every 15 min, but the map's filter leaves it out because some waits in the period run longer (every 15 min until 10:15 PM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
-   ],
    "figures": [
     "every 15 min",
     "every 15 min until 10:15 PM"
+   ],
+   "why": [
+    "Evening: every 15 min typical wait is within every 15 min, but the map's filter leaves it out because some waits in the period run longer (every 15 min until 10:15 PM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
    ],
    "first": "6 AM",
    "last": "10 PM",

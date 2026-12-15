@@ -22,6 +22,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The footer's link columns sit evenly apart**: each column was as wide as its words, so Learn, which holds What's New, looked wider than the rest.
 - **The Time chip shows its period in light text, like "Live 12"**: "Now · Evening" was all bold, so the period read as part of the chip's name.
 - **The MCP page says plainly that Atlas keeps the questions asked through it**: privacy was shown as a feature card, as if it were something the tool does; now it's one line in Request a Demo, linked to the Privacy Policy.
+- **AI answers give a route's whole frequency line where it changes partway through**: STM line 1 at midday read "every 4 min" though that held only until 9:17 AM and it ran every 6 min after.
 - **The MCP says when one night route is the only one, gives an on-demand zone's hours with its last day, and says it has no alerts or cancellations**: answers left these out and read as fuller or surer than Atlas's data.
 - **AI answers for "now" before 6 AM include the new day's first trips**: at 5:47 AM on a Monday the TTC 504, alone or combined with other routes, read only Sunday's overnight and gave no hours at all, though Monday's cars were already running.
 - **Atlas Studio's trip times across two agencies give each agency's own schedule end date**: asked about LA Metro with Big Blue Bus, only LA Metro's date came back and Big Blue Bus's was dropped.

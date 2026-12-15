@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 10,
  "pass": 0,
  "fail": 10,
@@ -56,13 +56,13 @@ ok: true
   {
    "route": "Blue Aggie Shuttle",
    "name": "Blue Aggie Shuttle",
-   "why": [
-    "Midday: every 20 min (every 20 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 20 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 20 min (every 20 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7:10 AM",
    "last": "5:50 PM",
@@ -71,12 +71,12 @@ ok: true
   {
    "route": "Green Aggie Shuttle",
    "name": "Green Aggie Shuttle",
-   "why": [
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 10 min",
     "no service"
+   ],
+   "why": [
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7 AM",
    "last": "5:50 PM",
@@ -85,13 +85,13 @@ ok: true
   {
    "route": "Route 1",
    "name": "Route 1",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 60 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "9:30 PM",
@@ -100,13 +100,13 @@ ok: true
   {
    "route": "Route 2",
    "name": "Route 2",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 120 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 120 min (Irregular), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "10 PM",
@@ -115,13 +115,13 @@ ok: true
   {
    "route": "Route 3",
    "name": "Route 3",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min until 9:10 PM), not every 15 min or better"
-   ],
    "figures": [
     "every 60 min",
     "every 60 min until 9:10 PM"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min until 9:10 PM), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "9:45 PM",
@@ -130,13 +130,13 @@ ok: true
   {
    "route": "Route 4",
    "name": "Route 4",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 60 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "9:30 PM",
@@ -145,13 +145,13 @@ ok: true
   {
    "route": "Route 5",
    "name": "Route 5",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min until 10:10 PM), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min until 10:10 PM"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min until 10:10 PM), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "10 PM",
@@ -160,13 +160,13 @@ ok: true
   {
    "route": "Route 6",
    "name": "Route 6",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 60 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "9:30 PM",
@@ -175,13 +175,13 @@ ok: true
   {
    "route": "Route 7",
    "name": "Route 7",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 60 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "9:30 PM",
@@ -190,13 +190,13 @@ ok: true
   {
    "route": "Route 8",
    "name": "Route 8",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 60 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "9:30 PM",

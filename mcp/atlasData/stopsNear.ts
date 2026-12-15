@@ -1,15 +1,15 @@
 import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpStop } from '../../shared/mcpStore';
-import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../../shared/config';
+import { PERIOD_KEYS, periodWithHours } from '../../shared/config';
 import { type DayType } from '../../shared/rules/days';
 import type { TimePeriod } from '../../shared/cardTypes';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
 import { nearestPointKm, placePoints, thinPlacePoints } from '../../shared/agencyPlace';
 import { placesNamed } from '../places';
-import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
-import { clockTime } from '../../shared/timeText';
+import { headwayEvery } from '../../shared/headwayText';
+import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { branchNamesStop } from '../../shared/format';
 import { attachStopEdges } from '../../shared/stopEdges';
@@ -485,7 +485,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   for (const period of PERIOD_KEYS) {
     const label = periodWithHours(period);
     // CIV-5967 (Ryan): each figure as a schedule line, with both its times. The first bus here is never called the day's first.
-    const line = (text: string) => headwayScheduleLine(text, clockTime(PERIOD_MINUTES[period].start), clockTime(PERIOD_MINUTES[period].end));
+    const line = (text: string) => scheduleInPeriod(text, period);
     for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, layers, day, period })) {
       named.add(sr.shortName); if (sr.longName) named.add(sr.longName);
       const r = routes.get(sr.shortName) ?? routes.set(sr.shortName, { route: sr.shortName, name: mapRouteName(agency, sr.shortName, sr.longName), destinations: new Map(), allDestinations: {} }).get(sr.shortName)!;

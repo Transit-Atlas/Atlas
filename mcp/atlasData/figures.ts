@@ -147,12 +147,16 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // Atlas-Internal#1605: the route's rows count no trip in this part of the day, but its first trip, from the timetable,
   // leaves in it (Kingston Transit 2 weekday: a 4:42 AM trip to the Bus Terminal, Overnight 2–6 AM): not "no service".
   const timetableOnly = shown == null && trips === 0 && firstStart != null && isHourInPeriod(Math.floor(firstStart / 60), period);
+  // CIV-5924 (Atlas-Internal#1790; accuracy first, manager's pick 1): a wait slower than every shown figure but in the same
+  // grade (STM 1 weekday Midday: "every 4 min" beside a wait of 6, the card "every 4 min until 9:17 AM, then every 6 min")
+  // gives the card's whole line as shown, so the faster figure isn't read as the whole part of the day.
+  const wholeLine = !edge && !meaning && sameGradeAboveShown(shown, waitMinutes) ? cardLineThen(cardLinesFor(r, period, context), waitMinutes!) : null;
   return {
     period: PERIOD_LABELS[period],
     hours: formatPeriodRange(period),
     waitMinutes,
-    shown: shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly ? MCP_ANSWER_NOTES.timetableOnlyTrips : 'no service'),
-    ...(meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : {}),
+    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly ? MCP_ANSWER_NOTES.timetableOnlyTrips : 'no service'),
+    ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").
     // Atlas-Internal#1380 (CIV-4426): a wait below every shown figure but in the same public grade (TTC 510 Sunday Midday: 5 beside
@@ -164,6 +168,23 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   };
 }
 
+/** CIV-5924: waitMinutes above every figure shown but in the same public grade, so waitAboveShown stays quiet. */
+function sameGradeAboveShown(shown: string | null, waitMinutes: number | null): boolean {
+  if (!shown || waitMinutes == null || waitAboveShown(shown, waitMinutes)) return false;
+  const mins = minutesInShownText(shown);
+  return mins.length > 0 && waitMinutes > Math.max(...mins);
+}
+/**
+ * CIV-5924: the card line that reaches the wait after a faster start ("every 4 min until 9:17 AM, then every 6 min"), the
+ * first such line of any direction, with its direction's name; null where no line ends at the wait.
+ */
+export function cardLineThen(dirs: ReadonlyArray<{ direction?: string | null; lines: ReadonlyArray<{ value: string }> }>, wait: number): { value: string; direction: string | null } | null {
+  for (const d of dirs) for (const l of d.lines) {
+    const mins = minutesInShownText(l.value);
+    if (mins.length > 1 && mins[0] < wait && mins[mins.length - 1] === wait) return { value: l.value, direction: d.direction ?? null };
+  }
+  return null;
+}
 /** Atlas-Internal#1380: waitMinutes below every figure shown but in the same public grade, so waitBelowShown stays quiet. */
 function sameGradeBelowShown(shown: string | null, waitMinutes: number | null): boolean {
   if (!shown || waitMinutes == null || waitBelowShown(shown, waitMinutes)) return false;
@@ -194,6 +215,18 @@ export function gradeSlowerThanCardLines(waitMinutes: number | null, directions:
   return MCP_ANSWER_NOTES.gradeSlowerThanCardLines(waitMinutes, `"${from.l.label}" (${from.dir ? `${from.dir}, ` : ''}"${from.l.value}")`);
 }
 
+/** CIV-5967: a route list's words for a part of the day as a schedule line, with both its times ("Every 15 min from 9 AM to 3 PM"). */
+export const scheduleInPeriod = (shown: string, period: PeriodKey): string => headwayScheduleLine(shown, clockTime(PERIOD_MINUTES[period].start), clockTime(PERIOD_MINUTES[period].end));
+
+/**
+ * CIV-5967: one route's row in a list for a part of the day: its schedule line, then the map's figure in `map`, with the meaning
+ * and warning route_frequency gives for it (CIV-5934, Atlas-Internal#1758), so the two tools agree.
+ */
+export const scheduleRow = (f: { shown: string; waitMinutes: number | null; meaning?: string; warning?: string }, period: PeriodKey) => ({
+  schedule: scheduleInPeriod(f.shown, period),
+  map: { shown: f.shown, waitMinutes: f.waitMinutes, ...(f.meaning ? { meaning: f.meaning } : {}), ...(f.warning ? { warning: f.warning } : {}) },
+});
+
 /**
  * CIV-5967 (Ryan, 2026-12-15, picked 1; "should we really even be using those Frequency Map categorizations"): a part of the day
  * leads with its schedule in plain words; the map's figure for it (shown, waitMinutes, filter, and why they read as they do)
@@ -202,10 +235,9 @@ export function gradeSlowerThanCardLines(waitMinutes: number | null, directions:
  */
 export function periodScheduleFirst(f: ReturnType<typeof periodForAnswer>, schedule: string | null, rest: Record<string, unknown> = {}) {
   const { period, hours, waitMinutes, shown, filter, meaning, warning, ...other } = f;
-  const { start, end } = PERIOD_MINUTES[PERIOD_KEYS.find(k => PERIOD_LABELS[k] === period)!];
   const graded = waitMinutes != null || filter?.keptAt != null;
   return {
-    period, hours, schedule: schedule ?? headwayScheduleLine(shown, clockTime(start), clockTime(end)),
+    period, hours, schedule: schedule ?? scheduleInPeriod(shown, PERIOD_KEYS.find(k => PERIOD_LABELS[k] === period)!),
     ...(meaning && !graded ? { meaning } : {}),
     ...other, ...rest,
     map: { shown, waitMinutes, ...(filter ? { filter } : {}), ...(meaning && graded ? { meaning } : {}), ...(warning ? { warning } : {}) },

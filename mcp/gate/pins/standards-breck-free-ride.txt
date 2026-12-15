@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 6,
  "pass": 0,
  "fail": 6,
@@ -48,13 +48,13 @@ ok: true
   {
    "route": "Hwy 9 and Vista Verde",
    "name": "Hwy 9 and Vista Verde — Green Route",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "6:09 AM",
    "last": "11:43 PM"
@@ -62,12 +62,12 @@ ok: true
   {
    "route": "Loop",
    "name": "Loop — Gray Route",
-   "why": [
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 15 min",
     "every 30 min"
+   ],
+   "why": [
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "6:10 AM",
    "last": "11:24 PM"
@@ -75,13 +75,13 @@ ok: true
   {
    "route": "Main Street",
    "name": "Main Street — Trolley Route",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 69 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 69 min (Irregular), not every 15 min or better"
    ],
    "first": "8:15 AM",
    "last": "9:54 PM",
@@ -90,13 +90,13 @@ ok: true
   {
    "route": "Purple A",
    "name": "Purple A — Purple Route A",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "6:15 AM",
    "last": "11:15 PM"
@@ -104,13 +104,13 @@ ok: true
   {
    "route": "Purple B",
    "name": "Purple B — Purple Route B",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "11 PM"
@@ -118,13 +118,13 @@ ok: true
   {
    "route": "Ski Hill Road",
    "name": "Ski Hill Road — Gold Route",
-   "why": [
-    "Midday: no regular frequency (no service), so it does not meet every 15 min",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "no service",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: no regular frequency (no service), so it does not meet every 15 min",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "6:15 AM",
    "last": "11:27 PM"

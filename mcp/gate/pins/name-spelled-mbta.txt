@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 10,
- "figureNote": "waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 182,
  "routesRunningInPeriod": 154,
  "routesWithSomeTripsOnly": 19,
@@ -12,52 +12,52 @@ ok: true
   {
    "route": "354",
    "name": "354 — North Burlington - State Street, Boston",
-   "shown": "some trips (6), but no regular frequency"
+   "schedule": "some trips (6), but no regular frequency"
   },
   {
    "route": "SLW",
    "name": "SLW — Silver Line Way - South Station",
-   "shown": "some trips (6), but no regular frequency"
+   "schedule": "some trips (6), but no regular frequency"
   },
   {
    "route": "202",
    "name": "202 — Fields Corner Loop",
-   "shown": "some trips (5), but no regular frequency"
+   "schedule": "some trips (5), but no regular frequency"
   },
   {
    "route": "505",
    "name": "505 — Waltham Center - Federal Street & Franklin Street",
-   "shown": "some trips (5), but no regular frequency"
+   "schedule": "some trips (5), but no regular frequency"
   },
   {
    "route": "4",
    "name": "4 — North Station - Design Center",
-   "shown": "some trips (4), but no regular frequency"
+   "schedule": "some trips (4), but no regular frequency"
   },
   {
    "route": "Harbor Loop Ferry",
    "name": "Harbor Loop Ferry",
-   "shown": "some trips (4), but no regular frequency"
+   "schedule": "some trips (4), but no regular frequency"
   },
   {
    "route": "554",
    "name": "554 — Waverley Square - Newton Corner",
-   "shown": "some trips (3), but no regular frequency"
+   "schedule": "some trips (3), but no regular frequency"
   },
   {
    "route": "451",
    "name": "451 — North Beverly Station - Salem Depot",
-   "shown": "some trips (2), but no regular frequency"
+   "schedule": "some trips (2), but no regular frequency"
   },
   {
    "route": "556",
    "name": "556 — Waltham Highlands - Newton Corner",
-   "shown": "some trips (2), but no regular frequency"
+   "schedule": "some trips (2), but no regular frequency"
   },
   {
    "route": "558",
    "name": "558 — Riverside Station - Newton Corner",
-   "shown": "some trips (2), but no regular frequency"
+   "schedule": "some trips (2), but no regular frequency"
   }
  ],
  "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names the first of them): give them, and never say these routes have no service.",
@@ -66,99 +66,142 @@ ok: true
    "route": "Blue Line",
    "name": "Blue Line",
    "mode": "Subway/Metro",
-   "shown": "every 6 min",
-   "waitMinutes": 6
+   "schedule": "Every 6 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 6 min",
+    "waitMinutes": 6
+   }
   },
   {
    "route": "Orange Line",
    "name": "Orange Line",
    "mode": "Subway/Metro",
-   "shown": "every 6 min",
-   "waitMinutes": 6
+   "schedule": "Every 6 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 6 min",
+    "waitMinutes": 6
+   }
   },
   {
    "route": "111",
    "name": "111 — Woodlawn - Haymarket Station",
    "mode": "Bus",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "B",
    "name": "Green Line B",
    "mode": "Light rail",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "C",
    "name": "Green Line C",
    "mode": "Light rail",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "D",
    "name": "Green Line D",
    "mode": "Light rail",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "E",
    "name": "Green Line E",
    "mode": "Light rail",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "SL1",
    "name": "SL1 — Logan Airport Terminals - South Station",
    "mode": "Bus",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "57",
    "name": "57 — Watertown Yard - Kenmore Station",
    "mode": "Bus",
-   "shown": "every 9 min",
-   "waitMinutes": 9
+   "schedule": "Every 9 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 9 min",
+    "waitMinutes": 9
+   }
   },
   {
    "route": "66",
    "name": "66 — Harvard Square - Nubian Station",
    "mode": "Bus",
-   "shown": "every 9 min",
-   "waitMinutes": 9
+   "schedule": "Every 9 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 9 min",
+    "waitMinutes": 9
+   }
   },
   {
    "route": "Mattapan Line",
    "name": "Mattapan Line",
    "mode": "Light rail",
-   "shown": "every 9 min",
-   "waitMinutes": 9
+   "schedule": "Every 9 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 9 min",
+    "waitMinutes": 9
+   }
   },
   {
    "route": "23",
    "name": "23 — Ashmont Station - Ruggles Station",
    "mode": "Bus",
-   "shown": "every 10 min",
-   "waitMinutes": 10
+   "schedule": "Every 10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 10 min",
+    "waitMinutes": 10
+   }
   },
   {
    "route": "Red Line",
    "name": "Red Line",
    "mode": "Subway/Metro",
-   "shown": "every 5–10 min",
-   "waitMinutes": 10
+   "schedule": "Every 5–10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 5–10 min",
+    "waitMinutes": 10,
+    "meaning": "every 5 min to every 10 min across the card's lines"
+   }
   },
   {
    "route": "SL3",
    "name": "SL3 — Chelsea Station - South Station",
    "mode": "Bus",
-   "shown": "every 10 min",
-   "waitMinutes": 10
+   "schedule": "Every 10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 10 min",
+    "waitMinutes": 10
+   }
   }
  ],
  "mapLink": "https://www.transitatlas.fyi/?agencies=mbta&h=10&p=midday&day=Weekday",

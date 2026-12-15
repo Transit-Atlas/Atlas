@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 6,
  "pass": 0,
  "fail": 6,
@@ -50,13 +50,13 @@ ok: true
   {
    "route": "2",
    "name": "2 — N. Mcdowell",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:30 AM",
    "last": "6:08 PM",
@@ -65,13 +65,13 @@ ok: true
   {
    "route": "3",
    "name": "3 — Eastside Clockwise",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:30 AM",
    "last": "5:15 PM",
@@ -80,13 +80,13 @@ ok: true
   {
    "route": "10",
    "name": "10 — Petaluma Blvd",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7:35 AM",
    "last": "6:24 PM",
@@ -95,13 +95,13 @@ ok: true
   {
    "route": "11",
    "name": "11 — Petaluma Crosstown",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:30 AM",
    "last": "6:15 PM",
@@ -110,13 +110,13 @@ ok: true
   {
    "route": "24",
    "name": "24 — SMART - Lakeville -Kaiser Hospital",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:15 AM",
    "last": "5:57 PM",
@@ -125,13 +125,13 @@ ok: true
   {
    "route": "33",
    "name": "33 — Eastside Counter-Clock",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7 AM",
    "last": "6 PM",

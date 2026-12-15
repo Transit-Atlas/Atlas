@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 6,
  "pass": 0,
  "fail": 6,
@@ -46,12 +46,12 @@ ok: true
   {
    "route": "Blue Line",
    "name": "Blue Line",
-   "why": [
-    "Evening: no regular frequency (some trips (9), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 15 min",
     "some trips (9), but no regular frequency"
+   ],
+   "why": [
+    "Evening: no regular frequency (some trips (9), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "7:38 AM",
    "last": "8:33 PM",
@@ -60,12 +60,12 @@ ok: true
   {
    "route": "Green Line",
    "name": "Green Line",
-   "why": [
-    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 15 min",
     "some trips (5), but no regular frequency"
+   ],
+   "why": [
+    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "7:50 AM",
    "last": "8:05 PM",
@@ -74,13 +74,13 @@ ok: true
   {
    "route": "Night Line to Condominiums",
    "name": "Night Line to Condominiums",
-   "why": [
-    "Midday: no regular frequency (no service), so it does not meet every 15 min",
-    "Evening: every 89 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "no service",
     "Irregular"
+   ],
+   "why": [
+    "Midday: no regular frequency (no service), so it does not meet every 15 min",
+    "Evening: every 89 min (Irregular), not every 15 min or better"
    ],
    "first": "8:20 PM",
    "last": "11:50 PM",
@@ -89,12 +89,12 @@ ok: true
   {
    "route": "Orange Line",
    "name": "Orange Line",
-   "why": [
-    "Evening: no regular frequency (some trips (13), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 15 min",
     "some trips (13), but no regular frequency"
+   ],
+   "why": [
+    "Evening: no regular frequency (some trips (13), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "7:58 AM",
    "last": "8:19 PM",
@@ -103,13 +103,13 @@ ok: true
   {
    "route": "Purple Line",
    "name": "Purple Line",
-   "why": [
-    "Midday: every 20 min (every 20 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 20 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 20 min (every 20 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7:22 AM",
    "last": "6:40 PM",
@@ -118,12 +118,12 @@ ok: true
   {
    "route": "Red Line",
    "name": "Red Line",
-   "why": [
-    "Evening: no regular frequency (some trips (13), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 15 min",
     "some trips (13), but no regular frequency"
+   ],
+   "why": [
+    "Evening: no regular frequency (some trips (13), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "7:30 AM",
    "last": "8:28 PM",
