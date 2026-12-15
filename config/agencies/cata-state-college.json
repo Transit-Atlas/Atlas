@@ -21,9 +21,9 @@
       ]
     }
   ],
-  "lastFeedExpiry": "20261213",
-  "lastFeedVersion": "20260810",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270509",
+  "lastFeedVersion": "20261124",
+  "lastRefreshedAt": "2026-12-15",
   "region": "Pennsylvania",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-30054/latest.zip",
   "bbox": [
@@ -37,45 +37,44 @@
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270509",
   "feedQuality": {
-    "status": "degraded",
-    "score": 65,
-    "reasons": [
-      "The schedule dates in this feed have passed."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 74,
-      "feedExpiry": "20261213",
-      "routeCount": 18,
+      "featureCount": 54,
+      "feedExpiry": "20270509",
+      "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-30054/latest.zip",
-  "lastPeekedExpiry": "20261213",
-  "feedRefreshStatus": "held, expired",
+  "lastPeekedExpiry": "20270509",
+  "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "059daa7c9d823592",
-  "feedObtainedAt": "20260827",
-  "lastFeedStart": "20260817",
-  "lastTimetableKey": "3fa60d283e0dd779",
-  "timetableChangedAt": "20260827",
+  "lastServiceWeek": "d5da61db88f5af70",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261214",
+  "lastTimetableKey": "3df1891a247afdf7",
+  "timetableChangedAt": "20261215",
   "dataLicense": {
     "url": "https://catabus.com/developer-tools/",
     "attribution": "none",
     "checkedOn": "2026-12-10"
   },
-  "refusedFeedSha256": "a5398ff450bb464d7c05c5bfdbc6ec6244e7c9ebceca5027aae24ade5b8724bb",
-  "refusedSince": "20261214"
+  "lastRawArchiveKey": "20270509-a5515e95b045054a",
+  "lastFeedContentKey": "326b7a22552d8838",
+  "lastProcessConfigKey": "23156bd192c3418b",
+  "nextResumeDate": "20270111"
 }
