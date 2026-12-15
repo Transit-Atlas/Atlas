@@ -3,7 +3,7 @@ import AppLink from '../ui/AppLink';
 import { MAP_FOOTER_PILLS_PHONE_SLOT, FLOATING_CARD, MAP_BADGE, MAP_PILL_HEIGHT, MAP_BADGE_LABEL, Z_PANEL } from '../../styles';
 import { FEATURES } from '../../../shared/config';
 import { version as appVersion } from '../../../package.json';
-import { shortVersion } from '../../data/whatsNew';
+import { shortVersion } from '../../../shared/whatsNew';
 import { WhatsNewPanel } from '../WhatsNewPanel';
 import { trackEvent, withoutMapPosition } from '../../lib/analytics';
 import { BASEMAP_ATTRIBUTION } from '../../lib/basemap';

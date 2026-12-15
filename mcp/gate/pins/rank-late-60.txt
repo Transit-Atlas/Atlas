@@ -5,6 +5,14 @@ ok: true
  "every": 60,
  "sizeRange": "0–any weekday routes",
  "agenciesCompared": 20,
+ "tiedAtCutoffAgencies": [
+  "Petaluma Transit",
+  "RoadRUNNER Transit (Las Cruces)",
+  "Steamboat Springs Transit (SST)",
+  "Summit Stage",
+  "Union City Transit"
+ ],
+ "tiedAtCutoffNote": "The ranking stops at 15 agencies, in the middle of the tie at rank 8: 5 more agencies share that rank, named in tiedAtCutoffAgencies past the rows shown. Name them when you name the last row shown; don't present that row as alone at its rank.",
  "ranking": [
   {
    "rank": 1,

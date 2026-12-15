@@ -6,12 +6,12 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1228 config exceptions across 412 agencies (223 with reason, link and date); 39 in code.
+1232 config exceptions across 414 agencies (227 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
 | Not shown everywhere | `shows` | 227 | 227 | 80 | 80 | 75 |
-| Mode corrected | `modeOverrides` | 43 | 117 | 117 | 34 | 0 |
+| Mode corrected | `modeOverrides` | 44 | 119 | 119 | 36 | 2 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
 | Route renamed | `routeRenames` | 7 | 97 | 6 | 6 | 6 |
 | Headsign renamed | `headsignRenames` | 3 | 15 | 8 | 8 | 8 |
@@ -50,7 +50,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference stop set | `refStopOverrides` | 2 | 2 | 2 | 2 | 1 |
 | Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
-| Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 1 | 1 | 1 | 1 | 1 |
+| Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 2 | 2 | 2 | 2 | 2 |
 | Route number from long name | `routeNumberFromLongName` | 1 | 1 | 0 | 0 | 0 |
 | History name from description | `historyNameFromDesc` | 1 | 1 | 0 | 0 | 0 |
 | History keeps routes the map excludes | `historyKeepsExcludedRoutes` | 1 | 1 | 1 | 1 | 1 |
@@ -63,7 +63,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Long shape jumps kept | `keepLongShapeJumps` | 2 | 2 | 1 | 1 | 1 |
 | Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
-| Feed with no end date accepted | `noFeedEnd` | 85 | 85 | 84 | 84 | 84 |
+| Feed with no end date accepted | `noFeedEnd` | 86 | 86 | 85 | 85 | 85 |
 | Feed with no end date accepted (one version) | `noFeedEndFor` | 11 | 11 | 0 | 0 | 0 |
 | Weekend events skipped for service dates | `nextServiceDatesSkipWeekendEvents` | 1 | 1 | 0 | 0 | 0 |
 | Expired feed pinned | `expiredFeedPin` | 1 | 2 | 0 | 0 | 0 |
@@ -397,8 +397,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | miami-dade-transit | routeShortName MMO | Metromover MMO is an automated people mover, published as route_type 0 (streetcar) | — | — |
 | miami-dade-transit | routeShortName MIA | Metromover MIA is an automated people mover, published as route_type 0 (streetcar) | — | — |
 | mta-maryland | routeShortName LIGHT RAILLINK | Baltimore Light RailLink is light rail, published as route_type 0 (tram) | — | — |
+| nashvillemta | routeShortName 90, routeLongName WEGO STAR | WeGo Star (route 90) is commuter rail, published as route_type 3 (bus) (CIV-5947) | CIV-5947 | 2026-12-15 |
 | nctd | routeLongName SPRINTER | SPRINTER is diesel light rail, published as route_type 0 (tram) | — | — |
 | nfta | routeLongName Metro Rail | Buffalo Metro Rail is light rail, published as route_type 0 (tram); replaces the former agency-name rule (#811) | #811 | — |
+| nfta | routeLongName Metro Rail | Buffalo Metro Rail is light rail; the rail feed has published it as route_type 1 (subway) since Dec 2026, so the gate read it as a lost tram/light rail mode (C… | CIV-5947 | 2026-12-15 |
 | njt | routeShortName HBLR | Hudson-Bergen, Newark and River LINE are light rail, published as route_type 0 (tram) | — | — |
 | njt | routeShortName NLR | Hudson-Bergen, Newark and River LINE are light rail, published as route_type 0 (tram) | — | — |
 | njt | routeShortName RVLN | Hudson-Bergen, Newark and River LINE are light rail, published as route_type 0 (tram) | — | — |
@@ -1419,6 +1421,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| pvta | — | PVTA publishes each UMass and Five College week as its own short calendar (finals to Dec 22-23, then winter break), so no weekday pattern repeats long enough t… | CIV-5959 | 2026-12-15 |
 | wsf | — | WSF lists its central Sound routes only about 2 weeks ahead (one-day calendars) and the islands about 7 weeks, so the voted week of a later month has none of t… | CIV-5563 | 2026-12-13 |
 
 ## Route number from long name (`routeNumberFromLongName`)
@@ -1582,6 +1585,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | sunshine-bus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | texarkana | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | tuscaloosa | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
+| uga | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | valley-express | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | valley-metro-roanoke | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | vctc | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |

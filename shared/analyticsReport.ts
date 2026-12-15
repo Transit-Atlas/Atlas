@@ -26,7 +26,13 @@ export interface AnalyticsTotals {
 }
 export interface AnalyticsRow { name: string; value: number }
 /** One day's visitors; `date` is GA's yyyymmdd. */
-export interface AnalyticsDay { date: string; visitors: number }
+export interface AnalyticsDay {
+  date: string;
+  visitors: number;
+  /** CIV-5783: the day's new and returning visitors (GA's newVsReturning); missing from an older local API. */
+  newVisitors?: number;
+  returning?: number;
+}
 export interface AnalyticsWindow {
   days: AnalyticsRange;
   totals: AnalyticsTotals;
@@ -130,7 +136,7 @@ export const ANALYTICS_COPY = {
   },
   loading: LOADING_LABEL,
   // CIV-5774 (Ryan: "split up ... all the analytics page(s) into internal and external"): Atlas's own visits never reach Google
-  // Analytics (src/lib/internalTest.ts), so the Internal tab has no figures. Not asked for: this wording.
+  // Analytics (shared/internalTest.ts), so the Internal tab has no figures. Not asked for: this wording.
   internalNone: 'Atlas’s own visits aren’t counted: Google Analytics never loads on this machine, the local network or a browser opened with ?atlas_internal=1, so there are no Internal figures. Everything on the External tab is outside visitors.',
   totals: { visits: 'Visits', visitors: 'Visitors', pageViews: 'Page views', visitSeconds: 'Time per visit', returning: 'Returning visitors' },
   pages: 'Top Pages',
@@ -152,6 +158,12 @@ export const ANALYTICS_COPY = {
   /** The line's hover sentence and screen-reader text for one day. */
   daySentence: (visitors: string) => `${visitors} visitors`,
   dailyLabel: (days: number) => `Line chart of visitors per day over the last ${days} days`,
+  // CIV-5783 test (Ryan, 2026-12-14): both charts side by side until he picks one.
+  dailyOptionA: 'A: Bar and line',
+  dailyOptionB: 'B: Stacked bars',
+  newVisitors: 'New visitors',
+  dailyBarsLabel: (days: number) => `Bar chart of visitors per day over the last ${days} days, with returning visitors as a line`,
+  dailyStackLabel: (days: number) => `Stacked bar chart of new and returning visitors per day over the last ${days} days`,
   sources: 'Where Visitors Came From',
   source: 'Source',
   visitsColumn: 'Visits',

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildCoverageMetros } from '../build-frequent-coverage-metros';
 import coverageMetros from '../../shared/data/frequent-coverage-metros.json';
-import { LARGEST_COUNT, metroDisplayName, selectCoverageMetros, WIPED_OUT_MIN_POPULATION, WIPED_OUT_MIN_THIRTY } from '../../src/data/frequentCoverageMetrosRule';
+import { LARGEST_COUNT, metroDisplayName, selectCoverageMetros, WIPED_OUT_MIN_POPULATION, WIPED_OUT_MIN_THIRTY } from '../../shared/frequentCoverageMetrosRule';
 import { CHART_WINDOWS } from '../../pipeline/stretchPeriods';
 
 // CIV-2013: one run per chart window, in the main checkout's git-excluded editorial folder; only on Ryan's Macs.

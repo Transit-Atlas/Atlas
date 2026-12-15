@@ -22,9 +22,10 @@ name: "History: rebuild an agency's periods"
 # CIV-4374 (Ryan, 2026-12-09, pick 1): ticket CIV-4374 re-reads the sidecars stored before Dec 6 under the current
 # main-stretch rule (historyV2Replace.ts APPROVED_REREADS, mode 'reread'): each period is rebuilt pinned to its published
 # reference date, only the routes change, and the new file carries `reading: mainStretch`. It covers every agency; a file
-# already re-read is refused. Many agencies go in one run through `slugs` (a comma list), looped in ONE job (a matrix
-# would need one concurrency group per agency, which would let a write run beside a data release); each agency's files
-# are under tmp/history-rebuild/<slug>/. In write mode every agency is rebuilt and checked first, then uploaded one by
+# already re-read is refused. Many agencies go in one run through `slugs` (a comma list). A dry run gives each agency
+# its own runner (CIV-5857, the dry-run matrix: read-only keys, so it can't write); write mode loops them in ONE job (a
+# write matrix would need one concurrency group per agency, which would let a write run beside a data release); each
+# agency's files are under tmp/history-rebuild/<slug>/. In write mode every agency is rebuilt and checked first, then uploaded one by
 # one; the first refusal stops the run. Any other ticket takes one agency only.
 #   gh workflow run history-rebuild.yml -f ref=main -f slugs=ttc,mbta,trimet -f ticket=CIV-4374                  (dry run)
 #   gh workflow run history-rebuild.yml -f ref=main -f slugs=ttc,mbta,trimet -f mode=write -f ticket=CIV-4374
@@ -93,16 +94,57 @@ permissions:
   contents: read
 
 jobs:
-  dry-run:
+  # CIV-5857: a dry run's agencies each get their own runner (the dry-run matrix below), so a slugs list takes about as
+  # long as its slowest agency instead of the sum (run 49429028127: 2 h 20 min in one job). Only dry runs: they hold the
+  # read-only keys and can't write. Write mode stays the one serial job further down (atlas-data-release group). This
+  # job only lists the agencies; no secrets.
+  plan:
     if: github.event_name == 'push' || inputs.mode == 'dry-run'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    outputs:
+      slugs: ${{ steps.list.outputs.slugs }}
+    env:
+      SLUG: ${{ inputs.slug || 'mbta' }}
+      SLUGS: ${{ inputs.slugs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - name: The agencies, one runner each (CIV-5291 skips agencies with no config)
+        id: list
+        run: |
+          [[ "$SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "slug must be one agency slug, got: $SLUG"; exit 1; }
+          if [ -n "$SLUGS" ]; then
+            LIST="${SLUGS//,/ }"
+            for s in $LIST; do [[ "$s" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad slug in slugs: $s"; exit 1; }; done
+            LIST=$(bash .github/scripts/history-slugs-with-config.sh $LIST)
+          else
+            LIST="$SLUG"
+          fi
+          echo "slugs=$(printf '%s\n' $LIST | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  dry-run:
+    needs: plan
+    if: github.event_name == 'push' || inputs.mode == 'dry-run'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        slug: ${{ fromJSON(needs.plan.outputs.slugs) }}
+    # One agency's dry runs queue behind each other (as the single job did); different agencies run side by side.
     concurrency:
-      group: history-rebuild-dry-run
+      group: history-rebuild-dry-run-${{ matrix.slug }}
       cancel-in-progress: false
     permissions:
       contents: read
     timeout-minutes: 350
     env:
+      LEG: ${{ matrix.slug }}
       SLUG: ${{ inputs.slug || 'mbta' }}
       SLUGS: ${{ inputs.slugs }}
       TICKET: ${{ inputs.ticket }}
@@ -135,20 +177,16 @@ jobs:
           [ "$TICKET" != CIV-4374 ] || [ "$REPICK" != true ] || { echo "CIV-4374 is the main-stretch re-read, not a re-pick"; exit 1; }
           [ "$FETCH_ONLY" != true ] || [ "$REPICK" != true ] || { echo "fetch_only cannot be combined with repick"; exit 1; }
           [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] || { echo "Missing the read-only R2 keys (R2_RO_ACCESS_KEY_ID, R2_RO_SECRET_ACCESS_KEY)."; exit 1; }
-          # The agencies of this run: one space-separated list, and whether each gets its own folder under $OUT.
-          if [ -n "$SLUGS" ]; then echo "LIST=${SLUGS//,/ }" >> "$GITHUB_ENV"; echo "MULTI=true" >> "$GITHUB_ENV"
-          else echo "LIST=$SLUG" >> "$GITHUB_ENV"; echo "MULTI=false" >> "$GITHUB_ENV"; fi
+          # This runner's agency (CIV-5857: one per runner, from the plan job) and whether it gets its own folder under
+          # $OUT, as a slugs list always did.
+          [[ "$LEG" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad matrix agency: $LEG"; exit 1; }
+          if [ -n "$SLUGS" ]; then echo "LIST=$LEG" >> "$GITHUB_ENV"; echo "MULTI=true" >> "$GITHUB_ENV"
+          else echo "LIST=$LEG" >> "$GITHUB_ENV"; echo "MULTI=false" >> "$GITHUB_ENV"; fi
 
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
-
-      - name: Skip agencies with no config (CIV-5291)
-        if: env.MULTI == 'true'
-        run: |
-          kept=$(bash .github/scripts/history-slugs-with-config.sh $LIST)
-          echo "LIST=$kept" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v7
         with:
@@ -287,7 +325,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: history-rebuild-${{ inputs.slug || 'mbta' }}-${{ github.run_id }}
+          name: history-rebuild-${{ matrix.slug }}-${{ github.run_id }}
           path: |
             ${{ env.OUT }}/sources.json
             ${{ env.OUT }}/published/

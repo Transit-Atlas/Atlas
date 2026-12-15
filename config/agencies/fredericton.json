@@ -14,8 +14,8 @@
     -66.57
   ],
   "feedUrl": "https://fredericton.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/gtfs.zip",
-  "lastFeedExpiry": "20261219",
-  "lastFeedVersion": "202612140/20261213 23:30:00/20261214 04:00:00",
+  "lastFeedExpiry": "20270410",
+  "lastFeedVersion": "202612150/20261214 23:30:00/20261215 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2460/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
@@ -24,7 +24,7 @@
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261219",
+  "expiredFeedCheckExpiry": "20270410",
   "feedQuality": {
     "status": "review",
     "score": 94,
@@ -37,7 +37,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 48,
-      "feedExpiry": "20261219",
+      "feedExpiry": "20270410",
       "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -53,12 +53,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://fredericton.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/gtfs.zip",
-  "lastPeekedExpiry": "20261219",
-  "lastServiceWeek": "109927934ad72596",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261212",
-  "lastRawArchiveKey": "20261219-aae4041a4dba0901",
-  "lastFeedContentKey": "314902745ef73992",
+  "lastPeekedExpiry": "20270410",
+  "lastServiceWeek": "7bf31f0d9b20149b",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20270410-b189c2b0ef343e4c",
+  "lastFeedContentKey": "bf447e1943684189",
   "dataLicense": {
     "url": "https://data-fredericton.opendata.arcgis.com/pages/open-data-license",
     "attribution": "required",
@@ -66,7 +66,7 @@
     "credit": "Contains information licensed under the Open Government Licence – City of Fredericton.",
     "checkedOn": "2026-12-10"
   },
-  "lastTimetableKey": "0c513a745d350bdb",
-  "timetableChangedAt": "20261123",
+  "lastTimetableKey": "03d885f1e6ebab9b",
+  "timetableChangedAt": "20261215",
   "lastProcessConfigKey": "d624fab21ae21219"
 }

@@ -90,10 +90,12 @@ export const STUDIO_CHANGES_PATH = '/studio/changes';
 export const STUDIO_SCHEDULES_PATH = '/studio/schedules';
 /** CIV-4612: the singular address, a likely typo, opens the Schedules page too. */
 export const STUDIO_SCHEDULE_TYPO_PATH = '/studio/schedule';
-/** CIV-1871: what each agency has across the products (the Status page). Local only; a plain address until the Internal menu is chosen. */
-export const STUDIO_COVERAGE_PATH = '/studio/status';
-/** CIV-4187: the Status page's old address; it redirects to STUDIO_COVERAGE_PATH so old links work. */
+/** CIV-1871: what each agency has across the products (the Features page, CIV-5787; was Status). Local only. */
+export const STUDIO_COVERAGE_PATH = '/studio/features';
+/** CIV-4187: the page's first address; it redirects to STUDIO_COVERAGE_PATH so old links work. */
 export const STUDIO_COVERAGE_OLD_PATH = '/studio/coverage';
+/** CIV-5787: the page's address while it was named Status; it redirects to STUDIO_COVERAGE_PATH. */
+export const STUDIO_STATUS_OLD_PATH = '/studio/status';
 /** CIV-3254: the hosted MCP's old page address; CIV-4543: it redirects to MCP_PRODUCT_PATH so old links work. */
 export const STUDIO_AI_PATH = '/studio/ai';
 /** CIV-4301: Live's product page, shown where Live shows (FEATURES.live). */

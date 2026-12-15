@@ -17,13 +17,13 @@
     -78.6
   ],
   "feedUrl": "https://metro.nfta.com/__googletransit/google_transit.zip",
-  "lastFeedExpiry": "20261205",
-  "lastFeedVersion": "26FALL",
+  "lastFeedExpiry": "20270227",
+  "lastFeedVersion": "26WINT",
   "supplementalFeedUrls": [
     "https://metro.nfta.com/__googletransit/rail/google_transit.zip"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-401/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Buffalo, New York",
     "Amherst, New York",
@@ -35,31 +35,26 @@
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270227",
   "feedQuality": {
-    "status": "degraded",
-    "score": 53,
-    "reasons": [
-      "1 minor schedule issue found while reading the feed.",
-      "1 route has stops whose frequency differs from the overall route schedule.",
-      "The schedule dates in this feed have passed."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 1,
-      "featureCount": 279,
-      "feedExpiry": "20261205",
+      "featureCount": 276,
+      "feedExpiry": "20270227",
       "routeCount": 54,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 1,
+      "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "held, expired",
+  "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -67,9 +62,9 @@
   "lastFeedSourceUrl": "https://metro.nfta.com/__googletransit/google_transit.zip",
   "lastSupplementalFeeds": [
     {
-      "feedExpiry": "20261205",
-      "feedVersion": "26FALB",
-      "rawArchiveKey": "20261205-e265f9e1825d2e63"
+      "feedExpiry": "20270227",
+      "feedVersion": "WINT2026",
+      "rawArchiveKey": "20270227-a9b02027ceeee81b"
     }
   ],
   "modeOverrides": [
@@ -78,22 +73,29 @@
       "routeLongName": "Metro Rail",
       "mode": 100,
       "reason": "Buffalo Metro Rail is light rail, published as route_type 0 (tram); replaces the former agency-name rule (#811)"
+    },
+    {
+      "routeType": 1,
+      "routeLongName": "Metro Rail",
+      "mode": 100,
+      "reason": "Buffalo Metro Rail is light rail; the rail feed has published it as route_type 1 (subway) since Dec 2026, so the gate read it as a lost tram/light rail mode (CIV-5947). The route_type 0 entry stays for the live data.",
+      "issue": "CIV-5947",
+      "date": "2026-12-15"
     }
   ],
-  "lastPeekedExpiry": "20261205",
-  "lastServiceWeek": "1dfe02a8393be636",
-  "feedObtainedAt": "20260827",
-  "lastFeedStart": "20260830",
-  "lastRawArchiveKey": "20261205-329522c4cc4682cc",
-  "lastFeedContentKey": "11066a2643e8f918",
-  "lastTimetableKey": "781145682fbdde77",
-  "timetableChangedAt": "20260827",
-  "refusedFeedSha256": "54294e0b19cd9bcb3056f439549c42684b1619272067a486cf52a8103f82c7a3",
+  "lastPeekedExpiry": "20270227",
+  "lastServiceWeek": "f3e10df1158c61a3",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261206",
+  "lastRawArchiveKey": "20270227-26b2d5742b577617",
+  "lastFeedContentKey": "5e7accf59cb21cc4",
+  "lastTimetableKey": "40b87b04996e560e",
+  "timetableChangedAt": "20261215",
   "dataLicense": {
     "url": "https://metro.nfta.com/contact-us/developer-tools",
     "attribution": "none",
     "name": "General Transit Feed Specification (GTFS) License Agreement",
     "checkedOn": "2026-12-09"
   },
-  "refusedSince": "20261214"
+  "lastProcessConfigKey": "e9b63705cd8e0b8b"
 }

@@ -108,7 +108,28 @@ export function moreRequests(days: number) {
  */
 export function engagedRequests(days: number) {
   const dateRanges = [{ startDate: `${days}daysAgo`, endDate: 'yesterday' }, { startDate: `${days * 2}daysAgo`, endDate: `${days + 1}daysAgo` }];
-  return [{ dateRanges, metrics: [{ name: 'sessions' }], dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: [...ENGAGED_EVENTS] } } } }];
+  return [
+    { dateRanges, metrics: [{ name: 'sessions' }], dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: [...ENGAGED_EVENTS] } } } },
+    // CIV-5783: visitors per day split into new and returning (GA's newVsReturning), for the Visitors chart test.
+    { dateRanges: [dateRanges[0]], dimensions: [{ name: 'date' }, { name: 'newVsReturning' }], metrics: [{ name: 'activeUsers' }] },
+  ];
+}
+
+/**
+ * CIV-5783: each day's new and returning visitors added to the daily list. GA counts a visitor once a day in each group;
+ * its "(not set)" visitors are in neither, so new + returning can come out under a day's visitors.
+ */
+export function withNewAndReturning(daily: AnalyticsDay[], report: GaReport | undefined): AnalyticsDay[] {
+  const by = new Map<string, { new: number; returning: number }>();
+  for (const r of report?.rows ?? []) {
+    const date = r.dimensionValues?.[0]?.value ?? '', kind = r.dimensionValues?.[1]?.value;
+    if (kind !== 'new' && kind !== 'returning') continue;
+    const d = by.get(date) ?? { new: 0, returning: 0 };
+    d[kind] += num(r.metricValues[0]?.value);
+    by.set(date, d);
+  }
+  if (!by.size) return daily;
+  return daily.map(d => ({ ...d, newVisitors: by.get(d.date)?.new ?? 0, returning: by.get(d.date)?.returning ?? 0 }));
 }
 
 const num = (v: string | undefined) => Number(v ?? 0) || 0;
@@ -149,7 +170,7 @@ export function readWindow(days: (typeof ANALYTICS_RANGES)[number], reports: GaR
     pages: rowsOf(reports[1]),
     countries: rowsOf(reports[2]),
     sources: rowsOf(reports[3]),
-    daily: dailyOf(reports[4]),
+    daily: withNewAndReturning(dailyOf(reports[4]), engaged[1]),
     regions: rowsOf(more[0]),
     returning: rowsOf(more[1]).find(r => r.name === 'returning')?.value ?? 0,
     actions: rowsOf(more[2]),

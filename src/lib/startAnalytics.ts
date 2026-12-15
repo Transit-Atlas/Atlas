@@ -1,4 +1,4 @@
-import { isInternalTestSession } from './internalTest';
+import { isInternalTestSession } from '../../shared/internalTest';
 import { withoutMapPosition } from './mapPosition';
 import { loadUmami } from './umami';
 

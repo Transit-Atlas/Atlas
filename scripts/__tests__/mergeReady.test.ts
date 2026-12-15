@@ -391,4 +391,52 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
     expect(git('branch', '--list', 'admin/x1')).not.toBe('');
   });
+
+  describe('the review bundle follows main (2026-12-15)', () => {
+    const bundleDir = () => join(dir, 'bundle');
+    const setUp = () => {
+      // A commit-msg hook like the real one: a commit changing mcp/gate/pins/ needs an MCP-pins: line.
+      mkdirSync(join(repo, '.githooks'), { recursive: true });
+      writeFileSync(join(repo, '.githooks', 'commit-msg'), '#!/bin/bash\n'
+        + 'if git diff --cached --name-only | grep -q "^mcp/gate/pins/" && ! grep -qE "^MCP-pins: .+" "$1"; then echo "commit-msg: blocked: pins"; exit 1; fi\n');
+      chmodSync(join(repo, '.githooks', 'commit-msg'), 0o755);
+      git('config', 'core.hooksPath', '.githooks');
+      git('add', '-A'); git('commit', '-q', '-m', 'hook');
+      git('worktree', 'add', '-q', '-b', 'bundle', bundleDir(), 'main');
+      writeFileSync(join(bundleDir(), 'review.md'), 'bundle only\n');
+      execFileSync('git', ['add', '-A'], { cwd: bundleDir(), env: ENV });
+      execFileSync('git', ['commit', '-q', '-m', 'bundle work'], { cwd: bundleDir(), env: ENV });
+    };
+    const ready = () => {
+      git('switch', '-q', '-c', 'admin/next');
+      write('src/x.ts', 'export const x = 2;\n');
+      commit('change x');
+      git('switch', '-q', 'main');
+      return merge('admin/next', 'CIV-1', '--summary', 'x is 2');
+    };
+
+    it('brings the bundle up to main when main changed the pins, with an MCP-pins line', () => {
+      setUp();
+      write('mcp/gate/pins/a.json', '{}\n');
+      git('add', '-A'); git('commit', '-q', '-m', 'pins', '-m', 'MCP-pins: new pin');
+      const r = ready();
+      expect(r.stdout).toContain('Bundle (bundle) is up to main.');
+      const msg = execFileSync('git', ['log', '-1', '--format=%B'], { cwd: bundleDir(), env: ENV, encoding: 'utf8' });
+      expect(msg).toMatch(/^MCP-pins: follows main/m);
+      expect(existsSync(join(bundleDir(), 'mcp/gate/pins/a.json'))).toBe(true);
+    });
+
+    it('names the files of a real conflict and leaves the bundle as it was', () => {
+      setUp();
+      writeFileSync(join(bundleDir(), 'docs/a.md'), 'bundle\n');
+      execFileSync('git', ['commit', '-q', '-am', 'bundle edits a'], { cwd: bundleDir(), env: ENV });
+      const before = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: bundleDir(), env: ENV, encoding: 'utf8' });
+      write('docs/a.md', 'main\n');
+      commit('main edits a');
+      const r = ready();
+      expect(r.stdout).toContain('Bundle merge of main conflicted in: docs/a.md.');
+      expect(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: bundleDir(), env: ENV, encoding: 'utf8' })).toBe(before);
+    });
+  });
+
 });
