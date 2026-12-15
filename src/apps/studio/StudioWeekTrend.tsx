@@ -43,8 +43,8 @@ export default function StudioWeekTrend({ v3, band }: { v3: LiveV3; band: Dashbo
         caption={T.trendTitle}
         rows={rows}
         rowKey={r => r.key}
+        smallGaps
         rowGroupLabel={r => <span className={FIGURE_SCOPE_HEAD}>{r.week}</span>}
-        alignTop
         columns={[
           { key: 'late', sortable: false, header: <span className={FIGURE_HEAD_WRAP}>{LATE_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.late?.share) },
           { key: 'bunching', sortable: false, header: <span className={FIGURE_HEAD_WRAP}>{BUNCHING_LABEL}</span>, className: FIGURE_MAIN, cell: r => share(r.f?.bunching?.share) },

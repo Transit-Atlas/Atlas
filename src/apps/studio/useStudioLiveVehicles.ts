@@ -39,8 +39,8 @@ export interface StudioLiveVehicles {
   answered: boolean;
   feedError: string | null;
   buses: StudioBuses;
-  /** Closes the open list of overlapping vehicles; whether there was one. */
-  closePickList: () => boolean;
+  /** An empty map click: closes the open list of overlapping vehicles, and says whether that list or the feed status list was open. */
+  closeLists: () => boolean;
   /** CIV-5999: main Live's feed status: the list its bottom-bar button opens. */
   status: ReturnType<typeof useLiveStatusList>;
   /** The page's panel, which the map keeps a picked vehicle clear of. */
@@ -100,7 +100,20 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
 
   const listOpen = useRef(false);
   listOpen.current = pickVehicles.length > 1;
-  const closePickList = useCallback(() => { const was = listOpen.current; setVehiclePick(null); return was; }, []);
+  // The status list closes on the press itself (useLiveStatusList), before the map's click, so whether it was open is read as the press starts.
+  const statusOpen = useRef(false), statusOpenAtPress = useRef(false);
+  statusOpen.current = status.liveListOpen;
+  useEffect(() => {
+    const onPress = () => { statusOpenAtPress.current = statusOpen.current; };
+    document.addEventListener('pointerdown', onPress, true);
+    return () => document.removeEventListener('pointerdown', onPress, true);
+  }, []);
+  const closeLists = useCallback(() => {
+    const was = listOpen.current || statusOpenAtPress.current;
+    statusOpenAtPress.current = false;
+    setVehiclePick(null);
+    return was;
+  }, []);
 
   const routeFeature = useCallback((_slug: string, name: string) => (geo ? routeFeatureForShortName(geo.features, name) : undefined), [geo]);
   const { modeWordFor, vehicleNounFor } = useSelectedRouteInfo(null, routeFeature);
@@ -112,7 +125,7 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick });
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return {
-    vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closePickList, status,
+    vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status,
     buses: { card, openVehicle, closeVehicle, setFocusIds, pickVehicles, modeWordFor, vehicleNounFor },
   };
 }

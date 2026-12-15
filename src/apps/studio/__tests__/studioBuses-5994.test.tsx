@@ -99,7 +99,7 @@ describe('one set of pieces (CIV-5994)', () => {
   });
   it('an empty click closes the list of overlapping vehicles before it hides the panel (CIV-5989)', () => {
     expect(read('components/Interval/map/PageMapLayer.tsx')).toContain('if (!pick && !overlay.selected && !overlay.closeOpen?.()) onDismiss();');
-    for (const page of ['Live', 'LiveVehiclesOnly']) expect(read(`apps/studio/${page}.tsx`), page).toContain('closeOpen: closePickList');
+    for (const page of ['Live', 'LiveVehiclesOnly']) expect(read(`apps/studio/${page}.tsx`), page).toContain('closeOpen: closeLists');
   });
   it("a page's lines leave a vehicle's click to the vehicle", () => {
     expect(read('components/Interval/map/PageMapLayer.tsx')).toMatch(/const onClick = [^\n]*\n\s*if \(onVehicle\.current\?\.\(e\.point\)\) return;/);

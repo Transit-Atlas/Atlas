@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import WidePanel, { WidePanelHideProvider } from '../WidePanel';
 import { PageMapOverlayProvider, usePageMapOverlay } from '../../../context/PageMapOverlay';
+import { isInCardLayer } from '../../../utils/cardLayer';
 import { showPanelLabel } from '../../../../shared/noticeCopy';
 
 // CIV-5989 (Ryan: "If I click outside the agency panel here should i be able to hide it"): an empty-map click hides Studio's agency
@@ -22,6 +23,7 @@ describe('a click on the map hides the page panel (CIV-5989)', () => {
     expect(pill()).toBeNull();
     act(() => dismiss());
     expect(away()).toBe(true);
+    expect(isInCardLayer(pill())).toBe(true);
     fireEvent.click(pill()!);
     expect(away()).toBe(false);
     expect(pill()).toBeNull();

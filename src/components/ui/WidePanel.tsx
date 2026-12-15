@@ -5,6 +5,7 @@ import { SIDEBAR_CARD_ABOVE_KEY } from '../../mapOverlayLayout';
 import { SIDEBAR_CARD } from '../../styles';
 import { useMapDismiss } from '../../hooks/useMapDismiss';
 import { usePageMapOverlay } from '../../context/PageMapOverlay';
+import { CARD_LAYER_ATTR } from '../../utils/cardLayer';
 import { showPanelLabel } from '../../../shared/noticeCopy';
 
 const WidePanelHidden = createContext<{ hidden: boolean; show: () => void }>({ hidden: false, show: () => {} });
@@ -41,7 +42,8 @@ const WidePanel = forwardRef<HTMLDivElement, Omit<ComponentProps<typeof Panel>, 
       <>
         <Panel sidebar enter ref={ref} className={`${SIDEBAR_CARD_ABOVE_KEY}${away ? ' !hidden' : ''}`} {...props} />
         {away && (
-          <div className={SIDEBAR_CARD} style={props.style}>
+          // Part of the card: a list open above it (Studio's feed status) stays open under a click here, so the pill never moves from under it.
+          <div className={SIDEBAR_CARD} style={props.style} {...{ [CARD_LAYER_ATTR]: '' }}>
             <Pill tone="glass" size="segment" onClick={show} aria-label={showPanelLabel(name)} title={showPanelLabel(name)}>{name}</Pill>
           </div>
         )}

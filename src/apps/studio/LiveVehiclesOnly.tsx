@@ -47,7 +47,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
 }) {
   const agencyName = useLiveAgencyName(slug);
   const geo = useAgencyGeo(slug);
-  const { buses, cardRef, closePickList } = live;
+  const { buses, cardRef, closeLists } = live;
   // Only the routes Live follows here (YRT: Viva Blue), so the search never opens a route Live has no vehicles for.
   const routes = useMemo(() => {
     const seen = new Map<string, { route: string; longName: string | null; routeType: number | null; label: RouteLabel }>();
@@ -64,8 +64,8 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
   const { setOverlay } = usePageMapOverlay();
   const { frameKey, framedMemory } = useStudioMapFrame();
   useEffect(() => {
-    setOverlay({ layer: { kind: 'lines', lines: [], frameTo: frameTo ?? undefined }, selected: null, onPick: () => {}, closeOpen: closePickList, frameKey, framedMemory, frameCard: cardRef });
-  }, [setOverlay, frameTo, frameKey, framedMemory, cardRef, closePickList]);
+    setOverlay({ layer: { kind: 'lines', lines: [], frameTo: frameTo ?? undefined }, selected: null, onPick: () => {}, closeOpen: closeLists, frameKey, framedMemory, frameCard: cardRef });
+  }, [setOverlay, frameTo, frameKey, framedMemory, cardRef, closeLists]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
   // The live vehicles on the map, drawn by the map's own Live vehicle layer (the Live map's dots); an open route stays at
   // full strength and the others fade, as on the Live map.
