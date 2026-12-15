@@ -50,7 +50,8 @@ export function routeListDisplay(features: readonly ShapeProperties[], period: T
   // colour (the filter's wait), and CIV-2954's Irregular stays for every other row with no number.
   if (period === 'all') return display;
   const edge = routePartwayEdge(features, period);
-  if (!edge || (display.headway != null && display.headway <= edge.every && display.edge?.before == null)) return display;
+  // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.
+  if (!edge || (display.edge?.before == null && (edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)))) return display;
   const wait = routeListFilterDisplay(features, period).headway;
   const colour = Math.max(wait ?? 0, display.colorHeadway ?? 0, display.headway ?? 0);
   return { headway: edge.every, limited: false, edge, edgeText: periodEdgeText(edge), ...(colour > edge.every ? { colorHeadway: colour } : {}) };

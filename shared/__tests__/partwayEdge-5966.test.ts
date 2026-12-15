@@ -34,6 +34,8 @@ describe('routePartwayEdge (CIV-5966, CIV-5882)', () => {
     expect(routePartwayEdge([dir(0, 120, { until: 1494, every: 90 })], 'late')).toBeUndefined();
     expect(routePartwayEdge([dir(0, 66, { until: 1494, every: 30 }), dir(1, 75)], 'late')).toBeUndefined();
     expect(routePartwayEdge([dir(0, 66, { until: 1494, every: 30 })], 'all')).toBeUndefined();
+    // TransLink 250 Saturday AM peak: every 16 from 7:08 AM one way, every 30 all along the other; "every 30 min from 7:08 AM" would be wrong.
+    expect(routePartwayEdge([dir(0, 31, { from: 428, every: 16, before: 31 }, 'amPeak'), dir(1, 30, undefined, 'amPeak')], 'amPeak')).toBeUndefined();
   });
 
   it('Studio words a slow start as the headline does (CIV-5882)', () => {

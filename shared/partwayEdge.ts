@@ -33,7 +33,7 @@ function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PeriodEdge | unde
  * The route's words for the period where its figure is set only by service ending or starting partway (or a slow first wait):
  * an edge whose `every` is the route's slower direction while it runs. Undefined where no direction has such an edge, where the
  * figure while it runs is no faster than the route's figure, or where it is itself past the last tier (still Irregular: the
- * study's 992). With directions ending at different times, the slower direction's edge, and among equals the
+ * study's 992), or where a direction without an edge runs slower, in another tier. With directions ending at different times, the slower direction's edge, and among equals the
  * latest end (or earliest start): when the route stops (or starts) running.
  */
 export function routePartwayEdge(features: readonly ShapeProperties[], period: TimePeriod): PeriodEdge | undefined {
@@ -58,6 +58,9 @@ export function routePartwayEdge(features: readonly ShapeProperties[], period: T
     if (edge && (!pick || edge.every > pick.every || (edge.every === pick.every && laterEnd(edge, pick)))) pick = edge;
   }
   if (!pick || !(worstRunning < worstNow) || tierOfHeadway(worstRunning) === 'infrequent') return undefined;
+  // The time is the edged direction's: where another direction runs slower all along, in another tier (TransLink 250 Saturday AM
+  // peak: every 16 from 7:08 AM one way, every 30 the other), "every 30 min from 7:08 AM" would be wrong, so the row keeps its words.
+  if (tierOfHeadway(pick.every) !== tierOfHeadway(worstRunning)) return undefined;
   return copyPeriodEdge({ ...pick, every: worstRunning });
 }
 
