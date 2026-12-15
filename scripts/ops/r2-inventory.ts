@@ -62,5 +62,6 @@ async function collect(bucket: string): Promise<BucketInventory> {
 
 const inventory: BucketInventory[] = [];
 for (const b of await bucketNames()) inventory.push(await collect(b));
+if (inventory.every(b => b.error)) { console.error(`No bucket could be listed: ${inventory.map(b => `${b.bucket} ${b.error}`).join(', ')}.`); process.exit(1); }
 const md = inventoryMarkdown(inventory, new Date().toISOString().replace(/\.\d+Z$/, 'Z'), depth);
 if (out) { writeFileSync(out, md); console.log(`Wrote ${out}: ${inventory.length} buckets.`); } else process.stdout.write(md);

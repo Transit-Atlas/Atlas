@@ -1,10 +1,10 @@
 name: "Monitor: weekly R2 inventory"
 
-# CIV-5833: every Monday, list every R2 bucket (object counts and sizes by prefix) with a read-only key and commit the
+# CIV-5833: every Monday, list the R2 buckets (object counts and sizes by prefix) with a read-only key and commit the
 # report to Atlas-Internal at docs/operations/R2_INVENTORY.md, which ARCHITECTURE.md links to. It replaces the table
-# that was pasted by hand; nothing is written to R2. Secrets: R2_ACCOUNT_ID, R2_INVENTORY_ACCESS_KEY_ID and
-# R2_INVENTORY_SECRET_ACCESS_KEY (read only; never the pipeline's write pair), ATLAS_INTERNAL_RECORDS_TOKEN to commit.
-# Without the inventory key or the records token it warns and skips.
+# that was pasted by hand; nothing is written to R2. Secrets: R2_ACCOUNT_ID, the read-only pair R2_RO_* (never the
+# pipeline's write pair), ATLAS_INTERNAL_RECORDS_TOKEN to commit. Without them it warns and skips.
+# The read-only pair sees only atlas and atlas-archive; the report names the buckets it can't see.
 
 on:
   schedule:
@@ -25,8 +25,8 @@ jobs:
     timeout-minutes: 30
     env:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-      R2_INVENTORY_ACCESS_KEY_ID: ${{ secrets.R2_INVENTORY_ACCESS_KEY_ID }}
-      R2_INVENTORY_SECRET_ACCESS_KEY: ${{ secrets.R2_INVENTORY_SECRET_ACCESS_KEY }}
+      R2_INVENTORY_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+      R2_INVENTORY_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
       R2_INVENTORY_BUCKETS: atlas atlas-archive atlas-live atlas-mcp-live atlas-navigation atlas-staging
       RECORDS_TOKEN: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
     steps:
@@ -34,7 +34,7 @@ jobs:
         id: keys
         run: |
           if [ -z "$R2_INVENTORY_ACCESS_KEY_ID" ] || [ -z "$RECORDS_TOKEN" ]; then
-            echo "::warning::R2_INVENTORY_ACCESS_KEY_ID or ATLAS_INTERNAL_RECORDS_TOKEN is not set, so the R2 inventory was not written."
+            echo "::warning::R2_RO_ACCESS_KEY_ID or ATLAS_INTERNAL_RECORDS_TOKEN is not set, so the R2 inventory was not written."
             echo "have=false" >> "$GITHUB_OUTPUT"
           else
             echo "have=true" >> "$GITHUB_OUTPUT"

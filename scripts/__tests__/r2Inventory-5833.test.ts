@@ -30,6 +30,8 @@ describe('R2 inventory (CIV-5833)', () => {
     expect(md).toContain('| atlas-live | not listed | refused (AccessDenied) |');
     expect(md).toContain('## atlas');
     expect(md).not.toContain('## atlas-live');
+    expect(md).toContain("**Not the full total.** This run's key can't see 1 of the 2 buckets: atlas-live.");
+    expect(inventoryMarkdown([foldBucket('atlas', [])], '2026-12-15T00:00:00Z')).not.toContain('Not the full total');
   });
   it('keeps a bucket to a page: the smallest prefixes are added up in one row, and nothing is lost', () => {
     const inv = foldBucket('archive', Array.from({ length: 40 }, (_, i) => ({ key: `agency-${i}/feed.zip`, size: 100 + i, lastModified: `2026-12-${String(i % 28 + 1).padStart(2, '0')}T00:00:00Z` })), 1);
@@ -42,7 +44,7 @@ describe('R2 inventory (CIV-5833)', () => {
     const text = readFileSync(join(ROOT, '.github/workflows/r2-inventory-weekly.yml'), 'utf8');
     const wf = load(text) as { on: { schedule: { cron: string }[] }; jobs: { inventory: { env: Record<string, string> } } };
     expect(wf.on.schedule.length).toBe(1);
-    expect(wf.jobs.inventory.env.R2_INVENTORY_ACCESS_KEY_ID).toBe('${{ secrets.R2_INVENTORY_ACCESS_KEY_ID }}');
+    expect(wf.jobs.inventory.env.R2_INVENTORY_ACCESS_KEY_ID).toBe('${{ secrets.R2_RO_ACCESS_KEY_ID }}');
     expect(text).not.toMatch(/secrets\.R2_(ACCESS_KEY_ID|SECRET_ACCESS_KEY)\b/);
     expect(text).toContain('docs/operations/R2_INVENTORY.md');
   });

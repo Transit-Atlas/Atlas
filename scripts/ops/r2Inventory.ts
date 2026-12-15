@@ -57,11 +57,13 @@ export function capped(prefixes: PrefixRow[], max = MAX_PREFIX_ROWS): PrefixRow[
 
 /** The report as Markdown: totals per bucket, then each bucket's biggest prefixes. */
 export function inventoryMarkdown(buckets: BucketInventory[], when: string, depth = 2): string {
+  const unseen = buckets.filter(b => b.error).map(b => b.bucket);
   const lines = [
     '# R2 inventory',
     '',
     `Written automatically by \`npm run r2-inventory\` (CIV-5833), weekly from the cloud (r2-inventory-weekly.yml). Last run: ${when}. Read-only; do not edit by hand.`,
     '',
+    ...(unseen.length ? [`**Not the full total.** This run's key can't see ${unseen.length} of the ${buckets.length} buckets: ${unseen.join(', ')}.`, ''] : []),
     '| Bucket | Objects | Size |',
     '|---|---:|---:|',
     ...buckets.map(b => `| ${b.bucket} | ${b.error ? 'not listed' : count(b.objects)} | ${b.error ? b.error : humanBytes(b.bytes)} |`),
