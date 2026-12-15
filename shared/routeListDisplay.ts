@@ -45,13 +45,12 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
 export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const display = cardRouteListDisplay(features, period);
   // CIV-5966 (Ryan picked 2: "2 and next"): a row whose figure is set only by service ending or starting partway through the part
-  // of the day (Irregular, or a slower number) reads the card's words for it ("every 30 min until 12:58 AM"); CIV-5882 (Ryan
-  // picked 1: "it's not every 38 minutes"): a slow first wait the same ("every 15 min from 6:38 AM"). Its dot keeps the map's
-  // colour (the filter's wait), and CIV-2954's Irregular stays for every other row with no number.
+  // of the day (Irregular, or a slower number) reads the card's words for it ("every 30 min until 12:58 AM"). Its dot keeps the
+  // map's colour (the filter's wait), and CIV-2954's Irregular stays for every other row with no number.
   if (period === 'all') return display;
   const edge = routePartwayEdge(features, period);
   // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.
-  if (!edge || (display.edge?.before == null && (edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)))) return display;
+  if (!edge || edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)) return display;
   const wait = routeListFilterDisplay(features, period).headway;
   const colour = Math.max(wait ?? 0, display.colorHeadway ?? 0, display.headway ?? 0);
   return { headway: edge.every, limited: false, edge, edgeText: periodEdgeText(edge), ...(colour > edge.every ? { colorHeadway: colour } : {}) };

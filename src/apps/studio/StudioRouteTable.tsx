@@ -14,7 +14,6 @@ import { tidyStopName } from '../../utils/segmentDelayView';
 import type { StudioRouteChange, StudioRouteDay } from '../../../shared/studioBeforeAfter';
 import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, routeEndsText } from '../../../shared/studioWording';
 import { pairFigures, periodFigureText } from '../../../shared/studioFigureText';
-import { headlineEdge } from '../../../shared/partwayEdge';
 
 const ROUTE_LABEL = STUDIO_MAP_TEXT.route;
 
@@ -41,8 +40,7 @@ export { periodFigureText, pairFigures };
  */
 export function periodCell(d: StudioRouteDay | null, k: PeriodKey): { main: string; note: string | null } {
   if (!d) return { main: MISSING_VALUE, note: null };
-  // CIV-5882: a slow start reads as the headline words it ("15 min" "from 6:38 AM"), never the slow first wait.
-  const edge = d.edge?.[k] ? headlineEdge(d.edge[k]!) : undefined;
+  const edge = d.edge?.[k];
   if (!edge) return { main: headwayAmount(d.headway[k]), note: null };
   const { note } = periodShapeParts(periodEdgeText(edge));
   // CIV-3164 (Ryan, 2026-11-28, picked "1": "—" with "15 min from 2:26 PM" under it): a time of day that runs only part of the

@@ -5,7 +5,6 @@ import { headwayAmount, headwayEvery } from './headwayText';
 import { MISSING_VALUE } from './missingValue';
 import { periodEdgeText } from './effectiveHeadway';
 import type { StudioRouteDay } from './studioBeforeAfter';
-import { headlineEdge } from './partwayEdge';
 
 /**
  * A time of day's figure: the route card's own words where the period starts late or ends early ("every 15 min from 10:12
@@ -14,8 +13,7 @@ import { headlineEdge } from './partwayEdge';
 export function periodFigureText(d: StudioRouteDay | null, k: PeriodKey): string {
   if (!d) return MISSING_VALUE;
   const edge = d.edge?.[k];
-  // CIV-5882: a slow start reads as the headline words it ("every 15 min from 6:38 AM").
-  return edge ? periodEdgeText(headlineEdge(edge)) : headwayAmount(d.headway[k]);
+  return edge ? periodEdgeText(edge) : headwayAmount(d.headway[k]);
 }
 /**
  * A time of day's figure on both sides in one format (CIV-1922: "every 10 min until 7:32 PM" beside "15 min"): where either

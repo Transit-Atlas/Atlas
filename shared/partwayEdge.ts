@@ -3,8 +3,6 @@
  * its service ends (or starts) partway through, the headline, the route list and Studio say what runs and when it stops, in the
  * card's own words ("every 30 min until 12:58 AM", "every 15 min from 6:38 AM"). The map's colour and filters still count the
  * wait to the end of the part of the day, so they don't change (0 grade changes).
- * CIV-5882 (Ryan, 2026-12-15, picked 1: "1 and next", "it's not every 38 minutes"): the same where a slow first wait sets the
- * figure: "every 15 min from 6:38 AM" (Spokane 25 weekday AM peak), not "every 38 min, then every 15 from 6:38 AM".
  *
  * The one test every reader asks, read from the release's own fields as the study counted it
  * (Atlas-Internal studies/2026-12-15-civ-5966-service-ends-partway): each direction's main stretch value for the period
@@ -17,20 +15,17 @@ import { tierOfHeadway } from './colors';
 import { copyPeriodEdge, type PeriodEdge } from './periodEdge';
 import { directionStretch } from './measuringStop';
 
-/**
- * A direction's main-stretch edge for the period when it is an end (`until`, no `then`), a start (`from`, no `before`; CIV-5966)
- * or a slow start (`from` after a slow first wait, `before`; CIV-5882, worded without the slow wait).
- */
+/** A direction's main-stretch edge for the period when it is a plain end or start (no slower part after or before it). */
 function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PeriodEdge | undefined {
   const e = p.stretchPeriodEdge?.[period] as (PeriodEdge & { stretch?: 'main' | number }) | undefined;
   if (!e?.every || (e.stretch !== undefined && e.stretch !== 'main')) return undefined;
   if (e.until != null && e.then == null) return { until: e.until, every: e.every };
-  if (e.from != null) return { from: e.from, every: e.every };
+  if (e.from != null && e.before == null) return { from: e.from, every: e.every };
   return undefined;
 }
 
 /**
- * The route's words for the period where its figure is set only by service ending or starting partway (or a slow first wait):
+ * The route's words for the period where its figure is set only by service ending or starting partway:
  * an edge whose `every` is the route's slower direction while it runs. Undefined where no direction has such an edge, where the
  * figure while it runs is no faster than the route's figure, or where it is itself past the last tier (still Irregular: the
  * study's 992), or where a direction without an edge runs slower, in another tier. With directions ending at different times, the slower direction's edge, and among equals the
@@ -70,11 +65,3 @@ function laterEnd(a: PeriodEdge, b: PeriodEdge): boolean {
   return b.until == null && a.from != null && b.from != null && a.from < b.from;
 }
 
-/**
- * CIV-5882: an edge as a headline words it: a slow start reads its first bus and spacing from then ("every 15 min from 6:38 AM"),
- * without the slow first wait (Ryan: "it's not every 38 minutes"). Studio's figures read through this; the card's rows keep
- * CIV-3135's full words.
- */
-export function headlineEdge(e: PeriodEdge): PeriodEdge {
-  return e.from != null && e.before != null ? { from: e.from, every: e.every } : e;
-}
