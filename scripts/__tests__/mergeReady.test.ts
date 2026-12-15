@@ -339,10 +339,10 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     commit(`${name} change`);
     git('switch', '-q', 'main');
   };
-  const batch = (lines: string[]) => {
+  const batch = (lines: string[], ...options: string[]) => {
     const f = join(dir, 'batch.txt');
     writeFileSync(f, ['# branch|CIV|summary|area|validated', ...lines, ''].join('\n'));
-    return merge('--batch', f);
+    return merge('--batch', f, ...options);
   };
   const typechecks = () => readFileSync(join(dir, 'ran.log'), 'utf8').split('\n').filter(l => l === 'npm run -s typecheck').length;
 
