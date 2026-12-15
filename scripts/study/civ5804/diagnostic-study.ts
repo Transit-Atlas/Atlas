@@ -10,7 +10,10 @@
  *                     archived zip before it (a let-through hold: the held zip was archived when it went out);
  *   current           the agency's feed URL today, against its newest archived zip (a hold still in place: a held
  *                     zip is never archived);
- *   latest            the two newest archived zips (an ordinary refresh pair), read as of today.
+ *   latest            the two newest archived zips (an ordinary refresh pair), read as of today;
+ *   pair=<base>,<new>[,YYYYMMDD]  CIV-5804 rerun: the archived files the live data was built from (lastRawArchiveKey, from
+ *                     config/agencies history), <new> an archive key or "current" (the feed URL today); read as of the
+ *                     date given, else today.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -75,6 +78,22 @@ for (const spec of specs) {
       // Against the newest archived file that differs from today's (today's may itself be archived if it went out).
       const other = zips.find(o => !o.key.includes(rawFeedDigest(next)));
       base = other ? await fetchArchived(other) : null;
+    } else if (source.startsWith('pair=')) {
+      const [baseKey, newKey, date] = source.slice('pair='.length).split(',');
+      asOf = date || todayYmd;
+      const byKey = async (key: string) => {
+        const b = await r2GetArchiveBuffer(`gtfs/archive/${slug}/${key}.zip`);
+        if (!b) throw new Error(`no archived file ${key}`);
+        return b;
+      };
+      if (newKey === 'current') {
+        const config = JSON.parse(readFileSync(resolve('config/agencies', `${slug}.json`), 'utf8')) as { feedUrl?: string };
+        if (!config.feedUrl) throw new Error('no feedUrl');
+        next = await downloadFeedBuffer(config.feedUrl);
+      } else {
+        next = await byKey(newKey);
+      }
+      base = await byKey(baseKey);
     } else {
       asOf = todayYmd;
       if (zips.length < 2) throw new Error('fewer than two archived zips');

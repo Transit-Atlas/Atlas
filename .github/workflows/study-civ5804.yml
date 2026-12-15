@@ -1,5 +1,5 @@
-# CIV-5804 study, read-only: runs the GTFS diagnostic and MobilityData's validator on 10 known gate cases and
-# 8 ordinary refresh pairs, and uploads a summary of check names, counts and run times (no per-route figures).
+# CIV-5804 study, read-only: runs the GTFS diagnostic and MobilityData's validator on 10 known gate cases (rerun 2:
+# baselines are the files the live data was built from, where recorded), and uploads a summary of check names, counts and run times (no per-route figures).
 # Runs only on a pushed study/civ-5804-* tag (the workflow file lives on that tag's commit, never on main).
 name: study-civ5804
 on:
@@ -31,24 +31,16 @@ jobs:
         run: gh release download -R MobilityData/gtfs-validator --pattern 'gtfs-validator-*-cli.jar' --output validator.jar
       - run: >-
           npx tsx scripts/study/civ5804/diagnostic-study.ts tmp/civ5804 validator.jar
-          known:go:drop:archive@20261129
+          known:go:drop:pair=20270101-90c18eeccd35aaa2,20270101-e448311839e433f9,20261129
           known:tank:headway-shift:archive@20261110
           known:st-george:headway-shift:archive@20261106
           known:siskiyou:headway-lost:archive@20261201
-          known:nashvillemta:mode-lost:current
-          known:tri-valley:day-lost:current
+          known:nashvillemta:mode-lost:pair=20270102-7e6c57f7f20b6608,current
+          known:tri-valley:day-lost:pair=20261231-5a247c6665ce50d2,current
           known:wvu-prt:mode-lost:current
-          known:rochester-mn:headway-shift:current
-          known:waco:line-lost:current
+          known:rochester-mn:headway-shift:pair=20261231-955c74378570f62f,current
+          known:waco:line-lost:pair=20501231-52290d74f8733919,current
           known:simi-valley:expired:current
-          ordinary:ttc:-:latest
-          ordinary:trimet:-:latest
-          ordinary:octranspo:-:latest
-          ordinary:calgary:-:latest
-          ordinary:cta:-:latest
-          ordinary:dutchess:-:latest
-          ordinary:edmonton:-:latest
-          ordinary:hamilton:-:latest
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
