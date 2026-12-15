@@ -1,14 +1,15 @@
 import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpStop } from '../../shared/mcpStore';
-import { PERIOD_KEYS, periodWithHours } from '../../shared/config';
+import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../../shared/config';
 import { type DayType } from '../../shared/rules/days';
 import type { TimePeriod } from '../../shared/cardTypes';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
 import { nearestPointKm, placePoints, thinPlacePoints } from '../../shared/agencyPlace';
 import { placesNamed } from '../places';
-import { headwayEvery } from '../../shared/headwayText';
+import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
+import { clockTime } from '../../shared/timeText';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { branchNamesStop } from '../../shared/format';
 import { attachStopEdges } from '../../shared/stopEdges';
@@ -483,12 +484,14 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   const routePeriodBitsByAgency = { [agency.slug]: stopRoutePeriodBits(at) };
   for (const period of PERIOD_KEYS) {
     const label = periodWithHours(period);
+    // CIV-5967 (Ryan): each figure as a schedule line, with both its times. The first bus here is never called the day's first.
+    const line = (text: string) => headwayScheduleLine(text, clockTime(PERIOD_MINUTES[period].start), clockTime(PERIOD_MINUTES[period].end));
     for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, layers, day, period })) {
       named.add(sr.shortName); if (sr.longName) named.add(sr.longName);
       const r = routes.get(sr.shortName) ?? routes.set(sr.shortName, { route: sr.shortName, name: mapRouteName(agency, sr.shortName, sr.longName), destinations: new Map(), allDestinations: {} }).get(sr.shortName)!;
       if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; continue; }
-      const line = stopRouteLineHeadway(sr.branches, period);
-      if (line != null) r.allDestinations[label] = headwayEvery(line);
+      const together = stopRouteLineHeadway(sr.branches, period);
+      if (together != null) r.allDestinations[label] = line(headwayEvery(together));
       for (const b of sr.branches) {
         const key = `${b.directionId}::${b.headsign ?? ''}`;
         // #2233: a headsign naming this stop is a loop back here, so the row names no destination and says so.
@@ -498,7 +501,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
         // #1667: a shared stop whose combined trips aren't even reads as a range, its sparse low end to the longest gap.
         const low = hw != null ? stopRowRangeLow(b, period) : null;
         const text = stopRowText(b, hw, low);
-        if (text) d.periods[label] = b.sharedEdge ? `${text}; ${b.sharedEdge.text}` : text;
+        if (text) d.periods[label] = b.sharedEdge ? `${line(text)}; ${line(b.sharedEdge.text)}` : line(text);
       }
     }
   }

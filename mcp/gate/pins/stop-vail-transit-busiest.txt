@@ -16,11 +16,11 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 20 min",
-      "Midday (9 AM–3 PM)": "every 20 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 40 min",
-      "Late (11 PM–2 AM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 20 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 40 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 60 min from 11 PM to 2 AM"
      }
     }
    ],
@@ -36,9 +36,9 @@ ok: true
      "towards": "Clubhouse",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min",
-      "Evening (7–11 PM)": "every 105 min"
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 105 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -55,9 +55,9 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
       "Evening (7–11 PM)": "3 trips from 7⁠–⁠9 PM"
      }
     }
@@ -72,10 +72,10 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 20 min",
-      "Midday (9 AM–3 PM)": "every 20 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 35 min"
+      "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 20 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 35 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -91,10 +91,10 @@ ok: true
      "towards": "West Vail Mall",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -108,11 +108,11 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 20 min",
-      "Midday (9 AM–3 PM)": "every 20 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 20 min",
-      "Late (11 PM–2 AM)": "every 40 min"
+      "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 20 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 20 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 40 min from 11 PM to 2 AM"
      }
     }
    ],
@@ -129,16 +129,16 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 20 min",
-      "Midday (9 AM–3 PM)": "every 20 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 40 min",
-      "Late (11 PM–2 AM)": "every 47 min"
+      "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 20 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 40 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 47 min from 11 PM to 2 AM"
      }
     }
    ],
    "allDestinations": {
-    "Evening (7–11 PM)": "every 20 min",
+    "Evening (7–11 PM)": "Every 20 min from 7 PM to 11 PM",
     "Overnight (2–6 AM)": "Irregular"
    }
   }

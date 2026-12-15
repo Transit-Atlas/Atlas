@@ -8,10 +8,13 @@ import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
 import { dirIdNum } from '../../shared/routeCardTrunk';
-import { directionStretch, rowReadStop } from '../../shared/measuringStop';
+import { SHARED_STRETCH_LABEL } from '../../shared/noticeCopy';
+import { directionStretch, rowReadStop, tailStretches } from '../../shared/measuringStop';
+import { firstBusNamed, headwayScheduleLine } from '../../shared/headwayText';
+import { clockTime } from '../../shared/timeText';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
-import { PERIOD_KEYS } from '../../shared/config';
+import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES } from '../../shared/config';
 import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
@@ -50,6 +53,61 @@ export interface CardLinesDirection { direction: string | null; lines: Array<{ l
  * Empty where the card shows no service in the period.
  */
 export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): CardLinesDirection[] {
+  return cardDirectionsFor(r, period, context, nameOf).map(({ dirId: _dirId, ...d }) => d);
+}
+
+/**
+ * CIV-5967: a direction's first and last departures of the day at its reading stops, or null where its rows hold none. `surelyFirst`
+ * is false where a row counts a trip in an hour before `first`, so nothing is called the day's first on it.
+ */
+function directionDay(rows: RouteRows['rows'], dirId: string | number): { first: number; last: number; surelyFirst: boolean } | null {
+  const own = cardRows(rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId));
+  const stretches = own.flatMap(p => [directionStretch(p), ...tailStretches(p)]).filter(s => s != null);
+  const spans = stretches.map(s => s.span).filter(s => s?.first != null && s.last != null);
+  if (!spans.length) return null;
+  const first = Math.min(...spans.map(s => s!.first!)), last = Math.max(...spans.map(s => s!.last!));
+  // Hours before the Overnight part starts are the night before's last trips, not this day's first.
+  const nightEnds = (PERIOD_MINUTES.overnight.start % MINUTES_PER_DAY) / 60;
+  const hours = [...own, ...stretches].flatMap(s => Object.entries(s.departuresByHour ?? {})).filter(([h, n]) => n > 0 && Number(h) >= nightEnds).map(([h]) => Number(h));
+  return { first, last, surelyFirst: hours.every(h => h >= Math.floor(first / 60)) };
+}
+
+/**
+ * CIV-5967 (Ryan: "The MCP could reply with Starts at X Then every X minutes from X to X"): a part of the day as one line, from
+ * the card's own lines and times. Directions that run alike are said once; otherwise each is named. A direction whose branches share
+ * a stretch gives that stretch's line (its branches stay in cardLines). Null where the card shows no service.
+ */
+function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number }>, rows: RouteRows['rows'], period: PeriodKey): string | null {
+  const part = PERIOD_MINUTES[period];
+  const parts = dirs.flatMap(d => {
+    const shared = d.lines.length > 1 && d.lines[0].label === SHARED_STRETCH_LABEL;
+    const day = directionDay(rows, d.dirId);
+    // Where the direction's day starts or ends inside this part, the line runs from or to that trip, not the part's own end. A
+    // branch's own line keeps the part's ends: the direction's first trip may be another branch's.
+    const whole = shared || d.lines.length === 1;
+    const within = (m: number | undefined, otherwise: number) => clockTime(whole && m != null && m > part.start && m < part.end ? m : otherwise);
+    const start = within(day?.first, part.start), end = within(day?.last, part.end);
+    return (shared ? d.lines.slice(0, 1) : d.lines).map(l => {
+      const bus = firstBusNamed(l.value);
+      return {
+        where: [d.direction, d.lines.length > 1 || !d.direction ? l.label : null].filter(Boolean).join(', '),
+        alone: d.lines.length === 1 ? '' : shared ? `${l.label}: ` : null,
+        text: headwayScheduleLine(l.value, start, end, bus != null && day != null && day.surelyFirst && clockTime(day.first) === bus),
+      };
+    });
+  });
+  if (!parts.length) return null;
+  if (parts[0].alone != null && parts.every(p => p.alone === parts[0].alone && p.text === parts[0].text)) return `${parts[0].alone}${parts[0].text}`;
+  return parts.map(p => `${p.where}: ${p.text}`).join('; ');
+}
+
+/** CIV-5967: route_frequency's part of the day: the card's lines and the one schedule line made from them, from one read of the card. */
+export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): { cardLines: CardLinesDirection[]; schedule: string | null } {
+  const dirs = cardDirectionsFor(r, period, context, nameOf);
+  return { cardLines: dirs.map(({ dirId: _dirId, ...d }) => d), schedule: scheduleOf(dirs, r.rows, period) };
+}
+
+function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): Array<CardLinesDirection & { dirId: string | number }> {
   const model = cardModelFor(r, period, context);
   if (!model) return [];
   // #1558 (West Coast Express: "every 35 min from 4:19 PM", though the first train leaves Waterfront at 3:50 PM): a line with a
@@ -71,7 +129,7 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
         if (high != null && high > 0 && lines[rowStart + i]) lines[rowStart + i].longestWaitMinutes = Math.round(high);
       });
       const at = lines.some(l => CLOCK_IN_LINE.test(l.value)) ? readAtOf(g.dirId) : null;
-      return { direction: g.boundLabel ?? null, lines, ...(at ? { readAt: at } : {}) };
+      return { dirId: g.dirId, direction: g.boundLabel ?? null, lines, ...(at ? { readAt: at } : {}) };
     })
     .filter(d => d.lines.length > 0);
 }

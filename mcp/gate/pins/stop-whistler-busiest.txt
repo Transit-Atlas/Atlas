@@ -50,10 +50,10 @@ ok: true
      "towards": "Marketplace - Free Shuttle",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 8 min",
-      "Midday (9 AM–3 PM)": "every 12 min",
-      "PM peak (3–7 PM)": "every 10 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 8 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 12 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 10 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -66,11 +66,11 @@ ok: true
      "towards": "Gondola Transit Exch Bay 6",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     }
    ],
@@ -86,17 +86,17 @@ ok: true
      "towards": "Cheakamus via Millar Creek - Valley Exp",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 25 min",
-      "Midday (9 AM–3 PM)": "every 25 min"
+      "AM peak (6–9 AM)": "Every 25 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 25 min from 9 AM to 3 PM"
      }
     },
     {
      "towards": "Cheakamus - Valley Exp",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 25 min",
-      "PM peak (3–7 PM)": "every 21 min",
-      "Evening (7–11 PM)": "every 27 min"
+      "Midday (9 AM–3 PM)": "Every 25 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 21 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 27 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -109,36 +109,36 @@ ok: true
      "towards": "Village",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     },
     {
      "towards": "Village - via Function Jct",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Cheakamus - via Function Jct",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     },
     {
      "towards": "Cheakamus Crossing at Bayly Park",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -154,33 +154,33 @@ ok: true
      "towards": "Village Exp",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Village Exp- via Function Jct",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Cheakamus Exp - via Function Jct",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Cheakamus Exp",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM"
      }
     }
    ]
@@ -193,22 +193,22 @@ ok: true
      "towards": "Village",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 31 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     },
     {
      "towards": "Spring Creek Dr at Khyber Lane",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 31 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     }
    ]
@@ -229,8 +229,8 @@ ok: true
      "towards": "Alpine/Emerald - via Nesters",
      "direction": 0,
      "periods": {
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     }
    ],
@@ -247,18 +247,18 @@ ok: true
      "towards": "Alpine - via Nesters",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 41 min",
-      "PM peak (3–7 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 41 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Village",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 16 min",
-      "Midday (9 AM–3 PM)": "every 33 min",
-      "PM peak (3–7 PM)": "every 15 min",
+      "AM peak (6–9 AM)": "Every 16 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 33 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
       "Evening (7–11 PM)": "2 trips from 7⁠–⁠9 PM"
      }
     }
@@ -272,9 +272,9 @@ ok: true
      "towards": "Emerald - via Spruve Grv",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM"
      }
     }
    ]
@@ -287,7 +287,7 @@ ok: true
      "towards": "Alpine - via Spruce Grv",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 41 min"
+      "Midday (9 AM–3 PM)": "Every 41 min from 9 AM to 3 PM"
      }
     }
    ],

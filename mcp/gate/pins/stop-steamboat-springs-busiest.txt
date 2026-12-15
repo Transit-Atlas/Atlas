@@ -25,10 +25,10 @@ ok: true
      "towards": "Hotels & Condominiums",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -41,19 +41,19 @@ ok: true
      "towards": "Downtown & West Steamboat Springs",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Ski Area",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -66,7 +66,7 @@ ok: true
      "towards": "Condominiums",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM"
      }
     }
    ]
@@ -79,14 +79,14 @@ ok: true
      "towards": "Downtown & West Steamboat Springs",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM"
      }
     },
     {
      "towards": "Ski Area",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM"
      }
     }
    ]
@@ -100,20 +100,20 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Walton Pond - The Ponds",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -127,9 +127,9 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 20 min",
-      "Midday (9 AM–3 PM)": "every 20 min",
-      "PM peak (3–7 PM)": "every 20 min"
+      "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 20 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM"
      }
     }
    ]
@@ -142,15 +142,15 @@ ok: true
      "towards": "Stockbridge",
      "direction": 0,
      "periods": {
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     },
     {
      "towards": "11th and Lincoln",
      "direction": 0,
      "periods": {
-      "Late (11 PM–2 AM)": "every 30 min"
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     },
     {
@@ -158,7 +158,7 @@ ok: true
      "loopsBackHere": true,
      "direction": 1,
      "periods": {
-      "Evening (7–11 PM)": "every 30 min"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -172,7 +172,7 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "Evening (7–11 PM)": "every 30 min"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -188,9 +188,9 @@ ok: true
      "towards": "Downtown & West Steamboat Springs",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     },
     {
@@ -198,10 +198,10 @@ ok: true
      "loopsBackHere": true,
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]

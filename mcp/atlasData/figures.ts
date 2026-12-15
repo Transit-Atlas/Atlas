@@ -1,12 +1,12 @@
 import type { PeriodFigure } from '../../shared/mcpStore';
-import { PERIOD_LABELS, formatPeriodRange, type PeriodKey } from '../../shared/config';
+import { PERIOD_KEYS, PERIOD_LABELS, formatPeriodRange, type PeriodKey } from '../../shared/config';
 import { publicTierOf } from '../../shared/rules/frequency';
 import { readingKeptAt } from '../../shared/routeHeadwayFilter';
 import { clockTime } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
 import { listRangeOptions } from '../../shared/effectiveHeadway';
 import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns';
-import { headwayEvery } from '../../shared/headwayText';
+import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
@@ -192,6 +192,24 @@ export function gradeSlowerThanCardLines(waitMinutes: number | null, directions:
   const from = directions.flatMap(d => d.lines.filter(l => minutesInShownText(l.value)[0] === waitMinutes).map(l => ({ dir: d.direction, l })))[0];
   if (!from) return null;
   return MCP_ANSWER_NOTES.gradeSlowerThanCardLines(waitMinutes, `"${from.l.label}" (${from.dir ? `${from.dir}, ` : ''}"${from.l.value}")`);
+}
+
+/**
+ * CIV-5967 (Ryan, 2026-12-15, picked 1; "should we really even be using those Frequency Map categorizations"): a part of the day
+ * leads with its schedule in plain words; the map's figure for it (shown, waitMinutes, filter, and why they read as they do)
+ * comes last, in `map`, for a question about the map. A meaning with no grade beside it (which trips are the night's last) is
+ * about the schedule, so it stays outside.
+ */
+export function periodScheduleFirst(f: ReturnType<typeof periodForAnswer>, schedule: string | null, rest: Record<string, unknown> = {}) {
+  const { period, hours, waitMinutes, shown, filter, meaning, warning, ...other } = f;
+  const { start, end } = PERIOD_MINUTES[PERIOD_KEYS.find(k => PERIOD_LABELS[k] === period)!];
+  const graded = waitMinutes != null || filter?.keptAt != null;
+  return {
+    period, hours, schedule: schedule ?? headwayScheduleLine(shown, clockTime(start), clockTime(end)),
+    ...(meaning && !graded ? { meaning } : {}),
+    ...other, ...rest,
+    map: { shown, waitMinutes, ...(filter ? { filter } : {}), ...(meaning && graded ? { meaning } : {}), ...(warning ? { warning } : {}) },
+  };
 }
 
 /**

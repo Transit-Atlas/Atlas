@@ -24,10 +24,10 @@ ok: true
      "towards": "Downtown",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min",
-      "Evening (7–11 PM)": "every 45 min",
-      "Late (11 PM–2 AM)": "every 45 min"
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 45 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 45 min from 11 PM to 2 AM"
      }
     }
    ],
@@ -44,8 +44,8 @@ ok: true
      "towards": "Guthrie City Harbor",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 45 min",
-      "PM peak (3–7 PM)": "every 45 min"
+      "Midday (9 AM–3 PM)": "Every 45 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 45 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -62,14 +62,14 @@ ok: true
      "towards": "Hospital via WV",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 60 min"
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM"
      }
     },
     {
      "towards": "Hospital via All Apts",
      "direction": 1,
      "periods": {
-      "PM peak (3–7 PM)": "every 60 min"
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -86,8 +86,8 @@ ok: true
      "towards": "SW Shopping",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -104,7 +104,7 @@ ok: true
      "towards": "TCAT Garage",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 24 min"
+      "Midday (9 AM–3 PM)": "Every 24 min from 9 AM to 3 PM"
      }
     }
    ],
@@ -145,10 +145,10 @@ ok: true
      "towards": "Downtown via Central",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 13 min",
-      "PM peak (3–7 PM)": "every 10 min",
-      "Evening (7–11 PM)": "every 24 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 13 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 10 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 24 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -214,20 +214,20 @@ ok: true
      "towards": "Downtown via EHP",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 70 min"
+      "Midday (9 AM–3 PM)": "Every 70 min from 9 AM to 3 PM"
      }
     },
     {
      "towards": "Downtown via None",
      "direction": 0,
      "periods": {
-      "PM peak (3–7 PM)": "every 86 min"
+      "PM peak (3–7 PM)": "Every 86 min from 3 PM to 7 PM"
      }
     }
    ],
    "allDestinations": {
     "AM peak (6–9 AM)": "Irregular",
-    "PM peak (3–7 PM)": "every 66 min",
+    "PM peak (3–7 PM)": "Every 66 min from 3 PM to 7 PM",
     "Evening (7–11 PM)": "4 trips from 7⁠–⁠11 PM",
     "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
    }
@@ -272,8 +272,8 @@ ok: true
      "towards": "Downtown",
      "direction": 0,
      "periods": {
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 15 min"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 15 min from 11 PM to 2 AM"
      }
     }
    ],

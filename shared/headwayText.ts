@@ -231,6 +231,35 @@ export function headwayPeriodShape(shape: { from?: string; until?: string; every
   return shape.thenGap != null ? `${text}, then ${headwayEvery(shape.then)}, with one ${delayAmount(shape.thenGap)} gap` : `${text}, then ${headwayEvery(shape.then)}`;
 }
 
+/** A clock time as clockTime writes it ("6 AM", "9:21 PM"). */
+const CLOCK = '\\d{1,2}(?::\\d{2})? [AP]M';
+const FIRST_BUS = new RegExp(`^At (${CLOCK}), then (.+)$`);
+const SLOW_START = new RegExp(`^(every .+? min), then every (.+?) from (${CLOCK})(.*)$`);
+const SPACING = new RegExp(`^(every [\\d–]+ min)(?: from (${CLOCK}))?(?: until (${CLOCK}))?(?:, then (every [\\d–]+ min))?(, with .+| [^,]+)?$`);
+
+/**
+ * CIV-5967 (Ryan, 2026-12-15: "The MCP could reply with Starts at X Then every X minutes from X to X"): a part of the day's
+ * words (headwayPeriodShape, periodEdgeText) with both ends named: "every 15 min" is "Every 15 min from 9 AM to 3 PM",
+ * "At 6 AM, then every 15 min from 6:38 AM" is "At 6 AM, then every 15 min from 6:38 AM to 9 AM", and "every 30 min until
+ * 9:21 PM, then every 60 min" is "Every 30 min from 7 PM to 9:21 PM, then every 60 min to 11 PM". `start` and `end` are the part
+ * of the day's own ends as clock text. `firstOfDay`: the one earlier bus is the direction's first of the day, so it reads
+ * "Starts at". Words with no spacing ("Irregular", "2 trips from 8–11 PM") come back as they are.
+ */
+export function headwayScheduleLine(text: string, start: string, end: string, firstOfDay = false): string {
+  const bus = FIRST_BUS.exec(text);
+  const rest = bus ? bus[2] : text;
+  const slow = SLOW_START.exec(rest);
+  const line = slow
+    ? `${slow[1]} from ${start}, then every ${slow[2]} min from ${slow[3]} to ${end}${slow[4]}`
+    : rest.replace(SPACING, (_all, every: string, from?: string, until?: string, then?: string, tail?: string) =>
+      `${every} from ${from ?? start} to ${until ?? end}${then ? `, then ${then} to ${end}` : ''}${tail ?? ''}`);
+  if (line === rest) return text;
+  return bus ? `${firstOfDay ? 'Starts at' : 'At'} ${bus[1]}, then ${line}` : `${line[0].toUpperCase()}${line.slice(1)}`;
+}
+
+/** CIV-5967: the one earlier bus a part of the day's words name ("At 6 AM, then every 15 min from 6:38 AM" is "6 AM"), or null. */
+export const firstBusNamed = (text: string): string | null => FIRST_BUS.exec(text)?.[1] ?? null;
+
 /**
  * CIV-1772: a period's text split into its frequency and the note after it, so a table can put the note on a second
  * line: "every 20 min, with one 37 min gap" is "every 20 min" and "one 37 min gap" (CIV-1787, Ryan: the note drops its
