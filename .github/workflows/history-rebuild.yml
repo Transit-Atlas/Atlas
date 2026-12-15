@@ -151,6 +151,12 @@ jobs:
       PERIOD: ${{ inputs.period }}
       REPICK: ${{ inputs.repick || startsWith(github.ref_name, 'dryrun/civ-1313-') }}
       FETCH_ONLY: ${{ inputs.fetch_only || false }}
+      # CIV-6037: the switches the release sets. Without them the rebuild reads each route by its slowest branch, and 287
+      # saved files were marked as read by their main stretch when they weren't (backfill-history-v2.ts now stops).
+      ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+      ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+      ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+      ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
       NODE_OPTIONS: --max-old-space-size=6144
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -368,6 +374,12 @@ jobs:
       PERIOD: ${{ inputs.period }}
       REPICK: ${{ inputs.repick }}
       REF_INPUT: ${{ inputs.ref }}
+      # CIV-6037: the switches the release sets. Without them the rebuild reads each route by its slowest branch, and 287
+      # saved files were marked as read by their main stretch when they weren't (backfill-history-v2.ts now stops).
+      ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+      ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+      ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+      ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
       NODE_OPTIONS: --max-old-space-size=6144
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
