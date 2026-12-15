@@ -2,6 +2,7 @@
 import { type DayName } from '../../shared/rules/days.js';
 import { DAY_NAMES, SHORT_PERIOD_DAYS, PERIOD_MAJORITY, MIN_VOTE_WEEKS, MIN_CYCLE_WEEKS_EACH, dayNumber, ymdOf, dayIndex } from './days.js';
 import { type ServiceDay, type ServiceDayTable } from './types.js';
+import { neverUsual } from './publicHolidays.js';
 import { anchorBlockWeeks, weekGrid, windowPeriods, mode, type WeekGrid } from './periods.js';
 
 export interface SkippedDate {
@@ -99,6 +100,10 @@ function twoWeekCycle(grid: WeekGrid, weeks: readonly number[], anchorWeek: numb
  * 5. When no whole week has every day on its vote (a short feed), the whole week with the most
  *    such days is read and each other day reads the period's date nearest the anchor with its
  *    vote. A day with no date at all stays empty.
+ * 6. CIV-6050: a public holiday, and every day of the weeks holding Christmas, New Year's Day and US
+ *    Thanksgiving, never votes (neverUsual): Spokane's three identical break Wednesdays beat four ordinary
+ *    ones that differ by a trip. A period with no other date of a day (its only Fridays are Dec 25 and Jan 1)
+ *    reads the nearest other date of that day, and only a feed with none at all reads the holiday.
  * 7. Each day reads its own date, so per-day service_ids never stack and part-week routes stay
  *    part-week.
  */
@@ -145,10 +150,23 @@ export function pickServiceWeek(table: ServiceDayTable): ServiceWeek {
   /** Nearer the anchor first; on a tie, the later one. */
   const nearer = (a: number, b: number) => distance(a) - distance(b) || b - a;
 
+  /** Rule 6: the dates of a day that may vote: the weeks' own that can be usual service, else the nearest other date of the day, else all of them. */
+  const otherDates = new Map<DayName, ServiceDay>();
+  const voting = byDayName((day, d): ServiceDay[] => {
+    const cells = weeks.map(w => grid.cells[w][d]).filter((c): c is ServiceDay => c != null);
+    const ordinary = cells.filter(c => !neverUsual(c.date));
+    if (ordinary.length > 0 || cells.length === 0) return ordinary;
+    const others = [...(table.history ?? []), ...table.days].filter(c => c.day === day && c.signature !== '' && !neverUsual(c.date));
+    others.sort((a, b) => nearer(dayNumber(a.date), dayNumber(b.date)));
+    if (others.length === 0) return cells;
+    otherDates.set(day, others[0]);
+    return [others[0]];
+  });
+
   // Rule 2: the vote per day.
   const anchorInPeriod = weeks.includes(anchorWeek);
-  const votes = byDayName((_, d): DayVote | null => {
-    const cells = weeks.map(w => grid.cells[w][d]).filter((c): c is ServiceDay => c != null);
+  const votes = byDayName((day, d): DayVote | null => {
+    const cells = voting[day];
     if (cells.length === 0) return null;
     const cycle = anchorInPeriod ? twoWeekCycle(grid, weeks, anchorWeek, d) : null;
     if (cycle) return cycle;
@@ -168,7 +186,7 @@ export function pickServiceWeek(table: ServiceDayTable): ServiceWeek {
       const inWindow = new Map<string, number>();
       for (const week of narrowed ? weeks.map(w => grid.cells[w]) : grid.cells.slice(weeks[0])) {
         const c = week[d];
-        if (c) inWindow.set(c.signature, (inWindow.get(c.signature) ?? 0) + 1);
+        if (c && !neverUsual(c.date)) inWindow.set(c.signature, (inWindow.get(c.signature) ?? 0) + 1);
       }
       const top = cells.length < MIN_VOTE_WEEKS ? ranked : ranked.filter(([, v]) => v.weeks === ranked[0][1].weeks);
       top.sort(([sa, a], [sb, b]) => (inWindow.get(sb) ?? 0) - (inWindow.get(sa) ?? 0) || nearer(a.nearest, b.nearest));
@@ -189,7 +207,7 @@ export function pickServiceWeek(table: ServiceDayTable): ServiceWeek {
   if (anchorInPeriod && currentDays < SHORT_PERIOD_DAYS && table.history?.length) {
     for (const [d, day] of DAY_NAMES.entries()) {
       const vote = votes[day];
-      if (!vote || vote.of >= MIN_VOTE_WEEKS) continue;
+      if (!vote || vote.of >= MIN_VOTE_WEEKS || otherDates.has(day)) continue;
       const tableWeeks = grid.cells.filter(week => week[d]?.signature === vote.signature).length;
       const past = table.history.filter(c => c.day === day);
       if (tableWeeks > 1 || past.some(c => c.signature === vote.signature)) continue;
@@ -228,6 +246,10 @@ export function pickServiceWeek(table: ServiceDayTable): ServiceWeek {
     const vote = votes[day];
     if (!vote) return null;
     const own = picked != null ? grid.cells[picked][d] : null;
+    if (otherDates.has(day)) {
+      substituted.push(day);
+      return otherDates.get(day)!;
+    }
     if (own && own.signature === vote.signature) return own;
     let options = weeks.map(w => grid.cells[w][d]).filter((c): c is ServiceDay => c?.signature === vote.signature);
     // A one-off's usual pattern (above) is read from the table's nearest date with it, or from history.

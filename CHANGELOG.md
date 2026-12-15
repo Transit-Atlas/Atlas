@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The map no longer takes a holiday week for a normal one**: Spokane's 66 showed no regular midday service though it runs every 30 minutes on an ordinary weekday; holidays and the Christmas, New Year and US Thanksgiving weeks no longer count as usual service.
 - **Live's vehicle list opens at the same height as every other left panel**: it started lower under the search bar than the route, stop and agency cards.
 - **Studio's agency panels hide when you click the map**: they stayed up until their tab was closed; a button with the panel's name brings one back.
 - **Studio's Live route panel fits its width**: its week by week table was wider than the panel, which scrolled sideways and cut off the first columns.

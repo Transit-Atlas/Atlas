@@ -4,6 +4,7 @@ import { type DayName } from '../../shared/rules/days.js';
 import { DAY_NAMES, dayNumber, ymdOf } from './days.js';
 import { type ServiceDayTableInput } from './types.js';
 import { buildServiceDayTable } from './table.js';
+import { SCHOOL_BREAKS_READ_AS_THEY_RUN, weekBeforeBreak } from './schoolBreak.js';
 import { pickServiceWeek, type ServiceWeek } from './serviceWeek.js';
 import { anchorWeekOf, routesInWeek, routesLeftOutOfPick, skipAnchorWeekHolidays } from './anchorWeek.js';
 import { findListingEnd, type ListingEnd, type ListingRoutes } from './listingEnd.js';
@@ -44,6 +45,9 @@ export function pickRiderWeek(input: Pick<ServiceDayTableInput, 'calendar' | 'ca
   const anchor = listingEnd ? ymdOf(dayNumber(listingEnd.date) - 6) : input.anchor;
   const table = buildServiceDayTable({ calendar: input.calendar, calendarDates: input.calendarDates, trips: input.trips, anchor });
   let week = pickServiceWeek(table);
+  // CIV-6050: with breaks read as the normal week, a break long enough to be its own timetable reads the week before it.
+  const beforeBreak = SCHOOL_BREAKS_READ_AS_THEY_RUN ? null : weekBeforeBreak({ ...input, anchor }, week);
+  if (beforeBreak) week = pickServiceWeek(buildServiceDayTable({ calendar: input.calendar, calendarDates: input.calendarDates, trips: input.trips, anchor: beforeBreak }));
   // The anchor's own week, read as it is: the routes it has that the voted week lacks (the gate reads them from the artifact).
   const anchorTable = anchor === input.anchor ? table : buildServiceDayTable({ calendar: input.calendar, calendarDates: input.calendarDates, trips: input.trips, anchor: input.anchor });
   const anchorWeek = anchorWeekOf(anchorTable);

@@ -651,8 +651,8 @@ describe('splitServicePeriods', () => {
       expect(week.services.Wednesday).toEqual(['SH']);
       expect(Number(week.dates.Wednesday)).toBeLessThan(20261219);
     }
-    // From the holiday's own first day, the holiday is what runs.
-    expect(at('20261221').services.Wednesday).toEqual(['HO']);
+    // CIV-6050: a timetable that runs only in the Christmas and New Year weeks is never the usual one, even while it runs.
+    expect(at('20261221').services.Wednesday).toEqual(['SH']);
   });
 });
 

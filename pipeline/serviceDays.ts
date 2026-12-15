@@ -10,7 +10,8 @@
  * - pickServiceWeek reads one real Monday-Sunday week from that table. Each day of the week takes
  *   the trips-per-route pattern seen on the most weeks of the service period in force, so a
  *   holiday, a bus bridge, a game day or a break week is a day that loses the vote, with no
- *   holiday list and no fixed window.
+ *   fixed window. Public holidays and the Christmas, New Year and US Thanksgiving weeks never vote (CIV-6050,
+ *   service-days/publicHolidays.ts).
  *
  * Pure: no I/O, no clock (the anchor is passed in). Not wired into processing yet; nothing reads it.
  *
