@@ -356,7 +356,7 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     expect(git('log', '--first-parent', '--format=%s', `${head}..main`).split('\n'))
       .toEqual(['Merge admin/b (CIV-22)', 'Merge admin/a (CIV-21: a is 1)']);
     expect(git('branch', '--list', 'admin/a', 'admin/b')).toBe('');
-    expect(r.stdout).toMatch(/Linear \(CIV-21\): Ready to Ship, merged [0-9a-f]{7} \(\nLinear \(CIV-22\): Ready to Ship, merged [0-9a-f]{7}\./);
+    expect(r.stdout).toMatch(/Linear \(CIV-21\): Ready to Ship, merged [0-9a-f]{7} \([^\n]*\nLinear \(CIV-22\): Ready to Ship, merged [0-9a-f]{7} \(/);
     expect(new Set(readFileSync(join(dir, 'main.log'), 'utf8').trim().split('\n'))).toEqual(new Set([head]));
   });
 

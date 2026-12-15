@@ -34,23 +34,28 @@ export const STEPS = [
 // ---------- Ryan's words ----------
 
 const QUOTED = /"((?:\\.|[^"\\])+)"|“([^”]+)”/g;
-/** Straight after his name, or after "his (exact) words", with only a short lead-in (a date, "in the admin chat") between. */
-const ATTRIBUTED = /(?:\bRyan\b|\b[Hh]is (?:exact )?words|\bQuote:)[^"“”\n]{0,160}(?=["“])/g;
-/** What may sit between two of his quotes in a row: `"a" and "b"`, `"a" / "b"`, `"a". Then: "b"`. */
-const JOIN = /^[\s.,;:/]*(?:(?:and|then|also)[\s.,;:/]*)*$/i;
+/** Where a line starts speaking of his words. */
+const ATTRIBUTED = /\bRyan\b|\b[Hh]is (?:exact )?words|\bQuote:/g;
+/** How far past that his words may start, when no colon leads into them. */
+const NEAR = 160;
+/** What may sit between two of his quotes in a row: `"a" and "b"`, `"a" / "b"`, `"a". Then: "b"`, `"1", confirmed as "b"`. */
+const JOIN = /^[\s.,;:/*]*(?:(?:and|then|also|confirmed as)[\s.,;:/*]*)*$/i;
 
-/** Every quote attributed to Ryan in the text, in order, without repeats. */
+/**
+ * Every quote attributed to Ryan in the text, in order, without repeats. A line can quote a label before it gets to him
+ * ('Ryan, when told the "All routes" card is an agency card: "lmfao ..."'), so the first quote after a colon wins.
+ */
 export function ryanQuotes(text: string): string[] {
   const out: string[] = [];
   for (const line of text.split('\n')) {
+    const quotes = [...line.matchAll(QUOTED)].map(q => ({ start: q.index, end: q.index + q[0].length, words: (q[1] ?? q[2]).replace(/\\(.)/g, '$1').trim() }));
     for (const lead of line.matchAll(ATTRIBUTED)) {
-      let at = lead.index + lead[0].length;
-      for (const q of line.slice(at).matchAll(QUOTED)) {
-        const start = lead.index + lead[0].length + q.index;
-        if (!JOIN.test(line.slice(at, start))) break;
-        out.push((q[1] ?? q[2]).replace(/\\(.)/g, '$1').trim());
-        at = start + q[0].length;
-      }
+      const from = lead.index + lead[0].length;
+      if (quotes.some(q => q.start < lead.index && q.end > lead.index)) continue; // his name inside a quote
+      const after = quotes.filter(q => q.start >= from);
+      let at = after.findIndex(q => /:[\s*]*$/.test(line.slice(from - 1, q.start)));
+      if (at < 0) at = after.length && after[0].start - from <= NEAR ? 0 : after.length;
+      for (let k = at; k < after.length && (k === at || JOIN.test(line.slice(after[k - 1].end, after[k].start))); k++) out.push(after[k].words);
     }
   }
   return [...new Set(out)];
@@ -103,7 +108,7 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
   for (const s of STEPS) if (!record.steps.find(r => r.step === s)?.saw.trim()) out.push(`step not done: ${s}`);
   if (!record.differences.length && !record.noDifferences) out.push('no differences listed, and the reviewer doesn\'t say there are none');
   for (const d of record.differences) {
-    const o = d.outcome;
+    const o = d.outcome && typeof d.outcome === 'object' ? d.outcome : null;
     if (o && 'ryan' in o && typeof o.ryan === 'string') {
       const why = notHisWords(o.ryan, o.option, record);
       if (why) out.push(`"${d.what}" ${why}`);
