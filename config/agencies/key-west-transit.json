@@ -4,6 +4,7 @@
   "displayArea": "Key West",
   "websiteUrl": "https://kwtransit.com",
   "region": "Florida",
+  "ntdId": "41060",
   "center": [
     24.5551,
     -81.78
@@ -38,12 +39,12 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20250228",
   "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",

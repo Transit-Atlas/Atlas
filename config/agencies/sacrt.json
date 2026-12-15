@@ -8,6 +8,7 @@
     -121.4032
   ],
   "region": "California",
+  "ntdId": "90019",
   "bbox": [
     38.39,
     -121.77,
@@ -15,7 +16,11 @@
     -121.09
   ],
   "feedUrl": "https://apps.sacrt.com/gtfs/srtd/google_transit.zip",
-  "historyMdbFeedIds": ["mdb-3621", "mdb-2137", "mdb-1296"],
+  "historyMdbFeedIds": [
+    "mdb-3621",
+    "mdb-2137",
+    "mdb-1296"
+  ],
   "mdbFeedUrl": "https://apps.sacrt.com/gtfs/srtd/google_transit.zip",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "SEP26 GTFS",
@@ -34,7 +39,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270102-46ea2ee24b05d055",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -62,7 +67,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270102",
   "lastServiceWeek": "b5612c9f877e86db",

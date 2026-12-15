@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
 import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, SITE_URL } from '../../shared/rules/paths.ts';
-import { INTERNAL_TEST_PARAM } from '../../src/lib/internalTest.ts';
+import { INTERNAL_TEST_PARAM } from '../../shared/internalTest.ts';
 import { silentReason } from './recorderSilent.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 

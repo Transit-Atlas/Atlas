@@ -10,9 +10,9 @@
  * common base); a metro missing from the 15-minute run has no qualifying stop there, so 0.
  */
 
-import { headwayEvery } from '../../shared/headwayText';
-import { countText, percentText } from '../../shared/numberText';
-import { FREQUENT_GRADES } from '../../shared/frequentService';
+import { headwayEvery } from './headwayText';
+import { countText, percentText } from './numberText';
+import { FREQUENT_GRADES } from './frequentService';
 
 /** One metro row of a coverage run (`byCma` in canada-15-minute.json and the others). */
 export interface CoverageRunMetro {

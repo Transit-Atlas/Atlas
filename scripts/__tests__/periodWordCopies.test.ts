@@ -50,4 +50,14 @@ describe('period names come from one list (CIV-3947)', () => {
     }
     expectOnlyShrinks('periodWordCopies', found, { about: 'CIV-3947: a period key paired with a hand-typed period name, per file, outside shared/rules/periods.ts and shared/periodWords.ts (tests and the MCP\'s typed test questions excluded). Import PERIOD_LABELS, PERIOD_WORD, PERIOD_IN_SENTENCE or ALL_DAY_LABEL instead; a new copy fails.' });
   });
+  // CIV-5848: MCP-facing source names no part of the day outside the six labels ("morning rush", "early morning" read
+  // as periods the schedules never use) and never re-cases a label by hand (PERIOD_WORD is the in-sentence name). The
+  // generated methods doc is left out: its "rush hour" is the Part-time pattern's own wording, not a period name.
+  it('keeps invented period names and hand-cased labels out of the MCP source', () => {
+    const hits = FILES.filter(f => f.startsWith('mcp/') && !f.endsWith('.generated.ts')).flatMap(f =>
+      stripComments(readFileSync(f, 'utf8')).split('\n')
+        .filter(line => /morning rush|rush hour|early morning|PERIOD_LABELS\[[^\]]+\]\.replace\(/i.test(line))
+        .map(line => `${f}: ${line.trim()}`));
+    expect(hits).toEqual([]);
+  });
 });

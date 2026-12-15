@@ -11,13 +11,14 @@
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": "7/8/2026",
   "region": "California",
+  "ntdId": "90256",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
     "Burbank, California",
     "North Hollywood, California",
     "Universal City, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -42,7 +43,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

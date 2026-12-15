@@ -4,6 +4,7 @@
   "displayArea": "Wichita",
   "websiteUrl": "http://www.wichitatransit.org",
   "region": "Kansas",
+  "ntdId": "70015",
   "center": [
     37.69,
     -97.34
@@ -16,7 +17,7 @@
   "cities": [
     "Wichita, Kansas"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261218",
@@ -45,7 +46,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20261218",
   "lastServiceWeek": "c3ae93e734bd1912",

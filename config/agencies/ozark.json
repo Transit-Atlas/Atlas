@@ -9,6 +9,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Arkansas",
+  "ntdId": "60072",
   "center": [
     36.2286,
     -94.1702
@@ -18,7 +19,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/ozark/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,22 +42,31 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20270110-292ee691da2a610d",
-  "lastFeedContentKey": "88922ec596a53959",
+  "lastRawArchiveKey": "20270113-02233c54e6fc96f7",
+  "lastFeedContentKey": "79bfec605f21adbf",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261210",
+  "lastFeedStart": "20261213",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "a951f0a23460f047",
-  "feedObtainedAt": "20261211",
+  "feedObtainedAt": "20261214",
   "lastTimetableKey": "a1510b65657769ac",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "37075db57b64b5e9"
 }

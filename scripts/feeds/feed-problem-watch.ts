@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { peekFeedDates } from '../../pipeline/feedDates.js';
+import { parseCsv } from '../../pipeline/parseGtfs.js';
 import { recordedFeedExpiry } from '../../pipeline/refreshMeta.js';
 import { isEntryPoint } from '../../pipeline/historyPublishLib.js';
 import { compareDirections, rtTrips, staticTripsFromZip } from '../live/rt-direction-check.js';
@@ -96,12 +97,9 @@ const feedUrlOf = (slug: string) => (JSON.parse(readFileSync(resolve('config/age
 /** Trips on the route (by short name) whose first stop time is before `before` (HH:MM:SS), as "trip_id first-time". */
 export async function earlyTrips(buf: Buffer, route: string, before: string): Promise<string[]> {
   const zip = await JSZip.loadAsync(buf);
-  const rows = async (name: string): Promise<Array<Record<string, string>>> => {
-    const text = (await zip.file(name)?.async('string'))?.replace(/^\uFEFF/, '') ?? '';
-    const [head, ...lines] = text.split(/\r?\n/).filter(Boolean);
-    const cols = (head ?? '').split(',');
-    return lines.map(l => Object.fromEntries(l.split(',').map((v, i) => [cols[i], v.replace(/^"|"$/g, '')])));
-  };
+  // CIV-5850: through the shared CSV parser, so quoted commas and doubled quotes stay in their field.
+  const rows = async (name: string): Promise<Array<Record<string, string>>> =>
+    parseCsv<Record<string, string>>((await zip.file(name)?.async('string')) ?? '');
   const routeIds = new Set((await rows('routes.txt')).filter(r => r.route_short_name === route).map(r => r.route_id));
   const tripIds = new Set((await rows('trips.txt')).filter(t => routeIds.has(t.route_id)).map(t => t.trip_id));
   const first = new Map<string, { seq: number; time: string }>();

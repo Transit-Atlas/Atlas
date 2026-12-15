@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-352/latest.zip",
   "region": "South Carolina",
+  "ntdId": "40110",
   "lastFeedExpiry": "20270527",
   "lastFeedVersion": "UTC: 05-Nov-2026 17:17",
   "lastRefreshedAt": "2026-11-07",
@@ -24,7 +25,7 @@
     "Charleston, South Carolina",
     "Mount Pleasant, South Carolina"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270527",
@@ -50,7 +51,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedStart": "20261105",
   "feedRefreshStatus": "current",

@@ -12,7 +12,7 @@ const spread = { late: [0.01, 0.2, 0.1], tripTime: [20, 40, 30], extraWait: [0.1
 
 describe('WeekTable', () => {
   const tiles = kpiTiles(weekly, spread);
-  const view = () => render(<WeekTable tiles={tiles} scope="TTC" notes={['more than 5½ min late']} caption="Grey = within normal day-to-day change" captionTitle="rule" excluding="Excluding Oct 11 and Oct 4" excludingTitle="Oct 4 and 11 left out: gaps in the recordings those days" />);
+  const view = () => render(<WeekTable tiles={tiles} scope="TTC" notes={['more than 5½ min late']} caption="Grey = within normal day-to-day change" captionTitle="rule" excluding="Excluding Oct 11 and Oct 4" excludingTitle="Oct 4 and 11 left out because of gaps in the recordings those days" />);
 
   it('is a real table: measures as row headers, This week and Last week as column headers', () => {
     view();
@@ -20,7 +20,7 @@ describe('WeekTable', () => {
     expect(within(table).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Measure', 'Last week', 'This week']);
     // The scope and the days left out sit top right beside the title, as on the late-by-hour chart (Ryan, 2026-11-27).
     // CIV-5473: the note shows the reason (excludingTitle) where a caller passes it.
-    expect(screen.getByTestId('section-notes').textContent).toBe('TTC·Oct 4 and 11 left out: gaps in the recordings those days');
+    expect(screen.getByTestId('section-notes').textContent).toBe('TTC·Oct 4 and 11 left out because of gaps in the recordings those days');
     // CIV-5554 (Ryan: "4 different notices"): every measure is a row (supersedes CIV-5471's "Same as last week" line).
     expect(within(table).getAllByRole('rowheader').map(h => h.textContent)).toEqual(['Late', 'Trip time', 'Extra wait', 'Bunching', 'Service delivered']);
   });
@@ -41,7 +41,7 @@ describe('WeekTable', () => {
     expect(screen.getByText('more than 5½ min late')).toBeTruthy();
     expect(screen.getByText('Grey = within normal day-to-day change').getAttribute('title')).toBe('rule');
     // CIV-5473: the reason is shown in words, once, not "Excluding …" with a hover.
-    expect(screen.getAllByText(/left out: gaps in the recordings those days/)).toHaveLength(1);
+    expect(screen.getAllByText(/left out because of gaps in the recordings those days/)).toHaveLength(1);
     expect(screen.queryByText(/Excluding/)).toBeNull();
   });
 });
@@ -63,3 +63,23 @@ describe('one arrow rule for all five rows', () => {
   });
 });
 
+
+// CIV-5554 (Ryan's TTC shot: values cut at the card's edge, "Trip time vs schedule" on three lines): in Studio's narrow card each
+// measure's name has its own full-width row over its figures, so no value shares a line with a long name.
+describe('WeekTable stacked (CIV-5554)', () => {
+  const tiles = kpiTiles(weekly, spread);
+  it('puts each name on its own full-width row and both figures under it, in the Last week and This week columns', () => {
+    render(<WeekTable tiles={tiles} stacked />);
+    const table = screen.getByRole('table');
+    expect([...table.querySelectorAll('thead th')].map(h => h.textContent)).toEqual(['Measure', 'Last week', 'This week']);
+    const names = [...table.querySelectorAll('th[scope="colgroup"]')];
+    expect(names.map(n => n.textContent)).toEqual(['Late', 'Trip time', 'Extra wait', 'Bunching', 'Service delivered']);
+    for (const n of names) expect(n.getAttribute('colspan')).toBe('3');
+    // Overflow guard: the figures never wrap; the names have the whole width.
+    const figures = names.map(n => n.closest('tr')!.nextElementSibling!.querySelectorAll('td'));
+    for (const tds of figures) {
+      expect(tds).toHaveLength(3);
+      for (const td of [...tds].slice(1)) expect(td.className).toMatch(/whitespace-nowrap/);
+    }
+  });
+});

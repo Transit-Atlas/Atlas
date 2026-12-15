@@ -2,7 +2,7 @@ import { idbGet, idbSet } from './idbCache.js';
 import { withVersionParam } from './versionedUrl.js';
 
 /** How long a file may take to arrive before the read gives up. */
-const FETCH_TIMEOUT_MS = 60_000;
+export const FETCH_TIMEOUT_MS = 60_000;
 
 /**
  * A file's JSON from this browser's stored copy, else the network (stored once read, after `transform` has changed it in

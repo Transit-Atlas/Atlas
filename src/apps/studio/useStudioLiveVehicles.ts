@@ -1,6 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { onMapRoutes, useMapRoutesFor } from '../../context/MapRoutes';
 import { useLiveVehiclesMapOverlay, type LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
+import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { useLiveFeeds } from '../../hooks/useLiveFeeds';
+import { liveRouteKeyNow } from '../live/liveVehicles/liveRouteKeyNow';
 
 const NO_VEHICLES: LiveVehicle[] = [];
 
@@ -19,11 +22,17 @@ export interface StudioLiveVehicles {
 export function useStudioLiveVehicles(slug: string, route: string | null): StudioLiveVehicles {
   const { vehiclesBySlug, errorBySlug } = useLiveFeeds(true, [slug], slug);
   const feedError = errorBySlug[slug] ?? null;
-  const vehicles = vehiclesBySlug[slug] ?? NO_VEHICLES;
+  // CIV-5794: with no route open, only vehicles on routes the map's filters keep, as the network lines (MapRoutes).
+  const mapRoutes = useMapRoutesFor(slug);
+  const all = vehiclesBySlug[slug] ?? NO_VEHICLES;
+  const vehicles = useMemo(() => (route || !mapRoutes ? all : onMapRoutes(all, mapRoutes, v => v.routeShortName)), [all, route, mapRoutes]);
+  // CIV-5990: the open route in the map's own key form, as Live passes it, so the other routes' lines fade with their vehicles.
+  const geo = useAgencyGeo(slug);
+  const mapRouteKey = useMemo(() => (route ? liveRouteKeyNow(slug, geo, route) : null), [slug, geo, route]);
   const { setOverlay } = useLiveVehiclesMapOverlay();
   useEffect(() => {
-    setOverlay({ vehicles, focus: route ? { agencySlug: slug, routeShortName: route } : null });
-  }, [setOverlay, vehicles, slug, route]);
+    setOverlay({ vehicles, mapRouteKey, focus: route ? { agencySlug: slug, routeShortName: route } : null });
+  }, [setOverlay, vehicles, mapRouteKey, slug, route]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return { vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError };
 }

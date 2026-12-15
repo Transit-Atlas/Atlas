@@ -11,13 +11,14 @@
   "feedUrl": "https://cats.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2065/latest.zip",
   "region": "Louisiana",
+  "ntdId": "60022",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20260619",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Baton Rouge, Louisiana"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -45,7 +46,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

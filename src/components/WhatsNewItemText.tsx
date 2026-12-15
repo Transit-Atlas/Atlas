@@ -1,4 +1,4 @@
-import type { WhatsNewItem } from '../data/whatsNew';
+import type { WhatsNewItem } from '../../shared/whatsNew';
 
 import Tag from './ui/Tag';
 import { NEW_TAG, UPDATED_TAG } from '../../shared/noticeCopy';

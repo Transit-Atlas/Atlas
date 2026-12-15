@@ -4,7 +4,7 @@ import { MAP_COLOURS_LABEL, TIME_LABEL } from '../../../shared/noticeCopy';
 import { vehiclesWord } from '../../../shared/modeVehicles';
 import { RouteTitleName } from '../../components/RouteRowName';
 import MapKey from '../../components/ui/MapKey';
-import { dashedLineSwatch } from '../../styles';
+import { dashedLineSwatch, CARD_NOTICE } from '../../styles';
 import { PanelBody } from '../../components/ui/Panel';
 import { StudioRouteSearch, useStudioSearchOpen } from './StudioSearch';
 import StudioPanel from '../../components/ui/WidePanel';
@@ -16,7 +16,7 @@ import CardRouteList from '../../components/Interval/CardRouteList';
 import { usePageMapOverlay, type MapPick } from '../../context/PageMapOverlay';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../../shared/config';
-import { periodChoices, timeChipLabel } from '../../components/Interval/pickers';
+import { periodChoices, timeChipContent, timeChipLabel } from '../../components/Interval/pickers';
 import { useStudioTimeSetting, type StudioTime } from './useStudioTime';
 import { PAGE_NAMES } from '../../../shared/pageNames';
 import { capitalizeFirst } from '../../../shared/headwayText';
@@ -171,7 +171,7 @@ function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, schedul
       <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{(hoverHour != null ? hourTitle(hoverHour) : rowSeries ? rowPeriodLine(rowSeries, period) : periodLine(period)) ?? '\u00a0'}</p>
       <FleetNowTable modes={modes} runningNow={runningNow} scheduledNow={scheduledNow} onRowHover={setHoveredRow} />
       {/* CIV-2016: the scheduled figures are Atlas's, without the agency's spares (the MCP's buses_needed says the same). */}
-      <p className={`m-0 mt-2 ${CARD_NOTE}`}>{scheduledVehiclesNote(word)}</p>
+      <p className={`m-0 mt-2 ${CARD_NOTICE}`}>{scheduledVehiclesNote(word)}</p>
     </>
   );
 }
@@ -291,7 +291,7 @@ export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, a
   const menus: (StudioMenu | null)[] = [
     agencyMenu,
     // CIV-2001 (Ryan chose 1): no Route chip; the top bar's search box finds a route (StudioSearch.tsx).
-    periods.length ? { key: 'period', label: timeChipLabel(periodSetting === NOW_PERIOD, period), value: periodSetting, options: periodChoices(periods, period), onPick: k => setPeriod(k as PeriodKey | typeof NOW_PERIOD), panelClassName: 'w-56' } : null,
+    periods.length ? { key: 'period', label: timeChipLabel(periodSetting === NOW_PERIOD, period), face: timeChipContent(periodSetting === NOW_PERIOD, period), value: periodSetting, options: periodChoices(periods, period), onPick: k => setPeriod(k as PeriodKey | typeof NOW_PERIOD), panelClassName: 'w-56' } : null,
   ];
   return (
     <>

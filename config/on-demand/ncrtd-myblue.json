@@ -92,7 +92,7 @@
       "La Cienega": {
         "serviceName": "MyBlue",
         "serviceHours": "Monday to Friday, temporarily 6:00 a.m. to 7:30 a.m. and 3:30 p.m. to 4:30 p.m.",
-        "hoursNote": "The MyBlue page conflicts with itself: it lists regular hours of 6:00 a.m. to noon and 3:30 p.m. to 7:30 p.m., and also says the hours are temporarily modified to 6:00 to 7:30 a.m. and 3:30 to 4:30 p.m. The narrower temporary hours are shown.",
+        "hoursNote": "Hours are temporarily shortened to 6:00 to 7:30 a.m. and 3:30 to 4:30 p.m. (usually 6:00 a.m. to noon and 3:30 to 7:30 p.m.). The shorter hours are shown.",
         "availability": {
           "Weekday": [
             {

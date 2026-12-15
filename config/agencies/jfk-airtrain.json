@@ -4,6 +4,7 @@
   "displayArea": "New York City",
   "websiteUrl": "https://www.jfkairport.com/to-from-airport/air-train",
   "region": "New York",
+  "ntdIdMissing": "Not found (Port Authority of NY and NJ airport train; no NTD record)",
   "center": [
     40.6552,
     -73.7974
@@ -21,7 +22,7 @@
   "lastRefreshedAt": "2026-11-16",
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20261231-ca109e9e65708d5f",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -43,7 +44,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Pennsylvania",
+  "ntdId": "30206",
   "center": [
     39.9595,
     -76.7404
@@ -19,7 +20,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://realtime.rabbittransit.org/InfoPoint/GTFS-Zip.ashx",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270531",
@@ -34,31 +35,30 @@
       "validationWarnings": 0,
       "shapeAnomalies": 6,
       "routeHeadwayMismatches": 0,
-      "featureCount": 150,
+      "featureCount": 148,
       "feedExpiry": "20270531",
-      "routeCount": 28,
+      "routeCount": 27,
       "problemShapes": 1,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20270531-0829c6a43eef3ece",
-  "lastFeedContentKey": "1855e6dec6916aef",
+  "lastRawArchiveKey": "20270531-edc6663191ee11b2",
+  "lastFeedContentKey": "1021421e37e82690",
   "lastFeedExpiry": "20270531",
   "lastPeekedExpiry": "20270531",
-  "lastFeedStart": "20261122",
-  "lastFeedVersion": "20261119",
-  "lastRefreshedAt": "2026-11-27",
+  "lastFeedStart": "20261206",
+  "lastFeedVersion": "20261203",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "aa6bdf3d739f9f58",
-  "feedObtainedAt": "20261127",
-  "lastTimetableKey": "9a6dc8ed0d3dffc6",
-  "timetableChangedAt": "20261127",
-  "refusedFeedSha256": "c79af9a209241e07086b0bc8eef158a3aaf8324bd4b1e8125e6a758dedb845ef"
+  "lastServiceWeek": "534fe314faaffd1f",
+  "feedObtainedAt": "20261215",
+  "lastTimetableKey": "c070df6b53e7c804",
+  "timetableChangedAt": "20261215",
+  "lastProcessConfigKey": "49342a86c73c8ffe"
 }

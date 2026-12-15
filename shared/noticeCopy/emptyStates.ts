@@ -78,7 +78,7 @@ export const PART_TIME_ROUTES_NOUN = 'part-time routes';
 export const HIDDEN_ROUTES_UNAVAILABLE = 'The hidden-route list is unavailable right now.';
 
 // N117 settings-no-degraded-feeds
-export const NO_DEGRADED_FEEDS = 'No degraded or unusable feeds are currently recorded.';
+export const NO_DEGRADED_FEEDS = 'No agencies have known data-quality problems right now.';
 
 // N119 story-map-loading: loadingText with the agency's network, "Loading MiWay’s network…".
 export const storyMapLoadingText = (agencyName: string) => loadingText(`${agencyPossessive(agencyName)} network`);
@@ -87,7 +87,7 @@ export const storyMapLoadingText = (agencyName: string) => loadingText(`${agency
 export const storyMapFailedText = (agencyName: string) => `The ${agencyName} network preview is unavailable.`;
 
 // N118 settings-no-feed-matches
-export const NO_FEED_MATCHES = 'No feeds match your search or filter.';
+export const NO_FEED_MATCHES = 'No agencies match your search or filter.';
 
 /**
  * Every search box's hint, in one place (CIV-1569): "Find " + what the box finds + "…" ("Find routes…", "Find an

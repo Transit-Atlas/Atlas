@@ -8,6 +8,7 @@
     -121.1751
   ],
   "region": "Washington",
+  "ntdId": "00299",
   "bbox": [
     45.59,
     -121.55,
@@ -44,9 +45,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270601",

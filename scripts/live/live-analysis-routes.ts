@@ -9,7 +9,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import Papa from 'papaparse';
+import { parseCsv } from '../../pipeline/parseGtfs';
 import { LIVE_TTC_FOLLOWED_ROUTES } from '../../shared/rules/live';
 
 if (process.argv.includes('--followed')) { console.log(LIVE_TTC_FOLLOWED_ROUTES.join('\n')); process.exit(0); }
@@ -19,7 +19,7 @@ const archive = arg('archive'), gtfs = arg('gtfs');
 if (!archive || !gtfs) { console.error('usage: live-analysis-routes.ts --archive <dir> --gtfs <folder>[,<folder>...]'); process.exit(1); }
 const scheduled = new Set<string>();
 for (const dir of gtfs.split(',')) {
-  const rows = Papa.parse<Record<string, string>>(readFileSync(join(dir, 'routes.txt'), 'utf8').replace(/^﻿/, ''), { header: true, skipEmptyLines: true }).data;
+  const rows = parseCsv<Record<string, string>>(readFileSync(join(dir, 'routes.txt'), 'utf8'));
   for (const r of rows) if (r.route_short_name) scheduled.add(r.route_short_name.trim());
 }
 const archived = new Set(readdirSync(archive).map(f => f.match(/^(.+)-\d{4}-\d{2}-\d{2}\.jsonl$/)?.[1]).filter((r): r is string => !!r && /^[A-Za-z0-9]+$/.test(r)));

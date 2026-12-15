@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildChangelog } from '../changelog';
-import { RELEASES as APP_RELEASES, visibleWhatsNew } from '../../data/whatsNew';
-import type { WhatsNewRelease } from '../../data/whatsNew';
+import { RELEASES as APP_RELEASES, visibleWhatsNew } from '../../../shared/whatsNew';
+import type { WhatsNewRelease } from '../../../shared/whatsNew';
 
 const RELEASES: WhatsNewRelease[] = [
   { version: '3.2.0', date: '2026-09-22', items: [{ text: 'Older thing.' }] },

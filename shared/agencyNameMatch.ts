@@ -1,7 +1,8 @@
 /**
  * CIV-4445: how a name someone types is read against an agency's names, for every MCP tool (findAgency) and find_route.
  * Case, accents, punctuation and word order don't matter ("Denver RTD" is "RTD (Denver)", "MTA NYCT Bus Manhattan" is
- * "MTA NYCT Bus (Manhattan)"), and a few spelled-out names read as the short form an agency's feeds use. A typed name
+ * "MTA NYCT Bus (Manhattan)"), a few spelled-out names read as the short form an agency's feeds use, and a capitalised
+ * state postal abbreviation reads as the state ("WA Ferries" is Washington State Ferries). A typed name
  * matches only when every word of it is one of the agency's words, so a looser match never picks an agency silently.
  */
 import { MODE_DEFINITIONS } from './rules/modes';
@@ -22,9 +23,25 @@ const GENERIC_WORDS = new Set(['transit', 'transportation', 'transport', 'author
   // CIV-4987 (#1542): a route's "Line" ("E Line") is no clue to which agency: it suggested Texarkana T-Line and Mountain Line.
   'line', 'lines']);
 
+/** CIV-5875: an agency's alias written as an abbreviation (capitals, such as "STA" or "GOVA"), which the resolver reads as a short name. */
+export const isAbbreviation = (alias: string): boolean => /^[A-Z][A-Z0-9&-]{1,7}$/.test(alias);
+
+/** US state postal abbreviations people type in a name ("WA Ferries" is Washington State Ferries, CIV-5868). */
+const STATE_POSTAL: Readonly<Record<string, string>> = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
+  DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
+  KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+  MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+  NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon',
+  PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah',
+  VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+};
+
 /** A name as plain lowercase words: accents and punctuation dropped, the phrases above read as their short form. */
 export function nameWords(text: string): string[] {
-  let s = ` ${text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  // CIV-5868: a capitalised postal abbreviation reads as the state ("WA" is Washington, in a name typed or an agency's own).
+  const spelled = text.replace(/[A-Za-z]+/g, w => (/^[A-Z]{2}$/.test(w) ? STATE_POSTAL[w] : undefined) ?? w);
+  let s = ` ${spelled.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()} `;
   for (const [long, short] of AGENCY_NAME_PHRASES) s = s.split(` ${long} `).join(short ? ` ${short} ` : ' ');
   return s.trim().split(/\s+/).filter(Boolean);
 }

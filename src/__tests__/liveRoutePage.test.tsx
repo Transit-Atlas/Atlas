@@ -285,7 +285,7 @@ describe('Live route dashboard', () => {
     expect(screen.queryByText(/riders at Spadina & Queens Quay wait about/)).toBeNull();
     expect(screen.queryByText(/of scheduled trips with a vehicle seen under their trip number \(194 of 200\)/)).toBeNull(); // the week tile says it; the section keeps the chart and the skipped-days note
     openTopic(SERVICE_DELIVERED_TITLE);
-    expect(screen.getByTitle('Oct 14 left out: gaps in the recordings that day', { exact: false }).textContent).toBe('Excluding Oct 14');
+    expect(screen.getByTitle('Oct 14 left out because of gaps in the recordings that day', { exact: false }).textContent).toBe('Excluding Oct 14');
   });
 
   it('says how many runs were left out and why, so the figures are honest about what they cover', async () => {
@@ -302,7 +302,7 @@ describe('Live route dashboard', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByText('Delay at the first few stops is less exact.')).toBeTruthy();
     openTopic(LATE_STOPS_TITLE);
-    expect(screen.getByText(/Not ranked: the first 4 stops/)).toBeTruthy();
+    expect(screen.getByText(/The first 4 stops/)).toBeTruthy();
     // Westbound (direction 1) has 3 fixture stops, all within the first 4, so only eastbound rows are ranked.
     const b2 = fa().getByRole('region', { name: /Stops Most Often Late/ });
     expect(within(b2).queryAllByText('Westbound').length).toBe(0);
@@ -339,7 +339,7 @@ describe('Live route dashboard', () => {
     renderPage(broken);
     await screen.findByRole('heading', { level: 1, name: 'TTC 505' });
     openTopic(DELAY_STARTS_TITLE);
-    expect(await screen.findByText(/Lateness could not be drawn/)).toBeTruthy();
+    expect(await screen.findByText(/Lateness couldn’t be drawn/)).toBeTruthy();
     openTopic(LATE_BY_HOUR_TITLE);
     expect(fa().getByRole('region', { name: /Late Departures by Hour/ })).toBeTruthy();
     openTopic(METHOD_TITLE);
@@ -377,7 +377,7 @@ describe('Live route dashboard', () => {
     expect(await screen.findByText("The 512 isn’t included yet.")).toBeTruthy();
     unmount();
     renderPage(new Error('down'));
-    expect(await screen.findByText(/did not answer. Start Live with "npm run live"/)).toBeTruthy();
+    expect(await screen.findByText(/didn’t answer. Start Live with "npm run live"/)).toBeTruthy();
   });
 
   it('every route page leads back to the agency page with the Live map’s "← TTC", held and unknown routes too (CIV-1446)', async () => {

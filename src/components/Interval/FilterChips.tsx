@@ -22,7 +22,7 @@ import { DEFAULT_NIGHT_GRADE, NIGHT_GRADES, type NightServiceFrequency } from '.
 import { useColorMode } from '../../hooks/useColorMode';
 import ArrowLink from '../ui/ArrowLink';
 import LegendItem from '../ui/LegendItem';
-import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipLabel, useFrequencyOptions } from './pickers';
+import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipContent, useFrequencyOptions } from './pickers';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import type { MapFilterControls } from './mapFilterControls';
 import { SideBadge } from '../ui/SideBadge';
@@ -102,6 +102,8 @@ interface AgenciesPanelProps {
   agencyQuery: string;
   setAgencyQuery: (q: string) => void;
   agencySearchRef: React.RefObject<HTMLInputElement | null>;
+  /** CIV-5718 (Ryan, 2026-12-14: "like in normal map except you can only select one"): one agency at a time (Studio Live). */
+  single?: boolean;
 }
 
 export function applyAgencyBulkSelection(current: Set<string>, allSlugs: string[], enabled: boolean): Set<string> {
@@ -111,8 +113,13 @@ export function applyAgencyBulkSelection(current: Set<string>, allSlugs: string[
   return next;
 }
 
-function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds, agencyQuery, setAgencyQuery, agencySearchRef }: AgenciesPanelProps) {
+function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds, agencyQuery, setAgencyQuery, agencySearchRef, single = false }: AgenciesPanelProps) {
   const [showAll, setShowAll] = useState(false);
+  // Single-select opens with its one agency in sight (Spokane sits below Ontario's).
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (single) listRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [single]);
 
   // Build deduplicated groups, tagging each with whether it overlaps the current viewport
   const allGroups = useMemo(() => {
@@ -134,7 +141,8 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
 
   const byRegion = useMemo(() => {
     const q = agencyQuery.toLowerCase();
-    const source = (showAll || q) ? allGroups : allGroups.filter(g => g.loaded);
+    // Single-select lists every agency it offers (Studio Live's few), never only those in view.
+    const source = (showAll || q || single) ? allGroups : allGroups.filter(g => g.loaded);
     const filtered = q
       ? source.filter(g =>
           g.name.toLowerCase().includes(q)
@@ -147,7 +155,7 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
       map.get(g.region)!.push(g);
     }
     return map;
-  }, [allGroups, agencyQuery, showAll]);
+  }, [allGroups, agencyQuery, showAll, single]);
 
   const allSlugs = useMemo(() => agencies.map(a => a.slug), [agencies]);
   // Bulk actions are global. The list is viewport-scoped for readability, but
@@ -158,7 +166,7 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
   return (
     <div className={`${PANEL} w-56`}>
       <SearchBox inputRef={agencySearchRef} value={agencyQuery} onChange={setAgencyQuery} placeholder={SEARCH_ANY_PLACEHOLDER} />
-      <div className="flex gap-1 px-1 pt-1">
+      {!single && <div className="flex gap-1 px-1 pt-1">
         <Pill
           tone="outline"
           onClick={() => setSelectedAgencies(applyAgencyBulkSelection(selectedAgencies, allSlugs, true))}
@@ -175,8 +183,8 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
         >
           {SELECT_NONE_LABEL}
         </Pill>
-      </div>
-      <div className="max-h-64 overflow-y-auto custom-scrollbar flex flex-col gap-0.5">
+      </div>}
+      <div ref={listRef} className="max-h-64 overflow-y-auto custom-scrollbar flex flex-col gap-0.5">
         {byRegion.size === 0 && (
           <PanelEmpty>{NO_AGENCIES_IN_VIEW}</PanelEmpty>
         )}
@@ -189,6 +197,7 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
                 <button
                   key={g.slugs[0]}
                   onClick={() => {
+                    if (single) { setSelectedAgencies(new Set(g.slugs)); return; }
                     const next = new Set(selectedAgencies);
                     if (active) g.slugs.forEach(s => next.delete(s));
                     else g.slugs.forEach(s => next.add(s));
@@ -207,12 +216,49 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
             })}
           </AgencyRegionSection>
         ))}
-        {!agencyQuery && (
+        {!agencyQuery && !single && (
           <ArrowLink as="button" tone="inline" size="xs" back={showAll} onClick={() => setShowAll(v => !v)} className="mt-1 mb-0.5 mx-2 text-left">
             {showAll ? 'In view only' : `All agencies (${allGroups.length})`}
           </ArrowLink>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The main map's Agencies chip and its list (CIV-5718: one piece, so Studio Live's agency filter is the main map's own).
+ * `single` picks one agency at a time: the chip always has a value, so it stays filled.
+ */
+export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, bounds, open, onToggle, single = false }: Omit<AgenciesPanelProps, 'agencyQuery' | 'setAgencyQuery' | 'agencySearchRef'> & {
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const [agencyQuery, setAgencyQuery] = useState('');
+  const agencySearchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!open) { setAgencyQuery(''); return; }
+    setTimeout(() => agencySearchRef.current?.focus(), 50);
+  }, [open]);
+  const filtered = single || selectedAgencies.size < agencies.length;
+  return (
+    <div className="relative">
+      <button onClick={onToggle} className={topBarChipClass(filtered)}>
+        {AGENCIES_FILTER_LABEL}
+        <Dot show={filtered} />
+      </button>
+      {open && (
+        <AgenciesPanel
+          agencies={agencies}
+          selectedAgencies={selectedAgencies}
+          setSelectedAgencies={setSelectedAgencies}
+          bounds={bounds}
+          agencyQuery={agencyQuery}
+          setAgencyQuery={setAgencyQuery}
+          agencySearchRef={agencySearchRef}
+          single={single}
+        />
+      )}
     </div>
   );
 }
@@ -248,17 +294,6 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   const compactTopBar = useMediaQuery(COMPACT_TOP_BAR_QUERY);
   useColorMode();
   const { openChip, setOpenChip, toggle, rowRef } = useChipRow<ChipId>();
-  const [agencyQuery, setAgencyQuery] = useState('');
-  const agencySearchRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!openChip) setAgencyQuery('');
-  }, [openChip]);
-
-  useEffect(() => {
-    if (openChip === 'agencies') setTimeout(() => agencySearchRef.current?.focus(), 50);
-  }, [openChip]);
-
   const toggleMode = (id: number) => {
     const next = new Set(selectedModes);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -381,35 +416,15 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   const periodChip = (className: string) => (
     // CIV-4422: with Now picked the chip reads "Now · Midday", and the menu leads with Now. CIV-4570: Now's hint sits directly
     // under it, only while Now is hovered or picked.
-    <ChipMenu className={className} label={timeChipLabel(!!periodNow?.active, period)} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
+    <ChipMenu className={className} label={timeChipContent(!!periodNow?.active, period)} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
           <ChipOptions value={periodNow?.active ? NOW_PERIOD : period} onPick={p => { if (p === NOW_PERIOD) periodNow?.pick(); else setPeriod(p as TimePeriod); setOpenChip(null); }}
             options={periodChoices(PERIOD_KEYS, periodNow ? period : undefined).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint className="px-3 pb-1" /> } : {}) }))} />
     </ChipMenu>
   );
 
   const agenciesChip = (
-    <div className="relative">
-      {(() => {
-        const allOn = selectedAgencies.size >= agencies.length;
-        return (
-          <button onClick={() => toggle('agencies')} className={chipClass(!allOn)}>
-            {AGENCIES_FILTER_LABEL}
-            <Dot show={!allOn} />
-          </button>
-        );
-      })()}
-      {openChip === 'agencies' && (
-        <AgenciesPanel
-          agencies={agencies}
-          selectedAgencies={selectedAgencies}
-          setSelectedAgencies={setSelectedAgencies}
-          bounds={bounds}
-          agencyQuery={agencyQuery}
-          setAgencyQuery={setAgencyQuery}
-          agencySearchRef={agencySearchRef}
-        />
-      )}
-    </div>
+    <AgenciesChip agencies={agencies} selectedAgencies={selectedAgencies} setSelectedAgencies={setSelectedAgencies} bounds={bounds}
+      open={openChip === 'agencies'} onToggle={() => toggle('agencies')} />
   );
 
   const modeChip = (className: string) => (

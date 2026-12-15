@@ -2,6 +2,7 @@
   "slug": "connect-douglas",
   "officialName": "Connect Douglas",
   "region": "Georgia",
+  "ntdId": "40082",
   "center": [
     33.7502,
     -84.6836
@@ -13,7 +14,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 40082). Dry run: 6 routes, schedule to 20271231.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/douglas/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -36,22 +37,31 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20270110-8c76e7b435d4fea8",
-  "lastFeedContentKey": "1876112f76eba362",
+  "lastRawArchiveKey": "20270113-10492a3819e4e768",
+  "lastFeedContentKey": "1e97f67e0029fce4",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261210",
+  "lastFeedStart": "20261213",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "1ec7abf92a1ec213",
-  "feedObtainedAt": "20261211",
+  "feedObtainedAt": "20261214",
   "lastTimetableKey": "e90e08c4cf605027",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "7cc20ca261bc75c3"
 }

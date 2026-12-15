@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AppLink from '../../components/ui/AppLink';
 import { MISSING_VALUE } from '../../../shared/missingValue';
+import { liveRecordingDays } from '../../../shared/liveRecorderFeeds';
 import { useParams } from 'react-router';
 import { useLiveAgencyName, useLiveAgencyNames } from '../../hooks/useLiveAgencyName';
 import { ATLAS_MODE, FEATURES } from '../../../shared/config';
@@ -86,7 +87,7 @@ export function useLiveAgency(agency: string): LiveAgencyState {
   const state: LiveAgencyState = held.agency === agency ? held.state : { kind: 'loading' };
   // CIV-1160: an agency Live has no analysis for is named by its own short name ("MiWay"), never the address's slug.
   const name = useLiveAgencyName(agency);
-  return state.kind === 'done' && state.data.status === 'unknown_agency' ? { kind: 'done', data: { status: 'unknown_agency', reason: liveNoAgencyAnalysis(name) } } : state;
+  return state.kind === 'done' && state.data.status === 'unknown_agency' ? { kind: 'done', data: { status: 'unknown_agency', reason: liveNoAgencyAnalysis(name, liveRecordingDays(agency)) } } : state;
 }
 
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
@@ -196,7 +197,7 @@ export default function LiveAgencyPage() {
   const back = FEATURES.live ? <ArrowLink href={LIVE_PATH}>{OPEN_LIVE_LABEL}</ArrowLink> : null;
   if (state.kind === 'loading') return <DocsPageLayout width="wide"><p className="mt-24 text-sm text-[var(--text-muted)]" aria-busy="true">{loadingText(agencyName)}</p></DocsPageLayout>;
   if (state.kind === 'error' || state.data.status !== 'ready') {
-    const reason = state.kind === 'error' ? state.reason : state.data.status === 'no_analysis' ? devOnly(state.data.reason) : state.data.status === 'unknown_agency' ? liveNoAgencyAnalysis(agencyName) : (state.data as { reason: string }).reason;
+    const reason = state.kind === 'error' ? state.reason : state.data.status === 'no_analysis' ? devOnly(state.data.reason) : state.data.status === 'unknown_agency' ? liveNoAgencyAnalysis(agencyName, liveRecordingDays(agency)) : (state.data as { reason: string }).reason;
     return <EmptyPage title={name} body={reason} action={back} />;
   }
   const s = state.data.summary;

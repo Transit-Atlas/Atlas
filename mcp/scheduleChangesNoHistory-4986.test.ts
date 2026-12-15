@@ -15,9 +15,9 @@ let handlers: Record<string, (a: Record<string, unknown>) => Promise<any>>;
 beforeAll(async () => {
   const data = await import('./atlasData');
   data.useStore(memoryStore({
-    catalog: [agency('octranspo', 'OC Transpo'), agency('ttc', 'TTC'), agency('sts', 'Sarnia Transit')],
-    files: { octranspo: [], ttc: [], sts: [] },
-    history: [{ slug: 'ttc', routes: [{ routeShortName: '1', routeName: null }] }] as never,
+    catalog: [agency('octranspo', 'OC Transpo'), agency('ttc', 'TTC'), agency('sts', 'Sarnia Transit'), agency('spokane', 'Spokane Transit Authority')],
+    files: { octranspo: [], ttc: [], sts: [], spokane: [] },
+    history: [{ slug: 'ttc', routes: [{ routeShortName: '1', routeName: null }] }, { slug: 'spokane', routes: [{ routeShortName: '25', routeName: null }] }] as never,
     comparisons: { octranspo: comparison('octranspo'), ttc: comparison('ttc') } as never,
   }));
   handlers = (await import('./tools')).handlers as never;
@@ -39,5 +39,13 @@ describe('schedule_changes says when Atlas has no History for the agency (CIV-49
     expect(r.comparison).toBeNull();
     expect(r.note).toBe(MCP_ANSWER_NOTES.changesNoPast('Sarnia Transit'));
     expect(r.historyNote).toBeUndefined();
+  });
+  // CIV-5965 (Spokane: 14 years of History, no comparison): the answer sends the reader to History, never "no past schedules".
+  it('points to History when the agency has History but no comparison', async () => {
+    const r = await handlers.schedule_changes({ agency: 'Spokane Transit Authority' });
+    expect(r.comparison).toBeNull();
+    expect(r.note).toBe(MCP_ANSWER_NOTES.noComparison);
+    expect(r.note).toMatch(/network_history/);
+    expect(r.note).toMatch(/route_history/);
   });
 });

@@ -4,6 +4,7 @@
   "displayArea": "Morongo Basin",
   "websiteUrl": "http://www.mbtabus.com/",
   "region": "California",
+  "ntdId": "91090",
   "center": [
     34.1262,
     -116.243
@@ -21,7 +22,7 @@
   "cities": [
     "Cathedral City, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270601",
@@ -50,7 +51,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

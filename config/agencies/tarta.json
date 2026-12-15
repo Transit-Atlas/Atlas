@@ -10,17 +10,18 @@
   ],
   "feedUrl": "https://s3.amazonaws.com/etatransit.gtfs/tarta.etaspot.net/gtfs.zip",
   "region": "Ohio",
+  "ntdId": "50022",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-1716_1/latest.zip",
-  "lastFeedExpiry": "20271203",
-  "lastFeedVersion": "481",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedExpiry": "20271211",
+  "lastFeedVersion": "482",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Toledo, Ohio"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271203",
+  "expiredFeedCheckExpiry": "20271211",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -31,15 +32,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 106,
-      "feedExpiry": "20271203",
+      "feedExpiry": "20271211",
       "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -48,12 +48,13 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://s3.amazonaws.com/etatransit.gtfs/tarta.etaspot.net/gtfs.zip",
-  "lastPeekedExpiry": "20271203",
-  "lastServiceWeek": "27114f558a6e4841",
-  "feedObtainedAt": "20261208",
+  "lastPeekedExpiry": "20271211",
+  "lastServiceWeek": "f05661a14c6980d5",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20260101",
-  "lastRawArchiveKey": "20271203-5fa3d838ab529776",
-  "lastFeedContentKey": "ef2f4e7541f92d7f",
-  "lastTimetableKey": "e6523a05245d8416",
-  "timetableChangedAt": "20261208"
+  "lastRawArchiveKey": "20271211-79f5f277332e0c40",
+  "lastFeedContentKey": "e2c5d91ba48b7815",
+  "lastTimetableKey": "bda748e4cc22461c",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "f553679d9b23101c"
 }
