@@ -73,12 +73,14 @@ export default function BuildStatsPage() {
                     const total = tokenTotal(t), { figure, word } = compactCountParts(total);
                     return <FigureTile key={tool} name={tool} value={figure} shorter={C.tileUnit(word)} note={C.totalNote(compactCountText(t.output), percentText(total ? t.cacheRead / total : 0))} />;
                   })}
-                  bottom={work.length ? [
-                    <FigureTile key="hours" name={C.activeHours} value={countText(sumWork('activeHours'))} note={C.activeHoursNote} />,
-                    <FigureTile key="commits" name={C.commits} value={countText(sumWork('commits'))} note={C.commitsNote} />,
+                  bottom={[
+                    ...(work.length ? [
+                      <FigureTile key="hours" name={C.activeHours} value={countText(sumWork('activeHours'))} note={C.activeHoursNote} />,
+                      <FigureTile key="commits" name={C.commits} value={countText(sumWork('commits'))} note={C.commitsNote} />,
+                    ] : []),
                     <FigureTile key="emails" name={C.emails} value={MISSING_VALUE} note={C.waitsOnKey} />,
                     <FigureTile key="spend" name={C.apiSpend} value={MISSING_VALUE} note={C.waitsOnKey} />,
-                  ] : null}
+                  ]}
                 />
                 <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{recentDateTimeText(data.readAt) ? `${C.asOf(recentDateTimeText(data.readAt)!)} ` : ''}{C.logsNote}</p>
                 {dayRows.length > 0 && <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{C.startsNote(shortDate(dayRows.at(-1)!.label) ?? dayRows.at(-1)!.label)}</p>}

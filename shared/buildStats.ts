@@ -86,7 +86,7 @@ export function sumBy<K extends string>(days: readonly TokenDay[], key: (d: Toke
 export const BUILD_STATS_COPY = {
   title: 'Build stats',
   card: 'AI tokens used to build Atlas, by tool, day and chat.',
-  lead: 'Tokens the AI chats used building Atlas, read from their logs on this Mac each time the page opens.',
+  lead: 'Tokens the AI chats used building Atlas, the hours they ran and the commits they made, read from their logs on this Mac each time the page opens.',
   mainCheckout: 'main checkout',
   nav: { overview: 'Overview', work: 'Work', daily: 'By day', chats: 'Claude chats' },
   /** CIV-5812 critic: says what it counts. Chats run around the clock, so it isn't hours of work. */
@@ -105,7 +105,7 @@ export const BUILD_STATS_COPY = {
   tileUnit: (word: string) => `${word ? `${word} ` : ''}tokens, all time`,
   /** CIV-5812 critic: the cache's share leads, since cache reads (context sent again each turn) make most of the total. */
   totalNote: (output: string, cacheShare: string) => `${cacheShare} are cache reads (context sent again each turn); ${output} output`,
-  columns: { day: 'Day', activeHours: 'Hours with a chat', commits: 'Commits', tool: 'Tool', chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
+  columns: { day: 'Day', activeHours: 'Hours with a chat running', commits: 'Commits', tool: 'Tool', chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
   unavailable: 'Build stats can’t be read: the local API isn’t running.',
   logsNote: 'Counts only, from this Mac’s atlas user. Codex, Gemini and Muse count all their sessions here; Claude counts its Atlas folders.',
   /** The tools delete old logs (Claude Code after 30 days); each day's total is saved once read, so totals start at the oldest log left the first time. */
