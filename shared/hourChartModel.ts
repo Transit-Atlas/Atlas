@@ -3,7 +3,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { isHourInPeriod, periodKeyForHour, type PeriodKey } from './config';
 import { branchStackColor } from './colors';
 import { branchDisplayHourHeadway } from './routeFacts';
-import { medianHeadway, sharedReadingInHour, shouldShowTrunkSummary, sparklineSourceDirections, trunkSparklineByHour, worstDirectionByHour } from './routeCardTrunk';
+import { mainStretchHour, medianHeadway, sharedReadingInHour, shouldShowTrunkSummary, sparklineSourceDirections, trunkSparklineByHour, worstDirectionByHour } from './routeCardTrunk';
 import { isRiderMeaningfulGap } from './routeCardUneven';
 import { HOUR_TO_PERIOD } from './sparklinePeriods';
 import { mainStretchTripsInHour } from './routeReading';
@@ -165,7 +165,7 @@ export function directionHourSeries(
     ? Object.fromEntries(hours.map(h => {
       const pk = periodKeyForHour(h);
       const shared = pk && unshared[h] != null ? namedShared(pk) : null;
-      return [h, shared ? sharedReadingInHour(shared, h) : unshared[h]];
+      return [h, shared ? hourOnSharedStretch(group.realTier, shared, h) : unshared[h]];
     })) as Record<number, number | null>
     : unshared;
   const idle = group.realTier.length === 0 ? group.idleStretchFeatures : undefined;
@@ -176,7 +176,7 @@ export function directionHourSeries(
   return Object.fromEntries(hours.map(h => {
     const pk = periodKeyForHour(h);
     const shared = pk && mainStretchTripsInHour(idle, h) > 0 ? sharedFor(pk) : null;
-    return [h, shared ? sharedReadingInHour(shared, h) : null];
+    return [h, shared ? hourOnSharedStretch(idle, shared, h) : null];
   })) as Record<number, number | null>;
 }
 
@@ -211,6 +211,23 @@ function beforeSplit(d: ShapeProperties, main: MainStretch | undefined): ShapePr
 function directionsBeforeSplit(directions: readonly ShapeProperties[]): ShapeProperties[] {
   if (!directions.some(d => d.stretchNamedRow === true)) return [...directions];
   return directions.map(d => beforeSplit(d, namedMainStretch(directions.filter(o => o.stretchNamedRow === true && o.directionId === d.directionId))));
+}
+
+/**
+ * How many trips a direction's hour counts, for an hour with no gap figure (CIV-4882). On a shared stretch they are counted where
+ * the hour's figure is read (CIV-5314), as Atlas Studio counts them: a row's own count is at another stop, so TTC 79's 1 AM said
+ * "2 trips" where one passes the shared part, and nine hours with one bus there drew no bar at all.
+ */
+export function directionHourTrips(dirId: number | null | undefined, rows: readonly ShapeProperties[], h: number, sharedIn?: SharedStretchIn): number {
+  const pk = periodKeyForHour(h);
+  const onShared = pk && dirId != null && sharedIn?.(dirId, pk) ? mainStretchTripsInHour(rows, h) : 0;
+  return onShared > 0 ? onShared : Math.max(0, ...rows.map(row => Number((row.departuresByHour as Record<string, number> | undefined)?.[h] ?? 0)));
+}
+
+/** An hour on a direction's shared stretch: its own figure there (CIV-5314), else the card's line for the hour's period. */
+function hourOnSharedStretch(rows: readonly ShapeProperties[], shared: SharedStretchReading, h: number): number | null {
+  const own = mainStretchHour(rows, h);
+  return own !== undefined ? own : sharedReadingInHour(shared, h);
 }
 
 /** directionHourSeries from the card's rows alone. */
