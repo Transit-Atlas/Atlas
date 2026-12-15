@@ -24,11 +24,11 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1996/latest.zip",
   "lastFeedExpiry": "20270103",
   "lastFeedVersion": "1.0",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Sherbrooke, Quebec"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -53,18 +53,18 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "3b711030467eb610",
-  "feedObtainedAt": "20261211",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20260817",
   "lastTimetableKey": "55cdba16139a819d",
   "timetableChangedAt": "20261211",
-  "lastRawArchiveKey": "20270103-dc68ebf79e5acbd7",
-  "lastFeedContentKey": "ec053ad88edcf689"
+  "lastRawArchiveKey": "20270103-e190ee5374d48b07",
+  "lastFeedContentKey": "862cc8a62a4f7a91",
+  "lastProcessConfigKey": "2a1073113366eba9"
 }

@@ -148,6 +148,18 @@ describe('routes_at_frequency counts as the map filter does (CIV-2014, #1643)', 
     expect(some.mostFrequentRunning).toBeUndefined();
   });
 
+  it('names the typical-wait basis beside the meeting count, not network_history\'s slowest-wait basis (CIV-5869)', async () => {
+    const data = await import('./atlasData');
+    data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files }));
+    const { handlers } = await import('./tools');
+    const { MCP_ANSWER_NOTES } = await import('./answerNotes');
+    const { FIGURE_LABELS } = await import('./toolHelpers');
+    const out = await handlers.routes_at_frequency({ agency: 'FX', period: 'midday', every: 60, day: 'Weekday' }) as { figureNote: string };
+    expect(out.figureNote).toBe(MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical));
+    expect(out.figureNote).toMatch(/meeting is counted on that typical-wait basis/);
+    expect(out.figureNote).toMatch(/never as the same measure as network_history's slowest-wait counts/);
+  });
+
   it('counts a route as meeting only where its shown figure meets the figure asked (#1952, CIV-4390)', async () => {
     const data = await import('./atlasData');
     data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files }));

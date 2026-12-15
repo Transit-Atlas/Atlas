@@ -1,4 +1,4 @@
-name: "Feeds: weekly reported-problems check"
+name: "Monitor: weekly reported feed problems"
 
 # CIV-3267: checks each agency feed problem Atlas has reported (shared/data/reported-problems.json) and comments on the
 # tracking issue (synced to Linear) the first week one reads fixed, and once if it breaks again. Read-only: it downloads

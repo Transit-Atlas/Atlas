@@ -9,10 +9,10 @@
  * - typical value rounded to nearest ½ min, the 1-in-10 rounded down, shown only when greater than the typical value;
  * - "looser than needed": typical at least 30 s under the timetable and 1-in-10 at or under it, at most 2 listed.
  */
-import { LIVE_PERIOD_KEYS } from '../../shared/rules/periods';
-import { directionBranchFallback } from '../../shared/headsignDisplay';
-import { MIN_DAYS, MIN_SEGMENT_TRIPS, halfMinutes, halfMinutesDown, tidyStopName, type SegmentBand, type SegmentDelayData, type SegmentDelaySegment } from './segmentDelayView';
-import { compareRouteNumber } from '../../shared/sortCompare';
+import { LIVE_PERIOD_KEYS } from './rules/periods';
+import { directionBranchFallback } from './headsignDisplay';
+import { MIN_DAYS, MIN_SEGMENT_TRIPS, halfMinutes, halfMinutesDown, tidyStopName, type SegmentBand, type SegmentDelayData, type SegmentDelaySegment } from './liveSegmentData';
+import { compareRouteNumber } from './sortCompare';
 
 /** The Live card's bands, in its order. */
 export const TIME_LOSS_BANDS: readonly SegmentBand[] = ['all', ...LIVE_PERIOD_KEYS];

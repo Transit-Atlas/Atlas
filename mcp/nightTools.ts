@@ -54,7 +54,7 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
         : notMeeting.length,
       ...(someTripsOnly.length ? { routesWithSomeTripsNoRegularFrequency: someTripsOnly.map(r => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: r.figures.overnight.shown })), routesWithSomeTripsNoRegularFrequencyNote: MCP_ANSWER_NOTES.nightSomeTripsOnly(someTripsOnly.length) } : {}),
       routesNotMeetingGradeNote: MCP_ANSWER_NOTES.nightNotMeeting(every, list.length - meets.length - notMeeting.length, listMissing),
-      ...(meets.length ? {} : { note: MCP_ANSWER_NOTES.noNightRoute(a, every, day) }),
+      ...(meets.length ? (meets.length < list.length ? { note: MCP_ANSWER_NOTES.onlyNightRoutes(meets.length, list.length) } : {}) : { note: MCP_ANSWER_NOTES.noNightRoute(a, every, day) }),
       scheduleValidThrough: validThrough(a), source: SOURCE,
     };
   },

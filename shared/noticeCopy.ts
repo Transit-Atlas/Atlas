@@ -99,6 +99,7 @@ export {
   NOW_PERIOD_LABEL,
   NOW_PERIOD_HINT,
   nowPeriodChipLabel,
+  PILL_VALUE_SEPARATOR,
   MODE_LABEL,
   TRIPS_PER_HOUR_LABEL,
   DEFAULT_EXPORT_TITLE,
@@ -327,6 +328,7 @@ export {
   RESEARCHERS_COPY,
   AI_ASSISTANT_COPY,
   LIVE_PRODUCT_COPY,
+  PRODUCT_CARD_LINKS,
   PRODUCT_SUBHEADINGS,
   STUDIO_PRODUCT_COPY,
   mcpProductCopy,
@@ -346,6 +348,7 @@ export type {
   LearnMoreCode,
 } from './noticeCopy/explainers';
 export {
+  onDemandEndsSentence,
   onDemandPickupSentence,
   searchGroupHeadLabel,
   NOTICE_PARTS,

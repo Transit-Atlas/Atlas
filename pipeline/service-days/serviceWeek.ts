@@ -121,6 +121,19 @@ export function pickServiceWeek(table: ServiceDayTable): ServiceWeek {
     const own = grid.cells[anchorWeek]?.[d]?.signature;
     const earlier = mode(periods[k - 1].map(w => grid.cells[w][d]?.signature).filter((s): s is string => s != null));
     if (own == null || own === earlier?.value) k--;
+  } else if (k > 0 && periods[k][0] === anchorWeek) {
+    // CIV-5879: a period whose change falls later in the anchor's own week (Winter Park's holiday Sunday, Dec 20, made the
+    // week of Dec 14 its first week) hasn't started on the anchor. When every day of the week up to and including the
+    // anchor's own runs as it did a week earlier (same trips and service_ids, history included), nothing has changed yet and the earlier period is
+    // read, so the holiday is never read on Dec 15. A day with no date a week earlier, or one that differs, keeps the
+    // period as it was (Winter Park's Jan 10: its Monday, Jan 4, already ran the new pattern).
+    // Same trips and the same service_ids: VTA's new weekday rows start on Monday with the old trips (#1082), so its new
+    // timetable has started even though only its weekend changes.
+    const byDate = new Map([...(table.history ?? []), ...table.days].map(c => [dayNumber(c.date), `${c.signature}|${c.services.join(',')}`]));
+    const monday = grid.mondays[anchorWeek];
+    const unchanged = Array.from({ length: dayIndex(anchorDay) + 1 }, (_, d) => monday + d)
+      .every(n => byDate.has(n) && byDate.has(n - 7) && byDate.get(n) === byDate.get(n - 7));
+    if (unchanged) k--;
   }
   // #2093: within the period, the weeks that run the anchor week's own calendar.txt rows (when there are 2 or more).
   const weeks = anchorBlockWeeks(table, grid, periods[k], anchorWeek);

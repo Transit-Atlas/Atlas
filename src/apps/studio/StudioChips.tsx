@@ -9,6 +9,8 @@ export interface StudioMenu {
   key: string;
   /** The menu's name, which its chip shows, as the main map's Frequency, Day and Time chips do. */
   label: string;
+  /** CIV-5798: the chip's face when it pairs the label with a value ("Now · PM peak", PillLabelValue); else the label. */
+  face?: ReactNode;
   value: string;
   /** Each choice: its key, what its row shows, and its plain-text name when that isn't plain text. */
   options: ReadonlyArray<readonly [string, ReactNode] | readonly [string, ReactNode, string]>;
@@ -54,7 +56,7 @@ export default function StudioChips({ container, menus, settings }: { container:
     <div ref={rowRef} className="hidden sm:flex min-w-0 flex-wrap justify-end items-center gap-2 pointer-events-auto">
       {menus.map(m => m && !m.inSettings && (
         <Fragment key={m.key}>
-        {m.chip ? m.chip(openChip === m.key, () => toggle(m.key), () => setOpenChip(null)) : <ChipMenu key={m.key} label={m.label} active={m.active ?? true} width={m.width} arrow={m.arrow}
+        {m.chip ? m.chip(openChip === m.key, () => toggle(m.key), () => setOpenChip(null)) : <ChipMenu key={m.key} label={m.face ?? m.label} active={m.active ?? true} width={m.width} arrow={m.arrow}
           open={openChip === m.key} onToggle={() => toggle(m.key)} panelClassName={m.panelClassName ?? 'w-56 max-h-[70vh] overflow-y-auto'}>
           {m.content ? m.content(() => setOpenChip(null))
             : <ChipOptions value={m.value} onPick={k => { m.onPick(k); setOpenChip(null); }} options={chipOptions(m)}

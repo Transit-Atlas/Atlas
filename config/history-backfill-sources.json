@@ -98,5 +98,60 @@
       "url": "https://cdn.mbtace.com/archive/20261204.zip",
       "sha256": "3e8bd50f47177308431f1fee9c646ba83a81a58600976ff359522a97101eb0ef"
     }
+  },
+  "spokane": {
+    "_note": "CIV-5876: Spokane Transit (STA). The three years its History lacks (2015, 2022, 2024: fall schedules) plus every STA schedule since 2024 for History+ (Ryan, 2026-12-15). Each key is the schedule's first service date; the zips come from the Mobility Database's mdb-290 dataset history (2015 and 2022 via its OpenMobilityData archive links), sha256 pinned. No anchor month: each zip reads its own first full week in force. Kade's 2026-12-04 OK covers STA's static GTFS, older feeds included. Study: Atlas-Internal studies/2026-12-15-civ-5876-spokane-history-fill.md.",
+    "20150920": {
+      "url": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/spokane-transit-authority/199/20151203/gtfs.zip",
+      "sha256": "402e1ced4c6ac59f14a34a95d6418f4eac76bbaaed26ea4d5d45359d71a30a1d"
+    },
+    "20220918": {
+      "url": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/spokane-transit-authority/199/20221007/gtfs.zip",
+      "sha256": "ff7de6d12f7a020a00b7c92230b0eff8a1ae59e33099d0992ef914cb761254f5"
+    },
+    "20240121": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202402080003/mdb-290-202402080003.zip",
+      "sha256": "85b51dfbae79831daf6dba35f0b2ce27825d2be6abf2c61a6a8e4a44aebf7486"
+    },
+    "20240526": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202406030028/mdb-290-202406030028.zip",
+      "sha256": "80b046cc667190d3d70a8ba2dc8f7afcf68adf922323ede4d352690444baa524"
+    },
+    "20240915": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202409160031/mdb-290-202409160031.zip",
+      "sha256": "d3fe6cfda686e5d81c901485bf2121c86cbba284680b7e53455728bc09e877cb"
+    },
+    "20250119": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202501200017/mdb-290-202501200017.zip",
+      "sha256": "32bf8b5d97a0fea3b131ea7e0915a741fb33840bf626e290cfcc8c72cfa7f804"
+    },
+    "20250518": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202505230125/mdb-290-202505230125.zip",
+      "sha256": "ba2b954e863e1896830734f9c0459be309df71909b0819f118fe43fda5fff0bf"
+    },
+    "20250803": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202508150029/mdb-290-202508150029.zip",
+      "sha256": "1e465d873ecd57b65dbfa6f708fb91c9f83075cc68f7bc4c3fac03c02770caf7"
+    },
+    "20250921": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202509230019/mdb-290-202509230019.zip",
+      "sha256": "887d308792abc78429ea846c4d98bb842a3a4e771b415d6c39592c05014c4d89"
+    },
+    "20251130": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202512020125/mdb-290-202512020125.zip",
+      "sha256": "2397e081f6e695bfedff6504a5ad8fbbc672ba6ef203c7a35e26663fb66e7ae5"
+    },
+    "20260118": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202601200006/mdb-290-202601200006.zip",
+      "sha256": "4bd818cb2a92b09fcb4660c592ce7d1e9496584e040a35dc63e3cb40256c5f28"
+    },
+    "20260517": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202605190145/mdb-290-202605190145.zip",
+      "sha256": "e249d9c47b27a423539b53935f99c881a1e87ac634c3b66b221ec30782bd55f4"
+    },
+    "20260920": {
+      "url": "https://files.mobilitydatabase.org/mdb-290/mdb-290-202609220057/mdb-290-202609220057.zip",
+      "sha256": "e67632989d7897f763824f854fd24583d76243dbd2390949ce0e7574c1a566b1"
+    }
   }
 }

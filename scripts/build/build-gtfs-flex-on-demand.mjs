@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
-import Papa from 'papaparse';
+import { parseCsv } from '../../pipeline/parseGtfs.ts';
 import { addWindow } from './gtfs-flex-windows.mjs';
 
 const [inputPath, agencySlug, outputPath] = process.argv.slice(2);
 if (!inputPath || !agencySlug || !outputPath) {
-  console.error('Usage: node scripts/build/build-gtfs-flex-on-demand.mjs <gtfs-flex.zip> <agency-slug> <output.ts>');
+  console.error('Usage: npx tsx scripts/build/build-gtfs-flex-on-demand.mjs <gtfs-flex.zip> <agency-slug> <output.ts>');
   process.exit(1);
 }
 
 const zip = await JSZip.loadAsync(await fs.readFile(inputPath));
-const readCsv = async name => Papa.parse(await zip.file(name).async('text'), { header: true, skipEmptyLines: true }).data;
+const readCsv = async name => parseCsv(await zip.file(name).async('text'));
 const [agencies, routes, trips, calendar, stopTimes, bookingRules] = await Promise.all([
   readCsv('agency.txt'),
   readCsv('routes.txt'),

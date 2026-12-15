@@ -10,7 +10,7 @@
  * Stop ids are never prefixed and a shared stop id is only reported: two feeds may list the same stop.
  */
 import JSZip from 'jszip';
-import Papa from 'papaparse';
+import { parseCsv } from './parseGtfs.js';
 import type { GtfsData } from '../types/gtfs.js';
 
 export interface GtfsIdSets {
@@ -24,8 +24,8 @@ async function readColumn(zip: JSZip, file: string, columns: string[]): Promise<
   const out = Object.fromEntries(columns.map(c => [c, new Set<string>()]));
   const entry = Object.values(zip.files).find(f => !f.dir && f.name.split('/').pop() === file);
   if (!entry) return out;
-  const text = (await entry.async('string')).replace(/^﻿/, '');
-  const rows = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: true }).data;
+  // CIV-5850: through the shared CSV parser, so quoted fields, the BOM and padded values read as the pipeline reads them.
+  const rows = parseCsv<Record<string, string>>(await entry.async('string'));
   for (const row of rows) for (const c of columns) { const v = row[c]?.trim(); if (v) out[c].add(v); }
   return out;
 }

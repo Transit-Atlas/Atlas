@@ -1,4 +1,4 @@
-name: "Agents: weekly data watch"
+name: "Monitor: weekly data watch (agents)"
 
 # CIV-4028: reads each agency's licence / developer page and each on-demand service's page (URLs from
 # config/agencies and config/on-demand), compares them with last week's copy, asks Claude about the

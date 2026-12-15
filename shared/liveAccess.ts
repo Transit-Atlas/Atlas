@@ -37,6 +37,32 @@ export const LIVE_ARCHIVE_SLUGS: readonly string[] = [...new Set([...LIVE_ARCHIV
 export const MAC_ONLY_ANALYSIS_SLUGS: readonly string[] = RECORDER_SLUGS.filter(s => agencyShows(s, 'liveAnalysis', 'mac') && !agencyShows(s, 'liveAnalysis', 'public'));
 
 /**
+ * CIV-5878 (Ryan, 2026-12-15: "we can send him a link with MCP for Live for Spokane but also static enabled anywhere"): the
+ * Mac-only Live agencies one request may read, set per request by the hosted MCP from its tester link's own rows
+ * (link_rows with a Live kind) and nothing else. Empty by default, so every other link, the public MCP and every other
+ * reader keep them out; only names on MAC_ONLY_ANALYSIS_SLUGS can ever be added.
+ */
+let requestLiveSlugs: () => readonly string[] = () => [];
+export const useRequestLiveSlugs = (read: () => readonly string[]): void => { requestLiveSlugs = read; };
+/** This request's own Mac-only Live agencies (CIV-5878), [] unless its link opens them. */
+export const requestLiveExtra = (): readonly string[] => requestLiveSlugs().filter(s => MAC_ONLY_ANALYSIS_SLUGS.includes(s));
+/** May this request read an agency's Live analysis: shown where this runs, or opened for this request's link (CIV-5878). */
+export const liveAnalysisReadable = (slug: string): boolean => agencyShows(slug, 'liveAnalysis') || requestLiveExtra().includes(slug);
+/**
+ * CIV-5878: the Mac-only Live agencies a tester link's own rows open: a row whose city is the agency (its id, in
+ * any case, dashes as spaces) with a Live kind ("live-now" or "live-past", shared/mcpLinks.ts). Nothing else opens them.
+ */
+export function linkLiveSlugs(rows: ReadonlyArray<{ city: string; kinds: readonly string[] }>): string[] {
+  const norm = (t: string) => t.trim().toLowerCase().replace(/[-\s]+/g, ' ');
+  return MAC_ONLY_ANALYSIS_SLUGS.filter(slug => rows.some(r => norm(r.city) === norm(slug) && r.kinds.some(k => k === 'live-now' || k === 'live-past')));
+}
+const RECORDING_ANYWHERE: readonly string[] = [...new Set(LIVE_ARCHIVE_SHARDS.filter(s => 'recording' in s && s.recording).flatMap(shardSlugs))];
+/** LIVE_ARCHIVE_SLUGS for this request: with its link's Mac-only agencies (CIV-5878). */
+export const liveArchiveSlugsNow = (): readonly string[] => { const x = requestLiveExtra().filter(s => !LIVE_ARCHIVE_SLUGS.includes(s)); return x.length ? [...LIVE_ARCHIVE_SLUGS, ...x] : LIVE_ARCHIVE_SLUGS; };
+/** RECORDING_SLUGS for this request: with its link's Mac-only agencies that are recording (CIV-5878). */
+export const recordingSlugsNow = (): readonly string[] => { const x = requestLiveExtra().filter(s => !RECORDING_SLUGS.includes(s) && RECORDING_ANYWHERE.includes(s)); return x.length ? [...RECORDING_SLUGS, ...x] : RECORDING_SLUGS; };
+
+/**
  * CIV-4187 (Ryan picked "1": "Show Spokane in Live on your local build only, public site unchanged"): the recorder's agencies
  * that Live's map list doesn't carry but whose `liveMap` setting shows them in this build join the map. Today that is Spokane,
  * on the Mac's dev build only ("mac"); a preview or public build gets none. The public cloud reader still refuses them, so

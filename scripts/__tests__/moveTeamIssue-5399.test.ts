@@ -1,5 +1,5 @@
 /**
- * CIV-5399: an issue a team account opens on the public Atlas repo is copied to Atlas-Internal and closed; visitors' reports stay.
+ * CIV-5399: an issue a team account opens on the public Atlas repo is copied to Atlas-Internal and closed (as a duplicate of the copy, CIV-5820); visitors' reports stay.
  * gh is faked on PATH, so nothing reaches GitHub.
  */
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ import { load } from 'js-yaml';
 const ROOT = new URL('../..', import.meta.url).pathname;
 const SCRIPT = join(ROOT, '.github/scripts/move-team-issue.sh');
 
-function run(author: string, token = 'internal') {
+function run(author: string, token = 'internal', refuseDuplicate = false) {
   const dir = mkdtempSync(join(tmpdir(), 'move-issue-'));
   try {
     const log = join(dir, 'calls');
@@ -21,6 +21,7 @@ echo "$*" >> "${log}"
 case "$1 $2" in
   "issue view") case "$*" in *author*) echo "${author}";; *title*) echo "Some team issue";; *) echo "Body text";; esac;;
   "issue create") echo "token=$GH_TOKEN" >> "${log}"; echo "https://github.com/Transit-Atlas/Atlas-Internal/issues/9000";;
+  "issue close") case "$*" in *duplicate-of*) ${refuseDuplicate ? 'exit 1' : 'true'};; esac;;
 esac
 `);
     chmodSync(join(dir, 'gh'), 0o755);
@@ -36,8 +37,16 @@ describe('move-team-issue.sh (CIV-5399)', () => {
     expect(calls).toContain('issue create -R Transit-Atlas/Atlas-Internal --title Some team issue --body-file');
     expect(calls).toContain('token=internal');
     expect(calls).toContain('issue comment 42 -R Transit-Atlas/Atlas --body Moved to Atlas-Internal: https://github.com/Transit-Atlas/Atlas-Internal/issues/9000');
-    expect(calls).toContain('issue close 42 -R Transit-Atlas/Atlas');
+    // CIV-5820: closed as a duplicate of the copy, never "completed".
+    expect(calls).toContain('issue close 42 -R Transit-Atlas/Atlas --duplicate-of https://github.com/Transit-Atlas/Atlas-Internal/issues/9000');
+    expect(calls).not.toContain('--reason');
     expect(out).toContain('Moved #42 (opened by ryanphanna) to https://github.com/Transit-Atlas/Atlas-Internal/issues/9000');
+  });
+  it('falls back to "not planned" when the cross-repo duplicate is refused (CIV-5820)', () => {
+    const { out, calls } = run('ryanphanna', 'internal', true);
+    expect(calls).toContain('issue close 42 -R Transit-Atlas/Atlas --reason not planned');
+    expect(calls).not.toMatch(/issue close 42 -R Transit-Atlas\/Atlas\n/);
+    expect(out).toContain('Moved #42');
   });
   it("leaves a visitor's report public", () => {
     const { out, calls } = run('some-visitor');

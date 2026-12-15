@@ -1,4 +1,4 @@
-name: "Ops: daily health check"
+name: "Monitor: daily health check"
 
 # CIV-4710 (agreed with Ryan 2026-12-09, in place of hourly chat checks): once a day, read-only. Compares the site's
 # server errors over the last 24 hours with the 7 days before, and lists the tokens and keys Atlas relies on with their

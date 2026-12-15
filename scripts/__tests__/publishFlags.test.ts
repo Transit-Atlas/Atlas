@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyPublishFlags, PUBLISH_FLAGS, publishFlagsToSet } from '../lib/publishFlags';
+import { applyPublishFlags, PUBLISH_FLAGS, publishFlagsToSet } from '../../pipeline/publishFlags';
 
 describe('publish flags for Mac builds (#1708)', () => {
   const allOn = Object.fromEntries(PUBLISH_FLAGS.map(f => [f, '1']));

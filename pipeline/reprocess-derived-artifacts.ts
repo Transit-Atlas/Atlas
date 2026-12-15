@@ -100,7 +100,7 @@ import { agencyTodayYmd } from '../shared/feedAvailability.js';
 import { COUNTRY_LAUNCH_FLAG, assertCountryMayWriteToR2, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
 import { pipelineRunDateYmd } from './pipelineTimeZone.js';
 import { assertKnownFlags } from './cliFlags.js';
-import { applyPublishFlags } from '../scripts/lib/publishFlags.js';
+import { applyPublishFlags } from './publishFlags.js';
 import { STUDIO_VEHICLES_PASS_DIR, buildStudioVehiclesFile, type ServiceDays } from './studioVehiclesFile.js';
 import { studioVehiclesFileName } from '../shared/studioVehicles.js';
 import type { ShowsSetting } from '../shared/agencyShows.js';
