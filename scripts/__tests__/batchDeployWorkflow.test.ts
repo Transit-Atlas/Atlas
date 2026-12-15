@@ -30,6 +30,22 @@ describe('deploy on Batch check pass (CIV-5857)', () => {
 
   it('deploys on the guard go, and always deploys when dispatched (cron or hand run)', () => {
     expect(code).toMatch(/needs: batch-guard\n\s+if: \$\{\{ always\(\) && \(github\.event_name != 'workflow_run' \|\| needs\.batch-guard\.outputs\.go == 'true'\) \}\}/);
-    expect(code).toMatch(/group: vercel-daily-deploy/);
+  });
+
+  it('names the repository for gh in batch-guard, which has no checkout (else every gh run list errors and it never deploys)', () => {
+    const guard = code.slice(code.indexOf('  batch-guard:'), code.indexOf('  deploy:'));
+    expect(guard).not.toContain('actions/checkout');
+    expect(guard).toContain('GH_REPO: ${{ github.repository }}');
+  });
+
+  it("gives a batch run its own concurrency group, so it never replaces the cron's waiting run, and skips while another deploy is active", () => {
+    expect(code).toContain("group: ${{ github.event_name == 'workflow_run' && format('vercel-batch-deploy-{0}', github.run_id) || 'vercel-daily-deploy' }}");
+    expect(code).toContain('gh run list --workflow vercel-daily-deploy.yml');
+    expect(code).toMatch(/elif deploy_active; then/);
+  });
+
+  it('publishes a pending data release only after a dispatched daily deploy, never a batch-triggered run', () => {
+    const pub = readFileSync('.github/workflows/publish-pending-release.yml', 'utf8');
+    expect(pub).toContain("(github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch')");
   });
 });

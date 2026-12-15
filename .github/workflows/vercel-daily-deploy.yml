@@ -47,8 +47,11 @@ permissions:
   contents: read
   actions: read
 
+# CIV-5857: a batch-triggered run takes a group of its own, so it never replaces the cron's (or a hand run's) waiting run
+# in this group (a group keeps one waiting run). Its batch-guard says no-go while any other run of this workflow is
+# active, so two deploys don't overlap.
 concurrency:
-  group: vercel-daily-deploy
+  group: ${{ github.event_name == 'workflow_run' && format('vercel-batch-deploy-{0}', github.run_id) || 'vercel-daily-deploy' }}
   cancel-in-progress: false
 
 env:
@@ -78,7 +81,11 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          # This job has no checkout, so gh needs the repository named (without it every gh run list errored and
+          # counted as a refresh running: the batch deploy never went ahead).
+          GH_REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
           go=false
@@ -87,8 +94,17 @@ jobs:
             # An unreadable answer counts as active: when in doubt, do not deploy under a refresh.
             [ "$(gh run list --workflow refresh-feeds.yml --status in_progress --limit 1 --json databaseId --jq 'length' 2>/dev/null || echo 1)" != "0" ]
           }
+          deploy_active() {
+            # Any other run of this workflow queued or running (the cron's, a hand run, another batch's). Unreadable counts as active.
+            local n
+            n=$(gh run list --workflow vercel-daily-deploy.yml --limit 20 --json databaseId,status \
+              --jq "[.[] | select(.databaseId != $RUN_ID and (.status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\" or .status == \"pending\" or .status == \"requested\"))] | length" 2>/dev/null || echo 1)
+            [ "$n" != "0" ]
+          }
           if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             reason="unexpected Batch check head_sha: $HEAD_SHA"
+          elif deploy_active; then
+            reason="another Site: daily deploy run is active; it deploys main"
           elif refresh_active; then
             reason="a Feeds refresh is in progress; the morning cron deploys instead"
           else

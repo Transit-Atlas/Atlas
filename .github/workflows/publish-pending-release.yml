@@ -24,7 +24,9 @@ concurrency:
 
 jobs:
   publish:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # CIV-5857: only after a dispatched daily deploy (the cron or a hand run), never after a batch-triggered one: a batch
+    # run that skips its deploy still ends green, and a pending release stays in the daily window either way.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
