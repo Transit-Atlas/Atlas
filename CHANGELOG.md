@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "every 15 min from 6:38 AM". Map colours and filters are unchanged.
+- **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "Starts at 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
 - **Atlas Studio no longer says Live doesn't record an agency it records but doesn't publish**: Spokane's Live answers on the public link said it wasn't recorded, which wasn't true; they now say Atlas has no public Live figures for it.
 - **Atlas Studio points to History when an agency has no schedule-change list**: asked what changed in Spokane's schedules, it answered with nothing, though History holds 14 years of them.
 - **Atlas Studio asks which place is meant when a name matches stops far apart**: "Spokane Transit Center" pooled three sites kilometres apart into one list of routes nearby and called it complete.
