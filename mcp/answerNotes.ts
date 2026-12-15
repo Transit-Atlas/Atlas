@@ -45,6 +45,8 @@ export const MCP_ANSWER_NOTES = {
   combinedHeldToRoute: (route: string) => `The longest wait here is held to route ${route}'s own: read together, the routes' trips gave a longer wait than ${route} alone, and adding trips can't make anyone wait longer.`,
   // #1656 (CIV-5383): "Express" listed only agencies named for it, so "which agencies run Express routes" was under-answered.
   alsoInRouteNames: (query: unknown, count: number, shown: number) => `${count === 1 ? 'One other agency has' : `These ${count} other agencies have`} "${query}" in route names${count > shown ? ` (the first ${shown} shown)` : ''}; give them when the question is about routes or services, not agency names.`,
+  // Atlas-Internal#1806: "RFTA BRT" is the agency RFTA and its route BRT.
+  agencyWithRouteWords: (agency: string, rest: string, routes: readonly string[]) => `"${agency}" names this agency and "${rest}" matches its route${routes.length > 1 ? 's' : ''} ${routes.join(', ')}: Atlas covers it. Call the route tools with this agency and route for its figures.`,
   agencyInRouteNames: (query: unknown, agencies: readonly string[]) => agencies.length === 1
     ? `No agency is named "${query}". It appears in route names at ${agencies[0]}, so it may be a service run by that agency.`
     : `No agency is named "${query}". It appears in route names at these agencies, so it may be a service run by one of them: ${agencies.join(', ')}.`,

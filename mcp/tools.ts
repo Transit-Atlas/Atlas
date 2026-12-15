@@ -207,10 +207,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #2049: a name the agency went by before ("Port Authority") finds it too.
     const former = q ? await data.formerNames() : new Map<string, string[]>();
     const aliases = q ? await data.searchAliases() : new Map<string, string[]>();
+    // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
+    const namedBy = (g: (typeof entries)[number], t: string) => (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, t))) || g.members.some(a => [a.slug, a.name, short.get(a.slug) ?? '', ...(former.get(a.slug) ?? []), ...(aliases.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(x, t)));
     const matches = (g: (typeof entries)[number]) => {
       const home = groupHome(g);
-      // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
-      return (!q || (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, q))) || g.members.some(a => [a.slug, a.name, short.get(a.slug) ?? '', ...(former.get(a.slug) ?? []), ...(aliases.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || !!operator?.members.some(a => g.members.includes(a)))
+      return (!q || namedBy(g, q) || !!operator?.members.some(a => g.members.includes(a)))
         && (!reg || g.members.some(a => sameRegion(a.region, reg)))
         && (!ctry || data.sameCountry(countryForRegion(home.region), ctry));
     };
@@ -261,6 +262,18 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       if (unknown) return { matches: 0, ...unknown };
     }
     if (!hits.length && q && !reg && !ctry) {
+      // Atlas-Internal#1806: an agency named with one of its routes ("RFTA BRT") found nothing. Where the leading words name
+      // exactly one agency and the rest is one of its route names, that agency is the match, with the route named.
+      const words = q.split(/\s+/), typed = String(query).trim().split(/\s+/);
+      for (let k = words.length - 1; k >= 1; k--) {
+        const head = words.slice(0, k).join(' '), rest = words.slice(k).join(' ');
+        const named = entries.filter(g => namedBy(g, head));
+        if (named.length !== 1) continue;
+        const own = (await data.agenciesWithRouteName(rest)).find(x => named[0].members.some(m => m.name === x.agency));
+        if (!own) continue;
+        const g = named[0], home = groupHome(g);
+        return { matches: 1, agencies: [`${agencyGroupName(g, a => a.name)} | ${home.region ?? ''} | ${earliest(g.members.map(m => validThrough(m))) ?? ''}`], columns: 'name | region | schedule valid through', routesNamed: own.routes, routesNamedNote: MCP_ANSWER_NOTES.agencyWithRouteWords(typed.slice(0, k).join(' '), typed.slice(k).join(' '), own.routes) };
+      }
       // A service brand is not an agency name (Viva is part of York Region Transit): look for it in route names.
       const inRoutes = await data.agenciesWithRouteName(q);
       if (inRoutes.length) return { matches: 0, note: MCP_ANSWER_NOTES.agencyInRouteNames(query, inRoutes.slice(0, 8).map(x => x.agency)), inRouteNames: inRoutes.slice(0, 8) };
