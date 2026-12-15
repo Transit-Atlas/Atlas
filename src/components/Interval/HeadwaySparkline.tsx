@@ -8,7 +8,6 @@ import { SPARKLINE_HOURS, SPARKLINE_HOUR_LABELS } from '../../../shared/config';
 import { clockTime } from '../../../shared/timeText';
 import type { PeriodKey } from '../../hooks/useIntervalStats';
 import type { HeadwayByHour } from '../../hooks/useAgencyData';
-import type { HeadwayByHourMaxGap } from '../../../shared/config';
 import Pill from '../ui/Pill';
 import ExpandDialog, { ExpandButton } from '../ui/ExpandDialog';
 import LegendItem from '../ui/LegendItem';
@@ -24,7 +23,7 @@ import { FullDayPeriodBands, HoveredPeriodName } from './FullDayPeriodBands';
 import { combinedPerMinute } from '../../../shared/combinedService';
 import { slowerDirectionKey } from '../../utils/slowerDirection';
 export { slowerDirectionKey };
-import { tripsPerHourAxisTicks, type AxisTick, hourBarColorHeadway, hourBarEmphasis, hourChartLitPeriod, hourChartMaxFreq, sparklineBarHeight, sparklineFloorHeight } from '../../../shared/hourChartModel';
+import { tripsPerHourAxisTicks, type AxisTick, hourBarEmphasis, hourChartLitPeriod, hourChartMaxFreq, sparklineBarHeight, sparklineFloorHeight } from '../../../shared/hourChartModel';
 import { countOf } from '../../../shared/overflowText';
 import { CLOSE_PLACES, closeLabel, FREQUENCY_LABEL, TRIPS_PER_HOUR_LABEL, EXPAND_SCHEDULE_LABEL, SCHEDULE_DIRECTION_LABEL, SCHEDULE_OVERVIEW_TITLE, ALL_PERIODS_SHOWN_NOTE } from '../../../shared/noticeCopy';
 export { tripsPerHourAxisTicks, sparklineBarHeight };
@@ -116,7 +115,6 @@ export function ChartLegend({ items, invisible = false, testId = 'sparkline-bran
 
 interface HourlySparklineProps {
   byHour: HeadwayByHour;
-  maxGapByHour?: HeadwayByHourMaxGap;
   /** Branch segments per hour; a `faded` segment is drawn at the out-of-period fade (a selected branch's others). */
   stackedByHour?: Record<number, { label: string; headway: number; color: string; faded?: boolean }[]>;
   /** The legend's branches, when they differ from the stack's (default: the stack's own). */
@@ -166,7 +164,7 @@ interface HourlySparklineProps {
   tripsByHour?: Record<number, number>;
 }
 
-export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByHour, directionOptions, period, onPeriodChange, onPeriodHover, onHourHover, allowExpand = false, reserveStackedLegendSpace = false, title = SCHEDULE_OVERVIEW_TITLE, titleLabel, expanded = false, tripTime, legendStackedByHour, legendInvisible = false, scaleMaxFreq, sharedHour, onSharedHour, yAxis, hourTitle, colorByHour, periodOnHoverOnly = false }: HourlySparklineProps) {
+export function HeadwaySparkline({ tripsByHour, byHour, stackedByHour, directionOptions, period, onPeriodChange, onPeriodHover, onHourHover, allowExpand = false, reserveStackedLegendSpace = false, title = SCHEDULE_OVERVIEW_TITLE, titleLabel, expanded = false, tripTime, legendStackedByHour, legendInvisible = false, scaleMaxFreq, sharedHour, onSharedHour, yAxis, hourTitle, colorByHour, periodOnHoverOnly = false }: HourlySparklineProps) {
   const colorMode = useColorMode();
   const [hoveredPeriod, setHoveredPeriod] = useState<string | null>(null);
   const [hoveredHour, setHoveredHour] = useState<number | null>(null);
@@ -315,7 +313,6 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
         <div className={`relative z-10 ${FULL_DAY_COLUMN_ROW} items-end`}>
           {HOURS.map(h => {
             const hw = displayedByHour[h];
-            const maxGap = maxGapByHour?.[h];
             const hasValue = hw != null;
             const barH = sparklineBarHeight(hw, maxFreq, H);
             const isTooltipHover = sharedMode ? sharedHour === h : (hoveredHour === h || hoveredTripHour === h);
@@ -323,7 +320,8 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
             const segmentTotalFreq = combinedPerMinute(segments.map(segment => segment.headway));
             // One rule for every hour with trips (CIV-497): its colour (tier, or branch colours when
             // stacked), faded outside the selected period. Hours with no trips draw no bar.
-            const barColor = hasValue ? colorByHour?.[h] ?? headwayToTierColor(hourBarColorHeadway(hw, maxGap), colorMode) : undefined;
+            // CIV-6065: the tier is the one of the figure the bar shows, never of a single longer gap.
+            const barColor = hasValue ? colorByHour?.[h] ?? headwayToTierColor(hw, colorMode) : undefined;
             const opacity = !hasValue ? undefined : BAR_OPACITY[hourBarEmphasis(h, activePeriodKey, litPeriod)];
             // CIV-4882: trips but no gap figure: the smallest bar, no-tier grey, its trip count as the title.
             const tripsOnly = !hasValue && (tripsByHour?.[h] ?? 0) > 0 ? tripsByHour![h] : 0;
