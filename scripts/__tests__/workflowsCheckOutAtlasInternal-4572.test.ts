@@ -36,7 +36,7 @@ const testJobs = jobs.filter(j => runsTests(j.steps.map(s => s.run ?? '').join('
 describe('every workflow job that runs the tests checks out Atlas-Internal (CIV-4572)', () => {
   it('finds the test jobs, merge checks included', () => {
     const names = testJobs.map(j => `${j.file} ${j.job}`);
-    expect(names).toEqual(expect.arrayContaining(['ci.yml ci', 'merge-check-tag.yml alone', 'merge-check-tag.yml result', 'worker-check-tag.yml check']));
+    expect(names).toEqual(expect.arrayContaining(['ci.yml test', 'merge-check-tag.yml alone', 'merge-check-tag.yml result', 'worker-check-tag.yml check']));
   });
   for (const { file, job, steps } of testJobs) {
     it(`${file} > ${job}`, () => {
