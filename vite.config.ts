@@ -5,7 +5,7 @@ import { existsSync, statSync, createReadStream, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { buildIdFromEnv } from './shared/buildId.ts';
 import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL } from './shared/config.ts';
-import { historyYearCounts } from './shared/historyEligibility.ts';
+import { buildHistoryAgencyList, historyYearCounts } from './shared/historyEligibility.ts';
 import { STUDIO_COVERAGE_DEV_URL, STUDIO_MANIFEST_DEV_URL, studioAgenciesFromFiles } from './shared/studioAgencies.ts';
 import { studioFiles } from './local-api/studioFiles.ts';
 import { RESEARCH_INDEX_DEV_URL } from './shared/internalResearch.ts';
@@ -304,15 +304,23 @@ export default defineConfig(({ mode, command, isPreview }) => {
           const { readMcpCoverage } = await import('./local-api/mcp-coverage.ts');
           const coverage = await readMcpCoverage();
           // Distinct History years for every archived agency, from the published history-config.json (the file the MCP reads).
+          // CIV-5814: History's agencies from the same file, by the rule the committed list is built with (v2, real years
+          // only), so the page never waits on a hand rebuild of shared/data/history-agencies.json.
           let historyYears: Record<string, number> = {};
+          let historySlugs: string[] | undefined;
           try {
             const r = await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/history-config.json`);
-            if (r.ok) historyYears = historyYearCounts(await r.json());
+            if (r.ok) {
+              const rows = await r.json();
+              historyYears = historyYearCounts(rows);
+              historySlugs = buildHistoryAgencyList(rows, { realYearsOnly: true }).slugs;
+            }
           } catch { /* unreachable: the page shows no year counts */ }
           res.setHeader('Content-Type', 'application/json');
           res.setHeader('Cache-Control', 'no-store');
           res.end(JSON.stringify({
             historyYears,
+            historySlugs,
             studio: studioAgenciesFromFiles(names),
             vehicles: names.map(f => /^([\w-]+)-vehicles\.json$/.exec(f)?.[1]).filter(Boolean),
             coverage,

@@ -155,8 +155,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-4971 (Transit-Atlas/Atlas-Internal#1532): rank_agencies with order fewest.
   rankFewest: 'fewest first: rank 1 has the fewest routes meeting the bar (or the lowest share, with rank_by share), from the same counts as the default order. Agencies tied at the bottom share rank 1: name every tied agency, never pick some of them.',
   rankNoFigureInPeriod: 'None of these agencies\' routes has a frequency figure in that part of the day (a route with only a few trips then has none, such as an intercity coach), so they are not ranked fewest and are not counted in agenciesCompared. Say Atlas gives them no frequency then; never say they have no service, or the fewest frequent routes.',
-  totalsEndedCounted: (n: number, days: number) => `${n} ${n === 1 ? 'agency' : 'agencies'} whose schedule ended over ${days} days ago ${n === 1 ? 'is' : 'are'} counted in the total, but Atlas shows no figures for ${n === 1 ? 'it' : 'them'}.`,
-  listTotalsHowToRead: "These totals are the site's own: the Agencies page's agency count and each agency page's route count, a parent agency once and each route once. answeredHere is the part Atlas has figures for on this server; notAnsweredHere is left out by its data terms (the map still shows it) or has no schedules here; schedulesEnded is counted in the total but has no figures. Give the totals as Atlas's; never add agencies or routes up yourself.",
+  totalsEndedCounted: (n: number, days: number) => `${n} ${n === 1 ? 'agency' : 'agencies'} whose schedule ended over ${days} days ago ${n === 1 ? 'is' : 'are'} not counted in the total, and Atlas shows no figures for ${n === 1 ? 'it' : 'them'}.`,
+  listTotalsHowToRead: "These totals are the site's own: the Agencies page's agency count and each agency page's route count, a parent agency once and each route once. answeredHere is the part Atlas has figures for on this server; notAnsweredHere is left out by its data terms (the map still shows it) or has no schedules here; schedulesEnded is not counted in the total and has no figures. Give the totals as Atlas's; never add agencies or routes up yourself.",
 
   // CIV-4501 (CIV-4418 rounds 1-2: B6, F44, P17, M6): an assistant's own sum, ratio or walking time was given as Atlas's.
   ownFigure: (atlasGives: string) => `${atlasGives} Any sum, ratio, share or time you work out from these is yours: say so in the same sentence ("by my count", "my estimate"), never as Atlas's figure.`,
@@ -166,6 +166,13 @@ export const MCP_ANSWER_NOTES = {
 
   // routes_near
   noPlaceMatch: 'No stop name matches every part of that place. Try a station or a street name as the stops are named.',
+  // CIV-5866: routes_near lists every route it found, so the total and the shown count say the list is complete (a
+  // list with no total read the same whether it held every route or only some of them).
+  routesNearTotals: (shown: number, total: number, metres: number) => total === 0
+    ? `No routes within ${metres} m of the matched stops: 0 routes in total, 0 shown.`
+    : shown < total
+      ? `${shown} of ${total} routes within ${metres} m of the matched stops are shown here; ${total - shown} more are not listed.`
+      : `All ${total} routes within ${metres} m of the matched stops are shown here: ${shown} of ${total} routes, so this list is complete. Give the total with the routes.`,
 
   // stop_frequency
   // CIV-4736: combined_frequency asked with routes and no stops answered 'No stop matching ""'.
@@ -406,6 +413,11 @@ export const MCP_ANSWER_NOTES = {
   noSpeedRoute: (id: unknown) => `Atlas has no speed figures for route ${id} yet.`,
   noNetworkSpeed: (a: { name: string }) => `Atlas has no network speed figures for ${a.name} yet. Ask about one route (route_speed).`,
   speedWeekdays: 'Weekdays can differ by route; each route\'s own are in route_speed. For one route\'s every stretch, use route_speed.',
+  // CIV-5866 (CIV-5849): the slowest list is cut at the limit, so its last figure is not the fastest stretch's; say
+  // how many of the stretches with a figure are listed, beside the overall range, whatever the limit.
+  speedSlowestShown: (shown: number, total: number) => shown < total
+    ? `slowest ${shown} of ${total} stretches with a figure are listed in slowest, slowest first; the speeds in slowest alone do not span the route, so give the overall range (overallSpeedRange) with them, never the listed range as the route's range.`
+    : `slowest ${shown} of ${total} stretches with a figure are listed in slowest, slowest first: every stretch with a figure is listed, slowest to fastest (see overallSpeedRange).`,
 
   // toolHelpers.ts
   nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now. The next part of the day is ${n.next.label}; ask about it for the next service.`,

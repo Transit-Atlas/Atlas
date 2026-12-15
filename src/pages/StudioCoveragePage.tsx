@@ -29,7 +29,7 @@ import { agencyNames } from '../../shared/agencyName';
 /** Days recorded per agency and the minimum to be listed on Studio's Live page (local-api/live-studio-agencies.ts). */
 export interface LiveDays { minDays: number; days: Record<string, number> }
 
-interface LocalFacts { historyYears?: Record<string, number>; studio: string[]; vehicles: string[]; coverage: Record<string, LiveCoverage> }
+interface LocalFacts { historyYears?: Record<string, number>; historySlugs?: string[]; studio: string[]; vehicles: string[]; coverage: Record<string, LiveCoverage> }
 
 const WIDE = PAGE_FIGURE_COLUMN_REM + 2;
 /** CIV-3190 (Ryan: "should this be 2 lines so its less wide"): room for two tags a line, so Live's four sit on two lines
@@ -127,7 +127,9 @@ export default function StudioCoveragePage() {
 
   const rows = useMemo(() => coverageRows({
     agencies: agencies.map(a => { const n = agencyNames(a).list; return { slug: a.slug, name: n.primary, place: n.secondary, parentAgency: a.parentAgency }; }),
-    historySlugs: (historyAgencyList as { slugs: string[] }).slugs,
+    // CIV-5814 (Ryan: "they auto-updated without us needing to manually do anything"): History's agencies from the published
+    // history-config.json, read live by the dev server; the committed list only until that answer arrives.
+    historySlugs: facts?.historySlugs ?? (historyAgencyList as { slugs: string[] }).slugs,
     historyYears: facts?.historyYears,
     liveArchiveSlugs: LIVE_ARCHIVE_SLUGS,
     // Real-time only where Live itself is on in this build (LIVE_ENABLED) and the agency is on this build's Live map list.
