@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { headwayPeriodShape, headwayScheduleLine } from '../shared/headwayText';
 import { periodEdgeText } from '../shared/periodEdgeWords';
+import { cardPeriodFor } from './atlasData/cardLines';
 import { scheduleRow } from './atlasData/figures';
 
 const am = (text: string, first = false) => headwayScheduleLine(text, '6 AM', '9 AM', first);
@@ -29,6 +30,21 @@ describe('the schedule line (CIV-5967)', () => {
     const words = periodEdgeText({ from: 398, before: 38, every: 15 });
     expect(am(words)).toBe('At 6 AM, then every 15 min from 6:38 AM to 9 AM');
     expect(am(words, true)).toBe('Starts at 6 AM, then every 15 min from 6:38 AM to 9 AM');
+  });
+
+  it('route_frequency reads the first bus of the day from the route\'s own hours', () => {
+    const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ properties: Record<string, unknown> }> };
+    const edge = { amPeak: { from: 398, before: 38, every: 15 } };
+    const schedule = (first: number, departuresByHour: Record<string, number>) => {
+      const rows = fixture.features.map(f => ({ ...f.properties, departuresByHour, headwayByPeriod: { amPeak: 38 }, rowPeriodEdge: edge, rowMeasuringStopEdge: edge,
+        stretchMeta: { main: { ...(f.properties.stretchMeta as { main: object }).main, span: { first, last: 1500 }, departuresByHour, period: { amPeak: 38 } }, tails: [] }, stretchPeriodEdge: { amPeak: { stretch: 'main', ...edge.amPeak } } }));
+      return cardPeriodFor({ rows } as unknown as Parameters<typeof cardPeriodFor>[0], 'amPeak').schedule;
+    };
+    expect(schedule(360, { 6: 3, 7: 4, 8: 4 })).toBe('Starts at 6 AM, then every 15 min from 6:38 AM to 9 AM');
+    // Spokane 25: the day's first trip is 4:48 AM.
+    expect(schedule(288, { 4: 1, 5: 2, 6: 3 })).toBe('At 6 AM, then every 15 min from 6:38 AM to 9 AM');
+    // An hour before the span's first counts a trip: never called the day's first.
+    expect(schedule(360, { 5: 1, 6: 3 })).toBe('At 6 AM, then every 15 min from 6:38 AM to 9 AM');
   });
 
   it('leaves words with no spacing as they are', () => {

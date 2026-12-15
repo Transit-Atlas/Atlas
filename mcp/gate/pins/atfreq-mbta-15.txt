@@ -35,11 +35,6 @@ ok: true
    "schedule": "some trips (4), but no regular frequency"
   },
   {
-   "route": "Harbor Loop Ferry",
-   "name": "Harbor Loop Ferry",
-   "schedule": "some trips (4), but no regular frequency"
-  },
-  {
    "route": "554",
    "name": "554 — Waverley Square - Newton Corner",
    "schedule": "some trips (3), but no regular frequency"
@@ -58,6 +53,11 @@ ok: true
    "route": "558",
    "name": "558 — Riverside Station - Newton Corner",
    "schedule": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "131",
+   "name": "131 — Melrose Highlands - Malden Center Station",
+   "schedule": "some trips (1), but no regular frequency"
   }
  ],
  "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names the first of them): give them, and never say these routes have no service.",

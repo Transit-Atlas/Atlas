@@ -48,10 +48,10 @@ ok: true
    "name": "Blue Line",
    "figures": [
     "every 15 min",
-    "some trips (9), but no regular frequency"
+    "every 15 min until 8:54 PM"
    ],
    "why": [
-    "Evening: no regular frequency (some trips (9), but no regular frequency), so it does not meet every 15 min"
+    "Evening: every 15 min until 8:54 PM, then no regular service, so it does not meet every 15 min for the whole part of the day"
    ],
    "first": "7:38 AM",
    "last": "8:33 PM",
@@ -62,10 +62,10 @@ ok: true
    "name": "Green Line",
    "figures": [
     "every 15 min",
-    "some trips (5), but no regular frequency"
+    "every 15 min until 8:13 PM"
    ],
    "why": [
-    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
+    "Evening: every 15 min until 8:13 PM, then no regular service, so it does not meet every 15 min for the whole part of the day"
    ],
    "first": "7:50 AM",
    "last": "8:05 PM",
@@ -76,11 +76,11 @@ ok: true
    "name": "Night Line to Condominiums",
    "figures": [
     "no service",
-    "Irregular"
+    "every 30 min from 8:29 PM"
    ],
    "why": [
     "Midday: no regular frequency (no service), so it does not meet every 15 min",
-    "Evening: every 89 min (Irregular), not every 15 min or better"
+    "Evening: every 89 min (every 30 min from 8:29 PM), not every 15 min or better"
    ],
    "first": "8:20 PM",
    "last": "11:50 PM",
@@ -91,10 +91,10 @@ ok: true
    "name": "Orange Line",
    "figures": [
     "every 15 min",
-    "some trips (13), but no regular frequency"
+    "every 15 min until 8:26 PM"
    ],
    "why": [
-    "Evening: no regular frequency (some trips (13), but no regular frequency), so it does not meet every 15 min"
+    "Evening: every 15 min until 8:26 PM, then no regular service, so it does not meet every 15 min for the whole part of the day"
    ],
    "first": "7:58 AM",
    "last": "8:19 PM",
@@ -120,10 +120,10 @@ ok: true
    "name": "Red Line",
    "figures": [
     "every 15 min",
-    "some trips (13), but no regular frequency"
+    "every 15 min until 8:46 PM"
    ],
    "why": [
-    "Evening: no regular frequency (some trips (13), but no regular frequency), so it does not meet every 15 min"
+    "Evening: every 15 min until 8:46 PM, then no regular service, so it does not meet every 15 min for the whole part of the day"
    ],
    "first": "7:30 AM",
    "last": "8:28 PM",

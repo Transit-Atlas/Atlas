@@ -116,11 +116,11 @@ ok: true
    "name": "4 — Downtown - Cataraqui Centre",
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:56 PM"
    ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 64 min (Irregular), not every 15 min or better"
+    "Evening: every 64 min (every 30 min until 9:56 PM), not every 15 min or better"
    ],
    "first": "6:15 AM",
    "last": "10:15 PM",
@@ -174,11 +174,11 @@ ok: true
    "name": "11 — Cataraqui Centre - Train Station",
    "figures": [
     "every 61 min",
-    "Irregular"
+    "every 60 min until 9:21 PM"
    ],
    "why": [
     "Midday: every 61 min (every 61 min), not every 15 min or better",
-    "Evening: every 110 min (Irregular), not every 15 min or better"
+    "Evening: every 110 min (every 60 min until 9:21 PM), not every 15 min or better"
    ],
    "first": "6:45 AM",
    "last": "9:40 PM",
@@ -278,11 +278,11 @@ ok: true
    "name": "22 — First Canada - Innovation/15",
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:37 PM"
    ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 103 min (Irregular), not every 15 min or better"
+    "Evening: every 103 min (every 30 min until 9:37 PM), not every 15 min or better"
    ],
    "first": "5:52 AM",
    "last": "11:38 PM"
@@ -405,11 +405,11 @@ ok: true
    "name": "801 — Express - Montreal St Park & Ride - Downtown",
    "figures": [
     "every 30 min",
-    "some trips (3), but no regular frequency"
+    "every 30 min until 8:22 PM"
    ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
+    "Evening: every 30 min until 8:22 PM, then no regular service, not every 15 min or better"
    ],
    "first": "5:50 AM",
    "last": "8:15 PM",
@@ -420,11 +420,11 @@ ok: true
    "name": "802 — Express - Downtown - Montreal St Park & Ride",
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:31 PM"
    ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 89 min (Irregular), not every 15 min or better"
+    "Evening: every 89 min (every 30 min until 9:31 PM), not every 15 min or better"
    ],
    "first": "6:05 AM",
    "last": "9:25 PM",

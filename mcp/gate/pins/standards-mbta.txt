@@ -325,11 +325,11 @@ ok: true
    "name": "11 — City Point - Chauncy Street & Summer Street",
    "figures": [
     "every 40 min",
-    "Irregular"
+    "every 27 min until 9:59 PM"
    ],
    "why": [
     "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: every 61 min (Irregular), not every 15 min or better"
+    "Evening: every 61 min (every 27 min until 9:59 PM), not every 15 min or better"
    ],
    "first": "5:09 AM",
    "last": "1:15 AM (after midnight)"
@@ -367,11 +367,11 @@ ok: true
    "name": "17 — Fields Corner Station - Andrew Station",
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 50 min until 9:47 PM"
    ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 73 min (Irregular), not every 15 min or better"
+    "Evening: every 73 min (every 50 min until 9:47 PM), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "10:05 PM",
@@ -525,11 +525,11 @@ ok: true
    "name": "35 — Dedham Mall or Stimson Street - Forest Hills Station",
    "figures": [
     "every 35–40 min",
-    "Irregular"
+    "every 53 min until 8:51 PM"
    ],
    "why": [
     "Midday: every 40 min (every 35–40 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
+    "Evening: every 53 min until 8:51 PM, then no regular service, not every 15 min or better"
    ],
    "first": "5:20 AM",
    "last": "9:13 PM",
@@ -583,11 +583,11 @@ ok: true
    "name": "40 — Georgetowne - Forest Hills Station",
    "figures": [
     "every 62 min",
-    "Irregular"
+    "every 58 min until 9:17 PM"
    ],
    "why": [
     "Midday: every 62 min (every 62 min), not every 15 min or better",
-    "Evening: every 103 min (Irregular), not every 15 min or better"
+    "Evening: every 103 min (every 58 min until 9:17 PM), not every 15 min or better"
    ],
    "first": "5:20 AM",
    "last": "9:35 PM",
@@ -598,11 +598,11 @@ ok: true
    "name": "41 — Centre Street & Eliot Street - JFK/UMass Station",
    "figures": [
     "every 49 min",
-    "Irregular"
+    "every 43 min until 9:18 PM"
    ],
    "why": [
     "Midday: every 49 min (every 49 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
+    "Evening: every 43 min until 9:18 PM, then no regular service, not every 15 min or better"
    ],
    "first": "5:05 AM",
    "last": "9:03 PM",
@@ -698,11 +698,11 @@ ok: true
    "name": "51 — Reservoir Station - Forest Hills Station",
    "figures": [
     "every 62 min",
-    "Irregular"
+    "every 59 min until 9:34 PM"
    ],
    "why": [
     "Midday: every 62 min (every 62 min), not every 15 min or better",
-    "Evening: every 86 min (Irregular), not every 15 min or better"
+    "Evening: every 86 min (every 59 min until 9:34 PM), not every 15 min or better"
    ],
    "first": "5:55 AM",
    "last": "10 PM",
@@ -727,11 +727,11 @@ ok: true
    "route": "55",
    "name": "55 — West Fenway - Arlington Station",
    "figures": [
-    "Irregular",
+    "every 45 min from 10:21 AM",
     "no service"
    ],
    "why": [
-    "Midday: every 81 min (Irregular), not every 15 min or better",
+    "Midday: every 81 min (every 45 min from 10:21 AM), not every 15 min or better",
     "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "9:50 AM",

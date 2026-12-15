@@ -147,11 +147,11 @@ ok: true
    "name": "16 — Hamilton / Toronto Express",
    "figures": [
     "every 65 min from 11:26 AM",
-    "Irregular"
+    "every 60 min from 8:36 PM"
    ],
    "why": [
     "Midday: every 146 min (every 65 min from 11:26 AM), not every 15 min or better",
-    "Evening: every 96 min (Irregular), not every 15 min or better"
+    "Evening: every 96 min (every 60 min from 8:36 PM), not every 15 min or better"
    ],
    "first": "5:15 AM",
    "last": "12:30 AM (after midnight)"
@@ -190,11 +190,11 @@ ok: true
    "name": "19 — Mississauga / North York",
    "figures": [
     "every 40–45 min",
-    "Irregular"
+    "every 60 min until 9:57 PM"
    ],
    "why": [
     "Midday: every 45 min (every 40–45 min), not every 15 min or better",
-    "Evening: every 63 min (Irregular), not every 15 min or better"
+    "Evening: every 63 min (every 60 min until 9:57 PM), not every 15 min or better"
    ],
    "first": "5:15 AM",
    "last": "12:20 AM (after midnight)"
@@ -389,11 +389,11 @@ ok: true
    "name": "61 — Richmond Hill",
    "figures": [
     "Irregular",
-    "Irregular"
+    "every 58 min from 8:26 PM"
    ],
    "why": [
     "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
-    "Evening: every 86 min (Irregular), not every 15 min or better"
+    "Evening: every 86 min (every 58 min from 8:26 PM), not every 15 min or better"
    ],
    "first": "5 AM",
    "last": "1:40 AM (after midnight)"
@@ -418,11 +418,11 @@ ok: true
    "name": "70 — Uxbridge / Mount Joy",
    "figures": [
     "Irregular",
-    "Irregular"
+    "every 49 min until 9:35 PM"
    ],
    "why": [
     "Midday: every 162 min (Irregular), not every 15 min or better",
-    "Evening: every 85 min (Irregular), not every 15 min or better"
+    "Evening: every 85 min (every 49 min until 9:35 PM), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "11:51 PM"

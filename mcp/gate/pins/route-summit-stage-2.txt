@@ -35,13 +35,13 @@ ok: true
     }
    ],
    "map": {
-    "shown": "Irregular",
+    "shown": "every 30 min from 7:11 AM",
     "waitMinutes": 83,
     "filter": {
      "wait": 83,
      "keptAt": null
     },
-    "meaning": "Atlas grades this part of the day as every 83 min, not by the trips that run: service starts or stops partway through it (the card: every 30 min from 7:11 AM; every 30 min from 7:23 AM), and Atlas counts the wait to the edge of the period (6–9 AM). This is Atlas's rule, not a data error."
+    "meaning": "Atlas grades this part of the day as every 83 min, not by the trips that run: service starts or stops partway through it, and Atlas counts the wait to the edge of the period (6–9 AM). This is Atlas's rule, not a data error."
    }
   },
   {

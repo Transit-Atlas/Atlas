@@ -28,6 +28,18 @@ const liveLead = (a: { name: string }, held: boolean, doesnt = "doesn't record")
 
 const askHigherLimit = (max: number) => `ask with a higher limit (at most ${max}) for more`;
 
+/**
+ * CIV-5967 (with CIV-5966's words): why a part of the day misses a standard when its service only ends or starts partway
+ * ("every 15 min until 8:46 PM"): what runs, then that no regular service does (a last trip or two can still leave: MBTA 35 every 53 until 8:51 PM, last trip 9:13 PM). Never "no regular frequency (every 15 min until …)",
+ * which contradicts itself. Null for any other words.
+ */
+function partwayMiss(shown: string, every: number): string | null {
+  const m = /^every (?:\d+–)?(\d+) min( from [^,]*?)?( until [^,]*)?$/.exec(shown);
+  if (!m || (!m[2] && !m[3])) return null;
+  const rest = m[2] && m[3] ? ', with no regular service before or after' : m[3] ? ', then no regular service' : ', with no regular service before that';
+  return `${shown}${rest}, ${Number(m[1]) <= every ? `so it does not meet ${headwayEvery(every)} for the whole part of the day` : `not ${headwayOrBetter(every)}`}`;
+}
+
 export const MCP_ANSWER_NOTES = {
   // CIV-5508 (#1710): the one place a cut list says what it left out, "N of M shown; <how to get the rest>", as route_speed's
   // `more` line does. Every capped or filtered list builds its note here; mcp/cutNotes-5508.test.ts keeps the wording in one place.
@@ -488,8 +500,7 @@ export const MCP_ANSWER_NOTES = {
 
   // route_standards (CIV-4787: new wording, pending Ryan's OK)
   routeStandardsMiss: (period: string, every: number, wait: string | null, shown: string, leftOut: boolean, keptAt: number | null = null) =>
-    // CIV-5967 (with CIV-5966's words): a part of the day whose service only ends or starts partway says so, never "no regular frequency (every 15 min until …)".
-    wait == null && / (?:until|from) [^,]*$/.test(shown) && /^every /.test(shown) ? `${period}: ${shown}, then no service`.replace(/^(.* from (?!.* until ).*), then no service$/, '$1, with no service before that') + (minutesInShownText(shown)[0] <= every ? `, so it does not meet ${headwayEvery(every)} for the whole part of the day` : `, not ${headwayOrBetter(every)}`)
+    wait == null && partwayMiss(shown, every) != null ? `${period}: ${partwayMiss(shown, every)}`
     : wait == null ? `${period}: no regular frequency (${shown}), so it does not meet ${headwayEvery(every)}`
     : leftOut ? `${period}: ${wait} typical wait is within ${headwayEvery(every)}, but the map's filter leaves it out because some waits in the period run longer (${shown})${keptAt != null ? `; the filter keeps it only at ${headwayOrBetter(keptAt)}` : ''}. This period fails by the map's rule, not by its typical wait`
     : `${period}: ${wait} (${shown}), not ${headwayOrBetter(every)}`,

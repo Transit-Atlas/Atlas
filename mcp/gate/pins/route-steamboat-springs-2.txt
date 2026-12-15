@@ -25,7 +25,7 @@ ok: true
     }
    ],
    "map": {
-    "shown": "some trips (5), but no regular frequency",
+    "shown": "every 15 min from 7:58 AM",
     "waitMinutes": null,
     "filter": {
      "wait": null,
@@ -98,7 +98,7 @@ ok: true
     }
    ],
    "map": {
-    "shown": "some trips (5), but no regular frequency",
+    "shown": "every 15 min until 8:13 PM",
     "waitMinutes": null,
     "filter": {
      "wait": null,

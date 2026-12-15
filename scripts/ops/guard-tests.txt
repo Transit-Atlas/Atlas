@@ -56,6 +56,7 @@ mcp/serverTools-4239.test.ts
 mcp/spokaneDemoFindings-1849.test.ts
 mcp/spokaneLiveLink-5878.test.ts
 mcp/stampedVersion-5152.test.ts
+mcp/standardsMiss-1563.test.ts
 mcp/stationPlatforms-4982.test.ts
 mcp/stopEdgesStaged-5390.test.ts
 mcp/stopFrequencyRouteNotHere-2330.test.ts

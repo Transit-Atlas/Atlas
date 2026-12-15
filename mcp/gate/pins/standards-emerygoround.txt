@@ -40,10 +40,10 @@ ok: true
    "name": "Hollis",
    "figures": [
     "every 15 min",
-    "Irregular"
+    "every 15 min until 9:33 PM"
    ],
    "why": [
-    "Evening: every 87 min (Irregular), not every 15 min or better"
+    "Evening: every 87 min (every 15 min until 9:33 PM), not every 15 min or better"
    ],
    "first": "5:30 AM",
    "last": "9:20 PM",
