@@ -439,6 +439,9 @@ export const MCP_ANSWER_NOTES = {
   tripDepartures: 'Departures from the first stop on trips that go on to the second.',
 
   // list_agencies and find_route (#1192): an on-demand-only service, with zones but no fixed routes
+  // Atlas-Internal#1836 (round b3 OD2, OD4): asked who can ride or whether a child may ride alone, answers looked for a rule
+  // the tool dropped on purpose (CIV-5097: who may ride is how-to-ride information, CIV-1784) or gave one from memory.
+  onDemandNoRiderRules: 'Atlas has no rules on who may ride (ages, riding alone, eligibility): they are how-to-ride information, which Atlas leaves out. Asked, say Atlas has none, and give none from your own knowledge.',
   onDemandOnlyFound: 'is an on-demand service Atlas has, with no fixed routes or schedule.',
   onDemandOnly: 'These are on-demand services Atlas has (rides by request in a zone), with no fixed routes or schedule: Atlas has their zones, hours and trip rules through on_demand_zones, and no route figures.',
 

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio says it has no rules on who may ride on-demand service**: its tool still promised them after they were taken out, so answers looked for an age rule or gave one from memory.
 - **Atlas Studio finds an agency named with one of its routes**: "RFTA BRT" found nothing, so answers said Atlas didn't cover RFTA.
 - **Atlas Studio answers coverage questions from its coverage table**: asked what share of a city lives near frequent transit, answers guessed from memory or counted routes instead.
 - **Atlas Studio's coverage answers keep to the table's own figures**: a ranking of metros by people counts was the answer's own arithmetic given as Atlas's, and the country's overall share went missing.
