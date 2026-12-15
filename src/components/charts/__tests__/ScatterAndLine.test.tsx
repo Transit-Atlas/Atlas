@@ -84,6 +84,33 @@ describe('with a measured width the charts draw their marks', () => {
     ]} />);
     expect(container.querySelectorAll('path')).toHaveLength(2);
   });
+
+  // CIV-5782 (Ryan: "the tallest point should always have its number shown by the dot then if u hover to another area it
+  // shows the number for there").
+  it('line: the highest point is labelled; hovering or tapping another moves the label; leaving with a mouse brings it back', () => {
+    const { container } = render(<LineChart label="L" yTitle="Visitors" formatY={v => `${v}`} points={[
+      { x: 1, y: 40, label: 'Dec 7', sentence: 'a' }, { x: 2, y: 103, label: 'Dec 8', sentence: 'b' }, { x: 3, y: 60, label: 'Dec 9', sentence: 'c' },
+    ]} />);
+    const label = () => container.querySelector('[data-point-label]')?.textContent;
+    expect(label()).toBe('103 Dec 8');
+    const hits = container.querySelectorAll('rect[fill="transparent"]');
+    fireEvent.pointerEnter(hits[2]);
+    expect(label()).toBe('60 Dec 9');
+    fireEvent.pointerLeave(container.querySelector('svg')!, { pointerType: 'mouse' });
+    expect(label()).toBe('103 Dec 8');
+    // A tap keeps its point labelled after the finger lifts.
+    fireEvent.pointerDown(hits[0]);
+    fireEvent.pointerLeave(container.querySelector('svg')!, { pointerType: 'touch' });
+    expect(label()).toBe('40 Dec 7');
+  });
+});
+
+describe('peakIndex (CIV-5782)', () => {
+  it('picks the highest point, the first on a tie', async () => {
+    const { peakIndex } = await import('../LineChart');
+    const pt = (y: number) => ({ x: y, y, label: '', sentence: '' });
+    expect(peakIndex([pt(1), pt(5), pt(5), pt(2)])).toBe(1);
+  });
 });
 
 // CIV-4928 (Questions, on the MCP tools scatter: the dots had no names): each dot's name goes beside it, never on another.
