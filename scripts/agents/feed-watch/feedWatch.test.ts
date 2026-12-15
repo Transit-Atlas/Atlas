@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GateFlag } from '../../../pipeline/releaseDiff.js';
 import { lineEvidence, lostLineIds, heldFeedTargets, type Tables } from './evidence.js';
-import { ANSWER_TOOL, FINDING_SCHEMA, feedWatchIssue, leakedField, markerFor, settledVerdict, type Finding } from './feed-watch.js';
+import { ANSWER_TOOL, FINDING_SCHEMA, feedWatchIssue, leakedField, markerFor, pauseVsLossLines, settledVerdict, type Finding } from './feed-watch.js';
 
 describe('leakedField (CIV-4062)', () => {
   const clean: Finding = { verdict: 'publisher-error', summary: 'Route 20 ends on 1 Dec.', lines: [{ line: '20', explanation: 'Its only calendar ended.' }], email: { subject: 'Route 20 end date', body: 'Is 1 Dec right?' } };
@@ -28,6 +28,10 @@ describe('lostLineIds', () => {
   it('drops the "..." of a cut list and returns nothing without a list', () => {
     expect(lostLineIds('11 lines live has are gone, with no later service in this feed (A not in the feed; ...)')).toEqual(['A']);
     expect(lostLineIds('no list')).toEqual([]);
+  });
+  it('reads the CIV-5675 runs-again items (CATA, CIV-5846), not an empty list', () => {
+    expect(lostLineIds('7 lines in the live release are missing from the new output (HU has no trips in the week read; runs again later in this feed, first on 20270111; NE has no trips in the week read; runs again later in this feed, first on 20270111)'))
+      .toEqual(['HU', 'NE']);
   });
 });
 
@@ -59,12 +63,38 @@ describe('lineEvidence', () => {
   });
   it('gives each serving calendar its dates, weekdays and added dates from today', () => {
     expect(ev.lines[0].services).toEqual([
-      { serviceId: 'HOL', trips: 1, start: null, end: null, weekdays: null, addedFromToday: 1, lastAdded: '20261225' },
-      { serviceId: 'WK', trips: 2, start: '20260901', end: '20261130', weekdays: 'MTWTF--', addedFromToday: 0, lastAdded: null },
+      { serviceId: 'HOL', trips: 1, start: null, end: null, weekdays: null, addedFromToday: 1, lastAdded: '20261225', addedDates: ['20261101', '20261225'] },
+      { serviceId: 'WK', trips: 2, start: '20260901', end: '20261130', weekdays: 'MTWTF--', addedFromToday: 0, lastAdded: null, addedDates: [] },
     ]);
+  });
+  it('classifies the mixed-calendar line as escalate, and a missing line as loss (CIV-5852)', () => {
+    expect(ev.lines[0].pauseLoss.kind).toBe('escalate');
+    expect(ev.lines[2].pauseLoss).toEqual({ kind: 'loss', restartDate: null, note: null });
   });
   it('reads feed_info', () => {
     expect([ev.feedStart, ev.feedEnd, ev.feedVersion, ev.contact]).toEqual(['20260901', '20270531', 'v7', 'gtfs@example.org']);
+  });
+});
+
+// CIV-5852 pause fixture: no calendar row, service only from calendar_dates, none in the week from 20261204,
+// restart 20261221. Loss fixture: a weekday calendar that ended 20260228 with nothing after it.
+const pauseTables: Tables = {
+  routes: [{ route_id: 'r77', route_short_name: '77', route_long_name: 'Break Loop' }, { route_id: 'r88', route_short_name: '88', route_long_name: 'Old Line' }],
+  trips: [{ route_id: 'r77', service_id: 'BREAK', trip_id: 't1' }, { route_id: 'r88', service_id: 'OLD', trip_id: 't2' }],
+  calendar: [{ service_id: 'OLD', monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '0', sunday: '0', start_date: '20260101', end_date: '20260228' }],
+  calendar_dates: [{ service_id: 'BREAK', date: '20261201', exception_type: '1' }, { service_id: 'BREAK', date: '20261221', exception_type: '1' }],
+  feed_info: [{ feed_start_date: '20261201', feed_end_date: '20270531', feed_version: 'v9', feed_contact_email: 'gtfs@example.org' }],
+};
+
+describe('pauseVsLoss in lineEvidence (CIV-5852)', () => {
+  const ev2 = lineEvidence(pauseTables, ['77', '88'], '20261204');
+  it('classifies the dates-only line as a pause, naming its restart', () => {
+    expect(ev2.lines[0].pauseLoss).toEqual({ kind: 'pause', restartDate: '20261221', note: 'pause until 20261221' });
+    expect(pauseVsLossLines(ev2)).toContain('- 77: pause until 20261221');
+  });
+  it('classifies the ended line as a loss, never a pause', () => {
+    expect(ev2.lines[1].pauseLoss.kind).toBe('loss');
+    expect(pauseVsLossLines(ev2)).toContain('- 88: loss (no restart and no later service in this feed)');
   });
 });
 
@@ -92,6 +122,14 @@ describe('feedWatchIssue', () => {
     expect(issue.title).toBe('Email Agency A: Route 10 calendar ends early');
     expect(issue.description).toContain('**To:** gtfs@example.org');
     expect(issue.description).toContain('> Hello,\n> Please check.');
+  });
+
+  it('shows the CIV-5852 tree note in the gate output proof', () => {
+    const pauseTarget = heldFeedTargets({ flags: [red('b', 'line-lost', 'x (77 has no trips in the week read; runs again later in this feed, first on 20261221)')] })[0];
+    const pauseEv = lineEvidence(pauseTables, pauseTarget.lines, '20261204');
+    const issue = feedWatchIssue('Agency B', pauseTarget, pauseEv, { ...base, lines: [{ line: '77', explanation: 'runs again 21 Dec' }] });
+    expect(issue.description).toContain('**Feed gate tree (CIV-5852):**');
+    expect(issue.description).toContain('- 77: pause until 20261221');
   });
 
   it('treats a publisher error without an email as unclear, for Strategy', () => {

@@ -17,7 +17,7 @@ import { findRouteList } from './findRouteList';
 import { DAY_TYPES } from '../shared/rules/days';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
 import { routeIsRecorded } from '../shared/liveCoverage';
-import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
+import { liveArchiveSlugsNow } from '../shared/liveAccess';
 import { historyAgencyList, liveAgencyList } from './agencyLists';
 import { docsHandlers } from './docsTools';
 import { speedHandlers } from './speedTools';
@@ -190,7 +190,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const narrowed = (g: AgencyGroup<(typeof all)[number]>) =>
       (!q || g.members.some(a => [a.slug, a.name, ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || (!!g.parent && data.hasWordsAt(g.parent.name, q)))
       && (!reg || g.members.some(a => sameRegion(a.region, reg))) && (!ctry || data.sameCountry(countryForRegion(groupHome(g).region), ctry));
-    if (live === true) return liveAgencyList(all.filter(a => LIVE_ARCHIVE_SLUGS.includes(a.slug)), narrowed);
+    if (live === true) return liveAgencyList(all.filter(a => liveArchiveSlugsNow().includes(a.slug)), narrowed);
     if (history === true) return historyAgencyList(all, narrowed);
     // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row under its name.
     const entries = groupAgencies(all);
@@ -408,8 +408,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, figureNote: MCP_ANSWER_NOTES.figureTypical(FIGURE_LABELS.typical),
       periodsRead: oneWay
-        ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its consistent branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives one stop\'s departures, so the two can differ (#2025).'
-        : 'The whole route, not one stop: its slower direction\'s main stretch plus its consistent branches. stop_frequency gives one stop\'s departures, so the two can differ (#2025).',
+        ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its consistent branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).'
+        : 'The whole route, not one stop: its slower direction\'s main stretch plus its consistent branches, read at that direction\'s measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction\'s wait across the part\'s edge, so it can be slower than departures at a terminal. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).',
       // The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
       periods: await Promise.all(PERIOD_KEYS.map(async p => {
         // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
@@ -435,7 +435,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       ...(args.stops === true ? { stops: await data.stopsInOrderOf(a, dayType, r), stopsNote: MCP_ANSWER_NOTES.stopsInOrder } : {}),
       ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureRoutes),
       // #1561 (CIV-5087): where Live records the agency but not this route (TTC 29), say so; an agency Live doesn't cover gets no note.
-      ...(!LIVE_ARCHIVE_SLUGS.includes(a.slug) || routeIsRecorded(a.slug, found.routeIds) ? {} : { liveNote: MCP_ANSWER_NOTES.scheduleNotRecorded(r.name) }),
+      ...(!liveArchiveSlugsNow().includes(a.slug) || routeIsRecorded(a.slug, found.routeIds) ? {} : { liveNote: MCP_ANSWER_NOTES.scheduleNotRecorded(r.name) }),
       ...(now ? nowBlock(now, found.figures[now.period]?.shown === 'no service') : {}),
       ...(othersAlong.length ? { otherAgenciesAlong: othersAlong, otherAgenciesAlongNote: MCP_ANSWER_NOTES.otherAgenciesAlong(a.name) } : {}),
       ...(variants.length ? { variantRoutes: variants.map(v => ({ route: v.name, name: mapLabel(a, v.name, v.longName), mode: v.mode })), variantRoutesNote: MCP_ANSWER_NOTES.variantRoutes(r.name) } : {}),

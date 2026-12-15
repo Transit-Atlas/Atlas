@@ -3,6 +3,8 @@
  * have now would be gone, read the new feed's own routes, trips and calendars for those routes and have Claude explain
  * the loss in plain words. A clear publisher error becomes a Linear task for Instinct holding the draft email; a real
  * loss (or anything unclear) becomes one Linear item for Ryan's Questions queue with the proof.
+ * CIV-5852: each line also carries the gate's pause-vs-loss tree reading (evidence.ts), shown as its own note in the
+ * item's proof; the tree decides pause/loss/escalate in code, not in Claude's verdict.
  *
  * It never approves, allows or lifts a hold: the gate decides, and only a person passes --allow.
  * Agencies the gate itself sorted 'publisher' are skipped: publisher-email-issues.ts already files their email.
@@ -53,6 +55,8 @@ export const FINDING_SCHEMA = {
 } as const;
 
 export const SYSTEM = `You check why routes would vanish from Atlas (transitatlas.fyi), a map of transit frequency built from agencies' published GTFS feeds. Atlas's release gate held an agency's new feed because routes on the map now are missing from it. You get the gate's flags and the new feed's own facts for each missing route: whether routes.txt still lists it, its trips, and the calendars serving those trips (calendar.txt dates and weekdays, calendar_dates additions from today on).
+
+Each line's facts also carry pauseLoss, the feed gate tree's own reading (CIV-5852): "pause" with a note like "pause until 20270111" means a dates-only calendar with a restart in this feed, "loss" means no restart and no later service, "escalate" means the tree does not settle it. Do not contradict a pause reading with a real-loss verdict.
 
 Decide one verdict from those facts only:
 - "publisher-error": the feed plainly contradicts itself, e.g. a route still listed with trips but every calendar serving it ended before today or before feed_end_date, or a calendar whose service id names a season or date range past its own end. Only when an email to the publisher could point at the exact rows.
@@ -112,6 +116,20 @@ function evidenceTable(evidence: FeedEvidence): string[] {
 const FEED_HOLD_LABELS = ['Claude', 'Chat: Strategy'];
 const FEED_HOLD_STATE = 'Todo';
 
+/** CIV-5852: the tree's reading per line, for the gate output proof. A pause always names its restart date. */
+export function pauseVsLossLines(evidence: FeedEvidence): string[] {
+  if (!evidence.lines.length) return [];
+  return [
+    '**Feed gate tree (CIV-5852):**', '',
+    ...evidence.lines.map(l => l.pauseLoss.kind === 'pause'
+      ? `- ${l.line}: ${l.pauseLoss.note}`
+      : l.pauseLoss.kind === 'loss'
+        ? `- ${l.line}: loss (no restart and no later service in this feed)`
+        : `- ${l.line}: escalate (does not match the pause/loss tree cleanly)`),
+    '',
+  ];
+}
+
 /** The Linear item for one finding: Instinct's email task, or Strategy's question. */
 export function feedWatchIssue(agencyName: string, target: WatchTarget, evidence: FeedEvidence, finding: Finding, runUrl?: string): { title: string; description: string; labels: string[]; state: string } {
   const verdict = settledVerdict(finding);
@@ -119,6 +137,7 @@ export function feedWatchIssue(agencyName: string, target: WatchTarget, evidence
     '**Proof (the new feed):**', '',
     `Feed ${evidence.feedStart ?? '?'} to ${evidence.feedEnd ?? '?'}${evidence.feedVersion ? `, version ${evidence.feedVersion}` : ''}.`, '',
     ...evidenceTable(evidence), '',
+    ...pauseVsLossLines(evidence),
     '**Release gate:**', '',
     ...target.flags.map(f => `- ${f.flag}: ${f.message}`),
     ...(runUrl ? ['', `Run: ${runUrl}`] : []),

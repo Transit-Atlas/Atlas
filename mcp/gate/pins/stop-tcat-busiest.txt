@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "matched": "Ithaca Commons - Seneca St",
  "stopsRead": 1,
- "reads": "Departures at Ithaca Commons - Seneca St, toward each destination, as the map's stop card shows them.",
+ "reads": "Departures at Ithaca Commons - Seneca St, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",
  "routes": [
   {
    "route": "10",

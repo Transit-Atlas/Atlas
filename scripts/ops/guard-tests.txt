@@ -33,6 +33,7 @@ mcp/liveGaps-1594.test.ts
 mcp/liveWeekdaysDays-5492.test.ts
 mcp/macAgencies.test.ts
 mcp/mcpCopies-5339.test.ts
+mcp/mcpToolRules-4972.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
 mcp/overnightFirst-1581.test.ts
@@ -46,6 +47,7 @@ mcp/routeSpanOneReader-1720.test.ts
 mcp/routesByHoursFirst-2284.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
+mcp/spokaneLiveLink-5878.test.ts
 mcp/stampedVersion-5152.test.ts
 mcp/stationPlatforms-4982.test.ts
 mcp/stopEdgesStaged-5390.test.ts
@@ -72,6 +74,7 @@ pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyBackfillWeekendParity-5110.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
+pipeline/__tests__/historyPastPeriodKeepsStreetcars-5858.test.ts
 pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
