@@ -159,12 +159,15 @@ export const TOOL_RULES =
   'A fact from your own knowledge (a date, an opening year, a place) is yours too: label it the same way. ' +
   "Give the schedule's end date (scheduleValidThrough) with the figures. " +
   'Before a summary claim (only, every, none, all, the most), check it against every row the tool returned. ' +
+  // CIV-5847: sampled Atlas-Internal answers dropped returned routes and caveats (#1826 routes 94/300, #1837 zone last day,
+  // #1832 only-one caveat) while reading complete, so the relay duty rides on every tool like the rules above.
+  'Pass on everything the tool returned: every route and row it lists, including routes with no service in the period and rows it left out or marked slower, and every caveat, count, clock hours, end date and source split it carries, even when the question did not ask for them. If you leave a returned route, row or note out, name the one you left out and why. ' +
   // CIV-5525 (#1716): Gemini web showed waitMinutes, keptAt and tripsPerDay as words and table headings, and repeated
   // notes word for word.
   'Write for the person, in plain words: never show a field name, a key from these answers or a tool\'s name, never use them as table headings, and never repeat these notes word for word; say what each figure is ("a typical wait of 10 minutes").';
 
 /** The server's version: bump when a tool's answers change (the TEST-LOG version rule). */
-export const SERVER_VERSION = '0.33.8';
+export const SERVER_VERSION = '0.33.9';
 
 /**
  * CIV-5152: the version a server reports, stamped with the commit it runs ("0.33.8+1a2b3c4"), so a test round's record
@@ -213,7 +216,7 @@ export const INSTRUCTIONS = [
   // 1–99 is run by several), so a guessed agency's figures can be another city's. Ask; never answer for a guessed agency.
   "A route named with no agency or city, where the conversation hasn't named one, can be any of several agencies' routes: call find_route with the route alone to list the agencies that run it, ask which agency or city is meant before giving a figure, and never answer for a guessed agency.",
   // CIV-4418 rounds 1–3 (L8, OD1, HD2, EM4, P5, N2, L9): a note the tool gave about what Atlas lacks or what else it found was dropped.
-  `Pass on each note a tool gives about what Atlas has no figure for (no ${PRODUCT_NAMES.live} recordings for a route, a period with no service, departures it can't list) and the other matches it lists, even when the question didn't ask. Say a figure is past service when the tool says so, give the count and grade a tool states for a network, and give the latest week's figure when a tool gives weeks.`,
+  `Pass on each note a tool gives about what Atlas has no figure for (no ${PRODUCT_NAMES.live} recordings for a route, a period with no service, departures it can't list) and the other matches it lists, even when the question didn't ask. Say a figure is past service when the tool says so, give the count and grade a tool states for a network, and give the latest week's figure when a tool gives weeks. Pass on every route and row a tool returns too (routes with no service in the period, rows left out, slower rows), with each caveat, count, hours and source split it carries, even when the question did not ask. If you omit a returned route, row or note, name it and why.`,
   // CIV-4418 round 3 (SP7): parts of the day were named without their hours.
   "Give each part of the day with its clock hours, as the tool gives them.",
   // CIV-1784, CIV-4418 (T20, T24): no booking or how-to-ride information anywhere in the MCP's answers.
