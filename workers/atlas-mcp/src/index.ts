@@ -34,6 +34,8 @@ import { ACCEPTED_RELEASE_VERSIONS } from '../../../shared/artifactSchema';
 import { MCP_POINTER_RECHECK_MS } from '../../../shared/rules/limits';
 import { initializeResult, runTool, toolCallResult } from '../../../mcp/rpc';
 import { splitLiveReader, useLiveReader } from '../../../mcp/liveData';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { linkLiveSlugs, requestLiveExtra, useRequestLiveSlugs } from '../../../shared/liveAccess';
 import { bucketNowSource, useNowSource } from '../../../mcp/liveNowData';
 import { useLiveStopFetch } from '../../../mcp/liveStopData';
 import { WORKER_HEALTH_PATH, MCP_ADMIN_PATH, MCP_MORE_PATH_PATTERN, hideMcpTesterToken } from '../../../shared/rules/paths';
@@ -76,7 +78,7 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
 let activeRelease: { id: string; checkedAt: number; stamp?: string } | null = null;
 
 /** Test deployments only (wrangler.pilot-test.jsonc): the split files ship inside the Worker as static assets, for a first test with nothing uploaded to R2. */
-type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; /** CIV-5498: the deployed MCP code's hash (mcp/code-hash.ts, set with --var). */ CODE_HASH?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher };
+type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; /** CIV-5498: the deployed MCP code's hash (mcp/code-hash.ts, set with --var). */ CODE_HASH?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher; /** CIV-5878: atlas-live-read's MacLiveRead entrypoint, called only for a link that opens a Mac-only Live agency. */ LIVE_READ_MAC?: Fetcher };
 
 /**
  * The Live tools read the private bucket (CIV-1860; mcp/releaseLivePrivate.ts writes it daily), with a short
@@ -88,9 +90,21 @@ let liveBucket: R2Bucket | undefined;
 const liveCache = new Map<string, { at: number; value: unknown }>();
 let archiveBucket: R2Bucket | undefined;
 let liveRead: Fetcher | undefined;
+let liveReadMac: Fetcher | undefined;
+/**
+ * CIV-5878: the Mac-only Live agencies this request's link opens (its own link_rows), for every Live check made while
+ * its tool runs; every other request reads none.
+ */
+const linkLive = new AsyncLocalStorage<readonly string[]>();
+useRequestLiveSlugs(() => linkLive.getStore() ?? []);
 function useLiveBucket(env: TestEnv): void {
   // route_now (CIV-1870): the recorder's last half hour, from the Live archive bucket, read only.
-  if (env.LIVE_READ && env.LIVE_READ !== liveRead) { liveRead = env.LIVE_READ; const f = liveRead; useLiveStopFetch((url, init) => f.fetch(url, init)); }
+  // CIV-5878: a request whose link opens a Mac-only Live agency asks the reader's MacLiveRead entrypoint; every other the public one.
+  if (env.LIVE_READ && (env.LIVE_READ !== liveRead || env.LIVE_READ_MAC !== liveReadMac)) {
+    liveRead = env.LIVE_READ; liveReadMac = env.LIVE_READ_MAC;
+    const f = liveRead, mac = liveReadMac;
+    useLiveStopFetch((url, init) => (mac && requestLiveExtra().length ? mac : f).fetch(url, init));
+  }
   if (env.MCP_LIVE_ARCHIVE && env.MCP_LIVE_ARCHIVE !== archiveBucket) { archiveBucket = env.MCP_LIVE_ARCHIVE; useNowSource(bucketNowSource(archiveBucket)); }
   if (!env.MCP_LIVE || env.MCP_LIVE === liveBucket) return;
   liveBucket = env.MCP_LIVE;
@@ -158,7 +172,7 @@ async function useCurrentRelease(env: TestEnv): Promise<string> {
 }
 
 /** A tester behind a link, with their calls in the last 24 hours. */
-type Tester = { name: string; used: number; dailyCap: number | null; /** CIV-4347: Internal links skip the daily cap. */ kind: string | null; /** CIV-4992: when the link stops working, or null. */ expiresAt: string | null; /** CIV-4354: the link's reference for the request-more form. */ ref: string };
+type Tester = { name: string; used: number; /** CIV-5878: the Mac-only Live agencies its own rows open (linkLiveSlugs). */ liveSlugs: string[]; dailyCap: number | null; /** CIV-4347: Internal links skip the daily cap. */ kind: string | null; /** CIV-4992: when the link stops working, or null. */ expiresAt: string | null; /** CIV-4354: the link's reference for the request-more form. */ ref: string };
 
 type JsonRpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: { name?: string; arguments?: Record<string, unknown>; protocolVersion?: string; clientInfo?: { name?: string } } };
 
@@ -254,7 +268,7 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const { question, question_id: questionId, ...args } = params.arguments ?? {};
   const started = Date.now();
   let releaseId: string | null = null;
-  const outcome = await runTool(async a => { releaseId = await useCurrentRelease(env); return withMapLinkTags(await handler(a), client); }, args);
+  const outcome = await linkLive.run(tester.liveSlugs, () => runTool(async a => { releaseId = await useCurrentRelease(env); return withMapLinkTags(await handler(a), client); }, args));
   const { ok, text } = outcome;
   const ms = Date.now() - started;
   const logged = text.length > MAX_LOGGED_RESULT ? `${text.slice(0, MAX_LOGGED_RESULT)}\n[cut: the answer was ${text.length} characters]` : text;
@@ -289,13 +303,22 @@ async function freeingCallTime(db: D1Database, name: string, offset: number): Pr
   return row ? freesUpAt(row.at) : null;
 }
 
+/** CIV-5878: a link's rows as testerFor reads them (a JSON list of {city, kinds}, kinds itself stored as JSON text); [] when unreadable. */
+export function rowsOfLink(text: string | null): Array<{ city: string; kinds: string[] }> {
+  try {
+    const rows = JSON.parse(text ?? '[]') as Array<{ city?: unknown; kinds?: unknown }>;
+    return rows.map(r => ({ city: String(r.city ?? ''), kinds: (() => { try { const k = typeof r.kinds === 'string' ? JSON.parse(r.kinds) : r.kinds; return Array.isArray(k) ? k.map(String) : []; } catch { return []; } })() }));
+  } catch { return []; }
+}
+
 /** The tester behind a link's token, or null (unknown or revoked). */
 async function testerFor(token: string, env: Env): Promise<Tester | null> {
   // One round trip: who the link belongs to, and how many calls they made in the last 24 hours (the daily cap reads it).
   const since = dayAgo();
   const hash = await sha256(token);
-  const row = await env.DB.prepare(`SELECT t.name, t.kind, t.daily_cap, t.expires_at, ${CALLS_USED} FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL`).bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null ; expires_at: string | null }>();
-  return row ? { name: row.name, used: row.used, dailyCap: row.daily_cap, kind: row.kind, expiresAt: row.expires_at ?? null, ref: refOf(hash) } : null;
+  // CIV-5878: with the link's own rows, whose Live kinds may open a Mac-only Live agency for this link alone.
+  const row = await env.DB.prepare(`SELECT t.name, t.kind, t.daily_cap, t.expires_at, ${CALLS_USED}, (SELECT json_group_array(json_object('city', r.city, 'kinds', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL`).bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null ; expires_at: string | null; link_rows: string | null }>();
+  return row ? { name: row.name, used: row.used, liveSlugs: linkLiveSlugs(rowsOfLink(row.link_rows)), dailyCap: row.daily_cap, kind: row.kind, expiresAt: row.expires_at ?? null, ref: refOf(hash) } : null;
 }
 
 /**
