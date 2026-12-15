@@ -1,5 +1,5 @@
 import { ATLAS_MODE } from '../../shared/config';
-import { isInternalTestSession } from './internalTest';
+import { isInternalTestSession } from '../../shared/internalTest';
 import type { AnalyticsEvent } from './analyticsEvents';
 import { withoutMapPosition } from './mapPosition';
 

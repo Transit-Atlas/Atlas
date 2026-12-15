@@ -4,7 +4,7 @@
  */
 import { timeRange } from '../shared/timeText';
 import * as data from './atlasData';
-import { agencyNow, isNow, todayIso, type NowInfo } from './nowClock';
+import { agencyNow, isNow, todayIso, type NowInfo } from '../shared/nowClock';
 import type { PeriodKey } from '../shared/config';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { PUBLIC_TIER_MAXES } from '../shared/rules/frequency';

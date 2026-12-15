@@ -1,5 +1,5 @@
 import type { McpAgency } from '../../shared/mcpStore';
-import { todayIso as clockToday } from '../nowClock';
+import { todayIso as clockToday } from '../../shared/nowClock';
 import { givesNoEndDate } from '../../shared/feedAvailability';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../shared/config';
 import { type DayType } from '../../shared/rules/days';

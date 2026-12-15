@@ -34,7 +34,7 @@ import { mins } from '../sections/figures';
 import { CardBackLink } from '../../../../components/CardBack';
 import { withNiceNames } from '../../routeReport';
 import { percentText, countText } from '../../../../../shared/numberText';
-import { rankedTimeLoss, timeLossBySegment, timeLossReport, type TimeLossListRow, type TimeLossReport } from '../../../../utils/timeLossReport';
+import { rankedTimeLoss, timeLossBySegment, timeLossReport, type TimeLossListRow, type TimeLossReport } from '../../../../../shared/timeLossReport';
 import { useTimeLossData } from './useTimeLossReports';
 import type { SpeedFile } from '../../../../../shared/liveSpeed';
 import { useSpeedData } from './useSpeedData';

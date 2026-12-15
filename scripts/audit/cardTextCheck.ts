@@ -11,7 +11,7 @@
  *
  * Read-only. Used by `scripts/audit/audit-card-text.ts` and the data-check report.
  */
-import type { ShapeProperties, TimePeriod } from '../../src/hooks/useIntervalStats';
+import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { PERIOD_KEYS } from '../../shared/config';
 import { isCodeDestination } from '../../shared/cleanHeadsign';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';

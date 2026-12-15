@@ -8,7 +8,7 @@
  * Read-only. Used by the parity baseline test (scripts/__tests__/readingParity.test.ts, over a committed fixture) and by
  * `tsx scripts/audit/reading-parity.mts <agency json>...` over a whole release.
  */
-import type { ShapeProperties, TimePeriod } from '../../src/hooks/useIntervalStats';
+import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { PERIOD_KEYS, SPARKLINE_HOURS, periodKeyForHour } from '../../shared/config';
 import { toGtfsHour } from '../../shared/rules/periods';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
