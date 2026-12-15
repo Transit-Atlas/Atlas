@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A stop's trip count no longer counts a one-off trip twice**: a trip that runs alone on its path was added to a count that sometimes already held it, so a stop with 2 buses could read "3 trips".
 - **A stop where only one or two of a route's buses come says how many trips, not "every 59 min"**: the card borrowed the frequency from another stop on the route (GO 41 late in the evening).
 - **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "Starts at 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
 - **Opening a route in Studio's Live fades the other routes' lines**: only their vehicles faded, so the open route was hard to pick out.
