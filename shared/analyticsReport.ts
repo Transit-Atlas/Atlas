@@ -158,6 +158,12 @@ export const ANALYTICS_COPY = {
   /** The line's hover sentence and screen-reader text for one day. */
   daySentence: (visitors: string) => `${visitors} visitors`,
   dailyLabel: (days: number) => `Line chart of visitors per day over the last ${days} days`,
+  // CIV-5783 test (Ryan, 2026-12-14): both charts side by side until he picks one.
+  dailyOptionA: 'A: Bar and line',
+  dailyOptionB: 'B: Stacked bars',
+  newVisitors: 'New visitors',
+  dailyBarsLabel: (days: number) => `Bar chart of visitors per day over the last ${days} days, with returning visitors as a line`,
+  dailyStackLabel: (days: number) => `Stacked bar chart of new and returning visitors per day over the last ${days} days`,
   sources: 'Where Visitors Came From',
   source: 'Source',
   visitsColumn: 'Visits',
