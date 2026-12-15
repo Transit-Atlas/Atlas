@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { addDaysYmd, checkCandidate, expiringFeedCandidates, feedIsNewer, type ExpiryCheckAgency } from '../feedExpiryCheck.js';
+import { addDaysYmd, checkCandidate, expiringFeedCandidates, feedIsNewer, refusalSettingsKey, type ExpiryCheckAgency } from '../feedExpiryCheck.js';
 import { feedSetSha256 } from '../feedPeek.js';
 import { stampFeedMeta } from '../refreshMeta.js';
 
@@ -14,6 +14,8 @@ const stopTimes = 'trip_id,arrival_time,departure_time,stop_id,stop_sequence\nt1
 const calendar = (end: string) => `service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nwk,1,1,1,1,1,0,0,20260101,${end}\n`;
 const feed = (end: string) => zipOf({ 'stop_times.txt': stopTimes, 'calendar.txt': calendar(end) });
 const agency = (a: Partial<ExpiryCheckAgency> & { slug: string }): ExpiryCheckAgency => ({ feedUrl: `https://${a.slug}.example/gtfs.zip`, ...a });
+/** CIV-5960: a refusal recorded under the agency's current settings. */
+const refusedAs = (a: ExpiryCheckAgency, sha: string): ExpiryCheckAgency => ({ ...a, refusedFeedSha256: sha, refusedConfigKey: refusalSettingsKey(a as never) });
 const today = '20261031';
 const now = new Date('2026-10-31T14:00:00Z');
 
@@ -83,7 +85,7 @@ describe('expiringFeedCandidates (CIV-1223)', () => {
 
   it('picks an agency whose shown timetable has ended though a refused zip ends later, and never names that zip again (CIV-4159, Snowmass)', async () => {
     const refusedZip = await feed('20270129');
-    const snowmass = agency({ slug: 'snowmass', lastFeedExpiry: '20261025', lastPeekedExpiry: '20270129', refusedFeedSha256: feedSetSha256([refusedZip]) });
+    const snowmass = refusedAs(agency({ slug: 'snowmass', lastFeedExpiry: '20261025', lastPeekedExpiry: '20270129' }), feedSetSha256([refusedZip]));
     const picked = expiringFeedCandidates([snowmass], { todayYmd: today, days: 7 });
     expect(picked.map(c => [c.slug, c.reason])).toEqual([['snowmass', 'shown timetable ends 20261025']]);
     expect(picked[0].feeds[0].recorded).toBe('20270129');
@@ -145,7 +147,7 @@ describe('checkCandidate (CIV-1223)', () => {
 
   it('skips the same zips the release gate refused, and names the agency again once a different zip appears', async () => {
     const refused = await feed('20261219');
-    const c = candidateFor(agency({ slug: 'gated', lastPeekedExpiry: '20261105', refusedFeedSha256: feedSetSha256([refused]) }));
+    const c = candidateFor(refusedAs(agency({ slug: 'gated', lastPeekedExpiry: '20261105' }), feedSetSha256([refused])));
     const same = await checkCandidate(c, async () => refused, now);
     expect(same.newer).toBe(false);
     expect(same.refusedAgain).toBe(true);
@@ -157,7 +159,7 @@ describe('checkCandidate (CIV-1223)', () => {
     const main = await feed('20261221');
     const supp = await feed('20261117');
     const a = agency({ slug: 'supp', lastPeekedExpiry: '20261221', supplementalFeedUrls: ['https://supp.example/rail.zip'], lastSupplementalFeeds: [{ url: 'https://supp.example/rail.zip', feedExpiry: '20261103' }] as never });
-    const c = candidateFor({ ...a, refusedFeedSha256: feedSetSha256([main, supp]) });
+    const c = candidateFor(refusedAs(a, feedSetSha256([main, supp])));
     expect((await checkCandidate(c, async url => (url.includes('rail') ? supp : main), now)).newer).toBe(false);
     const newSupp = await feed('20261118');
     expect((await checkCandidate(c, async url => (url.includes('rail') ? newSupp : main), now)).newer).toBe(true);
@@ -165,7 +167,7 @@ describe('checkCandidate (CIV-1223)', () => {
 
   it('uses the open refresh pull request\'s refusal record over main\'s', () => {
     const ending = agency({ slug: 'gated', lastPeekedExpiry: '20261105' });
-    const picked = expiringFeedCandidates([ending], { todayYmd: today, days: 7, pending: [{ ...ending, refusedFeedSha256: 'abc' }] });
+    const picked = expiringFeedCandidates([ending], { todayYmd: today, days: 7, pending: [refusedAs(ending, 'abc')] });
     expect(picked[0].refusedFeedSha256).toBe('abc');
   });
 });
