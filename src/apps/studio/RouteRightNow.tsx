@@ -12,7 +12,7 @@ import { useLiveTripDirections } from '../../hooks/useLiveTripDirections';
 import { resolveLiveVehicles } from '../../utils/liveResolveVehicles';
 import { LIVE_SHARED_GAP_KEY, STUDIO_ROUTE_PANEL_PENDING, type LiveRowGap } from '../../../shared/liveWording';
 import { sameLiveRowGap } from '../../utils/liveRowValue';
-import { liveCardModelNow, liveCardRowKeys, liveNoTripsNow, liveScheduledRowsNow } from '../../../shared/liveScheduledHeadway';
+import { liveCardModelNow, liveCardRowKeys, liveNotRunningNow, liveScheduledRowsNow } from '../../../shared/liveScheduledHeadway';
 import { groupVehiclesByDirection, rowlessGroupShown, mergeIntoCardRows, routeDirectionLabels, rowDirectionKey } from '../../../shared/liveGrouping';
 import { streetJoin } from '../../../shared/stopLabel';
 import { formatBranchLabel, vehicleModeWord } from '../../../shared/format';
@@ -75,7 +75,7 @@ export default function RouteRightNow({ slug, routeShortName, card, onRowLines }
     [geo, agencies, slug, routeShortName],
   );
   // CIV-5765: the card's no-trips line, as main Live's card reads it.
-  const noTripsAt = useCallback((ms: number) => liveNoTripsNow(geo ?? undefined, slug, routeShortName, new Date(ms)), [geo, slug, routeShortName]);
+  const noTripsAt = useCallback((ms: number) => liveNotRunningNow(geo ?? undefined, slug, routeShortName, new Date(ms)), [geo, slug, routeShortName]);
   const rowLive = (feature: ShapeProperties) => {
     const key = rowDirectionKey(feature.headsign, routeShortName);
     const vs = key ? groups.get(key) : undefined;
