@@ -5,6 +5,7 @@
   "labelPlace": "Ithaca",
   "websiteUrl": "http://www.tcatbus.com/",
   "region": "New York",
+  "ntdId": "20145",
   "center": [
     42.443,
     -76.501
@@ -13,7 +14,7 @@
   "lastFeedExpiry": "20261219",
   "lastFeedVersion": "20260922",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261219",
@@ -28,7 +29,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 166,
+      "featureCount": 178,
       "feedExpiry": "20261219",
       "routeCount": 25,
       "problemShapes": 0,
@@ -36,8 +37,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -51,5 +51,6 @@
   "feedObtainedAt": "20260922",
   "lastFeedStart": "20260922",
   "lastTimetableKey": "2deee704057f86fe",
-  "timetableChangedAt": "20260922"
+  "timetableChangedAt": "20260922",
+  "lastProcessConfigKey": "0e34ce8dab59bd00"
 }

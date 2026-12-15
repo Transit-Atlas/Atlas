@@ -34,11 +34,18 @@ runs:
         repository: Transit-Atlas/Atlas-Internal
         token: ${{ inputs.token }}
         path: _atlas-records
+        persist-credentials: false
     - name: Commit the record to Atlas-Internal
       if: steps.token.outputs.have == 'true'
       shell: bash
       working-directory: _atlas-records
+      env:
+        RECORDS_TOKEN: ${{ inputs.token }}
       run: |
+        # CIV-5856: the token is given to git for this step only; the checkout leaves none in .git/config.
+        auth="$(printf 'x-access-token:%s' "$RECORDS_TOKEN" | base64 -w0)"
+        echo "::add-mask::$auth"
+        export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
         id=$(jq -r '.releases.to.id' "$RUNNER_TEMP/change-record.json")
         year=$(jq -r '.at[0:4]' "$RUNNER_TEMP/change-record.json")
         mkdir -p "records/changes/$year"

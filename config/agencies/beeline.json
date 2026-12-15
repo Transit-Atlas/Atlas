@@ -4,6 +4,7 @@
   "displayArea": "Westchester County",
   "commonName": "BeeLine",
   "region": "New York",
+  "ntdId": "20076",
   "center": [
     41,
     -73.8
@@ -32,7 +33,7 @@
     "Kings Bridge, New York"
   ],
   "timezone": "America/New_York",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270604",
@@ -63,8 +64,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastServiceWeek": "5f1bae1e519b6511",
   "feedObtainedAt": "20261208",
@@ -78,5 +78,6 @@
     "attribution": "none",
     "name": "Transit API Service Terms of Service",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "87b03b494f0ca235"
 }

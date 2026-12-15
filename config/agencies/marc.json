@@ -5,6 +5,7 @@
   "displayArea": "Maryland",
   "websiteUrl": "https://mta.maryland.gov/",
   "region": "Maryland",
+  "ntdId": "30034",
   "parentAgency": "mta-maryland",
   "center": [
     39,
@@ -49,7 +50,7 @@
     "Bethesda, Maryland",
     "Rockville, Maryland"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -76,8 +77,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -89,5 +89,6 @@
   "lastRawArchiveKey": "20271231-6296d8e7b7548952",
   "lastFeedContentKey": "a1a1b29f33197a19",
   "lastTimetableKey": "30d2c8d5e87e598f",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "373e2f6154edeebf"
 }

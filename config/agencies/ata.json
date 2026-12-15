@@ -6,6 +6,7 @@
   "agencyId": "30196",
   "websiteUrl": "https://www.rideata.com/",
   "region": "Pennsylvania",
+  "ntdId": "30196",
   "center": [
     41.2377,
     -78.7204
@@ -46,10 +47,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -64,5 +64,6 @@
   "feedObtainedAt": "20261109",
   "lastFeedStart": "20261106",
   "lastTimetableKey": "8a975206746d990a",
-  "timetableChangedAt": "20261109"
+  "timetableChangedAt": "20261109",
+  "lastProcessConfigKey": "56c1c735bef2b017"
 }

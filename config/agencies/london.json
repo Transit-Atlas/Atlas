@@ -29,7 +29,7 @@
   "cities": [
     "London, Ontario"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
@@ -52,8 +52,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -69,5 +68,6 @@
   "lastTimetableKey": "6a9c23cb532b49b4",
   "timetableChangedAt": "20261129",
   "lastRawArchiveKey": "20270206-22d69ea78ddcd039",
-  "lastFeedContentKey": "9583ff884ae163a7"
+  "lastFeedContentKey": "9583ff884ae163a7",
+  "lastProcessConfigKey": "8bd458e0de06946b"
 }

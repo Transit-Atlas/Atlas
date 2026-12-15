@@ -1,9 +1,11 @@
+import { PRODUCT_CARD_LINKS } from '../../../shared/noticeCopy';
+import { PRODUCT_CARDS } from '../productCards';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, DATA_SOURCE_TITLE,
-  LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText, aboutHeadline, aboutIntro, LIVE_RAN_CLAUSE,
+  LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText, aboutHeadline, aboutIntro,
 } from '../../../shared/noticeCopy';
 import { PRODUCT_NAMES } from '../../../shared/pageNames';
 import { FEATURE_NAMES, PAGE_NAMES } from '../../../shared/pageNames';
@@ -137,15 +139,33 @@ describe('marketing cards never mention left-out agencies or data terms (CIV-571
 // sources and scopes Live to the agencies it records; where it doesn't, the hero names no Live at all.
 describe('the About hero covers Live only where Live shows (CIV-5753)', () => {
   it('with Live: schedules for every route, Live only for the agencies it records', () => {
-    for (const line of [aboutHeadline(true), aboutIntro(true)]) {
-      expect(line).toContain(PRODUCT_NAMES.live);
-      expect(line).toMatch(/for the agencies Atlas Live records/);
-      expect(line).not.toMatch(/every agency Atlas Live|all agencies/i);
+    const line = aboutIntro(true);
+    expect(line).toContain(PRODUCT_NAMES.live);
+    expect(line).toMatch(/for the agencies Atlas Live records/);
+    expect(line).not.toMatch(/every agency Atlas Live|all agencies/i);
+  });
+  // CIV-5753 veto (Ryan: "LMFAO OMFG "and for the agenvcies atlas live records""): the headline is short and carries no
+  // qualifier; scope goes in the line under it. 12 words lets the pre-5753 line stand until Ryan's short pick replaces it.
+  it('the headline is short, with no qualifier clause', () => {
+    for (const line of [aboutHeadline(true), aboutHeadline(false)]) {
+      expect(line.split(/\s+/).length).toBeLessThanOrEqual(12);
+      expect(line).not.toMatch(/for the agencies|\bLive\b|, where /);
     }
-    expect(aboutHeadline(true)).toContain(LIVE_RAN_CLAUSE);
   });
   it('without Live: no Live in the hero', () => {
     for (const line of [aboutHeadline(false), aboutIntro(false)]) expect(line).not.toMatch(/\bLive\b|ran late/);
+  });
+});
+
+// CIV-5790 (Ryan, twice: ""about" on all3 is not much better"): the Live, Studio and MCP card links say what you do with the
+// tool; no "About X" or "Learn more" comes back.
+describe('product card links say what you do with each tool (CIV-5790)', () => {
+  it.each(Object.entries(PRODUCT_CARD_LINKS))('%s', (_k, link) => {
+    expect(link).not.toMatch(/^About\b|Learn more/i);
+    expect(link.split(/\s+/).length).toBeLessThanOrEqual(5);
+  });
+  it('the cards read them', () => {
+    for (const k of ['live', 'studio', 'mcp'] as const) expect(PRODUCT_CARDS[k].link).toBe(PRODUCT_CARD_LINKS[k]);
   });
 });
 

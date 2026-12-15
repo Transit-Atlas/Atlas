@@ -22,6 +22,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-512/latest.zip",
   "region": "New York",
+  "ntdId": "20008",
   "parentAgency": "mta-new-york",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "20261009",
@@ -38,17 +39,15 @@
     "Ridgewood, New York",
     "East New York, New York"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
   "timezone": "America/New_York",
   "feedQuality": {
-    "status": "review",
-    "score": 99,
-    "reasons": [
-      "1 route has stops whose frequency differs from the overall route schedule."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
@@ -59,11 +58,10 @@
       "routeCount": 68,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 1,
+      "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-512/latest.zip",
@@ -75,5 +73,6 @@
   "lastServiceWeek": "a30a504b1fcd3c70",
   "lastFeedStart": "20261012",
   "lastTimetableKey": "39eba784e020668c",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "lastProcessConfigKey": "24baa4d604f25525"
 }

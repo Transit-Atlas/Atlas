@@ -20,6 +20,7 @@
   "lastFeedExpiry": "20270410",
   "lastFeedVersion": "2026 DEC_20261208",
   "region": "Utah",
+  "ntdId": "80001",
   "lastRefreshedAt": "2026-12-10",
   "cities": [
     "Salt Lake City, Utah",
@@ -33,7 +34,7 @@
     "Sandy, Utah",
     "Orem, Utah"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270410",
@@ -56,8 +57,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-10",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Denver",
   "feedRefreshStatus": "current",
@@ -100,5 +100,6 @@
       "issue": "CIV-5134",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "d4937910696e3644"
 }

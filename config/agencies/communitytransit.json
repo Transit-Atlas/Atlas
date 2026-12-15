@@ -9,6 +9,7 @@
     -122.1
   ],
   "region": "Washington",
+  "ntdId": "00029",
   "bbox": [
     47.59,
     -122.39,
@@ -16,10 +17,12 @@
     -121.6
   ],
   "feedUrl": "https://www.communitytransit.org/docs/default-source/open-data/gtfs/current.zip",
-  "historyMdbFeedIds": ["mdb-287"],
+  "historyMdbFeedIds": [
+    "mdb-287"
+  ],
   "lastFeedExpiry": "20270326",
   "lastFeedVersion": "20261130-20270326",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Shoreline, Washington",
     "Marysville, Washington",
@@ -30,21 +33,20 @@
     "Bellevue, Washington",
     "Sammamish, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270326",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "review",
-    "score": 87,
+    "score": 97,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 188,
@@ -55,8 +57,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -65,7 +66,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.communitytransit.org/docs/default-source/open-data/gtfs/current.zip",
   "lastPeekedExpiry": "20270326",
-  "lastServiceWeek": "a833ec9fab6ff542",
+  "lastServiceWeek": "15488a0886b40742",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261130",
   "lastRawArchiveKey": "20270326-a01b20642ddec74d",
@@ -77,5 +78,6 @@
     "attribution": "none",
     "name": "Open Data Terms of Use",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "6bb029967649cfc8"
 }

@@ -4,6 +4,7 @@
   "displayArea": "Durham",
   "websiteUrl": "https://godurhamtransit.org/",
   "region": "North Carolina",
+  "ntdId": "40087",
   "stopRenames": [
     {
       "stopId": "6611",
@@ -442,13 +443,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedExpiry": "20270630",
   "lastFeedVersion": "20261210",
   "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -472,5 +472,6 @@
   "lastTimetableKey": "a029bc52709341fc",
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270630-90ff97d926e0fceb",
-  "lastFeedContentKey": "6df10781af64b1ba"
+  "lastFeedContentKey": "6df10781af64b1ba",
+  "lastProcessConfigKey": "dfef37e7faef585b"
 }

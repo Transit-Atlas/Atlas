@@ -12,12 +12,13 @@
   "lastFeedExpiry": "20270109",
   "lastFeedVersion": "20260803",
   "region": "Kentucky",
+  "ntdId": "40018",
   "lastRefreshedAt": "2026-12-14",
   "cities": [
     "Louisville, Kentucky"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2662/latest.zip",
-  "lastFeedCheckAt": "20261214",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -41,7 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-14"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270109",
   "feedRefreshStatus": "current",

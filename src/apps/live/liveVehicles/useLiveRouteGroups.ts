@@ -5,6 +5,19 @@ import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
 import { compareLiveRoutes } from '../../../../shared/liveGrouping';
 import type { RouteGroup } from './types';
 
+/** The name Live gives a route in its list and on a vehicle card's back link ("City Line"), on main Live and Studio's Live (CIV-5994). */
+export const liveRouteDisplayName = (routeShortName: string, routeLongName: string | null | undefined, feedName?: string | null): string =>
+  nameCase(cleanRouteDisplayName(routeLongName || feedName || routeShortLabel(routeShortName), routeShortName), 'route');
+
+/**
+ * Whether the words typed are this vehicle's number ("4503"): the whole number only, so "50" doesn't pull in every 50xx car
+ * (#1470). The one rule for main Live's search and Studio's (CIV-6001).
+ */
+export const isVehicleNumber = (v: Pick<LiveVehicle, 'id' | 'vehicleLabel'>, query: string): boolean => {
+  const q = query.toLowerCase().trim();
+  return q !== '' && (v.id.toLowerCase() === q || v.vehicleLabel?.toLowerCase() === q);
+};
+
 export function useLiveRouteGroups(
   allVehicles: LiveVehicle[],
   query: string,
@@ -19,9 +32,7 @@ export function useLiveRouteGroups(
           v.routeShortName.toLowerCase().includes(q) ||
           (v.displayName && v.displayName.toLowerCase().includes(q)) ||
           (v.headsign && v.headsign.toLowerCase().includes(q)) ||
-          // A vehicle number ("4503") finds that vehicle: whole number only, so "50" doesn't pull in every 50xx car (#1470).
-          v.id.toLowerCase() === q ||
-          (v.vehicleLabel != null && v.vehicleLabel.toLowerCase() === q)
+          isVehicleNumber(v, q)
         )
       : allVehicles;
 
@@ -48,10 +59,7 @@ export function useLiveRouteGroups(
         const earlyCount = vs.filter(v => v.status === 'early').length;
         const dominantStatus: LiveVehicle['status'] =
           lateCount > 0 ? 'late' : earlyCount > 0 ? 'early' : vs[0].status;
-        const displayName = nameCase(cleanRouteDisplayName(
-          routeNamesByKey.get(key) || vs[0].displayName || routeShortLabel(routeShortName),
-          routeShortName,
-        ), 'route');
+        const displayName = liveRouteDisplayName(routeShortName, routeNamesByKey.get(key), vs[0].displayName);
         return { agencySlug, routeShortName, displayName, vehicles: vs, lateCount, earlyCount, dominantStatus };
       })
       .sort(compareLiveRoutes);

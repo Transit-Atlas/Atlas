@@ -195,8 +195,10 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
         startShare: b.baselineBadShare != null ? round3(b.baselineBadShare) : null,
         pattern: b.kind,
         formsAt: at ? { fromStopId: at.fromStopId, fromName: at.fromName, toStopId: at.toStopId, toName: at.toName, risePoints: roundTenth(at.rise * 100) } : null,
-        stopsMeasured: b.stops.length,
-        worstStops: [...b.stops].sort((x, y) => y.badShare - x.badShare).slice(0, n).map(s => ({
+        // CIV-5923 (Atlas-Internal#1792): a stop with no gap counted was never measured, so it is neither counted nor listed
+        // (an Evening with no gaps recorded listed its first three stops as the worst, each with 0 departures).
+        stopsMeasured: b.stops.filter(measuredStop).length,
+        worstStops: b.stops.filter(measuredStop).sort((x, y) => y.badShare - x.badShare).slice(0, n).map(s => ({
           stopId: s.stopId, name: s.name, badShare: round3(s.badShare), bunchedShare: round3(s.bunchedShare), gappedShare: round3(s.gappedShare),
           typicalGapMin: s.medianGapSec != null ? roundTenth(s.medianGapSec / 60) : null,
           ...(s.scheduledMedianGapSec !== undefined ? { scheduledGapMin: s.scheduledMedianGapSec != null ? roundTenth(s.scheduledMedianGapSec / 60) : null } : {}), departures: s.n,
@@ -213,6 +215,9 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
   }
   return { dates: goodDates(v3), bands, ...(fewTrips.length ? { fewTrips } : {}), definitions: RELIABILITY_DEFINITIONS };
 }
+
+/** CIV-5923: a bunching stop with at least one gap between vehicles counted. */
+export const measuredStop = (s: { n: number }): boolean => s.n > 0;
 
 /** The small per-route file the hosted MCP reads (a few KB instead of the route's full summary), written by live-publish. */
 export interface LiveReliabilityFile {

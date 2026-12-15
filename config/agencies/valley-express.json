@@ -4,6 +4,7 @@
   "displayArea": "Heritage Valley",
   "websiteUrl": "http://www.valleyexpressbus.org/",
   "region": "California",
+  "ntdIdMissing": "Not found (Heritage Valley, Ventura County; no NTD record by name)",
   "center": [
     34.3468,
     -118.9176
@@ -24,7 +25,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "unknown-8f649471451f0a15",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -40,15 +41,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 19,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281215",
       "routeCount": 8,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20991231",
   "feedRefreshStatus": "current",
@@ -68,5 +68,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "79631a5f019b376e"
 }

@@ -17,6 +17,7 @@
   "feedUrl": "https://apps.charlottesville.gov/publicfiles/GTFS.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3493/latest.zip",
   "region": "Virginia",
+  "ntdId": "30036",
   "cities": [
     "Charlottesville, Virginia",
     "Albemarle County, Virginia"
@@ -42,10 +43,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271023",
@@ -65,5 +65,6 @@
     "url": "https://drpt.virginia.gov/data/gtfs-feed-clearinghouse/",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "5375ffe8c2de629c"
 }

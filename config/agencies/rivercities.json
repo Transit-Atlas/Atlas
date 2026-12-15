@@ -8,6 +8,7 @@
     -122.8418
   ],
   "region": "Washington",
+  "ntdId": "00016",
   "bbox": [
     45.68,
     -123.04,
@@ -42,10 +43,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270530",
@@ -62,5 +62,6 @@
   "lastRawArchiveKey": "20270530-538d2ef7c8293253",
   "lastFeedContentKey": "b29b7fa6abcd816b",
   "lastTimetableKey": "d45e233ae6a37997",
-  "timetableChangedAt": "20261114"
+  "timetableChangedAt": "20261114",
+  "lastProcessConfigKey": "ce52be465429045e"
 }

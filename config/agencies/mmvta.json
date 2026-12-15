@@ -3,6 +3,7 @@
   "officialName": "Mid Mon Valley Transit",
   "displayArea": "Mon Valley",
   "region": "Pennsylvania",
+  "ntdId": "30061",
   "center": [
     40.137,
     -79.898
@@ -22,21 +23,20 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 31,
-      "feedExpiry": "20270731",
-      "routeCount": 10,
+      "featureCount": 24,
+      "feedExpiry": "20270117",
+      "routeCount": 8,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedExpiry": "20270731",
-  "lastFeedVersion": "20261203",
-  "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedExpiry": "20270117",
+  "lastFeedVersion": "20261210",
+  "lastRefreshedAt": "2026-12-15",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270117",
@@ -47,18 +47,18 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mmvta.rideralerts.com/InfoPoint/gtfs-zip.ashx",
-  "lastPeekedExpiry": "20270731",
-  "lastServiceWeek": "6faaae165ec5286b",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261203",
-  "lastTimetableKey": "ac756630b6414681",
-  "timetableChangedAt": "20261109",
-  "lastRawArchiveKey": "20270731-8a2ccf239e67b219",
-  "lastFeedContentKey": "af99dff12b87977f",
+  "lastPeekedExpiry": "20270117",
+  "lastServiceWeek": "a6dd1624e0b9f15f",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261214",
+  "lastTimetableKey": "b003d9c8a35e1ebb",
+  "timetableChangedAt": "20261215",
+  "lastRawArchiveKey": "20270117-b3a0abebab20ec24",
+  "lastFeedContentKey": "695d93ebfa828fd8",
   "dataLicense": {
     "url": "https://www.mmvta.com/",
     "attribution": "none",
     "checkedOn": "2026-12-10"
   },
-  "heldFeedStart": "20261214"
+  "lastProcessConfigKey": "0819cdab4b196150"
 }

@@ -8,15 +8,18 @@
     -79.99
   ],
   "feedUrl": "https://www.portauthority.org/developerresources/GTFS.zip",
-  "historyMdbFeedIds": ["mdb-409"],
+  "historyMdbFeedIds": [
+    "mdb-409"
+  ],
   "lastFeedExpiry": "20270220",
   "lastFeedVersion": "S1000171",
   "region": "Pennsylvania",
+  "ntdId": "30022",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Pittsburgh, Pennsylvania"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270220",
@@ -34,7 +37,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 515,
+      "featureCount": 514,
       "feedExpiry": "20270220",
       "routeCount": 100,
       "problemShapes": 0,
@@ -42,8 +45,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -103,5 +105,6 @@
   "formerNames": [
     "Port Authority",
     "Port Authority of Allegheny County"
-  ]
+  ],
+  "lastProcessConfigKey": "fce3c0e8d66e695a"
 }

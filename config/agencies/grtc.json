@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://www.ridegrtc.com/wp-content/uploads/2025/02/gtfs.zip",
   "region": "Virginia",
+  "ntdId": "30006",
   "lastFeedExpiry": "20270123",
   "lastFeedVersion": "S1000183",
   "lastRefreshedAt": "2026-11-02",
@@ -22,7 +23,7 @@
   "cities": [
     "Richmond, Virginia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270123",
@@ -46,8 +47,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -58,5 +58,6 @@
   "feedObtainedAt": "20261026",
   "lastFeedStart": "20261018",
   "lastTimetableKey": "cb195764a59f0f23",
-  "timetableChangedAt": "20261026"
+  "timetableChangedAt": "20261026",
+  "lastProcessConfigKey": "31d23515c3800573"
 }

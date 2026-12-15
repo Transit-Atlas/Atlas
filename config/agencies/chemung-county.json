@@ -16,6 +16,7 @@
   "feedUrl": "https://s3.amazonaws.com/datatools-511ny/public/Chemung_C_TRAN.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-20005/latest.zip",
   "region": "New York",
+  "ntdId": "20005",
   "cities": [
     "Elmira, New York",
     "Chemung County, New York"
@@ -43,10 +44,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -79,5 +79,6 @@
     "name": "New York Developer's Access Agreement",
     "credit": "powered by 511NY",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "3f32521842a781c2"
 }

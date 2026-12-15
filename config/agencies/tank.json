@@ -5,6 +5,7 @@
   "commonName": "TANK",
   "websiteUrl": "https://www.tankbus.org/",
   "region": "Kentucky",
+  "ntdId": "40019",
   "center": [
     39.0531,
     -84.5508
@@ -30,7 +31,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 92,
+      "featureCount": 94,
       "feedExpiry": "20270319",
       "routeCount": 24,
       "problemShapes": 0,
@@ -38,13 +39,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedExpiry": "20270319",
   "lastFeedVersion": "20261123",
   "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270319",
@@ -62,5 +62,6 @@
   "lastRawArchiveKey": "20270319-bf9d669655853b14",
   "lastFeedContentKey": "bcf0c8ffc5b9ea60",
   "lastTimetableKey": "e65ce906a89a0afc",
-  "timetableChangedAt": "20261130"
+  "timetableChangedAt": "20261130",
+  "lastProcessConfigKey": "3feefab7b9751d0d"
 }

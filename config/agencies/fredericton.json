@@ -14,17 +14,17 @@
     -66.57
   ],
   "feedUrl": "https://fredericton.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/gtfs.zip",
-  "lastFeedExpiry": "20261219",
-  "lastFeedVersion": "202612110/20261210 23:30:00/20261211 04:00:00",
+  "lastFeedExpiry": "20270410",
+  "lastFeedVersion": "202612150/20261214 23:30:00/20261215 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2460/latest.zip",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Fredericton, New Brunswick"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261219",
+  "expiredFeedCheckExpiry": "20270410",
   "feedQuality": {
     "status": "review",
     "score": 94,
@@ -37,15 +37,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 48,
-      "feedExpiry": "20261219",
+      "feedExpiry": "20270410",
       "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Halifax",
   "feedRefreshStatus": "current",
@@ -54,12 +53,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://fredericton.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/gtfs.zip",
-  "lastPeekedExpiry": "20261219",
-  "lastServiceWeek": "109927934ad72596",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261209",
-  "lastRawArchiveKey": "20261219-0fd956339e09b129",
-  "lastFeedContentKey": "031920aae7d169e8",
+  "lastPeekedExpiry": "20270410",
+  "lastServiceWeek": "7bf31f0d9b20149b",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20270410-b189c2b0ef343e4c",
+  "lastFeedContentKey": "bf447e1943684189",
   "dataLicense": {
     "url": "https://data-fredericton.opendata.arcgis.com/pages/open-data-license",
     "attribution": "required",
@@ -67,6 +66,7 @@
     "credit": "Contains information licensed under the Open Government Licence – City of Fredericton.",
     "checkedOn": "2026-12-10"
   },
-  "lastTimetableKey": "0c513a745d350bdb",
-  "timetableChangedAt": "20261123"
+  "lastTimetableKey": "03d885f1e6ebab9b",
+  "timetableChangedAt": "20261215",
+  "lastProcessConfigKey": "d624fab21ae21219"
 }

@@ -9,6 +9,7 @@
     -122.2233
   ],
   "region": "California",
+  "ntdId": "90232",
   "bbox": [
     37.78,
     -122.4,
@@ -30,7 +31,7 @@
     "Vacaville, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -51,8 +52,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -73,5 +73,6 @@
     "url": "https://soltrans.org/resources/developer-resources",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "2ebbff59c6404214"
 }

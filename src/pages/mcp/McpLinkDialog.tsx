@@ -130,7 +130,7 @@ function LinkUsage({ name }: { name: string }) {
   return (
     <div className="mt-4">
       <div className="grid grid-cols-2 gap-3">{tile(T.questions, 'questions')}{tile(T.calls, 'calls')}</div>
-      {!usage.complete && <p className={`mt-1 ${CARD_NOTE}`}>{L.partial}</p>}
+      {!usage.complete && <p className={`mt-1 ${CARD_NOTICE}`}>{L.partial}</p>}
     </div>
   );
 }
@@ -199,7 +199,6 @@ function LinkRows({ tester, onSaved }: { tester: McpTester; onSaved: () => void 
               </li>
             ))}
           </ul>
-          <p className={`mt-2 ${CARD_NOTICE}`}>{R.stored}</p>
         </>
       )}
       <form className="mt-3 flex flex-col items-start gap-3" onSubmit={e => { e.preventDefault(); void run({ action: 'addRow', name: tester.name, city: city.trim(), kinds }); }}>

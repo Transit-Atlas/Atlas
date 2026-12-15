@@ -16,13 +16,14 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2266/latest.zip",
   "region": "Indiana",
+  "ntdId": "50044",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "Updated: Dec 3, 2026, 5:49 PM",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Fort Wayne, Indiana"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -45,8 +46,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2266/latest.zip",
@@ -61,5 +61,6 @@
   "lastTimetableKey": "49688e61e9901377",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20261231-29ad7064f8909b69",
-  "lastFeedContentKey": "d8a869e6cba12c87"
+  "lastFeedContentKey": "d8a869e6cba12c87",
+  "lastProcessConfigKey": "1e6546f881cc06a1"
 }

@@ -12,6 +12,7 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-02",
   "region": "Washington",
+  "ntdId": "00006",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-276/latest.zip",
   "bbox": [
     46.56,
@@ -22,7 +23,7 @@
   "cities": [
     "Yakima, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20351231",
@@ -41,15 +42,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 39,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281215",
       "routeCount": 23,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20351231",
   "feedRefreshStatus": "current",
@@ -68,5 +68,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "26b9aab15d7ab0ff"
 }

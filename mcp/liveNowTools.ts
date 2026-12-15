@@ -10,9 +10,9 @@ import { clockMinutesBetween, clockTime } from '../shared/timeText';
 import { weekdayDate } from '../shared/dateText';
 import { serviceDayOf } from '../shared/serviceDay';
 import { DAY_TYPES } from '../shared/rules/days';
-import { periodKeyForHour } from '../shared/rules/periods';
+import { MINUTES_PER_DAY, periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
-import { RECORDING_SLUGS, LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
+import { liveArchiveSlugsNow, liveHeldBack, recordingSlugsNow } from '../shared/liveAccess';
 import { routeIsRecorded } from '../shared/liveCoverage';
 import { bunchedText, cutoffsFrom, gappedText } from '../shared/liveCutoffs';
 import { NOW_RECENT_MIN, NOW_WINDOW_MIN, directionOtherPatternStops, directionStopsInOrder, gapKind, loneTripTowards, nowDirections, routeNow, type NowRouteRow } from '../shared/liveNow';
@@ -31,7 +31,7 @@ import * as data from './atlasData';
 import { nowSec, nowSource } from './liveNowData';
 import { routeKeyForShortName } from '../shared/routeKey';
 import { routeDirectionOverrides } from '../shared/routeCardDirectionGroups';
-import { liveScheduledRows, noTripsInPeriodLine } from '../shared/liveScheduledHeadway';
+import { liveScheduledRows, notRunningLine, scheduledAtMinute } from '../shared/liveScheduledHeadway';
 import { liveDirectionName, liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../shared/liveGrouping';
 import { needPublicAgency, type Args } from './toolHelpers';
 import { latestSnapshot } from '../shared/liveSource';
@@ -121,7 +121,7 @@ function pairedCore(core: readonly DirectionNow[], ids: readonly string[]): Dire
  */
 async function liveToolAgency(q: unknown) {
   const a = await needPublicAgency(q);
-  const recording = !LIVE_ARCHIVE_SLUGS.includes(a.slug) ? 'notRecorded' as const : !RECORDING_SLUGS.includes(a.slug) ? 'paused' as const : 'recording' as const;
+  const recording = !liveArchiveSlugsNow().includes(a.slug) ? 'notRecorded' as const : !recordingSlugsNow().includes(a.slug) ? 'paused' as const : 'recording' as const;
   return { a, liveMap: isLiveEligibleSlug(a.slug), recording };
 }
 
@@ -229,13 +229,19 @@ function arrivalSides(
 /**
  * route_now: each direction's Scheduled lines as the Live route card shows them, for a route's rows.
  */
-function scheduledLines(a: Parameters<typeof data.routeList>[0], s: { name: string; shortName?: string | null }, rows: unknown[], day: Parameters<typeof data.routeList>[1], period: ReturnType<typeof periodKeyForHour>) {
+function scheduledLines(a: Parameters<typeof data.routeList>[0], s: { name: string; shortName?: string | null }, rows: unknown[], day: Parameters<typeof data.routeList>[1], period: ReturnType<typeof periodKeyForHour>, minute: number) {
   // CIV-2055: each direction's Scheduled lines as the Live route card shows them (its shared stretch, each branch and
   // short turn), from the card's own reading, for the agency's day and period, not this server's clock.
   const fc = { type: 'FeatureCollection' as const, features: rows.map(properties => ({ type: 'Feature' as const, geometry: null, properties })) as unknown as GeoJSON.Feature[] };
   const routeKey = routeKeyForShortName(a.slug, fc.features, s.shortName || s.name, day);
   const overrides = routeDirectionOverrides([a as Parameters<typeof routeDirectionOverrides>[0][number]], a.slug, s.shortName || s.name);
-  const scheduledFor = (directionId: number, label: string) => (routeKey && period ? liveScheduledRows(fc, routeKey, day, period, directionId, overrides, label).map(x => ({ label: x.label, value: x.value })) : []);
+  // CIV-5788: no Scheduled lines for a direction with no trip under way now, as Live's card (liveScheduledRowsNow).
+  const runs = (dirId: number) => scheduledAtMinute((rows as Array<{ directionId?: unknown }>).filter(p => Number(p.directionId ?? 0) === dirId) as Parameters<typeof scheduledAtMinute>[0], minute)?.running;
+  const scheduledFor = (directionId: number, label: string) => {
+    const lines = routeKey && period ? liveScheduledRows(fc, routeKey, day, period, directionId, overrides, label) : [];
+    const dirId = lines[0]?.cardDirId;
+    return dirId != null && runs(dirId) === false ? [] : lines.map(x => ({ label: x.label, value: x.value }));
+  };
   return scheduledFor;
 }
 
@@ -289,7 +295,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
   stop_now: async ({ agency: q, stop, route, count, bunched_within_min, gapped_factor }) => {
     const { cutoffs, custom } = cutoffsFrom({ bunched_within_min, gapped_factor });
     const { a, liveMap } = await liveToolAgency(q);
-    if (!liveMap) return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.liveNotCovered(a) };
+    if (!liveMap) return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.liveNotCovered(a, liveHeldBack(a.slug)) };
     let m = await data.matchStopPlace(a, String(stop ?? ''));
     // CIV-5278 (Atlas-Internal#1637): a route asked for picks, among the names that hold every word typed, the one it stops
     // at: "Spadina Station" with the 510 is its streetcar platform ("Spadina Station Streetcar Platform"), not the station's
@@ -363,7 +369,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const { a, recording } = await liveToolAgency(q);
     // The agencies Fleet's count is served for (atlas-live-read /live/network-count): recorded, and shown on Live (not Kingston).
     const feed = recording === 'recording' && liveAgencyCoverage(a.slug).hasVehicles ? liveRecorderFeed(a.slug) : null;
-    if (recording === 'notRecorded') return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.vehiclesNotRecorded(a) };
+    if (recording === 'notRecorded') return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.vehiclesNotRecorded(a, liveHeldBack(a.slug)) };
     // #2214: a recorded agency without the network count (paused, or not shown on Live, as Kingston) still has Live figures;
     // "does not record" here contradicted route_reliability and route_now.
     if (recording === 'paused') return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.vehiclesPaused(a) };
@@ -393,7 +399,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
   route_now: async ({ agency: q, route, bunched_within_min, gapped_factor }) => {
     const { cutoffs, custom } = cutoffsFrom({ bunched_within_min, gapped_factor });
     const { a, recording } = await liveToolAgency(q);
-    if (recording === 'notRecorded') return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.routesNotRecorded(a) };
+    if (recording === 'notRecorded') return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.routesNotRecorded(a, liveHeldBack(a.slug)) };
     // #1621: an agency whose recording is paused has no readings at all, which isn't a quiet half hour.
     if (recording === 'paused') return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.routesPaused(a) };
     const source = nowSource();
@@ -451,9 +457,11 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const lines = directions.flatMap(d => d.patterns.map(p => ({ type: 'Feature' as const, properties: { directionId: d.directionId }, geometry: { type: 'LineString' as const, coordinates: p.map(x => [x.lon, x.lat]) } })));
     const directionOf = (v: { id: string; d: number | null; lat: number; lon: number }) => v.d ?? placedDir.get(v.id) ?? inferLiveDirection({ lat: v.lat, lon: v.lon, directionId: null, headsign: null }, lines).directionId;
     const core = analysis ? routeDirectionsNow(analysis, recentFromSnapshots(snapshots, id => ids.has(id)), now, period, (newest?.vehicles ?? []).filter(v => ids.has(v.r)).map(v => ({ tripId: v.tripId ?? '', directionId: directionOf(v) }))) : [];
-    const scheduledFor = scheduledLines(a, s, rows, day, period);
-    // CIV-5765: a route with no trips in this part of the day says so in the route card's own words (Live's line).
-    const noTrips = period ? noTripsInPeriodLine(rows as Array<{ departuresByHour?: Record<string, number> | null }>, period) : null;
+    // CIV-5765, CIV-5788: the minute of the service day (after midnight is the previous day's, past 24:00); a route with no
+    // trip under way then, or none in this part of the day, says so in Live's own words.
+    const minute = (serviceDayOf(clock.dow, clock.hour).afterMidnight ? MINUTES_PER_DAY : 0) + clock.minutes;
+    const scheduledFor = scheduledLines(a, s, rows, day, period, minute);
+    const noTrips = period ? notRunningLine(rows as object[], period, minute) : null;
     const notRunning = noTrips ? { scheduleNow: MCP_ANSWER_NOTES.routeNoTripsNow(noTrips) } : {};
 
     // The reading's day and time in the agency's time zone ("Mon, Nov 16, 6:01 PM"), so an answer never reads as today's when it isn't.

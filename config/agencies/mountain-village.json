@@ -16,6 +16,7 @@
   "agencyId": "1702",
   "websiteUrl": "https://townofmountainvillage.com/getting-around/",
   "region": "Colorado",
+  "ntdId": "80256",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2050/latest.zip",
   "lastFeedExpiry": "20270404",
   "lastFeedVersion": "UTC: 16-Oct-2026 21:24",
@@ -43,10 +44,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280503",
@@ -64,5 +64,6 @@
   "lastServiceWeek": "e75dd60f4d38e6f0",
   "feedObtainedAt": "20261116",
   "lastTimetableKey": "7d49e901f3bd9763",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "397585c8b31b9d3a"
 }

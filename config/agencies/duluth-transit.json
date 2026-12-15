@@ -15,13 +15,14 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-301/latest.zip",
   "region": "Minnesota",
+  "ntdId": "50025",
   "lastFeedExpiry": "20270327",
   "lastFeedVersion": "20261203114706",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Duluth, Minnesota"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270327",
@@ -49,8 +50,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -69,5 +69,6 @@
       "issue": "https://linear.app/civic-minds/issue/CIV-4022",
       "date": "2026-12-06"
     }
-  }
+  },
+  "lastProcessConfigKey": "5afa53699067c3db"
 }

@@ -1,12 +1,12 @@
 # Privacy Policy
 
-Last updated December 12, 2026.
+Last updated December 14, 2026.
 
 Atlas is a free public transit map and analysis service operated by Civic Minds. You do not need an account or need to provide personal information to browse the map.
 
 ## Scope {#scope}
 
-This policy applies to the Atlas website, map, documentation, Public deployment, Beta deployment, the Atlas MCP pilot, and related contact and feedback features. It does not govern transit agencies, linked websites, CARTO, OpenStreetMap, Cloudflare, Vercel, Google, or other third-party services; their own policies apply to their processing.
+This policy applies to the Atlas website (transitatlas.fyi) and its beta site, map, documentation, the Atlas MCP pilot, and related contact and feedback features. It does not govern transit agencies, linked websites, CARTO, OpenStreetMap, Cloudflare, Vercel, Google, or other third-party services; their own policies apply to their processing.
 
 ## Who’s Responsible {#responsible}
 
@@ -20,13 +20,13 @@ If you contact us, we receive the email address, message, and any attachments yo
 
 ## Analytics {#analytics}
 
-Production Atlas uses Vercel Web Analytics and Vercel Speed Insights to understand usage and measure site performance. These services may receive page views, device and browser information, approximate location, referrer information, and performance measurements.
+The public Atlas website uses Vercel Web Analytics and Vercel Speed Insights to understand usage and measure site performance. These services may receive page views, device and browser information, approximate location, referrer information, and performance measurements.
 
 The public Atlas site also uses Umami, a cookie-free analytics service, for every visitor. Umami receives page views, the actions you take on the site (such as choosing an agency, route or stop, changing a filter, searching, or opening a link or the feedback form), with the agency, route or stop chosen, device and browser information, approximate location, and referrer information, with map coordinates removed from page addresses. It does not set cookies, so it runs without the consent prompt.
 
 When Atlas breaks in your browser, Sentry receives an error report: the error, the page address without its query string, and the browser and device type, with personal data and session recording off.
 
-Google Analytics 4 may load only when it is configured for the production build and you allow it, or where the current regional consent flow permits it. Google Analytics can receive page views, basic usage events, device and browser information, approximate location, and referrer information. Atlas does not use these analytics services for advertising or account profiling.
+Google Analytics 4 may load only on the public Atlas website and only when you allow it, or where the current regional consent flow permits it. Google Analytics can receive page views, basic usage events, device and browser information, approximate location, and referrer information. Atlas does not use these analytics services for advertising or account profiling.
 
 You can allow or decline Google Analytics through *Privacy and analytics* in the About panel. Atlas also respects Global Privacy Control by declining Google Analytics. Declining Google Analytics does not disable the map.
 
@@ -40,15 +40,15 @@ Our hosting provider may set a short-lived security cookie to check that a visit
 
 ## Location {#location}
 
-If you choose the locate-me button, your browser may provide precise coordinates after you grant permission. Atlas uses those coordinates to center the map and does not intentionally store them as an Atlas profile.
+If you choose the locate-me button, your browser may provide precise coordinates after you grant permission. Atlas uses those coordinates to centre the map and does not intentionally store them as an Atlas profile.
 
-If browser geolocation is unavailable or cannot determine a position, Atlas may request approximate city-level coordinates derived from hosting-provider request headers. This fallback is less precise than browser geolocation and is used only to center the map.
+If browser geolocation is unavailable or cannot determine a position, Atlas may request approximate city-level coordinates derived from hosting-provider request headers. This fallback is less precise than browser geolocation and is used only to centre the map.
 
 ## Atlas MCP {#mcp}
 
-Atlas MCP lets an AI assistant, such as Claude, look up Atlas’s published schedule figures and its live transit readings (where vehicles are now, and how reliably routes ran, from agencies’ live feeds). During the pilot it is open only to people we invite, such as testers and transit agencies, each through a private link.
+Atlas MCP lets an AI assistant{{AI_APP_EXAMPLES}} look up Atlas’s published schedule figures and its live transit readings (where vehicles are now, and how reliably routes ran, from agencies’ live feeds). During the pilot it is open only to people we invite, such as testers and transit agencies, each through a private link.
 
-For every call made through your link, we log the time, the tool used, the details the assistant sent (such as the agency, route, and time of day), the answer Atlas returned, how long it took, which Atlas data release and server version answered it, and the name and version your assistant app gives itself when it connects (such as Claude). Every tool also asks for your question, which is the assistant’s summary of what you asked, and a label the assistant makes up to group the calls made for one question. The assistant writes both, so the question may not match your words, and an assistant can still leave them out. The log is tied to the name we gave your link. It does not include your IP address or device details, though Cloudflare, which hosts Atlas MCP, processes request information as described under Third-Party Services.
+For every call made through your link, we log the time, the tool used, the details the assistant sent (such as the agency, route, and time of day), the answer Atlas returned, how long it took, which Atlas data release and server version answered it, and the name and version your assistant app gives itself when it connects{{AI_APP_ASIDE}}. Every tool also asks for your question, which is the assistant’s summary of what you asked, and a label the assistant makes up to group the calls made for one question. The assistant writes both, so the question may not match your words, and an assistant can still leave them out. The log is tied to the name we gave your link. It does not include your IP address or device details, though Cloudflare, which hosts Atlas MCP, processes request information as described under Third-Party Services.
 
 We use the log only to improve Atlas’s tools and data and to apply usage limits. Only Civic Minds can read it. We do not share it with other testers or sell it.
 
@@ -60,7 +60,7 @@ For help with Atlas MCP or to have your log deleted, [contact us](/privacy#conta
 
 ## Third-Party Services {#third-party}
 
-Atlas processes public transit schedule data, including GTFS feeds published by transit agencies and data providers. Map tiles and map data are provided through CARTO and OpenStreetMap and are subject to their own terms, licenses, and privacy practices.
+Atlas processes public transit schedule data, including GTFS feeds published by transit agencies and data providers. Map tiles and map data are provided through CARTO and OpenStreetMap and are subject to their own terms, licences, and privacy practices.
 
 Atlas is hosted and delivered through third-party infrastructure. Vercel provides hosting, Web Analytics, and Speed Insights; Cloudflare provides parts of Atlas’s data delivery and storage; Umami provides cookie-free analytics; Google may provide optional Analytics; and CARTO and OpenStreetMap provide map services and data. These providers may process technical request information as part of hosting, security, delivery, analytics, or performance measurement.
 

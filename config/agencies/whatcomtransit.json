@@ -8,6 +8,7 @@
     -122.47
   ],
   "region": "Washington",
+  "ntdId": "00021",
   "bbox": [
     48.41,
     -122.79,
@@ -17,13 +18,13 @@
   "feedUrl": "https://github.com/whatcomtrans/publicwtadata/raw/master/GTFS/wta_gtfs_latest.zip",
   "lastFeedExpiry": "20270206",
   "lastFeedVersion": "S1000178",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Bellingham, Washington",
     "Abbotsford, British Columbia",
     "South Surrey, British Columbia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
@@ -41,25 +42,26 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 173,
+      "featureCount": 163,
       "feedExpiry": "20270206",
-      "routeCount": 34,
+      "routeCount": 30,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://github.com/whatcomtrans/publicwtadata/raw/master/GTFS/wta_gtfs_latest.zip",
   "lastPeekedExpiry": "20270206",
-  "lastServiceWeek": "37a3ae037b75eba3",
+  "lastServiceWeek": "1baa903448d013a7",
   "feedObtainedAt": "20260911",
   "lastFeedStart": "20260920",
   "lastRawArchiveKey": "20270206-45133ca3e1519925",
   "lastFeedContentKey": "483fff8b6b17435c",
   "lastTimetableKey": "d2d836262fcad1dc",
-  "timetableChangedAt": "20260911"
+  "timetableChangedAt": "20260911",
+  "lastProcessConfigKey": "e65615b3b7a38dbb",
+  "nextResumeDate": "20270105"
 }

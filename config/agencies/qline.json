@@ -4,6 +4,7 @@
   "displayArea": "Detroit",
   "nameQualifier": "Detroit",
   "region": "Michigan",
+  "ntdId": "50213",
   "center": [
     42.3463,
     -83.057
@@ -18,7 +19,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20251231-8926b6d5769c203c",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261223",
@@ -45,8 +46,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "modeOverrides": [
     {
@@ -59,5 +59,6 @@
   "lastPeekedExpiry": "20270523",
   "lastFeedStart": "20250911",
   "lastTimetableKey": "075a11295db48839",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "lastProcessConfigKey": "039bb55377ac6b5a"
 }

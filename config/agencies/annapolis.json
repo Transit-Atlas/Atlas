@@ -24,6 +24,7 @@
   "lastFeedVersion": "20260917",
   "lastRefreshedAt": "2026-11-07",
   "region": "Maryland",
+  "ntdId": "30040",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2285/latest.zip",
   "bbox": [
     38.94,
@@ -34,7 +35,7 @@
   "cities": [
     "Bowie, Maryland"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20290115",
@@ -62,13 +63,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20290115",
   "lastFeedStart": "20260917",
   "lastServiceWeek": "987f4446f9b34296",
   "feedObtainedAt": "20261107",
   "lastTimetableKey": "33743cb592a5de03",
-  "timetableChangedAt": "20261107"
+  "timetableChangedAt": "20261107",
+  "lastProcessConfigKey": "0b5170c68a778267"
 }

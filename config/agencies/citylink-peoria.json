@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2208/latest.zip",
   "region": "Illinois",
+  "ntdId": "50056",
   "lastFeedExpiry": "20271206",
   "lastFeedVersion": "20261201",
   "lastRefreshedAt": "2026-12-08",
@@ -23,7 +24,7 @@
     "North Peoria, Illinois",
     "Peoria, Illinois"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271206",
@@ -50,8 +51,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -63,5 +63,6 @@
   "lastTimetableKey": "f4b1a9a971d45d9d",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20271206-0151268177da6f30",
-  "lastFeedContentKey": "d5c988098c9c8570"
+  "lastFeedContentKey": "d5c988098c9c8570",
+  "lastProcessConfigKey": "caf7ee618688a0fc"
 }

@@ -8,6 +8,7 @@
     -123.0823
   ],
   "region": "California",
+  "ntdId": "91035",
   "bbox": [
     40.55,
     -123.64,
@@ -19,7 +20,7 @@
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "Updated: Oct 7, 2026, 6:28 PM",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -40,8 +41,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -55,5 +55,6 @@
   "feedObtainedAt": "20261007",
   "lastFeedStart": "20260202",
   "lastTimetableKey": "e140500f3eaa7d93",
-  "timetableChangedAt": "20261007"
+  "timetableChangedAt": "20261007",
+  "lastProcessConfigKey": "16d0cce3cbfa2663"
 }

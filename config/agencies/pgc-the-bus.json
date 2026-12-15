@@ -12,6 +12,7 @@
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "UTC: 26-Aug-2026 18:42",
   "region": "Maryland",
+  "ntdId": "30085",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Downtown DC, District of Columbia",
@@ -21,7 +22,7 @@
     "Waldorf, Maryland",
     "Columbia, Maryland"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -45,8 +46,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -64,5 +64,6 @@
     "url": "https://princegeorgescountymd.gov/1122/Routes-Schedules",
     "attribution": "none",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "1e6f03623544fadc"
 }

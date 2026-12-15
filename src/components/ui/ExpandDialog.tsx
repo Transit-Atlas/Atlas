@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Maximize2 } from 'lucide-react';
-import { CARD_NOTE, EXPAND_DIALOG_WIDTH, HOVER_TRANSITION } from '../../styles';
+import { EXPAND_DIALOG_TABBED_HEIGHT, EXPAND_DIALOG_WIDTH, HOVER_TRANSITION, CARD_NOTICE } from '../../styles';
 import { PanelCloseButton } from './PanelHeader';
 
 /**
@@ -28,7 +28,7 @@ export function ExpandButton({ label, onClick }: { label: string; onClick: () =>
  * A chart's wide view over the page: a title, an optional grey note, a close button, then the chart. Escape, the close
  * button or a click outside closes it, and the page behind does not scroll while it is open. Render it only while open.
  */
-export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClose, width = EXPAND_DIALOG_WIDTH, fixedHeight = false, children }: {
+export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClose, width = EXPAND_DIALOG_WIDTH, fixedSize = false, children }: {
   title: ReactNode;
   note?: ReactNode;
   ariaLabel: string;
@@ -37,17 +37,17 @@ export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClo
   /** Its widest size, from styles.ts (EXPAND_DIALOG_WIDTH or EXPAND_DIALOG_WIDE_WIDTH). */
   width?: string;
   /**
-   * CIV-4926 (Ryan: "the panmel should always stay the same size between tabs"): the height its first view needs, kept whatever is shown next, for a dialog
-   * whose content switches in place (tabs); what's longer scrolls inside it.
+   * CIV-4926 / CIV-5975 (Ryan: "the panmel should always stay the same size between tabs"; again: "I said prev that the panel
+   * shoudlnt change size between tabs"): for a dialog whose content switches in place (tabs). One set height
+   * (EXPAND_DIALOG_TABBED_HEIGHT) and the width it opened with, whatever is shown next; what's longer scrolls inside it.
    */
-  fixedHeight?: boolean;
+  fixedSize?: boolean;
   children: ReactNode;
 }) {
-  // CIV-4926: a fixed-height dialog takes the height its first view needs (no blank half on Permissions) and keeps it,
-  // so switching tabs never changes its size; a longer view scrolls inside it.
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
-  useLayoutEffect(() => { if (fixedHeight && panelRef.current) setLockedHeight(panelRef.current.offsetHeight); }, [fixedHeight]);
+  // CIV-5975: CIV-4926's measured height locked to whichever tab opened first, and the caller could still pass another width
+  // per tab, so the panel changed size. A fixed-size dialog now has one set height and keeps the width it opened with.
+  const [openWidth] = useState(width);
+  const shownWidth = fixedSize ? openWidth : width;
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -70,11 +70,11 @@ export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClo
       onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
     >
       {/* Solid: the panel colour is see-through, so it is laid over the page colour and nothing behind shows (CIV-1094). */}
-      <div ref={panelRef} style={lockedHeight ? { height: lockedHeight } : undefined} className={`w-full min-w-0 ${width} max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-app)] [background-image:linear-gradient(var(--bg-panel),var(--bg-panel))] p-5`}>
+      <div data-testid="expand-dialog-panel" className={`w-full min-w-0 ${shownWidth}${fixedSize ? ` ${EXPAND_DIALOG_TABBED_HEIGHT}` : ''} max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-app)] [background-image:linear-gradient(var(--bg-panel),var(--bg-panel))] p-5`}>
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-black text-[var(--text-primary)]">{title}</h2>
-            {note && <p className={`mt-1 ${CARD_NOTE}`}>{note}</p>}
+            {note && <p className={`mt-1 ${CARD_NOTICE}`}>{note}</p>}
           </div>
           <PanelCloseButton onClick={onClose} label={closeLabel} size="dialog" />
         </div>

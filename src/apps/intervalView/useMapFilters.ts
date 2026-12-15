@@ -13,8 +13,10 @@ import { getSavedView, urlView } from '../../utils/regionView';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { HEADWAY_PREF_KEY, AGENCY_PREF_STORAGE_KEY, readSavedAgenciesOff } from './intervalParts';
 
-export function useMapFilters({ searchParams, agencies, onDemandAllowed, selectedRoute, selectedStop }: {
+export function useMapFilters({ searchParams, agencies, onDemandAllowed, selectedRoute, selectedStop, viewTimezone }: {
   searchParams: URLSearchParams;
+  /** CIV-5794: the timezone of the agencies at the map's centre (centreTimezone); Now reads their clock, not the viewer's. */
+  viewTimezone?: string | null;
   agencies: Agency[];
   onDemandAllowed: boolean;
   selectedRoute: string | null;
@@ -81,7 +83,7 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, selecte
     const initialSlug = (selectedRoute ?? selectedStop)?.split('::')[0];
     return (initialSlug ? agencies.find(a => a.slug === initialSlug) : undefined)?.timezone;
   });
-  const period = useNowPeriod(periodSetting, nowTimezone);
+  const period = useNowPeriod(periodSetting, nowTimezone ?? viewTimezone);
   const periodRef = useRef(period);
   periodRef.current = period;
   const setPeriod = useCallback((next: SetStateAction<TimePeriod>) => {

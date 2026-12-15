@@ -10,10 +10,11 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2278/latest.zip",
   "region": "Colorado",
+  "ntdId": "80289",
   "lastFeedExpiry": "20270418",
   "lastFeedVersion": "S1000168",
   "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270418",
@@ -50,8 +51,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -66,5 +66,6 @@
   "lastRawArchiveKey": "20270418-e9d974c42a8f1b8f",
   "lastFeedContentKey": "19330a637f01b96a",
   "lastTimetableKey": "618151806e8fb6f4",
-  "timetableChangedAt": "20261124"
+  "timetableChangedAt": "20261124",
+  "lastProcessConfigKey": "2d155501fd225292"
 }

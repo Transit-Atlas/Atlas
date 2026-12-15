@@ -1,10 +1,10 @@
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
-import Papa from 'papaparse';
+import { parseCsvResult } from '../../pipeline/parseGtfs.ts';
 
 const inputPath = process.argv[2];
 if (!inputPath) {
-  console.error('Usage: node scripts/audit/validate-gtfs-flex.mjs <feed.zip>');
+  console.error('Usage: npx tsx scripts/audit/validate-gtfs-flex.mjs <feed.zip>');
   process.exit(1);
 }
 
@@ -29,11 +29,11 @@ if (missingFiles.length > 0) {
 
 async function readCsv(file) {
   const text = await zip.file(file).async('text');
-  const result = Papa.parse(text, { header: true, skipEmptyLines: true });
-  if (result.errors.length > 0) {
-    throw new Error(`${file}: ${result.errors[0].message}`);
+  const { rows, errors } = parseCsvResult(text);
+  if (errors.length > 0) {
+    throw new Error(`${file}: ${errors[0]}`);
   }
-  return result.data;
+  return rows;
 }
 
 const [agencies, routes, stops, stopTimes, locationGroups, locationGroupStops, bookingRules] = await Promise.all(

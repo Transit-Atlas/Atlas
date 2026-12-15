@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { liveCloudFetch } from '../lib/liveCloudFetch';
 import { FEATURES } from '../../shared/config';
-import { liveFollowsRoute } from '../../shared/livePollingConfig';
+import { liveFollowsHere } from '../lib/liveFollowsHere';
 import type { SegmentDelayData } from '../utils/segmentDelayView';
 
 // One fetch per route, shared by the map overlay and the route card.
@@ -32,8 +32,8 @@ export function useSegmentDelayStatus(
   liveEnabled: boolean = FEATURES.live,
 ): { data: SegmentDelayData | null; settled: boolean } {
   const [loaded, setLoaded] = useState<{ key: string; data: SegmentDelayData | null } | null>(null);
-  // CIV-3815, CIV-3825: every route Live follows (liveFollowsRoute, the one list), not only the polled ones (TTC 7).
-  const enabled = liveEnabled && !!slug && !!routeShortName && liveFollowsRoute(slug, routeShortName);
+  // CIV-3815, CIV-3825: every route Live follows (liveFollowsHere, the one list), not only the polled ones (TTC 7).
+  const enabled = liveEnabled && !!slug && !!routeShortName && liveFollowsHere(slug, routeShortName);
   const key = `${slug}::${routeShortName}`;
   useEffect(() => {
     if (!enabled) return;

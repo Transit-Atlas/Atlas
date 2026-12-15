@@ -15,8 +15,9 @@
     "FTB",
     "GRK"
   ],
-  "lastRefreshedAt": "2026-12-14",
+  "lastRefreshedAt": "2026-12-15",
   "region": "North Carolina",
+  "ntdId": "40147",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2245/latest.zip",
   "bbox": [
     35.7462,
@@ -27,7 +28,7 @@
   "cities": [
     "West Raleigh, North Carolina"
   ],
-  "lastFeedCheckAt": "20261214",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -54,25 +55,34 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-14"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "28a93d2532dbf40e",
+  "lastServiceWeek": "c969b9c4f2847581",
   "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261212",
-  "lastRawArchiveKey": "20270112-4bbdc41473404d3d",
-  "lastFeedContentKey": "883094b6a5b4c01a",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20270113-8dac42b1ce1faaad",
+  "lastFeedContentKey": "c8712b22b8df75e2",
   "dataLicense": {
     "url": "https://gotriangle.org/developer-resources/",
     "attribution": "required",
     "name": "CC BY 3.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "0fba669f08161fbe",
-  "timetableChangedAt": "20261130",
+  "lastTimetableKey": "28848833ae74bb42",
+  "timetableChangedAt": "20261214",
   "lastProcessConfigKey": "446360b169c1a19f",
-  "nextResumeDate": "20270106"
+  "nextResumeDate": "20270106",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  }
 }

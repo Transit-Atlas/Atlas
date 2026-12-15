@@ -19,6 +19,7 @@
   "lastFeedExpiry": "20261220",
   "lastFeedVersion": "V772-218-220-20261203",
   "region": "Texas",
+  "ntdId": "60056",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Dallas, Texas",
@@ -33,7 +34,7 @@
     "Frisco, Texas"
   ],
   "timezone": "America/Chicago",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261220",
@@ -48,7 +49,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 540,
+      "featureCount": 541,
       "feedExpiry": "20261220",
       "routeCount": 92,
       "problemShapes": 0,
@@ -56,8 +57,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -110,5 +110,6 @@
   "lastRawArchiveKey": "20261220-b6336be33e0acdf3",
   "lastFeedContentKey": "7d041fd2ee2f0059",
   "lastTimetableKey": "9bca49688cdeec1e",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "712724e190e2af85"
 }

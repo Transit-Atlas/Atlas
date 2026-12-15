@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Maryland",
+  "ntdId": "30042",
   "center": [
     39.6335,
     -77.7184
@@ -18,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2286/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -39,8 +40,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20271231-66ace354c275776e",
   "lastFeedContentKey": "9f0cb74399f2ad73",
@@ -56,5 +56,6 @@
   "lastServiceWeek": "34c6903fcc9f8e02",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "055293131848a05f",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "959c22128bfc8b56"
 }

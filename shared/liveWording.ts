@@ -124,7 +124,7 @@ export const LINKED_TO_TITLE = 'Also measured in this stretch';
 export const LINKED_LABEL = 'High';
 export const NOT_LINKED_LABEL = 'Low';
 /** A trip that ends before the line's end: a vehicle card tag and a trip pattern's kind. */
-export const SHORT_TURN_LABEL = 'Short turn';
+export const SHORT_TURN_LABEL = 'Turns back early';
 /** The two kinds of bunching gap, in charts, legends and figures. */
 export const TOO_CLOSE_LABEL = 'Too close together';
 export const TOO_FAR_LABEL = 'Too far apart';
@@ -338,7 +338,7 @@ export function bunchTotalParts(share: number, bunched?: number | null, gapped?:
 
 /** Under a table whose Bunching row shows two figures: what each is, from the rules' own thresholds (Ryan's wording, 2026-11-18; CIV-1878). */
 export const bunchingSplitNote = (): string =>
-  `Bunching: the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
+  `For bunching, the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, and the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
 
 
 /** The window event the Learn more link fires; the app opens the About panel at its Live part. */
@@ -372,8 +372,8 @@ export function excludingText(dates: readonly string[]): string | null {
 const leftOutList = (dates: readonly string[]): string => (excludingText(dates) ?? '').replace(/^Excluding /, '');
 
 /**
- * The days left out and why, shown under the figures (CIV-5473: was hover text only): "Oct 11 left out: gaps in the recordings
- * that day", "Dec 10 and 11 left out: gaps in the recordings those days" (Editorial: "and" for two, a comma list for more; no
+ * The days left out and why, shown under the figures (CIV-5473: was hover text only): "Oct 11 left out because of gaps in the
+ * recordings that day", "Dec 10 and 11 left out because of gaps in the recordings those days" (Editorial: "and" for two, a comma list for more; no
  * first person in notices). Null when none.
  */
 export function leftOutReason(dates: readonly string[]): string | null {
@@ -381,7 +381,7 @@ export function leftOutReason(dates: readonly string[]): string | null {
   if (!days.length) return null;
   const parts = leftOutList(days).split(', ');
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-  return `${list} left out: gaps in the recordings ${plural(days.length, 'that day', 'those days')}`;
+  return `${list} left out because of gaps in the recordings ${plural(days.length, 'that day', 'those days')}`;
 }
 
 /**
@@ -547,9 +547,9 @@ export const LIVE_EVERY_STOP_LINK = `Every stop, in ${LIVE_FULL_REPORT_VIEW}`;
 /** The Live agency page's section intros (CIV-1795; Ryan, question 11, option a). */
 export const LIVE_AGENCY_ROUTES_INTRO = 'Every route Live covers, worst first.';
 
-export const LIVE_DELAY_STARTS_INTRO = 'Routes where delay jumps between two stops and stays up, and the minutes it usually adds there.';
+export const LIVE_DELAY_STARTS_INTRO = 'Routes where delay jumps between 2 stops and stays up, and the minutes it usually adds there.';
 
-export const LIVE_BUNCHING_FORMS_INTRO = 'Routes where gaps too close together or too far apart jump between two stops and stay up.';
+export const LIVE_BUNCHING_FORMS_INTRO = 'Routes where gaps too close together or too far apart jump between 2 stops and stay up.';
 
 /** The Live vehicle card's delay row (Ryan, CIV-1795 question 2, option a; was "Schedule"). */
 export const LIVE_STATUS_LABEL = 'Status';
@@ -559,7 +559,7 @@ export const LIVE_STATUS_LABEL = 'Status';
 export const THIS_WEEK_COLUMN = 'This week';
 
 /** The route pages' "Along the route" section intro. */
-export const LIVE_ALONG_ROUTE_INTRO = 'Each stop is coloured twice over the whole day, by how late cars typically leave it and by how often the gaps between cars are too close or too far apart. Hover or tap a stop for its figures.';
+export const LIVE_ALONG_ROUTE_INTRO = 'Each stop is coloured twice over the whole day, by how late vehicles typically leave it and by how often the gaps between vehicles are too close or too far apart. Hover or tap a stop for its figures.';
 
 /** The Overview's line above the direction and time-of-day pills. */
 export const LIVE_DIRECTION_PICK_NOTE = 'The direction you pick changes everything below. The figures above are the whole week, both directions.';
@@ -576,7 +576,7 @@ export const LIVE_BUILDUP_INTRO = 'How late vehicles leave each stop along the r
 
 export const LIVE_BUNCHING_INTRO = 'How often vehicles come too close together or too far apart, stop by stop, and where that starts.';
 
-export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so short turns count too.';
+export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so trips that turn back early count too.';
 
 /** The Live charts' axis titles, marks and captions. */
 export const MINUTES_LATE_AXIS = 'Minutes late';
@@ -626,7 +626,7 @@ export const LIVE_UNMATCHED_DESTINATION = 'No destination';
 export const VEHICLES_LABEL = 'Vehicles';
 
 /** The Live map's link to the agency list filtered to Live agencies, and a stop card's recent arrivals. */
-export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
+export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all Live agencies';
 
 /**
  * The public Live reader's answer when it doesn't serve an agency (workers/atlas-live-read). CIV-4089 (Editorial under
@@ -646,10 +646,13 @@ export const STUDIO_WEEK_EXTRA_TEXT = {
   trendTitle: 'Week by week',
   // CIV-5237 (Editorial, CIV-4304): under the trend when it starts later than the longest trend kept (TTC's other routes from Nov 24, 2026).
   recordedSince: (date: string) => `Recorded since ${shortDate(date) ?? date}, so earlier weeks have no figures.`,
-  weekColumn: 'Week',
   gapColumn: 'Typical gap',
   /** A typical gap cell: the recorded gap, then the timetable's. */
-  gapCell: (recordedMin: number, scheduledMin: number | null) => (scheduledMin == null ? minutesText(recordedMin) : `${minutesText(recordedMin)} (scheduled ${minutesText(scheduledMin)})`),
+  // CIV-5888: the recorded gap and the timetable's, drawn on two lines (FigureWithCompared) under a two-line header
+  // ("Typical gap" / "scheduled"), so the column fits Studio's route card.
+  gapScheduledHead: 'scheduled',
+  gapCell: (recordedMin: number) => minutesText(recordedMin),
+  gapScheduled: (scheduledMin: number) => minutesText(scheduledMin),
 } as const;
 
 /**

@@ -16,6 +16,7 @@
   "feedUrl": "https://gtfs.remix.com/act_los_alamos_nm_us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1240/latest.zip",
   "region": "New Mexico",
+  "ntdId": "60215",
   "cities": [
     "Los Alamos, New Mexico"
   ],
@@ -40,10 +41,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -58,5 +58,6 @@
   "feedObtainedAt": "20260608",
   "lastFeedStart": "20260608",
   "lastTimetableKey": "4866f97eeaa6fbd3",
-  "timetableChangedAt": "20260608"
+  "timetableChangedAt": "20260608",
+  "lastProcessConfigKey": "2a4e50c882aced2e"
 }

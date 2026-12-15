@@ -13,8 +13,9 @@
   "lastFeedExpiry": "20270122",
   "lastFeedVersion": "UTC: 02-Dec-2026 23:53",
   "region": "California",
+  "ntdId": "90287",
   "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270122",
@@ -38,8 +39,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,5 +54,6 @@
   "lastTimetableKey": "3d618d43aeacce52",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270122-54584e91d164f2be",
-  "lastFeedContentKey": "e211ee598bf0f617"
+  "lastFeedContentKey": "e211ee598bf0f617",
+  "lastProcessConfigKey": "1380eee7bef92a77"
 }

@@ -14,6 +14,7 @@
   ],
   "feedUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/12076/ACT_GTFS_24.zip",
   "region": "Texas",
+  "ntdId": "60001",
   "lastFeedExpiry": "20261230",
   "lastFeedVersion": "20260701",
   "lastRefreshedAt": "2026-11-16",
@@ -24,7 +25,7 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20261230-6f3e25426c5883db",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261230",
@@ -51,8 +52,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20261230",
   "lastServiceWeek": "b6d0a81e3efe7c1e",
@@ -60,5 +60,6 @@
   "lastFeedStart": "20260701",
   "lastFeedContentKey": "3cf1ca6e7126598b",
   "lastTimetableKey": "6224e16976969e0f",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "9c5c62ec7bd9486e"
 }

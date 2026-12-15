@@ -4,6 +4,7 @@
   "nameQualifier": "Port Authority Trans-Hudson",
   "displayArea": "New York and New Jersey",
   "region": "New Jersey",
+  "ntdId": "20098",
   "center": [
     40.7318,
     -74.0377
@@ -29,7 +30,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270101-9846257d473d3c8b",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -59,8 +60,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastServiceWeek": "40eb91c7492828c1",
   "feedObtainedAt": "20261211",
@@ -75,5 +75,6 @@
   },
   "lastFeedContentKey": "8ecad2ca9cb4a945",
   "lastTimetableKey": "58541c2b524b4029",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "502099aa5e238950"
 }

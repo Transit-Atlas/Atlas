@@ -19,6 +19,7 @@
   "lastFeedVersion": "GTFS_v4.5_20260914",
   "mergeEquivalentShapeVariants": true,
   "region": "Arizona",
+  "ntdId": "90136",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
     "Deer Valley, Arizona",
@@ -32,7 +33,7 @@
     "Mesa, Arizona",
     "Ahwatukee Foothills, Arizona"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270124",
@@ -48,7 +49,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 4,
-      "featureCount": 691,
+      "featureCount": 688,
       "feedExpiry": "20270124",
       "routeCount": 112,
       "problemShapes": 0,
@@ -56,8 +57,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -84,5 +84,6 @@
     }
   ],
   "lastTimetableKey": "80d477fbe77350a7",
-  "timetableChangedAt": "20261020"
+  "timetableChangedAt": "20261020",
+  "lastProcessConfigKey": "114fc9c679a82369"
 }

@@ -10,8 +10,9 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/cityofdekalb-il-us/cityofdekalb-il-us.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "UTC: 07-Dec-2026 17:39",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-15",
   "region": "Illinois",
+  "ntdId": "50176",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-308/latest.zip",
   "bbox": [
     41.88,
@@ -23,7 +24,7 @@
     "Elgin, Illinois",
     "Aurora, Illinois"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -50,15 +51,14 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedStart": "20261207",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "7aacf28c9d595014",
+  "lastServiceWeek": "9d804f09b72d2773",
   "feedObtainedAt": "20261208",
   "lastRawArchiveKey": "20271231-89af2cdcdc8d90ae",
   "lastFeedContentKey": "9daaa4376fffe1d4",
@@ -68,5 +68,6 @@
     "url": "https://cityofdekalb.com/1431/GTFS-Data",
     "attribution": "none",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "d7c4ca43e57724ee"
 }

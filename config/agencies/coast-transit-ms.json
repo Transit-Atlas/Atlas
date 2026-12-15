@@ -4,6 +4,7 @@
   "displayArea": "Mississippi Gulf Coast",
   "websiteUrl": "https://coasttransit.com/",
   "region": "Mississippi",
+  "ntdId": "40014",
   "center": [
     30.3674,
     -89.0928
@@ -31,7 +32,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 37,
+      "featureCount": 38,
       "feedExpiry": "20261231",
       "routeCount": 10,
       "problemShapes": 0,
@@ -39,13 +40,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20260316",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -61,5 +61,6 @@
   "feedObtainedAt": "20260326",
   "lastFeedStart": "20231001",
   "lastTimetableKey": "c7214e0821c1ac36",
-  "timetableChangedAt": "20260326"
+  "timetableChangedAt": "20260326",
+  "lastProcessConfigKey": "5c41ede649f5fead"
 }

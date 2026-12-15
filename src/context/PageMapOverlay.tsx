@@ -43,6 +43,9 @@ export interface PageMapOverlay {
   selected: MapPick | null;
   /** A click on a segment, stop or line, with where it landed; a click on empty map gives null. */
   onPick: (pick: MapPick | null, at: [number, number] | null) => void;
+  /** An empty click with nothing selected: closes what else the page has open (a list in its panel) and says whether it did; with
+   *  nothing to close, the click hides the panel (CIV-5989). */
+  closeOpen?: () => boolean;
   /** Where the card is anchored (longitude, latitude), and what it shows. The card follows the map as it moves. */
   anchor?: [number, number] | null;
   card?: ReactNode;
@@ -75,6 +78,9 @@ interface ContextValue {
   /** Adds loading words and returns the call that takes them back. Several can be waiting at once (CIV-4419: Studio's code
    *  and the agency list); the newest shows, and one finishing never clears another's. */
   showPageLoading: (label: string) => () => void;
+  /** Goes up when an empty-map click or Escape has nothing of the page's left to close (CIV-5989), for useMapDismiss. */
+  dismissKey: number;
+  onDismiss: () => void;
 }
 
 const PageMapOverlayContext = createContext<ContextValue | null>(null);
@@ -89,8 +95,10 @@ export function PageMapOverlayProvider({ children }: { children: React.ReactNode
     setLoads(prev => [...prev, { id, label }]);
     return () => setLoads(prev => prev.filter(l => l.id !== id));
   }, []);
+  const [dismissKey, setDismissKey] = useState(0);
+  const onDismiss = useCallback(() => setDismissKey(k => k + 1), []);
   const pageLoading = loads.length ? loads[loads.length - 1].label : null;
-  const value = useMemo(() => ({ overlay, setOverlay, pageLoading, showPageLoading }), [overlay, setOverlay, pageLoading, showPageLoading]);
+  const value = useMemo(() => ({ overlay, setOverlay, pageLoading, showPageLoading, dismissKey, onDismiss }), [overlay, setOverlay, pageLoading, showPageLoading, dismissKey, onDismiss]);
   return <PageMapOverlayContext.Provider value={value}>{children}</PageMapOverlayContext.Provider>;
 }
 

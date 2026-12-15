@@ -21,6 +21,11 @@ describe('history backfill dry run (CIV-5023)', () => {
     expect(await readFeedInfoLine(await zipWith())).toEqual({ feedExpiry: null, feedVersion: null });
   });
 
+  it('readFeedInfoLine keeps a comma inside a quoted value in its field and unescapes doubled quotes (CIV-5850)', async () => {
+    expect(await readFeedInfoLine(await zipWith('"feed_version","feed_end_date"\n"v9, beta","20151231"\n'))).toEqual({ feedExpiry: '20151231', feedVersion: 'v9, beta' });
+    expect(await readFeedInfoLine(await zipWith('feed_version,feed_end_date\n"say ""hi""",20151231\n'))).toEqual({ feedExpiry: '20151231', feedVersion: 'say "hi"' });
+  });
+
   it('parseYearArgs defaults to the last ten years and rejects a start after the end', () => {
     const year = new Date().getFullYear();
     expect(parseYearArgs([], 'usage')).toEqual({ startYear: year - 10, endYear: year });

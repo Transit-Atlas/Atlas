@@ -26,3 +26,13 @@ export function useNowPeriodWithin<K extends string>(setting: K | typeof NOW_PER
   const clock = useNowPeriod(setting === NOW_PERIOD ? NOW_PERIOD : 'all', timezone);
   return setting === NOW_PERIOD ? periodWithin(clock, keys, fallback) : setting;
 }
+
+/**
+ * CIV-5794 (Ryan, on Studio Live Halifax at 7:22 PM there: "what is wrong here": the map's Time read "Now · PM peak", the
+ * viewer's Toronto clock, while the card read Evening): the timezone Now reads on the map, the one the agencies at the map's
+ * centre share (centreAgencySlugs). Where they differ, or none is there, null: the viewer's own clock.
+ */
+export function centreTimezone(agencies: ReadonlyArray<{ slug: string; timezone?: string | null }>, centreSlugs: readonly string[]): string | null {
+  const zones = new Set(centreSlugs.map(slug => agencies.find(a => a.slug === slug)?.timezone).filter((z): z is string => !!z));
+  return zones.size === 1 ? [...zones][0] : null;
+}

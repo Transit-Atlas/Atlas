@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Massachusetts",
+  "ntdId": "10013",
   "center": [
     42.7235,
     -71.1438
@@ -18,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-445/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -32,15 +33,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 122,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281215",
       "routeCount": 27,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "unknown-d3a715e4c63e6aa0",
   "lastFeedContentKey": "57d824699d40bb51",
@@ -64,5 +64,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "47f715685ac00165"
 }

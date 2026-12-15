@@ -10,6 +10,10 @@ tmp
 pipeline/
 scripts/*
 !scripts/build-agency-catalog.ts
+# CIV-5884: the build rebuilds History's agency list from the published history-config.json first.
+!scripts/build/
+scripts/build/*
+!scripts/build/build-history-agency-list.ts
 # prebuild generates public/data/index.json from config/agencies (CIV-2975).
 !scripts/build-agency-index.ts
 !scripts/agencyIndexGeneration.ts

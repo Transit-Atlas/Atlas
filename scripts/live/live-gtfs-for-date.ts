@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, join, resolve } from 'node:path';
 import JSZip from 'jszip';
 import { peekFeedDates } from '../../pipeline/feedDates.js';
+import { parseCsv, parseCsvFirstRow } from '../../pipeline/parseGtfs.js';
 import { resolveArchiveZip } from '../handcheck/resolve-archive-zip.js';
 import { loadLiveAgencyConfig } from './live-agency-config.js';
 import { torontoDate } from './live-fetch-archive.js';
@@ -42,16 +43,19 @@ export function archiveTripIds(archiveDir: string, date: string, unscheduled: Re
   return ids;
 }
 
-/** trip_id column of a trips.txt. */
+/** trip_id column of a trips.txt, read through the shared CSV parser (CIV-5850: quoted commas and doubled quotes stay in their field). */
 export function tripsTxtIds(text: string): Set<string> {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
-  const header = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-  const col = header.indexOf('trip_id');
-  if (col < 0) throw new Error('trips.txt has no trip_id column');
-  const ids = new Set<string>();
-  // TTC trip ids are plain numbers; a quoted field with a comma before trip_id would shift columns, so strip quotes only.
-  for (const l of lines.slice(1)) if (l) ids.add(l.split(',')[col].trim().replace(/^"|"$/g, ''));
-  return ids;
+  // A probe row under the header alone, so a header-only file still reports a missing trip_id column. The parser
+  // sets only the fields a row carries, so the probe needs a value under every header field (counted outside quotes).
+  const head = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? '';
+  let fields = 1, quoted = false;
+  for (let i = 0; i < head.length; i++) {
+    if (head[i] === '"') { if (quoted && head[i + 1] === '"') i++; else quoted = !quoted; }
+    else if (head[i] === ',' && !quoted) fields++;
+  }
+  const probe = parseCsvFirstRow(`${head}\n${Array.from({ length: fields }, () => 'p').join(',')}`);
+  if (!probe || !('trip_id' in probe)) throw new Error('trips.txt has no trip_id column');
+  return new Set(parseCsv<Record<string, string>>(text).map(r => r.trip_id ?? ''));
 }
 
 export function matchShare(live: Set<string>, timetable: Set<string>): { matched: number; total: number; share: number } {

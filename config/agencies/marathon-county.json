@@ -16,6 +16,7 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/wausau-wi-us/wausau-wi-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-830/latest.zip",
   "region": "Wisconsin",
+  "ntdId": "50091",
   "cities": [
     "Wausau, Wisconsin",
     "Marathon County, Wisconsin"
@@ -43,10 +44,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280101",
@@ -63,5 +63,6 @@
   "lastTimetableKey": "2cb615b6f94158c0",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20280101-cd0d472335447e9f",
-  "lastFeedContentKey": "e8971ee882c1cec6"
+  "lastFeedContentKey": "e8971ee882c1cec6",
+  "lastProcessConfigKey": "580028f11505d2a3"
 }

@@ -14,6 +14,7 @@
   ],
   "feedUrl": "https://rmtd.org/rmtdgtfs/GTFS_FILES.zip",
   "region": "Illinois",
+  "ntdId": "50058",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2019/latest.zip",
   "expiredFeedPin": {
     "feedVersion": "S1000085",
@@ -25,8 +26,8 @@
   "cities": [
     "Rockford, Illinois"
   ],
-  "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 10,
+  "lastFeedCheckAt": "20261215",
+  "expiredFeedCheckCount": 11,
   "expiredFeedCheckSince": "20261010",
   "expiredFeedCheckExpiry": "20261010",
   "timezone": "America/Chicago",
@@ -34,8 +35,8 @@
   "lastFeedSourceUrl": "https://rmtd.org/rmtdgtfs/GTFS_FILES.zip",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261010)",
-  "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 10,
+  "feedRefreshErrorAt": "20261215",
+  "feedRefreshRetryCount": 11,
   "lastPeekedExpiry": "20261010",
   "feedQuality": {
     "status": "degraded",
@@ -48,7 +49,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 131,
+      "featureCount": 133,
       "feedExpiry": "20261010",
       "routeCount": 40,
       "problemShapes": 0,
@@ -56,10 +57,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedStart": "20260705",
   "lastTimetableKey": "373a0edbe07d5e1d",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "lastProcessConfigKey": "744111f8663c91e7"
 }

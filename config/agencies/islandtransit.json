@@ -9,6 +9,7 @@
     -122.65
   ],
   "region": "Washington",
+  "ntdId": "00298",
   "bbox": [
     47.93,
     -122.76,
@@ -24,7 +25,7 @@
     "Everett, Washington",
     "Bellingham, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
@@ -54,13 +55,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270401",
   "lastServiceWeek": "d9c4a9cea0298518",
   "feedObtainedAt": "20260929",
   "lastFeedStart": "20260929",
   "lastTimetableKey": "aa5836bf7065b7b1",
-  "timetableChangedAt": "20260929"
+  "timetableChangedAt": "20260929",
+  "lastProcessConfigKey": "7f424e2deb488af8"
 }

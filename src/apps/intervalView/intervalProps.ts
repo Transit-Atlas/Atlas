@@ -9,6 +9,7 @@ import type { TimePeriod } from '../../hooks/useIntervalStats';
 import { type FrequentServiceFrequency, type FrequentServiceWindow } from '../../../shared/frequentService';
 import { type NightServiceFrequency } from '../../../shared/nightService';
 import type { StopCardExtraInput } from '../../components/Interval/SidebarControls';
+import type { MapRoutes } from '../../context/MapRoutes';
 
 /** The connections bar's choices, kept by the view so they survive a route change (CIV-1353). */
 export interface ConnectionsBarState {
@@ -81,6 +82,8 @@ export interface IntervalProps {
   onViewportAgencySlugsChange?: (slugs: string[]) => void;
   /** Agencies whose area holds the map's centre (drives which of the Live/History tabs are lit). */
   onCentreAgencySlugsChange?: (slugs: string[]) => void;
+  /** CIV-5794: the routes the map's filters keep, by agency (MapRoutes), for Studio's pages. */
+  onMapRoutesChange?: (routes: MapRoutes) => void;
   /** The user panned or zoomed the main map themselves (History opens on the city in view only after that, #1012). */
   onUserMoveMap?: () => void;
   onSelectedMapAgencyChange?: (slug: string | null) => void;

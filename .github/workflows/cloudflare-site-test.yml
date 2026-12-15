@@ -1,0 +1,63 @@
+# CIV-6007: builds the public site from the commit it is run on and puts it at the Cloudflare test address
+# (workers/atlas-site-test, workers.dev only). By hand only. It touches no Vercel project, no DNS and no public address.
+# Way back: delete the atlas-site-test Worker.
+name: "Site: Cloudflare test copy"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-site-test
+  cancel-in-progress: false
+
+env:
+  # shared/rules/paths.ts SITE_TEST_ORIGIN and SITE_TEST_DATA_PATH (originsGuard keeps them equal).
+  SITE_TEST_URL: https://atlas-site-test.rhanna-334.workers.dev
+  SITE_TEST_DATA_URL: https://atlas-site-test.rhanna-334.workers.dev/atlas-data
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Type check the Worker
+        run: npx tsc --noEmit -p tsconfig.workers.json
+      # The Vercel build's command and public settings. No Google Analytics ID: test visits are never counted.
+      # VERCEL stays unset, so the app shell stays at dist/index.html and answers "/" itself (step 2 adds link previews).
+      # GITHUB_ACTIONS is unset because vite.config.ts builds for /Atlas/ when it is there (CIV-5051).
+      - name: Build the public site
+        env:
+          VITE_SITE_HOST: cloudflare
+        run: |
+          set -euo pipefail
+          VITE_R2_PUBLIC_URL="$SITE_TEST_DATA_URL" VITE_PMTILES_PUBLIC_URL="$SITE_TEST_DATA_URL" VERCEL_GIT_COMMIT_SHA="$GITHUB_SHA" \
+            env -u GITHUB_ACTIONS npm run build:vercel
+          echo "Files in this build: $(find dist -type f | wc -l | tr -d ' ')"
+          cp workers/atlas-site-test/_headers dist/_headers
+      - name: Deploy to the test address
+        working-directory: workers/atlas-site-test
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc
+      - name: Check the test address
+        run: |
+          set -euo pipefail
+          sleep 15
+          # History isn't here: it is off on the public site (docs/FEATURE_FLAGS.md).
+          for path in / /agencies/ttc /about /changelog /atlas-data/atlas/release.json; do
+            head=$(curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_TEST_URL$path")
+            printf '%s' "$head" | grep -qi '^x-robots-tag: noindex' || { echo "::error::$path answers without noindex"; exit 1; }
+            echo "$path: loads, noindex"
+          done

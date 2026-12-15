@@ -10,8 +10,11 @@
  * one (or even multiple different ways) we speak/describe each feature". `short` and `long` are Editorial's (CIV-5325),
  * null until written; FEATURE_WAYS (below) holds every wording the pages show today, which pages read from here.
  */
-import { DAY_TYPES, dayInSentence } from './dayTypes';
+import { DAY_TYPES, dayInSentence, type DayType } from './dayTypes';
 import { PUBLIC_TIER_MAXES } from './config';
+import { PERIOD_IN_SENTENCE, PERIOD_WORD } from './periodWords';
+import { PERIOD_LABELS, TIME_PERIODS, type PeriodKey } from './rules/periods';
+import { hourRange } from './timeText';
 import { headwayEvery } from './headwayText';
 import { joinList } from './overflowText';
 import { longDate } from './dateText';
@@ -67,7 +70,7 @@ export interface Feature {
 
 export const FEATURES_INVENTORY: readonly Feature[] = [
   { key: 'frequencyMap', name: 'Frequency map', short: 'See every agency’s routes together, and how often each is scheduled to run.', long: 'Routes from different agencies share the same colours for the same frequency, so service doesn’t change its look at an agency’s border. A frequent route in one place reads the same as in the next.', state: 'public', today: ['about', 'planners', 'docs', 'whatsNew', 'footer'], home: 'about', homeNote: 'The map has no product page, so About describes it.', also: ['planners', 'researchers'] },
-  { key: 'dayTimeMaps', name: 'Day and time-of-day maps', short: 'Step through the day, from the morning rush to overnight, and see where service thins out.', long: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day, from the morning rush to overnight.`, state: 'public', today: ['about', 'planners', 'docs'], home: 'about', also: ['planners'] },
+  { key: 'dayTimeMaps', name: 'Day and time-of-day maps', short: `Step through the day, from the ${PERIOD_WORD.amPeak} to ${PERIOD_WORD.overnight}, and see where service thins out.`, long: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day, from the ${PERIOD_WORD.amPeak} to ${PERIOD_WORD.overnight}.`, state: 'public', today: ['about', 'planners', 'docs'], home: 'about', also: ['planners'] },
   { key: 'frequencyFilter', name: 'Frequency filter', short: 'Show only the routes that meet your frequency standard.', long: 'Set a frequency and only the routes scheduled to meet it stay on the map, whichever agency runs them. Where the frequent network breaks or stops short shows up across agency lines.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
   { key: 'compare', name: 'Compare', short: 'Show a weekday against a Sunday, or one city against another.', long: 'Pick a city, a day and a time of day for the left and right maps separately. Every agency in each place sits on one scale, so differences in how often routes are scheduled to run show up at a glance.', state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['researchers'], note: 'Pages say "desktop" on one and "desktop and tablet" on another: one wording.' },
   { key: 'routeCard', name: 'Route card (hourly chart, branches)', short: 'Open a route to see how often it’s scheduled to run through the day, with each branch on its own row.', long: 'Where a route splits, each branch gets its own row and colour. A frequent shared stretch can’t hide a thin branch.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
@@ -85,7 +88,7 @@ export const FEATURES_INVENTORY: readonly Feature[] = [
   { key: 'schedules', name: 'Schedules', short: 'See what a schedule change does to each route.', long: 'Compare two schedules route by route, for frequency, trip count, first and last trip and trip time, with the biggest changes first.', state: 'dev', today: ['studio', 'planners'], home: 'studio', also: ['planners'], note: '"Before and After a Schedule Change" goes; "Schedules", as the Studio tab.' },
   { key: 'slowest', name: 'Slowest stretches', short: 'Find the stretches of a route where vehicles move slowest.', long: 'Find the stretches where a route’s vehicles slow down, and the times of day it happens. Every speed comes from trips recorded live.', state: 'dev', today: ['studio'], home: 'studio', also: ['planners'] },
   { key: 'status', name: 'Status (coverage)', short: 'Find out which agencies have which data.', long: 'Before you rely on a figure, look up the agency. The table shows its History years, its Live recordings and its AI tool support.', state: 'dev', today: [], home: null, homeNote: 'Internal only.', also: [] },
-  { key: 'mcp', name: PRODUCT_NAMES.mcp, short: 'Ask your AI tool how often a route is scheduled to run, in plain words.', long: 'Answers use the same published schedules as the map. You see each figure with its hours and source, so you can check it.', state: 'dev', today: ['mcp', 'about', 'studio', 'footer'], home: 'mcp', also: ['about', 'studio', 'researchers'], note: 'Studio’s AI card becomes a one-line link here.' },
+  { key: 'mcp', name: PRODUCT_NAMES.mcp, short: 'Ask your AI tool how often a route is scheduled to run.', long: 'Answers use the same published schedules as the map. You see each figure with its hours and source, so you can check it.', state: 'dev', today: ['mcp', 'about', 'studio', 'footer'], home: 'mcp', also: ['about', 'studio', 'researchers'], note: 'Studio’s AI card becomes a one-line link here.' },
   { key: 'stories', name: 'Research stories (Night, Frequent Service, drafts)', short: 'Read short studies of transit service, one question at a time.', long: 'Each study begins with one question, such as how much service is scheduled overnight. The answer comes with dated figures and the source of each, ready to check against your own agency.', state: 'draft', today: ['about', 'footer'], home: null, homeNote: 'Research, once published.', also: [] },
   { key: 'support', name: 'Docs, What’s New, Report a problem, Request a demo', short: 'Get help, see what’s new and reach us.', long: `The ${PAGE_NAMES.docs} explain how each figure is worked out, and ${PAGE_NAMES.whatsNew} lists what’s changed. You can report a problem from the map, and request a demo from each product page.`, state: 'public', today: ['docs', 'whatsNew', 'footer', 'planners', 'researchers', 'live', 'studio', 'mcp'], home: null, homeNote: 'Their own places.', also: [] },
 ];
@@ -115,7 +118,7 @@ export const PAGE_JOBS = {
 
 /** Words on the /internal/features page (dev only). */
 export const FEATURE_INVENTORY_COPY = {
-  title: 'Features',
+  title: PAGE_NAMES.roadmap,
   card: 'Every feature, where it shows today and where the plan puts it.',
   lead: 'Every Atlas feature once, with its short and long versions and every way the site words it today, side by side, each with the pages that show it. Then the cards on each page, in order.',
   columns: { feature: 'Feature', state: 'Who sees it', today: 'Described today on', home: 'Plan: home', also: 'Plan: line and link on' },
@@ -158,8 +161,23 @@ export type FeatureCardCopy = { title: string; text: string; /** Shows the Beta 
 const AI_EXAMPLE_SCHEDULE_END = '20261221';
 /** The example question, asked once on the Ask card and quoted on the Real Answer card. */
 export const AI_EXAMPLE_QUESTION = 'How often does the 504 run on Sunday mornings?';
-/** Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure. */
+/** Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, AI_EXAMPLE_WINDOW below). A dated quote, not a live figure. */
 export const AI_EXAMPLE_ANSWER = `The first trip leaves at 7:37 AM, and from 9 AM each branch runs every 10 minutes, with a streetcar every 5 minutes on the busiest part of the route, from the schedule valid through ${longDate(AI_EXAMPLE_SCHEDULE_END)}.`;
+
+/** The hours Atlas's answer was asked for (route_frequency TTC 504, Sunday, 8 AM–12 PM): the question's "Sunday mornings". */
+export const AI_EXAMPLE_WINDOW = { day: 'Sunday', startHour: 8, endHour: 12 } as const satisfies { day: DayType; startHour: number; endHour: number };
+
+/**
+ * CIV-5839: the maps the Ask card's picture draws for the example, and its label. Every shared period the question's hours
+ * touch (AM peak and Midday for 8 AM–12 PM), so the drawn hours cover the whole question and the answer's 7:37 AM first trip;
+ * two periods draw as Compare's split, one map each. The label names them with their hours ("Sunday · AM peak and Midday,
+ * 6 AM–3 PM").
+ */
+export const AI_EXAMPLE_MAP_PERIODS: readonly PeriodKey[] = TIME_PERIODS
+  .filter(p => p.startHour < AI_EXAMPLE_WINDOW.endHour && p.endHour > AI_EXAMPLE_WINDOW.startHour)
+  .map(p => p.key);
+const exampleMapHours = TIME_PERIODS.filter(p => AI_EXAMPLE_MAP_PERIODS.includes(p.key));
+export const AI_EXAMPLE_MAP_LABEL = `${AI_EXAMPLE_WINDOW.day} · ${joinList(AI_EXAMPLE_MAP_PERIODS.map(k => PERIOD_LABELS[k]))}, ${hourRange(exampleMapHours[0].startHour, exampleMapHours[exampleMapHours.length - 1].endHour)}`;
 
 /** CIV-5712: the example as it reads in a chat, the question and Atlas's answer as given (one source: the two lines above). */
 export const AI_EXAMPLE_EXCHANGE = { question: AI_EXAMPLE_QUESTION, answer: AI_EXAMPLE_ANSWER } as const;
@@ -194,7 +212,7 @@ export const FEATURE_WAYS = {
     researchers: { title: 'Maps You Can Cite', text: 'Every saved map names its source and date, so it’s ready to cite. A link opens the same view with the latest schedules.' },
   },
   history: {
-    researchers: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they ran then, and open any route to see its frequency over the years.`, beta: true },
+    researchers: { title: 'How Service Changed, Year by Year', text: `Past schedules are kept as dated snapshots, at least ${MIN_HISTORY_DISTINCT_YEARS} years for each agency shown, so a study of service growth or cuts can start from what was scheduled. Pick a year to map an agency’s routes as they were scheduled then, and open any route to see its frequency over the years.`, beta: true },
   },
   liveMap: {
     live: { title: 'Where Vehicles Are Right Now', text: 'The map shows each vehicle from the agency’s own live data, with the stop it just passed and the next one. Open a route to see how far apart its vehicles are.' },
@@ -221,8 +239,8 @@ export const FEATURE_WAYS = {
     // CIV-5712: the example question shows under the text as asked (exchange), so the text no longer quotes it inline.
     // CIV-5811 (Ryan, on "the way you'd ask a colleague": "not the way you'd ask a colleague because the MCP is smarter"):
     // no comparison with a person.
-    mcpAsk: { title: 'Ask in Your Own Words', text: 'Ask the AI tool you already use, in plain words. The answer gives the figures with the hours they cover and where they come from.' },
-    // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
+    mcpAsk: { title: 'Ask in Your Own Words', text: 'Ask the AI tool you already use. The answer gives the figures with the hours they cover and where they come from.' },
+    // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, AI_EXAMPLE_WINDOW below). A dated quote, not a live figure.
     // CIV-5712 (Ryan: "If we want to say that, then we should show it"): the answer itself, shown with its question.
     mcpExample: { title: 'A Real Answer', text: AI_EXAMPLE_ANSWER, exchange: AI_EXAMPLE_EXCHANGE },
     // CIV-5225 (Editorial, 2026-12-12, CIV-4304 rule; Ryan on "Where Atlas has the data" and "Where Atlas records live
@@ -231,7 +249,6 @@ export const FEATURE_WAYS = {
     // CIV-4287: Ryan wrote this card's text and approved it word for word on 2026-12-07, with "existing" in italics; the title
     // is Editorial's, with no install or download angle (CIV-4406).
     mcpHosted: MCP_HOSTED,
-    mcpPrivacy: { title: 'Your Questions', text: 'Atlas keeps the questions asked through the tool, and deletes yours if you ask.' },
     // CIV-4287, Ryan 2026-12-05 on this card: "only claude/" (the help pages cover every AI app). Not asked for: the new words.
     about: { title: 'Use Atlas in Your Own AI Tools', text: 'Ask the AI tool you already use how often a route runs and get figures from the same published schedules as the map.', link: 'See how it works' },
     // CIV-4633: the same card as the AI page's, so the same title.
@@ -280,7 +297,6 @@ export const PAGE_CARDS = {
     { feature: 'mcp', way: 'mcpAsk', picture: 'card-mcp-ask' },
     { feature: 'mcp', way: 'mcpCovers', picture: 'card-mcp-covers' },
     { feature: 'mcp', way: 'mcpHosted' },
-    { feature: 'mcp', way: 'mcpPrivacy' },
   ],
 } as const satisfies Partial<Record<FeaturePage, readonly PageCard[]>>;
 
@@ -318,9 +334,9 @@ export const FEATURE_OTHER_VERSIONS: Partial<Record<string, readonly { short: st
     { short: 'Read a city’s route frequency straight off the map.', long: `Routes are coloured from ${headwayEvery(PUBLIC_TIER_MAXES[0])} to less often than ${headwayEvery(PUBLIC_TIER_MAXES[PUBLIC_TIER_MAXES.length - 1])}. Strong and weak parts of the network are easy to tell apart.` },
   ],
   dayTimeMaps: [
-    { short: 'Change the map to a different day and time.', long: `Choose from ${joinList(DAY_TYPES.map(dayInSentence))}. Then pick a window such as the morning rush or overnight, and routes recolour to match.` },
-    { short: 'Check how service changes through the day and week.', long: 'Pick a day type, then a time of day. A route that is frequent at rush hour may run far less often overnight, and the map shows it.' },
-    { short: 'Map the same network on a weekday, a weekend or overnight.', long: `Days on offer are ${joinList(DAY_TYPES.map(dayInSentence))}. Each time of day, from the morning rush to overnight, gets its own view.` },
+    { short: 'Change the map to a different day and time.', long: `Choose from ${joinList(DAY_TYPES.map(dayInSentence))}. Then pick a window such as the ${PERIOD_WORD.amPeak} or ${PERIOD_WORD.overnight}, and routes recolour to match.` },
+    { short: 'Check how service changes through the day and week.', long: `Pick a day type, then a time of day. A route that is frequent ${PERIOD_IN_SENTENCE.amPeak} may run far less often ${PERIOD_IN_SENTENCE.overnight}, and the map shows it.` },
+    { short: 'Map the same network on a weekday, a weekend or overnight.', long: `Days on offer are ${joinList(DAY_TYPES.map(dayInSentence))}. Each time of day, from the ${PERIOD_WORD.amPeak} to ${PERIOD_WORD.overnight}, gets its own view.` },
   ],
   frequencyFilter: [
     { short: 'Show only the routes that meet your frequency standard.', long: 'Everything less frequent drops off the map, so the gaps in the frequent network stand out.' },
@@ -328,7 +344,7 @@ export const FEATURE_OTHER_VERSIONS: Partial<Record<string, readonly { short: st
     { short: 'Choose a frequency level and keep only routes at or above it.', long: 'Everything below that level is removed, so the places where frequent routes fail to connect are easy to spot.' },
   ],
   compare: [
-    { short: 'Put two maps side by side.', long: 'Each side takes its own city, day and time of day, such as the same network at rush hour and overnight.' },
+    { short: 'Put two maps side by side.', long: `Each side takes its own city, day and time of day, such as the same network ${PERIOD_IN_SENTENCE.amPeak} and ${PERIOD_IN_SENTENCE.overnight}.` },
     { short: 'Compare two views of service on one screen.', long: 'Set a city, a day and a time of day for each view. Then check how one place changes between morning and night, or how two cities differ.' },
     { short: 'Check one view of service against another.', long: 'Each view has its own city, day and time of day. Use it to see what changes when only one of the three does.' },
   ],

@@ -12,6 +12,7 @@
   "lastFeedExpiry": "20270320",
   "lastFeedVersion": "20261206",
   "region": "Illinois",
+  "ntdId": "50113",
   "mergeIdenticalShapeIds": true,
   "lastRefreshedAt": "2026-12-08",
   "cities": [
@@ -26,7 +27,7 @@
     "Tinley Park, Illinois",
     "Wheaton, Illinois"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270320",
@@ -42,7 +43,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 5,
-      "featureCount": 683,
+      "featureCount": 690,
       "feedExpiry": "20270320",
       "routeCount": 134,
       "problemShapes": 0,
@@ -50,8 +51,7 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -72,5 +72,6 @@
     "attribution": "none",
     "name": "Limited License Agreement and Terms of Use",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "684598cbdb23eeb8"
 }

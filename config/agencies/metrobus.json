@@ -30,7 +30,7 @@
   "cities": [
     "St. John's, Newfoundland and Labrador"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -52,8 +52,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://www.metrobustransit.ca/google/google_transit.zip",
@@ -68,5 +67,6 @@
   "lastRawArchiveKey": "20270103-53259b01f68f8a6d",
   "lastFeedContentKey": "c07b7f45f4d0fd71",
   "lastTimetableKey": "b60c38b68dc203f2",
-  "timetableChangedAt": "20261021"
+  "timetableChangedAt": "20261021",
+  "lastProcessConfigKey": "0ed2c636b95d0551"
 }

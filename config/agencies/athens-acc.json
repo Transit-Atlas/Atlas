@@ -12,6 +12,7 @@
   "lastFeedVersion": "20261207",
   "lastRefreshedAt": "2026-12-08",
   "region": "Georgia",
+  "ntdId": "40047",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4777/latest.zip",
   "bbox": [
     33.9,
@@ -22,7 +23,7 @@
   "cities": [
     "Athens, Georgia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
@@ -43,8 +44,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -60,5 +60,6 @@
   "lastTimetableKey": "9ce7666084e0c5d7",
   "timetableChangedAt": "20260820",
   "lastRawArchiveKey": "20270430-c744bcb4282697bc",
-  "lastFeedContentKey": "9df600048efbb99a"
+  "lastFeedContentKey": "9df600048efbb99a",
+  "lastProcessConfigKey": "ef10f9b791219b2c"
 }

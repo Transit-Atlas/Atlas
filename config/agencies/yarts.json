@@ -11,6 +11,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "California",
+  "ntdId": "91070",
   "center": [
     37.6711,
     -119.7973
@@ -25,7 +26,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2394/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270528",
@@ -48,8 +49,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20260521-6a924dbaefba91ba",
   "lastFeedContentKey": "b531090b5b08e04a",
@@ -66,5 +66,6 @@
   "lastServiceWeek": "2d8fb0e26b733b8c",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "43a6f27a7786af78",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "e7d423cd5b97eb97"
 }

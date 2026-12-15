@@ -13,6 +13,7 @@
   "lastFeedVersion": "UTC: 21-Aug-2026 20:14",
   "lastRefreshedAt": "2026-11-02",
   "region": "Iowa",
+  "ntdId": "70019",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-197/latest.zip",
   "bbox": [
     41.65,
@@ -23,7 +24,7 @@
   "cities": [
     "Iowa City, Iowa"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -46,8 +47,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -61,5 +61,6 @@
   "feedObtainedAt": "20260821",
   "lastFeedStart": "20260821",
   "lastTimetableKey": "2babc6bf10d38f02",
-  "timetableChangedAt": "20260821"
+  "timetableChangedAt": "20260821",
+  "lastProcessConfigKey": "55d7d32ced12e726"
 }

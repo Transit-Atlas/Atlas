@@ -11,6 +11,7 @@
   "lastFeedExpiry": "20270605",
   "lastFeedVersion": null,
   "region": "Florida",
+  "ntdId": "40027",
   "lastRefreshedAt": "2026-11-15",
   "websiteUrl": "http://www.psta.net",
   "cities": [
@@ -24,7 +25,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270605-95e354fa400ebb92",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270605",
@@ -45,8 +46,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -60,5 +60,6 @@
   "lastFeedStart": "20260607",
   "lastFeedContentKey": "9767f848ed2a6ad2",
   "lastTimetableKey": "5397cb777e53bd19",
-  "timetableChangedAt": "20261114"
+  "timetableChangedAt": "20261114",
+  "lastProcessConfigKey": "aabf8e2616c25015"
 }

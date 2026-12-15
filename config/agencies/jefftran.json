@@ -16,6 +16,7 @@
   "feedUrl": "https://jctgtfsdownload.itcurves.us/DownloadGtfs",
   "websiteUrl": "https://www.jeffersoncitymo.gov/government/transit",
   "region": "Missouri",
+  "ntdId": "70043",
   "lastFeedExpiry": "20351004",
   "noFeedEnd": true,
   "noFeedEndFor": "20351004",
@@ -41,10 +42,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20351004",
@@ -69,5 +69,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "100b01da21085e36"
 }

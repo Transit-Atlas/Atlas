@@ -13,6 +13,7 @@
   "lastFeedVersion": "UTC: 24-Nov-2026 22:05",
   "lastRefreshedAt": "2026-11-30",
   "region": "Vermont",
+  "ntdId": "10066",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-629/latest.zip",
   "bbox": [
     44.24,
@@ -20,7 +21,7 @@
     44.82,
     -72.57
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270307",
@@ -44,8 +45,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -61,5 +61,6 @@
   "lastTimetableKey": "8472587db977b524",
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20270307-1e83643779475c34",
-  "lastFeedContentKey": "0cf63d52e53b506f"
+  "lastFeedContentKey": "0cf63d52e53b506f",
+  "lastProcessConfigKey": "bc05e9c617df4f29"
 }

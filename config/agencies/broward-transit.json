@@ -11,6 +11,7 @@
   "lastFeedExpiry": "20270116",
   "lastFeedVersion": "S20260621_E20270116_TS20260923105837",
   "region": "Florida",
+  "ntdId": "40029",
   "lastRefreshedAt": "2026-11-23",
   "cities": [
     "Pompano Beach, Florida",
@@ -24,7 +25,7 @@
     "Coconut Creek, Florida",
     "Miramar, Florida"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270116",
@@ -52,8 +53,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270116",
   "lastServiceWeek": "22d72b8e6ecebc80",
@@ -74,5 +74,6 @@
       "issue": "#1693",
       "date": "2026-11-22"
     }
-  }
+  },
+  "lastProcessConfigKey": "f1c9f52653202fa3"
 }

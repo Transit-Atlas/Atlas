@@ -14,13 +14,14 @@
   "lastFeedExpiry": "20270131",
   "lastFeedVersion": "S1000098",
   "region": "North Carolina",
+  "ntdId": "40007",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Raleigh, North Carolina",
     "West Raleigh, North Carolina",
     "Cary, North Carolina"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -42,8 +43,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -62,5 +62,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "48bd0b31d426d096",
-  "timetableChangedAt": "20260904"
+  "timetableChangedAt": "20260904",
+  "lastProcessConfigKey": "d4cd1f66bafb6e62"
 }

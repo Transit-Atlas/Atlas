@@ -46,6 +46,7 @@
     }
   ],
   "region": "Colorado",
+  "ntdIdMissing": "Reports under Colorado DOT's state id 08R01 (not a 5-digit NTD id)",
   "parentAgency": "bustang",
   "bbox": [
     37.17,
@@ -56,7 +57,7 @@
   "lastFeedExpiry": "20270201",
   "lastFeedVersion": "UTC: 06-Nov-2026 21:40",
   "lastRefreshedAt": "2026-11-09",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -80,8 +81,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2330/latest.zip",
@@ -94,5 +94,6 @@
   "feedObtainedAt": "20261109",
   "lastFeedStart": "20261106",
   "lastTimetableKey": "1841bd44f209f82d",
-  "timetableChangedAt": "20261109"
+  "timetableChangedAt": "20261109",
+  "lastProcessConfigKey": "2d5249376f97c86b"
 }
