@@ -412,3 +412,4 @@ workers/atlas-mcp/src/requestMore.test.ts
 workers/atlas-mcp/src/connections.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
 src/utils/__tests__/centreTimezone-5794.test.ts
+src/utils/__tests__/studioFollowCentre-5797.test.ts
