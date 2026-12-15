@@ -4,7 +4,7 @@
  * the internal Build stats page. First pass: AI tokens, read on each load from the chats' own logs on this Mac (the atlas
  * Mac user only), by tool, by day and, for Claude, by chat. Counts only: no log text ever leaves local-api.
  */
-import { MCP_USAGE_TIME_ZONE, usageDay } from './mcpTesters.js';
+import { usageDay } from './mcpTesters.js';
 import { apiPath } from './rules/paths.js';
 import { countText } from './numberText.js';
 
@@ -131,7 +131,7 @@ export const BUILD_STATS_COPY = {
   messagesNote: 'Messages you typed to the Claude chats; Codex, Gemini and Muse run only as the chats’ helpers',
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
   overDays: (days: number) => `over ${countText(days)} ${days === 1 ? 'day' : 'days'}`,
-  latestHours: (hours: string) => `${hours} on the latest day`,
+  latestText: (figure: string) => `${figure} on the latest day`,
   latestCount: (n: number) => `${countText(n)} on the latest day`,
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
@@ -155,7 +155,7 @@ export const BUILD_STATS_COPY = {
   tileUnit: (word: string) => `${word ? `${word} ` : ''}tokens, all time`,
   /** CIV-5812 critic: the cache's share leads, since cache reads (context sent again each turn) make most of the total. */
   totalNote: (output: string, cacheShare: string) => `${cacheShare} are cache reads (context sent again each turn); ${output} output`,
-  columns: { day: 'Day', tool: 'Tool', chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
+  columns: { chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
   unavailable: 'Build stats can’t be read: the local API isn’t running.',
   logsNote: 'Counts only, from this Mac’s atlas user. Codex, Gemini and Muse count all their sessions here; Claude counts its Atlas folders.',
   /** The tools delete old logs (Claude Code after 30 days); each day's total is saved once read, so totals start at the oldest log left the first time. */
