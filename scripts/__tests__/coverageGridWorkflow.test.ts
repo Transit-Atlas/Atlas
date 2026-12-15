@@ -22,4 +22,10 @@ describe('coverage grid workflow (CIV-3293)', () => {
     expect(code).not.toMatch(/GITHUB_STEP_SUMMARY/);
     expect(code).not.toMatch(/git (commit|push)|contents: write/);
   });
+  it('gives US states a mirror after Geofabrik, and fails the inputs step by name when no extract came (CIV-5859)', () => {
+    expect(code).toMatch(/const osm2 = ca \? [^\n]+ : us2;/);
+    expect(code).toContain("['us-south', 'us-west', 'us-midwest', 'us-northeast']");
+    expect(code).toContain('for u in $OSM_URL_2; do');
+    expect(code).toMatch(/! get_osm; then[\s\S]*?::error::No OSM extract[\s\S]*?exit 1/);
+  });
 });

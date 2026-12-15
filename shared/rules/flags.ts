@@ -4,7 +4,7 @@
  * The VITE_* reads stay literal import.meta.env reads so Vite can drop off features from each build. Flag docs:
  * docs/FEATURE_FLAGS.md.
  */
-import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, INTERNAL_FEATURES_PATH, INTERNAL_ROADMAP_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
+import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, INTERNAL_FEATURES_PATH, INTERNAL_ROADMAP_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, MCP_QUESTIONS_PATH, MCP_TESTING_PATH, MCP_ANALYTICS_COMBINED_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
 import { resolveAtlasMode, type AtlasMode } from '../atlasMode.ts';
 
 // Live and History cover a tiny sliver of agencies with no scaling plan yet (Ryan, 2026-07-29) --
@@ -242,6 +242,11 @@ export const FEATURE_ROUTES = {
   /** The MCP's Users and Analytics pages (Ryan: "Why not make a page for Users and Analytrics"), local only like the MCP page. */
   mcpUsers: MCP_USERS_PATH,
   mcpAnalytics: MCP_ANALYTICS_PATH,
+  /** CIV-5772: every test question, local only like the MCP page. */
+  mcpQuestions: MCP_QUESTIONS_PATH,
+  /** CIV-5775: Testing and the earlier combined Analytics page, local only like the MCP page. */
+  mcpTesting: MCP_TESTING_PATH,
+  mcpAnalyticsCombined: MCP_ANALYTICS_COMBINED_PATH,
   /** CIV-4535: the MCP's tool list, local only like /internal. */
   mcpTools: MCP_TOOLS_PATH,
   /** CIV-2068: site visits from Google Analytics, local only like /internal. */

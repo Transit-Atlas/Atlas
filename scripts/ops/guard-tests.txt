@@ -138,6 +138,7 @@ scripts/__tests__/feedSwitchZips.test.ts
 scripts/__tests__/feedUrlCheckWorkflow.test.ts
 scripts/__tests__/ghWait-5567.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
+scripts/__tests__/historyAgencyListBuild-5884.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
 scripts/__tests__/issuesRepoGuard.test.ts
 scripts/__tests__/judgmentCalls-5351.test.ts
@@ -224,6 +225,7 @@ shared/__tests__/liveTtcFollowedRoutes.test.ts
 shared/__tests__/longEndedListed-4830.test.ts
 shared/__tests__/mcpAppLabels-5527.test.ts
 shared/__tests__/mcpRelease.test.ts
+shared/__tests__/mcpVersionRows-5773.test.ts
 shared/__tests__/measuringStopGuard.test.ts
 shared/__tests__/noLiveHeadwayFallback-5747.test.ts
 shared/__tests__/oneLiveAgencyList.test.ts
@@ -327,6 +329,7 @@ src/components/__tests__/spokenNameMatchesText.test.tsx
 src/components/__tests__/topBarTransitionGuard.test.ts
 src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
+src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/hoverTransition-4920.test.ts
@@ -376,7 +379,9 @@ src/pages/__tests__/figureTileShared-5591.test.ts
 src/pages/__tests__/mcpCalls-5501.test.tsx
 src/pages/__tests__/mcpColumnWidths-5501.test.ts
 src/pages/__tests__/mcpQuestions-5500.test.tsx
+src/pages/__tests__/mcpQuestionsPage-5772.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
+src/pages/__tests__/mcpTwoPages-5775.test.ts
 src/pages/__tests__/pageShell-5347.test.tsx
 src/pages/__tests__/trafficSplit-5774.test.ts
 src/styles/__tests__/cssColourParity.test.ts
@@ -423,6 +428,8 @@ workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
 workers/atlas-mcp/src/connections.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
+shared/__tests__/mcpQuestionFilters-5772.test.ts
+shared/__tests__/externalQuestionPaging-5772.test.ts
 src/context/__tests__/mapRoutes-5794.test.ts
 src/utils/__tests__/centreTimezone-5794.test.ts
 src/utils/__tests__/studioFollowCentre-5797.test.ts

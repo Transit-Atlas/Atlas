@@ -7,6 +7,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Build stats counts Muse's tokens next to Claude's, Codex's and Gemini's**: Muse's work on Atlas was missing from the totals.
 - **A new internal Build stats page shows the AI tokens and hours used to build Atlas**: Claude, Codex and Gemini tokens by day and Claude's by chat, hours with a chat active and commits, read from this Mac's chat logs and git each time it opens and saved so days stay counted after the logs are deleted.
+- **The internal coverage page's History column keeps itself current**: it read a list that had to be rebuilt and committed by hand after each History build, so new History agencies were missing until someone did.
+- **New History agencies appear with the next deploy**: History's agency list was a file someone had to rebuild and commit after each History build; the site's build now reads it from the published History data.
+- **Site copy names parts of the day by Atlas's own labels**: "morning rush" and "rush hour" read as extra times of day the schedules never use; the copy now says AM peak.
+- **Each Atlas Studio MCP version number now stands for one set of answers**: new MCP code deployed under the same number takes the next number itself, so two different builds never share a version.
 - **Studio opens over its agency with its routes drawn**: a cold load usually left the map on Toronto with nothing in view, because Studio's check for a first visit was used up by a render that was thrown away while Studio loaded.
 - **The map shows the timetable running now in the days before a timetable change**: a change starting later in the week was read early (Winter Park's holiday service showed from Dec 15, four days before it starts).
 - **Atlas Studio reads a bus centre's numbered bays as one place**: asking about Spokane's Plaza listed its bays and another stop to pick from instead of the Plaza's service.
@@ -18,6 +22,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live, the MBTA archive pick, the History rebuild's feed checks and the feed audits read quoted feed fields as written**: a quoted comma, doubled quote or newline used to shift every later column (route and stop names, trip times, archive versions, calendar dates).
 - **King County Metro's streetcars stay in History when older years are re-read**: two History rebuild tools applied the map's streetcar exclusion and would have dropped the South Lake Union and First Hill streetcars from past years.
 - **Route and stop figures say what each one measures**: Bainbridge's ferries read every 48 min by route and every 50 by stop with nothing saying the route figure is read at the slower direction's measuring stop while the stop figure is the typical wait at that terminal.
+- **Every page gives the same agency count**: the Agencies page left out agencies whose schedules ended over 90 days ago while the coverage pages still counted them, so the pages disagreed by five agencies.
 - **Live says it is recording an agency still collecting its first days**: MiWay's Live report and the Live map said Live didn't cover any of its routes while Live was recording them.
 - **The beta site counts its visits in Umami, as a site of its own**: beta visits weren't counted at all; they stay apart from the public site's, and internal and localhost visits still aren't counted.
 - **The map settles sooner after it first opens**: route lines were restyled again for nothing each time an agency's data arrived.

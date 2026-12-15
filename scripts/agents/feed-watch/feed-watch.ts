@@ -111,6 +111,11 @@ function evidenceTable(evidence: FeedEvidence): string[] {
   return rows;
 }
 
+/** CIV-5883: feed holds go to Strategy first, not Ryan (Ryan, 2026-12-13: "a bunch of those questions … could have been
+ * sent to Strategy with no input from me required"). Strategy asks Ryan only what it can't settle itself. */
+const FEED_HOLD_LABELS = ['Claude', 'Chat: Strategy'];
+const FEED_HOLD_STATE = 'Todo';
+
 /** CIV-5852: the tree's reading per line, for the gate output proof. A pause always names its restart date. */
 export function pauseVsLossLines(evidence: FeedEvidence): string[] {
   if (!evidence.lines.length) return [];
@@ -125,7 +130,7 @@ export function pauseVsLossLines(evidence: FeedEvidence): string[] {
   ];
 }
 
-/** The Linear item for one finding: Instinct's email task, or Ryan's question. */
+/** The Linear item for one finding: Instinct's email task, or Strategy's question. */
 export function feedWatchIssue(agencyName: string, target: WatchTarget, evidence: FeedEvidence, finding: Finding, runUrl?: string): { title: string; description: string; labels: string[]; state: string } {
   const verdict = settledVerdict(finding);
   const proof = [
@@ -159,8 +164,8 @@ export function feedWatchIssue(agencyName: string, target: WatchTarget, evidence
   const n = evidence.lines.length || target.lines.length;
   return {
     title: `${agencyName}: ${n} route${n === 1 ? '' : 's'} would drop off the map. Real loss?`,
-    labels: ['Claude'],
-    state: 'Waiting on Ryan',
+    labels: FEED_HOLD_LABELS,
+    state: FEED_HOLD_STATE,
     description: [
       finding.summary, '',
       ...perLine, '',

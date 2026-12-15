@@ -25,6 +25,8 @@ const PAD = { top: 24, right: 12, bottom: 34, left: AXIS_W + 12 };
 /** Label text's rough width per character and height, at the chart's 12px, for keeping names apart. */
 const LABEL_CHAR_W = 6.6;
 const LABEL_H = 14;
+/** The last x tick's nudge right, when it carries the axis's unit (formatXEnd). */
+const END_DX = 6;
 
 /**
  * CIV-4928: where each dot's name goes: beside it, on whichever side (right, left, above, below) keeps it clear of every
@@ -79,6 +81,25 @@ export function placeDotLabels(dots: readonly { key: Key; label: string; x: numb
  * halo on the panel colour. Each dot is focusable and says what it is on hover, focus or tap (the shared `useActivePart`
  * way: the others fade). The same figures are in a table for screen readers. Axis titles and number formats come from the caller.
  */
+/**
+ * CIV-5775 critic (a 390 px phone: "5,000" and "10,000 calls" overlapped): which x tick labels to draw, so none overlap. The
+ * last (which may carry the axis's unit) is always drawn; going left, a label is drawn only where it clears the one after it.
+ */
+export function visibleXTicks(ticks: readonly { x: number; text: string; end: boolean }[]): boolean[] {
+  const GAP = 8;
+  const span = (t: { x: number; text: string; end: boolean }) => {
+    const w = t.text.length * LABEL_CHAR_W;
+    return t.end ? [t.x + END_DX - w, t.x + END_DX] : [t.x - w / 2, t.x + w / 2];
+  };
+  const keep = ticks.map(() => false);
+  let leftEdge = Infinity;
+  for (let i = ticks.length - 1; i >= 0; i--) {
+    const [l, r] = span(ticks[i]);
+    if (r + GAP <= leftEdge || i === ticks.length - 1) { keep[i] = true; leftEdge = l; }
+  }
+  return keep;
+}
+
 /** One-two-five steps across the powers of ten from `min` to `max` (a log axis's ticks). */
 function logTicks(min: number, max: number): number[] {
   const out: number[] = [];
@@ -153,10 +174,16 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
                 <text x={PAD.left - 6} y={py(t) + 4} textAnchor="end" className={CHART_LABEL} fill="var(--text-dim)">{formatY(t)}</text>
               </g>
             ))}
-            {xa.ticks.map((t, i) => {
-              const end = formatXEnd && i === xa.ticks.length - 1;
-              return <text key={`x${t}`} x={px(t)} y={height - 16} textAnchor={end ? 'end' : 'middle'} dx={end ? 6 : 0} className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{end ? formatXEnd(t) : formatX(t)}</text>;
-            })}
+            {(() => {
+              const xTicks = xa.ticks.map((t, i) => {
+                const end = !!formatXEnd && i === xa.ticks.length - 1;
+                return { t, x: px(t), end, text: end && formatXEnd ? formatXEnd(t) : formatX(t) };
+              });
+              const shownTicks = visibleXTicks(xTicks);
+              return xTicks.map(({ t, x, end, text }, i) => shownTicks[i] && (
+                <text key={`x${t}`} x={x} y={height - 16} textAnchor={end ? 'end' : 'middle'} dx={end ? END_DX : 0} className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{text}</text>
+              ));
+            })()}
             {!formatXEnd && <text x={PAD.left + plotW / 2} y={height - 2} textAnchor="middle" className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{xTitle}</text>}
             <text x={0} y={10} className={CHART_LABEL} fill="var(--text-dim)" aria-hidden="true">{yTitle}</text>
             {labels && points.map(p => {
