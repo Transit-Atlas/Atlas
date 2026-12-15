@@ -43,6 +43,8 @@ export interface FeedMetaFields {
   refusedFeedSha256?: string | null;
   /** CIV-5460: the day the gate first refused this agency's newer feed (YYYYMMDD); cleared with refusedFeedSha256. */
   refusedSince?: string | null;
+  /** CIV-5960: the settings (refusalSettingsKey: processing, mode overrides, gate approvals) the gate refused that feed under; cleared with refusedFeedSha256. */
+  refusedConfigKey?: string | null;
   /** CIV-3115: the feed gives no real end date (isPlaceholderFeedEnd); absent otherwise. */
   noFeedEnd?: boolean;
   /** CIV-4140: noFeedEnd set by hand for a feed whose far-future feed_info end is a placeholder the rule can't see. Holds
@@ -338,6 +340,7 @@ export function stampFeedMeta(
   delete agency.heldFeedStart;
   delete agency.refusedFeedSha256;
   delete agency.refusedSince;
+  delete agency.refusedConfigKey;
   stampListingEnd(agency, opts.listingEnd);
   if (opts.resumeDate) agency.nextResumeDate = opts.resumeDate;
   else if (opts.resumeDate === null) delete agency.nextResumeDate;

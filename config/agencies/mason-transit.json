@@ -18,7 +18,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/mason-wa-us/mason-wa-us.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -41,8 +41,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270201-ded643d02673d999",
   "lastFeedContentKey": "d72cb465c6d26a0c",
@@ -58,5 +57,6 @@
   "lastServiceWeek": "b1ca0c9b9201d423",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "3471428dae346f8a",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "3b3bccb7dd54ba1e"
 }

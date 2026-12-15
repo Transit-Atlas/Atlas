@@ -30,7 +30,7 @@
     "Metairie Terrace, Louisiana",
     "Kenner, Louisiana"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270926",
@@ -54,8 +54,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -88,5 +87,6 @@
     "attribution": "none",
     "name": "DATA LICENSE AGREEMENT",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "29ce6fae2a2006d7"
 }

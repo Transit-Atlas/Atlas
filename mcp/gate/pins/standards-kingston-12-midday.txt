@@ -50,13 +50,16 @@ ok: true
  "periodsNote": "Tested against every 12 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. On top of that, each route's first and last waits count here (for a frequency the map doesn't grade, or at the span's own edges), so a route listed as \"Last wait\" or \"First wait\" fails here though routes_at_frequency lists it as meeting. The routes running are counted the same way in both.",
  "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
  "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
- "compactNote": "Totals first. failing names every failing route (24), so the whole list of misses is already here; only their figures come a page at a time (1–24 of 24). Asked which routes miss, list every name in failing, not only the ones with figures. Passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "compactNote": "Totals first. failing names every failing route (24), so the whole list of misses is already here; only their figures come a page at a time (1–24 of 24). Asked which routes miss, list every name in failing, not only the ones with figures. Each failing route's row gives figures, each tested period's figure in periodsTested's order, and its first and last trips. Passing routes (0) are named in passing; for a table of every route, call again with list \"passing\" for their rows the same way. Every route is counted in the totals.",
  "failingRoutes": [
   {
    "route": "1",
    "name": "1 — Montreal St - St Lawrence College",
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 30 min"
    ],
    "first": "5:30 AM",
    "last": "11 PM"
@@ -67,6 +70,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "4:42 AM",
    "last": "11:54 PM"
   },
@@ -75,6 +81,9 @@ ok: true
    "name": "4 — Downtown - Cataraqui Centre",
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 30 min"
    ],
    "first": "6:15 AM",
    "last": "10:15 PM"
@@ -85,6 +94,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "6:10 AM",
    "last": "11 PM"
   },
@@ -93,6 +105,9 @@ ok: true
    "name": "7 — Grant Timmins / Dalton - Cataraqui Centre",
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 30 min"
    ],
    "first": "5 AM",
    "last": "11:30 PM"
@@ -103,6 +118,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "5:30 AM",
    "last": "10:30 PM"
   },
@@ -111,6 +129,9 @@ ok: true
    "name": "11 — Cataraqui Centre - Train Station",
    "why": [
     "Midday: every 61 min (every 61 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 61 min"
    ],
    "first": "6:45 AM",
    "last": "9:40 PM"
@@ -121,6 +142,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "6:25 AM",
    "last": "5:57 PM"
   },
@@ -129,6 +153,9 @@ ok: true
    "name": "13 — Cataraqui North - Waterloo",
    "why": [
     "Midday: every 60 min (every 60 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 60 min"
    ],
    "first": "6:07 AM",
    "last": "10:30 PM"
@@ -139,6 +166,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "5:10 AM",
    "last": "10:02 PM"
   },
@@ -147,6 +177,9 @@ ok: true
    "name": "15 — Centre 70 Park & Ride - Cataraqui Centre",
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 30 min"
    ],
    "first": "6:25 AM",
    "last": "10:30 PM"
@@ -157,6 +190,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "5:47 AM",
    "last": "10:15 PM"
   },
@@ -165,6 +201,9 @@ ok: true
    "name": "19 — Woodhaven - Cataraqui Centre",
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 30 min"
    ],
    "first": "8:20 AM",
    "last": "11:20 PM"
@@ -175,6 +214,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "5:52 AM",
    "last": "11:38 PM"
   },
@@ -183,6 +225,9 @@ ok: true
    "name": "31 — Providence Care Hospital - St Lawrence College",
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 30 min"
    ],
    "first": "6:30 AM",
    "last": "11:25 PM"
@@ -193,6 +238,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "4:29 AM",
    "last": "11:10 PM"
   },
@@ -201,6 +249,9 @@ ok: true
    "name": "501 — Express - Cataraqui Centre - Downtown",
    "why": [
     "Midday: every 30 min (every 15–30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 15–30 min"
    ],
    "first": "5:30 AM",
    "last": "11:22 PM"
@@ -211,6 +262,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 15–30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 15–30 min"
+   ],
    "first": "5:25 AM",
    "last": "11:30 PM"
   },
@@ -219,6 +273,9 @@ ok: true
    "name": "601 — Express - Queen's / KGH - Innovation / 15",
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 30 min"
    ],
    "first": "6:07 AM",
    "last": "10:40 PM"
@@ -229,6 +286,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "6:06 AM",
    "last": "11:11 PM"
   },
@@ -237,6 +297,9 @@ ok: true
    "name": "701 — Express - King's Crossing - Cataraqui Centre",
    "why": [
     "Midday: every 30 min (every 15–30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 15–30 min"
    ],
    "first": "5:45 AM",
    "last": "12:05 AM (after midnight)"
@@ -247,6 +310,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 15–30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 15–30 min"
+   ],
    "first": "6:05 AM",
    "last": "11:40 PM"
   },
@@ -256,6 +322,9 @@ ok: true
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
    ],
+   "figures": [
+    "every 30 min"
+   ],
    "first": "5:50 AM",
    "last": "8:15 PM"
   },
@@ -264,6 +333,9 @@ ok: true
    "name": "802 — Express - Downtown - Montreal St Park & Ride",
    "why": [
     "Midday: every 30 min (every 30 min), not every 12 min or better"
+   ],
+   "figures": [
+    "every 30 min"
    ],
    "first": "6:05 AM",
    "last": "9:25 PM"

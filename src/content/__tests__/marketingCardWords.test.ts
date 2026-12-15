@@ -1,3 +1,5 @@
+import { PRODUCT_CARD_LINKS } from '../../../shared/noticeCopy';
+import { PRODUCT_CARDS } from '../productCards';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -152,5 +154,17 @@ describe('the About hero covers Live only where Live shows (CIV-5753)', () => {
   });
   it('without Live: no Live in the hero', () => {
     for (const line of [aboutHeadline(false), aboutIntro(false)]) expect(line).not.toMatch(/\bLive\b|ran late/);
+  });
+});
+
+// CIV-5790 (Ryan, twice: ""about" on all3 is not much better"): the Live, Studio and MCP card links say what you do with the
+// tool; no "About X" or "Learn more" comes back.
+describe('product card links say what you do with each tool (CIV-5790)', () => {
+  it.each(Object.entries(PRODUCT_CARD_LINKS))('%s', (_k, link) => {
+    expect(link).not.toMatch(/^About\b|Learn more/i);
+    expect(link.split(/\s+/).length).toBeLessThanOrEqual(5);
+  });
+  it('the cards read them', () => {
+    for (const k of ['live', 'studio', 'mcp'] as const) expect(PRODUCT_CARDS[k].link).toBe(PRODUCT_CARD_LINKS[k]);
   });
 });

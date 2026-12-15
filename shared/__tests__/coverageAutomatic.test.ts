@@ -29,6 +29,16 @@ describe('the coverage page reads its columns from their sources (CIV-1871)', ()
     expect(readFileSync('local-api/mcp-coverage.ts', 'utf8')).toContain('PRODUCT_FOCUS.live');
   });
 
+  it('History\'s agencies come from the published history-config.json, read live, not the hand-rebuilt list (CIV-5814)', () => {
+    // Ryan, 2026-12-14: "That is the goal with all these docs pages/analytics pages - they auto-updated without us needing to manually do anything".
+    const vite = readFileSync('vite.config.ts', 'utf8');
+    const handler = vite.slice(vite.indexOf('path === STUDIO_COVERAGE_DEV_URL'));
+    expect(handler.slice(0, 2500)).toMatch(/atlas\/history-config\.json[\s\S]*historySlugs = buildHistoryAgencyList\(rows, \{ realYearsOnly: true \}\)\.slugs/);
+    expect(handler.slice(0, 2500)).toMatch(/historyYears,\s*historySlugs,/);
+    const page = readFileSync('src/pages/StudioCoveragePage.tsx', 'utf8');
+    expect(page).toMatch(/historySlugs: facts\?\.historySlugs \?\? /);
+  });
+
   it('never reads the write keys', () => {
     const code = readFileSync('local-api/mcp-coverage.ts', 'utf8');
     expect(code).not.toMatch(/R2_ACCESS_KEY_ID|R2_SECRET_ACCESS_KEY/);

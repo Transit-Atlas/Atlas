@@ -1,0 +1,22 @@
+{
+  // CIV-6007: a test copy of the public site on Cloudflare, at its workers.dev address only. Nothing public points here.
+  // Deployed by hand from .github/workflows/cloudflare-site-test.yml. Way back: delete this Worker.
+  "name": "atlas-site-test",
+  "account_id": "334f99db1478f9e95eaea65b3b9e1fdd",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../dist",
+    "binding": "ASSETS",
+    // /about is served from about/index.html without a redirect to /about/, as on the live site.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    // Every other address is a plain file; only the map data goes through the Worker's code.
+    "run_worker_first": ["/atlas-data/*"]
+  },
+  // The public data bucket, read only (the code only calls get). data.transitatlas.fyi answers only Atlas's own addresses.
+  "r2_buckets": [{ "binding": "ATLAS_DATA", "bucket_name": "atlas" }],
+  "observability": { "enabled": true }
+}

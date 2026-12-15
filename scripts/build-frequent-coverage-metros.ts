@@ -1,5 +1,5 @@
 /**
- * CIV-1577: the Frequent service story's city chart. Picks the metros by the rule in src/data/frequentCoverageMetrosRule.ts
+ * CIV-1577: the Frequent service story's city chart. Picks the metros by the rule in shared/frequentCoverageMetrosRule.ts
  * from the coverage runs' per-metro results and writes shared/data/frequent-coverage-metros.json, with the runs, date and rule.
  * CIV-2013 (Ryan, 2026-11-23, "1" and "Thought we were going to let people choose between 7-7 or 7-10"): one run per chart
  * window (pipeline/tripSets.ts CHART_WINDOWS, in its order; the first is the default), so the story's picker switches runs.
@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { CHART_WINDOWS, type ChartWindowKey } from '../pipeline/stretchPeriods';
-import { COVERAGE_METROS_RULE_TEXT, selectCoverageMetros, type CoverageRunMetro } from '../src/data/frequentCoverageMetrosRule';
+import { COVERAGE_METROS_RULE_TEXT, selectCoverageMetros, type CoverageRunMetro } from '../shared/frequentCoverageMetrosRule';
 import { FREQUENT_GRADES } from '../shared/frequentService';
 
 const OUT = 'shared/data/frequent-coverage-metros.json';

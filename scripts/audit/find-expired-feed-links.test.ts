@@ -243,6 +243,15 @@ describe('checking a suggested link', () => {
     // The same zip is fine under the real cap.
     expect((await checkLink('https://moosejaw.ca/GTFS.zip', respond(bomb), TODAY)).verified).toBe(true);
   });
+
+  it('reads quoted headers and padded quoted dates in calendar.txt (CIV-5850)', async () => {
+    const zip = new JSZip();
+    zip.file('routes.txt', 'route_id\n1\n');
+    zip.file('stops.txt', 'stop_id\n1\n');
+    zip.file('trips.txt', 'trip_id\n1\n');
+    zip.file('calendar.txt', '"service_id","start_date","end_date"\nwk," 20260101 "," 20261231 "\n');
+    expect(await inspectGtfsZip(await zip.generateAsync({ type: 'uint8array' }))).toEqual({ isGtfs: true, expiry: '20261231', start: '20260101' });
+  });
 });
 
 describe('redirects when checking a link', () => {

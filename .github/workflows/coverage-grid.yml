@@ -111,7 +111,10 @@ jobs:
             const ca = PRUID[a] != null;
             const osm = ca ? 'https://download.geofabrik.de/north-america/canada/' + slug + '/' + slug + '-latest.osm.pbf' : 'https://download.geofabrik.de/north-america/us/' + slug + '-latest.osm.pbf';
             // CIV-3293: a second source for Canadian extracts (Geofabrik refused Manitoba in every try, CIV-3110); its names use underscores.
-            const osm2 = ca ? 'https://download.openstreetmap.fr/extracts/north-america/canada/' + slug.replace(/-/g, '_') + '-latest.osm.pbf' : '';
+            // CIV-5859: Geofabrik refused District of Columbia in every try too (run 49486784065). openstreetmap.fr keeps a few US
+            // states under four regional folders; every folder is tried (a 404 fails fast), space-separated.
+            const us2 = ['us-south', 'us-west', 'us-midwest', 'us-northeast'].map(r => 'https://download.openstreetmap.fr/extracts/north-america/' + r + '/' + slug.replace(/-/g, '_') + '-latest.osm.pbf').join(' ');
+            const osm2 = ca ? 'https://download.openstreetmap.fr/extracts/north-america/canada/' + slug.replace(/-/g, '_') + '-latest.osm.pbf' : us2;
             const pop = ca ? '' : tigerBlocksUrl(stateFips(a));
             const out = part ? slug + '-part-' + part.replace('/', '-of-') : slug;
             (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, ['area=' + a, 'part=' + part, 'slug=' + slug, 'out=' + out, 'country=' + (ca ? 'ca' : 'us'), 'osm=' + osm, 'osm2=' + osm2, 'pop=' + pop, 'month=' + new Date().toISOString().slice(0, 7)].join('\n') + '\n');
@@ -138,9 +141,20 @@ jobs:
           d=$STUDY/data/grid; mkdir -p "$d"
           ua="Atlas coverage study (github.com/Transit-Atlas/Atlas)"
           # --retry-all-errors: a refused connection (curl 7, Geofabrik in the CIV-3110 full run) is otherwise not retried.
-          if [ ! -s "$d/$SLUG.osm.pbf" ]; then
-            curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL" \
-              || { [ -n "$OSM_URL_2" ] && echo "Geofabrik failed; trying $OSM_URL_2" && curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL_2"; }
+          # CIV-5859: Geofabrik, then each mirror (OSM_URL_2, space-separated; plain retries, so a mirror's 404 fails fast). No
+          # extract fails this step by name; it once fell through to a bare osmium "Open failed" in the next step.
+          get_osm() {
+            curl -fsSL --retry 8 --retry-delay 60 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL" && return 0
+            for u in $OSM_URL_2; do
+              echo "Geofabrik failed; trying $u"
+              curl -fsSL --retry 3 --retry-delay 30 -A "$ua" -o "$d/$SLUG.osm.pbf" "$u" && return 0
+            done
+            return 1
+          }
+          if [ ! -s "$d/$SLUG.osm.pbf" ] && ! get_osm; then
+            rm -f "$d/$SLUG.osm.pbf"
+            echo "::error::No OSM extract for $SLUG: Geofabrik refused the runner and no mirror has it. Rerun this job later (Geofabrik's refusals come and go)."
+            exit 1
           fi
           if [ "$COUNTRY" = us ]; then
             [ -s "$d/blocks.zip" ] || curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/blocks.zip" "$POP_URL"

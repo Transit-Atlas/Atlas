@@ -25,7 +25,7 @@
     "Franklin, Tennessee",
     "Clarksville, Tennessee"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270703",
@@ -50,10 +50,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -64,5 +63,18 @@
   "lastFeedContentKey": "b3fe0255437bbac6",
   "lastTimetableKey": "152535dce27497e1",
   "timetableChangedAt": "20260930",
-  "refusedFeedSha256": "613dfbcd749d0ac3fc4cd579bfc55b7d4118dde6abbeb27af56d7427f810e6fc"
+  "refusedFeedSha256": "613dfbcd749d0ac3fc4cd579bfc55b7d4118dde6abbeb27af56d7427f810e6fc",
+  "refusedSince": "20261214",
+  "modeOverrides": [
+    {
+      "routeType": 3,
+      "routeShortName": "90",
+      "routeLongName": "WEGO STAR",
+      "mode": 2,
+      "reason": "WeGo Star (route 90) is commuter rail, published as route_type 3 (bus) (CIV-5947)",
+      "issue": "CIV-5947",
+      "date": "2026-12-15"
+    }
+  ],
+  "lastProcessConfigKey": "d5b000393252f6be"
 }

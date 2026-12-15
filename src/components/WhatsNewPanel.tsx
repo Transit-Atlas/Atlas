@@ -7,7 +7,7 @@ import Panel from './ui/Panel';
 import PanelHeader from './ui/PanelHeader';
 import { WhatsNewItemText } from './WhatsNewItemText';
 import { CLOSE_PLACES, closeLabel, WHATS_NEW_TITLE, SEE_ALL_CHANGES_LABEL } from '../../shared/noticeCopy';
-import { panelItems, shortVersion, visibleWhatsNew, type WhatsNewFeature, type WhatsNewRelease } from '../data/whatsNew';
+import { panelItems, shortVersion, visibleWhatsNew, type WhatsNewFeature, type WhatsNewRelease } from '../../shared/whatsNew';
 import { CHANGELOG_PATH } from '../../shared/pagePaths';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 

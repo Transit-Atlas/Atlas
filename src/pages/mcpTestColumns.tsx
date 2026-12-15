@@ -59,6 +59,14 @@ export type QuestionTableRow = TallyQuestionRow & Counts;
 export const questionTableRows = (rows: readonly TallyQuestionRow[]): QuestionTableRow[] =>
   rows.map(r => ({ ...r, questions: r.asked, scored: r.passed + r.failed }))
     .sort((a, b) => b.failed - a.failed || b.asked - a.asked || a.id.localeCompare(b.id, undefined, { numeric: true }));
+/** CIV-5772: the questions asked most recently, newest first (Analytics' short list). */
+export const recentQuestionRows = (rows: readonly TallyQuestionRow[], n: number): QuestionTableRow[] =>
+  questionTableRows(rows).sort((a, b) => b.lastAsked.localeCompare(a.lastAsked)).slice(0, n);
+/** CIV-5772: the Questions page's search: a question's ID, its words or its area hold the text. */
+export const questionMatches = (r: TallyQuestionRow, text: string) => {
+  const q = text.trim().toLowerCase();
+  return !q || [r.id, r.text, r.area].some(x => x.toLowerCase().includes(q));
+};
 const QC = C.questions;
 const core = (key: string) => coreTestColumns<QuestionTableRow>().find(c => c.key === key)!;
 export const questionColumns: DataTableColumn<QuestionTableRow>[] = [

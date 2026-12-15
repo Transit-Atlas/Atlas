@@ -24,13 +24,13 @@
   "lastFeedExpiry": "20270307",
   "lastFeedVersion": "20261124",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-763/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Sainte-Foy, Quebec",
     "Lévis, Quebec",
     "Québec, Quebec"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270307",
@@ -53,8 +53,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Montreal",
   "lastFeedSourceKind": "configured",
@@ -64,11 +63,12 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "cfc59cac45838205",
+  "lastServiceWeek": "0ec497e98dff0eb5",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20260824",
   "lastRawArchiveKey": "20270307-2574aa43051a3c63",
   "lastFeedContentKey": "ad05ce3cacf09721",
   "lastTimetableKey": "7650853eef1f80ac",
-  "timetableChangedAt": "20261130"
+  "timetableChangedAt": "20261130",
+  "lastProcessConfigKey": "06b67189434d14fb"
 }

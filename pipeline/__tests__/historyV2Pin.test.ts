@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pinnedReadFor, readPinnedSidecars } from '../historyV2Pin.js';
-import { mdbDatasetsAsArchive, mdbFeedIdOf, parseMbtaArchiveIndex, isSupplementalOnly, latestMainSidecar, latestOnlyBackfillArgs, pickLatestPeriodZip, pickMdbSource, pickZipSource } from '../history-v2-fetch-pinned.js';
+import JSZip from 'jszip';
+import { mdbDatasetsAsArchive, mdbFeedIdOf, parseMbtaArchiveIndex, isSupplementalOnly, latestMainSidecar, latestOnlyBackfillArgs, pickLatestPeriodZip, pickMdbSource, pickZipSource, zipHistoryRouteKeys, zipServiceRange } from '../history-v2-fetch-pinned.js';
 
 // CIV-1430: a pinned rebuild reads each published period at its own refDate.
 describe('pinned History v2 rebuild (CIV-1430)', () => {
@@ -35,6 +36,24 @@ describe('pinned History v2 rebuild (CIV-1430)', () => {
     // The file named by the period key wins even when refDate is past its listed end (MBTA 20110909, refDate 20111215).
     expect(pickZipSource('20181128', '20181215', undefined, [], index).source).toMatchObject({ kind: 'url', url: 'https://cdn.mbtace.com/archive/20181128.zip' });
     expect(pickZipSource('20181202', '20181129', undefined, [], null)).toMatchObject({ source: null });
+  });
+
+  it('reads doubled quotes and a quoted newline in the MBTA archive index, and skips rows without a url or with a bad start date (CIV-5850)', () => {
+    const index = parseMbtaArchiveIndex('feed_start_date,feed_end_date,feed_version,archive_url,archive_note\n20181128,20181202,"say ""hi"" x",https://cdn.mbtace.com/archive/20181128.zip,\n20181203,20181231,"two\nlines",https://cdn.mbtace.com/archive/20181203.zip,\nnot-a-date,20190101,"Skip",https://x/,\n20190105,20190131,"short",\n20190201,20190228,"missing url"\n');
+    expect(index).toEqual([
+      { startDate: '20181128', endDate: '20181202', version: 'say "hi" x', url: 'https://cdn.mbtace.com/archive/20181128.zip' },
+      { startDate: '20181203', endDate: '20181231', version: 'two\nlines', url: 'https://cdn.mbtace.com/archive/20181203.zip' },
+      { startDate: '20190105', endDate: '20190131', version: 'short', url: '' },
+    ]);
+  });
+
+  it('reads quoted route names and quoted calendar dates in a candidate zip (CIV-5850)', async () => {
+    const zip = new JSZip();
+    zip.file('routes.txt', 'route_id,route_short_name,route_long_name\n,,"Five, Main"\nr1,"5","say ""hi""\nnow"\n');
+    zip.file('calendar.txt', 'service_id,start_date,end_date\nwk,"20260101","20261231"\n');
+    const buf = await zip.generateAsync({ type: 'nodebuffer' });
+    expect(await zipHistoryRouteKeys(buf)).toEqual(new Set(['Five, Main', '5']));
+    expect(await zipServiceRange(buf)).toEqual({ start: '20260101', end: '20261231' });
   });
 
   // CIV-1862: past periods with no archived zip read the Mobility Database dataset in force on refDate.

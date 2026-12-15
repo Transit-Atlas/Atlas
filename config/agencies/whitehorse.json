@@ -24,7 +24,7 @@
     60.79,
     -135.01
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -44,15 +44,14 @@
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
       "featureCount": 24,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281215",
       "routeCount": 8,
       "problemShapes": 1,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedStart": "20240701",
   "feedRefreshStatus": "current",
@@ -79,5 +78,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "f93339f49ac20235"
 }

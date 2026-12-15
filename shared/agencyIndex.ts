@@ -14,7 +14,8 @@ import { parentMembers, parentRoutes } from './parentAgencies';
 import { agencyCount, groupAgencies, groupHome } from './agencyGroups';
 import { countText } from './numberText';
 import { PAGE_NAMES, tabTitle } from './pageNames';
-import { agencyShowsOf } from './agencyShows';
+import { agencyShowsOf, type ShowsWhere } from './agencyShows';
+import { agencyTodayYmd, endedScheduleHidden } from './feedAvailability';
 
 export { AGENCY_INDEX_PATH };
 /** The prerendered HTML carries its data in <script type="application/json" id=...>. */
@@ -101,6 +102,29 @@ export function buildAgencyIndexData(
 }
 
 /**
+ * CIV-5843: whether an agency summary is on the agencies index in a build that shows `where`: its `agencyPages`
+ * setting shows it there, and its schedule has not been over ENDED_SCHEDULE_HIDE_DAYS days ended (CIV-4830, the
+ * same cut-off shared/agencyPagesData applies). This is the one "public-filtered" list behind every agency count:
+ * the index page lists it, and the coverage totals below count it, so the pages cannot disagree (they did: the
+ * index left out five long-ended agencies the coverage file still counted, 647 against 652).
+ */
+export function agencyPageListed(a: AgencyPageSummary, where: ShowsWhere): boolean {
+  return agencyShowsOf(a, 'agencyPages', where) && !endedScheduleHidden(a.validThrough, agencyTodayYmd(a));
+}
+
+/** The summaries on the index for `where` (the public site by default), in input order. */
+export function listedAgencyPages(agencies: readonly AgencyPageSummary[], where: ShowsWhere = 'public'): AgencyPageSummary[] {
+  return agencies.filter(a => agencyPageListed(a, where));
+}
+
+/** CIV-5843: the shared agency count: the listed agencies, a parent agency once (agencyCount). Every surface that
+ *  says how many agencies Atlas covers reads this or agencyCount on this list: the index description, the coverage
+ *  prose (For Planners, For Researchers, home and product pages) and the MCP totals built from the same file. */
+export function listedAgencyCount(agencies: readonly AgencyPageSummary[], where: ShowsWhere = 'public'): number {
+  return agencyCount(listedAgencyPages(agencies, where));
+}
+
+/**
  * CIV-1724: what Atlas covers, for prose such as the For Planners page. The count is the index list's own count (a parent
  * agency once, an agency under two states once), and the countries are the index's country headings, A to Z.
  * build-agency-page-summaries writes it to shared/data/atlas-coverage.json, small enough for the page bundle.
@@ -147,9 +171,10 @@ export function coverageTotals(agencies: readonly AgencyPageSummary[]): Pick<Atl
   };
 }
 
-/** The public site's coverage (preview-only agencies left out) and the beta site's, as the pages filter them (agencyPagesData). */
+/** The public site's coverage and the beta site's, each over the agencies its index lists (listedAgencyPages, CIV-5843):
+ *  preview-only agencies are in the beta site's list only, and a long-ended agency is in neither. */
 export function atlasCoverageBySite(agencies: readonly AgencyPageSummary[]): { public: AtlasCoverageTotals; beta: AtlasCoverageTotals } {
-  return { public: atlasCoverage(agencies.filter(a => agencyShowsOf(a, 'agencyPages', 'public'))), beta: atlasCoverage(agencies) };
+  return { public: atlasCoverage(listedAgencyPages(agencies, 'public')), beta: atlasCoverage(listedAgencyPages(agencies, 'preview')) };
 }
 
 export function agencyIndexTitle(): string {

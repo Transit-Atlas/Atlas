@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { filterBreakdown, filterLabel, filterValueLabel, FILTER_SOME_AGENCIES, FILTER_SWITCH_ON } from '../analyticsFilters';
+import { ANALYTICS_FILTER_TOP_VALUES, filterBreakdown, filterLabel, filterValueLabel, FILTER_OTHER_VALUES, FILTER_SOME_AGENCIES, FILTER_SWITCH_ON } from '../analyticsFilters';
+import { BRANCH_STACK_COLORS } from '../rules/colours';
 import { DAY_LABEL, MODE_LABEL, TIME_LABEL } from '../noticeCopy/audiencePages';
 import { AGENCIES_FILTER_LABEL, SELECT_ALL_LABEL } from '../noticeCopy/learnMore';
 import { FREQUENCY_LABEL, HIDE_ONE_OFF_SETTING } from '../noticeCopy/routeLabels';
@@ -11,6 +12,10 @@ import { MODE_DEFINITIONS, ON_DEMAND_MODE, VIRTUAL_LRT_MODE } from '../modes';
 const modeLabel = (id: number) => MODE_DEFINITIONS.find(m => m.id === id)!.label;
 
 describe('filter breakdown (CIV-5784)', () => {
+  it('fits the named values and Other in the stacked palette (CIV-5808)', () => {
+    expect(ANALYTICS_FILTER_TOP_VALUES + 1).toBeLessThanOrEqual(BRANCH_STACK_COLORS.length);
+  });
+
   it('names each filter the map sends with its shared label', () => {
     expect(['frequency', 'day', 'period', 'mode', 'agencies', 'irregular_routes'].map(filterLabel))
       .toEqual([FREQUENCY_LABEL, DAY_LABEL, TIME_LABEL, MODE_LABEL, AGENCIES_FILTER_LABEL, HIDE_ONE_OFF_SETTING.label]);
@@ -28,15 +33,18 @@ describe('filter breakdown (CIV-5784)', () => {
     expect(filterValueLabel('day', 'Saturday')).toBe('Saturday');
   });
 
-  it('totals each filter, most used first, with its top values', () => {
+  it('totals each filter, most used first, with its top values (CIV-5808: defaults left out, the rest as Other)', () => {
     const rows = [
       { filter: 'period', value: 'midday', count: 62 }, { filter: 'period', value: 'amPeak', count: 48 },
       { filter: 'agencies', value: 'all', count: 512 }, { filter: 'agencies', value: 'custom', count: 68 },
-      ...[1, 2, 3, 4, 5, 6].map(n => ({ filter: 'day', value: `d${n}`, count: n })),
+      { filter: 'mode', value: 'all', count: 21 }, { filter: 'irregular_routes', value: 'false', count: 5 },
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ filter: 'day', value: `d${n}`, count: n })),
     ];
     const out = filterBreakdown(rows);
-    expect(out.map(f => [f.name, f.count])).toEqual([[AGENCIES_FILTER_LABEL, 580], [TIME_LABEL, 110], [DAY_LABEL, 21]]);
-    expect(out[1].values).toEqual([{ name: PERIOD_LABELS.midday, value: 62 }, { name: PERIOD_LABELS.amPeak, value: 48 }]);
-    expect(out[2].values).toHaveLength(5);
+    // Mode and Hide occasional routes were only put back to All / Off, so they drop out; Agencies counts only Some.
+    expect(out.map(f => [f.name, f.count])).toEqual([[TIME_LABEL, 110], [AGENCIES_FILTER_LABEL, 68], [DAY_LABEL, 45]]);
+    expect(out[0].values).toEqual([{ name: PERIOD_LABELS.midday, value: 62 }, { name: PERIOD_LABELS.amPeak, value: 48 }]);
+    expect(out[2].values).toHaveLength(ANALYTICS_FILTER_TOP_VALUES + 1);
+    expect(out[2].values.at(-1)).toEqual({ name: FILTER_OTHER_VALUES, value: 1 + 2, other: true });
   });
 });

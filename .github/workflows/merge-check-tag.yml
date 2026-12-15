@@ -43,7 +43,7 @@ jobs:
       matrix:
         group: [types, static, tests, build]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -51,12 +51,12 @@ jobs:
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
       - id: modules
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: node_modules
           key: merge-check-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
@@ -74,7 +74,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/out/${{ matrix.group }}.txt"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: merge-check-group-${{ matrix.group }}
@@ -93,14 +93,14 @@ jobs:
       stop: ${{ steps.groups.outputs.stop }}
       indexes: ${{ steps.groups.outputs.indexes }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: merge-check-group-*
           merge-multiple: true
@@ -142,7 +142,7 @@ jobs:
       matrix:
         index: ${{ fromJSON(needs.plan.outputs.indexes) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -150,12 +150,12 @@ jobs:
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
       - id: modules
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: node_modules
           key: merge-check-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
@@ -174,7 +174,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/out/alone-${{ matrix.index }}.txt"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: merge-check-alone-${{ matrix.index }}
@@ -192,7 +192,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -200,12 +200,12 @@ jobs:
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
       - id: modules
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: node_modules
           key: merge-check-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
@@ -215,7 +215,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/ops/merge-check-tag-message.sh "$RUNNER_TEMP/tag-message.txt"
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: needs.alone.result != 'skipped'
         with:
           pattern: merge-check-alone-*
@@ -251,7 +251,7 @@ jobs:
           cat "$out"
       - name: Upload the result
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: merge-check-result
           # CIV-5842: result.txt, and merged.bundle (main's merges, made here) when the tag sent the merge messages.

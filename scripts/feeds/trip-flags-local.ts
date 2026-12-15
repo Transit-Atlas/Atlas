@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import JSZip from 'jszip';
-import Papa from 'papaparse';
+import { parseCsv } from '../../pipeline/parseGtfs';
 import { flagSuspiciousTrips, TRIP_FLAG_CODES, type TripFlag } from '../../pipeline/tripFlags';
 import type { GtfsCalendar, GtfsCalendarDate, GtfsFrequency, GtfsRoute, GtfsStop, GtfsStopTime, GtfsTrip } from '../../types/gtfs';
 
@@ -29,7 +29,7 @@ export function zipsIn(dir: string): string[] {
 async function table<T>(zip: JSZip, file: string): Promise<T[]> {
   const entry = zip.file(new RegExp(`(^|/)${file.replace('.', '\\.')}$`))[0];
   if (!entry) return [];
-  return Papa.parse<T>((await entry.async('string')).replace(/^﻿/, ''), { header: true, skipEmptyLines: true, transformHeader: h => h.trim() }).data;
+  return parseCsv<T>(await entry.async('string'));
 }
 
 /** A GTFS zip's stops.txt alone (the feed problem watch's stop-location check, CIV-3715). */

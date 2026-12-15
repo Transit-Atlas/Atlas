@@ -415,11 +415,19 @@ bundle="$root/../Atlas-worktrees/bundle"
 if [ -d "$bundle" ]; then
   if [ -n "$(git -C "$bundle" status --porcelain --untracked-files=no)" ]; then
     echo "Bundle has uncommitted changes: not updated. Bring it up to main by hand."
-  elif git -C "$bundle" merge --no-edit main >/dev/null; then
+  # The bundle only follows main, so its merge carries an MCP-pins: line: without one the commit-msg hook refused every
+  # merge that brought new pins (13 refusals on 2026-12-15, read as conflicts, left the bundle 111 commits behind).
+  elif bundle_out=$(git -C "$bundle" merge --no-edit -m "Merge main into the bundle" -m "MCP-pins: follows main (the bundle takes main's pins as they are)" main 2>&1); then
     echo "Bundle ($(git -C "$bundle" symbolic-ref --quiet --short HEAD)) is up to main."
   else
+    conflicted=$(git -C "$bundle" diff --name-only --diff-filter=U 2>/dev/null)
     git -C "$bundle" merge --abort 2>/dev/null
-    echo "Bundle merge of main conflicted: left as it was. Bring it up to main by hand."
+    if [ -n "$conflicted" ]; then
+      echo "Bundle merge of main conflicted in: $(echo $conflicted). Left as it was; bring it up to main by hand."
+    else
+      echo "Bundle merge of main failed (no conflict): left as it was. Git said:"
+      printf '%s\n' "$bundle_out" | tail -n 8 | sed 's/^/  /'
+    fi
   fi
 else
   echo "No bundle worktree found: skipped."

@@ -1,16 +1,20 @@
 import type { ReactNode } from 'react';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
-import { MCP_ANALYTICS_PATH, MCP_DOCS_PATH, MCP_GENERATE_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_USERS_PATH } from '../../shared/rules/paths';
+import { MCP_ANALYTICS_PATH, MCP_ANALYTICS_COMBINED_PATH, MCP_QUESTIONS_PATH, MCP_TESTING_PATH, MCP_DOCS_PATH, MCP_GENERATE_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_USERS_PATH } from '../../shared/rules/paths';
 import { PAGE_NAMES } from '../../shared/pageNames';
 
 /** The MCP's pages, in the side menu's order (Ryan: "Why not make a page for Users and Analytrics"). */
 export const MCP_SUBPAGES = [
   { href: MCP_USERS_PATH, label: C.contents.testers },
   { href: MCP_ANALYTICS_PATH, label: C.contents.analytics },
+  { href: MCP_TESTING_PATH, label: C.contents.testing },
+  { href: MCP_QUESTIONS_PATH, label: C.contents.questions },
   { href: MCP_TOOLS_PATH, label: C.contents.tools },
   { href: MCP_SETUP_PATH, label: C.contents.connect },
   { href: MCP_GENERATE_PATH, label: C.contents.generate },
+  // CIV-5775: the earlier page, kept until Ryan says to remove it.
+  { href: MCP_ANALYTICS_COMBINED_PATH, label: C.combinedPage },
 ] as const;
 
 /**

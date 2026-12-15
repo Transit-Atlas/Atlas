@@ -35,7 +35,7 @@
     "Verdun, Quebec",
     "Rivière-des-Prairies–Pointe-aux-Trembles, Quebec"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -55,7 +55,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 19,
+      "featureCount": 20,
       "feedExpiry": "20270103",
       "routeCount": 5,
       "problemShapes": 0,
@@ -63,8 +63,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270103",
   "lastServiceWeek": "0e74a5d27d3b48fd",
@@ -79,5 +78,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "1acdadf0cbfc9c44",
-  "timetableChangedAt": "20261028"
+  "timetableChangedAt": "20261028",
+  "lastProcessConfigKey": "00ca143ced935c81"
 }

@@ -16,7 +16,7 @@
   "lastRefreshedAt": "2026-11-16",
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270130-52c0d28a2eef7189",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -44,10 +44,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastServiceWeek": "bcf1ed9db4941d48",
   "feedObtainedAt": "20261116",
-  "lastFeedStart": "20261024"
+  "lastFeedStart": "20261024",
+  "lastProcessConfigKey": "ffafa5ca17b3b24f"
 }

@@ -13,9 +13,9 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { resolve } from 'path';
-import Papa from 'papaparse';
 import { EARTH_RADIUS_KM } from '../shared/rules/limits.js';
 import { MDB_FILES_ORIGIN } from './mdbApi.js';
+import { parseCsv } from './parseGtfs.js';
 
 const FEEDS_CSV = `${MDB_FILES_ORIGIN}/feeds_v2.csv`;
 const DEFAULT_RADIUS_KM = 25;
@@ -161,8 +161,8 @@ async function main() {
   if (!res.ok) throw new Error(`CSV fetch failed: ${res.status}`);
   const csvText = await res.text();
 
-  const parsed = Papa.parse<CsvFeed>(csvText, { header: true, skipEmptyLines: true });
-  const feeds = (parsed.data ?? []).filter(f =>
+  // CIV-5850: through the shared CSV parser, so quoted fields, the BOM and padded values read as the pipeline reads them.
+  const feeds = parseCsv<CsvFeed>(csvText).filter(f =>
     f.data_type === 'gtfs' &&
     (f.status === 'active' || f.status === 'inactive') &&
     (f['location.country_code'] === 'US' || f['location.country_code'] === 'CA')

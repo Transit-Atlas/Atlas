@@ -39,7 +39,7 @@
     "Yonkers, New York",
     "Morningside Heights, New York"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -53,7 +53,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 361,
+      "featureCount": 360,
       "feedExpiry": "20270102",
       "routeCount": 46,
       "problemShapes": 0,
@@ -61,8 +61,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-528/latest.zip",
@@ -74,5 +73,6 @@
   "lastServiceWeek": "c89c314c4beee52a",
   "lastFeedStart": "20261012",
   "lastTimetableKey": "070587c5fb7ec34f",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "lastProcessConfigKey": "9b9454a4c393bcb2"
 }
