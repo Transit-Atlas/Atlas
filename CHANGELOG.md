@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The internal coverage page's History column keeps itself current**: it read a list that had to be rebuilt and committed by hand after each History build, so new History agencies were missing until someone did.
 - **New History agencies appear with the next deploy**: History's agency list was a file someone had to rebuild and commit after each History build; the site's build now reads it from the published History data.
 - **Site copy names parts of the day by Atlas's own labels**: "morning rush" and "rush hour" read as extra times of day the schedules never use; the copy now says AM peak.
+- **Each Atlas Studio MCP version number now stands for one set of answers**: new MCP code deployed under the same number takes the next number itself, so two different builds never share a version.
 - **Studio opens over its agency with its routes drawn**: a cold load usually left the map on Toronto with nothing in view, because Studio's check for a first visit was used up by a render that was thrown away while Studio loaded.
 - **The map shows the timetable running now in the days before a timetable change**: a change starting later in the week was read early (Winter Park's holiday service showed from Dec 15, four days before it starts).
 - **Atlas Studio reads a bus centre's numbered bays as one place**: asking about Spokane's Plaza listed its bays and another stop to pick from instead of the Plaza's service.

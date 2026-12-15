@@ -169,10 +169,13 @@ jobs:
         working-directory: workers/atlas-mcp
         env:
           BUILD_SHA: ${{ steps.site.outputs.sha }}
-        # CIV-5498: the MCP code's own hash, so the reported version moves with any MCP code change.
+        # CIV-5498: the MCP code's own hash, so the reported version moves with any MCP code change. CIV-5773: new MCP code
+        # under the hosted number takes the next patch number (mcp/deployVersion.ts), so one version is one code.
         run: |
           code_hash="$(cd ../.. && npx tsx mcp/code-hash.ts)"
-          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash"
+          mcp_version="$(cd ../.. && npx tsx mcp/deploy-version.ts)"
+          echo "MCP version: $mcp_version"
+          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash" --var "MCP_VERSION:$mcp_version"
       # The new code is live (its BUILD_SHA answers) and the release still serves at least MIN_AGENCIES agencies.
       - name: Smoke check the live MCP
         if: ${{ !inputs.check_only }}
