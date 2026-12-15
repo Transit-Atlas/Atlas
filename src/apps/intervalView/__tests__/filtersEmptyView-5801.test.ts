@@ -6,7 +6,7 @@ import { filtersEmptyViewNotice, SHOW_ALL_ROUTES } from '../../../../shared/noti
 import { headwayOrBetter } from '../../../../shared/headwayText';
 import { filtersEmptyViewText } from '../filtersEmptyView';
 
-const base = { compareActive: false, researchView: false, countsReady: true, stats: { matching: 0 }, inViewRouteCount: 0, maxHeadway: 15, period: 'evening', day: 'Weekday' as const };
+const base = { compareActive: false, researchView: false, countsReady: true, stats: { matching: 0, matchingAnyFrequency: 5 }, inViewRouteCount: 0, maxHeadway: 15, period: 'evening', day: 'Weekday' as const };
 const evening = TIME_PERIODS.find(p => p.key === 'evening')!;
 
 describe('the map says when its filters hide every route in view (CIV-5801)', () => {
@@ -33,7 +33,7 @@ describe('the map says when its filters hide every route in view (CIV-5801)', ()
 
   it('without an in-view count (the public map), the routes the filters keep decide', () => {
     expect(filtersEmptyViewText({ ...base, inViewRouteCount: null, stats: { matching: 5 } })).toBeNull();
-    expect(filtersEmptyViewText({ ...base, inViewRouteCount: null, stats: { matching: 0 } })).not.toBeNull();
+    expect(filtersEmptyViewText({ ...base, inViewRouteCount: null, stats: { matching: 0, matchingAnyFrequency: 5 } })).not.toBeNull();
   });
 
   it('the main map shows it with the frequency filter\'s own "Show all routes", and the filter chip uses the same words', async () => {
@@ -44,5 +44,10 @@ describe('the map says when its filters hide every route in view (CIV-5801)', ()
     const chips = src('..', '..', '..', 'components', 'Interval', 'FilterChips.tsx');
     expect(chips).toContain('SHOW_ALL_ROUTES');
     expect(chips).not.toContain(`'${SHOW_ALL_ROUTES}'`);
+  });
+  // CIV-5801 critic: Kingston with the rail mode picked has no route at any frequency; the frequency isn't blamed.
+  it('stays quiet where another filter empties the view', () => {
+    expect(filtersEmptyViewText({ ...base, stats: { matching: 0, matchingAnyFrequency: 0 } })).toBeNull();
+    expect(filtersEmptyViewText({ ...base, stats: { matching: 0 } })).toBeNull();
   });
 });

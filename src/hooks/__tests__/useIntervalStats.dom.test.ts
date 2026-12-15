@@ -205,6 +205,8 @@ describe('useIntervalStats', () => {
     expect(result.current.stats).toEqual({
       total: 2,
       matching: 0,
+      // CIV-5801: no route at any frequency either (the agency filter empties the view), so the map's note stays quiet.
+      matchingAnyFrequency: 0,
       limitedService: 0,
       limitedServiceRoutes: [],
     });
@@ -214,6 +216,13 @@ describe('useIntervalStats', () => {
       agencies: new Set(['ttc']) 
     }));
     expect(resultMatch.current.stats?.matching).toBe(2);
+  });
+
+  // CIV-5801: the frequency filter alone empties the view, so the routes every other filter keeps are counted.
+  it('counts the routes in view at any frequency where the frequency filter leaves none', () => {
+    const { result } = renderHook(() => useIntervalStats(mockLayers, { ...defaultFilters, maxHeadway: 1, agencies: new Set(['ttc']) }));
+    expect(result.current.stats?.matching).toBe(0);
+    expect(result.current.stats?.matchingAnyFrequency).toBe(2);
   });
 
   it('should filter by route mode (routeType)', () => {

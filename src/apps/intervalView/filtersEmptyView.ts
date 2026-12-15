@@ -13,7 +13,8 @@ export function filtersEmptyViewText(o: {
   compareActive: boolean;
   researchView: boolean;
   countsReady: boolean;
-  stats: { matching: number } | null;
+  /** matchingAnyFrequency: the routes in view every filter but the frequency keeps (useIntervalStats, only where none pass). */
+  stats: { matching: number; matchingAnyFrequency?: number } | null;
   inViewRouteCount: number | null;
   maxHeadway: number;
   period: string;
@@ -22,6 +23,9 @@ export function filtersEmptyViewText(o: {
   if (o.compareActive || o.researchView || !o.countsReady || !o.stats || !Number.isFinite(o.maxHeadway)) return null;
   const routes = o.inViewRouteCount ?? o.stats.matching;
   if (routes > 0) return null;
+  // CIV-5801 (critic): only where the frequency filter is what empties the view; another filter's empty view (a mode the
+  // area has none of) isn't blamed on the frequency, and "Show all routes" wouldn't bring it back.
+  if (!o.stats.matchingAnyFrequency) return null;
   const p = o.period === 'all' ? undefined : TIME_PERIODS.find(t => t.key === o.period);
   return filtersEmptyViewNotice(o.maxHeadway, p ? formatPeriodRangeLong(p.startHour, p.endHour) : null, o.day);
 }
