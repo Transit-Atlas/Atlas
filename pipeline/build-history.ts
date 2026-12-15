@@ -25,7 +25,7 @@ import { historyV2FromEnv, v1OverV2Refusal } from './historyV2Flag.js';
 import { compileAgencyShapes, formatShapeGap, shapeGaps } from './historyShapes.js';
 import { yearsAvailable } from '../shared/historyV2Reader.js';
 import { getPeriodKeySortValue, yearMonthOf } from './historyPeriods.js';
-import { writeHistoryAgencyList } from '../scripts/build/build-history-agency-list.js';
+import { writeHistoryAgencyList } from '../shared/historyAgencyList.js';
 import { type HistoryPeriodRemaps, remapKeysByPeriod, seedSidecarOnlyKeys } from './historyRouteConfig.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { newReadFailures, readArchiveChanges, readTripDurationRoutes } from './historyBuildArchive.js';

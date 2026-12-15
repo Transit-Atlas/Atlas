@@ -7,19 +7,11 @@
  *   npm run build:history-agencies            # reads R2's atlas/history-config.json
  *   npm run build:history-agencies -- <file>  # reads a local history-config JSON
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/config.js';
 import { historyV2FromEnv } from '../../pipeline/historyV2Flag.js';
-import { buildHistoryAgencyList, type HistoryEligibilityOptions } from '../../shared/historyEligibility.js';
-
-export const HISTORY_AGENCY_LIST_PATH = resolve(import.meta.dirname, '../../shared/data/history-agencies.json');
-
-export function writeHistoryAgencyList(rows: Parameters<typeof buildHistoryAgencyList>[0], options: HistoryEligibilityOptions = {}): number {
-  const list = buildHistoryAgencyList(rows, options);
-  writeFileSync(HISTORY_AGENCY_LIST_PATH, `${JSON.stringify(list, null, 2)}\n`);
-  return list.slugs.length;
-}
+import { HISTORY_AGENCY_LIST_PATH, writeHistoryAgencyList } from '../../shared/historyAgencyList.js';
 
 async function main() {
   const file = process.argv[2];

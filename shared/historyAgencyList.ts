@@ -1,0 +1,17 @@
+/**
+ * Write shared/data/history-agencies.json: the agencies that pass the History bar
+ * (10+ distinct years), so the UI can mark them without loading the multi-MB
+ * history-config.json. build-history.ts refreshes this file on every real run;
+ * scripts/build/build-history-agency-list.ts resyncs it by hand.
+ */
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { buildHistoryAgencyList, type HistoryEligibilityOptions } from './historyEligibility.js';
+
+export const HISTORY_AGENCY_LIST_PATH = resolve(import.meta.dirname, './data/history-agencies.json');
+
+export function writeHistoryAgencyList(rows: Parameters<typeof buildHistoryAgencyList>[0], options: HistoryEligibilityOptions = {}): number {
+  const list = buildHistoryAgencyList(rows, options);
+  writeFileSync(HISTORY_AGENCY_LIST_PATH, `${JSON.stringify(list, null, 2)}\n`);
+  return list.slugs.length;
+}

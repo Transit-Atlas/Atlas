@@ -28,7 +28,6 @@ const SHARED_READS_SRC: Record<string, string> = {
  * fails, and fixing a leak fails until its entry is removed here. Never add entries.
  */
 const PIPELINE_IMPORTS_SCRIPTS_BASELINE = [
-  'pipeline/build-history.ts -> ../scripts/build/build-history-agency-list.js',
   'pipeline/process-gtfs.ts -> ../scripts/lib/publishFlags.js',
   'pipeline/reprocess-derived-artifacts.ts -> ../scripts/lib/publishFlags.js',
 ];
