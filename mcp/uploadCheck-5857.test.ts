@@ -15,6 +15,6 @@ describe('MCP files upload check (CIV-5857)', () => {
     const src = readFileSync(new URL('./releaseMcpFiles.ts', import.meta.url), 'utf8');
     expect(src).toContain('MCP_UPLOAD_CONCURRENCY)');
     expect(src.indexOf('uploadProblems(')).toBeGreaterThan(-1);
-    expect(src.indexOf('uploadProblems(')).toBeLessThan(src.indexOf('splitPaths.manifest), join(out, splitPaths.manifest)'));
+    expect(src.indexOf('uploadProblems(')).toBeLessThan(src.indexOf('join(out, splitPaths.manifest)'));
   });
 });
