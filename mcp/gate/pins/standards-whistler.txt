@@ -57,11 +57,11 @@ ok: true
    "route": "4",
    "name": "4 — Marketplace Shuttle Free Service",
    "why": [
-    "Evening: every 111 min (Irregular), not every 15 min or better"
+    "Evening: every 111 min (every 15 min until 9:09 PM), not every 15 min or better"
    ],
    "figures": [
     "every 12 min",
-    "Irregular"
+    "every 15 min until 9:09 PM"
    ],
    "first": "6:28 AM",
    "last": "9:06 PM",
@@ -157,11 +157,11 @@ ok: true
    "name": "30 — Emerald",
    "why": [
     "Midday: no regular frequency (no service), so it does not meet every 15 min",
-    "Evening: every 97 min (Irregular), not every 15 min or better"
+    "Evening: every 97 min (every 30 min from 8:05 PM), not every 15 min or better"
    ],
    "figures": [
     "no service",
-    "Irregular"
+    "every 30 min from 8:05 PM"
    ],
    "first": "5:16 AM",
    "last": "3:10 AM (after midnight)"
@@ -185,11 +185,11 @@ ok: true
    "route": "33",
    "name": "33 — Alpine/Village",
    "why": [
-    "Midday: every 126 min (Irregular), not every 15 min or better",
+    "Midday: every 126 min (every 41 min from 10:49 AM), not every 15 min or better",
     "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
    ],
    "figures": [
-    "Irregular",
+    "every 41 min from 10:49 AM",
     "some trips (3), but no regular frequency"
    ],
    "first": "10:42 AM",

@@ -52,11 +52,11 @@ ok: true
    "name": "31 — Red Route",
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
+    "Evening: no regular frequency (every 30 min until 8:50 PM), so it does not meet every 15 min"
    ],
    "figures": [
     "every 30 min",
-    "some trips (4), but no regular frequency"
+    "every 30 min until 8:50 PM"
    ],
    "first": "6:25 AM",
    "last": "8:40 PM",
@@ -67,11 +67,11 @@ ok: true
    "name": "32 — Blue Route",
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
+    "Evening: no regular frequency (every 30 min until 8:56 PM), so it does not meet every 15 min"
    ],
    "figures": [
     "every 30 min",
-    "some trips (4), but no regular frequency"
+    "every 30 min until 8:56 PM"
    ],
    "first": "6:02 AM",
    "last": "8:40 PM",
@@ -97,11 +97,11 @@ ok: true
    "name": "41 — Hawk Lot-Hospital",
    "why": [
     "Midday: every 20 min (every 20 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
+    "Evening: no regular frequency (every 20 min until 8:30 PM), so it does not meet every 15 min"
    ],
    "figures": [
     "every 20 min",
-    "some trips (5), but no regular frequency"
+    "every 20 min until 8:30 PM"
    ],
    "first": "4:40 AM",
    "last": "8:20 PM",
@@ -112,11 +112,11 @@ ok: true
    "name": "42 — Hawkeye-Pentacrest",
    "why": [
     "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (7), but no regular frequency), so it does not meet every 15 min"
+    "Evening: no regular frequency (every 40 min until 8:57 PM), so it does not meet every 15 min"
    ],
    "figures": [
     "every 40 min",
-    "some trips (7), but no regular frequency"
+    "every 40 min until 8:57 PM"
    ],
    "first": "6:06 AM",
    "last": "9:06 PM",
@@ -127,11 +127,11 @@ ok: true
    "name": "52 — Finkbine-Pentacrest",
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
+    "Evening: no regular frequency (every 30 min until 9:01 PM), so it does not meet every 15 min"
    ],
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:01 PM"
    ],
    "first": "5:21 AM",
    "last": "9:03 PM",

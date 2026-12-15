@@ -110,11 +110,11 @@ ok: true
    "name": "5 — Dyer",
    "why": [
     "Midday: every 80 min (Irregular), not every 15 min or better",
-    "Evening: every 77 min (Irregular), not every 15 min or better"
+    "Evening: every 77 min (every 40 min until 9:43 PM), not every 15 min or better"
    ],
    "figures": [
     "Irregular",
-    "Irregular"
+    "every 40 min until 9:43 PM"
    ],
    "first": "5:52 AM",
    "last": "9:58 PM",

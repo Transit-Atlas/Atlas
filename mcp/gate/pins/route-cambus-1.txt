@@ -77,7 +77,7 @@ ok: true
    "period": "Evening",
    "hours": "7–11 PM",
    "waitMinutes": null,
-   "shown": "some trips (4), but no regular frequency",
+   "shown": "every 30 min until 8:50 PM",
    "filter": {
     "wait": null,
     "keptAt": null

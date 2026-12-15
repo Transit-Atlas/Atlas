@@ -12,8 +12,8 @@ ok: true
    "period": "AM peak",
    "hours": "6–9 AM",
    "waitMinutes": 79,
-   "shown": "Irregular",
-   "meaning": "Atlas grades this part of the day as every 79 min, not by the trips that run: service starts or stops partway through it (the card: every 45 min from 7:19 AM), and Atlas counts the wait to the edge of the period (6–9 AM). This is Atlas's rule, not a data error.",
+   "shown": "every 45 min from 7:19 AM",
+   "meaning": "Atlas grades this part of the day as every 79 min, not by the trips that run: service starts or stops partway through it, and Atlas counts the wait to the edge of the period (6–9 AM). This is Atlas's rule, not a data error.",
    "filter": {
     "wait": 79,
     "keptAt": null
@@ -77,8 +77,8 @@ ok: true
    "period": "Evening",
    "hours": "7–11 PM",
    "waitMinutes": 86,
-   "shown": "Irregular",
-   "meaning": "Atlas grades this part of the day as every 86 min, not by the trips that run: service starts or stops partway through it (the card: every 45 min until 9:34 PM), and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
+   "shown": "every 45 min until 9:34 PM",
+   "meaning": "Atlas grades this part of the day as every 86 min, not by the trips that run: service starts or stops partway through it, and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
    "filter": {
     "wait": 86,
     "keptAt": null

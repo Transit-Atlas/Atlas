@@ -62,11 +62,11 @@ ok: true
    "name": "Miacomet Loop",
    "why": [
     "Midday: every 45 min (every 45 min), not every 15 min or better",
-    "Evening: every 86 min (Irregular), not every 15 min or better"
+    "Evening: every 86 min (every 45 min until 9:34 PM), not every 15 min or better"
    ],
    "figures": [
     "every 45 min",
-    "Irregular"
+    "every 45 min until 9:34 PM"
    ],
    "first": "7 AM",
    "last": "9:15 PM",
@@ -77,11 +77,11 @@ ok: true
    "name": "Mid Island Loop",
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 105 min (Irregular), not every 15 min or better"
+    "Evening: every 105 min (every 30 min until 9:15 PM), not every 15 min or better"
    ],
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:15 PM"
    ],
    "first": "7 AM",
    "last": "9 PM",
@@ -92,11 +92,11 @@ ok: true
    "name": "Sconset via Old South Road Route — Sconset",
    "why": [
     "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 115 min (Irregular), not every 15 min or better"
+    "Evening: every 115 min (every 60 min until 9:25 PM), not every 15 min or better"
    ],
    "figures": [
     "every 60 min",
-    "Irregular"
+    "every 60 min until 9:25 PM"
    ],
    "first": "7:15 AM",
    "last": "9:15 PM",

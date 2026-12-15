@@ -137,14 +137,14 @@ ok: true
    "route": "4",
    "name": "4 — Downtown - Cataraqui Centre",
    "why": [
-    "Evening: every 64 min (Irregular), not every 30 min or better",
+    "Evening: every 64 min (every 30 min until 9:56 PM), not every 30 min or better",
     "Last wait: 105 min from the last trip to start before 12 AM (10:15 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "figures": [
     "every 30 min",
     "every 30 min",
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:56 PM"
    ],
    "first": "6:15 AM",
    "last": "10:15 PM",
@@ -211,13 +211,13 @@ ok: true
     "AM peak: every 70 min (every 62 min), not every 30 min or better",
     "Midday: every 61 min (every 61 min), not every 30 min or better",
     "PM peak: every 60 min (every 60 min), not every 30 min or better",
-    "Evening: every 110 min (Irregular), not every 30 min or better"
+    "Evening: every 110 min (every 60 min until 9:21 PM), not every 30 min or better"
    ],
    "figures": [
     "every 62 min",
     "every 61 min",
     "every 60 min",
-    "Irregular"
+    "every 60 min until 9:21 PM"
    ],
    "first": "6:45 AM",
    "last": "9:40 PM",
@@ -338,16 +338,16 @@ ok: true
    "route": "19A",
    "name": "19A — Westbrook - Cataraqui Centre",
    "why": [
-    "AM peak: every 72 min (Irregular), not every 30 min or better",
+    "AM peak: every 72 min (every 30 min until 7:48 AM), not every 30 min or better",
     "Midday: no regular frequency (no service), so it does not meet every 30 min",
-    "PM peak: every 71 min (Irregular), not every 30 min or better",
+    "PM peak: every 71 min (every 30 min until 5:49 PM), not every 30 min or better",
     "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 30 min",
     "Last wait: 232 min from the last trip to start before 12 AM (8:08 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "figures": [
-    "Irregular",
+    "every 30 min until 7:48 AM",
     "no service",
-    "Irregular",
+    "every 30 min until 5:49 PM",
     "some trips (2), but no regular frequency"
    ],
    "first": "6 AM",
@@ -359,14 +359,14 @@ ok: true
    "name": "22 — First Canada - Innovation/15",
    "why": [
     "AM peak: every 31 min (every 31 min), not every 30 min or better",
-    "Evening: every 103 min (Irregular), not every 30 min or better",
+    "Evening: every 103 min (every 30 min until 9:37 PM), not every 30 min or better",
     "Late (11 PM–2 AM), the part inside the span (11 PM to 12 AM), towards First Canada via MacCauley: every 36 min typical, longest wait 36 min over 2 trips, not every 30 min or better"
    ],
    "figures": [
     "every 31 min",
     "every 30 min",
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:37 PM"
    ],
    "first": "5:52 AM",
    "last": "11:38 PM",
@@ -444,14 +444,14 @@ ok: true
    "name": "801 — Express - Montreal St Park & Ride - Downtown",
    "why": [
     "PM peak: every 39 min (every 20–39 min), not every 30 min or better",
-    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 30 min",
+    "Evening: no regular frequency (every 30 min until 8:22 PM), so it does not meet every 30 min",
     "Last wait: 225 min from the last trip to start before 12 AM (8:15 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "figures": [
     "every 20 min",
     "every 30 min",
     "every 20–39 min",
-    "some trips (3), but no regular frequency"
+    "every 30 min until 8:22 PM"
    ],
    "first": "5:50 AM",
    "last": "8:15 PM",
@@ -461,14 +461,14 @@ ok: true
    "route": "802",
    "name": "802 — Express - Downtown - Montreal St Park & Ride",
    "why": [
-    "Evening: every 89 min (Irregular), not every 30 min or better",
+    "Evening: every 89 min (every 30 min until 9:31 PM), not every 30 min or better",
     "Last wait: 155 min from the last trip to start before 12 AM (9:25 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "figures": [
     "every 30 min",
     "every 30 min",
     "every 20 min",
-    "Irregular"
+    "every 30 min until 9:31 PM"
    ],
    "first": "6:05 AM",
    "last": "9:25 PM",

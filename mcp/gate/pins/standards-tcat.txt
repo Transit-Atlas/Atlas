@@ -259,11 +259,11 @@ ok: true
    "name": "82",
    "why": [
     "Midday: every 18 min (every 18 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
+    "Evening: no regular frequency (every 30 min until 8:50 PM), so it does not meet every 15 min"
    ],
    "figures": [
     "every 18 min",
-    "some trips (4), but no regular frequency"
+    "every 30 min until 8:50 PM"
    ],
    "first": "7:21 AM",
    "last": "8:40 PM",
@@ -303,11 +303,11 @@ ok: true
    "route": "145",
    "name": "145 — 14S",
    "why": [
-    "Midday: every 122 min (Irregular), not every 15 min or better",
+    "Midday: every 122 min (every 55 min from 10:34 AM), not every 15 min or better",
     "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "figures": [
-    "Irregular",
+    "every 55 min from 10:34 AM",
     "no service"
    ],
    "first": "10:26 AM",

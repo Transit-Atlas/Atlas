@@ -12,7 +12,7 @@ ok: true
   {
    "route": "32",
    "name": "32 — Emerald",
-   "shown": "some trips (7), but no regular frequency"
+   "shown": "every 30 min until 10:41 AM"
   }
  ],
  "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",

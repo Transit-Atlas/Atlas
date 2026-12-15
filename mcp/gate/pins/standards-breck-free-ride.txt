@@ -77,11 +77,11 @@ ok: true
    "name": "Main Street — Trolley Route",
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 69 min (Irregular), not every 15 min or better"
+    "Evening: every 69 min (every 30 min until 9:59 PM), not every 15 min or better"
    ],
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:59 PM"
    ],
    "first": "8:15 AM",
    "last": "9:54 PM",

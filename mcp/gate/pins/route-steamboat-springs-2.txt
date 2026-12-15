@@ -12,7 +12,7 @@ ok: true
    "period": "AM peak",
    "hours": "6–9 AM",
    "waitMinutes": null,
-   "shown": "some trips (5), but no regular frequency",
+   "shown": "every 15 min from 7:58 AM",
    "filter": {
     "wait": null,
     "keptAt": null
@@ -76,7 +76,7 @@ ok: true
    "period": "Evening",
    "hours": "7–11 PM",
    "waitMinutes": null,
-   "shown": "some trips (5), but no regular frequency",
+   "shown": "every 15 min until 8:13 PM",
    "filter": {
     "wait": null,
     "keptAt": null
