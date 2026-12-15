@@ -18,6 +18,7 @@ import { getRouteLabel, routeLabelParts } from '../../shared/routeDisplay';
 import { nameCase } from '../../shared/format';
 import { LIVE_MIN_ANALYSED_SHARE } from '../../shared/rules/live';
 import { mapStopIdOf } from '../../shared/liveStopIds';
+import { parseCsv } from '../../pipeline/parseGtfs';
 import { loadLiveAgencyConfig } from './live-agency-config';
 
 /** CIV-4867: quote-aware CSV records, fields may be quoted with "" inside (one parser for the Live scripts). */
@@ -42,22 +43,16 @@ export function csvRows(text: string): string[][] {
 }
 
 /**
- * CIV-5673 (#2381): quote-aware records keyed by the header, one line at a time (csvRows on each), so a big stop_times
- * never becomes one array of arrays; `keep` drops rows as they are read. segment-delay's readCsvFile reads through it: its
- * own comma split shifted every field after "DOWNTOWN BURLINGTON, JOHN ST".
+ * CIV-5673 (#2381): quote-aware records keyed by the header; `keep` drops rows as they are read. segment-delay's
+ * readCsvFile reads through it: its own comma split shifted every field after "DOWNTOWN BURLINGTON, JOHN ST".
+ * CIV-5850: through the shared CSV parser, so a quoted newline stays in its field (splitting into lines first cut
+ * such a field in two). The text is already whole in memory (callers readFileSync it); short rows keep '' padding.
  */
 export function readCsvByLine(text: string, keep?: (row: Record<string, string>) => boolean): Record<string, string>[] {
-  const lines = text.split(/\r?\n/);
-  const header = csvRows(lines[0]?.replace(/^\uFEFF/, '') ?? '')[0] ?? [];
-  const rows: Record<string, string>[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    if (!lines[i]) continue;
-    const cells = csvRows(lines[i])[0] ?? [];
-    const row: Record<string, string> = {};
-    header.forEach((h, j) => { row[h] = cells[j] ?? ''; });
-    if (!keep || keep(row)) rows.push(row);
-  }
-  return rows;
+  const rows = parseCsv<Record<string, string>>(text);
+  const keys = [...new Set(rows.flatMap(r => Object.keys(r).filter(k => k !== '__parsed_extra')))];
+  const out = rows.map(r => Object.fromEntries(keys.map(k => [k, r[k] ?? ''])));
+  return keep ? out.filter(keep) : out;
 }
 
 /** Quote-aware CSV (stop and route names hold commas), as records keyed by the header. */

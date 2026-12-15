@@ -33,12 +33,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gis.ci.galesburg.il.us/cityofgalesburg-il-us.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280131",
@@ -53,5 +52,6 @@
   "lastTimetableKey": "a5cdebe7268b86c0",
   "timetableChangedAt": "20261109",
   "lastRawArchiveKey": "20280131-7af9779c869ff015",
-  "lastFeedContentKey": "d44f1fb6f795182d"
+  "lastFeedContentKey": "d44f1fb6f795182d",
+  "lastProcessConfigKey": "0aa11c69e4134f25"
 }

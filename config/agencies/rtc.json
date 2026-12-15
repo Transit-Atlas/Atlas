@@ -18,7 +18,7 @@
   "feedUrl": "https://cdn.rtcquebec.ca/Site_Internet/DonneesOuvertes/googletransit.zip",
   "lastFeedExpiry": "20270319",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Sainte-Foy, Quebec",
     "Les Rivières, Quebec",
@@ -28,10 +28,10 @@
     "La Cité-Limoilou, Quebec",
     "Québec, Quebec"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270607",
+  "expiredFeedCheckExpiry": "20270608",
   "timezone": "America/Montreal",
   "feedQuality": {
     "status": "review",
@@ -53,8 +53,7 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -62,12 +61,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://cdn.rtcquebec.ca/Site_Internet/DonneesOuvertes/googletransit.zip",
-  "lastPeekedExpiry": "20270607",
-  "lastServiceWeek": "ef35c1599d91cc6a",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261211",
-  "lastRawArchiveKey": "20270607-c64cb30f45e0f144",
-  "lastFeedContentKey": "6b60867dd4fae207",
+  "lastPeekedExpiry": "20270608",
+  "lastServiceWeek": "9f15da8080a38d76",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261212",
+  "lastRawArchiveKey": "20270608-247c0bdf31ab5133",
+  "lastFeedContentKey": "bc8c4a59eb01189b",
   "dataLicense": {
     "url": "https://www.rtcquebec.ca/donnees-ouvertes",
     "attribution": "required",
@@ -76,6 +75,7 @@
     "updatedLabel": "mises à jour le",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "b17ea992ef9d5d55",
-  "timetableChangedAt": "20261211"
+  "lastTimetableKey": "a065f2af7eb99a4a",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "538905c67e2e1004"
 }

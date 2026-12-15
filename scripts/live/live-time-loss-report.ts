@@ -5,12 +5,12 @@
  *   npx tsx scripts/live/live-time-loss-report.ts --segments <agency>-<route>-segments.json [--out-dir tmp/time-loss] [--top 10]
  *
  * Writes <out-dir>/<agency>-<route>.json (every listed stop pair) and <agency>-<route>.md (the top --top per band and
- * direction). Rules and wording: docs/GLOSSARY.md "## Live" (see src/utils/timeLossReport.ts).
+ * direction). Rules and wording: docs/GLOSSARY.md "## Live" (see shared/timeLossReport.ts).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
-import { TIME_LOSS_BANDS, timeLossReport, type TimeLossReport, type TimeLossRow } from '../../src/utils/timeLossReport';
-import type { SegmentBand, SegmentDelayData } from '../../src/utils/segmentDelayView';
+import { TIME_LOSS_BANDS, timeLossReport, type TimeLossReport, type TimeLossRow } from '../../shared/timeLossReport';
+import type { SegmentBand, SegmentDelayData } from '../../shared/liveSegmentData';
 import { minutesText } from '../../shared/liveFormat';
 import { LIVE_PERIOD_KEYS, PERIOD_LABELS } from '../../shared/rules/periods';
 import { ALL_DAY_LABEL } from '../../mcp/allDayLabel';

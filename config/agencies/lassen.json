@@ -21,7 +21,7 @@
   "lastFeedExpiry": "20270501",
   "lastFeedVersion": "UTC: 14-Sep-2026 21:59",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -37,7 +37,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 8,
+      "featureCount": 9,
       "feedExpiry": "20270501",
       "routeCount": 4,
       "problemShapes": 0,
@@ -45,8 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -59,5 +58,6 @@
   "feedObtainedAt": "20260914",
   "lastFeedStart": "20260914",
   "lastTimetableKey": "c8ab0f2e4d2e6083",
-  "timetableChangedAt": "20260914"
+  "timetableChangedAt": "20260914",
+  "lastProcessConfigKey": "04c0d175e5207293"
 }

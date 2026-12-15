@@ -34,7 +34,7 @@
     "Chicago Lawn, Illinois",
     "Skokie, Illinois"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -62,8 +62,7 @@
       "mismatchRoutes": 3,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -75,5 +74,6 @@
   "lastRawArchiveKey": "20271231-0a5de21294b4a2d7",
   "lastFeedContentKey": "05e8539f278ea188",
   "lastTimetableKey": "e3a5291a0f6501b6",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "16238283d8c9a7ce"
 }

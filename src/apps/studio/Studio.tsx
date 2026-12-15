@@ -10,7 +10,7 @@ import ModeTab from '../../components/ModeTab';
 import { ModeTabsProvider } from '../../components/ModeTabLabel';
 import { AGENCY_COLUMN } from '../../../shared/noticeCopy';
 import { agencyNames } from '../../../shared/agencyName';
-import { getSavedStudioAgency, saveStudioAgency, studioAgencyAtMap } from '../../utils/studioAgency';
+import { getSavedStudioAgency, saveStudioAgency, studioAgencyAtMap, studioAgencyToFollow } from '../../utils/studioAgency';
 import { useSidebarFrame } from '../../context/SidebarFrame';
 import { PAGE_NAMES, tabTitle } from '../../../shared/pageNames';
 import { STUDIO_LEGACY_PARAMS, STUDIO_MANIFEST_DEV_URL, STUDIO_PAGES, parseStudioPath, studioAgencyFrom, studioAgencyListFrom, studioLegacyLocation, studioPageFor, studioPath, type StudioLocation, type StudioPageKey } from '../../../shared/studioAgencies';
@@ -23,6 +23,7 @@ import Live from './Live';
 import { useLiveAgency } from '../live/LiveAgencyPage';
 import StudioNoData from './StudioNoData';
 import { type StudioMenu } from './StudioChips';
+import { WidePanelHideProvider } from '../../components/ui/WidePanel';
 import { STUDIO_NO_SEARCH, StudioSearchProvider, type StudioSearchState } from './StudioSearch';
 import { AgencyDataSourceLink } from '../../components/Interval/cardUi';
 import { AgenciesChip } from '../../components/Interval/FilterChips';
@@ -31,7 +32,7 @@ import { ModeFoldSlot, MODE_EASE, useModeArriving, useModeLeaving } from '../../
 import { FEATURES } from '../../../shared/config';
 import { StudioMapFrameProvider, studioFrameKey } from '../../context/StudioMapFrame';
 import { MAP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../../shared/urlSchema';
-import { takeFirstVisit } from '../../components/Interval/map/mapView';
+import { peekFirstVisit, takeFirstVisit } from '../../components/Interval/map/mapView';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { NOW_PERIOD, type PeriodSetting } from '../../utils/nowPeriod';
 
@@ -55,11 +56,13 @@ export interface StudioProps {
   settings?: StudioGeneralSettings;
   /** False while App is leaving Studio: the open page fades out, as the main map's modes do (CIV-1921). */
   active?: boolean;
+  /** CIV-5797: the agencies at the map's centre (Interval's centreAgencySlugs, the same source as the map's Now clock). */
+  centreSlugs?: readonly string[];
   /** The top bar's search box, App's (CIV-2001). */
   searchBox?: StudioSearchState;
 }
 
-export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settings, active = true, searchBox }: StudioProps) {
+export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settings, active = true, searchBox, centreSlugs }: StudioProps) {
   // The address is the frame's (CIV-1924): /studio, /studio/<page>/<agency>/<route>. Pages never read or write it.
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -122,7 +125,9 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   // map only for something the user picked here (an agency, a route) or a first visit with no view of its own. Opening a page
   // (Live, Fleet, Schedules) never does, whatever agency it opens on (mapView.ts has no reason for it).
   const userPicked = useRef<boolean | null>(null);
-  if (userPicked.current === null) userPicked.current = takeFirstVisit();
+  // CIV-5748: read without using it up while rendering (a render React throws away would lose it); taken once this one sticks.
+  if (userPicked.current === null) userPicked.current = peekFirstVisit();
+  useEffect(() => { takeFirstVisit(); }, []);
   const pick = (next: Partial<StudioLocation>) => { userPicked.current = true; go(next); };
   const setRoute = (r: string | null) => pick({ route: r });
   const nameOf = (s: string) => { const a = agencyCatalog.find(x => x.slug === s); return a ? agencyNames(a).name : s; };
@@ -197,11 +202,30 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
     // opening a page from Studio's main menu while the map is already on this agency counts as framed too, so the map stays.
     // CIV-4420 (#2268): opened from Studio's menu over an agency no page lists (Calgary), the page opens on that agency and its
     // no-data note; slug there is the list's fallback (YRT), which moved the map to Newmarket.
-    const target = closed && inView ? inView : slug;
+    // CIV-5797: the map's centre as it is now (the map writes its position past the router), so reopening over Buffalo opens
+    // the NFTA, not the TTC Studio closed on.
+    const atMapNow = closed ? studioAgencyAtMap(window.location.search, agencyCatalog, listedAnywhere) : null;
+    const target = closed && atMapNow ? atMapNow : slug;
     const onAgency = closed && studioAgencyAtMap(window.location.search, agencyCatalog, listedAnywhere) === target;
     if (onAgency || framedMemory.current?.startsWith(`${target}:`)) framedMemory.current = studioFrameKey(target);
     go({ page: k, agency: target, route: keep });
   };
+  // CIV-5797 (Ryan opened Live over Buffalo, "No Live data for the NFTA yet", panned to Toronto and the NFTA note stayed): an
+  // open page follows the agency at the map's centre once the centre leaves its agency's area, without moving the map
+  // (counted as framed, CIV-4911). Over no agency's area (a lake) it keeps the one it has.
+  // A pick from the agency menu holds until the map's centre moves to another agency's area (CIV-5718's Agencies button):
+  // the centre the agency was shown at is kept, and only a different centre moves the page on.
+  const centreKey = (centreSlugs ?? []).join('|');
+  const shownAt = useRef<{ slug: string; centre: string } | null>(null);
+  useEffect(() => {
+    if (!open || !page || !slug) return;
+    if (shownAt.current?.slug !== slug) shownAt.current = { slug, centre: centreKey };
+    const next = studioAgencyToFollow(slug, centreSlugs ?? [], centreKey !== shownAt.current.centre, studioAgencyAtMap(window.location.search, agencyCatalog, listedAnywhere));
+    if (!next) return;
+    framedMemory.current = studioFrameKey(next);
+    userPicked.current = false;
+    go({ agency: next, route: null });
+  }, [open, page, slug, centreKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Remember the agency when it is the one asked for, never a fallback another page's list swapped in.
   useEffect(() => { if (active && page && slug && slug === wantedAgency && pageAgencies?.includes(slug)) saveStudioAgency(slug); }, [active, page, slug, wantedAgency, pageAgencies]);
   useEffect(() => { if (active) document.title = tabTitle(PAGE_NAMES.studio, agency); }, [active, agency]);
@@ -211,6 +235,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
     <StudioSettingsProvider value={settings ?? null}>
     <StudioSearchProvider value={searchBox ?? STUDIO_NO_SEARCH}>
     <StudioMapFrameProvider value={mapFrame}>
+    <WidePanelHideProvider canHide={open && !v.route && !v.noData}>
       {/* CIV-3187 (Ryan picked 1: "should the apps/modes do the same thing where they de-expand when you enter into one of
           them?"): with a page open, the other Studio tabs fold to their icon by the main map's own tab rule. */}
       {active && tabsPortal && page && createPortal(
@@ -247,6 +272,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
         </div>
         )}</ModeFoldSlot>
       )}
+    </WidePanelHideProvider>
     </StudioMapFrameProvider>
     </StudioSearchProvider>
     </StudioSettingsProvider>

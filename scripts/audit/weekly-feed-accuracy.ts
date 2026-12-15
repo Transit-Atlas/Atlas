@@ -10,6 +10,7 @@
  *   validator.json         scripts/audit/validate-changed-feeds.ts --out
  *   identity.json          npm run audit-agency-identity -- --json
  *   expired-sources.json   npm run audit-expired-sources's stdout
+ *   grading.json           scripts/audit/gradingDisagreement.ts --from-archive --out (CIV-5853; its own section, counts only)
  * It reads config/release-gate-holds.json, public/data/index.json and shared/data/reported-problems.json itself.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -20,6 +21,7 @@ import type { ValidationIssue } from '../../pipeline/validation.js';
 import { staleFeedRows, type StaleFeedAgency } from './report-stale-feeds.js';
 import { assertKnownFlags } from '../../pipeline/cliFlags.js';
 import { arg } from '../lib/cliArg.js';
+import { gradingSectionMarkdown } from './gradingDisagreement.js';
 
 const args = process.argv.slice(2);
 assertKnownFlags(args, { '--dir': 'value', '--today': 'value', '--issue-body': 'flag' });
@@ -61,6 +63,13 @@ let markdown = weeklyAccuracyMarkdown({
 });
 const failed = Object.entries(validator?.failed ?? {});
 if (failed.length) markdown += `\nThe validator couldn't run on: ${failed.map(([slug, why]) => `\`${slug}\` (${why})`).join(', ')}.\n`;
+// CIV-5853: the grading disagreement counts, or why they're missing this week.
+const gradingPath = join(dir, 'grading.json');
+let grading: Parameters<typeof gradingSectionMarkdown>[0] = null;
+let gradingNotRun: string | undefined;
+if (!existsSync(gradingPath)) gradingNotRun = 'no grading.json';
+else try { grading = JSON.parse(readFileSync(gradingPath, 'utf8')); } catch { gradingNotRun = "grading.json isn't readable"; }
+markdown += gradingSectionMarkdown(grading, gradingNotRun);
 // --issue-body: cut to fit one GitHub issue, pointing to the run page (which gets the full list).
 const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: run } = process.env;
 process.stdout.write(args.includes('--issue-body') ? fitIssueBody(markdown, server && repo && run ? `${server}/${repo}/actions/runs/${run}` : undefined) : markdown);

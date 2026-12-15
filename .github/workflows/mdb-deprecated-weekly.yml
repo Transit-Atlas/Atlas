@@ -1,4 +1,4 @@
-name: "Feeds: weekly deprecated MobilityDatabase feed check"
+name: "Monitor: weekly deprecated MobilityDatabase feed check"
 
 # CIV-4796: MobilityDatabase sometimes deprecates a feed id and moves the agency to a new one, while the old
 # latest.zip keeps answering with its last zip, so refresh sees no error (CIV-4785: TART's mdb-94 ended 2026-12-01

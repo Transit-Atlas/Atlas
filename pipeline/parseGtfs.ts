@@ -9,10 +9,27 @@ import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
 /**
  * Parse a CSV string into an array of typed objects.
  */
-export const parseCsv = <T>(text: string): T[] => {
+export const parseCsv = <T>(text: string): T[] => parseCsvResult<T>(text).rows;
+
+/** parseCsv's rows plus the parser's row errors, for a validator that must refuse a malformed file (CIV-5850). */
+export const parseCsvResult = <T>(text: string): { rows: T[]; errors: string[] } => {
     const result = Papa.parse(text, csvConfig);
-    return result.data as T[];
+    return { rows: result.data as T[], errors: result.errors.map(e => (e.row != null ? `row ${e.row + 1}: ${e.message}` : e.message)) };
 };
+
+/**
+ * CIV-5850: a CSV with no header row, as arrays of fields, read in parseCsv's dialect (values trimmed, blank lines
+ * skipped; quoted commas, doubled quotes and newlines kept). For files whose header the caller matches itself.
+ */
+export const parseCsvRecords = (text: string): string[][] =>
+    Papa.parse<string[]>(text, { skipEmptyLines: csvConfig.skipEmptyLines, transform: csvConfig.transform }).data;
+
+/**
+ * CIV-5850: the first data row of a CSV text, parsed by parseCsv above, so quoted headers, commas inside
+ * quoted values and doubled quotes are read as the CSV actually says. Null for empty or header-only text.
+ */
+export const parseCsvFirstRow = (text: string): Record<string, string> | null =>
+    parseCsv<Record<string, string>>(text)[0] ?? null;
 
 /** One text file this big (bytes once unzipped) is parsed as a stream: V8 cannot hold a string over ~512 MB (CIV-114). */
 export const STREAM_PARSE_MIN_BYTES = 128 * 1024 * 1024;

@@ -63,3 +63,25 @@ describe('one arrow rule for all five rows', () => {
   });
 });
 
+
+// CIV-5993 (Ryan: "these numbers dont look alighned properly height wise"): a measure and its two figures are one row on one
+// baseline, in Studio's narrow card too; CIV-5554's overflow rule stays: the figures never wrap, the name does.
+describe.each([false, true])('WeekTable rows, narrow=%s (CIV-5993)', narrow => {
+  it('puts each name and both its figures in one row, on one baseline', () => {
+    render(<WeekTable tiles={kpiTiles(weekly, spread)} narrow={narrow} />);
+    const table = screen.getByRole('table');
+    expect(table.querySelector('th[scope="colgroup"]')).toBeNull();
+    const rows = [...table.querySelectorAll('tbody tr')];
+    expect(rows.map(r => r.querySelector('th')?.textContent)).toEqual(['Late', 'Trip time', 'Extra wait', 'Bunching', 'Service delivered']);
+    for (const r of rows) {
+      const cells = [...r.children];
+      expect(cells).toHaveLength(3);
+      for (const c of cells) expect(c.className).toMatch(/\balign-baseline\b/);
+      expect(cells[0].className).toMatch(/whitespace-normal/);
+      for (const c of cells.slice(1)) {
+        expect(c.className).toMatch(/whitespace-nowrap/);
+        expect(c.textContent).not.toBe('');
+      }
+    }
+  });
+});

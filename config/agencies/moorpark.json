@@ -22,7 +22,7 @@
   "cities": [
     "Simi Valley, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -45,8 +45,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -62,5 +61,6 @@
   "lastTimetableKey": "cdad6c7951e91c50",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270301-34cf43ae1181f452",
-  "lastFeedContentKey": "bd89c91bf6fe1af0"
+  "lastFeedContentKey": "bd89c91bf6fe1af0",
+  "lastProcessConfigKey": "64592d66ede76f24"
 }

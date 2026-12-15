@@ -9,6 +9,7 @@
  * made (docs/legal/PRIVACY.md #mcp).
  */
 import { TAGS_SQL, type McpTagsKey } from './mcpInclude';
+import { countedCall } from './mcpLinks';
 
 /** The app named in initialize, as far as the log keeps it. */
 export interface McpClientInfo { name: string | null; version: string | null }
@@ -50,10 +51,10 @@ export const versionCommit = (version: string | null | undefined): string | null
 
 /** The hosted server's totals per app and tool (client_name is null on calls logged before CIV-4222). */
 /** CIV-5502: each group also by its link's Include tags, so the page's Include picks can filter it. */
-export const CALL_GROUPS_SQL = `SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(CASE WHEN ok = 0 AND COALESCE(bad_input, 0) = 0 THEN 1 ELSE 0 END) AS errors, SUM(COALESCE(bad_input, 0)) AS badInput, SUM(ms) AS totalMs, MAX(ms) AS maxMs, server_version AS version, ${TAGS_SQL} AS tags FROM calls c LEFT JOIN testers t ON t.name = c.tester GROUP BY client_name, tool, server_version, tags`;
+export const CALL_GROUPS_SQL = `SELECT client_name AS client, tool, COUNT(*) AS calls, SUM(CASE WHEN ok = 0 AND COALESCE(bad_input, 0) = 0 THEN 1 ELSE 0 END) AS errors, SUM(COALESCE(bad_input, 0)) AS badInput, SUM(ms) AS totalMs, MAX(ms) AS maxMs, server_version AS version, ${TAGS_SQL} AS tags FROM calls c LEFT JOIN testers t ON t.name = c.tester WHERE ${countedCall()} GROUP BY client_name, tool, server_version, tags`;
 
 /** CIV-5529: each hosted link's calls per app (client_name; null before CIV-4222), for its card's app breakdown. */
-export const LINK_APPS_SQL = 'SELECT tester, client_name AS client, COUNT(*) AS calls FROM calls GROUP BY tester, client_name';
+export const LINK_APPS_SQL = `SELECT tester, client_name AS client, COUNT(*) AS calls FROM calls WHERE ${countedCall('')} GROUP BY tester, client_name`;
 
 /** A line of the local server's call log (_reports/mcp-calls/<YYYY-MM>.jsonl in the main checkout). */
 export interface McpLocalCall { at: string; client: string | null; clientVersion: string | null; tool: string; args: unknown; questionId: string | null; ok: boolean; /** CIV-5198: the error answered the input (absent on older lines). */ badInput?: boolean; error: string | null; ms: number; serverVersion: string }
@@ -104,3 +105,38 @@ export function withOtherApps(rows: readonly McpCallTotal[]): McpCallTotal[] {
   };
   return [...rows.filter(r => r.calls > MCP_OTHER_APPS_MAX_CALLS), other];
 }
+
+/**
+ * CIV-5773 (Ryan: "we still have the same versionmultiple times omfg"): one row per version ("0.33.8"), its builds
+ * ("0.33.8+eca491f", ...) folded inside, newest version first. Built from the hosted server's calls only: the local test
+ * log's builds never reach it (one per chat's worktree, CIV-5773's 85 builds of 0.33.7).
+ */
+export interface McpVersionBuild extends McpCallTotal { built: string | null }
+export interface McpVersionRow extends McpCallTotal { builds: McpVersionBuild[]; built: string | null }
+/** "0.33.8" newest first, by each number in turn; null (calls before version tracking) last. */
+export function compareVersionsNewestFirst(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (y[i] ?? 0) - (x[i] ?? 0);
+  return 0;
+}
+export function hostedVersionRows(hosted: readonly McpCallGroup[], builtOn: Record<string, string> = {}): McpVersionRow[] {
+  const byVersion = new Map<string | null, McpVersionBuild[]>();
+  for (const b of callTotals(hosted, 'version')) {
+    const v = b.key == null ? null : b.key.split('+')[0];
+    byVersion.set(v, [...(byVersion.get(v) ?? []), { ...b, built: b.key ? builtOn[b.key] ?? null : null }]);
+  }
+  return [...byVersion].map(([key, builds]) => {
+    const calls = builds.reduce((n, b) => n + b.calls, 0);
+    const built = builds.map(b => b.built).filter((d): d is string => d != null).sort().at(-1) ?? null;
+    return {
+      key, calls, built,
+      errors: builds.reduce((n, b) => n + b.errors, 0), badInput: builds.reduce((n, b) => n + b.badInput, 0),
+      averageMs: calls ? builds.reduce((n, b) => n + b.averageMs * b.calls, 0) / calls : 0, maxMs: Math.max(0, ...builds.map(b => b.maxMs)),
+      builds: builds.sort((a, b) => (b.built ?? '').localeCompare(a.built ?? '') || b.calls - a.calls),
+    };
+  }).sort((a, b) => compareVersionsNewestFirst(a.key, b.key));
+}
+

@@ -13,6 +13,7 @@ import Pill from '../ui/Pill';
 import ExpandDialog, { ExpandButton } from '../ui/ExpandDialog';
 import LegendItem from '../ui/LegendItem';
 import { headwayEvery, runTimeAmount } from '../../utils/headwayText';
+import { SPARK_BAR_OPACITY, SparkBar, SparkColumnBox } from '../charts/SparkBar';
 import { TripTimeStrip, AxisOverlay, tripTimeAxisTicks, tripTimeHeading, FULL_DAY_BAR_SHAPE, CARD_BAR_SHAPE, FULL_DAY_COLUMN_ROW, type TripTimeStack } from './TripTimeStrip';
 import { type TripTimeSeries } from '../../utils/tripTime';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
@@ -47,7 +48,7 @@ export const SPARKLINE_PAIRED_HEIGHT_PHONE = 44;
 
 const HOURS = SPARKLINE_HOURS;
 
-const BAR_OPACITY = { active: 'opacity-90', lit: 'opacity-60', dim: 'opacity-40' } as const;
+const BAR_OPACITY = SPARK_BAR_OPACITY;
 
 // Label positions: 6 AM, 12 PM, 6 PM, 12 AM
 const HOUR_LABELS = SPARKLINE_HOUR_LABELS;
@@ -332,10 +333,7 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
                 className="flex-1 min-w-0 flex flex-col items-center"
                 title={hasValue && !expanded && hourTitle ? hourTitle(h) : tripsOnly > 0 && !expanded ? countOf(tripsOnly, 'trip') : undefined}
               >
-                <div style={{ height: H }} className="relative flex items-end justify-center w-full">
-                  {isTooltipHover && hasValue && (
-                    <div data-testid="sparkline-hover-column" className="absolute inset-0 rounded-sm bg-[var(--bg-btn-hover)] pointer-events-none" />
-                  )}
+                <SparkColumnBox height={H} hovered={isTooltipHover && hasValue}>
                   {tripsOnly > 0 && (
                     <div
                       data-testid="sparkline-trips-only"
@@ -357,13 +355,10 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
                         ))}
                       </div>
                     ) : (
-                      <div
-                        style={{ height: barH, background: barColor }}
-                        className={`${barShape} transition-[background,opacity] ${TRANSITION_INSTANT} ${isTooltipHover ? 'opacity-100' : opacity}`}
-                      />
+                      <SparkBar height={barH} color={barColor!} shape={barShape} opacity={opacity} hovered={isTooltipHover} />
                     )
                   )}
-                </div>
+                </SparkColumnBox>
               </div>
             );
           })}

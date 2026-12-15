@@ -39,6 +39,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   historyNameFromDesc?: boolean;
   /** CIV-5447: History keeps the routes excludeRouteShortNames leaves off the map (historyFeedConfig). */
   historyKeepsExcludedRoutes?: boolean;
+  /** CIV-5448: single History figures the build leaves out (pipeline/historyHiddenFigures.ts). */
+  historyHiddenFigures?: Array<{ route: string; period: string; day: 'rep' | 'sat' | 'sun'; part: string; reason: string; issue: string; date: string }>;
   /**
    * CIV-2335: the refresh on `refreshedAt` let a red headway-shift through because the output matched the
    * feed from the same date last year; publish-data-release accepts that flag while lastRefreshedAt matches.

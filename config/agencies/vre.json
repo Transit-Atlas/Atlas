@@ -18,9 +18,9 @@
   ],
   "feedUrl": "https://gtfs.vre.org/containercdngtfsupload/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-61/latest.zip",
-  "lastFeedExpiry": "20270311",
+  "lastFeedExpiry": "20270314",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Dale City, Virginia",
     "Centreville, Virginia",
@@ -29,10 +29,10 @@
     "Washington, District of Columbia",
     "Arlington, Virginia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270311",
+  "expiredFeedCheckExpiry": "20270314",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -43,15 +43,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 6,
-      "feedExpiry": "20270311",
+      "feedExpiry": "20270314",
       "routeCount": 2,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -60,12 +59,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.vre.org/containercdngtfsupload/google_transit.zip",
-  "lastPeekedExpiry": "20270311",
+  "lastPeekedExpiry": "20270314",
   "lastServiceWeek": "ef4288b1af2374dc",
-  "feedObtainedAt": "20261211",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20260504",
-  "lastRawArchiveKey": "20270311-ccb632a5d366186f",
-  "lastFeedContentKey": "acb493a738c6eecc",
+  "lastRawArchiveKey": "20270314-a9d0435c40d95694",
+  "lastFeedContentKey": "8e3cd321420ed9a2",
   "lastTimetableKey": "947d1811005a3825",
   "timetableChangedAt": "20261211",
   "shows": {
@@ -83,5 +82,6 @@
     "url": "https://vre.org/assets/1/6/VRE_Mobile_Developer_2024.pdf",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "033a8515af0d9ccf"
 }

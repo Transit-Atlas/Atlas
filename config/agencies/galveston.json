@@ -21,7 +21,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.remix.com/island_transit_us.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,8 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20271231-c9a0de88c005dfa9",
   "lastFeedContentKey": "acacd17594ab9554",
@@ -59,5 +58,6 @@
   "lastServiceWeek": "51808e94edaa8fd1",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "31a23e8faed52cd4",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "17bd344a49455d8e"
 }

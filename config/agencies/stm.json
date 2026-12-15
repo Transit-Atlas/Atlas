@@ -44,7 +44,7 @@
     "Rosemont–La Petite-Patrie, Quebec",
     "Ville-Marie, Quebec"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270321",
@@ -67,8 +67,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Montreal",
   "lastFeedSourceKind": "configured",
@@ -84,5 +83,6 @@
   "lastTimetableKey": "17dc7b8e334776b4",
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270321-d2a0c3de7763c463",
-  "lastFeedContentKey": "da9418182d5b4d7d"
+  "lastFeedContentKey": "da9418182d5b4d7d",
+  "lastProcessConfigKey": "5a76416bd84e39af"
 }

@@ -11,6 +11,7 @@ import { type DataRelease, dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, NoVeri
 import { joinAgencyDays, splitAgencyDays } from '../../shared/agencyDayFiles';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';
 import { reportLoadFailure } from './errorReports';
+import { agencyInPublicRelease, type ShowsEntry } from '../../shared/agencyShows';
 
 /** A hung agency download must fail (and be retried) rather than hold the load queue forever. */
 export const AGENCY_FETCH_TIMEOUT_MS = 60_000;
@@ -25,12 +26,27 @@ export class AgencyFileNotFoundError extends Error {
   }
 }
 
-export interface AgencyGeoSource {
+export interface AgencyGeoSource extends ShowsEntry {
   slug: string;
   name: string;
   url: string;
   corridorsUrl?: string;
   previewOnly?: boolean;
+  /** A boundary-only service: no route files anywhere. */
+  onDemandOnly?: boolean;
+}
+
+/** What says whether a release holds an agency's files. */
+type AgencyReleaseSource = Pick<AgencyGeoSource, 'slug' | 'previewOnly' | 'onDemandOnly' | 'shows' | 'staged'>;
+
+/**
+ * CIV-5958 (#1855): whether reading the agency's files from `release` can find them. A hidden agency isn't in the public
+ * release and an on-demand-only one has no route files, so asking is a 404; a beta-only agency reads the beta bucket's own
+ * files, and with no release the unversioned files are read as before.
+ */
+export function releaseHoldsAgency(release: DataRelease | null, agency: AgencyReleaseSource): boolean {
+  if (agency.onDemandOnly) return false;
+  return !release || !!agency.previewOnly || agencyInPublicRelease(agency);
 }
 
 /**
@@ -243,7 +259,7 @@ export function fetchAgencyStopEdges(agency: Pick<AgencyGeoSource, 'slug' | 'pre
  * edges. An empty list when the file can't be read: the switch then draws nothing for that agency.
  */
 const stretchesCache = new Map<string, Promise<GeoJSON.Feature[]>>();
-export function fetchAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<GeoJSON.Feature[]> {
+export function fetchAgencyStretches(agency: AgencyReleaseSource): Promise<GeoJSON.Feature[]> {
   let pending = stretchesCache.get(agency.slug);
   if (!pending) {
     // Kept for the session, so the switch's check and the layer share one request; a failed fetch is not kept.
@@ -252,8 +268,9 @@ export function fetchAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'pre
   }
   return pending;
 }
-async function readAgencyStretches(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<GeoJSON.Feature[]> {
+async function readAgencyStretches(agency: AgencyReleaseSource): Promise<GeoJSON.Feature[]> {
   const release = await resolveDataRelease(agency.previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL);
+  if (!releaseHoldsAgency(release, agency)) return [];
   const url = release
     ? dataReleaseAgencyUrl(release, `${agency.slug}${STRETCHES_SUFFIX}`, agency.previewOnly)
     : getAgencyArtifactUrls(agency.slug, { previewOnly: agency.previewOnly }).stretchesUrl;
@@ -278,6 +295,8 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
   const release = await resolveDataRelease(releaseBase);
   // Beta-only agencies live in a bucket that has no release pointer yet.
   if (!release && !agency.previewOnly && verifiedReleaseRequired()) throw new NoVerifiedDataReleaseError();
+  // The same answer a 404 gives, without asking (CIV-5958).
+  if (!releaseHoldsAgency(release, agency)) throw new AgencyFileNotFoundError(agency.slug);
   const fetchUrl = release
     ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly)
     : agency.url || arts.url;
@@ -386,7 +405,7 @@ async function dayFilesRelease(agency: AgencyGeoSource) {
   // Beta-only agencies have no release.
   if (agency.previewOnly) return null;
   const release = await resolveDataRelease(R2_PUBLIC_URL);
-  return releaseHasAgencyDayFiles(release) ? release : null;
+  return releaseHasAgencyDayFiles(release) && releaseHoldsAgency(release, agency) ? release : null;
 }
 
 /**

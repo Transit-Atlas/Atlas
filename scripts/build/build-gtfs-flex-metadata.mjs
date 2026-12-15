@@ -1,16 +1,16 @@
 import fs from 'node:fs/promises';
 import JSZip from 'jszip';
-import Papa from 'papaparse';
+import { parseCsv } from '../../pipeline/parseGtfs.ts';
 import { addWindow } from './gtfs-flex-windows.mjs';
 
 const [inputPath, outputPath] = process.argv.slice(2);
 if (!inputPath || !outputPath) {
-  console.error('Usage: node scripts/build/build-gtfs-flex-metadata.mjs <gtfs-flex.zip> <output.ts>');
+  console.error('Usage: npx tsx scripts/build/build-gtfs-flex-metadata.mjs <gtfs-flex.zip> <output.ts>');
   process.exit(1);
 }
 
 const zip = await JSZip.loadAsync(await fs.readFile(inputPath));
-const readCsv = async name => Papa.parse(await zip.file(name).async('text'), { header: true, skipEmptyLines: true }).data;
+const readCsv = async name => parseCsv(await zip.file(name).async('text'));
 const [routes, bookingRules] = await Promise.all([
   readCsv('routes.txt'),
   readCsv('booking_rules.txt'),

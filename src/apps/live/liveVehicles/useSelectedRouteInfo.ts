@@ -2,11 +2,11 @@ import { useCallback, useMemo } from 'react';
 import { effectiveMode, knownModeLabel, type EffectiveModeInput } from '../../../../shared/modes';
 import { GENERIC_VEHICLE, vehicleModeWord } from '../../../../shared/format';
 import { routeFeatureForShortName } from '../../../../shared/routeKey';
-import type { RouteGroup } from './types';
+import type { RouteId } from './types';
 
 type RouteFeatureFn = (slug: string, routeShortName: string) => ReturnType<typeof routeFeatureForShortName>;
 
-export function useSelectedRouteInfo(selectedGroup: RouteGroup | null, routeFeature: RouteFeatureFn) {
+export function useSelectedRouteInfo(selectedGroup: RouteId | null, routeFeature: RouteFeatureFn) {
   // The selected route's long name and the feed's route_type (so the title reads the same as the regular route card's).
   const selectedRouteProps = useMemo(() => {
     const feature = selectedGroup ? routeFeature(selectedGroup.agencySlug, selectedGroup.routeShortName) : undefined;

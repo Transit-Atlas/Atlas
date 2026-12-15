@@ -19,7 +19,7 @@
   "lastFeedExpiry": "20270701",
   "lastFeedVersion": "UTC: 08-Dec-2026 21:55",
   "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270701",
@@ -44,8 +44,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -57,5 +56,6 @@
   "lastTimetableKey": "fbb4ac9e70259b5d",
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270701-74a394721647bf5c",
-  "lastFeedContentKey": "d1da28f0671388ef"
+  "lastFeedContentKey": "d1da28f0671388ef",
+  "lastProcessConfigKey": "0024169edf86175e"
 }

@@ -34,6 +34,7 @@ import { mergeBaseHistory } from './historyBuildSeeds.js';
 import { artifactDirectionSplits, loadAllCurrentHeadways } from './historyBuildCurrent.js';
 import { applyRouteIdentitySplits } from './historyBuildIdentitySplit.js';
 import { buildHistoryData, type HistoryRegistryEntry } from './historyBuildAgencies.js';
+import { readHistoryHiddenFigures } from './historyHiddenFigures.js';
 import { agencyShows } from '../shared/agencyShows.js';
 
 config({ path: resolve('.env.local') });
@@ -166,10 +167,12 @@ async function main() {
   if (aliasMerged > 0) console.log(`Merged ${aliasMerged} aliased route keys.`);
   const splitOrigin = applyRouteIdentitySplits(v2, buildYear, archiveRoutes, sidecarRoutes, currentHeadways, shapePeriods, routeAliases);
 
-  const { historyData, shapeRouteYears, tripDurationUndated } = buildHistoryData({
+  const { historyData, shapeRouteYears, tripDurationUndated, hiddenFigureMisses } = buildHistoryData({
     v2, buildYear, buildYm, buildReport, archiveRoutes, registryBySlug, currentHeadways, routeAliases, retiredRoutes, holidayPeriods,
     sidecarRoutes, sidecarRefDates, sidecarSupplementalPeriods, splitOrigin, coverageBySlug, tripDurationRoutes,
+    hiddenFigures: readHistoryHiddenFigures(),
   });
+  for (const miss of hiddenFigureMisses) console.warn(`${process.env.GITHUB_ACTIONS ? '::warning title=History hidden figure::' : ''}${miss}`);
 
   if (v2) {
     // CIV-843: years about to be published whose routes lose their real line (no shape_id, or one not in
@@ -187,7 +190,7 @@ async function main() {
     const reportPath = resolve('tmp/history-build-report.json');
     mkdirSync(dirname(reportPath), { recursive: true });
     writeFileSync(reportPath, JSON.stringify(buildReport, null, 2));
-    console.log(`Build report: ${buildReport.drops.length} snapshots dropped, ${buildReport.superseded} same-year superseded, ${buildReport.yearDisagreements.length} year disagreements >25%, ${buildReport.mixedMethodRoutes.length} routes mixing old and v2 values -> ${reportPath}`);
+    console.log(`Build report: ${buildReport.drops.length} snapshots dropped, ${buildReport.superseded} same-year superseded, ${buildReport.yearDisagreements.length} year disagreements >25%, ${buildReport.mixedMethodRoutes.length} routes mixing old and v2 values, ${buildReport.limitedYears.length} route-years read limited (in ${new Set(buildReport.limitedYears.map(l => l.slug)).size} agencies) -> ${reportPath}`);
     for (const v of buildReport.visibility) {
       if (v.currentWithoutRecentSnapshot.length || v.oldKeysWithoutCurrentMatch.length || v.spikes.length) {
         console.log(`  visibility ${v.slug}: ${v.currentWithoutRecentSnapshot.length} current routes without a recent snapshot, ${v.oldKeysWithoutCurrentMatch.length} old keys without a current match, ${v.spikes.length} spikes`);
@@ -237,7 +240,7 @@ async function main() {
   console.log(`Generated ${historyData.length} agencies → atlas/history-config.json (R2)`);
   // Keep the UI's small eligible-agency list in step with what was just published (commit it).
   const eligible = writeHistoryAgencyList(historyData, { realYearsOnly: v2 });
-  console.log(`Wrote shared/data/history-agencies.json (${eligible} agencies) — commit it`);
+  console.log(`Wrote shared/data/history-agencies.json (${eligible} agencies); the site's build rereads it from the published file (CIV-5884)`);
 }
 
 main().catch(err => {

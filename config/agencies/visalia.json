@@ -17,7 +17,7 @@
   "cities": [
     "Visalia, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270106",
@@ -44,8 +44,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -55,5 +54,6 @@
   "feedObtainedAt": "20250102",
   "lastFeedStart": "20250102",
   "lastTimetableKey": "67141c7bb029abb8",
-  "timetableChangedAt": "20250102"
+  "timetableChangedAt": "20250102",
+  "lastProcessConfigKey": "ebb749e9f7324e7a"
 }

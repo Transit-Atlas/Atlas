@@ -5,7 +5,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { splitRouteKey } from '../../../shared/routeKey';
 import { liveHandoffSettled, mapFocusRoute } from '../../utils/routeFocus';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
-import { liveFollowsRoute } from '../../../shared/livePollingConfig';
+import { liveFollowsHere } from '../../lib/liveFollowsHere';
 import { MAP_URL, urlParamUpdate } from '../../../shared/urlSchema';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { encodeRouteChooserParam, ROUTE_CHOOSER_PARAM } from '../../../shared/shareUrlState';
@@ -161,7 +161,7 @@ export function useLiveHandoff({ onLiveRouteSelected, selectedRoute, layers, set
     if (!fc) return;
     const feature = fc.features.find(f => routeKey(f.properties as ShapeProperties) === selectedRoute);
     const rsn = (feature?.properties as ShapeProperties | undefined)?.routeShortName;
-    if (!rsn || !liveFollowsRoute(agencySlug, rsn)) return;
+    if (!rsn || !liveFollowsHere(agencySlug, rsn)) return;
     handedToLiveRef.current = true;
     setLiveHandoff({ route: selectedRoute, liveRouteAtHandoff: mapFocusRoute(liveOverlayRef.current?.focus) });
     onLiveRouteSelected(agencySlug, rsn);

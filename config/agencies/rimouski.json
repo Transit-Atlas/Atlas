@@ -19,7 +19,7 @@
   "timezone": "America/Montreal",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.donneesquebec.ca/recherche/dataset/d2d92b84-4361-42f0-81eb-3c395bc54597/resource/bd4021ba-d3ae-4d3b-b8fd-016405166761/download/gtfsrimouskibus.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270214",
@@ -40,8 +40,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270214-80f1b14c52b32baa",
   "lastFeedContentKey": "6361fa445cdb5947",
@@ -57,5 +56,6 @@
   "lastServiceWeek": "2b5e4980da13555d",
   "feedObtainedAt": "20261125",
   "lastTimetableKey": "7bca2693532c1601",
-  "timetableChangedAt": "20261125"
+  "timetableChangedAt": "20261125",
+  "lastProcessConfigKey": "d2a95c9d0513b225"
 }

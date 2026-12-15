@@ -18,6 +18,13 @@ describe('isRetryableR2Error', () => {
     expect(isRetryableR2Error(new Error('NoSuchKey'))).toBe(false);
   });
 
+  it('retries a 429 or any 5xx by status, not a 4xx like 403 (CIV-5857)', () => {
+    const withStatus = (n: number) => Object.assign(new Error('x'), { $metadata: { httpStatusCode: n } });
+    expect(isRetryableR2Error(withStatus(429))).toBe(true);
+    expect(isRetryableR2Error(withStatus(503))).toBe(true);
+    expect(isRetryableR2Error(withStatus(403))).toBe(false);
+  });
+
   it('retries an AggregateError with an empty message but a retryable code/name', () => {
     // Shape produced by Node's internalConnectMultiple on dual-stack timeout —
     // .message is '' and the signal lives on .code/.name instead (2026-07-20, 2026-07-27 outages).

@@ -18,6 +18,13 @@ describe('a quoted comma stays inside its field (CIV-5673)', () => {
   it('drops rows through keep as it reads', () => {
     expect(readCsvByLine('a,b\n1,x\n2,y\n', r => r.a === '2')).toEqual([{ a: '2', b: 'y' }]);
   });
+  it('keeps a quoted newline inside its field, and pads a short row (CIV-5850)', () => {
+    expect(readCsvByLine('stop_id,stop_name,stop_lat\n1,"one\ntwo",43.3\n2,"say ""hi""",43.4\n3,short\n')).toEqual([
+      { stop_id: '1', stop_name: 'one\ntwo', stop_lat: '43.3' },
+      { stop_id: '2', stop_name: 'say "hi"', stop_lat: '43.4' },
+      { stop_id: '3', stop_name: 'short', stop_lat: '' },
+    ]);
+  });
   it("segment-delay's readCsvFile reads through it, with no comma split of its own", () => {
     const src = readFileSync('scripts/live/segment-delay/setup.ts', 'utf8');
     expect(src).toContain("return readCsvByLine(readFileSync(path, 'utf8'), keep);");

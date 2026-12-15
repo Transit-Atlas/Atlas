@@ -4,7 +4,7 @@ import {
   LIVE_RECORDER_ONLY_FEEDS, RECORDER_SLUGS, STM_TRIP_UPDATES_URL, STM_VEHICLE_POSITIONS_URL, TTC_TRIP_UPDATES_URL,
   TTC_VEHICLE_POSITIONS_URL,
 } from './liveArchiveFeeds.js';
-import { agencyShows } from './agencyShows.js';
+import { agencyShows, type ShowsWhere } from './agencyShows.js';
 import agencyTimezones from './data/agency-timezones.json' with { type: 'json' };
 import { LIVE_TTC_FOLLOWED_ROUTES } from './rules/live.js';
 import { RECORDER_AGENCY_ROUTES } from './liveRecorderRouteConfigs.js';
@@ -523,14 +523,15 @@ export const livePublishedRoutes = (slug: string): string[] => [...new Set([
 /**
  * CIV-2056: Live reads every vehicle of this route: one of its polled routes, or an agency whose whole feed the Live map
  * shows (Kingston). A route of a filtered feed (the MBTA's) can't be told by its short name, so it isn't.
+ * `where`: the build asking (agencyShows), this process's own when left out; the browser asks through liveFollowsHere (CIV-5998).
  */
-export function liveFollowsRoute(slug: string, routeShortName: string): boolean {
+export function liveFollowsRoute(slug: string, routeShortName: string, where?: ShowsWhere): boolean {
   const polled = getPolledRoute(slug, routeShortName);
   if (polled) return isLiveEligibleRoute(polled);
   if (liveShowsFollowedRoute(slug, routeShortName)) return true;
   if (liveMapArchiveFeed(slug)?.positions.routeFilterSource === '.+') return true;
   // CIV-4212: a recorder-only agency that keeps its whole feed (Spokane), where its Live analysis shows (the Mac only today).
-  return LIVE_RECORDER_ONLY_FEEDS.some(f => f.slug === slug && f.routeFilterSource === '.+') && agencyShows(slug, 'liveAnalysis');
+  return LIVE_RECORDER_ONLY_FEEDS.some(f => f.slug === slug && f.routeFilterSource === '.+') && agencyShows(slug, 'liveAnalysis', where);
 }
 
 /** Every city on the Live map, the one list Studio's Live reads too (CIV-2046): polled routes plus the archiver's map feeds. */

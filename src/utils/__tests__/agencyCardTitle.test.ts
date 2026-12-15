@@ -10,7 +10,7 @@ const agencies = Array.isArray(catalog) ? catalog : catalog.agencies;
 
 describe('agency card place name: one source for the map and History (CIV-1428, #1027)', () => {
   it('both views take the card title from agencyCardTitle and neither builds its own', () => {
-    for (const file of ['components/Interval/AgencyCard.tsx', 'apps/history/useHistoryAgencyNames.ts']) {
+    for (const file of ['components/Interval/agencyCard/AgencyCardHeader.tsx', 'apps/history/useHistoryAgencyNames.ts']) {
       const text = src(file);
       expect(text, file).toMatch(/agencyCardTitle\(/);
       expect(text, file).not.toMatch(/agencyNames\([^)]*\)\.card\b/);

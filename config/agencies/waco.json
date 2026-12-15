@@ -32,20 +32,19 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 33,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281215",
       "routeCount": 16,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-16",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -85,7 +84,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://wacotransit.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
   "lastPeekedExpiry": "20501231",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -97,5 +96,7 @@
   "noFeedEnd": true,
   "lastTimetableKey": "41ad7a0b48d6d1d3",
   "timetableChangedAt": "20261102",
-  "refusedFeedSha256": "81807d6e5d523f19ddb548d9fce4639964c9f48788b2917496d9db42e5c1e35e"
+  "refusedFeedSha256": "2a109d5fea73d447cc5c42b2c8c37987bf22e4ab98c28e8da8645d0d20f90ec5",
+  "refusedSince": "20261214",
+  "lastProcessConfigKey": "ac711af205987b20"
 }

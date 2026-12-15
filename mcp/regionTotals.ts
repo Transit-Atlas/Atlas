@@ -47,8 +47,9 @@ export async function unknownCountry(ctry: string): Promise<{ countryNote: strin
  * CIV-4790 (CIV-4770: Marketing hand-summed "16,205 routes"): the agencies and routes Atlas has in a country or region, and
  * overall by country. The totals are the site's own (shared/data/atlas-coverage.json, written by coverageTotals in
  * shared/agencyIndex.ts from the same agency summaries the Agencies page counts), so the two can't disagree. What this
- * server has figures for (answeredHere), the agencies whose schedule ended over 90 days ago (still counted) and the rest
- * (left out by their data terms, or with no schedules here) come from its ranking files, as separate fields.
+ * server has figures for (answeredHere), the agencies whose schedule ended over 90 days ago (not in the site total,
+ * CIV-5843: the site totals count only the agencies its index lists) and the rest (left out by their data terms, or
+ * with no schedules here) come from its ranking files, as separate fields.
  */
 export async function networkTotals(reg: string, ctry: string) {
   const site = siteCoverage.public;
@@ -65,7 +66,8 @@ export async function networkTotals(reg: string, ctry: string) {
   const count = (xs: typeof entries) => ({ agencies: xs.length, routes: xs.reduce((n, e) => n + e.weekdayRoutes, 0) });
   const here = count(served), over = count(ended);
   const dates = served.flatMap(e => e.members.map(m => ends.get(m.slug) ?? null)).filter((d): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
-  const left = { agencies: total.agencies - here.agencies - over.agencies, routes: total.routes - here.routes - over.routes };
+  // CIV-5843: the site total already leaves the long-ended agencies out, so they are not subtracted again here.
+  const left = { agencies: total.agencies - here.agencies, routes: total.routes - here.routes };
   return {
     ...total,
     ...(!ctry ? { byCountry: site.byCountry.map(c => ({ name: c.country, agencies: c.agencies, routes: c.routes })) } : !reg ? { byRegion: rows.map(r => ({ name: r.region, agencies: r.agencies, routes: r.routes })) } : {}),
