@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://ridewsta.com/gtfs",
   "region": "North Carolina",
+  "ntdId": "40012",
   "mdbFeedUrl": "https://ridewsta.com/gtfs",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": "Aug 30 start - Rev 1",

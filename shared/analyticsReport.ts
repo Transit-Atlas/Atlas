@@ -1,5 +1,6 @@
 import { apiPath } from './rules/paths.js';
 import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
+import type { AnalyticsFilterRow } from './analyticsFilters.js';
 /**
  * CIV-2068: the internal Analytics page (dev server only). Ryan: "Well GA we have been using though", then picked 1: the
  * page reads Google Analytics (the GA4 Data API) through the local API (local-api/analytics.ts), with a read-only
@@ -45,7 +46,18 @@ export interface AnalyticsWindow {
   actions: AnalyticsRow[];
   /** Visitors by city, GA's "(not set)" left out. */
   cities: AnalyticsRow[];
+  /** CIV-5784: filter_changed by filter and value (shared/analyticsFilters.ts). */
+  filters: AnalyticsFilterRow[];
+  /** CIV-5781: engaged visits (ENGAGED_EVENTS) in the window and the one before it. */
+  engaged: { now: number; previous: number };
 }
+
+/**
+ * CIV-5781 (Ryan, 2026-12-14, "Sure" to "engaged visits: share of visits that picked a route or stop or exported a map"):
+ * the one definition of an engaged visit, a visit with at least one of these events (src/lib/analyticsEvents.ts names;
+ * engagedVisits-5781.test.ts checks each is one). ANALYTICS_COPY.engagedDefinition says it on the tile's hover.
+ */
+export const ENGAGED_EVENTS: readonly string[] = ['route_selected', 'stop_selected', 'map_exported'];
 
 /** Events GA sends by itself (page loads, scrolls, sessions); the Actions chart shows only Atlas's own. */
 export const GA_AUTOMATIC_EVENTS: readonly string[] = ['page_view', 'session_start', 'first_visit', 'user_engagement', 'scroll', 'click', 'file_download', 'form_start', 'form_submit', 'video_start', 'video_progress', 'video_complete', 'view_search_results'];
@@ -61,6 +73,16 @@ export const actionName = (event: string): string => {
  * views from a window that starts before it read high, so the page says so until the window has moved past it.
  */
 export const PAGE_VIEWS_FIXED_ON = '2026-11-22';
+/**
+ * CIV-5807 (Ryan asked whether the note is still relevant): true while the window or the one before it, which every "vs
+ * prior N days" change compares with, reaches back before PAGE_VIEWS_FIXED_ON. `lastDay` is the window's last day
+ * (yyyy-mm-dd, yesterday); the note goes by itself once the comparison window has moved past the fix.
+ */
+export function pageViewsOverCounted(days: number, lastDay: string): boolean {
+  const comparisonStart = new Date(`${lastDay}T00:00:00Z`);
+  comparisonStart.setUTCDate(comparisonStart.getUTCDate() - (days * 2 - 1));
+  return comparisonStart.toISOString().slice(0, 10) < PAGE_VIEWS_FIXED_ON;
+}
 /** `reason` (CIV-4931): why Google's answer failed, in a few words, for the page's unavailable line. Absent without the key. */
 export type AnalyticsResponse = { available: true; windows: AnalyticsWindow[] } | { available: false; reason?: string };
 
@@ -71,11 +93,27 @@ export const ANALYTICS_COPY = {
   /** A key figure's count for the shorter period. */
   shorter: (days: number, count: string) => `Last ${days} days: ${count}`,
   figuresHeading: 'Overview',
+  /**
+   * CIV-5781: each tile's window (Ryan said yes to labelling the big number's), and the two new tiles. Not asked for: the
+   * wording of these and of ownVisits (Strategy's critique on CIV-5774), held for the marketing round.
+   */
+  window: (days: number) => `Last ${days} days`,
+  engaged: 'Engaged visits',
+  engagedDefinition: 'Share of visits that picked a route or stop or exported a map',
+  topSource: 'Top source',
+  /** The engaged tile's line: how many visits that is. */
+  engagedCount: (count: string, visits: string) => `${count} of ${visits} visits`,
+  /** The top source's line and its 14-day line. */
+  sourceShare: (percent: string) => `${percent} of visits`,
+  sourceShorter: (days: number, source: string, percent: string) => `Last ${days} days: ${source}, ${percent}`,
+  ownVisits: 'May include the Atlas team’s own visits. Open the site with ?atlas_internal=1 to leave yours out.',
   /** "On this page" labels, one or two words each (Ryan, 2026-11-22: "On this page stuff is supposed to be 1-2 words max"). */
   nav: { overview: 'Overview', daily: 'Visitors', actions: 'Actions', sources: 'Sources', pages: 'Pages', where: 'Locations' },
   actions: 'What Visitors Did',
   action: 'Action',
   times: 'Times',
+  /** CIV-5784: the filter breakdown under the actions chart. Not asked for: this heading (marketing panel 2026-12-14, _review/civ-5808/marketing-panel.md). */
+  filters: 'Filters Visitors Changed',
   cities: 'Top Cities',
   city: 'City',
   /** The returning-visitors card's second line: their share of all visitors. */
@@ -91,6 +129,9 @@ export const ANALYTICS_COPY = {
     unreachable: 'Google Analytics couldn’t be reached',
   },
   loading: LOADING_LABEL,
+  // CIV-5774 (Ryan: "split up ... all the analytics page(s) into internal and external"): Atlas's own visits never reach Google
+  // Analytics (src/lib/internalTest.ts), so the Internal tab has no figures. Not asked for: this wording.
+  internalNone: 'Atlas’s own visits aren’t counted: Google Analytics never loads on this machine, the local network or a browser opened with ?atlas_internal=1, so there are no Internal figures. Everything on the External tab is outside visitors.',
   totals: { visits: 'Visits', visitors: 'Visitors', pageViews: 'Page views', visitSeconds: 'Time per visit', returning: 'Returning visitors' },
   pages: 'Top Pages',
   where: 'Where Visitors Are',

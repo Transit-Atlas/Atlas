@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://tulsa.rideralerts.com/InfoPoint/GTFS-Zip.ashx",
   "region": "Oklahoma",
+  "ntdId": "60018",
   "lastFeedExpiry": "20270410",
   "lastFeedVersion": "20261207",
   "lastRefreshedAt": "2026-12-08",

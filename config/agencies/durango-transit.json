@@ -11,6 +11,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-456/latest.zip",
   "lastFeedExpiry": "20300131",
   "region": "Colorado",
+  "ntdId": "80206",
   "lastFeedVersion": "2026.11 Trolley-Loop-Fix",
   "lastRefreshedAt": "2026-11-23",
   "lastFeedCheckAt": "20261211",

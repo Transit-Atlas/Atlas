@@ -4,6 +4,7 @@ import { FEATURES } from '../rules/flags';
 import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
+import { LIVE_MAP_TITLE } from '../liveWording';
 import { AI_EXAMPLE_EXCHANGE, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
@@ -38,7 +39,10 @@ const LIVE_AGENCIES = `for the agencies ${PRODUCT_NAMES.live} records`;
 const LIVE_RAN = 'where vehicles ran late or close together';
 export const LIVE_RAN_CLAUSE = `${LIVE_AGENCIES}, ${LIVE_RAN}`;
 const SCHEDULES_HEADLINE = 'See how often every route is scheduled to run, across every agency.';
-export const aboutHeadline = (live: boolean): string => live ? `See how often every route is scheduled to run and, ${LIVE_RAN_CLAUSE}.` : SCHEDULES_HEADLINE;
+// CIV-5753: Ryan vetoed the Live headline ("LMFAO OMFG "and for the agenvcies atlas live records"": it wrapped to 9 lines
+// on a phone). The headline is the one from before 5753 until he picks a short one (Waiting on Ryan); Live's scope stays in
+// the line under it (aboutIntro).
+export const aboutHeadline = (_live: boolean): string => SCHEDULES_HEADLINE;
 export const ABOUT_HEADLINE = aboutHeadline(FEATURES.live);
 /** The About hero's line under the headline (CIV-5753): the panel's top pick where Live shows, else ATLAS_MAP_SUMMARY. */
 export const aboutIntro = (live: boolean): string => live ? `Atlas puts every agency’s published schedules on one map, by frequency, time of day and place, and adds ${LIVE_RAN} ${LIVE_AGENCIES}.` : ATLAS_MAP_SUMMARY;
@@ -140,16 +144,16 @@ export const AI_ASSISTANT_COPY = {
  */
 export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCopy | null) => {
   // CIV-5327: the cards and their order are the feature inventory's list for the page (PAGE_CARDS.mcp); Ask carries the
-  // dated answer, What You Can Ask the coverage line, and the tested card follows Works with Your AI Tools.
+  // dated answer and What You Can Ask the coverage line. CIV-5692 (Ryan, 2026-12-14: "should this one be at the bottom by the
+  // demo card"): the tested card is the page's last card, just above the demo card (`closing`), not among the others.
   const cards = PAGE_CARDS.mcp.flatMap((card): FeatureCardCopy[] => {
     const words = cardWords(card);
     // CIV-5712: the real question and answer shown as asked, never told in a sentence about them.
     if (card.way === 'mcpAsk') return [{ title: words.title, text: words.text, exchange: AI_EXAMPLE_EXCHANGE }];
     if (card.way === 'mcpCovers') return [{ title: words.title, text: `${words.text} ${coverage.text}` }];
-    if (card.way === 'mcpHosted') return [words, ...(tested ? [tested] : [])];
     return [words];
   });
-  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], demo: AI_ASSISTANT_COPY.access };
+  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], closing: tested, demo: AI_ASSISTANT_COPY.access };
 };
 
 /**
@@ -162,6 +166,17 @@ export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCop
  * three readers didn't know what "MCP" meant). Editorial wrote the lines under CIV-4304, one form for all three: a short
  * imperative sentence saying what the page lets you do; the MCP line is Ryan's own example.
  */
+/**
+ * CIV-5790 (Ryan, second time: ""about" on all3 is not much better", "like we can use a different word for each if we want",
+ * "based on the tool u know"): each product card's link says what you do next with that tool. Panel picks (run in-session,
+ * 2026-12-14), settled by Editorial; each still leads to the product's page, not into the product.
+ */
+export const PRODUCT_CARD_LINKS = {
+  live: `Take a look at ${LIVE_MAP_TITLE}`,
+  studio: `See what ${PAGE_NAMES.studio} does`,
+  mcp: 'See how to connect',
+} as const;
+
 export const PRODUCT_SUBHEADINGS = {
   live: 'See where transit is running right now.',
   studio: 'Look closer at one agency’s service, route by route.',

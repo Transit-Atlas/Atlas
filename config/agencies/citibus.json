@@ -16,6 +16,7 @@
   ],
   "feedUrl": "http://data.trilliumtransit.com/gtfs/lubbock-tx-us/lubbock-tx-us.zip",
   "region": "Texas",
+  "ntdId": "60010",
   "lastFeedExpiry": "20270601",
   "lastFeedVersion": "UTC: 10-Dec-2026 17:52",
   "lastRefreshedAt": "2026-12-13",

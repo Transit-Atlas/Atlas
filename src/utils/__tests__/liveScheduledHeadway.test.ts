@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { liveScheduledHeadway } from '../../../shared/liveScheduledHeadway';
+import { liveNotRunningNow, liveScheduledHeadway, liveScheduledRows, liveScheduledRowsNow, noTripsInPeriodLine } from '../../../shared/liveScheduledHeadway';
 import { branchDisplayPeriodHeadway } from '../../../shared/routeFacts';
+import { liveNotRunningText } from '../../../shared/noticeCopy';
 import ttc96json from './fixtures/ttc-96-weekday.json';
 import ttc29json from './fixtures/ttc-29-weekday.json';
 
@@ -48,5 +49,43 @@ describe('no scheduled figure in a part of the day a route does not run (CIV-574
     expect(liveScheduledHeadway(miway108, 'miway::108', 'Weekday', 'midday', null)).toBeNull();
     expect(liveScheduledHeadway(miway108, 'miway::108', 'Weekday', 'late', null)).toBeNull();
     expect(liveScheduledHeadway(miway108, 'miway::108', 'Weekday', 'amPeak', null)).toEqual(expect.any(Number));
+  });
+});
+
+// CIV-5765 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): a part of the day with no trips gives
+// the route card's own no-trips line and no Scheduled figure; one with some trips (MiWay 108 at weekday midday: some trips,
+// no regular frequency) never reads as not running and keeps the card's own lines.
+describe('not running right now (CIV-5765, CIV-5788)', () => {
+  const at = (hhmm: string) => new Date(`2026-12-14T${hhmm}:00-05:00`);
+  const rowsAt = (hhmm: string) => [0, 1].flatMap(d => liveScheduledRowsNow(miway108, [], 'miway', '108', { directionId: d, label: '' }, at(hhmm)) ?? []);
+  it('MiWay 108 at 10:30 AM has a trip under way: no line, the card\'s own Scheduled line', () => {
+    expect(liveNotRunningNow(miway108, 'miway', '108', at('10:30'))).toBeNull();
+    expect(rowsAt('10:30').map(r => r.value)).toEqual(['every 29 min until 10:48 AM']);
+  });
+  // CIV-5788: the clock, not the part of the day. Midday has trips (to 10:57 AM), but none is under way at noon.
+  it('MiWay 108 at noon: not running right now, the next trip at 3:15 PM, no Scheduled line', () => {
+    expect(liveNotRunningNow(miway108, 'miway', '108', at('12:00'))).toBe(liveNotRunningText('3:15 PM'));
+    expect(rowsAt('12:00')).toEqual([]);
+  });
+  it('MiWay 108 at 3:30 PM runs again (its first afternoon trip boards at 3:15)', () => {
+    expect(liveNotRunningNow(miway108, 'miway', '108', at('15:30'))).toBeNull();
+    expect(rowsAt('15:30').map(r => r.headwayMin)).toEqual([32]);
+  });
+  it('MiWay 108 late at night: not running, no next trip that day, no Scheduled line', () => {
+    expect(liveNotRunningNow(miway108, 'miway', '108', at('23:30'))).toBe(liveNotRunningText(null));
+    expect(rowsAt('23:30')).toEqual([]);
+  });
+  it('guard: no minute of the weekday gives a Scheduled line while the route is not running', () => {
+    for (let m = 6 * 60; m < 24 * 60; m += 5) {
+      const hhmm = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+      if (liveNotRunningNow(miway108, 'miway', '108', at(hhmm))) expect(rowsAt(hhmm), hhmm).toEqual([]);
+    }
+  });
+  it('guard: no part of the day with no trips gives a Scheduled figure', () => {
+    const rows = miway108.features.map(f => f.properties as { departuresByHour?: Record<string, number> });
+    const none = (['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight'] as const).filter(p => noTripsInPeriodLine(rows, p));
+    // Overnight has its 5 AM trip (the next morning's first, counted in Overnight as the card counts it).
+    expect(none).toEqual(['late']);
+    for (const p of none) for (const d of [0, 1]) expect(liveScheduledRows(miway108, 'miway::108', 'Weekday', p, d).filter(r => r.headwayMin != null), p).toEqual([]);
   });
 });

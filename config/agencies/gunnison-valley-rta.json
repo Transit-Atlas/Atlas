@@ -10,6 +10,7 @@
   ],
   "feedUrl": "http://mjcaction.com/MJC_GTFS_Public/gunnisonrta_google_transit.zip",
   "region": "Colorado",
+  "ntdId": "80150",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-163/latest.zip",
   "bbox": [
     38.54,

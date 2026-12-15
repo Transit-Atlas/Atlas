@@ -20,6 +20,14 @@ describe('docs paragraph gap (CIV-5761)', () => {
     }
   });
   it("the legal intro's paragraphs sit in one DOCS_PARAGRAPH_GAP block", () => {
-    expect(read('src/pages/LegalPage.tsx')).toMatch(/<div className=\{DOCS_PARAGRAPH_GAP\}>\{doc\.intro\.map/);
+    // CIV-5761 reopened: the "Last updated" header sits in the same block, so the intro is one paragraph gap under it.
+    expect(read('src/pages/LegalPage.tsx')).toMatch(/<div className=\{DOCS_PARAGRAPH_GAP\}>\s*<header>[\s\S]*?\{doc\.updated\}[\s\S]*?<\/header>\s*\{doc\.intro\.map/);
+  });
+  it("a research story's intro and method take the story's paragraph gap (STORY_PARAGRAPH_GAP), not a typed space-y", () => {
+    for (const f of ['src/components/research/ResearchHeader.tsx', 'src/components/research/ResearchMethod.tsx']) {
+      const src = read(f);
+      expect(src, f).toMatch(/STORY_PARAGRAPH_GAP/);
+      expect(src, f).not.toMatch(/space-y-\d/);
+    }
   });
 });

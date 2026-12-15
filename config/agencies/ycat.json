@@ -16,6 +16,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-17/latest.zip",
   "region": "Arizona",
+  "ntdId": "90233",
   "lastRefreshedAt": "2026-12-08",
   "lastFeedExpiry": "20270101",
   "lastFeedVersion": null,

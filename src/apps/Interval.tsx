@@ -46,7 +46,7 @@ import { useViewportBounds, useMapErrorsCard, useMergedSearch, useResearchCounts
 import { MapFooterRow } from './intervalView/MapFooterRow';
 import { SelectionCards } from './intervalView/SelectionCards';
 import { HeaderControls } from './intervalView/HeaderControls';
-import { NOW_PERIOD } from '../utils/nowPeriod';
+import { NOW_PERIOD, centreTimezone } from '../utils/nowPeriod';
 import { CompareMapPanes } from './intervalView/CompareMapPanes';
 import { useHistoryCompareSides } from '../context/HistoryMapOverlay';
 import { linkCompareMaps } from '../utils/compareMapSync';
@@ -153,6 +153,8 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     prevSearchFocused.current = searchFocused;
   }, [searchFocused, setHoveredBranch]);
 
+  // CIV-5794: the clock Now reads, set from the map's centre below (centreTimezone); the viewer's until the map has one.
+  const [viewTimezone, setViewTimezone] = useState<string | null>(null);
   const {
     maxHeadway, setMaxHeadway,
     selectedAgencies, setSelectedAgenciesByUser,
@@ -162,7 +164,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     hideSpan, setHideSpan,
     hideLimitedService, setHideLimitedService,
     livePollingOnly, setLivePollingOnly,
-  } = useMapFilters({ searchParams, agencies, onDemandAllowed, selectedRoute, selectedStop });
+  } = useMapFilters({ searchParams, agencies, onDemandAllowed, selectedRoute, selectedStop, viewTimezone });
 
   // Compare mode (beta): side A is the normal day, time and frequency; side B has its own day, time
   // and frequency. Modes, agencies and the irregular-route settings are shared by both maps.
@@ -251,6 +253,8 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     onViewportAgencySlugsChange?.(viewportSlugKey ? viewportSlugKey.split('|') : []);
   }, [viewportSlugKey, onViewportAgencySlugsChange]);
   const centreSlugKey = useMemo(() => centreAgencySlugs(agencies, bounds).sort().join('|'), [agencies, bounds]);
+  // CIV-5794: Now on the map reads the clock of the agencies at its centre (centreTimezone), as Studio and Live do.
+  useEffect(() => { setViewTimezone(centreTimezone(agencies, centreSlugKey ? centreSlugKey.split('|') : [])); }, [agencies, centreSlugKey]);
   useEffect(() => {
     onCentreAgencySlugsChange?.(centreSlugKey ? centreSlugKey.split('|') : []);
   }, [centreSlugKey, onCentreAgencySlugsChange]);

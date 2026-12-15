@@ -86,7 +86,7 @@ describe('patternRunTimeRows (CIV-945)', () => {
   const withPatterns = { directionLabels: { '0': 'Southbound' }, runningTime: { patterns: { '0': [p('main', 'A', 'U', 17, 500, 27), p('shortTurn', 'A', 'Q', 13, 160, 23)] }, bands: { all: {} }, byHour: {} } } as unknown as LiveV3;
   it('gives one row per pattern, the main pattern first, each labelled with its kind and ends, the stops in the hover', () => {
     const rows = patternRunTimeRows(withPatterns, 'all', 0, nice)!;
-    expect(rows.map(r => r.label)).toEqual(['Main: A → U', 'Short turn: A → Q']);
+    expect(rows.map(r => r.label)).toEqual(['Main: A → U', 'Turns back early: A → Q']);
     expect(rows.map(r => r.main)).toEqual([true, false]);
     expect(rows[1].typical).toBe(23);
     expect(rows[0].figures).toMatch(/^Southbound: 17 stops, /);
@@ -99,7 +99,7 @@ describe('patternRunTimeRows (CIV-945)', () => {
   });
   it('leaves out a trimmed main row no longer than a short turn', () => {
     const tunnel = { ...withPatterns, runningTime: { ...withPatterns.runningTime, patterns: { '0': [{ ...p('main', 'Q', 'S', 13, 500, 22), patternStops: 18, fullPattern: false }, { ...p('shortTurn', 'L', 'S', 13, 300, 23), patternStops: 14, fullPattern: false }] } } } as unknown as LiveV3;
-    expect(patternRunTimeRows(tunnel, 'all', 0, nice)!.map(r => r.label)).toEqual(['Short turn: L → S']);
+    expect(patternRunTimeRows(tunnel, 'all', 0, nice)!.map(r => r.label)).toEqual(['Turns back early: L → S']);
   });
   it('is null for an older file', () => {
     expect(patternRunTimeRows(v3, 'all', 0, nice)).toBeNull();

@@ -13,6 +13,7 @@
   "lastFeedVersion": "09_21_2026",
   "lastRefreshedAt": "2026-11-02",
   "region": "Iowa",
+  "ntdId": "70011",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2083/latest.zip",
   "bbox": [
     42.46,

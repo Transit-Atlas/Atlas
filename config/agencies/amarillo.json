@@ -14,6 +14,7 @@
   ],
   "feedUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/12076/ACT_GTFS_24.zip",
   "region": "Texas",
+  "ntdId": "60001",
   "lastFeedExpiry": "20261230",
   "lastFeedVersion": "20260701",
   "lastRefreshedAt": "2026-11-16",

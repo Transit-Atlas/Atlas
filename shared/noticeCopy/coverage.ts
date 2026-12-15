@@ -20,7 +20,7 @@ export const COVERAGE_COLUMNS = {
 /** The History cell: the pill for agencies in public History (10 years or more), and the count for those with fewer archived years. */
 export const COVERAGE_HISTORY = {
   public: '10+ years',
-  years: (n: number) => (n === 1 ? '1 year' : `${n} years`),
+  years: (n: number) => `${n} ${plural(n, 'year')}`,
   /**
    * CIV-5352: an agency whose History has a reading at every schedule change (the MBTA pilot), not one a year. Editorial's
    * words under the CIV-4304 rule, from Ryan's own for the pilot (2026-12-11: "every single schedule u know").

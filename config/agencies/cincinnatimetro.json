@@ -12,6 +12,7 @@
   "lastFeedExpiry": "20270306",
   "lastFeedVersion": "gtfs_202621206-20270306_20261120",
   "region": "Ohio",
+  "ntdId": "50012",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Cincinnati, Ohio",

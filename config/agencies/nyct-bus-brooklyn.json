@@ -22,6 +22,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-512/latest.zip",
   "region": "New York",
+  "ntdId": "20008",
   "parentAgency": "mta-new-york",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "20261009",

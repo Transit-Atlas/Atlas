@@ -17,6 +17,7 @@
   "feedUrl": "https://maxtransit.org/wp-content/uploads/2026/11/Nov-2026.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2263/latest.zip",
   "region": "Alabama",
+  "ntdId": "40042",
   "lastFeedExpiry": "20270729",
   "lastFeedVersion": "20261106",
   "lastRefreshedAt": "2026-11-28",

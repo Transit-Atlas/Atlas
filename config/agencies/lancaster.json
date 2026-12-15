@@ -10,6 +10,7 @@
   ],
   "feedUrl": "https://busfinder.redrosetransit.com/Infopoint/gtfs-zip.ashx",
   "region": "Pennsylvania",
+  "ntdId": "30202",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2000/latest.zip",
   "lastFeedExpiry": "20270103",
   "lastFeedVersion": "20261103",

@@ -9,6 +9,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2280/latest.zip",
   "region": "Colorado",
+  "ntdIdMissing": "Reports under Colorado DOT's state id 08R01 (not a 5-digit NTD id)",
   "parentAgency": "bustang",
   "pageSlug": "bustang-interregional",
   "pageTitleQualifier": "Interregional",

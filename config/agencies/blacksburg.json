@@ -12,6 +12,7 @@
   "lastFeedVersion": "FY27 Blacksburg 2.0",
   "lastRefreshedAt": "2026-12-11",
   "region": "Virginia",
+  "ntdId": "30091",
   "mdbFeedUrl": "https://www.bt4uclassic.org/gtfs/google_transit.zip",
   "bbox": [
     37.12,

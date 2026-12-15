@@ -34,6 +34,7 @@ import { mergeBaseHistory } from './historyBuildSeeds.js';
 import { artifactDirectionSplits, loadAllCurrentHeadways } from './historyBuildCurrent.js';
 import { applyRouteIdentitySplits } from './historyBuildIdentitySplit.js';
 import { buildHistoryData, type HistoryRegistryEntry } from './historyBuildAgencies.js';
+import { readHistoryHiddenFigures } from './historyHiddenFigures.js';
 import { agencyShows } from '../shared/agencyShows.js';
 
 config({ path: resolve('.env.local') });
@@ -166,10 +167,12 @@ async function main() {
   if (aliasMerged > 0) console.log(`Merged ${aliasMerged} aliased route keys.`);
   const splitOrigin = applyRouteIdentitySplits(v2, buildYear, archiveRoutes, sidecarRoutes, currentHeadways, shapePeriods, routeAliases);
 
-  const { historyData, shapeRouteYears, tripDurationUndated } = buildHistoryData({
+  const { historyData, shapeRouteYears, tripDurationUndated, hiddenFigureMisses } = buildHistoryData({
     v2, buildYear, buildYm, buildReport, archiveRoutes, registryBySlug, currentHeadways, routeAliases, retiredRoutes, holidayPeriods,
     sidecarRoutes, sidecarRefDates, sidecarSupplementalPeriods, splitOrigin, coverageBySlug, tripDurationRoutes,
+    hiddenFigures: readHistoryHiddenFigures(),
   });
+  for (const miss of hiddenFigureMisses) console.warn(`${process.env.GITHUB_ACTIONS ? '::warning title=History hidden figure::' : ''}${miss}`);
 
   if (v2) {
     // CIV-843: years about to be published whose routes lose their real line (no shape_id, or one not in

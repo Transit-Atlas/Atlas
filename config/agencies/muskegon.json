@@ -15,6 +15,7 @@
   ],
   "feedUrl": "https://muskegon.connexionz.net/rtt/public/resource/gtfs.zip",
   "region": "Michigan",
+  "ntdId": "50037",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261204",
   "lastRefreshedAt": "2026-12-08",

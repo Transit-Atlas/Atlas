@@ -76,7 +76,9 @@ interface Props {
   scheduledRows?: ReadonlyArray<LiveScheduledRow> | null;
   /** Main Live (CIV-2901 v3): each direction's own destination rows (liveScheduledRowsNow), so every direction shows at once. */
   scheduledRowsFor?: (directionId: number, label: string) => ReadonlyArray<LiveScheduledRow> | null;
-  /** "Right now · last updated 2:04 PM" once the reports are stale (CIV-1034); main Live's card passes false, its clock
+  /** CIV-5765, CIV-5788: the not-running line at an instant (liveNotRunningNow): no trip under way now, or none in this part of the day. */
+  noTripsAt?: (ms: number) => string | null;
+  /** "Right now" · last updated 2:04 PM" once the reports are stale (CIV-1034); main Live's card passes false, its clock
    *  beside the flag says it (CIV-3047 B). */
   staleInHeading?: boolean;
   slug: string;
@@ -197,7 +199,7 @@ export function pageReading(seed: RecordedHalfHour | null, polls: RecentSnapshot
  * as the regular card lists them, with no toggle; the card's own destination rows already give the schedule. Studio's panel
  * (CIV-2021) steers it to one direction with its own Direction chip and keeps the Scheduled lines, having no route card.
  */
-export default function LiveRoutePerformance({ slug, routeShortName, vehicles, feedDegraded, onCounted, scheduledRows, scheduledRowsFor, direction, unavailableMessage = LIVE_ROUTE_FIGURES_UNAVAILABLE, liveEnabled, onDestinationGaps, onRowLines, rowVehicles, staleInHeading = true, onShownDirections, directionFooter }: Props) {
+export default function LiveRoutePerformance({ slug, routeShortName, vehicles, feedDegraded, onCounted, scheduledRows, scheduledRowsFor, noTripsAt, direction, unavailableMessage = LIVE_ROUTE_FIGURES_UNAVAILABLE, liveEnabled, onDestinationGaps, onRowLines, rowVehicles, staleInHeading = true, onShownDirections, directionFooter }: Props) {
   const steered = direction !== undefined;
   const { data: loaded, settled } = useSegmentDelayStatus(slug, routeShortName, liveEnabled);
   const data = loaded as (SegmentDelayData & { tripDirections?: Record<string, string[]> }) | null;
@@ -210,6 +212,11 @@ export default function LiveRoutePerformance({ slug, routeShortName, vehicles, f
     const t = setInterval(() => setNow(Date.now()), LIVE_RECENT_REFRESH_SEC * 1000);
     return () => clearInterval(t);
   }, [recent]);
+  // CIV-5765 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): a route with no trips in this part of
+  // the day says so in the card's own words; its Scheduled lines are empty then, so nothing is compared against them.
+  const minuteMs = Math.floor(now / 60_000) * 60_000;
+  const noTrips = useMemo(() => noTripsAt?.(minuteMs) ?? null, [noTripsAt, minuteMs]);
+  const notRunningNote = noTrips ? <CardHelpNotice message={noTrips} /> : null;
   // CIV-3173 part 2: the card measures on the recordings' own clock where it reads them, so the map and Studio agree.
   const clockMs = clockSec != null ? clockSec * 1000 : now;
   // #1619: the directions that get a figures block below (the same test as the render), reported to the card.
@@ -230,11 +237,11 @@ export default function LiveRoutePerformance({ slug, routeShortName, vehicles, f
   // While it loads, nothing. #1796 (Ryan: "This says live vehicles arent available on this route but then shows me live vehicles
   // lol"): main Live's line shows only while the route has no live vehicle; with some, the card's vehicle list below is live.
   if (!data) {
-    if (!settled || onDestinationGaps) return null;
+    if (!settled || onDestinationGaps) return notRunningNote;
     const note = steered || vehicles.length === 0 ? <CardHelpNotice message={unavailableMessage} /> : null;
-    return note || scheduledBlock ? <div className="flex flex-col gap-3">{note}{scheduledBlock}</div> : null;
+    return note || scheduledBlock || notRunningNote ? <div className="flex flex-col gap-3">{notRunningNote}{note}{scheduledBlock}</div> : null;
   }
-  if (!directions.length) return null;
+  if (!directions.length) return notRunningNote;
 
   // Fresh data needs no time; stale data says when it was last updated (by the newest vehicle report). On main Live's
   // route card the clock beside the flag says it instead (CIV-3047 B), so the heading stays "Right now" there.
@@ -242,7 +249,7 @@ export default function LiveRoutePerformance({ slug, routeShortName, vehicles, f
   const rightNowLabel = staleInHeading && newest > 0 && now / 1000 - newest > RIGHT_NOW_STALE_SEC
     ? `${RIGHT_NOW_LABEL} · last updated ${agencyTime(slug, new Date(newest * 1000))}`
     : RIGHT_NOW_LABEL;
-  if (feedDegraded) return null;
+  if (feedDegraded) return notRunningNote;
 
   const shown = steered
     ? [directions.find(([id]) => id === direction) ?? directions[0]]
@@ -251,6 +258,7 @@ export default function LiveRoutePerformance({ slug, routeShortName, vehicles, f
   if (onDestinationGaps) {
     return (
       <>
+        {notRunningNote}
         {shown.map(([id, label]) => (
           <DirectionRightNow key={id} data={data} directionId={id} directionLabel={label} heading={null} slug={slug} routeShortName={routeShortName}
             vehicles={vehicles} recent={recent} ownRecent={ownRecent} ownNow={now} seedSettled={seedSettled} now={clockMs} scheduledRows={scheduledRowsFor?.(id, label) ?? null}
@@ -263,6 +271,7 @@ export default function LiveRoutePerformance({ slug, routeShortName, vehicles, f
     // No "Right now" heading (Ryan, 2026-11-27: no separate Right now and Scheduled sections); it names only a stale reading.
     <SidebarCardSection label={rightNowLabel === RIGHT_NOW_LABEL ? undefined : rightNowLabel}>
       <div className="flex flex-col gap-3">
+        {notRunningNote}
         {shown.map(([id, label]) => (
           <DirectionRightNow
             key={id}

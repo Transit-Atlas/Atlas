@@ -61,6 +61,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   routeNumberFromLongName: 'Route number from long name',
   historyNameFromDesc: 'History name from description',
   historyKeepsExcludedRoutes: 'History keeps routes the map excludes',
+  historyHiddenFigures: 'History figure hidden',
   mergeIdenticalShapeIds: 'Identical shapes merged',
   mergeEquivalentShapeVariants: 'Equivalent shape variants merged',
   mergeEquivalentShapeVariantsAllModes: 'Equivalent shape variants merged (all modes)',
@@ -84,7 +85,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'slug', 'officialName', 'commonName', 'shortName', 'agencyName', 'agencyId', 'nameQualifier', 'labelPlace', 'pageSlug',
   'pageTitleQualifier', 'displayArea', 'searchAliases', 'formerNames', 'formerSlugs', 'parentAgency', 'country', 'region',
   'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'listingEndedOn',
-  'feedUrl', 'mdbFeedUrl', 'historyMdbFeedIds', 'historyZipUrls', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
+  'feedUrl', 'mdbFeedUrl', 'ntdId', 'ntdIdMissing', 'historyMdbFeedIds', 'historyZipUrls', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
   // Written by the feed refresh itself (pipeline/refresh/refreshAgency.ts), so they are feed state, not fixes.
   'heldFeedStart', 'refusedFeedSha256', 'sameWeekDrop', 'refusedSince', 'replacedTimetableEnd', 'sameSeasonMatch', 'newPeriodMatch',
   'nextServiceDatesFeedUrls', 'feedQuality', 'feedReviewStatus', 'reviewFeedVersion', 'pmtilesPending',
@@ -104,7 +105,7 @@ export interface ConfigException {
 const LINK_RE = /(CIV-\d+|RYN-\d+|https?:\/\/[^\s)"]+|#\d+)/;
 const DATE_RE = /\b(20\d\d-\d\d-\d\d)\b/;
 const NOTE_FIELDS = new Set(['reason', 'issue', 'issueUrl', 'date']);
-const DETAIL_FIELDS = ['routeShortName', 'routeLongName', 'routeId', 'route', 'shortName', 'stopId', 'tripId', 'type', 'directionId', 'day', 'period', 'headsign', 'from', 'to'];
+const DETAIL_FIELDS = ['routeShortName', 'routeLongName', 'routeId', 'route', 'shortName', 'stopId', 'tripId', 'type', 'directionId', 'day', 'period', 'part', 'headsign', 'from', 'to'];
 
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const stable = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));

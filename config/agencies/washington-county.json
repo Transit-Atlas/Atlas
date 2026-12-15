@@ -17,6 +17,7 @@
   "feedUrl": "https://www.johnsoncitytransit.org/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-40054/latest.zip",
   "region": "Tennessee",
+  "ntdId": "40054",
   "cities": [
     "Johnson City, Tennessee",
     "Washington County, Tennessee"

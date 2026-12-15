@@ -9,6 +9,7 @@
   ],
   "feedUrl": "http://gtfs.muni.org/People_Mover.gtfs.zip",
   "region": "Alaska",
+  "ntdId": "00012",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-225/latest.zip",
   "lastFeedExpiry": "20270425",
   "lastFeedVersion": "20261102",

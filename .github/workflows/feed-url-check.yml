@@ -1,4 +1,4 @@
-name: "Feeds: check a feed URL"
+name: "Monitor: check a feed URL"
 
 # CIV-4443: does the cloud runner get the same answer from a feed URL as the Mac (Evansville's feed returns 403 there)?
 # Read-only and run by hand only: it fetches the URL's headers and first bytes, then prints the status code, the content

@@ -13,7 +13,6 @@
       "Falmouth": {
         "serviceName": "Metro Connect",
         "serviceHours": "Monday to Friday 6:15 a.m. to 9:30 p.m.; Saturday 7:25 a.m. to 10:30 p.m. No Sunday service.",
-        "hoursNote": "Holiday hours aren't stated on the Metro Connect pages.",
         "availability": {
           "Weekday": [
             {
@@ -37,7 +36,6 @@
       "Scarborough": {
         "serviceName": "Metro Connect",
         "serviceHours": "Monday to Friday 6:15 a.m. to 9:30 p.m.; Saturday 7:25 a.m. to 10:30 p.m.; Sunday 8:30 a.m. to 4:45 p.m.",
-        "hoursNote": "Holiday hours aren't stated on the Metro Connect pages.",
         "availability": {
           "Weekday": [
             {

@@ -10,6 +10,7 @@
   "feedUrl": "https://mcallen.net/metro/assets/resources/GTFS%20-%20TransLoc.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-60099/latest.zip",
   "region": "Texas",
+  "ntdId": "60099",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20260317",
   "lastRefreshedAt": "2026-11-02",

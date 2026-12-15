@@ -16,6 +16,7 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/jts-wi-us/jts-wi-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-393/latest.zip",
   "region": "Wisconsin",
+  "ntdId": "50108",
   "cities": [
     "Janesville, Wisconsin"
   ],

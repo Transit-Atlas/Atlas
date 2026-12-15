@@ -17,6 +17,7 @@
   "agencyId": "1701",
   "websiteUrl": "https://www.telluride.gov/254/Transit-Division",
   "region": "Colorado",
+  "ntdId": "88226",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2050/latest.zip",
   "lastFeedExpiry": "20270404",
   "lastFeedVersion": "UTC: 16-Oct-2026 21:24",

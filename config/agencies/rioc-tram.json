@@ -4,6 +4,7 @@
   "displayArea": "Roosevelt Island",
   "websiteUrl": "https://www.rioc.ny.gov/community/transportation/tram",
   "region": "New York",
+  "ntdIdMissing": "Not found (Roosevelt Island Operating Corp; no NTD record)",
   "center": [
     40.7611,
     -73.9512

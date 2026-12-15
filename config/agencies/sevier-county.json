@@ -11,6 +11,7 @@
   "feedUrl": "http://gatlinburg.connexionz.net/rtt/public/utility/gtfs.aspx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-6775/latest.zip",
   "region": "Tennessee",
+  "ntdId": "41102",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261120",
   "lastRefreshedAt": "2026-11-23",

@@ -3,10 +3,14 @@ import type { DayType } from './rules/days';
 import { buildCurrentRoute } from './routeCardRoute';
 import { buildDirectionGroups, routeDirectionOverrides, type RouteDirectionOverrides } from './routeCardDirectionGroups';
 import { routeKeyForShortName } from './routeKey';
-import { periodKeyForHour } from './config';
+import { formatPeriodRangeLong, periodKeyForHour, TIME_PERIODS } from './config';
 import { serviceDayOf } from './serviceDay';
 import { LIVE_AGENCY_TIMEZONES } from './livePollingConfig';
-import { localDow, localHour } from './liveAgencyConfig';
+import { localDow, localHour, localMinute } from './liveAgencyConfig';
+import { routeRuns } from './routeRuns';
+import { clockTime } from './timeText';
+import { ownDeparturesInPeriod } from './ownDepartures';
+import { liveNotRunningText, noServiceInPeriodText } from './noticeCopy';
 import { buildRouteCardModel, cardGroupLines, type RouteCardModel } from './routeCardRows';
 import { rowDirectionKey, type CardRowKey } from './liveGrouping';
 import { lineCoords } from './directionLabel';
@@ -147,6 +151,84 @@ export function liveAgencyDayHour(slug: string, d: Date = new Date()): { day: Da
 }
 
 /**
+ * CIV-5765 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): the route card's own no-trips line
+ * ("No trips from 9 AM to 3 PM", noServiceInPeriodText) when none of a route's rows has a trip of its own in the part of
+ * the day, read as the card reads a row with none (ownDeparturesInPeriod). Null when it has some, even with no regular
+ * frequency (MiWay 108 at weekday midday: some trips, whose words the card's own Scheduled lines give), or when its rows
+ * don't say.
+ */
+export function noTripsInPeriodLine(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, period: TimePeriod): string | null {
+  const p = TIME_PERIODS.find(t => t.key === period);
+  if (!p || rows.length === 0 || rows.some(r => !r.departuresByHour)) return null;
+  return rows.every(r => ownDeparturesInPeriod(r.departuresByHour as Record<string, number>, p.key) === 0)
+    ? noServiceInPeriodText(formatPeriodRangeLong(p.startHour, p.endHour)) : null;
+}
+
+/**
+ * CIV-5788: minutes after the service day's midnight in the agency's own clock (#2055): before 6 AM reads past 24:00, as
+ * the previous day's service, as the route's published times count them.
+ */
+export function liveServiceMinute(slug: string, d: Date = new Date()): number {
+  const timeZone = LIVE_AGENCY_TIMEZONES[slug];
+  const hour = localHour(d.getTime(), timeZone);
+  return (serviceDayOf(localDow(d.getTime(), timeZone), hour).afterMidnight ? hour + 24 : hour) * 60 + localMinute(d.getTime(), timeZone);
+}
+
+/**
+ * CIV-5788 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): whether a route's schedule has a trip
+ * under way at a minute of its service day, and if not, when its next trip is that day. Read as the route card's hours bar
+ * reads it (routeRuns, every trip counted): from the first boarding to the last, less each break, or between the first
+ * and last departures at the reference stops, where Live's gaps are read. A trip past its last boarding still counts until
+ * it passes them (MiWay 108's last morning trip boards at 10:18 AM and passes at 10:57). Null when its rows give no hours.
+ */
+export function scheduledAtMinute(rows: Parameters<typeof routeRuns>[0], minute: number): { running: boolean; next: number | null } | null {
+  const atStops = rows.map(({ tripStartFirst: _a, tripStartLast: _b, fullTripFirst: _c, fullTripLast: _d, ...rest }) => rest);
+  const readings = [routeRuns(rows, undefined, 'all'), routeRuns(atStops, undefined, 'all')].filter((r): r is NonNullable<typeof r> => r != null && r.hours.length > 0);
+  if (readings.length === 0) return null;
+  const hour = Math.floor(minute / 60);
+  const running = readings.some(runs => hour >= runs.hours[0] && hour <= runs.hours[runs.hours.length - 1]
+    && !(runs.first != null && minute < runs.first) && !(runs.last != null && minute > runs.last)
+    && !(runs.gaps ?? []).some(([from, to]) => minute > from && minute < to));
+  // The next trip: the earliest exact restart after this minute (the day's first, or a break's end); none after the last.
+  const restarts = readings.flatMap(runs => [runs.first, ...(runs.gaps ?? []).map(g => g[1])]).filter((t): t is number => t != null && t > minute);
+  return { running, next: running || restarts.length === 0 ? null : Math.min(...restarts) };
+}
+
+/**
+ * CIV-5765, CIV-5788: Live's line for a route that isn't running now. With no trip under way at the agency's clock: "Not
+ * running right now", with the next trip's time where the schedule gives it that day. Else, with no trips at all in this
+ * part of the day, the card's no-trips line. Null while it runs, or where its rows don't say. Live, Studio's Live panel
+ * and the MCP's route_now read it.
+ */
+export function liveNotRunningNow(
+  fc: GeoJSON.FeatureCollection | undefined,
+  slug: string,
+  routeShortName: string,
+  now: Date = new Date(),
+): string | null {
+  const route = liveRouteNow(fc, slug, routeShortName, now);
+  if (!route) return null;
+  return notRunningLine(route.rows, route.period, liveServiceMinute(slug, now));
+}
+
+/** The line for a route's rows at a period and minute of its service day (liveNotRunningNow), shared with route_now. */
+export function notRunningLine(rows: ReadonlyArray<object>, period: TimePeriod, minute: number): string | null {
+  const at = scheduledAtMinute(rows as Parameters<typeof routeRuns>[0], minute);
+  if (at && !at.running) return liveNotRunningText(at.next != null ? clockTime(at.next) : null);
+  return noTripsInPeriodLine(rows as Array<{ departuresByHour?: Record<string, number> | null }>, period);
+}
+
+/** The route's rows now (the agency's day and clock hour's period), or one card direction's. */
+function liveRouteNow(fc: GeoJSON.FeatureCollection | undefined, slug: string, routeShortName: string, now: Date, dirId: number | null = null) {
+  const { day, hour } = liveAgencyDayHour(slug, now);
+  const period = periodKeyForHour(hour);
+  const routeKey = fc ? routeKeyForShortName(slug, fc.features, routeShortName, day) : null;
+  const route = fc && routeKey && period ? buildCurrentRoute(routeKey, { [slug]: fc }, day, period) : null;
+  if (!route || !period) return null;
+  return { period, rows: dirId == null ? route.directions : route.directions.filter(p => Number(p.directionId ?? 0) === dirId) };
+}
+
+/**
  * The Live route card's Scheduled lines right now (CIV-2045) for a route by its short name: the agency's day type and
  * the period of its clock hour (#2055), its direction overrides, the picked direction by its number and name. Null where
  * the route has no card or the hour has no period. One call for main Live and Studio's Live route panel (CIV-2021).
@@ -164,7 +246,11 @@ export function liveScheduledRowsNow(
   if (!fc || !routeKey) return null;
   const period = periodKeyForHour(hour);
   if (!period) return null;
-  return liveScheduledRows(fc, routeKey, day, period, counted?.directionId ?? null, routeDirectionOverrides(agencies, slug, routeShortName), counted?.label ?? null);
+  const rows = liveScheduledRows(fc, routeKey, day, period, counted?.directionId ?? null, routeDirectionOverrides(agencies, slug, routeShortName), counted?.label ?? null);
+  // CIV-5788: no Scheduled line while the card's direction has no trip under way (MiWay 108 at noon read "every 29 min
+  // until 10:48 AM", its last morning trip long past).
+  const dir = rows[0]?.cardDirId != null ? liveRouteNow(fc, slug, routeShortName, now, rows[0].cardDirId) : null;
+  return dir && scheduledAtMinute(dir.rows as Parameters<typeof routeRuns>[0], liveServiceMinute(slug, now))?.running === false ? [] : rows;
 }
 
 /** The main map's route card model for a route now (the agency's day and clock hour's period, #2055): what Studio's Live panel draws its rows from, as the map's card does. */
