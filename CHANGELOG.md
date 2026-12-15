@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Studio opens over its agency with its routes drawn**: a cold load usually left the map on Toronto with nothing in view, because Studio's check for a first visit was used up by a render that was thrown away while Studio loaded.
 - **The map shows the timetable running now in the days before a timetable change**: a change starting later in the week was read early (Winter Park's holiday service showed from Dec 15, four days before it starts).
+- **Atlas Studio finds an agency by the abbreviation riders use**: "STA" found Stark, Stanford and StarMetro, never Spokane Transit.
 - **AI answers pass on every route and caveat the tools return**: answers were silently dropping routes, hours, and warnings the tools had given, so they read complete when they were not.
 - **Archive tools read a feed's end date and version correctly when its feed_info quotes them**: a quoted version containing a comma used to shift the end date into the wrong column, and doubled quotes stayed doubled.
 - **"WA Ferries" finds Washington State Ferries**: list_agencies with query "WA Ferries" matched 0 agencies and find_route with agency "WA Ferries" said it matched no agency here, although Washington State Ferries exists; a capitalised state abbreviation in a name ("WA", "OR") now reads as the state.
