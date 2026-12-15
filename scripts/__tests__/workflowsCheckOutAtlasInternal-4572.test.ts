@@ -50,7 +50,7 @@ describe('every workflow job that runs the tests checks out Atlas-Internal (CIV-
   });
   it('every test that calls atlasInternalForTests is in scripts/ci/internal-repo-tests.txt (CIV-5856)', () => {
     const listed = new Set(readFileSync(join(ROOT, 'scripts/ci/internal-repo-tests.txt'), 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean));
-    const callers = execFileSync('git', ['grep', '-l', 'atlasInternalForTests(', '--', '*.test.ts', '*.test.tsx', '*.test.mjs'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+    const callers = execFileSync('git', ['grep', '-l', 'atlasInternalForTests(', '--', '*.test.ts', '*.test.tsx', '*.test.mjs'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && f !== 'scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts');
     expect(callers.length).toBeGreaterThan(0);
     expect(callers.filter(f => !listed.has(f)), 'add these paths to scripts/ci/internal-repo-tests.txt').toEqual([]);
     for (const f of listed) expect(existsSync(join(ROOT, f)), f).toBe(true);
