@@ -994,55 +994,60 @@
       "check": "line-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "3 lines in the live release are missing from the new output (BLU calendar \"581a76fb-8380-4a1e-857e-bcc25b996878\" ended 20261230, before the feed ends 20270430; but it has trips in the anchor week; GRN calendar \"581a76fb-8380-4a1e-857e-bcc25b996878\" ended 20261230, before the feed ends 20270430; but it has trips in the anchor week; HXS has no trips in the week read; runs again later in this feed, first on 20270117)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 3 lines in the live release are missing from the new output (BLU calendar \"581a76fb-8380-4a1e-857e-bcc25b996878\" ended 20261230, before the feed ends 20270430; but it has trips in the anchor week; GRN calendar \"581a76fb-8380-4a1e-857e-bcc25b996878\" ended 20261230, before the feed ends 20270430; but it has trips in the anchor week; HXS has no trips in the week read; runs again later in this feed, first on 20270117)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "butler-county-rta",
       "check": "day-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "no route lines on Sunday now (Sunday 8 -> 0)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: day-lost: no route lines on Sunday now (Sunday 8 -> 0)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "butler-county-rta",
       "check": "drop",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (Sunday stopsServed 77 -> 0, Saturday departures 142 -> 108, Sunday departures 94 -> 0, Weekday departures 477 -> 301) (pass --allow-drop after review); the live feed read on the same week (from 20261214) drops too: output would drop sharply against live data (Sunday stopsServed 77 -> 0, Saturday departures 142 -> 108, Sunday departures 94 -> 0, Weekday departures 477 -> 301)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Sunday stopsServed 77 -> 0, Saturday departures 142 -> 108, Sunday departures 94 -> 0, Weekday departures 477 -> 301) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "cata-state-college",
       "check": "drop",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (lines 18 -> 11, Saturday departures 730 -> 407, Sunday departures 383 -> 185, Weekday departures 1369 -> 486) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (lines 18 -> 11, Saturday departures 730 -> 407, Sunday departures 383 -> 185, Weekday departures 1369 -> 486) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "cata-state-college",
       "check": "line-lost",
       "firstHeld": "2026-12-15",
       "lastHeld": "2026-12-15",
-      "runs": 1,
+      "runs": 2,
       "message": "7 lines in the live release are missing from the new output (HU has no trips in the week read; runs again later in this feed, first on 20270111; NE has no trips in the week read; runs again later in this feed, first on 20270111; RC has no trips in the week read; runs again later in this feed, first on 20270111; RL has no trips in the week read; runs again later in this feed, first on 20270111; VE has no trips in the week read; runs again later in this feed, first on 20270111; WE has no trips in the week read; runs again later in this feed, first on 20270111; WL has no trips in the week read; runs again later in this feed, first on 20270111)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 7 lines in the live release are missing from the new output (HU has no trips in the week read; runs again later in this feed, first on 20270111; NE has no trips in the week read; runs again later in this feed, first on 20270111; RC has no trips in the week read; runs again later in this feed, first on 20270111; RL has no trips in the week read; runs again later in this feed, first on 20270111; VE has no trips in the week read; runs again later in this feed, first on 20270111; WE has no trips in the week read; runs again later in this feed, first on 20270111; WL has no trips in the week read; runs again later in this feed, first on 20270111)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-15"
     },
     {
       "slug": "duke",
