@@ -133,9 +133,10 @@ export const AI_ASSISTANT_COPY = {
     text: `Our latest test round in each AI app: ${joinList(apps.map(a => `${a.app}, ${a.passed} of ${a.scored} answers right (${longDate(a.date)})`))}. We add an app here once we’ve tested it.`,
   }),
   access: 'It’s open by invitation while we test it. Ask us for a link and we’ll help you connect your AI tool.',
-  // CIV-5809 (Editorial, 2026-12-14, picked 1: after the demo card's text, "we" as the doer): the plain privacy line that
-  // replaces the removed privacy card; its link opens the Privacy Policy's Atlas MCP section.
-  privacy: { text: 'We keep the questions sent through your link, and delete them if you ask.', link: 'delete them if you ask', href: `${PRIVACY_PATH}#mcp` },
+  // CIV-5809 (Editorial, 2026-12-14, picked 1: after the demo card's text): the plain privacy line that replaces the removed
+  // privacy card, in the removed card's approved words (the manager, 2026-12-15: new words wait for Ryan); its link opens the
+  // Privacy Policy's Atlas MCP section.
+  privacy: { text: 'We keep the questions asked through the tool, and delete yours if you ask.', link: 'delete yours if you ask', href: `${PRIVACY_PATH}#mcp` },
   /** The About page's card, on the same switch as the page (FEATURES.aiAssistant). */
   aboutCard: W.mcp.about,
 };
