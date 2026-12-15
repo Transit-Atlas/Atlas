@@ -3,7 +3,7 @@ import { MEASURE_LABEL } from '../../../shared/noticeCopy';
 import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
-import { StudioRouteSearch, useStudioSearchOpen } from './StudioSearch';
+import { StudioRouteSearch } from './StudioSearch';
 import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { MapNote } from '../../components/ui/MapNote';
@@ -34,7 +34,7 @@ import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import LiveGlance from './LiveGlance';
 import RouteRightNow from './RouteRightNow';
 import LiveVehiclesOnly from './LiveVehiclesOnly';
-import StudioVehiclePick from './StudioVehiclePick';
+import StudioLivePanel from './StudioLivePanel';
 import { useStudioLiveVehicles, type StudioLiveVehicles } from './useStudioLiveVehicles';
 import { PanelSectionsProvider } from '../live/components/panelSections';
 import type { PanelWidget } from '../live/components/tool/WidgetPanel';
@@ -197,7 +197,6 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const routeWidgets = byKey(['loading', 'held', 'week', 'week-weekdays', 'week-late', 'falls-behind', 'slowest', 'problems']);
 
   // CIV-2001: the top bar's search finds this page's routes; its results take the panel's place while it's open.
-  const searchOpen = useStudioSearchOpen();
   const searchRoutes = useMemo(() => s.routes.map(r => ({ route: liveRouteNumber(r), longName: r.longName ?? null, routeType: r.mode ?? null })), [s.routes]);
   const regularRow = route ? findLiveRouteRow(s.routes, route) : null;
   const routeRow = regularRow ?? (route ? findLiveRouteRow(s.held, route) : null);
@@ -206,11 +205,8 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   return (
     <>
       <StudioChips container={headerPortal} menus={menus} settings={route ? cutoffsSection(cutoffs, setCutoffs) : undefined} />
-      {searchOpen ? (
-        <StudioRouteSearch agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={n => m.openRoute(s.routes.find(r => liveRouteNumber(r) === n)?.route ?? n)} frameStyle={frameStyle} />
-      ) : buses.pickVehicles.length > 1 ? (
-        <StudioVehiclePick ref={cardRef} buses={buses} frameStyle={frameStyle} />
-      ) : route && label ? (
+      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={n => m.openRoute(s.routes.find(r => liveRouteNumber(r) === n)?.route ?? n)} frameStyle={frameStyle} />}>
+      {route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
@@ -250,6 +246,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
           </PanelBody>
         </StudioPanel>
       )}
+      </StudioLivePanel>
       {m.note && <MapNote>{m.note}</MapNote>}
     </>
   );

@@ -17,10 +17,10 @@ import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import { buildRouteFacts, type RouteLabel } from '../../../shared/routeFacts';
 import { compareRouteNumber } from '../../../shared/sortCompare';
-import { StudioRouteSearch, useStudioSearchOpen } from './StudioSearch';
+import { StudioRouteSearch } from './StudioSearch';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import RouteRightNow from './RouteRightNow';
-import StudioVehiclePick from './StudioVehiclePick';
+import StudioLivePanel from './StudioLivePanel';
 
 /**
  * CIV-3188 (b), CIV-3173 (Ryan picked 1: "Until each has a week of data, Studio lists all 5 with live buses only"): Studio
@@ -76,15 +76,11 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
     return routes.filter(r => live.has(r.route)).sort((a, b) => compareRouteNumber(a.route, b.route, a.longName, b.longName));
   }, [routes, vehicles]);
 
-  const searchOpen = useStudioSearchOpen();
   return (
     <>
       <StudioChips container={headerPortal} menus={[agencyMenu]} />
-      {searchOpen ? (
-        <StudioRouteSearch agencySlug={slug} agencyName={agencyName} routes={routes} onPick={setRoute} frameStyle={frameStyle} />
-      ) : buses.pickVehicles.length > 1 ? (
-        <StudioVehiclePick ref={cardRef} buses={buses} frameStyle={frameStyle} />
-      ) : route && label ? (
+      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch agencySlug={slug} agencyName={agencyName} routes={routes} onPick={setRoute} frameStyle={frameStyle} />}>
+      {route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
             {/* CIV-5297: THE Live route card, as main Live draws it; this panel's header only while it can't be built. */}
@@ -124,6 +120,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
           </PanelBody>
         </StudioPanel>
       )}
+      </StudioLivePanel>
     </>
   );
 }

@@ -88,7 +88,7 @@ describe('one set of pieces (CIV-5994)', () => {
   const read = (p: string) => readFileSync(join(import.meta.dirname, '../../..', p), 'utf8');
   it('main Live and Studio use the same list, card, readings and map overlay', () => {
     const live = read('apps/live/LiveVehicles.tsx') + read('apps/live/liveVehicles/useLiveSelectedRoute.ts');
-    const studio = read('apps/studio/RouteRightNow.tsx') + read('apps/studio/useStudioLiveVehicles.ts') + read('apps/studio/StudioVehiclePick.tsx');
+    const studio = read('apps/studio/RouteRightNow.tsx') + read('apps/studio/useStudioLiveVehicles.ts') + read('apps/studio/StudioLivePanel.tsx');
     for (const piece of ['<LiveVehicleList', '<LiveVehicleCard', '<PickVehicleList', 'useVehicleCardReadings(', 'useLiveMapOverlay(', 'vehicleCardBack(']) {
       expect(live, piece).toContain(piece);
       expect(studio, piece).toContain(piece);
