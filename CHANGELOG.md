@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **New History agencies appear with the next deploy**: History's agency list was a file someone had to rebuild and commit after each History build; the site's build now reads it from the published History data.
 - **Studio opens over its agency with its routes drawn**: a cold load usually left the map on Toronto with nothing in view, because Studio's check for a first visit was used up by a render that was thrown away while Studio loaded.
 - **AI answers pass on every route and caveat the tools return**: answers were silently dropping routes, hours, and warnings the tools had given, so they read complete when they were not.
 - **Archive tools read a feed's end date and version correctly when its feed_info quotes them**: a quoted version containing a comma used to shift the end date into the wrong column, and doubled quotes stayed doubled.
