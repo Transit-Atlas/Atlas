@@ -116,6 +116,10 @@ for b in "${B[@]}"; do
   fi
 done
 
+# shellcheck source=merge-batch-lib.sh
+. "$here/merge-batch-lib.sh"
+msg_of() { merge_message "${B[$1]}" "${C[$1]}" "${S[$1]}" "${V[$1]}" "${REF[$1]:-${B[$1]}}"; }
+
 # ---- Steps 1-2: each branch's diffstat and what needs a second look ---------------------------------
 flags=()
 for i in "${!B[@]}"; do
@@ -168,6 +172,15 @@ if [ ${#flags[@]} -gt 0 ]; then
 else
   echo "Nothing deleted, restored or out of area."
 fi
+# CIV-6058: what the commit-msg hook would refuse, named here instead of at the merge. Such a branch is left out (step 3b);
+# it never stops the rest of the batch.
+REFUSED=()
+for i in "${!B[@]}"; do
+  REF[$i]="$(git rev-parse "${B[$i]}")"
+  REFUSED[$i]="$(merge_refusal "$(git rev-parse main)" "${REF[$i]}" "$(msg_of "$i")")" && continue
+  echo "The merge of ${B[$i]} (${C[$i]}) would be refused, so it will be left out:"
+  sed 's/^/    /' <<<"${REFUSED[$i]}"
+done
 [ "$check_only" = 1 ] && { echo "--check-only: stopping before the merge."; exit 0; }
 
 # ---- Step 3: merge -------------------------------------------------------------------------------
@@ -176,20 +189,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "main has uncommitted changes; commit or set them aside first." >&2; exit 2
 fi
 before="$(git rev-parse HEAD)"
-msg_of() {
-  local i=$1 v="${V[$1]}" m="Merge ${B[$1]} (${C[$1]}${S[$1]:+: ${S[$1]}})"
-  if [ -z "$v" ] && git log --format=%B "main..${B[$i]}" | grep -qiE '^Validated:'; then
-    v="n/a - merge of ${B[$i]}; its commits carry the validation"
-  fi
-  [ -n "$v" ] && m="$m
-
-Validated: $v"
-  printf '%s' "$m"
-}
 back_to_main() { git switch --quiet main && detached=0; }
-# shellcheck source=merge-batch-lib.sh
-. "$here/merge-batch-lib.sh"
-
 # trial_merges (CIV-5842): the whole batch tried with git merge-tree before anything else: nothing checked out, no
 # hook and no rebuild run. Every branch that clashes (with main or with a branch before it in the batch) is found in
 # this one pass and left out (CLASH[i] names the files and the other side); the rest are tried on together. Clashes
@@ -200,6 +200,7 @@ trial_merges() {
   local cur="$before" i j f out rc tree files real other gen base done_=()
   gen="$(generated_files)"; base="$(baseline_files)"
   for i in "${!B[@]}"; do
+    [ -z "${REFUSED[$i]:-}" ] || continue
     out="$(git merge-tree --write-tree --name-only --no-messages "$cur" "${REF[$i]}")"; rc=$?
     [ "$rc" -le 1 ] || { echo "git merge-tree failed on ${B[$i]} (exit $rc). main is unchanged." >&2; return 2; }
     tree="$(head -1 <<<"$out")"; files="$(sed '1d' <<<"$out")"; real=""
@@ -302,24 +303,34 @@ cloud_checks() {
 # ---- Step 3b: every clash at once (CIV-5842) --------------------------------------------------------
 # The tips as tried are what gets checked and merged, even if a branch moves meanwhile (CIV-4856). A branch that clashes
 # is left out with its reason, and the rest go on in one run; the run ends with exit 5 naming who to send back.
-for i in "${!B[@]}"; do REF[$i]="$(git rev-parse "${B[$i]}")"; done
+# CIV-6058: a branch whose merge the commit-msg hook would refuse is left out the same way.
 trial_merges || exit $?
 dropped=()
-if [ ${#CLASH[@]} -gt 0 ]; then
+refused=()
+for i in "${!B[@]}"; do [ -n "${REFUSED[$i]:-}" ] && refused+=("$i"); done
+if [ ${#CLASH[@]} -gt 0 ] || [ ${#refused[@]} -gt 0 ]; then
   keep_B=() keep_C=() keep_S=() keep_A=() keep_V=() keep_R=()
+  clashed=()
   for i in "${!B[@]}"; do
-    if [ -n "${CLASH[$i]:-}" ]; then
-      h="$(holder_of "${B[$i]}")"
-      dropped+=("${B[$i]} (${C[$i]}) ${CLASH[$i]}. Send it back${h:+ to the chat in worktree $h} to be rebased on main.")
+    h="$(holder_of "${B[$i]}")"
+    if [ -n "${REFUSED[$i]:-}" ]; then
+      why="$(grep -E '^(commit-msg: blocked|No reason given by)' <<<"${REFUSED[$i]}" | tr '\n' ' ')"
+      dropped+=("REFUSED: ${B[$i]} (${C[$i]}) ${why% }. Send it back${h:+ to the chat in worktree $h}.")
+    elif [ -n "${CLASH[$i]:-}" ]; then
+      clashed+=("${B[$i]} (${C[$i]}) ${CLASH[$i]}. Send it back${h:+ to the chat in worktree $h} to be rebased on main.")
     else
       keep_B+=("${B[$i]}"); keep_C+=("${C[$i]}"); keep_S+=("${S[$i]}"); keep_A+=("${A[$i]}"); keep_V+=("${V[$i]}"); keep_R+=("${REF[$i]}")
     fi
   done
-  echo "Left out for merge conflicts (${#dropped[@]}):"
-  printf '  - %s\n' "${dropped[@]}"
+  if [ ${#clashed[@]} -gt 0 ]; then
+    echo "Left out for merge conflicts (${#clashed[@]}):"
+    printf '  - %s\n' "${clashed[@]}"
+    for d in "${clashed[@]}"; do dropped+=("CONFLICT: $d"); done
+  fi
+  [ ${#refused[@]} -eq 0 ] || echo "Left out because the merge would be refused: ${#refused[@]} (named above)."
   if [ ${#keep_B[@]} -eq 0 ]; then
-    echo "Every branch clashes: nothing merged. main is unchanged." >&2
-    for d in "${dropped[@]}"; do echo "CONFLICT: $d" >&2; done
+    echo "Every branch clashes or would be refused: nothing merged. main is unchanged." >&2
+    for d in "${dropped[@]}"; do echo "$d" >&2; done
     exit 4
   fi
   B=("${keep_B[@]}"); C=("${keep_C[@]}"); S=("${keep_S[@]}"); A=("${keep_A[@]}"); V=("${keep_V[@]}"); REF=("${keep_R[@]}")
@@ -342,7 +353,7 @@ else
 fi
 
 if [ ${#todo[@]} -eq 0 ]; then
-  for d in ${dropped[@]+"${dropped[@]}"}; do echo "CONFLICT: $d" >&2; done
+  for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
   for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}." >&2; done
   echo "Undoing the merge: main stays at $(git rev-parse --short "$before"), where it was." >&2
   exit 5
@@ -439,7 +450,7 @@ echo "Done: merged into local main as $sha. Not pushed."
 # CIV-5842: where the time went, so a slow batch shows whether the Mac or the cloud held it up.
 echo "Time: ${SECONDS}s in all${cloud_wait:+, ${cloud_wait}s waiting on the cloud, $((SECONDS - cloud_wait))s on the Mac}."
 for i in "${todo[@]}"; do echo "Linear (${C[$i]}): Ready to Ship, merged ${SHA[$i]}."; done
-for d in ${dropped[@]+"${dropped[@]}"}; do echo "CONFLICT: $d" >&2; done
+for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
 if [ ${#bad[@]} -gt 0 ]; then
   for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; done
   exit 5

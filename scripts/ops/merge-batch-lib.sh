@@ -57,6 +57,36 @@ cloud_run_tag() {
   CLOUD_RESULT="$dir/result.txt"
 }
 
+# merge_message <branch> <CIV-ID> <summary> <validated> <tip>: the merge commit's message. Without a validated field, a
+# branch whose own commits carry a "Validated:" line gets one saying so.
+merge_message() {
+  local v="$4" m="Merge $1 ($2${3:+: $3})"
+  if [ -z "$v" ] && git log --format=%B "main..$5" | grep -qiE '^Validated:'; then
+    v="n/a - merge of $1; its commits carry the validation"
+  fi
+  [ -n "$v" ] && m="$m
+
+Validated: $v"
+  printf '%s' "$m"
+}
+
+# merge_refusal <base> <tip> <message> (CIV-6058): asks the commit-msg hook about merging <tip> onto <base> before any
+# merge is made, in a scratch index (nothing checked out or moved). Prints the hook's reason and returns 1 when it would
+# refuse. A merge that clashes is not asked about: that is reported as a conflict.
+merge_refusal() {
+  local hook tree dir out rc
+  hook="$(dirname "${BASH_SOURCE[0]}")/../../.githooks/commit-msg"
+  [ -f "$hook" ] || return 0
+  tree="$(git merge-tree --write-tree --no-messages "$1" "$2" 2>/dev/null)" || return 0
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-hook.XXXXXX")" || return 0
+  printf '%s' "$3" > "$dir/msg"
+  out="$(export GIT_INDEX_FILE="$dir/index"; git read-tree "$tree" && sh "$hook" "$dir/msg" "$2" "$1" 2>&1)"; rc=$?
+  rm -rf "$dir"
+  [ "$rc" = 0 ] && return 0
+  printf '%s\n' "$out"
+  return 1
+}
+
 # build <index>...: merge those branches, in order, onto a detached HEAD at main's starting point. On a conflict, names
 # the clash (another branch in this build that touches the same files, or main itself), goes back to main, and returns 4;
 # a refused merge commit (the pipeline gate) returns 4 too.

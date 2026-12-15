@@ -43,6 +43,13 @@ if [ "$rc" != 0 ]; then
   fi
 fi
 
+# Step 1b (CIV-6058): what the merge's commit-msg hook would refuse (an MCP pin changed with no reason, by commit), which
+# the cloud's checking merges skip.
+if ! why="$(merge_refusal "$before" "$tip" "$(merge_message "$branch" "$civ" "" "" "$tip")")"; then
+  echo "FAIL: the merge of $branch into main $(git rev-parse --short "$before") would be refused:"; printf '%s\n' "$why"
+  exit 1
+fi
+
 # Step 2: the cloud run. The tag needs only main and the branch tip in its history; the cloud makes the real merge.
 commit="$(git commit-tree "$before^{tree}" -p "$before" -p "$tip" -m "As-merge check of $branch ($civ)")" || exit 2
 name="check/$(printf '%s' "$civ" | tr 'A-Z' 'a-z')-asmerge-$(git rev-parse --short=7 "$tip")-$(date +%s)"

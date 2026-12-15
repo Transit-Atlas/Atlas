@@ -397,6 +397,25 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     expect(git('branch', '--list', 'admin/x1', 'admin/ok')).toBe('');
   });
 
+  it('leaves out only the branch whose MCP pins have no reason, naming the commit, and merges the rest (CIV-6058)', () => {
+    branchWith('admin/p1', 'docs/p1.md', 'one\n');
+    branchWith('admin/pins', 'mcp/gate/pins/a.txt', 'answer\n');
+    branchWith('admin/p2', 'docs/p2.md', 'two\n');
+    const sha = git('rev-parse', '--short', 'admin/pins');
+    const head = git('rev-parse', 'HEAD');
+    const lines = ['admin/p1|CIV-51', 'admin/pins|CIV-52', 'admin/p2|CIV-53'];
+    const preview = batch(lines, '--check-only');
+    expect(preview.stdout).toContain('The merge of admin/pins (CIV-52) would be refused');
+    expect(preview.stdout).toContain(`No reason given by: ${sha}`);
+    expect(git('rev-parse', 'main')).toBe(head);
+    const r = batch(lines);
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stderr).toMatch(new RegExp(`REFUSED: admin/pins \\(CIV-52\\).*${sha}`));
+    expect(git('log', '-2', '--format=%s', 'main')).toBe('Merge admin/p2 (CIV-53)\nMerge admin/p1 (CIV-51)');
+    expect(git('rev-parse', 'main~2')).toBe(head);
+    expect(git('branch', '--list', 'admin/pins')).not.toBe('');
+  });
+
   describe('the review bundle follows main (2026-12-15)', () => {
     const bundleDir = () => join(dir, 'bundle');
     const setUp = () => {
