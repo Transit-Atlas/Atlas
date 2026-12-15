@@ -74,6 +74,7 @@ import { useAppSettings } from './appView/useAppSettings';
 import { useBustangView } from './appView/useBustangView';
 import { AppProviders } from './appView/AppProviders';
 import { AppHeaderBar } from './appView/AppHeaderBar';
+import { MapRoutesProvider, type MapRoutes } from './context/MapRoutes';
 
 /** Re-exported: the many files that import Agency from App keep working. */
 export type { Agency } from './appView/agencyType';
@@ -277,6 +278,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [layers, setLayers] = useState<Record<string, GeoJSON.FeatureCollection>>({});
   const [viewportAgencySlugs, setViewportAgencySlugs] = useState<string[]>([]);
   const [centreAgencySlugs, setCentreAgencySlugs] = useState<string[]>([]);
+  // CIV-5794: the routes the map's filters keep, for Studio's pages (MapRoutes).
+  const [mapRoutes, setMapRoutes] = useState<MapRoutes | null>(null);
   const [userMovedMap, setUserMovedMap] = useState(false);
   // History with an agency open: the top search bar searches that agency's routes (#1015).
   // The History agency open, by its short name: the top search bar then searches its routes (#1015, CIV-402).
@@ -620,6 +623,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               onLayersChange={setLayers}
               onViewportAgencySlugsChange={setViewportAgencySlugs}
               onCentreAgencySlugsChange={setCentreAgencySlugs}
+              onMapRoutesChange={setMapRoutes}
               onUserMoveMap={handleUserMoveMap}
               onMapDismiss={inHistory || inLive ? handleMapDismiss : undefined}
               historyView={inHistory ? historyViewControl : undefined}
@@ -657,7 +661,9 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
             {studioOn && (inStudio || studioLeaving) && (
               // CIV-3216: Studio's cold open shows the map's own loading pill, not a card.
               <React.Suspense fallback={inStudio ? <ViewLoadingPill what={PAGE_NAMES.studio} /> : null}>
-                <Studio active={inStudio} agencyCatalog={agencies} centreSlugs={centreAgencySlugs} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} settings={studioSettings} searchBox={studioSearch} />
+                <MapRoutesProvider value={mapRoutes}>
+                  <Studio active={inStudio} agencyCatalog={agencies} centreSlugs={centreAgencySlugs} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} settings={studioSettings} searchBox={studioSearch} />
+                </MapRoutesProvider>
               </React.Suspense>
             )}
             {NightService && (nightOpened || inNight) && (

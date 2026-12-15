@@ -635,6 +635,25 @@ describe('splitServicePeriods', () => {
     expect(at('20261020').services.Monday).toEqual(['WK1']);
     expect(at('20261022').services.Monday).toEqual(['WK2']);
   });
+
+  it('a period whose change falls later in the anchor week is not read before it starts (Winter Park, CIV-5879)', () => {
+    // Shoulder service every day; a holiday timetable from Sat Dec 19 to Jan 3, whose Sunday then stays. The new Sunday
+    // (Dec 20) makes the week of Dec 14 the holiday period's first week; on Tue Dec 15 the shoulder is still running.
+    const calendar = [
+      cal('SH', 'mo,tu,we,th,fr,sa', '20261101', '20270418'), cal('SHSU', 'su', '20261101', '20261213'),
+      cal('HO', 'mo,tu,we,th,fr,sa,su', '20261219', '20270103'), cal('HOSU', 'su', '20270104', '20270418'),
+    ];
+    const calendarDates = dates('20261219', '20270103').filter(d => dow(d) !== 0).map(d => removed('SH', d));
+    const trips = [...tripsOf('SH', 'R', 40), ...tripsOf('SHSU', 'R', 40), ...tripsOf('HO', 'R', 74), ...tripsOf('HOSU', 'R', 74)];
+    const at = (anchor: string) => pickServiceWeek(buildServiceDayTable({ calendar, calendarDates, trips, anchor }));
+    for (const anchor of ['20261215', '20261218']) {
+      const week = at(anchor);
+      expect(week.services.Wednesday).toEqual(['SH']);
+      expect(Number(week.dates.Wednesday)).toBeLessThan(20261219);
+    }
+    // From the holiday's own first day, the holiday is what runs.
+    expect(at('20261221').services.Wednesday).toEqual(['HO']);
+  });
 });
 
 describe('pickServiceWeek: inputs from the existing tests', () => {

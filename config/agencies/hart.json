@@ -21,7 +21,7 @@
     "Brandon, Florida",
     "Riverview, Florida"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270508",
@@ -43,10 +43,10 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -58,5 +58,6 @@
   "lastFeedStart": "20260816",
   "lastTimetableKey": "ef6ea216edf243a3",
   "timetableChangedAt": "20260930",
-  "refusedFeedSha256": "971d30faf517911def24f581afa42ae39e8d391b3d13c9f89a9c27e8e8310577"
+  "refusedFeedSha256": "971d30faf517911def24f581afa42ae39e8d391b3d13c9f89a9c27e8e8310577",
+  "refusedSince": "20261214"
 }

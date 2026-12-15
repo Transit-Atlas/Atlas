@@ -527,7 +527,7 @@
     "scripts/ops/typecheck-pipeline.mjs": 29,
     "scripts/ops/uptime-check.ts": 110,
     "scripts/prerender-routes.ts": 166,
-    "scripts/research/buildFalloffStory.ts": 69,
+    "scripts/research/buildFalloffStory.ts": 67,
     "scripts/research/coverage-grid/src/bundles.mjs": 11,
     "scripts/research/coverage-grid/src/coverage.mjs": 379,
     "scripts/research/coverage-grid/src/grid.mjs": 219,

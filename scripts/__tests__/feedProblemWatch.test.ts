@@ -52,6 +52,15 @@ describe('feed problem watch (CIV-3267)', () => {
     expect(await earlyTrips(buf, '1', '05:00:00')).toEqual(['other 4:30:00']);
     expect(await earlyTrips(buf, '5', '02:00:00')).toEqual([]);
   });
+  it('reads quoted commas and doubled quotes in the feed files (CIV-5850)', async () => {
+    const zip = new JSZip();
+    zip.file('routes.txt', '"route_id",route_short_name,route_long_name\n"r,1","5","Five, Main"\nr2,1,One\n');
+    zip.file('trips.txt', 'trip_headsign,route_id,service_id,trip_id\n"East, ""N"" x","r,1",wk,"early,1"\n"West, y",r2,wk,other\n"North, z","r,1",wk,"t""1"\n');
+    zip.file('stop_times.txt', 'trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"early,1",02:42:00,02:42:00,a,1\n"early,1",03:19:00,03:19:00,b,2\n"t""1",03:00:00,03:00:00,a,1\nother,4:30:00,4:30:00,a,1\n');
+    const buf = await zip.generateAsync({ type: 'nodebuffer' });
+    expect(await earlyTrips(buf, '5', '05:00:00')).toEqual(['early,1 02:42:00', 't"1 03:00:00']);
+    expect(await earlyTrips(buf, '1', '05:00:00')).toEqual(['other 4:30:00']);
+  });
   it('reads the CIV-3532 trip errors by route: backwards times, a doubled stop_sequence, a stop at 0,0, a too-fast leg (CIV-3569)', () => {
     const trips = [{ route_id: 'r1', service_id: 'wk', trip_id: 'flip' }, { route_id: 'r2', service_id: 'wk', trip_id: 'ok' }, { route_id: 'r3', service_id: 'wk', trip_id: 'fast' }];
     const stops = [{ stop_id: 'a', stop_name: 'A', stop_lat: '39.3933', stop_lon: '-82.1204' }, { stop_id: 'b', stop_name: 'B', stop_lat: '39.3572', stop_lon: '-82.1037' }, { stop_id: 'z', stop_name: 'buffer (not a stop)', stop_lat: '0', stop_lon: '0' }];

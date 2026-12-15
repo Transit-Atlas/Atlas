@@ -11,7 +11,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-294/latest.zip",
   "lastFeedExpiry": "20270430",
   "lastFeedVersion": "UTC: 02-Dec-2026 22:07",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-15",
   "region": "Alaska",
   "ntdId": "00391",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-294/latest.zip",
@@ -21,32 +21,31 @@
     58.41,
     -134.38
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
   "timezone": "America/Anchorage",
   "feedQuality": {
     "status": "review",
-    "score": 80,
+    "score": 90,
     "reasons": [
-      "2 minor schedule issues found while reading the feed."
+      "1 minor schedule issue found while reading the feed."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 2,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 29,
+      "featureCount": 28,
       "feedExpiry": "20270430",
-      "routeCount": 7,
+      "routeCount": 6,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -55,7 +54,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-294/latest.zip",
   "lastPeekedExpiry": "20270430",
-  "lastServiceWeek": "530f6609719f9d76",
+  "lastServiceWeek": "da870396f9de1b64",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261202",
   "lastRawArchiveKey": "20270425-4262e903208e9143",
@@ -66,5 +65,7 @@
     "url": "https://juneaucapitaltransit.org/google-maps-and-transit-data/open-gtfs-developer-data/",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "b10fd1969d1e8505",
+  "nextResumeDate": "20270111"
 }

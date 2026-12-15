@@ -6,9 +6,19 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Site copy names parts of the day by Atlas's own labels**: "morning rush" and "rush hour" read as extra times of day the schedules never use; the copy now says AM peak.
+- **Studio opens over its agency with its routes drawn**: a cold load usually left the map on Toronto with nothing in view, because Studio's check for a first visit was used up by a render that was thrown away while Studio loaded.
+- **The map shows the timetable running now in the days before a timetable change**: a change starting later in the week was read early (Winter Park's holiday service showed from Dec 15, four days before it starts).
+- **Atlas Studio finds an agency by the abbreviation riders use**: "STA" found Stark, Stanford and StarMetro, never Spokane Transit.
+- **AI answers pass on every route and caveat the tools return**: answers were silently dropping routes, hours, and warnings the tools had given, so they read complete when they were not.
+- **Archive tools read a feed's end date and version correctly when its feed_info quotes them**: a quoted version containing a comma used to shift the end date into the wrong column, and doubled quotes stayed doubled.
+- **"WA Ferries" finds Washington State Ferries**: list_agencies with query "WA Ferries" matched 0 agencies and find_route with agency "WA Ferries" said it matched no agency here, although Washington State Ferries exists; a capitalised state abbreviation in a name ("WA", "OR") now reads as the state.
+- **Studio's Live page keeps to the map's filters**: with "every 15 min or better" set, the map drew 7 Halifax routes but Studio Live drew every recorded route; it now draws the same 7.
+- **Live, the MBTA archive pick, the History rebuild's feed checks and the feed audits read quoted feed fields as written**: a quoted comma, doubled quote or newline used to shift every later column (route and stop names, trip times, archive versions, calendar dates).
+- **King County Metro's streetcars stay in History when older years are re-read**: two History rebuild tools applied the map's streetcar exclusion and would have dropped the South Lake Union and First Hill streetcars from past years.
 - **Live says it is recording an agency still collecting its first days**: MiWay's Live report and the Live map said Live didn't cover any of its routes while Live was recording them.
 - **The beta site counts its visits in Umami, as a site of its own**: beta visits weren't counted at all; they stay apart from the public site's, and internal and localhost visits still aren't counted.
 - **The map settles sooner after it first opens**: route lines were restyled again for nothing each time an agency's data arrived.
+- **The MCP page's example map says which hours it shows**: it read "Sunday · Midday" beside a question about Sunday mornings; it now shows AM peak and Midday side by side, labelled "Sunday · AM peak and Midday, 6 AM–3 PM", covering every hour the question asks about.
 - **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
 - **The internal Analytics page warns about high page views until the comparison period is past the Nov 22 fix**: the warning went once the shown 28 days were clean, while the "vs prior 28 days" change still compared with over-counted weeks.
 - **The internal Analytics page's Overview shows engaged visits and where visits came from, and each figure names its period**: the big numbers didn't say they covered 28 days, and nothing showed whether visitors did more than glance at the map.
@@ -22,6 +32,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.
 - **The Atlas Studio MCP asks which agency when a route number comes with none**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
 - **The Atlas Studio MCP asks which agency when a route number comes with none, naming the agencies that run it**: most route numbers are run by several agencies (53 run a 29), so a guessed agency's figures could be another city's.
+- **The Atlas Studio MCP's explain_method defines bunched and gapped apart, and branches as route_service reads them**: its Live text no longer merges the two gap kinds, and its route rating no longer says a branch never sets the route's figure.
 - **Live maps draw stretches with no reading as plain faint grey, not dotted**: in Halifax most of the network was dotted, which read as a pattern rather than as missing data.
 - **Studio's map draws every route at one width until one is picked**: a route's two directions were drawn side by side, so streets both ran on looked twice as thick as the rest.
 - **The Atlas Studio MCP lists the same routes at a stop as the map's stop card**: a route with trips at the stop but no frequency there (MiWay 307 at Kipling Platform 11) was said to have no card row, though the card shows it as Irregular.

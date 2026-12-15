@@ -37,6 +37,34 @@ describe('explain_method', () => {
   });
 });
 
+// CIV-5849 (#1788/#1632): explain_method's text itself gives bunched and gapped apart from the shared cut-off
+// definitions, and the branch rule in route_service's words (mcp/tools.ts periodsRead); other entries stay word for word.
+describe('explain_method text gives the tools definitions, from the shared sources (CIV-5849)', () => {
+  it('defines bunched and gapped as separate terms in the live text, never merged', async () => {
+    const { docsHandlers } = await import('./docsTools');
+    const { DEFAULT_CUTOFFS, bunchedText, gappedText } = await import('../shared/liveCutoffs');
+    const text = (docsHandlers.explain_method({ topic: 'live' }) as { text: string }).text;
+    expect(text).toContain(`Bunched: ${bunchedText(DEFAULT_CUTOFFS.bunchedWithinMin)}`);
+    expect(text).toContain(`Gapped: ${gappedText(DEFAULT_CUTOFFS.gappedFactor)}`);
+    expect(text).not.toContain('Bunching is when');
+  });
+  it('gives the branch rule as route_service does, on frequency and glossary', async () => {
+    const { docsHandlers } = await import('./docsTools');
+    for (const topic of ['frequency', 'glossary']) {
+      const text = (docsHandlers.explain_method({ topic }) as { text: string }).text;
+      expect(text, topic).toContain('main stretch plus its consistent branches');
+      expect(text, topic).not.toContain('doesn’t set the route’s');
+    }
+  });
+  it('leaves the other entries word for word from the Docs page', async () => {
+    const { docsHandlers } = await import('./docsTools');
+    const { DOCS_METHOD_TEXT } = await import('./docsMethods.generated');
+    for (const topic of ['service', 'figures', 'quality']) {
+      expect((docsHandlers.explain_method({ topic }) as { text: string }).text, topic).toBe(DOCS_METHOD_TEXT[topic]);
+    }
+  });
+});
+
 // CIV-5273 (Atlas-Internal#1632): explain_method's Live answer defines bunched and gapped apart, in the Live tools' own words.
 describe('explain_method live gives bunched and gapped as the tools do (CIV-5273)', () => {
   it('uses the shared definitions route_now and route_reliability give', async () => {

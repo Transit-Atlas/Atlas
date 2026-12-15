@@ -21,7 +21,7 @@
   "lastFeedVersion": "30-5-20-2026 El Sereno Tripper,47-7/9/2026 Changes,45-CE 142 and 438B changes,183-Downtown DASH eff 7-11-2026",
   "region": "California",
   "ntdId": "90147",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Los Angeles, California",
     "Florence-Graham, California",
@@ -34,7 +34,7 @@
     "North Hills, California",
     "North Hollywood, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -65,28 +65,28 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 225,
-      "feedExpiry": "20281211",
+      "featureCount": 226,
+      "feedExpiry": "20281214",
       "routeCount": 52,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "6b47fcc7c8dfbdb3",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "51bdd534552d2cce",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20260519",
-  "lastRawArchiveKey": "unknown-e5c2b5dd16be5caf",
-  "lastFeedContentKey": "61007fd40b233758",
+  "lastRawArchiveKey": "unknown-df4ec8a83e191ca0",
+  "lastFeedContentKey": "6641ea3fee06eaca",
   "noFeedEnd": true,
-  "lastTimetableKey": "5c9269c49d143f5c",
-  "timetableChangedAt": "20261208"
+  "lastTimetableKey": "84a09c45866d86ac",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "d90654fc3852673a"
 }

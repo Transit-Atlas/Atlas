@@ -7,7 +7,7 @@ import { ATLAS_BYLINE, DOCS_PAGE_TITLE, GO_TO_ATLAS_LABEL, INTERNAL_NAV_LABEL, S
 import { ABOUT_PATH, DOCS_PATH } from '../../shared/pagePaths';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { HEADER_TAG_INTERNAL } from '../../shared/siteMode';
-import { INTERNAL_HEADER_LINKS } from '../../shared/internalPages';
+import { INTERNAL_HEADER_LINKS, internalLinkHasArrow } from '../../shared/internalPages';
 import { HOME_PATH } from '../../shared/rules/paths';
 
 /** Where the shared header's and footer's logo goes: the About home page (#1509). */
@@ -28,7 +28,7 @@ export default function SiteHeader({ showWordmark = true }: { showWordmark?: boo
           {/* The word on the left lines up with the Atlas wordmark below (the band's padding sits outside it). */}
           <span className="text-[var(--control-active-fg)]">{HEADER_TAG_INTERNAL}</span>
           <span className="flex items-center gap-3 whitespace-nowrap sm:gap-4">
-            {INTERNAL_HEADER_LINKS.map(link => link.arrow
+            {INTERNAL_HEADER_LINKS.map(link => internalLinkHasArrow(link)
               ? <ArrowLink key={link.path} tone="quiet" href={link.path}>{link.label}</ArrowLink>
               : <AppLink key={link.path} to={link.path} className="hover:text-[var(--text-primary)]">{link.label}</AppLink>)}
           </span>

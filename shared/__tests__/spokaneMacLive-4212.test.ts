@@ -88,15 +88,23 @@ describe("route_now's vehicles for an agency the cloud reader refuses (CIV-4212)
   });
 });
 
-// CIV-4559 (#2301): Spokane stays out of every public tool until it gives written permission, Studio included, so a public
-// reader that starts reading a place later can't show it by default.
-describe('Spokane is Mac-only in every tool (CIV-4559)', () => {
-  it('shows on the Mac, and nowhere public, for the MCP, Live analysis, Live map and Studio', async () => {
+// CIV-4559 (#2301): Spokane's Live and Studio stay out of every public tool, so a public reader that starts reading a place
+// later can't show them by default. CIV-5877 (Ryan, 2026-12-15: "The MCP is ok for scheduled data just not live"; Atlas-
+// Internal DECISIONS 2026-12-15): its schedule answers are on the hosted MCP; everything from Live recordings stays Mac-only.
+describe('Spokane: schedules on every MCP, Live and Studio Mac-only (CIV-4559, CIV-5877)', () => {
+  it('shows Live analysis, the Live map and Studio on the Mac, and nowhere public', async () => {
     vi.resetModules();
     const { agencyShows } = await import('../agencyShows');
-    for (const place of ['mcp', 'liveAnalysis', 'liveMap', 'studio'] as const) {
+    for (const place of ['liveAnalysis', 'liveMap', 'studio'] as const) {
       expect(agencyShows('spokane', place, 'public'), place).toBe(false);
+      expect(agencyShows('spokane', place, 'preview'), place).toBe(false);
       expect(agencyShows('spokane', place, 'mac'), place).toBe(true);
     }
+  });
+  it('answers its schedules on the hosted MCP and on the Mac', async () => {
+    vi.resetModules();
+    const { agencyShows } = await import('../agencyShows');
+    expect(agencyShows('spokane', 'mcp', 'public')).toBe(true);
+    expect(agencyShows('spokane', 'mcp', 'mac')).toBe(true);
   });
 });

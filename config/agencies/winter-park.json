@@ -12,7 +12,7 @@
   "feedUrl": "https://theliftwp.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Winter Park, Colorado",
     "Fraser, Colorado",
@@ -39,17 +39,16 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 33,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281214",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20551230",
@@ -60,10 +59,10 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "58dfd20fea7eade5",
+  "lastServiceWeek": "96d999db63ac5e74",
   "feedObtainedAt": "20261123",
   "lastFeedStart": "20260608",
-  "lastRawArchiveKey": "20551230-9b8527637a245ca1",
+  "lastRawArchiveKey": "20551230-c07d5e812e822ac5",
   "lastFeedContentKey": "09f75c276f5593cb",
   "noFeedEnd": true,
   "lastTimetableKey": "0679be1f370368b1",
@@ -74,5 +73,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "ca43eededd447287"
 }

@@ -11,7 +11,7 @@
   "feedUrl": "https://passio3.com/casper/passioTransit/gtfs/google_transit.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Casper, Wyoming",
     "Evansville, Wyoming",
@@ -35,10 +35,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -50,10 +49,20 @@
   "lastFeedSourceUrl": "https://passio3.com/casper/passioTransit/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20271231",
   "lastServiceWeek": "093e4234723bf495",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261210",
-  "lastRawArchiveKey": "20270110-3f4a35499563e157",
-  "lastFeedContentKey": "d60d928bbb420950",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20270113-0952f231f8cfe509",
+  "lastFeedContentKey": "cc303242e593ab7a",
   "lastTimetableKey": "06a774148e01f9d5",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "ecc13e00e5afd5e7"
 }

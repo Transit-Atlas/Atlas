@@ -35,9 +35,9 @@
       "feedExpiry": "20261218"
     },
     "checkedAt": "2026-08-18",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261218",
@@ -53,5 +53,7 @@
       "reason": "WVU PRT is an automated people mover, published as route_type 0 (streetcar)"
     }
   ],
-  "refusedFeedSha256": "e33954079578e5ca449a6325d255b4caead99196c0aff97a93ebceae3c66c582"
+  "refusedFeedSha256": "e33954079578e5ca449a6325d255b4caead99196c0aff97a93ebceae3c66c582",
+  "feedRefreshStatus": "held",
+  "refusedSince": "20261214"
 }
