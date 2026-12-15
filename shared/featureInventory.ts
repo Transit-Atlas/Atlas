@@ -115,7 +115,7 @@ export const PAGE_JOBS = {
 
 /** Words on the /internal/features page (dev only). */
 export const FEATURE_INVENTORY_COPY = {
-  title: 'Features',
+  title: PAGE_NAMES.roadmap,
   card: 'Every feature, where it shows today and where the plan puts it.',
   lead: 'Every Atlas feature once, with its short and long versions and every way the site words it today, side by side, each with the pages that show it. Then the cards on each page, in order.',
   columns: { feature: 'Feature', state: 'Who sees it', today: 'Described today on', home: 'Plan: home', also: 'Plan: line and link on' },
