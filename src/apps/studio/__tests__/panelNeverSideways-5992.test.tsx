@@ -14,14 +14,11 @@ describe("Studio's panels never scroll sideways (CIV-5992)", () => {
     const { container } = render(<PanelBody />);
     expect((container.firstChild as HTMLElement).className).toMatch(/overflow-x-hidden/);
   });
-  it('the week by week table keeps three columns, its bunching and gap on a line that wraps', () => {
+  it('the week by week table heads each week over its figures (CIV-5888) and offers no sorting, so a figure sits flush under its head', () => {
     render(<StudioWeekTrend v3={v3} band="all" />);
     const table = screen.getByRole('table');
-    expect(table.querySelectorAll('thead th')).toHaveLength(3);
-    const line = [...table.querySelectorAll('td[colspan="3"]')];
-    expect(line).toHaveLength(2);
-    expect(line[0].textContent).toBe('Bunching 4% · typical gap 10 min (scheduled 10 min)');
-    expect(line[0].querySelector('[class*="whitespace-nowrap"]')).toBeNull();
-    expect(line[0].className).not.toMatch(/whitespace-nowrap/);
+    expect(table.querySelectorAll('thead th')).toHaveLength(4);
+    expect(table.querySelectorAll('button')).toHaveLength(0);
+    expect(table.textContent).not.toMatch(/\(scheduled/);
   });
 });
