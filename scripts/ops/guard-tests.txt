@@ -215,6 +215,7 @@ shared/__tests__/frequencyScales.test.ts
 shared/__tests__/goLwDirection-1623.test.ts
 shared/__tests__/hourSeriesGuard.test.ts
 shared/__tests__/internalHome-5835.test.ts
+shared/__tests__/studioFeaturesName-5787.test.ts
 shared/__tests__/lightRailRuleParity.test.ts
 shared/__tests__/listPartPeriod-5403.test.ts
 shared/__tests__/liveApartNow-5469.test.ts

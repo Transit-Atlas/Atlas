@@ -16,7 +16,7 @@ import RouteTracker from './components/RouteTracker';
 import RouteSeo from './components/RouteSeo';
 import ScrollToTop from './components/ScrollToTop';
 import { parseStudioPath, studioLiveFromRetiredTool } from '../shared/studioAgencies';
-import { STUDIO_COVERAGE_OLD_PATH, STUDIO_SCHEDULES_PATH, STUDIO_SCHEDULE_TYPO_PATH, NIGHT_APP_PATH, DOCS_OLD_PATH, HOME_PATH } from '../shared/rules/paths';
+import { STUDIO_COVERAGE_OLD_PATH, STUDIO_STATUS_OLD_PATH, STUDIO_SCHEDULES_PATH, STUDIO_SCHEDULE_TYPO_PATH, NIGHT_APP_PATH, DOCS_OLD_PATH, HOME_PATH } from '../shared/rules/paths';
 import HomeRemount from './components/HomeRemount';
 import HomeHold from './components/HomeHold';
 import { trackKeyboardFocus } from './lib/keyboardFocus';
@@ -180,6 +180,7 @@ ReactDOM.createRoot(rootElement).render(
           {FEATURES.studio && <Route path={FEATURE_ROUTES.studioProduct} element={<ProductPage product="studio" />} />}
           {/* CIV-4187: the Status page's old address keeps working. */}
           {FEATURES.studio && <Route path={STUDIO_COVERAGE_OLD_PATH} element={<Navigate to={FEATURE_ROUTES.studioCoverage} replace />} />}
+          {FEATURES.studio && <Route path={STUDIO_STATUS_OLD_PATH} element={<Navigate to={FEATURE_ROUTES.studioCoverage} replace />} />}
           {FEATURES.studio && <Route path={FEATURE_ROUTES.studioVehicles} element={<Navigate to={FEATURE_ROUTES.studio} replace />} />}
           {FEATURES.studio && <Route path={`${FEATURE_ROUTES.studioChanges}/*`} element={<StudioSchedulesRedirect from={FEATURE_ROUTES.studioChanges} />} />}
           {FEATURES.studio && <Route path={`${STUDIO_SCHEDULE_TYPO_PATH}/*`} element={<StudioSchedulesRedirect from={STUDIO_SCHEDULE_TYPO_PATH} />} />}
