@@ -12,7 +12,7 @@ import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
 import { shiftDay } from '../../shared/mcpTesters';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { recentDateTimeText, shortDate } from '../../shared/dateText';
-import { addTokens, chatFamily, BUILD_STATS_API_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, type BuildStatsResponse, type TokenCounts } from '../../shared/buildStats';
+import { addTokens, chatFamily, BUILD_STATS_DEV_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, type BuildStatsResponse, type TokenCounts } from '../../shared/buildStats';
 
 /**
  * CIV-5812: the internal Build stats page. First pass (Ryan asked for tokens first): AI tokens from the chats' logs on this
@@ -54,7 +54,7 @@ function tokenColumns(first: string): DataTableColumn<Row>[] {
 }
 
 export default function BuildStatsPage() {
-  const load = useFetchJson(BUILD_STATS_API_URL, d => d as BuildStatsResponse);
+  const load = useFetchJson(BUILD_STATS_DEV_URL, d => d as BuildStatsResponse);
   useEffect(() => { document.title = tabTitle(C.title); }, []);
   const data = load.state === 'loading' ? null : load.data && Array.isArray(load.data.days) ? load.data : undefined;
   const byTool = data ? sumBy(data.days, d => d.tool) : new Map();

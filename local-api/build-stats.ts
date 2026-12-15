@@ -1,6 +1,6 @@
 /**
- * Local only (CIV-5812): the Build stats page's token counts, read from the AI chats' logs on this Mac each time the page
- * opens. Reads only token counts and timestamps; no log text leaves this process. A file is read again only when its size
+ * Local only (CIV-5812): the Build stats page's token counts, read from the AI chats' logs on this Mac by a scheduled job
+ * (CIV-6006: scripts/ops/save-build-stats.ts) and saved for the page. Reads only token counts and timestamps; no log text leaves this process. A file is read again only when its size
  * or time changes, so later loads are quick.
  *   Claude: ~/.claude/projects/<Atlas folder>/**.jsonl (sessions and their helpers), each answer counted once by its id.
  *   Codex: ~/.codex/sessions/**.jsonl, the change in each session's running total.
@@ -179,9 +179,9 @@ function readLedger(file: string): Ledger {
   } catch { return { days: [], work: [] }; }
 }
 
-function writeLedger(file: string, ledger: Ledger) {
+function writeJson(file: string, value: unknown) {
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(`${file}.tmp`, JSON.stringify(ledger));
+  writeFileSync(`${file}.tmp`, JSON.stringify(value));
   renameSync(`${file}.tmp`, file);
 }
 
@@ -192,7 +192,7 @@ export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDG
   const days = mergeLedger(saved.days, fresh.days);
   // A day's work once counted stays after its log is deleted.
   const work = mergeWork(saved.work, fresh.work);
-  writeLedger(ledger, { days, work });
+  writeJson(ledger, { days, work });
   return { readAt: new Date().toISOString(), days, work: workDays(work, commits()), launcherChats: readLauncherChats(home) };
 }
 
@@ -255,12 +255,17 @@ export function commitDays(cwd = process.cwd()): string[] {
   } catch { return []; }
 }
 
-export default {
-  async fetch(): Promise<Response> {
-    try {
-      return new Response(JSON.stringify(await readBuildStats()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    } catch {
-      return new Response(JSON.stringify({ error: 'unreadable' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
-    }
-  },
-};
+/** CIV-6006: the saved figures the page reads, written by the scheduled job (scripts/ops/save-build-stats.ts). */
+export const BUILD_STATS_SAVED = join(homedir(), '.atlas/build-stats.json');
+
+/** Counts the logs and saves the answer whole, so the page never reads a half-written file. */
+export async function saveBuildStats(file = BUILD_STATS_SAVED, read: () => Promise<BuildStatsResponse> = readBuildStats): Promise<BuildStatsResponse> {
+  const stats = await read();
+  writeJson(file, stats);
+  return stats;
+}
+
+/** The saved figures as text, or null when none are saved yet. */
+export function savedBuildStats(file = BUILD_STATS_SAVED): string | null {
+  try { return readFileSync(file, 'utf8'); } catch { return null; }
+}

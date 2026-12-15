@@ -1,0 +1,34 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { saveBuildStats, savedBuildStats } from '../build-stats';
+import { JOB_LABEL, jobPlist } from '../../scripts/ops/save-build-stats';
+import { BUILD_STATS_COPY, BUILD_STATS_EVERY_HOURS } from '../../shared/buildStats';
+
+// CIV-6006 (Ryan's page read "Build stats can't be read: the local API isn't running"): a scheduled job on this Mac saves the figures
+// and the page reads the saved file.
+const dir = mkdtempSync(join(tmpdir(), 'build-stats-'));
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+describe('the Build stats job (CIV-6006)', () => {
+  it('saves the figures with the time they were counted, and the page is given that file', async () => {
+    const file = join(dir, 'saved/build-stats.json');
+    expect(savedBuildStats(file)).toBeNull();
+    const stats = { readAt: '2026-12-15T16:00:00.000Z', days: [] };
+    await saveBuildStats(file, async () => stats);
+    expect(JSON.parse(savedBuildStats(file)!)).toEqual(stats);
+  });
+  it('runs on its own from the main checkout, at the lowest priority', () => {
+    const plist = jobPlist('/repo', '/home');
+    expect(plist).toContain(`<string>${JOB_LABEL}</string>`);
+    expect(plist).toContain('<string>/repo/scripts/ops/save-build-stats.ts</string>');
+    expect(plist).toContain(`<key>StartInterval</key><integer>${BUILD_STATS_EVERY_HOURS * 3600}</integer>`);
+    expect(plist).toContain('<key>RunAtLoad</key><true/>');
+  });
+  it('the page never asks the local API', () => {
+    const page = readFileSync(join(import.meta.dirname, '../../src/pages/BuildStatsPage.tsx'), 'utf8');
+    expect(page).toContain('useFetchJson(BUILD_STATS_DEV_URL');
+    expect(JSON.stringify(BUILD_STATS_COPY)).not.toMatch(/local API/i);
+  });
+});

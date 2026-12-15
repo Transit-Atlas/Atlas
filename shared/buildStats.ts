@@ -5,11 +5,13 @@
  * Mac user only), by tool, by day and, for Claude, by chat. Counts only: no log text ever leaves local-api.
  */
 import { usageDay } from './mcpTesters.js';
-import { apiPath } from './rules/paths.js';
 import { countText } from './numberText.js';
 import { countOf } from './overflowText.js';
 
-export const BUILD_STATS_API_URL = apiPath('build-stats');
+/** CIV-6006: the saved figures, served by the dev server from this Mac (a scheduled job writes them; no local API). */
+export const BUILD_STATS_DEV_URL = '/dev-build-stats.json';
+/** How often the job counts the logs: a full read takes about a minute and a half and 1 GB, so not every few minutes. */
+export const BUILD_STATS_EVERY_HOURS = 3;
 
 /** The AI tools whose logs are read, in the order the page shows them. */
 export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse'] as const;
@@ -136,7 +138,7 @@ export function sumBy<K extends string>(days: readonly TokenDay[], key: (d: Toke
 export const BUILD_STATS_COPY = {
   title: 'Build stats',
   card: 'AI tokens used to build Atlas, by tool, day and chat.',
-  lead: 'Tokens the AI chats used building Atlas, the hours they ran and the commits they made, read from their logs on this Mac each time the page opens.',
+  lead: `Tokens the AI chats used building Atlas, the hours they ran and the commits they made, counted from their logs on this Mac every ${BUILD_STATS_EVERY_HOURS} hours.`,
   mainCheckout: 'main checkout',
   nav: { overview: 'Overview', work: 'Work', daily: 'By day', chats: 'Claude chats' },
   /** CIV-5968 (Ryan: "You could put my all time messages as a marker? idk. and then sure to both too? idk"): his hours, the AI's, his messages. */
@@ -164,8 +166,8 @@ export const BUILD_STATS_COPY = {
   apiSpend: 'API spend',
   waitsOnKey: 'Not tracked yet: waits on a key from Ryan',
   /** When the figures were read (the response's readAt). */
-  asOf: (when: string) => `As of ${when}.`,
-  loading: 'Reading this Mac’s chat logs; the first read can take about a minute.',
+  asOf: (when: string) => `Updated ${when}.`,
+  loading: 'Loading the saved figures.',
   commits: 'Commits',
   commitsNote: 'To Atlas’s main branch, merges left out',
   /** The tile's lines: the figure's unit ("billion tokens, all time"), then output and the cache's share. */
@@ -173,7 +175,7 @@ export const BUILD_STATS_COPY = {
   /** CIV-5812 critic: the cache's share leads, since cache reads (context sent again each turn) make most of the total. */
   totalNote: (output: string, cacheShare: string) => `${cacheShare} are cache reads (context sent again each turn); ${output} output`,
   columns: { chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
-  unavailable: 'Build stats can’t be read: the local API isn’t running.',
+  unavailable: `No figures are saved on this Mac yet. They’re counted every ${BUILD_STATS_EVERY_HOURS} hours.`,
   logsNote: 'Counts only, from this Mac’s atlas user. Codex, Gemini and Muse count all their sessions here; Claude counts its Atlas folders.',
   /** The tools delete old logs (Claude Code after 30 days); each day's total is saved once read, so totals start at the oldest log left the first time. */
   startsNote: (day: string) => `Totals start ${day}: the tools had already deleted older logs. Each day is saved once read, so later totals stay.`,
