@@ -19,7 +19,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/tuscaloosatransit/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -40,22 +40,31 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastRawArchiveKey": "20270110-c72c59afbf2b75cc",
-  "lastFeedContentKey": "4f33ddc732277619",
+  "lastRawArchiveKey": "20270113-ecdbd24aa5ce21df",
+  "lastFeedContentKey": "1d28d713e12654c5",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261210",
+  "lastFeedStart": "20261213",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "9c3b347962c1e54a",
-  "feedObtainedAt": "20261211",
+  "feedObtainedAt": "20261214",
   "lastTimetableKey": "04608e5c688800db",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "7f2733b00e50d88e"
 }

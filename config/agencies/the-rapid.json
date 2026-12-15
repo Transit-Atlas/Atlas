@@ -19,10 +19,10 @@
     "Wyoming, Michigan",
     "Kentwood, Michigan"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270108",
+  "expiredFeedCheckExpiry": "20270110",
   "feedQuality": {
     "status": "review",
     "score": 83,
@@ -44,7 +44,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -60,5 +60,6 @@
   "lastTimetableKey": "229e4701d28f580e",
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20270108-a139c8cbb0ec5b77",
-  "lastFeedContentKey": "4aeca072e3060354"
+  "lastFeedContentKey": "4aeca072e3060354",
+  "heldFeedStart": "20261221"
 }

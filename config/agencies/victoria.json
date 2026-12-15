@@ -10,15 +10,15 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48",
   "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "202612110/20261210 21:00:00/20261211 04:00:00",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedVersion": "202612140/20261213 21:00:00/20261214 04:00:00",
+  "lastRefreshedAt": "2026-12-15",
   "websiteUrl": "https://www.bctransit.com/",
   "cities": [
     "Victoria, British Columbia",
     "Saanich, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2571/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -33,16 +33,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 357,
+      "featureCount": 349,
       "feedExpiry": "20270103",
-      "routeCount": 69,
+      "routeCount": 68,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -52,17 +51,18 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48",
   "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "b42f4ca2c101d312",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261209",
-  "lastRawArchiveKey": "20270103-9e15e82ac6358cf2",
-  "lastFeedContentKey": "1f4c390b14333f81",
+  "lastServiceWeek": "5357ef5924d97c48",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261212",
+  "lastRawArchiveKey": "20270103-8e747516ec4327ce",
+  "lastFeedContentKey": "37d8f23c013d9b53",
   "dataLicense": {
     "url": "https://www.bctransit.com/open-data/terms-of-use",
     "attribution": "required",
     "name": "BC Transit Open Data Terms of Use",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "aba56b1eac477db4",
-  "timetableChangedAt": "20261123"
+  "lastTimetableKey": "d2a22b6ff853c53f",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "242f1fbb71b5444d"
 }

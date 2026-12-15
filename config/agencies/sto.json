@@ -24,10 +24,10 @@
     -75.39
   ],
   "feedUrl": "https://contenu.sto.ca/GTFS/GTFS.zip",
-  "lastFeedExpiry": "20270204",
+  "lastFeedExpiry": "20270207",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-740/latest.zip",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Gatineau, Quebec",
     "Aylmer, Quebec",
@@ -35,10 +35,10 @@
     "Orléans, Ontario",
     "Ottawa, Ontario"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270204",
+  "expiredFeedCheckExpiry": "20270207",
   "feedQuality": {
     "status": "review",
     "score": 99,
@@ -51,15 +51,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 292,
-      "feedExpiry": "20270204",
+      "feedExpiry": "20270207",
       "routeCount": 101,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
@@ -68,12 +67,13 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://contenu.sto.ca/GTFS/GTFS.zip",
-  "lastPeekedExpiry": "20270204",
+  "lastPeekedExpiry": "20270207",
   "lastServiceWeek": "347a39cf8b7d466b",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261210",
-  "lastRawArchiveKey": "20270204-95e01dc9db391717",
-  "lastFeedContentKey": "e2b7225405b57b01",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20270207-1ac9fdba89979690",
+  "lastFeedContentKey": "220fab41c96edd94",
   "lastTimetableKey": "f2cb7956300adcf3",
-  "timetableChangedAt": "20261130"
+  "timetableChangedAt": "20261130",
+  "lastProcessConfigKey": "ba2bd85bdc56c239"
 }
