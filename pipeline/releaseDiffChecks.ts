@@ -438,7 +438,7 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
   const out: LostLine[] = [];
   /** CIV-5563: a line with trips in the anchor week is listed without any pass, whatever else would let it through. */
   const add = (line: string, entry: LostLine) => {
-    out.push(anchored.has(line) && entry.pass ? { line: entry.line, text: `${entry.text}; but it has trips in the anchor week`, ...(entry.contradiction ? { contradiction: entry.contradiction } : {}) } : entry);
+    out.push(anchored.has(line) && entry.pass ? { line: entry.line, text: `${entry.text}; but it has trips in the anchor week or the ordinary weeks around it`, ...(entry.contradiction ? { contradiction: entry.contradiction } : {}) } : entry);
   };
   for (const line of missing) {
     const ids = live.lineRouteIds?.[line] ?? [line];

@@ -8,6 +8,7 @@
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 import { CALENDAR_DAY_FIELDS } from '../shared/rules/days.js';
 import { addDaysYmd, servicesRunningOn } from './serviceDates.js';
+import { isPublicHoliday } from './serviceDays.js';
 
 /** How far past the read week a route's next service counts as a resumption (as the listing-end lookahead). */
 export const RESUME_LOOKAHEAD_DAYS = 400;
@@ -264,10 +265,9 @@ export function holidayGapRoutes(input: {
   /** The read week's dates (YYYYMMDD). */
   weekDates: readonly string[];
   runDate: string;
-  isHoliday: (ymd: string) => boolean;
 }): string[] {
   const monday = mondayOf(input.runDate);
-  const ordinary = (m: string) => !weekOf(m).some(input.isHoliday);
+  const ordinary = (m: string) => !weekOf(m).some(d => isPublicHoliday(d)); // either country's, as the week picker asks
   if (input.weekDates.length === 0 || ordinary(monday)) return [];
   const look = (step: 7 | -7) => Array.from({ length: ORDINARY_WEEK_LOOK }, (_, i) => addDaysYmd(monday, step * (i + 1))).find(ordinary);
   const services = (dates: readonly string[]) => new Set(dates.flatMap(d => [...servicesRunningOn(input.calendar, input.calendarDates, d)]));

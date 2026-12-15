@@ -49,8 +49,7 @@ describe('holidayGapRoutes: compares with an ordinary week, not the holiday week
   ];
   const trips = [['main', 'all'], ['126', 'fall'], ['126', 'winter'], ['18', 'fall'], ['campus', 'term-fall'], ['campus', 'term-spring'], ['shuttle', 'summer']]
     .map(([route_id, service_id]) => ({ route_id, service_id }));
-  const holidays = new Set(['20261225', '20270101']);
-  const week = (runDate: string, from: number) => ({ calendar, calendarDates: [], trips, runDate, isHoliday: (d: string) => holidays.has(d), weekDates: Array.from({ length: 7 }, (_, i) => String(from + i)) });
+  const week = (runDate: string, from: number) => ({ calendar, calendarDates: [], trips, runDate, weekDates: Array.from({ length: 7 }, (_, i) => String(from + i)) });
 
   it('finds the route out only for the holidays; a term break, a season and a real end are not it', () => {
     expect(holidayGapRoutes(week('20261221', 20261221))).toEqual(['126']);
