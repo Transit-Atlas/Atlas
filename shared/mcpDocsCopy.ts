@@ -25,7 +25,9 @@ export const MCP_DOCS = {
   title: MCP_DOCS_TITLE,
   // Ryan, 2026-11-22: "in the table of contents the headings should be 1 word". CIV-4535 (Ryan: "'Connect it' why not
   // just 'Connect'", "etc for the other headers too"): each section heading is its one word here, Editorial's list.
-  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', testing: 'Testing', combined: 'External and internal combined', externalQuestions: 'Questions asked', versions: 'Versions', agency: 'Agency', usage: 'Usage', tests: 'Tests', questions: 'Questions', calls: 'Calls' },
+  contents: { tools: 'Tools', freshness: 'Freshness', connect: 'Connect', generate: 'Generate', testers: 'Users', analytics: 'Analytics', testing: 'Testing', externalQuestions: 'Asked', versions: 'Versions', agency: 'Agency', usage: 'Usage', tests: 'Tests', questions: 'Questions', calls: 'Calls' },
+  // CIV-5775 (Ryan: "keep the old version for now too"): the old page's name in the MCP pages menu and its title, not a contents word.
+  combinedPage: 'External and internal combined',
   card: `What ${MCP_PRODUCT_NAME} answers, its tools, how fresh its data is and how to connect it.`,
   intro: `${MCP_PRODUCT_NAME} lets ${namedAiText()} answer a planner’s questions from Atlas’s own data. It only reads Atlas’s published figures. It changes nothing and reaches nothing outside Atlas.`,
   // CIV-4535 A (Ryan picked a separate tools page): the list lives on /internal/mcp/tools, its title contents.tools.

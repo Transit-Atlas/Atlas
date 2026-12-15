@@ -28,10 +28,10 @@ export default function McpAnalyticsCombinedPage() {
   // CIV-5502: one Include menu filters every table and chart on the page (shared with Questions, CIV-5772).
   const { include, menu } = useInclude();
   const shownTally = tallyFor(tally, include);
-  useEffect(() => { document.title = tabTitle(C.contents.combined); }, []);
+  useEffect(() => { document.title = tabTitle(C.combinedPage); }, []);
   return (
     <McpPageLayout page={MCP_ANALYTICS_COMBINED_PATH} items={SECTIONS.filter(x => x.id === 'mcp-usage' || x.id === 'mcp-rounds' || x.id === 'mcp-questions' || x.id === 'mcp-calls')}>
-      <PageTitle>{C.contents.combined}</PageTitle>
+      <PageTitle>{C.combinedPage}</PageTitle>
       <p className={PARAGRAPH}>{C.pages.combinedNote}</p>
       {menu}
       {/* CIV-5591: the site Overview's key figures, for the MCP, at the top of Usage. */}

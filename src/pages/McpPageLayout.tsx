@@ -14,7 +14,7 @@ export const MCP_SUBPAGES = [
   { href: MCP_SETUP_PATH, label: C.contents.connect },
   { href: MCP_GENERATE_PATH, label: C.contents.generate },
   // CIV-5775: the earlier page, kept until Ryan says to remove it.
-  { href: MCP_ANALYTICS_COMBINED_PATH, label: C.contents.combined },
+  { href: MCP_ANALYTICS_COMBINED_PATH, label: C.combinedPage },
 ] as const;
 
 /**
