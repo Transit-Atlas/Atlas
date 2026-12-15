@@ -24,7 +24,7 @@
     "North Port, Florida",
     "Bradenton, Florida"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270423",
@@ -51,7 +51,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20270423-8f8979f2f78e121c",
   "lastFeedContentKey": "e907d6acd7c6d535",

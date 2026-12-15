@@ -23,7 +23,7 @@
     "Canoga Park, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-40/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301231",
@@ -31,5 +31,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/simivalley-ca-us/simivalley-ca-us.zip",
   "lastPeekedExpiry": "20301231",
-  "refusedFeedSha256": "de9acc2868c1345f000a4cbc71ffe7e0fc8228fbcdae0e9a42817268f2265dfa"
+  "refusedFeedSha256": "de9acc2868c1345f000a4cbc71ffe7e0fc8228fbcdae0e9a42817268f2265dfa",
+  "feedRefreshStatus": "held, expired",
+  "refusedSince": "20261214"
 }

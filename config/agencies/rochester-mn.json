@@ -18,10 +18,10 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.rpt.cadavl.com/RPT/GTFS/GTFS_RPT.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270310",
+  "expiredFeedCheckExpiry": "20270313",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -40,7 +40,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "20261231-955c74378570f62f",
   "lastFeedContentKey": "5a7225309c67925e",
@@ -49,7 +49,7 @@
   "lastFeedStart": "20261130",
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-30",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -57,7 +57,7 @@
   "feedObtainedAt": "20261130",
   "lastTimetableKey": "e0357575562c6b0b",
   "timetableChangedAt": "20261127",
-  "refusedFeedSha256": "28265557d5235aaa8596629ee71129a403d46fdedf150dfe84b21a0dd2ee4615",
+  "refusedFeedSha256": "2654f29298859cbd50eae9c9b3442a903917d161a78187efe9d912b4830e7984",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -68,5 +68,6 @@
       "issue": "CIV-4687",
       "date": "2026-12-10"
     }
-  }
+  },
+  "refusedSince": "20261214"
 }

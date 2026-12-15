@@ -16,7 +16,10 @@
     -121.78
   ],
   "feedUrl": "https://metro.kingcounty.gov/gtfs/google_transit.zip",
-  "historyMdbFeedIds": ["mdb-1330", "mdb-267"],
+  "historyMdbFeedIds": [
+    "mdb-1330",
+    "mdb-267"
+  ],
   "excludeRouteShortNames": [
     "South Lake Union Streetcar",
     "First Hill Streetcar"
@@ -59,7 +62,7 @@
     "Redmond, Washington"
   ],
   "historyNameFromDesc": true,
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -82,7 +85,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

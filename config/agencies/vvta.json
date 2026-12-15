@@ -8,7 +8,9 @@
     -117.2393
   ],
   "feedUrl": "https://api.transloc.com/gtfs/vvta.zip",
-  "historyMdbFeedIds": ["mdb-99"],
+  "historyMdbFeedIds": [
+    "mdb-99"
+  ],
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "2026.10",
   "region": "California",
@@ -25,7 +27,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270102-cbdd2274398b8758",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -49,7 +51,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

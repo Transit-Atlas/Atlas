@@ -10,13 +10,13 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-1979/latest.zip",
   "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "11/17/2026",
+  "lastFeedVersion": "12/11/2026,12/11/2026",
   "region": "Arizona",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Flagstaff, Arizona"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -33,34 +33,34 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 39,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281214",
       "routeCount": 9,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20991231",
-  "lastFeedStart": "20261116",
-  "lastServiceWeek": "e28199187bffc3b7",
-  "feedObtainedAt": "20261130",
-  "lastRawArchiveKey": "unknown-45248ab9482eef65",
-  "lastFeedContentKey": "7f8ab3c463780a22",
+  "lastFeedStart": "20261212",
+  "lastServiceWeek": "519817b00a310d2d",
+  "feedObtainedAt": "20261214",
+  "lastRawArchiveKey": "unknown-478a8eb42c8e7616",
+  "lastFeedContentKey": "380543f8ce53ad73",
   "noFeedEnd": true,
-  "lastTimetableKey": "1dc4a775d32d5346",
-  "timetableChangedAt": "20261123",
+  "lastTimetableKey": "3a1e4f1b89788c52",
+  "timetableChangedAt": "20261214",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "198de2949ea2a8c2"
 }

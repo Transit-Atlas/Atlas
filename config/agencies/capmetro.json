@@ -21,7 +21,7 @@
     "3"
   ],
   "region": "Texas",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "University of Texas, Texas",
     "Austin, Texas",
@@ -30,7 +30,7 @@
     "Round Rock, Texas",
     "Leander, Texas"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -45,7 +45,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 256,
       "routeHeadwayMismatches": 0,
-      "featureCount": 318,
+      "featureCount": 305,
       "feedExpiry": "20270109",
       "routeCount": 70,
       "problemShapes": 80,
@@ -53,8 +53,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -72,11 +71,12 @@
     }
   ],
   "lastPeekedExpiry": "20270109",
-  "lastServiceWeek": "d56dde33e70467a6",
+  "lastServiceWeek": "202cff621806b00e",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261110",
   "lastRawArchiveKey": "20270109-e315e6c8c6f7cc7d",
   "lastFeedContentKey": "fc687c4f0d3bdf36",
   "lastTimetableKey": "db72a3eab487898a",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "f0ea36ea25aba8a6"
 }

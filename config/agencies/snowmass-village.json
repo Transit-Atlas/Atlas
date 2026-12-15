@@ -20,36 +20,32 @@
     "BC-SMI",
     "SMI-BC"
   ],
-  "reviewFeedVersion": "UTC: 21-Oct-2026 21:10",
-  "lastFeedExpiry": "20261125",
-  "lastFeedVersion": "UTC: 21-Oct-2026 21:10",
-  "lastRefreshedAt": "2026-11-13",
+  "lastFeedExpiry": "20270408",
+  "lastFeedVersion": "UTC: 20-Nov-2026 19:49",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Snowmass Village, Colorado"
   ],
   "feedQuality": {
-    "status": "degraded",
-    "score": 65,
-    "reasons": [
-      "The schedule dates in this feed have passed."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 3,
-      "feedExpiry": "20261125",
-      "routeCount": 1,
+      "featureCount": 18,
+      "feedExpiry": "20270408",
+      "routeCount": 6,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-11-22",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270411",
@@ -60,14 +56,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/snowmassvillagetransportation-co-us/snowmassvillagetransportation-co-us.zip",
-  "feedReviewStatus": "review",
-  "lastRawArchiveKey": "20270129-931f468e7ee25dc3",
-  "lastFeedContentKey": "3fd9eb8bd7cf3bfb",
-  "lastPeekedExpiry": "20270129",
-  "lastFeedStart": "20261019",
-  "lastServiceWeek": "3451d72eb8fa7a31",
-  "feedObtainedAt": "20261113",
-  "refusedFeedSha256": "28d89fc92f707680b0198530991b44c29304dfba4fc4953ec9f7d5088c3162fe",
+  "lastRawArchiveKey": "20270411-eca6f7e638e7ffd2",
+  "lastFeedContentKey": "6afa1f6a98f738cb",
+  "lastPeekedExpiry": "20270411",
+  "lastFeedStart": "20261126",
+  "lastServiceWeek": "0fba1953495fb408",
+  "feedObtainedAt": "20261214",
   "routeRenames": [
     {
       "routeId": "Route 3",
@@ -98,5 +92,8 @@
       "issue": "CIV-5220",
       "date": "2026-12-12"
     }
-  }
+  },
+  "lastProcessConfigKey": "c2584be86b35a0b6",
+  "lastTimetableKey": "455f0bb40b9e0829",
+  "timetableChangedAt": "20261214"
 }

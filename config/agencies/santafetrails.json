@@ -11,14 +11,14 @@
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
   "region": "New Mexico",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "websiteUrl": "https://www.santafenm.gov/transit",
   "cities": [
     "Santa Fe, New Mexico"
   ],
   "timezone": "America/Denver",
-  "lastRawArchiveKey": "20270110-dfa2fd4ceb154309",
-  "lastFeedCheckAt": "20261211",
+  "lastRawArchiveKey": "20270113-a8925eedc659471b",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -39,8 +39,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -50,14 +49,24 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/santafenm/passioTransit/gtfs/google_transit.zip",
   "lastServiceWeek": "0e1ba62bb86d89e4",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261210",
-  "lastFeedContentKey": "905a5ff005e40e0a",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261213",
+  "lastFeedContentKey": "b33ed237fb27ab23",
   "lastTimetableKey": "1f6eb3105897dc2f",
   "timetableChangedAt": "20261123",
   "dataLicense": {
     "url": "https://www.santafenm.gov/transit",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "4dc208a34f586daf"
 }

@@ -29,7 +29,7 @@
     "Cheektowaga, New York",
     "Niagara Falls, Ontario"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270227",
@@ -55,10 +55,10 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held, expired",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -93,5 +93,6 @@
     "attribution": "none",
     "name": "General Transit Feed Specification (GTFS) License Agreement",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "refusedSince": "20261214"
 }

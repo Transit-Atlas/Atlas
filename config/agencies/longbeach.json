@@ -11,7 +11,7 @@
   "lastFeedExpiry": "20270206",
   "lastFeedVersion": null,
   "region": "California",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Long Beach, California",
     "Lakewood, California",
@@ -24,7 +24,7 @@
     "Downey, California",
     "Santa Monica, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
@@ -37,7 +37,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 198,
+      "featureCount": 199,
       "feedExpiry": "20270206",
       "routeCount": 35,
       "problemShapes": 0,
@@ -45,8 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -56,7 +55,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "0becfccc1441fa32",
+  "lastServiceWeek": "07bae448f51e2162",
   "feedObtainedAt": "20260824",
   "lastFeedStart": "20260823",
   "lastRawArchiveKey": "20270206-7d68406f14ea2a3a",
@@ -67,5 +66,6 @@
     "url": "https://www.ridelbt.com/gtfs-feed/",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "5f2dc5c763dbf72f"
 }

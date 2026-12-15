@@ -26,25 +26,23 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-258/latest.zip",
   "lastFeedExpiry": "20270109",
   "lastFeedVersion": "20260913-20270109",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Vancouver, Washington",
     "Gresham, Oregon",
     "Portland, Oregon"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
   "feedQuality": {
-    "status": "review",
-    "score": 90,
-    "reasons": [
-      "1 minor schedule issue found while reading the feed."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 150,
@@ -55,8 +53,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -66,11 +63,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.c-tran.com/images/Google/GoogleTransitUpload.zip",
   "lastPeekedExpiry": "20270109",
-  "lastServiceWeek": "f7bd3be31718fcd7",
+  "lastServiceWeek": "82a9dabd17e9bbcb",
   "feedObtainedAt": "20261008",
   "lastFeedStart": "20260913",
   "lastRawArchiveKey": "20270109-aa8dbc62833237d7",
   "lastFeedContentKey": "b8e00240b82b6e72",
   "lastTimetableKey": "d4de051b1d2bf874",
-  "timetableChangedAt": "20261008"
+  "timetableChangedAt": "20261008",
+  "lastProcessConfigKey": "eb1423a76fda0388"
 }

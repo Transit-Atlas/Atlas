@@ -12,11 +12,11 @@
   "lastFeedExpiry": "20280104",
   "lastFeedVersion": "",
   "region": "California",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Santa Maria, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280104",
@@ -42,19 +42,19 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20280104",
-  "lastServiceWeek": "e1e7523ff8005dc1",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "2a8ff9512668be59",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20240527",
-  "lastRawArchiveKey": "unknown-019b973ea6df5940",
-  "lastFeedContentKey": "0cf98cb381a06188",
-  "lastTimetableKey": "953a936dc1ee9914",
-  "timetableChangedAt": "20261211"
+  "lastRawArchiveKey": "unknown-6f1d9ff8f7abdb98",
+  "lastFeedContentKey": "29a11b512e4754c6",
+  "lastTimetableKey": "272124322cf748d0",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "666ee6feab263ff8"
 }

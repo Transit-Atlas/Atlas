@@ -28,14 +28,14 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-78/latest.zip",
   "lastFeedExpiry": "20270611",
   "lastFeedVersion": "UTC: 03-Dec-2026 19:16",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Richmond, California",
     "Vallejo, California",
     "Concord, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270611",
@@ -58,8 +58,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -69,11 +68,12 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "a02e8b49c32d3dbe",
+  "lastServiceWeek": "db476ac9bfc90cda",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261203",
   "lastTimetableKey": "61311214cfef18da",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270611-66e22d1d6929e880",
-  "lastFeedContentKey": "708dea08a559e6d1"
+  "lastFeedContentKey": "708dea08a559e6d1",
+  "lastProcessConfigKey": "ca1caa4d54821f8e"
 }

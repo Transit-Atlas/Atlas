@@ -10,9 +10,9 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-101/latest.zip",
   "lastFeedExpiry": "20270710",
-  "lastFeedVersion": "20261130",
+  "lastFeedVersion": "20261214",
   "region": "California",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "West Covina, California",
     "Pomona, California",
@@ -25,7 +25,7 @@
     "Los Angeles, California",
     "Upland, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270710",
@@ -43,7 +43,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 2,
-      "featureCount": 186,
+      "featureCount": 185,
       "feedExpiry": "20270710",
       "routeCount": 36,
       "problemShapes": 0,
@@ -51,21 +51,20 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270710",
-  "lastServiceWeek": "f283365410d2f977",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261130",
-  "lastRawArchiveKey": "20270710-ac0d17f675abb857",
-  "lastFeedContentKey": "a3fc3160ecfb3267",
-  "lastTimetableKey": "c49b7e35a009ad00",
-  "timetableChangedAt": "20261208",
+  "lastServiceWeek": "e8c7352b10c42f4a",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261214",
+  "lastRawArchiveKey": "20270710-0334d3932f4eb008",
+  "lastFeedContentKey": "a1aa8d640d2fe5e5",
+  "lastTimetableKey": "c0ad0d803b2cff56",
+  "timetableChangedAt": "20261214",
   "headsignRenames": [
     {
       "routeId": "20707",
@@ -126,5 +125,6 @@
       "issue": "CIV-4351",
       "date": "2026-12-07"
     }
-  }
+  },
+  "lastProcessConfigKey": "c1ddaa12b25f1c3a"
 }

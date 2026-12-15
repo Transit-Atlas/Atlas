@@ -25,8 +25,8 @@
   "cities": [
     "Rockford, Illinois"
   ],
-  "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 10,
+  "lastFeedCheckAt": "20261215",
+  "expiredFeedCheckCount": 11,
   "expiredFeedCheckSince": "20261010",
   "expiredFeedCheckExpiry": "20261010",
   "timezone": "America/Chicago",
@@ -34,8 +34,8 @@
   "lastFeedSourceUrl": "https://rmtd.org/rmtdgtfs/GTFS_FILES.zip",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261010)",
-  "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 10,
+  "feedRefreshErrorAt": "20261215",
+  "feedRefreshRetryCount": 11,
   "lastPeekedExpiry": "20261010",
   "feedQuality": {
     "status": "degraded",
@@ -57,7 +57,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastFeedStart": "20260705",
   "lastTimetableKey": "373a0edbe07d5e1d",

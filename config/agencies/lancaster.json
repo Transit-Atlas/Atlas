@@ -13,12 +13,12 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2000/latest.zip",
   "lastFeedExpiry": "20270103",
   "lastFeedVersion": "20261103",
-  "lastRefreshedAt": "2026-11-06",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Lancaster, Pennsylvania",
     "Harrisburg, Pennsylvania"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -33,16 +33,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 9,
       "routeHeadwayMismatches": 0,
-      "featureCount": 73,
+      "featureCount": 72,
       "feedExpiry": "20270103",
-      "routeCount": 18,
+      "routeCount": 17,
       "problemShapes": 4,
       "problemShapeRoutes": 1,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -53,8 +52,11 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "de1ddb11589233be",
+  "lastServiceWeek": "165ec74758dcdff6",
   "feedObtainedAt": "20261106",
   "lastTimetableKey": "077985e50031efa8",
-  "timetableChangedAt": "20261106"
+  "timetableChangedAt": "20261106",
+  "lastRawArchiveKey": "20270103-3527f1c8ec269596",
+  "lastFeedContentKey": "3af56ff2c7a722a6",
+  "lastProcessConfigKey": "b72ae336f96f5f7f"
 }
