@@ -43,7 +43,6 @@ const SRC_IMPORTS_MCP_BASELINE = [
 ];
 
 const MCP_IMPORTS_SRC_BASELINE = [
-  'mcp/docsMethodsRender.ts -> ../src/pages/AboutDocsPage',
 ];
 
 // Every relative import of a top-level dir (../<target>/...), as `file -> specifier`, sorted.
