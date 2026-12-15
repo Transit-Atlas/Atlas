@@ -44,7 +44,7 @@ export default function StopRouteGroup({
   const hasMultipleDirections = new Set(branches.map(b => b.directionId)).size > 1;
 
   // Destinations ordered by direction, with no line between directions and no direction headings (CIV-918).
-  const items = branches
+  const mapped = branches
     .map(branch => ({
       ...branch,
       // CIV-5426: a row whose headsign names no place goes toward its end stop (shared/stopRoutes.ts endStopName), never dropped.
@@ -54,8 +54,14 @@ export default function StopRouteGroup({
       // #1667: the low end of a range where patterns share the stop unevenly (every 11–21).
       shownLow: stopRowRangeLow(branch, period),
     }))
-    .filter(item => item.label)
-    .sort((a, b) => a.directionId - b.directionId);
+    .filter(item => item.label);
+  // CIV-5720: a card never leads with a row that has no figure ("no figure, 1 trip") while another direction has one: a
+  // direction with a figure in the period comes first, then by direction id. Within a direction, rows with a figure
+  // already come first (shared/stopRoutes.ts sorts by value, no figure last).
+  const hasFigure = (item: (typeof mapped)[number]) => item.hw != null || !!item.overnightCard || period === 'all';
+  const figuredDirections = new Set(mapped.filter(hasFigure).map(item => item.directionId));
+  const items = mapped.sort((a, b) =>
+    Number(figuredDirections.has(b.directionId)) - Number(figuredDirections.has(a.directionId)) || a.directionId - b.directionId);
   // CIV-1078: where a direction's destinations share the stop, the route card's "Shared stretch" row carries their
   // combined value above that direction's rows (stopRouteLineHeadway: only where it is better than every destination).
   // A row with no number for the period (CIV-3966), and whether it reads its trips rather than the no-number word.
