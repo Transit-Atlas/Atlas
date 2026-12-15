@@ -17,7 +17,7 @@ import type { DayType } from './dayTypes';
 import type { PeriodKey } from './config';
 import { frequencyShown } from './frequencyDisplay';
 import { ownDeparturesInPeriod, stretchRowWithoutOwnTrips } from './ownDepartures';
-import { keptRowWords, loneTripWords } from './keptRowWords';
+import { keptRowWords, loneTripWords, routeTripsAtStop } from './keptRowWords';
 import { rowStretch } from './measuringStop';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { edgeHasTimes } from './periodEdge';
@@ -716,7 +716,13 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
         // no words for it (another stop or direction gives it a number), the route still runs here in the period, so it is
         // listed with the card's no-number label, never left off (AC Transit 696 at Broadway & College Av, weekday midday,
         // read "No routes stop here").
-        const text = routeCardNoNumberWords(features, period) ?? noNumberRowLabel({ nightView: false });
+        // CIV-6045 (Atlas-Internal#1870): its trip count is the stop's own, never the route's, and a route whose trips all end here
+        // in the period has none to board, so it is left off as one with no trips is.
+        const word = noNumberRowLabel({ nightView: false });
+        const here = routeTripsAtStop(features, siblingIdsByAgency[slug] ?? new Set(), period, word);
+        if (here?.trips === 0) continue;
+        const words = routeCardNoNumberWords(features, period) ?? word;
+        const text = words === word ? word : here?.text ?? word;
         noNumber.set(facts.shortName, {
           ...stopRouteHead(slug, facts),
           branches: [],
