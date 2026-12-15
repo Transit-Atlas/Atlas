@@ -565,6 +565,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 - **The Terms allow Atlas in paid work, but selling it needs an agreement**: citing and sharing Atlas’s figures with credit is fine in news stories, reports and consulting; selling or licensing them, building them into a product for others, or building a rival service needs a written agreement.
 - **The Live, Studio and MCP cards’ links say what you do next**: “Take a look at Live”, “See what Studio does” and “See how to connect” replace “About Live”, “About Studio” and “About MCP”.
+- **An on-demand zone that is ending says the date**: the card reads “RTS On Demand ends in this zone after January 22, 2027.” instead of “after its last day”, and on-demand hours notes no longer name the agency page they came from.
 
 - **A long press on the map opens its menu on an iPhone**: Report a problem and Copy link to this spot were right-click only, and iPhone Safari has no long-press menu of its own.
 - **A route with branches draws one colour per part, and a thin or idle branch no longer distorts the rest**: a part that runs clearly less often takes its own figure and colour (B16's Dahill Rd part every 12 beside the route's every 5), a thin branch no longer draws the line while a busier one is dropped (SEPTA 130 Saturday drew 2 trips over 6; also LA Metro, CT Transit, CDTA), and a branch not running at that time of day no longer leaves the trunk in mixed colours (CapMetro 801's weekday evening drew its north end green beside a route every 20)
