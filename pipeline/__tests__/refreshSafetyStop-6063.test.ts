@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadSafetyStop, modeInForce, parseSafetyStop, planRun, slugsToHold, type SafetyStop, type StopAgency } from '../refreshSafetyStop';
+import { loadSafetyStop, modeInForce, parseSafetyStop, planRun, rebuildWarning, slugsToHold, type SafetyStop, type StopAgency } from '../refreshSafetyStop';
 
 // CIV-6063: the weekly refresh's checked-in safety stop.
 const stop = (mode: SafetyStop['mode'], hold = ['a', 'b', 'c']): SafetyStop => ({ mode, until: '2027-01-03', why: 'Holiday weeks.', hold });
@@ -60,6 +60,13 @@ describe('the refresh safety stop (CIV-6063)', () => {
     expect(bad({ until: 'January 3' })).toThrow(/until must be a date/);
     expect(bad({ hold: [] })).toThrow(/no agency is listed/);
     expect(bad({ hold: ['a', 'nope'] })).toThrow(/not Atlas agencies: nope/);
+  });
+
+  it('a release rebuild is warned only while the stop is on', () => {
+    expect(rebuildWarning(stop('off'), MONDAY)).toBeNull();
+    expect(rebuildWarning(stop('hold'), '2027-01-04')).toBeNull();
+    expect(rebuildWarning(stop('hold'), MONDAY)).toContain('this rebuild ignores it');
+    expect(readFileSync(resolve('.github/workflows/rebuild-release.yml'), 'utf8')).toContain('run: node pipeline/refreshSafetyStop.ts --warn-rebuild');
   });
 
   it('the checked-in setting is readable', () => {

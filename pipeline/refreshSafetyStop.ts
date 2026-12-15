@@ -11,6 +11,7 @@
  *
  * Run by node itself before any install (refresh-feeds.yml), so it imports nothing of Atlas's:
  *   node pipeline/refreshSafetyStop.ts      prints the plan; writes mode= to $GITHUB_OUTPUT and the plan to the summary
+ *   node pipeline/refreshSafetyStop.ts --warn-rebuild      the release rebuild's warning while the stop is on
  * REQUESTED_MODE is the run's own mode; SAFETY_STOP_REHEARSE (hold or dry-run) tries a setting in a no-write run.
  */
 import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -101,8 +102,23 @@ export function planRun(stop: SafetyStop, agencies: StopAgency[], today: string,
   return { mode: inForce === 'dry-run' && requested === 'write' ? 'no-write' : requested, summary: `${parts.join('\n\n')}\n` };
 }
 
+/** The release rebuild's warning while the stop is on, or null. The stop doesn't hold a rebuild back. */
+export function rebuildWarning(stop: SafetyStop, today: string): string | null {
+  const mode = modeInForce(stop, today);
+  if (mode === 'off') return null;
+  return `The refresh safety stop is on (${mode}) through ${stop.until}, and this rebuild ignores it: it reads every agency's week from today's date. ${stop.why}`;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { stop, agencies } = loadSafetyStop();
+  if (process.argv.includes('--warn-rebuild')) {
+    const warning = rebuildWarning(stop, torontoDay());
+    if (warning) {
+      console.log(`::warning title=Refresh safety stop is on::${warning}`);
+      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `**Warning:** ${warning}\n`);
+    } else console.log('The refresh safety stop is off.');
+    process.exit(0);
+  }
   const plan = planRun(stop, agencies, torontoDay(), process.env.REQUESTED_MODE ?? '', process.env.SAFETY_STOP_REHEARSE ?? '');
   console.log(plan.summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, plan.summary);
