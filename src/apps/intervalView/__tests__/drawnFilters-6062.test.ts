@@ -10,7 +10,7 @@ describe('drawnFilters', () => {
     expect(drawnFilters(null, map, every)).toBe(map);
   });
 
-  it('History draws by the settings its chips show, with no mode or agency left out', () => {
+  it('History draws by the settings its chips show, with every mode and every agency it covers', () => {
     const drawn = drawnFilters({ maxHeadway: Infinity, day: 'Weekday', period: 'midday' }, map, every);
     expect(drawn).toEqual({ maxHeadway: Infinity, day: 'Weekday', period: 'midday', modes: new Set(), agencies: every });
   });

@@ -9,14 +9,15 @@ const ANY_MODE: Set<number> = new Set();
 
 /**
  * CIV-6062: the settings the map draws by: the main map's own, or with History open the ones its chips show (its Frequency,
- * Day and Time), with every mode and agency on, since History shows no chip for those two.
+ * Day and Time), with every mode and every agency History covers, since it shows no chip for those two.
  */
-export function drawnFilters(history: HistoryView | null, map: DrawnFilters, everyAgency: Set<string>): DrawnFilters {
-  return history ? { maxHeadway: history.maxHeadway, day: history.day, period: history.period, modes: ANY_MODE, agencies: everyAgency } : map;
+export function drawnFilters(history: HistoryView | null, map: DrawnFilters, historyAgencies: Set<string>): DrawnFilters {
+  return history ? { maxHeadway: history.maxHeadway, day: history.day, period: history.period, modes: ANY_MODE, agencies: historyAgencies } : map;
 }
 
-export function useDrawnFilters(history: HistoryView | null, { maxHeadway, day, period, modes, agencies }: DrawnFilters, catalog: ReadonlyArray<{ slug: string }>): DrawnFilters {
-  const everyAgency = useMemo(() => new Set(catalog.map(a => a.slug)), [catalog]);
-  return useMemo(() => drawnFilters(history, { maxHeadway, day, period, modes, agencies }, everyAgency),
-    [history, maxHeadway, day, period, modes, agencies, everyAgency]);
+export function useDrawnFilters(history: HistoryView | null, { maxHeadway, day, period, modes, agencies }: DrawnFilters, catalog: ReadonlyArray<{ slug: string }>,
+  /** The agencies History covers; null until its list loads. */ covered: readonly string[] | null): DrawnFilters {
+  const historyAgencies = useMemo(() => new Set(covered ?? catalog.map(a => a.slug)), [covered, catalog]);
+  return useMemo(() => drawnFilters(history, { maxHeadway, day, period, modes, agencies }, historyAgencies),
+    [history, maxHeadway, day, period, modes, agencies, historyAgencies]);
 }

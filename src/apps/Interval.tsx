@@ -52,7 +52,7 @@ import { SelectionCards } from './intervalView/SelectionCards';
 import { HeaderControls } from './intervalView/HeaderControls';
 import { NOW_PERIOD, centreTimezone } from '../utils/nowPeriod';
 import { CompareMapPanes } from './intervalView/CompareMapPanes';
-import { useHistoryCompareSides } from '../context/HistoryMapOverlay';
+import { useHistoryAgencyOpen, useHistoryCompareSides } from '../context/HistoryMapOverlay';
 import { linkCompareMaps } from '../utils/compareMapSync';
 import { moveMapView } from '../components/Interval/map/mapView';
 import { mapRoutesKey, mapRoutesOf } from '../context/MapRoutes';
@@ -170,10 +170,11 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     livePollingOnly, setLivePollingOnly,
   } = useMapFilters({ searchParams, agencies, onDemandAllowed, selectedRoute, selectedStop, viewTimezone });
   // CIV-6062: the settings the map draws by. In History they are History's own Frequency, Day and Time, the ones its chips
-  // show, and no mode or agency is left out: History has no chip for either, so one carried over would hide routes unseen.
+  // show, with every mode and every agency History covers: it has no chip for either, so one carried over would hide routes unseen.
   // They reach the map with History's agency filter, once the top bar has folded (CIV-1567).
   const historyOnMap = historyView && filterToAgencies ? historyView : null;
-  const drawn = useDrawnFilters(historyOnMap?.view ?? null, { maxHeadway, day, period, modes: selectedModes, agencies: selectedAgencies }, agencies);
+  const drawn = useDrawnFilters(historyOnMap?.view ?? null, { maxHeadway, day, period, modes: selectedModes, agencies: selectedAgencies }, agencies, agencyFilterSlugs);
+  const historyAgencyOpen = useHistoryAgencyOpen();
 
   // Compare mode (beta): side A is the normal day, time and frequency; side B has its own day, time
   // and frequency. Modes, agencies and the irregular-route settings are shared by both maps.
@@ -392,7 +393,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const { researchCounts, researchEmptyNotice } = useResearchCounts({ nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency, frequentServiceWindow, selectedModes, layers: overlayLayers, agencies, isLoading });
   // The agencies here that are switched off in the Agencies menu, by the menu's own in-view test (CIV-5801).
   const offAgenciesInView = useMemo(() => agencies.filter(a => !drawn.agencies.has(a.slug) && !longEnded.has(a.slug) && bboxInViewport(a, bounds)).map(a => a.slug), [agencies, drawn.agencies, longEnded, bounds]);
-  const filtersEmptyNotice = filtersEmptyView({ filtersShown: showUi || studioFilters || (!!historyOnMap && !agencyFilterSlugs), modes: drawn.modes, offAgencyInView: offAgenciesInView.length > 0, compareActive, researchView: nightServiceView || frequentServiceView, countsReady, stats, inViewRouteCount: showMapContext ? mapContextRouteCount : null, maxHeadway: mapMaxHeadway, period: drawn.period, day: drawn.day });
+  const filtersEmptyNotice = filtersEmptyView({ filtersShown: showUi || studioFilters || (!!historyOnMap && !historyAgencyOpen), modes: drawn.modes, offAgencyInView: !historyOnMap && offAgenciesInView.length > 0, compareActive, researchView: nightServiceView || frequentServiceView, countsReady, stats, inViewRouteCount: showMapContext ? mapContextRouteCount : null, maxHeadway: mapMaxHeadway, period: drawn.period, day: drawn.day });
 
   const selectedRouteOutOfFilter = useSelectedRouteOutOfFilter({ selectedRoute, frequentServiceView, nightServiceView, bustangView, maxHeadway, period, day, layers, selectedAgencies, selectedModes, hideSpan, hideLimitedService, livePollingOnly, routesForStop });
 
