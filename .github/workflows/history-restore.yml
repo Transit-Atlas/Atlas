@@ -3,7 +3,7 @@ name: "History: put back replaced files"
 # CIV-6037: puts back the History v2 sidecars one history-rebuild.yml WRITE run replaced, from the backups that run made
 # (pipeline/history-v2-restore.ts). The dry run also proves every backup is there, whole and readable.
 #
-#   git tag dryrun/civ-6037-<write run id> <sha> && git push origin dryrun/civ-6037-<write run id>      (dry run from a branch)
+#   git tag verify/civ-6037-<write run id> <sha> && git push origin verify/civ-6037-<write run id>      (dry run from a branch)
 #   gh workflow run history-restore.yml -f run=<write run id> -f ticket=CIV-6037                         (dry run)
 #   gh workflow run history-restore.yml -f run=<write run id> -f ticket=CIV-6037 -f mode=write           (needs Ryan's go)
 #
@@ -12,7 +12,7 @@ name: "History: put back replaced files"
 on:
   push:
     tags:
-      - 'dryrun/civ-6037-*'
+      - 'verify/civ-6037-*'
   workflow_dispatch:
     inputs:
       run:
@@ -63,7 +63,7 @@ jobs:
           persist-credentials: false
       - name: Check the inputs
         run: |
-          run="${RUN_INPUT:-${TAG#dryrun/civ-6037-}}"
+          run="${RUN_INPUT:-${TAG#verify/civ-6037-}}"
           [[ "$run" =~ ^[0-9]+$ ]] || { echo "run must be a workflow run id, got: $run"; exit 1; }
           [[ "$TICKET" =~ ^CIV-[0-9]+$ ]] || { echo "ticket must look like CIV-6037, got: $TICKET"; exit 1; }
           echo "RUN=$run" >> "$GITHUB_ENV"

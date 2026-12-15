@@ -72,7 +72,7 @@ export async function restoreOne(remote: Remote, ticket: string, item: RestoreIt
   return null;
 }
 
-export async function runRestore(opts: { argv: string[]; env: Env; log?: (line: string) => void; makeRemote?: () => Promise<Remote> }): Promise<number> {
+export async function runSidecarRestore(opts: { argv: string[]; env: Env; log?: (line: string) => void; makeRemote?: () => Promise<Remote> }): Promise<number> {
   const log = opts.log ?? (l => console.log(l));
   const { values, bools } = parseFlags(opts.argv, ['--run-dir', '--ticket'], ['--write']);
   const write = bools.has('--write');
@@ -109,6 +109,6 @@ export async function runRestore(opts: { argv: string[]; env: Env; log?: (line: 
 if (isEntryPoint(import.meta.url)) {
   (async () => {
     await import('./loadEnv.js');
-    process.exitCode = await runRestore({ argv: process.argv.slice(2), env: process.env });
+    process.exitCode = await runSidecarRestore({ argv: process.argv.slice(2), env: process.env });
   })().catch(err => { console.error(err instanceof Error ? err.message : err); process.exit(1); });
 }
