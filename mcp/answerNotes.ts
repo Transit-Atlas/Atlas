@@ -420,6 +420,8 @@ export const MCP_ANSWER_NOTES = {
     : `slowest ${shown} of ${total} stretches with a figure are listed in slowest, slowest first: every stretch with a figure is listed, slowest to fastest (see overallSpeedRange).`,
 
   // toolHelpers.ts
+  // CIV-5925 (#1789): before 6 AM the previous day's late trips and the new day's first trips both run.
+  newDayHourly: (day: string) => `Before 6 AM "now" is still the previous day's service (hourly), but ${day}'s own first trips already run: newDayHourly gives this hour from ${day}'s schedule. Give both, each with its day.`,
   nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now. The next part of the day is ${n.next.label}; ask about it for the next service.`,
 
   // tripTools.ts
