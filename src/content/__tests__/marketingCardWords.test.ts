@@ -145,10 +145,13 @@ describe('the About hero covers Live only where Live shows (CIV-5753)', () => {
     expect(line).not.toMatch(/every agency Atlas Live|all agencies/i);
   });
   // CIV-5753 veto (Ryan: "LMFAO OMFG "and for the agenvcies atlas live records""): the headline is short and carries no
-  // qualifier; scope goes in the line under it. 12 words lets the pre-5753 line stand until Ryan's short pick replaces it.
+  // qualifier; scope goes in the line under it. The limit is Ryan's (2026-12-15, in the Questions chat, on the length: "I think
+  // 11 is ok - it's not the 23 word one"); the earlier "at most 8" was Editorial's reading of "a few words", never his number.
+  // Ryan picked his own 10-word line (CIV-5753); any later headline must fit in 11 too.
+  const MAX_HEADLINE_WORDS = 11;
   it('the headline is short, with no qualifier clause', () => {
     for (const line of [aboutHeadline(true), aboutHeadline(false)]) {
-      expect(line.split(/\s+/).length).toBeLessThanOrEqual(12);
+      expect(line.split(/\s+/).length).toBeLessThanOrEqual(MAX_HEADLINE_WORDS);
       expect(line).not.toMatch(/for the agencies|\bLive\b|, where /);
     }
   });
