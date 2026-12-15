@@ -1,0 +1,11 @@
+# CIV-5856: the tests that read the private Atlas-Internal checkout, one path per line, kept sorted. CI's sharded test
+# job never checks that repo out (a pull_request run must not hold it next to PR code), so with
+# ATLAS_SKIP_INTERNAL_TESTS=1 vitest.config.ts excludes these; ci.yml's push-only `internal-tests` job runs exactly them.
+mcp/cursorTally-5679.test.ts
+mcp/questionBank.test.ts
+mcp/questionsLateLimit-4735.test.ts
+mcp/testTally.test.ts
+scripts/__tests__/decisionsSplit.test.ts
+scripts/__tests__/docsIndex.test.ts
+scripts/__tests__/mcpWeeklyBank.test.ts
+src/content/__tests__/styleGuard.test.ts
