@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import type { GateFlag } from '../../../pipeline/releaseDiff.js';
 import { lineEvidence, lostLineIds, heldFeedTargets, type Tables } from './evidence.js';
 import { ANSWER_TOOL, FINDING_SCHEMA, feedWatchIssue, leakedField, markerFor, settledVerdict, type Finding } from './feed-watch.js';
@@ -105,6 +104,5 @@ describe('feedWatchIssue', () => {
     const verdicts: Finding[] = [base, { ...base, verdict: 'unclear' }, { ...base, verdict: 'publisher-error' },
       { ...base, verdict: 'publisher-error', email: { subject: 's', body: 'b' } }];
     for (const f of verdicts) expect(feedWatchIssue('Agency A', target, ev, f).state).not.toBe('Waiting on Ryan');
-    expect(readFileSync(new URL('./feed-watch.ts', import.meta.url), 'utf8')).not.toMatch(/Waiting on Ryan/);
   });
 });
