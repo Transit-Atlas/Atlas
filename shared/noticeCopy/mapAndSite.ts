@@ -151,7 +151,7 @@ export const frequentNoRoutesNotice = (frequency: number, windowLabel: string, d
 export const filtersEmptyViewNotice = (frequency: number, periodRange: string | null, day: DayType) =>
   `No routes here run ${headwayOrBetter(frequency)}${periodRange ? ` from ${keepRangeTogether(periodRange)}` : ''} on ${dayPlural(day)}.`;
 
-// N147 where the mode or agency filter is what empties the view (CIV-5801): N43's form for an empty map view, naming the mode
+// CIV-5801: beside N147, for when the mode or agency filter is what empties the view. N43's form for an empty map view, naming the mode
 // when one is picked. SHOW_ALL_ROUTES clears the filters.
 export const filteredViewEmptyNotice = (modeLabel?: string | null) => `No ${modeLabel ? `${modeLabel.toLowerCase()} ` : ''}routes in view.`;
 
