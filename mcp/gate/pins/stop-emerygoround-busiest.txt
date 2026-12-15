@@ -16,17 +16,17 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Berkeley Bowl SB (Timepoint)",
      "direction": 0,
      "periods": {
-      "Evening (7–11 PM)": "every 18 min"
+      "Evening (7–11 PM)": "Every 18 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -53,10 +53,10 @@ ok: true
      "towards": "Holi",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]

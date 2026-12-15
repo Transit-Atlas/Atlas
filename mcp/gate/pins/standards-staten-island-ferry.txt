@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 1,
  "pass": 0,
  "fail": 1,
@@ -39,13 +39,13 @@ ok: true
   {
    "route": "Staten Island Ferry",
    "name": "Staten Island Ferry",
-   "why": [
-    "Midday: every 30 min (every 15 min until 9:55 AM, then every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 15 min until 9:55 AM, then every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 15 min until 9:55 AM, then every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": null,
    "last": null

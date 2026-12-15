@@ -12,7 +12,7 @@ import { timeRange } from '../shared/timeText';
 import type { PeriodKey } from '../shared/config';
 import { countryForRegion } from '../shared/regionCountry';
 import * as data from './atlasData';
-import { cardLinesFor, directionSpansFor } from './atlasData/cardLines';
+import { cardPeriodFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
 import { headwayEvery, headwayEveryToSecond } from '../shared/headwayText';
 import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, FIND_ROUTE_NUMBER_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
@@ -453,7 +453,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await routeServiceSpan(a.slug, found, dayType));
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
-      agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, figureNote: MCP_ANSWER_NOTES.figureTypical(FIGURE_LABELS.typical),
+      agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,
       periodsRead: oneWay
         ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its consistent branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).'
         : 'The whole route, not one stop: its slower direction\'s main stretch plus its consistent branches, read at that direction\'s measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction\'s wait across the part\'s edge, so it can be slower than departures at a terminal. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).',
@@ -463,12 +463,13 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         // CIV-5171 (#1602): read with the card's direction context, so a meaning quotes the card's own labels, never "Direction 1".
         const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst, cardContext) : data.periodFigure(r, p, null, cardContext);
         // CIV-4734: the route card's own direction and branch lines beside the grade (cardLinesNote says which measure is which).
-        const cardLines = cardLinesFor(r, p, cardContext, stopName);
+        const { cardLines, schedule } = cardPeriodFor(r, p, cardContext, stopName);
         // CIV-4789: where branches share a stretch, its stops, its combined frequency and each branch's own, with no stop asked for.
         const branchShared = await branchSharedFor(r, p, branchSource, cardContext);
         // CIV-5287: a grade slower than every direction's first card line, with nothing else saying why, names the line it comes from.
         const slower = figure.meaning || figure.warning ? null : data.gradeSlowerThanCardLines(figure.waitMinutes, cardLines);
-        return { ...data.periodForAnswer(figure), ...(slower ? { meaning: slower } : {}), ...(cardLines.length ? { cardLines } : {}), ...(branchShared.length ? { branchShared } : {}) };
+        // CIV-5967 (Ryan): the schedule in plain words first; the map's figure last, for a question about the map.
+        return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(slower ? { meaning: slower } : {}) }, schedule, { ...(cardLines.length ? { cardLines } : {}), ...(branchShared.length ? { branchShared } : {}) });
       })),
       branchSharedNote: MCP_ANSWER_NOTES.branchShared,
       cardLinesNote: MCP_ANSWER_NOTES.cardLines,
@@ -508,8 +509,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const SOME_TRIPS_SHOWN = 10;
     // CIV-5271 (Atlas-Internal#1630): routes with some trips but no regular frequency are counted and named beside
     // routesRunningInPeriod (routes with a frequency figure, the share's base), so 0 never reads as no service at all.
-    const someTrips = res.someTripsOnly.length ? { routesWithSomeTripsOnly: res.someTripsOnly.length, someTripsOnly: res.someTripsOnly.slice(0, SOME_TRIPS_SHOWN).map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), shown: m.shown })), someTripsNote: MCP_ANSWER_NOTES.someTripsOnly(res.someTripsOnly.length > SOME_TRIPS_SHOWN) } : {};
-    return { agency: a.name, ...(now ? nowBlock(now, res.routesRunningInPeriod === 0 && !res.someTripsOnly.length) : {}), day: dayType, period: periodWithHours(key), every: minutes, figureNote: MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical), routesOnDay: res.routesOnDay, routesRunningInPeriod: res.routesRunningInPeriod, ...someTrips, meeting: res.meeting.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, shown: m.shown, waitMinutes: m.waitMinutes })), ...(shownSlower.length ? { shownSlowerThanAsked: shownSlower.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), shown: m.shown, waitMinutes: m.waitMinutes })), shownSlowerNote: MCP_ANSWER_NOTES.shownSlower(minutes) } : {}), ...(!res.meeting.length && !res.leftOut.length && !shownSlower.length && res.best.length ? { mostFrequentRunning: res.best.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, shown: m.shown, waitMinutes: m.waitMinutes })), noneMeetingNote: MCP_ANSWER_NOTES.noneMeeting(minutes) } : {}), ...(res.leftOut.length ? { leftOutByRule: res.leftOut.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), shown: m.shown, waitMinutes: m.waitMinutes })), leftOutNote: MCP_ANSWER_NOTES.leftOutByRule(minutes) } : {}), mapLink: mapLink({ agencies: [a.slug], day: dayType, period: key, every: minutes }), scheduleValidThrough: validThrough(a), source: SOURCE };
+    const someTrips = res.someTripsOnly.length ? { routesWithSomeTripsOnly: res.someTripsOnly.length, someTripsOnly: res.someTripsOnly.slice(0, SOME_TRIPS_SHOWN).map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), schedule: data.scheduleInPeriod(m.shown, key) })), someTripsNote: MCP_ANSWER_NOTES.someTripsOnly(res.someTripsOnly.length > SOME_TRIPS_SHOWN) } : {};
+    return { agency: a.name, ...(now ? nowBlock(now, res.routesRunningInPeriod === 0 && !res.someTripsOnly.length) : {}), day: dayType, period: periodWithHours(key), every: minutes, figureNote: MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical), routesOnDay: res.routesOnDay, routesRunningInPeriod: res.routesRunningInPeriod, ...someTrips, meeting: res.meeting.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, ...data.scheduleRow(m, key) })), ...(shownSlower.length ? { shownSlowerThanAsked: shownSlower.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), shownSlowerNote: MCP_ANSWER_NOTES.shownSlower(minutes) } : {}), ...(!res.meeting.length && !res.leftOut.length && !shownSlower.length && res.best.length ? { mostFrequentRunning: res.best.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, ...data.scheduleRow(m, key) })), noneMeetingNote: MCP_ANSWER_NOTES.noneMeeting(minutes) } : {}), ...(res.leftOut.length ? { leftOutByRule: res.leftOut.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), leftOutNote: MCP_ANSWER_NOTES.leftOutByRule(minutes) } : {}), mapLink: mapLink({ agencies: [a.slug], day: dayType, period: key, every: minutes }), scheduleValidThrough: validThrough(a), source: SOURCE };
   },
   compare_agencies: async ({ agencies, period: p, every: n, day: d, vs_day: vd, vs_period: vp }) => {
     // #1700: an agency left out by its data terms is a note beside the others' rows, not the whole answer.

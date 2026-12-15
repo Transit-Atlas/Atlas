@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 4,
  "pass": 0,
  "fail": 4,
@@ -45,13 +45,13 @@ ok: true
   {
    "route": "Airport",
    "name": "Airport",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "some trips (3), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "7 AM",
    "last": "8 PM",
@@ -60,13 +60,13 @@ ok: true
   {
    "route": "Miacomet Loop",
    "name": "Miacomet Loop",
-   "why": [
-    "Midday: every 45 min (every 45 min), not every 15 min or better",
-    "Evening: every 86 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 45 min",
-    "Irregular"
+    "every 45 min until 9:34 PM"
+   ],
+   "why": [
+    "Midday: every 45 min (every 45 min), not every 15 min or better",
+    "Evening: every 86 min (every 45 min until 9:34 PM), not every 15 min or better"
    ],
    "first": "7 AM",
    "last": "9:15 PM",
@@ -75,13 +75,13 @@ ok: true
   {
    "route": "Mid Island Loop",
    "name": "Mid Island Loop",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 105 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:15 PM"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 105 min (every 30 min until 9:15 PM), not every 15 min or better"
    ],
    "first": "7 AM",
    "last": "9 PM",
@@ -90,13 +90,13 @@ ok: true
   {
    "route": "Sconset via Old South Road Route",
    "name": "Sconset via Old South Road Route — Sconset",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 115 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 60 min",
-    "Irregular"
+    "every 60 min until 9:25 PM"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 115 min (every 60 min until 9:25 PM), not every 15 min or better"
    ],
    "first": "7:15 AM",
    "last": "9:15 PM",

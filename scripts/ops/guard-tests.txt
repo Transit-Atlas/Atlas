@@ -50,11 +50,13 @@ mcp/round3Tools-4418.test.ts
 mcp/routeLeadingZero-1816.test.ts
 mcp/routeSpanOneReader-1720.test.ts
 mcp/routesByHoursFirst-2284.test.ts
+mcp/scheduleFirst-5967.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
 mcp/spokaneDemoFindings-1849.test.ts
 mcp/spokaneLiveLink-5878.test.ts
 mcp/stampedVersion-5152.test.ts
+mcp/standardsMiss-1563.test.ts
 mcp/stationPlatforms-4982.test.ts
 mcp/stopEdgesStaged-5390.test.ts
 mcp/stopFrequencyRouteNotHere-2330.test.ts

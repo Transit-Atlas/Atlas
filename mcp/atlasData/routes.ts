@@ -576,7 +576,7 @@ export function failingStandardRow(r: { route: string; name: string; why?: strin
   // Atlas-Internal#1749 (CIV-5939): each tested period's figure, as route_frequency shows it, in periodsTested's order (a list, to
   // keep a big agency's answer under #1511's size bar), so a per-route table needs no other call.
   const figures = r.periods?.length ? { figures: r.periods.map(t => t.shown) } : {};
-  return { route: r.route, name: r.name, ...(r.why?.length ? { why: r.why } : {}), ...figures, first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
+  return { route: r.route, name: r.name, ...figures, ...(r.why?.length ? { why: r.why } : {}), first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
 }
 
 /**

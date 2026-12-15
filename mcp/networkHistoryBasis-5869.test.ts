@@ -57,7 +57,7 @@ describe('each headline names its wait basis (CIV-5869)', () => {
   it('routes_at_frequency: figureNote names the typical-wait basis of the meeting count, mirroring network_history', async () => {
     const out = await handlers.routes_at_frequency({ agency: 'FX', period: 'midday', every: 60, day: 'Weekday' }) as TodayOut;
     expect(out.figureNote).toBe(MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical));
-    expect(out.figureNote).toMatch(/^waitMinutes is the typical wait, and meeting is counted on that typical-wait basis/);
+    expect(out.figureNote).toMatch(/waitMinutes is the typical wait, and meeting is counted on that typical-wait basis/);
     expect(out.figureNote).toMatch(/never as the same measure as network_history's slowest-wait counts/);
     expect(Object.keys(out).indexOf('figureNote')).toBeLessThan(Object.keys(out).indexOf('meeting'));
     expect(out.meeting.length).toBeGreaterThan(0);

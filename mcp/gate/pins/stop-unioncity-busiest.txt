@@ -14,10 +14,10 @@ ok: true
      "towards": "Union City BART Stop 1",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 20 min",
-      "Midday (9 AM–3 PM)": "every 40 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 40 min"
+      "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 40 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 40 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -33,16 +33,16 @@ ok: true
      "towards": "Union City Bl & Whipple Rd",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 20 min",
-      "PM peak (3–7 PM)": "every 20 min"
+      "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Calaveras Landing Shopping Center",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 40 min",
-      "Evening (7–11 PM)": "every 40 min"
+      "Midday (9 AM–3 PM)": "Every 40 min from 9 AM to 3 PM",
+      "Evening (7–11 PM)": "Every 40 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -58,23 +58,23 @@ ok: true
      "towards": "Union Landing Transit Center",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 61 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 61 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Union City BART Stop 4",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 61 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 61 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 60 min",
+    "AM peak (6–9 AM)": "Every 60 min from 6 AM to 9 AM",
     "Evening (7–11 PM)": "1 trip from 7⁠–⁠8 PM",
     "Overnight (2–6 AM)": "Irregular"
    }
@@ -87,9 +87,9 @@ ok: true
      "towards": "Union City BART Stop 5",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 20 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 40 min"
+      "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 40 min from 7 PM to 11 PM"
      }
     }
    ],

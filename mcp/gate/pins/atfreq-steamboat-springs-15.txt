@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 11,
  "routesRunningInPeriod": 5,
  "routesWithSomeTripsOnly": 2,
@@ -12,12 +12,12 @@ ok: true
   {
    "route": "Yellow Zone",
    "name": "Yellow Zone",
-   "shown": "some trips (6), but no regular frequency"
+   "schedule": "some trips (6), but no regular frequency"
   },
   {
    "route": "Regional",
    "name": "Regional",
-   "shown": "some trips (1), but no regular frequency"
+   "schedule": "some trips (1), but no regular frequency"
   }
  ],
  "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
@@ -26,29 +26,41 @@ ok: true
    "route": "Blue Line",
    "name": "Blue Line",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "Green Line",
    "name": "Green Line",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "Orange Line",
    "name": "Orange Line",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "Red Line",
    "name": "Red Line",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   }
  ],
  "mapLink": "https://www.transitatlas.fyi/?agencies=steamboat-springs&h=15&p=midday&day=Weekday",
