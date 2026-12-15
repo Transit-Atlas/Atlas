@@ -76,7 +76,9 @@ export function getR2Client() {
     requestHandler: {
       requestTimeout: 600_000,
       connectionTimeout: 30_000,
-      httpsAgent: { family: 4, keepAlive: true, maxSockets: 10 },
+      // CIV-5857: 32, so the MCP files upload's 24 at a time (MCP_UPLOAD_CONCURRENCY) isn't held to 10; callers set
+      // their own concurrency, so this only lifts the cap.
+      httpsAgent: { family: 4, keepAlive: true, maxSockets: 32 },
     },
   });
   return cachedR2Client;
@@ -91,7 +93,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-const RETRYABLE_PATTERN = /ssl|tls|bad record mac|ECONNRESET|ETIMEDOUT|ENETUNREACH|EAI_AGAIN|EADDRNOTAVAIL|timeout|socket hang up|EPIPE|InternalError|ServiceUnavailable|SlowDown|Please try again/i;
+const RETRYABLE_PATTERN = /ssl|tls|bad record mac|ECONNRESET|ETIMEDOUT|ENETUNREACH|EAI_AGAIN|EADDRNOTAVAIL|timeout|socket hang up|EPIPE|InternalError|ServiceUnavailable|SlowDown|TooManyRequests|Please try again/i;
 
 /**
  * Node's AggregateError from internalConnectMultiple (dual-stack IPv4/IPv6 connect
@@ -106,7 +108,8 @@ export function isRetryableR2Error(err: unknown): boolean {
   // R2 answers a passing fault with a 5xx such as InternalError ("We encountered an internal error. Please try
   // again."); a retry succeeds, while failing the agency broke 7 agencies in one dry run (CIV-4901).
   const status = e.$metadata?.httpStatusCode;
-  if (typeof status === 'number' && status >= 500) return true;
+  // CIV-5857: 429 (too many requests) too, so a busy upload backs off and retries instead of dropping a file.
+  if (typeof status === 'number' && (status >= 500 || status === 429)) return true;
   const haystack = [e.message, e.code, e.name].filter(v => typeof v === 'string').join(' ');
   if (RETRYABLE_PATTERN.test(haystack)) return true;
   if (Array.isArray(e.errors)) return e.errors.some(isRetryableR2Error);

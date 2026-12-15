@@ -1,12 +1,10 @@
 /**
- * CIV-3197: the MCP's explain_method tool gives the Docs page's own words. This renders the Docs page
- * (src/pages/AboutDocsPage.tsx) and turns its method sections into plain text for docsMethods.generated.ts, which both servers
- * bundle. The text is never typed by hand: docsMethods.test.ts renders the page as the public site builds it and fails
- * when the file differs (ATLAS_WRITE_DOCS_METHODS=1 rewrites it).
+ * CIV-3197: the MCP's explain_method tool gives the Docs page's own words. This turns the Docs page's method sections
+ * (src/pages/AboutDocsPage.tsx, rendered) into plain text for docsMethods.generated.ts, which both servers bundle. The text
+ * is never typed by hand: docsMethods.test.ts renders the page as the public site builds it, passes the HTML here and fails
+ * when the file differs (ATLAS_WRITE_DOCS_METHODS=1 rewrites it). CIV-5855: the test renders the page, not this file, so
+ * mcp/ never imports the app.
  */
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import AboutDocsPage from '../src/pages/AboutDocsPage';
 import { LIVE_GLOSSARY } from '../shared/liveGlossary';
 import { DOCS_METHOD_TOPICS } from './docsMethodTopics';
 
@@ -42,9 +40,8 @@ function section(html: string, id: string): string {
   return html.slice(start, html.indexOf('</section>', start));
 }
 
-/** The generated file's contents. */
-export function docsMethodsFile(): string {
-  const html = renderToStaticMarkup(createElement(AboutDocsPage));
+/** The generated file's contents, from the Docs page's rendered HTML (renderToStaticMarkup of AboutDocsPage). */
+export function docsMethodsFile(html: string): string {
   const texts: Record<string, string> = {};
   for (const t of DOCS_METHOD_TOPICS) {
     // The Live terms render in the browser only (#1524), so they come from the Docs glossary's own source.

@@ -4,6 +4,7 @@ import { FEATURES } from '../rules/flags';
 import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
+import { PRIVACY_PATH } from '../pagePaths';
 import { LIVE_MAP_TITLE } from '../liveWording';
 import { AI_EXAMPLE_EXCHANGE, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
@@ -109,7 +110,6 @@ export const AI_ASSISTANT_COPY = {
     example: W.mcp.mcpExample,
     covers: W.mcp.mcpCovers,
     hosted: W.mcp.mcpHosted,
-    privacy: W.mcp.mcpPrivacy,
   } satisfies Record<string, FeatureCardCopy>,
   // CIV-5713 (Ryan, 2026-12-14: "the fact we ever said "except 26 agencies whose data terms don't allow Atlas to pass their
   // data on to other tools" in a actual marketing card is insane"): a marketing card never names left-out agencies or data
@@ -133,6 +133,10 @@ export const AI_ASSISTANT_COPY = {
     text: `Our latest test round in each AI app: ${joinList(apps.map(a => `${a.app}, ${a.passed} of ${a.scored} answers right (${longDate(a.date)})`))}. We add an app here once we’ve tested it.`,
   }),
   access: 'It’s open by invitation while we test it. Ask us for a link and we’ll help you connect your AI tool.',
+  // CIV-5809 (Editorial, 2026-12-14, picked 1: after the demo card's text): the plain privacy line that replaces the removed
+  // privacy card, in the removed card's approved words (the manager, 2026-12-15: new words wait for Ryan); its link opens the
+  // Privacy Policy's Atlas MCP section.
+  privacy: { text: 'We keep the questions asked through the tool, and delete yours if you ask.', link: 'delete yours if you ask', href: `${PRIVACY_PATH}#mcp` },
   /** The About page's card, on the same switch as the page (FEATURES.aiAssistant). */
   aboutCard: W.mcp.about,
 };
@@ -153,7 +157,7 @@ export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCop
     if (card.way === 'mcpCovers') return [{ title: words.title, text: `${words.text} ${coverage.text}` }];
     return [words];
   });
-  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], closing: tested, demo: AI_ASSISTANT_COPY.access };
+  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], closing: tested, demo: AI_ASSISTANT_COPY.access, demoNote: AI_ASSISTANT_COPY.privacy };
 };
 
 /**
