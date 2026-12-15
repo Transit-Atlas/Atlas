@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **History no longer shows a change where only the way a schedule was read changed**: STM 64's AM peak read "30 → 8 min" though its service hadn't improved; two schedules read in different ways now show no change between them.
+- **The Atlas MCP page no longer compares asking it to asking a colleague**: the tool answers from Atlas’s figures, which a colleague can’t, so the comparison undersold it.
 - **Live's vehicle list opens at the same height as every other left panel**: it started lower under the search bar than the route, stop and agency cards.
 - **Studio's agency panels hide when you click the map**: they stayed up until their tab was closed; a button with the panel's name brings one back.
 - **Studio's Live route panel fits its width**: its week by week table was wider than the panel, which scrolled sideways and cut off the first columns.
