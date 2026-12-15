@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Build stats shows your hours, the AI's working hours and your messages, with the days as sparklines**: "hours with a chat active" counted any clock hour a chat answered in, which wasn't hours of work; messages and answers under 15 minutes apart now join into stretches, tokens by day stack by tool, and the Claude chats table groups each chat family (data, data2, data3) under one total.
 - **The Time chip shows its period in light text, like "Live 12"**: "Now · Evening" was all bold, so the period read as part of the chip's name.
 - **The MCP page says plainly that Atlas keeps the questions asked through it**: privacy was shown as a feature card, as if it were something the tool does; now it's one line in Request a Demo, linked to the Privacy Policy.
 - **The MCP says when one night route is the only one, gives an on-demand zone's hours with its last day, and says it has no alerts or cancellations**: answers left these out and read as fuller or surer than Atlas's data.
