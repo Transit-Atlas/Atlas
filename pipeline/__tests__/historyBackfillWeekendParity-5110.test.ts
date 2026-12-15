@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
 import { zipDir } from './fixtureZip';
 import { processAgencyFeeds } from '../agencyFeeds.js';
@@ -34,6 +34,8 @@ let yearly: HistoryV2Sidecar;
 const keysOf = (o: object) => Object.keys(o).sort();
 
 beforeAll(async () => {
+  // Both sides read routes as the published map does (CIV-6037: the backfill refuses to run otherwise).
+  vi.stubEnv('ATLAS_HEADLINE_FROM_TRUNK', '1');
   savedEnv = process.env.ATLAS_HISTORY_WEEKEND_PERIODS;
   delete process.env.ATLAS_HISTORY_WEEKEND_PERIODS;
   tmp = mkdtempSync(join(tmpdir(), 'backfill-weekend-'));
@@ -62,6 +64,7 @@ beforeAll(async () => {
 }, 240_000);
 
 afterAll(() => {
+  vi.unstubAllEnvs();
   rmSync(tmp, { recursive: true, force: true });
   if (savedEnv !== undefined) process.env.ATLAS_HISTORY_WEEKEND_PERIODS = savedEnv;
 });
