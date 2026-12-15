@@ -34,7 +34,7 @@
     "Hull, Quebec",
     "Gatineau, Quebec"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270417",
@@ -51,7 +51,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 5,
-      "featureCount": 740,
+      "featureCount": 743,
       "feedExpiry": "20270417",
       "routeCount": 173,
       "problemShapes": 1,
@@ -59,8 +59,7 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -102,5 +101,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "573a724c9bfa69ce",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "e46415b59cf86b73"
 }

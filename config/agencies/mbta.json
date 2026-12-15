@@ -61,10 +61,10 @@
     }
   ],
   "lastFeedExpiry": "20270403",
-  "lastFeedVersion": "Winter 2027, 2026-12-11T22:30:39+00:00, version D",
+  "lastFeedVersion": "Winter 2027, 2026-12-14T20:45:32+00:00, version D",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-437/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-13",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Dorchester, Massachusetts",
     "Brookline, Massachusetts",
@@ -77,7 +77,7 @@
     "Newton, Massachusetts",
     "Cambridge, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261213",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270403",
@@ -102,7 +102,7 @@
       "mismatchRoutes": 7,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-13"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -144,9 +144,9 @@
     }
   ],
   "lastPeekedExpiry": "20270403",
-  "lastServiceWeek": "f65a6d706408ba0e",
-  "feedObtainedAt": "20261213",
-  "lastFeedStart": "20261204",
+  "lastServiceWeek": "2147730d9ceb082f",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261207",
   "branchReadCorrections": [
     {
       "routeShortName": "id:CR-Providence",
@@ -157,10 +157,10 @@
       "reason": "Inbound, the Providence branch beyond Canton Junction runs hourly in the PM peak (Mansfield 15:25, 16:28, 17:34, 18:37) while the trunk it shares with Stoughton runs every 25; its trains each skip a different stop, so the branch was never read."
     }
   ],
-  "lastRawArchiveKey": "20270403-3e8bd50f47177308",
-  "lastFeedContentKey": "65a29f0603736dee",
-  "lastTimetableKey": "5a9da7cebe52c3fd",
-  "timetableChangedAt": "20261213",
+  "lastRawArchiveKey": "20270403-13f81879d5af1de3",
+  "lastFeedContentKey": "8279fd212c92d0d9",
+  "lastTimetableKey": "a3b2e30232192a4d",
+  "timetableChangedAt": "20261214",
   "shows": {
     "liveMap": "mac"
   },
@@ -170,5 +170,6 @@
       "issue": "CIV-4187",
       "date": "2026-12-05"
     }
-  }
+  },
+  "lastProcessConfigKey": "aa2dd955543772cb"
 }

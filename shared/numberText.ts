@@ -12,6 +12,20 @@ const minus = (text: string): string => text.replace('-', '−');
 /** "1,234": a count, rounded to a whole number, with a comma every three digits, the same in every browser language. */
 export const countText = (n: number): string => minus(grouped.format(Math.round(n) || 0));
 
+/** CIV-5812: "1.2 billion", "340 million", "12,345": a very large count for a key-figure tile; under a million it is countText. */
+export const compactCountText = (n: number): string => {
+  const { figure, word } = compactCountParts(n);
+  return word ? `${figure} ${word}` : figure;
+};
+/** compactCountText's two parts, for a tile that shows the figure large and its word ("billion") on the line under it. */
+export function compactCountParts(n: number): { figure: string; word: string } {
+  const a = Math.abs(n);
+  const [div, word] = a >= 1e9 ? [1e9, 'billion'] : a >= 1e6 ? [1e6, 'million'] : [1, ''];
+  if (!word) return { figure: countText(n), word: '' };
+  const x = n / div;
+  return { figure: minus(Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(1)), word };
+}
+
 const SMALL_NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** "five": a small count (up to ten) written as a word, as in a caption; larger counts as countText. */
 export const countWord = (n: number): string => SMALL_NUMBER_WORDS[n] ?? countText(n);

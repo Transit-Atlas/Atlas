@@ -23,7 +23,7 @@
     "Burlington, North Carolina"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3183/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -47,8 +47,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270213",
   "feedRefreshStatus": "current",
@@ -67,5 +66,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "694d55599b8c88f6",
-  "timetableChangedAt": "20260827"
+  "timetableChangedAt": "20260827",
+  "lastProcessConfigKey": "0e292ac599674d3c"
 }

@@ -9,16 +9,21 @@
  * <out>/{slug}-summary.md. --write (ticket CIV-4851 only) first copies every changed file to
  * history-v1-replaced/CIV-4851/<original key>, then overwrites; see historyV1Reread.ts. The workflow runs it only at main's tip.
  */
+import { applyPublishFlags, assertPublishFlagsSet } from './publishFlags.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isEntryPoint, parseFlags } from './historyPublishLib.js';
 import { historyV2FromEnv } from './historyV2Flag.js';
 import { applyReread, planReread, summaryMarkdown, type PlanDeps } from './historyV1Reread.js';
+import { historyFeedConfig } from './historyFeedConfig.js';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 async function main(): Promise<number> {
   await import('./loadEnv.js');
+  // CIV-6037: here, not only per period, where a failure is recorded as a skip.
+  applyPublishFlags();
+  assertPublishFlagsSet();
   const { values, bools } = parseFlags(process.argv.slice(2), ['--slug', '--out', '--period', '--ticket'], ['--write']);
   const slug = values['--slug'];
   const out = values['--out'];
@@ -29,8 +34,10 @@ async function main(): Promise<number> {
   if (!write && values['--ticket']) throw new Error('--ticket is only for --write');
 
   const index = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<Record<string, any>> };
-  const agency = index.agencies.find(a => a.slug === slug);
-  if (!agency) throw new Error(`unknown slug ${slug}`);
+  const listed = index.agencies.find(a => a.slug === slug);
+  if (!listed) throw new Error(`unknown slug ${slug}`);
+  // CIV-5858: this re-reads past periods, so a map-only exclusion (historyKeepsExcludedRoutes) must not apply to them.
+  const agency = historyFeedConfig(listed);
   const splitKeys = (JSON.parse(readFileSync(resolve('config/history-route-splits.json'), 'utf8')) as Record<string, string[]>)[slug] ?? [];
   // The v1 builders key a period by feed_end_date, else the feed version (refresh/historySnapshot.ts).
   const currentPeriodKey: string | null = agency.lastFeedExpiry ?? agency.lastFeedVersion ?? null;

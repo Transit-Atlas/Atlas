@@ -1,4 +1,4 @@
-name: "Data: check refreshed data went live"
+name: "Monitor: check refreshed data went live"
 
 # CIV-4642 (Ryan, 2026-12-08: "need to make sure this does not happen again"): the 12-07 weekly refresh built 208 agencies'
 # data that never went live (its publish stopped, its config pull request was closed), and nothing said so for a day.
@@ -30,7 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
+      # CIV-5856: always main's code, whatever run triggered this, with no token left on disk.
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -44,8 +48,9 @@ jobs:
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          # CIV-5856: the read-only keys; this check only reads.
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
         run: |
           npx tsx -e "import('./pipeline/r2.ts').then(async m => { const t = await m.r2Get('atlas/release.json'); if (!t) { console.error('No atlas/release.json'); process.exit(1); } require('fs').writeFileSync(process.env.RUNNER_TEMP + '/release.json', t); })"
 

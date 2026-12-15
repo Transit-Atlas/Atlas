@@ -30,10 +30,7 @@ on:
         default: no-write
 
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  actions: write
+  contents: read
 
 # Processing output depends on the machine's timezone, and the runners are UTC: pin the zone
 # everything was reviewed on until the date math is timezone independent.
@@ -50,6 +47,12 @@ concurrency:
 
 jobs:
   refresh:
+    # CIV-5856: contents: push, clear and rebase the bot branches, and auto-merge. pull-requests: open, label and auto-merge
+    # them. actions: dispatch ci.yml on them. Issues go to Atlas-Internal with their own token, so none is asked for here.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     runs-on: ubuntu-latest
     # Full runs take about 50-85 minutes.
     timeout-minutes: 180
@@ -99,6 +102,12 @@ jobs:
 
       - name: Refresh agency feeds
         run: |
+          # CIV-5856: the input is data, never shell text, and every name must be an agency with a config file.
+          agencies=()
+          read -r -d '' -a agencies <<< "$AGENCIES_INPUT" || true
+          for slug in "${agencies[@]}"; do
+            [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] && [ -f "config/agencies/$slug.json" ] || { echo "Not an Atlas agency: $slug (expected slugs separated by spaces)"; exit 1; }
+          done
           allow_args=()
           for pair in $ALLOW_INPUT; do
             [[ "$pair" =~ ^[a-z0-9-]+:[a-z-]+$ ]] || { echo "Bad allow value: $pair (expected <slug>:<flag>)"; exit 1; }
@@ -106,15 +115,12 @@ jobs:
           done
           if [ "$FORCE_INPUT" = "true" ]; then
             # Forcing every agency would reprocess the whole registry: only with a named list.
-            [ -n "${{ inputs.agencies }}" ] || { echo "force needs agencies"; exit 1; }
+            [ "${#agencies[@]}" -gt 0 ] || { echo "force needs agencies"; exit 1; }
             allow_args+=(--force)
           fi
-          if [ -n "${{ inputs.agencies }}" ]; then
-            scripts/ci/peak-memory.sh "Refresh" npm run refresh -- ${{ inputs.agencies }} "${allow_args[@]}"
-          else
-            scripts/ci/peak-memory.sh "Refresh" npm run refresh -- "${allow_args[@]}"
-          fi
+          scripts/ci/peak-memory.sh "Refresh" npm run refresh -- "${agencies[@]}" "${allow_args[@]}"
         env:
+          AGENCIES_INPUT: ${{ inputs.agencies }}
           # Node's default ~4 GB heap ran out processing TTC (write run 49171304509, 2026-12-13, about 3.9 GB at the
           # failure; the no-write TTC run on f13372213 that morning fit). The runner has 16 GB, as the PMTiles step below
           # uses; the wrapper puts the step's peak memory in the run summary, so growth shows before it fails.
@@ -418,6 +424,10 @@ jobs:
         uses: ./.github/actions/change-record
         with:
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
+          r2-bucket-name: ${{ secrets.R2_BUCKET_NAME }}
+          r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       - name: Save the pending release for the daily deploy
         if: ${{ failure() && env.MODE == 'write' && steps.publish.outputs.pending == 'true' }}

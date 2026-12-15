@@ -18,7 +18,7 @@
     "McAllen, Texas",
     "Edinburg, Texas"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -45,8 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -56,5 +55,6 @@
   "feedObtainedAt": "20260925",
   "lastFeedStart": "20250701",
   "lastTimetableKey": "a78af74347169150",
-  "timetableChangedAt": "20260925"
+  "timetableChangedAt": "20260925",
+  "lastProcessConfigKey": "23f7613a49b06609"
 }

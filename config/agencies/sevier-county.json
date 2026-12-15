@@ -32,12 +32,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://gatlinburg.connexionz.net/rtt/public/utility/gtfs.aspx",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -52,5 +51,6 @@
   "lastRawArchiveKey": "20271231-27e60a66de5c3271",
   "lastFeedContentKey": "5c8ba89d9b25479c",
   "lastTimetableKey": "d3383d5b6c27ea9c",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "lastProcessConfigKey": "e6e420c29bc67608"
 }

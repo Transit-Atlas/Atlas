@@ -73,6 +73,9 @@ case "$1 $2" in
     # MOVE_BRANCH: a chat commits to that branch while the cloud runs (CIV-4856's first real run).
     [ -z "$MOVE_BRANCH" ] || { git -C "${repo}" commit-tree -p "$MOVE_BRANCH" -m later "$MOVE_BRANCH^{tree}" | xargs git -C "${repo}" update-ref "refs/heads/$MOVE_BRANCH"; }
     [ -z "$FAKE_TREE" ] || sed -i.bak "s/^tree .*/tree $FAKE_TREE/" "$out/result.txt"
+    # STRIP_FINAL: a cloud run from before CIV-5842 sends no merges. FAKE_FINAL: it names merges it didn't send.
+    [ -z "$STRIP_FINAL" ] || sed -i.bak '/^final /d' "$out/result.txt"
+    [ -z "$FAKE_FINAL" ] || sed -i.bak "s/^final .*/final $FAKE_FINAL/" "$out/result.txt"
     git -C "${origin}" tag -d "$tag" > /dev/null
     rm -rf "$work" ;;
   *) exit 1 ;;
@@ -134,17 +137,68 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
     expect(git('branch', '--list', 'admin/good')).not.toBe('');
   });
 
-  it('stops with main unchanged when the cloud could not merge the batch', () => {
+  it('leaves a clashing branch out before anything is pushed and checks the rest (CIV-5842)', () => {
     branch('admin/one', 'docs/a.md', 'one\n');
     branch('admin/two', 'docs/a.md', 'two\n');
     writeFileSync(join(dir, 'batch.txt'), 'admin/one|CIV-1|\nadmin/two|CIV-2|\n');
     const head = git('rev-parse', 'HEAD');
     const r = merge({}, '--batch', join(dir, 'batch.txt'), '--cloud');
-    // The clash is found before anything is pushed: the local merge of the batch conflicts first.
-    expect(r.status, r.stdout + r.stderr).toBe(4);
-    expect(r.stderr).toContain('Merge conflict between admin/two and admin/one');
+    // The batch's trial merges (git merge-tree) find the clash; only admin/one goes to the cloud.
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stderr).toContain('CONFLICT: admin/two (CIV-2) clashes with admin/one in: docs/a.md');
+    expect(git('rev-parse', 'main^1')).toBe(head);
+    expect(git('log', '-1', '--format=%s')).toBe('Merge admin/one (CIV-1)');
+    expect(git('branch', '--list', 'admin/two')).not.toBe('');
+  });
+});
+
+describe("merge-ready.sh --cloud takes the cloud's merges (CIV-5842)", { timeout: 60_000 }, () => {
+  // A post-merge hook here logs every merge made on this "Mac"; the cloud's clone has no hooks.
+  const hooks = () => {
+    const h = join(dir, 'hooks');
+    mkdirSync(h);
+    writeFileSync(join(h, 'post-merge'), `#!/bin/sh\necho merged >> "${join(dir, 'local-merges.log')}"\n`);
+    chmodSync(join(h, 'post-merge'), 0o755);
+    git('config', 'core.hooksPath', h);
+  };
+  const localMerges = () => { try { return readFileSync(join(dir, 'local-merges.log'), 'utf8').trim().split('\n').length; } catch { return 0; } };
+
+  it('moves main to the merges the cloud made, with no merge or hook run here', () => {
+    hooks();
+    branch('admin/one', 'src/x.ts', 'export const x = 2;\n');
+    branch('admin/two', 'docs/a.md', 'v2\n');
+    writeFileSync(join(dir, 'batch.txt'), 'admin/one|CIV-1|x is 2\nadmin/two|CIV-2|\n');
+    const head = git('rev-parse', 'HEAD');
+    const tips = [git('rev-parse', 'admin/one'), git('rev-parse', 'admin/two')];
+    const r = merge({}, '--batch', join(dir, 'batch.txt'), '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toContain("Took the cloud's merges");
+    expect(localMerges()).toBe(0);
+    expect(git('rev-parse', 'main~1^2')).toBe(tips[0]);
+    expect(git('rev-parse', 'main^2')).toBe(tips[1]);
+    expect(git('rev-parse', 'main~2')).toBe(head);
+    expect(git('log', '-2', '--format=%s|%an')).toBe('Merge admin/two (CIV-2)|t\nMerge admin/one (CIV-1: x is 2)|t');
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
+    expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
+  });
+
+  it('merges here as before when the cloud sends no merges', () => {
+    hooks();
+    branch('admin/one', 'src/x.ts', 'export const x = 2;\n');
+    const r = merge({ STRIP_FINAL: '1' }, 'admin/one', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).not.toContain("Took the cloud's merges");
+    expect(localMerges()).toBe(1);
+    expect(git('log', '-1', '--format=%s')).toBe('Merge admin/one (CIV-1)');
+  });
+
+  it('leaves main alone when the cloud names merges that are not the ones it sent', () => {
+    branch('admin/one', 'src/x.ts', 'export const x = 2;\n');
+    const head = git('rev-parse', 'HEAD');
+    const r = merge({ FAKE_FINAL: head }, 'admin/one', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(8);
     expect(git('rev-parse', 'main')).toBe(head);
-    expect(execFileSync('git', ['-C', origin, 'tag', '--list'], { encoding: 'utf8' }).trim()).toBe('');
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
   });
 });
 

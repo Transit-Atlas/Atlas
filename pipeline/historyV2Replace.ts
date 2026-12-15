@@ -14,6 +14,7 @@
 import { createHash } from 'node:crypto';
 import { PERIOD_KEYS } from '../shared/config.js';
 import { HISTORY_V2_READING_MAIN_STRETCH } from '../shared/historyV2.js';
+import { readByMainStretch } from './historySwitchOff.js';
 
 /**
  * How much of a published sidecar an approval lets a replacement change:
@@ -281,6 +282,7 @@ export function checkRepickReplacement(oldBody: string, newBody: string): Replac
  * A main-stretch re-read (mode 'reread', CIV-4374): the routes may change entirely. The new body must carry
  * `reading` = HISTORY_V2_READING_MAIN_STRETCH and the old body must not (a file already re-read is refused, so a run
  * can be repeated safely). Every other top-level field (refDate, refDateQuality, feedSha256, ...) must be the same, in any order.
+ * CIV-6037: a file whose mark is false (historySwitchOff.ts) counts as not re-read yet.
  * A file already re-read is replaced only when the rebuild only adds no-service lists, or (Ryan's pick 1, "one rule
  * across History") when `readFeed` proves the rebuild read the feed it was built from (sameFeedAsRead) and every
  * top-level field other than the routes is unchanged: then each difference is a later rule change.
@@ -289,13 +291,13 @@ export function checkRereadReplacement(oldBody: string, newBody: string, readFee
   const read = readSidecars(oldBody, newBody);
   if ('ok' in read) return read;
   const { oldJson, newJson } = read;
-  if (oldJson.reading === HISTORY_V2_READING_MAIN_STRETCH) {
+  if (readByMainStretch(oldBody, oldJson as { reading?: typeof HISTORY_V2_READING_MAIN_STRETCH })) {
     const changes = diffJson(oldJson, newJson);
     if (changes.length > 0 && addsNoTripPeriodsOnly(oldJson, newJson)) return { ok: true, added: [], changes, alreadyRead: 'adds-notrip' };
     if (changes.length > 0 && changes.every(c => c.path.startsWith('routes.')) && sameFeedAsRead(oldJson, readFeed)) return { ok: true, added: [], changes, alreadyRead: 'same-feed' };
     return { ok: false, added: [], changes, reason: 'the published sidecar is already read under the main-stretch rule', refusal: 'already-read' };
   }
-  if (oldJson.reading !== undefined) return { ok: false, added: [], changes: [], reason: 'the published sidecar carries an unknown reading' };
+  if (oldJson.reading !== undefined && oldJson.reading !== HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the published sidecar carries an unknown reading' };
   if (newJson.reading !== HISTORY_V2_READING_MAIN_STRETCH) return { ok: false, added: [], changes: [], reason: 'the new file is not stamped as read under the main-stretch rule (reading)' };
   const changes = diffJson(oldJson, newJson);
   const MAY_CHANGE = new Set(['routes', 'reading']);

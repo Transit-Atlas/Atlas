@@ -199,7 +199,6 @@ function LinkRows({ tester, onSaved }: { tester: McpTester; onSaved: () => void 
               </li>
             ))}
           </ul>
-          <p className={`mt-2 ${CARD_NOTICE}`}>{R.stored}</p>
         </>
       )}
       <form className="mt-3 flex flex-col items-start gap-3" onSubmit={e => { e.preventDefault(); void run({ action: 'addRow', name: tester.name, city: city.trim(), kinds }); }}>

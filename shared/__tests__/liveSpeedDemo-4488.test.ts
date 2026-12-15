@@ -29,14 +29,17 @@ describe('Speed demo minimum (CIV-4488)', () => {
     for (const s of demoSlugs) expect(SPEED_DEMO_MIN_WEEKDAYS[s]).toBeLessThan(SPEED_MINIMUMS.weekdays);
   });
 
-  it('every demo agency stays Mac-only: never on the public site, the public Live or the hosted MCP', async () => {
+  // CIV-5877 (Ryan, 2026-12-15: "The MCP is ok for scheduled data just not live"; Atlas-Internal DECISIONS 2026-12-15): a
+  // demo agency's schedules may be on the hosted MCP; its Live speeds and every other Live reading stay Mac-only.
+  it('every demo agency\'s Live stays Mac-only: never on the public site\'s Live, the public Live reader or the hosted MCP\'s Live', async () => {
     const { shows, access } = await asRunning('public');
     for (const s of demoSlugs) {
       expect(access.MAC_ONLY_ANALYSIS_SLUGS).toContain(s);
       expect(access.LIVE_ARCHIVE_SLUGS).not.toContain(s);
+      expect(access.RECORDING_SLUGS).not.toContain(s);
       expect(access.liveCloudServes(s)).toBe(false);
-      expect(shows.agencyShows(s, 'mcp', 'public')).toBe(false);
       expect(shows.agencyShows(s, 'liveAnalysis', 'public')).toBe(false);
+      expect(shows.agencyShows(s, 'liveMap', 'public')).toBe(false);
     }
   });
 

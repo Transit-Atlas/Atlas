@@ -33,7 +33,7 @@
       "default": "public",
       "liveMap": "mac",
       "liveAnalysis": "mac",
-      "mcp": "mac",
+      "mcp": "public",
       "studio": "mac"
     },
     "columbia-county-rider": "mac",
@@ -300,6 +300,16 @@
     "casco-bay-lines": "mac",
     "hy-line-cruises": "mac",
     "m-line-dallas": "mac",
-    "lathrop-transit": "mac"
+    "lathrop-transit": "mac",
+    "tri-rail": "mac",
+    "south-shore-line": "mac",
+    "transcollines": "mac",
+    "interurban-trolley": "mac",
+    "skyline-bus": "mac",
+    "lorain-county-transit": "mac",
+    "sts-saguenay": "mac",
+    "suntran-ocala": "mac",
+    "harrisonburg": "mac",
+    "great-greenville": "mac"
   }
 }

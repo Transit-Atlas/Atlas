@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Papa from 'papaparse';
+import { parseCsv } from '../parseGtfs.js';
 import type { GtfsRoute, GtfsStop, GtfsStopTime, GtfsTrip } from '../../types/gtfs';
 
 export interface FixtureFeed { trips: GtfsTrip[]; stopTimes: GtfsStopTime[]; stops: GtfsStop[]; routes: GtfsRoute[] }
@@ -33,7 +33,7 @@ export function patternTrips(routeId: string, stopIds: string[], starts: string[
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const read = <T>(dir: string, file: string): T[] =>
-  Papa.parse<T>(readFileSync(resolve(FIXTURES, dir, file), 'utf8').replace(/^﻿/, ''), { header: true, skipEmptyLines: true }).data;
+  parseCsv<T>(readFileSync(resolve(FIXTURES, dir, file), 'utf8'));
 
 /** A fixture folder's trips, stop times and stops, as the pipeline reads them. */
 export function fixtureFeed(dir: string): FixtureFeed {

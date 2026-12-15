@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INTERNAL_TEST_PARAM } from '../../src/lib/internalTest';
+import { INTERNAL_TEST_PARAM } from '../../shared/internalTest';
 import { downMarker, downReason, issueBody, markerNames, UPTIME_TARGETS } from '../ops/uptime-check';
 import { oneIssueAction } from '../ops/oneIssue';
 

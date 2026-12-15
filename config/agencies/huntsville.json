@@ -22,7 +22,7 @@
   "cities": [
     "Huntsville, Alabama"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -49,8 +49,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -62,5 +61,6 @@
   "lastTimetableKey": "4d7ad5ccc80a37da",
   "timetableChangedAt": "20260325",
   "lastRawArchiveKey": "20271231-30f6c72bb0d10e55",
-  "lastFeedContentKey": "9bac2b293feca0ab"
+  "lastFeedContentKey": "9bac2b293feca0ab",
+  "lastProcessConfigKey": "f793f59cf86e8189"
 }

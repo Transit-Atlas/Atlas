@@ -17,7 +17,10 @@
     -73.75
   ],
   "feedUrl": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip",
-  "historyMdbFeedIds": ["mdb-516", "mdb-511"],
+  "historyMdbFeedIds": [
+    "mdb-516",
+    "mdb-511"
+  ],
   "sameNameRoutes": [
     {
       "shortName": "S",
@@ -68,7 +71,7 @@
     "Chinatown, New York",
     "Cypress Hills, New York"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270515",
@@ -89,8 +92,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -111,5 +113,6 @@
     "name": "Terms and conditions for MTA data feeds",
     "credit": "You may however, state that you obtained the data from MTA and, through your own server, are redistributing it.",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "957dc7dd17dc4ea0"
 }

@@ -55,9 +55,11 @@ interface Props extends PageMapOverlay {
   light: boolean;
   /** Put before every source and layer id ('page-' on the main map). */
   prefix?: string;
+  /** CIV-5994: whether a live vehicle is under the pointer; its click is the vehicle's, never the line's or an empty one. */
+  vehicleAt?: (point: { x: number; y: number }) => boolean;
 }
 
-export default function PageMapLayer({ map, light, prefix = '', layer, selected, onPick, anchor = null, card = null, centerOn = null, highlightRoute = null, frameKey, padding, frameCard, framedMemory, holdFrame = false }: Props) {
+export default function PageMapLayer({ map, light, prefix = '', vehicleAt, layer, selected, onPick, anchor = null, card = null, centerOn = null, highlightRoute = null, frameKey, padding, frameCard, framedMemory, holdFrame = false }: Props) {
   const id = (name: string) => `${prefix}${name}`;
   const model = layer.kind === 'segments' ? layer.model : EMPTY_MODEL;
   const measure: MapMeasure = layer.kind === 'segments' ? layer.measure : 'late';
@@ -68,6 +70,8 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
   // Handlers in refs: a new callback each render would otherwise re-register the map's listeners every time.
   const pick = useRef(onPick);
   pick.current = onPick;
+  const onVehicle = useRef(vehicleAt);
+  onVehicle.current = vehicleAt;
   const latest = useRef({ model, measure, selected, frameKey, padding, heat, lines, holdFrame, frameTo });
   latest.current = { model, measure, selected, frameKey, padding, heat, lines, holdFrame, frameTo };
   const ownFramed = useRef<string | null>(null);
@@ -189,6 +193,7 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
     // cursor shows exactly where a click picks something.
     const rules = pageMapHitPriority(id);
     const onClick = (e: maplibregl.MapMouseEvent) => {
+      if (onVehicle.current?.(e.point)) return;
       const hit = topMapHit(map, e.point, rules);
       const f = hit?.features[0];
       if (!hit || !f) { pick.current(null, null); return; }
@@ -245,9 +250,16 @@ export default function PageMapLayer({ map, light, prefix = '', layer, selected,
 }
 
 /** The page overlay's drawing on the main map (MapCanvas): whatever page has set one (usePageMapOverlay), else nothing. */
-export function PageMapOverlayLayer({ map, light }: { map: maplibregl.Map | null; light: boolean }) {
-  const { overlay } = usePageMapOverlay();
-  return overlay ? <PageMapLayer map={map} light={light} prefix={PAGE_LAYER_PREFIX} {...overlay} /> : null;
+export function PageMapOverlayLayer({ map, light, vehicleAt }: Pick<Props, 'map' | 'light' | 'vehicleAt'>) {
+  const { overlay, onDismiss } = usePageMapOverlay();
+  if (!overlay) return null;
+  // CIV-5989: an empty click first closes what the page has open (its picked stop or stretch, then its route); with nothing
+  // left open it dismisses the page's panel, as on the main map.
+  const onPick: PageMapOverlay['onPick'] = (pick, at) => {
+    if (!pick && !overlay.selected && !overlay.closeOpen?.()) onDismiss();
+    overlay.onPick(pick, at);
+  };
+  return <PageMapLayer map={map} light={light} vehicleAt={vehicleAt} prefix={PAGE_LAYER_PREFIX} {...overlay} onPick={onPick} />;
 }
 
 /** The main map's page layers' id prefix, apart from the map's own ids. */

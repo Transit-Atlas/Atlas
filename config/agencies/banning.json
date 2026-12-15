@@ -24,7 +24,7 @@
     "Yucaipa, California",
     "Hemet, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270502",
@@ -48,8 +48,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -60,5 +59,6 @@
   "feedObtainedAt": "20260923",
   "lastFeedStart": "20260914",
   "lastTimetableKey": "fd4819463dc37c82",
-  "timetableChangedAt": "20260923"
+  "timetableChangedAt": "20260923",
+  "lastProcessConfigKey": "ec673eb686f7cdb6"
 }

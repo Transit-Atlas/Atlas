@@ -22,9 +22,10 @@ name: "History: rebuild an agency's periods"
 # CIV-4374 (Ryan, 2026-12-09, pick 1): ticket CIV-4374 re-reads the sidecars stored before Dec 6 under the current
 # main-stretch rule (historyV2Replace.ts APPROVED_REREADS, mode 'reread'): each period is rebuilt pinned to its published
 # reference date, only the routes change, and the new file carries `reading: mainStretch`. It covers every agency; a file
-# already re-read is refused. Many agencies go in one run through `slugs` (a comma list), looped in ONE job (a matrix
-# would need one concurrency group per agency, which would let a write run beside a data release); each agency's files
-# are under tmp/history-rebuild/<slug>/. In write mode every agency is rebuilt and checked first, then uploaded one by
+# already re-read is refused. Many agencies go in one run through `slugs` (a comma list). A dry run gives each agency
+# its own runner (CIV-5857, the dry-run matrix: read-only keys, so it can't write); write mode loops them in ONE job (a
+# write matrix would need one concurrency group per agency, which would let a write run beside a data release); each
+# agency's files are under tmp/history-rebuild/<slug>/. In write mode every agency is rebuilt and checked first, then uploaded one by
 # one; the first refusal stops the run. Any other ticket takes one agency only.
 #   gh workflow run history-rebuild.yml -f ref=main -f slugs=ttc,mbta,trimet -f ticket=CIV-4374                  (dry run)
 #   gh workflow run history-rebuild.yml -f ref=main -f slugs=ttc,mbta,trimet -f mode=write -f ticket=CIV-4374
@@ -79,6 +80,11 @@ on:
         required: false
         default: ''
         type: string
+      map_allow:
+        description: 'CIV-6037: how many routes per agency may read differently from the live map, after reading the dry run''s list. Normally 0.'
+        required: false
+        default: '0'
+        type: string
       period:
         description: 'Optional, one agency only: upload (and plan) just this period key, e.g. 20251011 (CIV-5184). Empty = every period.'
         required: false
@@ -93,22 +99,69 @@ permissions:
   contents: read
 
 jobs:
-  dry-run:
+  # CIV-5857: a dry run's agencies each get their own runner (the dry-run matrix below), so a slugs list takes about as
+  # long as its slowest agency instead of the sum (run 49429028127: 2 h 20 min in one job). Only dry runs: they hold the
+  # read-only keys and can't write. Write mode stays the one serial job further down (atlas-data-release group). This
+  # job only lists the agencies; no secrets.
+  plan:
     if: github.event_name == 'push' || inputs.mode == 'dry-run'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    outputs:
+      slugs: ${{ steps.list.outputs.slugs }}
+    env:
+      SLUG: ${{ inputs.slug || 'mbta' }}
+      SLUGS: ${{ inputs.slugs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - name: The agencies, one runner each (CIV-5291 skips agencies with no config)
+        id: list
+        run: |
+          [[ "$SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "slug must be one agency slug, got: $SLUG"; exit 1; }
+          if [ -n "$SLUGS" ]; then
+            LIST="${SLUGS//,/ }"
+            for s in $LIST; do [[ "$s" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad slug in slugs: $s"; exit 1; }; done
+            LIST=$(bash .github/scripts/history-slugs-with-config.sh $LIST)
+          else
+            LIST="$SLUG"
+          fi
+          echo "slugs=$(printf '%s\n' $LIST | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  dry-run:
+    needs: plan
+    if: github.event_name == 'push' || inputs.mode == 'dry-run'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        slug: ${{ fromJSON(needs.plan.outputs.slugs) }}
+    # One agency's dry runs queue behind each other (as the single job did); different agencies run side by side.
     concurrency:
-      group: history-rebuild-dry-run
+      group: history-rebuild-dry-run-${{ matrix.slug }}
       cancel-in-progress: false
     permissions:
       contents: read
     timeout-minutes: 350
     env:
+      LEG: ${{ matrix.slug }}
       SLUG: ${{ inputs.slug || 'mbta' }}
       SLUGS: ${{ inputs.slugs }}
       TICKET: ${{ inputs.ticket }}
       PERIOD: ${{ inputs.period }}
       REPICK: ${{ inputs.repick || startsWith(github.ref_name, 'dryrun/civ-1313-') }}
       FETCH_ONLY: ${{ inputs.fetch_only || false }}
+      # CIV-6037: the switches the release sets. Without them the rebuild reads each route by its slowest branch, and 287
+      # saved files were marked as read by their main stretch when they weren't (backfill-history-v2.ts now stops).
+      ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+      ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+      ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+      ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
       NODE_OPTIONS: --max-old-space-size=6144
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -135,20 +188,16 @@ jobs:
           [ "$TICKET" != CIV-4374 ] || [ "$REPICK" != true ] || { echo "CIV-4374 is the main-stretch re-read, not a re-pick"; exit 1; }
           [ "$FETCH_ONLY" != true ] || [ "$REPICK" != true ] || { echo "fetch_only cannot be combined with repick"; exit 1; }
           [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] || { echo "Missing the read-only R2 keys (R2_RO_ACCESS_KEY_ID, R2_RO_SECRET_ACCESS_KEY)."; exit 1; }
-          # The agencies of this run: one space-separated list, and whether each gets its own folder under $OUT.
-          if [ -n "$SLUGS" ]; then echo "LIST=${SLUGS//,/ }" >> "$GITHUB_ENV"; echo "MULTI=true" >> "$GITHUB_ENV"
-          else echo "LIST=$SLUG" >> "$GITHUB_ENV"; echo "MULTI=false" >> "$GITHUB_ENV"; fi
+          # This runner's agency (CIV-5857: one per runner, from the plan job) and whether it gets its own folder under
+          # $OUT, as a slugs list always did.
+          [[ "$LEG" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad matrix agency: $LEG"; exit 1; }
+          if [ -n "$SLUGS" ]; then echo "LIST=$LEG" >> "$GITHUB_ENV"; echo "MULTI=true" >> "$GITHUB_ENV"
+          else echo "LIST=$LEG" >> "$GITHUB_ENV"; echo "MULTI=false" >> "$GITHUB_ENV"; fi
 
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
-
-      - name: Skip agencies with no config (CIV-5291)
-        if: env.MULTI == 'true'
-        run: |
-          kept=$(bash .github/scripts/history-slugs-with-config.sh $LIST)
-          echo "LIST=$kept" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v7
         with:
@@ -248,6 +297,22 @@ jobs:
       # Continue-on-error so the report still uploads; but a CONFLICT the write would refuse fails the dry run in the
       # next step (CIV-4374: dry run 49146482743 passed with the CONFLICT that stopped write run 49195334925). Every
       # agency is planned, so the dry run lists every conflict, not only the first agency's.
+      # CIV-6037: builds each agency's current feed with this job's settings and compares it with the live release, so a job
+      # that reads routes another way than the map can't pass by matching its own dry run.
+      - name: Check this job reads routes as the live map does
+        if: always() && env.FETCH_ONLY != 'true'
+        env:
+          MAP_ALLOW: ${{ inputs.map_allow || '0' }}
+        run: |
+          rc=0
+          for s in $LIST; do
+            D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
+            npx tsx pipeline/history-map-check.ts --slug "$s" --out "$D/map-check.json" --allow "$MAP_ALLOW" 2>&1 | tee "$D/map-check.txt"
+            [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+            grep -A10 "^MAP CHECK" "$D/map-check.txt" >> "$GITHUB_STEP_SUMMARY" || true
+          done
+          exit $rc
+
       - name: Upload plan (dry run, with the approved-replacement check)
         if: always() && env.FETCH_ONLY != 'true'
         continue-on-error: true
@@ -287,7 +352,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: history-rebuild-${{ inputs.slug || 'mbta' }}-${{ github.run_id }}
+          name: history-rebuild-${{ matrix.slug }}-${{ github.run_id }}
           path: |
             ${{ env.OUT }}/sources.json
             ${{ env.OUT }}/published/
@@ -298,6 +363,8 @@ jobs:
             ${{ env.OUT }}/diff-weekend-merge.json
             ${{ env.OUT }}/diff-weekend-merge.md
             ${{ env.OUT }}/upload-plan.txt
+            ${{ env.OUT }}/map-check.json
+            ${{ env.OUT }}/*/map-check.json
             ${{ env.OUT }}/backfill-*.log
             ${{ env.OUT }}/*/sources.json
             ${{ env.OUT }}/*/published/
@@ -330,6 +397,12 @@ jobs:
       PERIOD: ${{ inputs.period }}
       REPICK: ${{ inputs.repick }}
       REF_INPUT: ${{ inputs.ref }}
+      # CIV-6037: the switches the release sets. Without them the rebuild reads each route by its slowest branch, and 287
+      # saved files were marked as read by their main stretch when they weren't (backfill-history-v2.ts now stops).
+      ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+      ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+      ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+      ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
       NODE_OPTIONS: --max-old-space-size=6144
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -442,6 +515,22 @@ jobs:
             cat "$D/diff.md" >> "$GITHUB_STEP_SUMMARY"
           done
 
+      # CIV-6037: builds each agency's current feed with this job's settings and compares it with the live release, so a job
+      # that reads routes another way than the map can't pass by matching its own dry run.
+      - name: Check this job reads routes as the live map does
+        env:
+          MAP_ALLOW: ${{ inputs.map_allow || '0' }}
+        run: |
+          rc=0
+          for s in $LIST; do
+            D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
+            npx tsx pipeline/history-map-check.ts --slug "$s" --out "$D/map-check.json" --allow "$MAP_ALLOW" 2>&1 | tee "$D/map-check.txt"
+            [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+            grep -A10 "^MAP CHECK" "$D/map-check.txt" >> "$GITHUB_STEP_SUMMARY" || true
+          done
+          # Only a re-read (CIV-4374) is refused on it; the upload asks for the report too.
+          [ "$TICKET" != CIV-4374 ] || exit $rc
+
       # The full rebuild (backfill writes it under rebuilt/full-rebuild/). Replaces each differing sidecar that passes
       # the ticket's check; any refusal stops the run before the first write. Each replaced file is backed up under
       # history-v2-replaced/<ticket>/ first.
@@ -455,7 +544,7 @@ jobs:
           # skipped (exit 0) and listed at the end, so the agencies after it still go. Any other refusal still stops.
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
-            npx tsx pipeline/history-v2-upload.ts --slug "$s" --dir "$D/rebuilt/full-rebuild" --zip-dir "$D/zips" --replace-approved "$TICKET" ${PERIOD:+--period "$PERIOD"} --write 2>&1 | tee "$D/upload.txt"
+            npx tsx pipeline/history-v2-upload.ts --slug "$s" --dir "$D/rebuilt/full-rebuild" --zip-dir "$D/zips" --replace-approved "$TICKET" ${PERIOD:+--period "$PERIOD"} --map-check "$D/map-check.json" --write 2>&1 | tee "$D/upload.txt"
           done
           skipped="$(cat "$OUT"/upload.txt "$OUT"/*/upload.txt 2>/dev/null | grep "^NOTHING TO REBUILD: " || true)"
           if [ -n "$skipped" ]; then printf '%s\n' "$skipped"; { echo "### Nothing to rebuild"; printf '%s\n' "$skipped" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"; fi
@@ -480,6 +569,8 @@ jobs:
             ${{ env.OUT }}/*/diff.json
             ${{ env.OUT }}/*/diff.md
             ${{ env.OUT }}/*/upload.txt
+            ${{ env.OUT }}/map-check.json
+            ${{ env.OUT }}/*/map-check.json
             ${{ env.OUT }}/*/backfill.log
             ${{ env.OUT }}/*/backfill-bus-only.log
             ${{ env.OUT }}/*/sources.json

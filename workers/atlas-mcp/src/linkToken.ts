@@ -11,7 +11,16 @@ export function linkToken(request: Request, url: URL): string | undefined {
   const inPath = mcpTesterPathPattern().exec(url.pathname);
   if (inPath) return TOKEN.test(inPath[1]) ? inPath[1] : '';
   if (url.pathname !== MCP_ENDPOINT_PATH && url.pathname !== `${MCP_ENDPOINT_PATH}/`) return undefined;
-  const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1];
-  const given = bearer ?? request.headers.get('X-Api-Key') ?? url.searchParams.get('key') ?? '';
+  const given = headerToken(request) ?? url.searchParams.get('key') ?? '';
   return TOKEN.test(given) ? given : '';
+}
+
+const headerToken = (request: Request): string | null =>
+  /^Bearer\s+(\S+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1] ?? request.headers.get('X-Api-Key');
+
+/** CIV-5856: which of the three ways linkToken read the token from, for the call log (calls.token_via). Never the token itself. */
+export type TokenVia = 'path' | 'header' | 'query';
+export function tokenVia(request: Request, url: URL): TokenVia {
+  if (mcpTesterPathPattern().test(url.pathname)) return 'path';
+  return headerToken(request) != null ? 'header' : 'query';
 }

@@ -18,11 +18,11 @@
   "feedUrl": "https://gtfs.sound.obaweb.org/prod/97_gtfs.zip",
   "lastFeedExpiry": "20270307",
   "lastFeedVersion": "2f6f45ef-03b4-4796-9ca8-788b5263b19a",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Everett, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270307",
@@ -44,8 +44,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,7 +53,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.sound.obaweb.org/prod/97_gtfs.zip",
   "lastPeekedExpiry": "20270307",
-  "lastServiceWeek": "45e8bcf1f8e10339",
+  "lastServiceWeek": "060ca873b0df7a65",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20260906",
   "lastRawArchiveKey": "20270307-d2526037d9064043",
@@ -66,5 +65,6 @@
     "attribution": "none",
     "name": "Transit Data Terms of Use",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "ccb488925eeb2da9"
 }

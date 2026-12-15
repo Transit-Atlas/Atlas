@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { timeLossReport } from '../../src/utils/timeLossReport';
+import { timeLossReport } from '../../shared/timeLossReport';
 import { timeLossMarkdown } from '../live/live-time-loss-report';
 import type { SegmentBandStat, SegmentDelayData, SegmentDelaySegment } from '../../src/utils/segmentDelayView';
 

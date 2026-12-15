@@ -43,6 +43,11 @@ on:
         type: string
 
 env:
+  # CIV-6037: the switches the release sets, so History reads routes as the map does.
+  ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+  ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+  ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+  ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
   # CIV-1862: dispatch with ticket CIV-1862, or a dryrun/civ-1862-* tag, picks the re-download path.
   TICKET: ${{ inputs.ticket || (startsWith(github.ref_name, 'dryrun/civ-1862-') && 'CIV-1862') || 'CIV-1850' }}
   TZ: America/Toronto

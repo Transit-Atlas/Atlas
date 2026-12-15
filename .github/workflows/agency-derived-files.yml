@@ -14,9 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 concurrency:
   group: agency-derived-files
@@ -24,6 +22,11 @@ concurrency:
 
 jobs:
   rederive:
+    # CIV-5856: contents and pull-requests: the bot pull request and its auto-merge. actions: dispatch ci.yml on it.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

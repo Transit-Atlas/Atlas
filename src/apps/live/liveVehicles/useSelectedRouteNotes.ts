@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import type { Agency } from '../../../App';
-import { LIVE_POLLING_ROUTES, liveFollowsRoute } from '../../../../shared/livePollingConfig';
+import { LIVE_POLLING_ROUTES } from '../../../../shared/livePollingConfig';
+import { liveFollowsHere } from '../../../lib/liveFollowsHere';
 import { agencyNameBySlug } from '../../../../shared/agencyName';
 import { periodKeyForHour } from '../../../../shared/config';
 import { routeDirectionOverrides } from '../../../../shared/routeCardDirectionGroups';
 import { splitRouteKey } from '../../../../shared/routeKey';
 import { liveRouteKeyNow } from './liveRouteKeyNow';
 import { liveRouteEmptyNotice } from '../../../../shared/noticeCopy';
+import { liveRecordingDays } from '../../../../shared/liveRecorderFeeds';
 import { scheduleEndedLong } from '../../../../shared/feedAvailability';
 import { liveAgencyDayHour, liveScheduledHeadway } from '../../../../shared/liveScheduledHeadway';
 import { capitalizeFirst, headwayAbout, headwayEvery } from '../../../utils/headwayText';
@@ -48,9 +50,9 @@ export function useRequestedRouteNote(selectedRoute: string | null, selectedGrou
     if (!selectedRoute || selectedGroup || isLoading) return null;
     const { agencySlug: slug, routeId: routeShortName } = splitRouteKey(selectedRoute);
     const agencyName = agencyNameBySlug(agencies, slug);
-    if (!liveFollowsRoute(slug, routeShortName)) {
+    if (!liveFollowsHere(slug, routeShortName)) {
       const followed = LIVE_POLLING_ROUTES.filter(r => r.slug === slug).map(r => r.displayRouteShortName);
-      return liveRouteEmptyNotice(agencyName, routeShortName, false, followed);
+      return liveRouteEmptyNotice(agencyName, routeShortName, false, followed, false, liveRecordingDays(slug));
     }
     return liveRouteEmptyNotice(agencyName, routeShortName, true, [], errorBySlug[slug] != null);
   }, [selectedRoute, selectedGroup, isLoading, agencies, errorBySlug]);

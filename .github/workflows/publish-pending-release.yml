@@ -13,9 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 # The same group as the refresh and the rebuild's publish: one release moves the pointer at a time.
 concurrency:
@@ -24,6 +22,12 @@ concurrency:
 
 jobs:
   publish:
+    # CIV-5856: contents and pull-requests: the agency pages pull request and its auto-merge. actions: read the pending
+    # release's artifact, delete it once published, and dispatch ci.yml on the pull request.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -129,6 +133,10 @@ jobs:
         uses: ./.github/actions/change-record
         with:
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
+          r2-bucket-name: ${{ secrets.R2_BUCKET_NAME }}
+          r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       - name: Clear the pending release
         if: steps.find.outputs.artifact_id != ''

@@ -82,6 +82,11 @@ export const EXPAND_DIALOG_WIDTH = 'max-w-[900px]';
 /** CIV-5530 (Ryan picked 1): a dialog of one column (the MCP link's settings), no wider than its content needs. */
 export const EXPAND_DIALOG_NARROW_WIDTH = 'max-w-[560px]';
 export const EXPAND_DIALOG_WIDE_WIDTH = 'max-w-6xl';
+/**
+ * CIV-5975 (Ryan, twice: "I said prev that the panel shoudlnt change size between tabs"): a tabbed dialog's one height,
+ * the same on every tab; a longer tab scrolls inside it. Set, not measured, so no tab can change it.
+ */
+export const EXPAND_DIALOG_TABBED_HEIGHT = 'h-[min(640px,calc(100vh-2rem))]';
 
 /** Width constant for panels and cards; matches the responsive search bar on desktop. */
 /** CIV-5477: the card column's width from the sm breakpoint up, for a panel that keeps its own phone layout (What's New). */
@@ -176,7 +181,7 @@ export const PANEL_SECTION_HEAD = `px-4 ${PANEL_SECTION_HEAD_TEXT}`;
 export const CARD_ROUTE_ROW_INSET = 'px-3';
 
 /** Scrollable body inside a floating panel */
-export const PANEL_BODY = 'flex-1 overflow-y-auto custom-scrollbar min-h-0';
+export const PANEL_BODY = 'flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar min-h-0';
 
 /** Empty / loading copy inside a panel row */
 /** Its text alone, for the same line inside a card that already has its own padding (PanelEmpty inline). */
@@ -191,6 +196,8 @@ export const CARD_NOTICE = 'text-xs font-normal text-[var(--text-dim)]';
 /** The count after a pill's or tab's label ("Live 9", "TTC 4"): lighter than the label, never bold (CIV-3320, Ryan
  *  2026-11-30: "similar to the live pill should the number in the agency pill be not bolded"). */
 export const PILL_COUNT = 'font-normal text-[var(--text-dim)]';
+/** A link inside running text (the legal pages' links, the MCP page's privacy line). */
+export const TEXT_LINK = 'text-[var(--accent)] hover:underline';
 /** A short grey note inside a card (the route card's pattern label and "No midday service."; the chart's period
  *  name and legend). Bold, to read beside the card's bold rows. */
 export const CARD_NOTE = 'text-xs font-bold text-[var(--text-dim)]';
@@ -265,12 +272,6 @@ export const SIDEBAR_CARD_MAX_H = `${SIDEBAR_CARD_BOTTOM_LIMIT} max-sm:max-h-[ca
 export function sidebarCardFrame(visible: boolean, { z = Z_PANEL, extra = '' }: { z?: string; /** More classes (a phone width). */ extra?: string } = {}): string {
   return `${SIDEBAR_CARD_SLOT} ${z} ${SIDEBAR_PANEL_WIDTH} ${extra} ${SIDEBAR_CARD_MAX_H} flex flex-col gap-3 transition-[opacity,transform] duration-200 ease-out ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'}`.replace(/\s+/g, ' ');
 }
-
-
-/** Live's sidebar placement, kept apart from the cards' while Live is rebuilt on its own branch
- *  (Live sidebars never scroll or collapse). */
-export const PANEL_SIDEBAR_SLOT = `absolute top-[68px] left-6 ${SIDEBAR_LEFT_EDGE}`;
-export const PANEL_SIDEBAR = `${PANEL_SIDEBAR_SLOT} ${Z_PANEL}`;
 
 /** Fallback sidebar left offset (px) — used until ResizeObserver measures the real position */
 export const SIDEBAR_LEFT_FALLBACK = 182;

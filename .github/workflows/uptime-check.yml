@@ -1,4 +1,4 @@
-name: "Ops: uptime check"
+name: "Monitor: uptime check"
 
 # CIV-3834 (from CIV-3833, Ryan: "Is there more free tools we should be using for Atlas?"): every 15 minutes, one
 # read-only GET each to the site, the public data bucket, the hosted MCP and atlas-live-read. A check that fails twice

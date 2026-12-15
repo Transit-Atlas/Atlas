@@ -27,7 +27,7 @@
     "Chinatown, California",
     "Petaluma, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",
@@ -53,8 +53,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20270110",
   "feedRefreshStatus": "current",
@@ -73,5 +72,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "a2f8354e6966e333",
-  "timetableChangedAt": "20261020"
+  "timetableChangedAt": "20261020",
+  "lastProcessConfigKey": "efd83d26bdf966b3"
 }

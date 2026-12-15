@@ -28,7 +28,7 @@
   "cities": [
     "Saint John, New Brunswick"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -53,8 +53,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -64,5 +63,6 @@
   "feedObtainedAt": "20260506",
   "lastFeedStart": "20260426",
   "lastTimetableKey": "8c61a4a8cd9171cb",
-  "timetableChangedAt": "20260506"
+  "timetableChangedAt": "20260506",
+  "lastProcessConfigKey": "6f959e2e450f2c12"
 }

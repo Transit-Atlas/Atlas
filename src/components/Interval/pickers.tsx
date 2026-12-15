@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CARD_SECTION, TRANSITION_BASE } from '../../styles';
 import Pill from '../ui/Pill';
+import { PillLabelValue } from '../ui/PillCount';
 import Reveal from '../ui/Reveal';
 import LegendItem from '../ui/LegendItem';
 import { HEADWAY_TIERS, getTierColor } from '../../../shared/colors';
@@ -90,6 +91,11 @@ function NowPeriodRow({ period }: { period: TimePeriod }) {
 /** CIV-4422: a Time chip's label: "Now · Midday" while on Now, else "Time" (the map's chip, Compare's, Studio's). */
 export function timeChipLabel(nowActive: boolean, period: TimePeriod): string {
   return nowActive && period !== 'all' ? nowPeriodChipLabel(PERIOD_LABELS[period]) : TIME_LABEL;
+}
+
+/** CIV-5798: the Time chip as shown: "Now" in the chip's weight, the period name light (PillLabelValue); else "Time". */
+export function timeChipContent(nowActive: boolean, period: TimePeriod): ReactNode {
+  return nowActive && period !== 'all' ? <PillLabelValue label={NOW_PERIOD_LABEL} value={PERIOD_LABELS[period]} /> : TIME_LABEL;
 }
 
 /** CIV-4422: Now's line in a Time menu; CIV-4570: directly under the Now option, only while Now is hovered or picked. */

@@ -69,8 +69,9 @@ export const PAGE_NAMES = {
   studioVehicles: 'Fleet',
   /** CIV-1715: Studio's before/after schedule comparison. Ryan, 2026-11-19 (CIV-1922): "I said to make a page called Schedules". */
   studioSchedules: 'Schedules',
-  /** CIV-1871: the local agency status table (StudioCoveragePage). Renamed from Coverage to Status on Strategy's naming call (2026-11-21; Agencies is the public footer page). */
-  studioCoverage: 'Status',
+  /** CIV-1871: the local table of what each agency has (StudioCoveragePage). Coverage, then Status (2026-11-21), then
+   * Features (CIV-5787, 2026-12-14: Ryan "shoudl be renamed to features maybe"; its columns are the features). */
+  studioCoverage: 'Features',
   /** CIV-3254: the hosted MCP's product page. CIV-4543 (Editorial, on Ryan's "but ai sounds like we offer a ai assistant" and "Why not /products/mcp"): "Atlas Studio MCP". CIV-4977 (Ryan, 2026-12-10: "pls rename http://localhost:5182/products/mcp to just MCP"): "MCP"; then (2026-12-11, picked 1) "Atlas MCP", to match Atlas Live and Atlas Studio. */
   aiAssistant: MCP_PRODUCT_NAME,
   /** CIV-4301: Live's product page, named as Ryan's approved opening names it ("Atlas Live shows where vehicles are right now…"). */
@@ -81,6 +82,8 @@ export const PAGE_NAMES = {
   mcpDocs: MCP_SHORT_NAME,
   /** CIV-5373: the footer's Product link to the MCP product page; the footer keeps short names (Studio, Live, MCP). */
   mcp: MCP_SHORT_NAME,
+  /** CIV-5786 (Ryan, 2026-12-14, picked 1): the internal feature inventory and plan, was "Features". */
+  roadmap: 'Roadmap',
 } as const;
 
 /** Map features' names, for card and help text that names them (CIV-4304): the same words as their buttons and tags. */
@@ -97,6 +100,17 @@ export const FOOTER_HEADINGS = {
   product: 'Products',
   /** Ryan: the column is "Atlas" and its link "About" (link names are one word). */
   atlas: 'Atlas',
+} as const;
+
+/**
+ * The internal home's section headings (/internal). CIV-5973 (Ryan, 2026-12-15, picked 1 twice, "1 and next"): Analytics
+ * and Build stats get their own "Stats" section beside Planning.
+ */
+export const INTERNAL_HEADINGS = {
+  tools: 'Tools',
+  planning: 'Planning',
+  stats: 'Stats',
+  diagnostics: 'Diagnostics',
 } as const;
 
 /** Browser tab titles stay within this many characters (shared/rules/limits.ts). */

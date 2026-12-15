@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { WhatsNewPanel } from '../WhatsNewPanel';
 import { MapAttribution } from '../Interval/MapAttribution';
-import { RELEASES as APP_RELEASES, visibleWhatsNew, type WhatsNewFeature } from '../../data/whatsNew';
+import { RELEASES as APP_RELEASES, visibleWhatsNew, type WhatsNewFeature } from '../../../shared/whatsNew';
 import { version } from '../../../package.json';
 
 const RELEASES = [{ version: '3.3.0', date: '2026-10-12' }, { version: '3.2.0', date: '2026-09-22' }];

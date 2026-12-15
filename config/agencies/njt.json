@@ -75,7 +75,7 @@
   ],
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-508/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270604",
@@ -90,7 +90,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 19,
-      "featureCount": 2056,
+      "featureCount": 2064,
       "feedExpiry": "20270604",
       "routeCount": 261,
       "problemShapes": 0,
@@ -98,7 +98,7 @@
       "mismatchRoutes": 11,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "stopValuesOwnDestination": true,
   "exceptionNotes": {
@@ -111,7 +111,7 @@
   "lastFeedExpiry": "20270604",
   "lastPeekedExpiry": "20270604",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
@@ -147,5 +147,7 @@
   "lastRawArchiveKey": "20270604-3e52d8974e4a27cc",
   "lastFeedContentKey": "598fcbf78fe4f5ba",
   "lastTimetableKey": "b26571b9439e863e",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "2febf0a10819cd25",
+  "nextResumeDate": "20270201"
 }

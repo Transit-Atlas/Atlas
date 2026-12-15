@@ -1,5 +1,7 @@
 import FeatureCard from './FeatureCard';
 import ArrowLink from './ui/ArrowLink';
+import AppLink from './ui/AppLink';
+import { TEXT_LINK } from '../styles';
 import { titleCase } from '../../shared/titleCase';
 import { mailto } from '../../shared/contact';
 import { REQUEST_DEMO_LABEL } from '../../shared/noticeCopy';
@@ -12,10 +14,18 @@ import { REQUEST_DEMO_LABEL } from '../../shared/noticeCopy';
  * (Ryan, 2026-11-16: "Well the demo card can just not have a pic"), but keeps the picture's place so it is the same size as the others (CIV-1873). Each page passes its own `text` from noticeCopy, since
  * a demo means different things to planners and researchers (CIV-1793).
  */
-export default function RequestDemoCard({ color, text, flip = false }: { color: string; text: string; flip?: boolean }) {
+/** A line after the card's text with one phrase linked (CIV-5809: the MCP page's privacy line). */
+export type DemoNote = { text: string; link: string; href: string };
+
+function NoteLine({ note }: { note: DemoNote }) {
+  const [before, after] = note.text.split(note.link);
+  return <>{' '}{before}<AppLink className={TEXT_LINK} to={note.href}>{note.link}</AppLink>{after}</>;
+}
+
+export default function RequestDemoCard({ color, text, note, flip = false }: { color: string; text: string; note?: DemoNote; flip?: boolean }) {
   return (
     <FeatureCard title={titleCase(REQUEST_DEMO_LABEL)} color={color} picture={null} flip={flip}>
-      <p>{text}</p>
+      <p>{text}{note && <NoteLine note={note} />}</p>
       <ArrowLink href={mailto(REQUEST_DEMO_LABEL)}>{REQUEST_DEMO_LABEL}</ArrowLink>
     </FeatureCard>
   );
