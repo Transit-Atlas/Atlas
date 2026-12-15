@@ -77,7 +77,7 @@ describe('research share pictures (CIV-1206)', () => {
   });
 });
 
-// CIV-5108, CIV-5224 (Ryan picked 1, Mini): one card per product, four across, in place of Where / When / How often and the
+// CIV-5108, CIV-5224 (Ryan picked 1; CIV-5752: full-size cards): one full card per product, in place of Where / When / How often and the
 // AI assistant card.
 describe('About product cards (CIV-5108, CIV-5224)', () => {
   it('shows a card per product with its link, and no Where / When / How often', () => {
@@ -87,7 +87,9 @@ describe('About product cards (CIV-5108, CIV-5224)', () => {
     expect(screen.queryByRole('heading', { name: 'Understand the network beyond the route map.' })).toBeNull();
     for (const name of ['Where', 'When', 'How often']) expect(screen.queryByRole('heading', { level: 3, name })).toBeNull();
     expect(screen.getAllByRole('link', { name: 'Try Atlas' })).toHaveLength(2);
-    // CIV-5116: the cards' screenshots wait on Ryan's pick; until then no card draws a picture or an empty picture area.
-    expect(container.querySelectorAll('section[aria-labelledby="products-heading"] picture, [data-empty-picture]')).toHaveLength(0);
+    // CIV-5752 (Ryan picked 1): full cards, so each product card draws its picture and none draws an empty picture area.
+    const cards = container.querySelectorAll('section[aria-labelledby="products-heading"] picture');
+    expect(cards).toHaveLength(shown * 2); // a light and a dark version each
+    expect(container.querySelectorAll('[data-empty-picture]')).toHaveLength(0);
   });
 });

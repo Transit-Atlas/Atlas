@@ -128,7 +128,7 @@ export const FEATURE_INVENTORY_COPY = {
   usedOn: 'Shown on',
   noWays: 'No page card words this feature yet.',
   pageCards: 'Cards on each page, in order',
-  sizes: { full: 'Full cards', mini: 'Mini cards', crop: 'with a crop of the picture', none: 'with no picture' },
+  sizes: { full: 'Full cards' },
   states: { public: 'Public', beta: BETA_TAG, dev: 'Dev only', off: 'Off', draft: 'Draft' } satisfies Record<FeatureState, string>,
   notWritten: 'Editorial writes this',
   /** CIV-5325 (manager, 2026-12-13): every feature has copy; one not yet public says so beside its name. */
@@ -301,9 +301,10 @@ export const PAGE_CARDS = {
 /** A page's card size: full cards, or Mini cards showing a crop of the picture or none (CIV-5116, Ryan's pick). */
 export type PageCardSize = { size: 'full' } | { size: 'mini'; picture: 'crop' | 'none' };
 
-/** Each page's card size (CIV-5116): About is Mini with no picture for now; UX is building the crop option. */
+/** Each page's card size (CIV-5116). CIV-5752 (Ryan picked 1: full-size cards on About, after "i did ask repeatedly what these
+ *  would look like as full cards on the homepage"): About's product cards are Full, with their product picture. */
 export const PAGE_CARD_SIZE = {
-  about: { size: 'mini', picture: 'none' },
+  about: { size: 'full' },
   planners: { size: 'full' },
   researchers: { size: 'full' },
   live: { size: 'full' },
