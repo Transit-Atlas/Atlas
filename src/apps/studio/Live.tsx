@@ -34,7 +34,8 @@ import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import LiveGlance from './LiveGlance';
 import RouteRightNow from './RouteRightNow';
 import LiveVehiclesOnly from './LiveVehiclesOnly';
-import { useStudioLiveVehicles } from './useStudioLiveVehicles';
+import StudioVehiclePick from './StudioVehiclePick';
+import { useStudioLiveVehicles, type StudioLiveVehicles } from './useStudioLiveVehicles';
 import { PanelSectionsProvider } from '../live/components/panelSections';
 import type { PanelWidget } from '../live/components/tool/WidgetPanel';
 import StudioChips, { type StudioMenu } from './StudioChips';
@@ -73,12 +74,14 @@ export interface LiveProps extends StudioTime {
 
 export default function Live({ vehiclesOnly, frameTo, ...props }: LiveProps) {
   // CIV-5723: every Live page draws the agency's current vehicles, the figures page too.
-  const live = useStudioLiveVehicles(props.slug, props.route);
+  const summary = props.state.kind === 'done' && props.state.data.status === 'ready' ? props.state.data.summary : null;
+  const rows = useMemo(() => (summary ? [...summary.routes, ...summary.held] : []), [summary]);
+  const live = useStudioLiveVehicles(props.slug, props.route, props.setRoute, rows);
   if (vehiclesOnly) return <LiveVehiclesOnly {...props} frameTo={frameTo} live={live} />;
-  return <LiveWithFigures {...props} />;
+  return <LiveWithFigures {...props} live={live} />;
 }
 
-function LiveWithFigures({ slug, route, setRoute, state, agencyMenu, headerPortal, frameStyle, time, setTime, showTime }: Omit<LiveProps, 'vehiclesOnly' | 'frameTo'>) {
+function LiveWithFigures({ live, slug, route, setRoute, state, agencyMenu, headerPortal, frameStyle, time, setTime, showTime }: Omit<LiveProps, 'vehiclesOnly' | 'frameTo'> & { live: StudioLiveVehicles }) {
   const agencyName = useLiveAgencyName(slug);
   const { agencies } = useAgencies();
   // CIV-4422: Time opens on Now, which follows the clock (CIV-5478: the real period, Late and Overnight too, liveBandNow); picking a band holds it.
@@ -95,7 +98,7 @@ function LiveWithFigures({ slug, route, setRoute, state, agencyMenu, headerPorta
       </>
     );
   }
-  return <Ready slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} bandSetting={bandSetting} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} />;
+  return <Ready live={live} slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} bandSetting={bandSetting} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} />;
 }
 
 /** CIV-5476: Studio's Frequency view (Studio only; not a Live measure, so the map's measures and steps don't change). */
@@ -103,8 +106,8 @@ const FREQUENCY_VIEW = 'frequency';
 type StudioView = MapMeasure | typeof FREQUENCY_VIEW;
 type ViewOptions = ReadonlyArray<readonly [StudioView, string]>;
 
-function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBand, agencyMenu, headerPortal, frameStyle }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo' | 'time' | 'setTime' | 'showTime'> & {
-  agencyName: string; s: Parameters<typeof useLiveBody>[0]['s']; route: string | null; band: DashboardBand; bandSetting: LiveBandSetting; setBand: (b: LiveBandSetting) => void;
+function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, setBand, agencyMenu, headerPortal, frameStyle }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo' | 'time' | 'setTime' | 'showTime'> & {
+  live: StudioLiveVehicles; agencyName: string; s: Parameters<typeof useLiveBody>[0]['s']; route: string | null; band: DashboardBand; bandSetting: LiveBandSetting; setBand: (b: LiveBandSetting) => void;
 }) {
   // CIV-5476 (Ryan picked 1): a Frequency view, the lines coloured by the real gaps between vehicles on the main map's tiers,
   // shown first and by default at Now, for an open route (its card rows) and the network (phase 2: each route's gaps now
@@ -124,7 +127,7 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
   const [pick, setPick] = useState<MapPick | null>(null);
   // A planner's own cut-offs (CIV-1886), kept across routes while Studio is open.
   const [cutoffs, setCutoffs] = useState<SetCutoffs>({});
-  const cardRef = useRef<HTMLDivElement | null>(null);
+  const { buses, cardRef } = live;
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
   const { agencies } = useAgencies();
   const agencyEntry = agencies.find(a => a.slug === slug) ?? null;
@@ -170,7 +173,7 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
   const { frameKey, framedMemory, holdFrame } = useStudioMapFrame(m.frameKey !== (route ? `route-${route}` : 'network-all'));
   useEffect(() => {
     setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, selected: pick, onPick, anchor: m.anchor, card: m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill });
-  }, [setOverlay, mapModel, measure, m.heat, pick, onPick, m.anchor, m.card, frameKey, framedMemory, holdFrame, statusPill]);
+  }, [setOverlay, mapModel, measure, m.heat, pick, onPick, m.anchor, m.card, frameKey, framedMemory, holdFrame, cardRef, statusPill]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
 
   const directionMenu: StudioMenu | null = route && m.v3 && m.ids.length > 1
@@ -205,6 +208,8 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
       <StudioChips container={headerPortal} menus={menus} settings={route ? cutoffsSection(cutoffs, setCutoffs) : undefined} />
       {searchOpen ? (
         <StudioRouteSearch agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={n => m.openRoute(s.routes.find(r => liveRouteNumber(r) === n)?.route ?? n)} frameStyle={frameStyle} />
+      ) : buses.pickVehicles.length > 1 ? (
+        <StudioVehiclePick ref={cardRef} buses={buses} frameStyle={frameStyle} />
       ) : route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
@@ -213,7 +218,7 @@ function Ready({ slug, agencyName, s, route, setRoute, band, bandSetting, setBan
               <PanelSectionsProvider>
                 {/* CIV-5297: THE Live route card, as main Live draws it, with Studio's week figures in its section slot; this
                     panel's own header only while the card can't be built. */}
-                <RouteRightNow onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
+                <RouteRightNow buses={buses} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
                   back: { to: agencyName, onClick: m.backToNetwork },
                   header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
                   extra: <>

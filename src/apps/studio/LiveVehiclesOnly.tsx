@@ -20,6 +20,7 @@ import { compareRouteNumber } from '../../../shared/sortCompare';
 import { StudioRouteSearch, useStudioSearchOpen } from './StudioSearch';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import RouteRightNow from './RouteRightNow';
+import StudioVehiclePick from './StudioVehiclePick';
 
 /**
  * CIV-3188 (b), CIV-3173 (Ryan picked 1: "Until each has a week of data, Studio lists all 5 with live buses only"): Studio
@@ -46,7 +47,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
 }) {
   const agencyName = useLiveAgencyName(slug);
   const geo = useAgencyGeo(slug);
-  const cardRef = useRef<HTMLDivElement | null>(null);
+  const { buses, cardRef } = live;
   // Only the routes Live follows here (YRT: Viva Blue), so the search never opens a route Live has no vehicles for.
   const routes = useMemo(() => {
     const seen = new Map<string, { route: string; longName: string | null; routeType: number | null; label: RouteLabel }>();
@@ -64,7 +65,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
   const { frameKey, framedMemory } = useStudioMapFrame();
   useEffect(() => {
     setOverlay({ layer: { kind: 'lines', lines: [], frameTo: frameTo ?? undefined }, selected: null, onPick: () => {}, frameKey, framedMemory, frameCard: cardRef });
-  }, [setOverlay, frameTo, frameKey, framedMemory]);
+  }, [setOverlay, frameTo, frameKey, framedMemory, cardRef]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
   // The live vehicles on the map, drawn by the map's own Live vehicle layer (the Live map's dots); an open route stays at
   // full strength and the others fade, as on the Live map.
@@ -81,13 +82,15 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
       <StudioChips container={headerPortal} menus={[agencyMenu]} />
       {searchOpen ? (
         <StudioRouteSearch agencySlug={slug} agencyName={agencyName} routes={routes} onPick={setRoute} frameStyle={frameStyle} />
+      ) : buses.pickVehicles.length > 1 ? (
+        <StudioVehiclePick ref={cardRef} buses={buses} frameStyle={frameStyle} />
       ) : route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
             {/* CIV-5297: THE Live route card, as main Live draws it; this panel's header only while it can't be built. */}
             <SidebarCardShell>
               <PanelSectionsProvider>
-                <RouteRightNow slug={slug} routeShortName={route} card={{
+                <RouteRightNow buses={buses} slug={slug} routeShortName={route} card={{
                   back: { to: agencyName, onClick: () => setRoute(null) },
                   header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: () => setRoute(null) }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
                 }} />
@@ -112,7 +115,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
                   <RouteListRow shortName={r.label.primary} name={r.label.secondary} onClick={() => setRoute(r.route)} variant="spaced" />
                   <MountWhenSeen>
                     <PanelSectionsProvider>
-                      <RouteRightNow slug={slug} routeShortName={r.route} />
+                      <RouteRightNow buses={buses} slug={slug} routeShortName={r.route} />
                     </PanelSectionsProvider>
                   </MountWhenSeen>
                 </section>

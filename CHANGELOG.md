@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio's Live opens each bus, as Live does**: a destination's row lists its buses, and a bus in the list or on the map opens its own card; before, Studio only counted them.
 - **Opening a route in Studio's Live fades the other routes' lines**: only their vehicles faded, so the open route was hard to pick out.
 - **Atlas Studio no longer says Live doesn't record an agency it records but doesn't publish**: Spokane's Live answers on the public link said it wasn't recorded, which wasn't true; they now say Atlas has no public Live figures for it.
 - **Atlas Studio points to History when an agency has no schedule-change list**: asked what changed in Spokane's schedules, it answered with nothing, though History holds 14 years of them.
