@@ -27,7 +27,7 @@ import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOO
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
 import { bucketText } from '../../bucketReaders';
-import { isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
+import { countedCall, isInternalCheck, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
 import { jsonOrNull, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
 import { ACCEPTED_RELEASE_VERSIONS } from '../../../shared/artifactSchema';
@@ -50,7 +50,7 @@ const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map(b => b.toString(1
 const sha256 = async (text: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 
 /** The calls table's insert, from its columns: a tool call's row (with bad_input), and a request for more use's (without). */
-const CALL_COLUMNS = ['at', 'tester', 'tool', 'args', 'question', 'question_id', 'ok', 'bad_input', 'result', 'ms', 'release_id', 'client_name', 'client_version', 'server_version', 'result_chars', 'cold', 'colo'];
+const CALL_COLUMNS = ['at', 'tester', 'tool', 'args', 'question', 'question_id', 'ok', 'bad_input', 'result', 'ms', 'release_id', 'client_name', 'client_version', 'server_version', 'result_chars', 'cold', 'colo', 'internal_check'];
 const insertCallSql = (columns: readonly string[]) => `INSERT INTO calls (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
 const INSERT_TOOL_CALL = insertCallSql(CALL_COLUMNS);
 const INSERT_REQUEST_CALL = insertCallSql(CALL_COLUMNS.filter(c => c !== 'bad_input'));
@@ -61,7 +61,7 @@ const questionIdOf = (questionId: unknown) => (typeof questionId === 'string' &&
 /** The start of a link's 24-hour window: the daily cap counts the calls since. */
 const dayAgo = () => new Date(Date.now() - DAY_MS).toISOString();
 /** A link's calls in the last 24 hours, as a column of a testers (t) query; one `?` for dayAgo(). */
-const CALLS_USED = '(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS used';
+const CALLS_USED = `(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()}) AS used`;
 /** A ?limit= on an admin log read: the number asked for (else `fallback`), held to 1 to MCP_USAGE_LOG_LIMIT. */
 const limitParam = (url: URL, fallback: number) => Math.min(MCP_USAGE_LOG_LIMIT, Math.max(1, Number(url.searchParams.get('limit') ?? fallback)));
 
@@ -231,13 +231,14 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
  * CIV-5465: where and how a request ran, for its call row: cold is 1 on the first request this Worker instance served
  * (its ms includes start-up), colo the Cloudflare data centre that answered.
  */
-interface CallRun { cold: 0 | 1; colo: string | null }
+/** CIV-5974: `check` is 1 for a call our own checks made (MCP_CHECK_HEADER), logged apart and never counted. */
+interface CallRun { cold: 0 | 1; colo: string | null; check: 0 | 1 }
 let servedBefore = false;
 function callRunOf(request: Request): CallRun {
   const cold = servedBefore ? 0 : 1;
   servedBefore = true;
   const colo = (request as Request & { cf?: { colo?: unknown } }).cf?.colo;
-  return { cold, colo: typeof colo === 'string' ? colo.slice(0, 10) : null };
+  return { cold, colo: typeof colo === 'string' ? colo.slice(0, 10) : null, check: isInternalCheck(request.headers) ? 1 : 0 };
 }
 
 /** Live tools show on the hosted server where the LIVE_TOOLS var is "on" (CIV-1860; Ryan, 2026-11-21: "turn on live vehicles for cloud too"). */
@@ -273,7 +274,7 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   const ms = Date.now() - started;
   const logged = text.length > MAX_LOGGED_RESULT ? `${text.slice(0, MAX_LOGGED_RESULT)}\n[cut: the answer was ${text.length} characters]` : text;
   ctx.waitUntil(env.DB.prepare(INSERT_TOOL_CALL)
-    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), questionText(question), questionIdOf(questionId), ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH, env.MCP_VERSION), text.length, run.cold, run.colo).run());
+    .bind(new Date().toISOString(), tester.name, name, JSON.stringify(args), questionText(question), questionIdOf(questionId), ok ? 1 : 0, outcome.badInput ? 1 : 0, logged, ms, releaseId, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH, env.MCP_VERSION), text.length, run.cold, run.colo, run.check).run());
   return rpcResult(id, toolCallResult(outcome));
 }
 
@@ -292,14 +293,14 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
   const text = requestToolText(outcome, formUrl);
   const loggedArgs = { ...args, ...(typeof args.contact === 'string' && args.contact ? { contact: '(given)' } : {}) };
   ctx.waitUntil(env.DB.prepare(INSERT_REQUEST_CALL)
-    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), questionText(question), questionIdOf(questionId), ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH, env.MCP_VERSION), text.length, run.cold, run.colo).run());
+    .bind(new Date().toISOString(), tester.name, REQUEST_MORE_TOOL_NAME, JSON.stringify(loggedArgs), questionText(question), questionIdOf(questionId), ok ? 1 : 0, text, Date.now() - started, null, info.name, info.version, stampedVersion(env.BUILD_SHA, env.CODE_HASH, env.MCP_VERSION), text.length, run.cold, run.colo, run.check).run());
   return rpcResult(id, toolCallResult({ ok, text }));
 }
 
 /** When the counted call `offset` places after the oldest stops counting, or null when it can't be read. */
 async function freeingCallTime(db: D1Database, name: string, offset: number): Promise<Date | null> {
   const since = dayAgo();
-  const row = await db.prepare('SELECT at FROM calls WHERE tester = ? AND at >= ? ORDER BY at LIMIT 1 OFFSET ?').bind(name, since, offset).first<{ at: string }>();
+  const row = await db.prepare(`SELECT at FROM calls WHERE tester = ? AND at >= ? AND ${countedCall('')} ORDER BY at LIMIT 1 OFFSET ?`).bind(name, since, offset).first<{ at: string }>();
   return row ? freesUpAt(row.at) : null;
 }
 
@@ -359,7 +360,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
   // CIV-4237: the Agency links' latest calls, each with its question, tool and answer, for the MCP page's Agency list.
   if (area === 'agency-calls' && !rawName && request.method === 'GET') {
     const limit = limitParam(url, MCP_AGENCY_CALLS_SHOWN);
-    const rows = await env.DB.prepare('SELECT c.id, c.at, c.tester, c.tool, c.question, c.ok, c.result FROM calls c JOIN testers t ON t.name = c.tester WHERE t.kind = ? ORDER BY c.id DESC LIMIT ?').bind(MCP_LINK_KIND_AGENCY, limit).all();
+    const rows = await env.DB.prepare(`SELECT c.id, c.at, c.tester, c.tool, c.question, c.ok, c.result FROM calls c JOIN testers t ON t.name = c.tester WHERE ${countedCall()} AND t.kind = ? ORDER BY c.id DESC LIMIT ?`).bind(MCP_LINK_KIND_AGENCY, limit).all();
     return json({ calls: rows.results });
   }
   // CIV-5775: the questions External links asked, for MCP Analytics. CIV-5772: a page at a time (?offset=), with whether
@@ -378,7 +379,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
     // A question is an ID on one day (#1709): assistants' made-up IDs can repeat across chats, and the question text can't
     // break the tie because it changes between the calls for one question. A blank ID is no question (#1706).
     // CIV-4237: each link's kind and rows; an Internal link's full link, which only this admin route returns.
-    const rows = await env.DB.prepare('SELECT t.name, t.created_at, t.revoked_at, t.kind, CASE WHEN t.kind = ? THEN t.full_link END AS full_link, t.daily_cap, t.expires_at, t.automated, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name) AS calls, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS calls_7d, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name) AS questions, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), \'\') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name AND c.at >= ?) AS questions_7d FROM testers t ORDER BY t.created_at').bind(MCP_LINK_KIND_KEPT, weekAgo, weekAgo).all();
+    const rows = await env.DB.prepare(`SELECT t.name, t.created_at, t.revoked_at, t.kind, CASE WHEN t.kind = ? THEN t.full_link END AS full_link, t.daily_cap, t.expires_at, t.automated, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND ${countedCall()}) AS calls, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()}) AS calls_7d, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), '') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name AND ${countedCall()}) AS questions, (SELECT COUNT(DISTINCT NULLIF(TRIM(c.question_id), '') || char(31) || substr(c.at, 1, 10)) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()}) AS questions_7d FROM testers t ORDER BY t.created_at`).bind(MCP_LINK_KIND_KEPT, weekAgo, weekAgo).all();
     const linkRows = await env.DB.prepare('SELECT id, tester, city, kinds FROM link_rows ORDER BY id').all<{ id: number; tester: string; city: string; kinds: string }>();
     // CIV-5529 (Ryan: "for each mcp url can we track where ppl use it"): each link's calls per app, from the calls already logged.
     const linkApps = await env.DB.prepare(LINK_APPS_SQL).all<{ tester: string; client: string | null; calls: number }>();
@@ -477,7 +478,7 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
     // period); each row carries what the review reads: release, client, server, latency, cold start, colo and size.
     const before = Number(url.searchParams.get('before'));
     const older = Number.isInteger(before) && before > 0 ? ' AND id < ?' : '';
-    const rows = await env.DB.prepare(`SELECT id, at, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo FROM calls WHERE tester = ?${older} ORDER BY id DESC LIMIT ?`)
+    const rows = await env.DB.prepare(`SELECT id, at, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo FROM calls WHERE tester = ? AND ${countedCall('')}${older} ORDER BY id DESC LIMIT ?`)
       .bind(...(older ? [name, before, limit] : [name, limit])).all();
     return json({ tester: name, calls: rows.results });
   }
