@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The map says when its frequency filter hides every route in view**: it sat blank, which read as broken; it now names the filter, time and day, with a button to show all routes.
 - **AI answers pass on every route and caveat the tools return**: answers were silently dropping routes, hours, and warnings the tools had given, so they read complete when they were not.
 - **Archive tools read a feed's end date and version correctly when its feed_info quotes them**: a quoted version containing a comma used to shift the end date into the wrong column, and doubled quotes stayed doubled.
 - **"WA Ferries" finds Washington State Ferries**: list_agencies with query "WA Ferries" matched 0 agencies and find_route with agency "WA Ferries" said it matched no agency here, although Washington State Ferries exists; a capitalised state abbreviation in a name ("WA", "OR") now reads as the state.

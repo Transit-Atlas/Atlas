@@ -25,7 +25,7 @@ import { countText, percentText } from '../../../shared/numberText';
 import type { IntervalProps } from './intervalProps';
 import { useResearchCounts } from './useMapViewState';
 
-export function MapFooterRow({ footerRowRef, compareActive, contextMetric, contextYear, liveOverlay, agencies, drawnAgencySlugs, onInfoOpen, countsRowShown, isLoading, isTilesLoading, isBasemapLoading, onDemandFailedInFooter, stats, researchCounts, researchEmptyNotice, failedSlugs, phoneErrorsInRow, loadedCount, requestedCount, listedMapErrors, setListedMapErrors, phoneMapErrors, frequentServiceView, frequentServiceFrequency, nightServiceView, nightServiceFrequency, countsReady, showMapContext, mapContextRouteCount, mapContextAgencyCount, mapContextOpen, mapContextView, setMapContextView, setMapContextOpen, showMatchPercentage }: {
+export function MapFooterRow({ footerRowRef, compareActive, contextMetric, contextYear, liveOverlay, agencies, drawnAgencySlugs, onInfoOpen, countsRowShown, isLoading, isTilesLoading, isBasemapLoading, onDemandFailedInFooter, stats, researchCounts, researchEmptyNotice, filtersEmptyShown = false, failedSlugs, phoneErrorsInRow, loadedCount, requestedCount, listedMapErrors, setListedMapErrors, phoneMapErrors, frequentServiceView, frequentServiceFrequency, nightServiceView, nightServiceFrequency, countsReady, showMapContext, mapContextRouteCount, mapContextAgencyCount, mapContextOpen, mapContextView, setMapContextView, setMapContextOpen, showMatchPercentage }: {
   footerRowRef: React.RefObject<HTMLDivElement | null>;
   compareActive: boolean;
   contextMetric: ContextMetric | null;
@@ -42,6 +42,8 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   stats: ReturnType<typeof useIntervalStats>['stats'];
   researchCounts: ReturnType<typeof useResearchCounts>['researchCounts'];
   researchEmptyNotice: ReturnType<typeof useResearchCounts>['researchEmptyNotice'];
+  /** CIV-5801: N147 is on the map, so the phones' N39 line stays away. */
+  filtersEmptyShown?: boolean;
   failedSlugs: Set<string>;
   phoneErrorsInRow: boolean;
   loadedCount: number;
@@ -174,7 +176,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
           {/* CIV-1329: the night grades' three shades. */}
           {nightServiceView && <ResearchLegend view="night" frequentFrequency={frequentServiceFrequency} nightFrequency={nightServiceFrequency} />}
           {/* N39: phones hide the counts, so a view the filters leave empty says so there. */}
-          {!compareActive && !nightServiceView && !frequentServiceView && stats && countsReady
+          {!compareActive && !nightServiceView && !frequentServiceView && !filtersEmptyShown && stats && countsReady
             && (showMapContext ? (mapContextRouteCount ?? 0) : stats.matching) === 0 && (
             <div className={`sm:hidden ${MAP_BADGE} ${MAP_PILL_HEIGHT}`}><span className={MAP_BADGE_LABEL}>{noRoutesMatchText()}</span></div>
           )}
