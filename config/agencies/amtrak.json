@@ -1,0 +1,33 @@
+{
+  "slug": "amtrak",
+  "officialName": "Amtrak",
+  "displayArea": "United States",
+  "websiteUrl": "https://www.amtrak.com",
+  "dataLicense": {
+    "url": "https://www.amtrak.com",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "country": "United States",
+  "shows": "mac",
+  "center": [
+    38.8065,
+    -89.4668
+  ],
+  "bbox": [
+    25.8496,
+    -124.1693,
+    54.774,
+    -69.9655
+  ],
+  "feedUrl": "https://content.amtrak.com/content/gtfs/GTFS.zip",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-11/latest.zip",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}

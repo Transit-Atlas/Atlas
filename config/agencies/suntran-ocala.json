@@ -1,0 +1,33 @@
+{
+  "slug": "suntran-ocala",
+  "officialName": "SunTran",
+  "displayArea": "Ocala",
+  "nameQualifier": "Ocala",
+  "websiteUrl": "https://www.suntran.org/",
+  "dataLicense": {
+    "url": "https://realtimesuntran.availtec.com/InfoPoint/",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Florida",
+  "shows": "mac",
+  "center": [
+    29.1862,
+    -82.1343
+  ],
+  "bbox": [
+    29.079,
+    -82.2216,
+    29.2244,
+    -81.9808
+  ],
+  "feedUrl": "https://realtimesuntran.availtec.com/InfoPoint/gtfs-zip.ashx",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}

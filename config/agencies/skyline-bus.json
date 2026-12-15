@@ -1,0 +1,33 @@
+{
+  "slug": "skyline-bus",
+  "officialName": "Skyline Bus",
+  "displayArea": "Big Sky",
+  "websiteUrl": "https://skylinebus.com/",
+  "dataLicense": {
+    "url": "https://skylinebus.com/",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Montana",
+  "shows": "mac",
+  "center": [
+    45.2703,
+    -111.2547
+  ],
+  "bbox": [
+    45.1941,
+    -111.4322,
+    45.6988,
+    -111.0425
+  ],
+  "feedUrl": "http://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11497/Skyline_GTFS.zip",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-80255/latest.zip",
+  "timezone": "America/Denver",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}

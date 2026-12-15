@@ -1,0 +1,33 @@
+{
+  "slug": "lorain-county-transit",
+  "officialName": "Lorain County Transit",
+  "displayArea": "Lorain County",
+  "websiteUrl": "https://www.loraincountyohio.gov/280/Transit",
+  "dataLicense": {
+    "url": "https://gtfs.remix.com/Lorain_County_Transit_US.zip",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Ohio",
+  "shows": "mac",
+  "center": [
+    41.4191,
+    -82.1207
+  ],
+  "bbox": [
+    41.345,
+    -82.1797,
+    41.466,
+    -82.0669
+  ],
+  "feedUrl": "https://gtfs.remix.com/Lorain_County_Transit_US.zip",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7039/latest.zip",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}

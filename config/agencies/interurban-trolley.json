@@ -1,0 +1,32 @@
+{
+  "slug": "interurban-trolley",
+  "officialName": "Interurban Trolley",
+  "displayArea": "Elkhart County",
+  "websiteUrl": "http://www.interurbantrolley.com/",
+  "dataLicense": {
+    "url": "http://www.interurbantrolley.com/",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Indiana",
+  "shows": "mac",
+  "center": [
+    41.6658,
+    -85.9722
+  ],
+  "bbox": [
+    41.2266,
+    -86.2511,
+    41.74,
+    -85.7891
+  ],
+  "feedUrl": "https://files.mobilitydatabase.org/mdb-571/latest.zip",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}

@@ -300,6 +300,19 @@
     "casco-bay-lines": "mac",
     "hy-line-cruises": "mac",
     "m-line-dallas": "mac",
-    "lathrop-transit": "mac"
+    "lathrop-transit": "mac",
+    "tri-rail": "mac",
+    "south-shore-line": "mac",
+    "amtrak": "mac",
+    "via-rail": "mac",
+    "transcollines": "mac",
+    "interurban-trolley": "mac",
+    "orleans-express": "mac",
+    "skyline-bus": "mac",
+    "lorain-county-transit": "mac",
+    "sts-saguenay": "mac",
+    "suntran-ocala": "mac",
+    "harrisonburg": "mac",
+    "great-greenville": "mac"
   }
 }

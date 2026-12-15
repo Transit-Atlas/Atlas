@@ -1,0 +1,32 @@
+{
+  "slug": "harrisonburg",
+  "officialName": "Harrisonburg Department of Public Transportation",
+  "displayArea": "Harrisonburg",
+  "websiteUrl": "https://www.harrisonburgva.gov/bus-service",
+  "dataLicense": {
+    "url": "https://passio3.com/harrisonburg/passioTransit/",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Virginia",
+  "shows": "mac",
+  "center": [
+    38.4332,
+    -78.8669
+  ],
+  "bbox": [
+    38.4013,
+    -78.9108,
+    38.4815,
+    -78.8368
+  ],
+  "feedUrl": "https://passio3.com/harrisonburg/passioTransit/gtfs/google_transit.zip",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}
