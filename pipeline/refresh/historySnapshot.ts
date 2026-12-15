@@ -6,7 +6,7 @@ import { weekdayHeadlines } from '../historyHeadlinePick.js';
 import { historyNoTripPeriods, type NoTripPeriodsByRoute } from '../noTripPeriods.js';
 import { historyRouteKey } from '../historyRouteKey.js';
 import { routeGradeByPeriod } from '../../shared/routeGradeByPeriod.js';
-import { baselineFingerprint, buildV2Routes, fingerprintChanged, fingerprintOf, r2ArchiveSink, historyListLowEnd, historyListLowEndByPeriod, type LatestRouteEntry } from '../historyV2.js';
+import { baselineFingerprint, buildV2Routes, representativeRep, fingerprintChanged, fingerprintOf, r2ArchiveSink, historyListLowEnd, historyListLowEndByPeriod, type LatestRouteEntry } from '../historyV2.js';
 import { writeRefreshSidecar, type HistoryV2Input } from '../historyRefreshSidecar.js';
 import { historySupersedeEnabled } from '../historyV2Flag.js';
 import { historyGeometryForRoute } from '../historyGeometry.js';
@@ -43,6 +43,12 @@ export async function writeHistorySnapshot(slug: string, geojson: string, feedEx
     if (sn && current[sn]) (weekdayByRoute.get(sn) ?? weekdayByRoute.set(sn, []).get(sn)!).push(f.properties);
   }
   for (const [sn, route] of Object.entries(current)) {
+    // CIV-5886 (Ryan picked 1, 2026-12-15): the whole-day headline is the route's map grade (the route-level all-day stamp
+    // the map's 'all' filter reads, as the v2 sidecar stores it in representativeRep), not direction 0's own headway. A
+    // limited or unstamped route has no map number and keeps the direction-0 value here; the v2 sidecar records it as
+    // limited, and a sidecar wins its period in the History build.
+    const mapGrade = representativeRep(weekdayByRoute.get(sn) ?? []).rep.h;
+    if (mapGrade != null) route.headway = mapGrade;
     // GitHub #1515 (CIV-4851): each part of the day's figure is the route's map grade (the filter value, worst across its
     // Weekday features), by the map's own reader (routeGradeByPeriod over routeFilterReading), not direction 0's own headway: Brampton 1 Evening read 20
     // while the map and route_frequency graded it 37.
