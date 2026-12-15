@@ -398,6 +398,7 @@ ok: true
   }
  ],
  "ownFiguresNote": "Atlas gives distances in metres, not walking times. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
+ "everyRowNote": "Give all 23 routes listed here, not a few of them: a short list reads as the whole list. Name none that isn't listed. If you leave one out, name it and say why.",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",
  "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
