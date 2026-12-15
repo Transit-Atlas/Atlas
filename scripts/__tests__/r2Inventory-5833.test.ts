@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
-import { foldBucket, humanBytes, inventoryMarkdown, prefixOf } from '../ops/r2Inventory';
+import { capped, foldBucket, humanBytes, inventoryMarkdown, prefixOf } from '../ops/r2Inventory';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 
@@ -30,6 +30,13 @@ describe('R2 inventory (CIV-5833)', () => {
     expect(md).toContain('| atlas-live | not listed | refused (AccessDenied) |');
     expect(md).toContain('## atlas');
     expect(md).not.toContain('## atlas-live');
+  });
+  it('keeps a bucket to a page: the smallest prefixes are added up in one row, and nothing is lost', () => {
+    const inv = foldBucket('archive', Array.from({ length: 40 }, (_, i) => ({ key: `agency-${i}/feed.zip`, size: 100 + i, lastModified: `2026-12-${String(i % 28 + 1).padStart(2, '0')}T00:00:00Z` })), 1);
+    const rows = capped(inv.prefixes, 10);
+    expect(rows).toHaveLength(10);
+    expect(rows.at(-1)).toMatchObject({ prefix: '31 smaller prefixes', objects: 31, newest: '2026-12-28T00:00:00Z' });
+    expect(rows.reduce((n, r) => n + r.bytes, 0)).toBe(inv.bytes);
   });
   it('runs weekly with the read-only inventory key, never the write pair, and commits to Atlas-Internal', () => {
     const text = readFileSync(join(ROOT, '.github/workflows/r2-inventory-weekly.yml'), 'utf8');

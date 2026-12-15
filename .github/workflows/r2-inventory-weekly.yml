@@ -58,10 +58,15 @@ jobs:
           repository: Transit-Atlas/Atlas-Internal
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
           path: _atlas-internal
+          persist-credentials: false
       - name: Commit the report to Atlas-Internal
         if: steps.keys.outputs.have == 'true'
         working-directory: _atlas-internal
         run: |
+          # CIV-5856: the token is given to git for this step only; the checkout leaves none in .git/config.
+          auth="$(printf 'x-access-token:%s' "$RECORDS_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           mkdir -p docs/operations
           cp "$RUNNER_TEMP/R2_INVENTORY.md" docs/operations/R2_INVENTORY.md
           git config user.name "Ryan Hanna"

@@ -42,7 +42,20 @@ export function humanBytes(n: number): string {
 
 const count = (n: number) => n.toLocaleString('en-US');
 
-/** The report as Markdown: totals per bucket, then each bucket's prefixes. */
+/** The most prefix rows a bucket shows; the rest are added up in one last row, so the report stays a page. */
+export const MAX_PREFIX_ROWS = 15;
+export function capped(prefixes: PrefixRow[], max = MAX_PREFIX_ROWS): PrefixRow[] {
+  if (prefixes.length <= max) return prefixes;
+  const rest = prefixes.slice(max - 1);
+  return [...prefixes.slice(0, max - 1), {
+    prefix: `${rest.length} smaller prefixes`,
+    objects: rest.reduce((n, p) => n + p.objects, 0),
+    bytes: rest.reduce((n, p) => n + p.bytes, 0),
+    newest: rest.map(p => p.newest ?? '').sort().at(-1) || undefined,
+  }];
+}
+
+/** The report as Markdown: totals per bucket, then each bucket's biggest prefixes. */
 export function inventoryMarkdown(buckets: BucketInventory[], when: string, depth = 2): string {
   const lines = [
     '# R2 inventory',
@@ -55,8 +68,8 @@ export function inventoryMarkdown(buckets: BucketInventory[], when: string, dept
   ];
   for (const b of buckets) {
     if (b.error) continue;
-    lines.push('', `## ${b.bucket}`, '', `Prefixes to ${depth} levels, biggest first.`, '', '| Prefix | Objects | Size | Newest object |', '|---|---:|---:|---|');
-    for (const p of b.prefixes) lines.push(`| \`${p.prefix}\` | ${count(p.objects)} | ${humanBytes(p.bytes)} | ${p.newest ? p.newest.slice(0, 10) : ''} |`);
+    lines.push('', `## ${b.bucket}`, '', `By prefix (${depth} ${depth === 1 ? 'level' : 'levels'} deep), biggest first.`, '', '| Prefix | Objects | Size | Newest object |', '|---|---:|---:|---|');
+    for (const p of capped(b.prefixes)) lines.push(`| ${p.prefix.endsWith('/') ? `\`${p.prefix}\`` : p.prefix} | ${count(p.objects)} | ${humanBytes(p.bytes)} | ${p.newest ? p.newest.slice(0, 10) : ''} |`);
   }
   return `${lines.join('\n')}\n`;
 }
