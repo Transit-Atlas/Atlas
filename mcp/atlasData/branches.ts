@@ -19,7 +19,7 @@ import { directionLabelsOf } from './catalog';
 import { cardRows, directionFeaturesFromStops, type CardDirectionContext } from './cardLines';
 import type { RouteRows } from './routes';
 import { store } from './state';
-import { startsInWindow, windowHas } from './timeWindows';
+import { dayStartHas, startsInWindow, windowHas } from './timeWindows';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { directionStretch, rowStretch } from '../../shared/measuringStop';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
@@ -223,7 +223,7 @@ export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?
   const hourWindow = { start: Math.floor(start / 60) * 60, end };
   // CIV-5925: dayStartOnly reads only the day's own first hours (4 AM is 4:00, never this day's 28:00 night tail), for the
   // new day's early trips beside the previous day's late ones before 6 AM.
-  const inWindow = (h: number) => (dayStartOnly ? h * 60 >= hourWindow.start && h * 60 < hourWindow.end : windowHas(h * 60, hourWindow));
+  const inWindow = (h: number) => (dayStartOnly ? dayStartHas : windowHas)(h * 60, hourWindow);
   const clockOrder = (h: number) => startsInWindow([h * 60], hourWindow)[0] ?? h * 60;
   const trips = rowTrips;
   const dirOf = rowDirection;

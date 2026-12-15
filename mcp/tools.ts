@@ -130,7 +130,7 @@ async function newDayHourly(a: Awaited<ReturnType<typeof needAgency>>, found: No
   if (!same) return {};
   const r = await data.routeWithRows(a, day, same);
   const start = w.start - MINUTES_PER_DAY, end = w.end - MINUTES_PER_DAY;
-  return { newDayHourly: { day, window: timeRange(start, end), hourly: data.hourlyFrequency(r, start, end, await data.endOfRows(a, day, r), await data.stopNameOfRows(a, day, r), true), note: MCP_ANSWER_NOTES.newDayHourly(day) } };
+  return { newDayHourly: { day, window: timeRange(start, end), hourly: data.hourlyFrequency(r, start, end, await data.endOfRows(a, day, r), await data.stopNameOfRows(a, day, r), true), note: MCP_ANSWER_NOTES.newDay(day, 'newDayHourly') } };
 }
 
 export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
