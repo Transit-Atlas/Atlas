@@ -2,7 +2,7 @@ import type { PeriodFigure } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, formatPeriodRange, type PeriodKey } from '../../shared/config';
 import { publicTierOf } from '../../shared/rules/frequency';
 import { readingKeptAt } from '../../shared/routeHeadwayFilter';
-import { clockTime } from '../../shared/timeText';
+import { clockTime, timeRange } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
 import { listRangeOptions } from '../../shared/effectiveHeadway';
 import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns';
@@ -10,9 +10,9 @@ import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { cardLinesFor, type CardDirectionContext } from './cardLines';
+import { cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
-import { serviceClock } from './serviceSpan';
+import { serviceClock, serviceClockMinutes } from './serviceSpan';
 
 /** A part of the day with departures but no regular frequency, in route_frequency's words (its periods and its hours, #1788). */
 export const someTripsText = (trips: number) => `some trips (${trips}), but no regular frequency`;
@@ -99,6 +99,9 @@ export function rangeWhereIn(dirs: ReadonlyArray<{ direction: string | null; lin
   return `${headwayEvery(value)} to ${headwayEvery(top)} across the card's lines`;
 }
 
+/** How a figure's meaning says its service doesn't cover the whole period. */
+const PARTWAY_WORDS = 'service starts or stops partway through it';
+
 /**
  * `firstStart` (Atlas-Internal#1581): the route's first trip of the day from the timetable, in minutes, as service.first gives
  * it (routeServiceSpan, the one first-trip reading). Where it comes before the hour the route rows' morning trips are counted
@@ -162,7 +165,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     // Atlas-Internal#1380 (CIV-4426): a wait below every shown figure but in the same public grade (TTC 510 Sunday Midday: 5 beside
     // "every 9 min", both ≤10) gets no warning, so the meaning says where the faster figure runs, from the card's own lines.
     ...(!edge && !meaning && sameGradeBelowShown(shown, waitMinutes) ? sameGradeMeaning(shown!, waitMinutes!, cardLinesFor(r, period, context)) : {}),
-    ...(edge ? { meaning: `Atlas grades this part of the day as ${headwayEvery(waitMinutes)}, not by the trips that run: ${startsOrStopsIn(r, period) ? 'service starts or stops partway through it' : 'its first trip in it comes well after it starts, or its last well before it ends'}${cardEdge ? ` (the card: ${cardEdge})` : !edgeWait(shown, waitMinutes) && filter.edgeText ? ` (${filter.edgeText})` : ''}, and Atlas counts the wait to the edge of the period (${formatPeriodRange(period)}). This is Atlas's rule, not a data error.` } : {}),
+    ...(edge ? { meaning: `Atlas grades this part of the day as ${headwayEvery(waitMinutes)}, not by the trips that run: ${startsOrStopsIn(r, period) ? PARTWAY_WORDS : 'its first trip in it comes well after it starts, or its last well before it ends'}${cardEdge ? ` (the card: ${cardEdge})` : !edgeWait(shown, waitMinutes) && filter.edgeText ? ` (${filter.edgeText})` : ''}, and Atlas counts the wait to the edge of the period (${formatPeriodRange(period)}). This is Atlas's rule, not a data error.` } : {}),
     ...(waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
     filter: reading.filter,
   };
@@ -222,8 +225,8 @@ export const scheduleInPeriod = (shown: string, period: PeriodKey): string => he
  * CIV-5967: one route's row in a list for a part of the day: its schedule line, then the map's figure in `map`, with the meaning
  * and warning route_frequency gives for it (CIV-5934, Atlas-Internal#1758), so the two tools agree.
  */
-export const scheduleRow = (f: { shown: string; waitMinutes: number | null; meaning?: string; warning?: string }, period: PeriodKey) => ({
-  schedule: scheduleInPeriod(f.shown, period),
+export const scheduleRow = (f: { schedule?: string; shown: string; waitMinutes: number | null; meaning?: string; warning?: string }, period: PeriodKey) => ({
+  schedule: f.schedule ?? scheduleInPeriod(f.shown, period),
   map: { shown: f.shown, waitMinutes: f.waitMinutes, ...(f.meaning ? { meaning: f.meaning } : {}), ...(f.warning ? { warning: f.warning } : {}) },
 });
 
@@ -279,6 +282,35 @@ export function shownMeets(shown: string | null | undefined, every: number): boo
   if (!shown) return false;
   const mins = minutesInShownText(shown);
   return mins.length > 0 && Math.min(...mins) <= every;
+}
+
+/**
+ * CIV-5687 (Atlas-Internal#1767): whether a part of the day's wait counts the time before its first trip or after its last
+ * (settled rule 3), from its words or the meaning periodFigure gave it (a range's words name no end: TTC 501 Sunday Late).
+ */
+export const startsOrEndsPartway = (f: Pick<PeriodFigure, 'shown' | 'waitMinutes' | 'meaning'>): boolean => edgeWait(f.shown, f.waitMinutes) || (f.meaning?.includes(PARTWAY_WORDS) ?? false);
+
+/**
+ * CIV-5687 (Atlas-Internal#1767): a card's schedule as one line with every end time ("Every 5 min from 11 PM until 1:43–1:51 AM"),
+ * where its directions and branches all run at one frequency from one time. Null otherwise, or where they end together.
+ */
+export function scheduleWithEveryEnd(schedule: string | null, period: PeriodKey): string | null {
+  const lines = (schedule ?? '').split('; ').map(l => /(?:^|: )(Every \d+ min) from ([^,–]+) to ([^,–]+)$/.exec(l));
+  const one = lines[0];
+  if (!one || !lines.every(l => l != null && l[1] === one[1] && l[2] === one[2])) return null;
+  const ends = lines.flatMap(l => { const m = serviceClockMinutes(l![3]); return m == null ? [] : [m < PERIOD_MINUTES[period].start ? m + MINUTES_PER_DAY : m]; });
+  const first = Math.min(...ends), last = Math.max(...ends);
+  return ends.length < lines.length || first === last ? null : `${one[1]} from ${one[2]} until ${timeRange(first, last)}`;
+}
+
+/**
+ * CIV-5687: a list row's figure. Where service starts or ends inside the period, shown's time can be one direction's (TTC Line 1
+ * Saturday Late: until 1:43 AM, while the other way runs to 1:51 AM), so the row's schedule gives every end.
+ */
+export function listFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
+  const f = periodFigure(r, period);
+  const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period).schedule, period) : null;
+  return schedule ? { ...f, schedule } : f;
 }
 
 /** A wait longer than every figure shown, where the shown text says service starts or stops in the period: the wait to the period's edge counted (settled rule 3). */
