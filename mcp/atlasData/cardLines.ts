@@ -15,7 +15,7 @@ import { clockTime } from '../../shared/timeText';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES } from '../../shared/config';
-import { serviceClock, serviceSpan, withTimetableFirst, withTimetableLast } from './serviceSpan';
+import { serviceClock, serviceClockMinutes, serviceSpan, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
 
@@ -72,6 +72,10 @@ function directionDay(rows: RouteRows['rows'], dirId: string | number): { first:
   return { first, last, surelyFirst: hours.every(h => h >= Math.floor(first / 60)) };
 }
 
+/** The clock times in a card line, in order, as minutes of the service day from `from` (a time before it is after midnight). */
+const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?::\d{2})? [AP]M/g) ?? [])
+  .flatMap(t => { const m = serviceClockMinutes(t); return m == null ? [] : [m < from ? m + MINUTES_PER_DAY : m]; });
+
 /**
  * CIV-5967 (Ryan: "The MCP could reply with Starts at X Then every X minutes from X to X"): a part of the day as one line, from
  * the card's own lines and times. Directions that run alike are said once; otherwise each is named. A direction whose branches share
@@ -86,9 +90,13 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
     // branch's own line keeps the part's ends: the direction's first trip may be another branch's.
     const whole = shared || d.lines.length === 1;
     const within = (m: number | undefined, otherwise: number) => clockTime(whole && m != null && m > part.start && m < part.end ? m : otherwise);
-    const start = within(day?.first, part.start), end = within(day?.last, part.end);
     return (shared ? d.lines.slice(0, 1) : d.lines).map(l => {
       const bus = firstBusNamed(l.value);
+      // The line's own times win: a first or last trip that contradicts one (Cincinnati Metro 43 Saturday Late, "until 12:09 AM"
+      // beside a recorded last trip of 11:37 PM) isn't used, so a line never runs backwards.
+      const named = timesIn(l.value, part.start);
+      const start = within(named.some(t => day != null && t < day.first) ? undefined : day?.first, part.start);
+      const end = within(named.some(t => day != null && t > day.last) ? undefined : day?.last, part.end);
       return {
         where: [d.direction, d.lines.length > 1 || !d.direction ? l.label : null].filter(Boolean).join(', '),
         alone: d.lines.length === 1 ? '' : shared ? `${l.label}: ` : null,

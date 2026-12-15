@@ -237,7 +237,8 @@ const CLOCK = '\\d{1,2}(?::\\d{2})? [AP]M';
 const CLOCK_RANGE = `\\d{1,2}(?::\\d{2})?(?: [AP]M)?\u2060?–\u2060?${CLOCK}`;
 const ONE_CLOCK = new RegExp(`^${CLOCK}$`);
 const FIRST_BUS = new RegExp(`^At (${CLOCK}), then (.+)$`);
-const SLOW_START = new RegExp(`^(every .+? min), then every (.+?) from (${CLOCK})(.*)$`);
+const SLOW_START = new RegExp(`^(every .+? min), then every (.+?)(?: min)? from (${CLOCK})(.*)$`);
+const UNTIMED_THEN = /^(every [\d–]+ min, then every [\d–]+ min)(, with .+|)$/;
 const SPACING = new RegExp(`^(every [\\d–]+ min)(?: from (${CLOCK}))?(?: until (${CLOCK_RANGE}|${CLOCK}))?(?:, then (every [\\d–]+ min))?(, with .+| (?!from |until )[^,]+)?$`);
 
 /**
@@ -252,7 +253,11 @@ export function headwayScheduleLine(text: string, start: string, end: string, fi
   const bus = FIRST_BUS.exec(text);
   const rest = bus ? bus[2] : text;
   const slow = SLOW_START.exec(rest);
-  const line = slow
+  // A slower part with no time of its own ("every 25–35 min, then every 55 min", GO 41): one span for both, no time made up.
+  const untimed = UNTIMED_THEN.exec(rest);
+  const line = untimed
+    ? `${untimed[1]}, from ${start} to ${end}${untimed[2]}`
+    : slow
     ? `${slow[1]} from ${start}, then every ${slow[2]} min from ${slow[3]} to ${end}${slow[4]}`
     : rest.replace(SPACING, (_all, every: string, from?: string, until?: string, then?: string, tail?: string) =>
       `${every} from ${from ?? start} ${until != null && !ONE_CLOCK.test(until) ? 'until' : 'to'} ${until ?? end}${then ? `, then ${then} to ${end}` : ''}${tail ?? ''}`);

@@ -31,6 +31,9 @@ describe('the schedule line (CIV-5967)', () => {
     const late = (text: string) => headwayScheduleLine(text, '11 PM', '2 AM');
     expect(late(`every 8 min until ${timeRange(25 * 60 + 19, 25 * 60 + 22)}`)).toBe(`Every 8 min from 11 PM until ${timeRange(25 * 60 + 19, 25 * 60 + 22)}`);
     expect(late(`every 8 min until ${timeRange(23 * 60 + 50, 24 * 60 + 5)}`)).toBe(`Every 8 min from 11 PM until ${timeRange(23 * 60 + 50, 24 * 60 + 5)}`);
+    // A list's own words keep "min" in the second part (HSR 3); GO 41's slower part has no time of its own.
+    expect(am('every 30 min, then every 15 min from 6:29 AM')).toBe('Every 30 min from 6 AM, then every 15 min from 6:29 AM to 9 AM');
+    expect(late('every 25–35 min, then every 55 min')).toBe('Every 25–35 min, then every 55 min, from 11 PM to 2 AM');
     // Words of no known form are left alone, never half-read.
     expect(late('every 8 min until late')).toBe('every 8 min until late');
   });
