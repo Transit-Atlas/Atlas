@@ -33,6 +33,8 @@ export default defineConfig({
     resolve: { alias: { 'cloudflare:workers': resolve(import.meta.dirname, 'workers/testing/cloudflareWorkers.ts') } },
     test: {
         globals: true,
+        // CIV-6037: a test says itself which pipeline switches are on; unset ones are meant (assertPublishFlagsSet).
+        env: { ATLAS_PUBLISH_FLAGS: 'none' },
         // CIV-2975: generates public/data/index.json and the catalogs, which aren't committed.
         globalSetup: ['./src/test/agencyDataSetup.ts'],
         projects: [
