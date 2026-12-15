@@ -1,19 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { mergeIntoCardRows, orderAlongRoute } from '../../../../shared/liveGrouping';
-import type { RouteGroup, RouteLayerFn } from './types';
+import type { RouteId, RouteLayerFn } from './types';
 
 interface Args {
   destination: string | null;
   vehiclesByDirection: ReturnType<typeof mergeIntoCardRows> | null;
   listVehicles: LiveVehicle[];
-  selectedGroup: RouteGroup | null;
+  selectedGroup: RouteId | null;
   routeLayer: RouteLayerFn;
   selectedRoute: string | null;
   selectedDirection: string | null;
+  /** False where the panel scrolls (Studio's, with the week's figures under the card): every vehicle is listed (CIV-5994). */
+  fit?: boolean;
 }
 
-export function useVehicleListFit({ destination, vehiclesByDirection, listVehicles, selectedGroup, routeLayer, selectedRoute, selectedDirection }: Args) {
+export function useVehicleListFit({ destination, vehiclesByDirection, listVehicles, selectedGroup, routeLayer, selectedRoute, selectedDirection, fit = true }: Args) {
   // CIV-1125 option D: how many vehicle rows fit in the card without it scrolling.
   // Listed along the route, first stop to last, so a cut-off is always the vehicles nearest the end (Ryan, CIV-1125).
   const allListed = useMemo(() => {
@@ -37,7 +39,7 @@ export function useVehicleListFit({ destination, vehiclesByDirection, listVehicl
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const list = vehicleListRef.current;
-    if (!list) return;
+    if (!list || !fit) return;
     let scroller: HTMLElement | null = list.parentElement;
     while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
     if (!scroller) return;

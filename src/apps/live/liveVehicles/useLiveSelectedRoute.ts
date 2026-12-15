@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Agency } from '../../../App';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
-import { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
 import { useLiveTripDirections } from '../../../hooks/useLiveTripDirections';
-import { useLiveLateness } from '../../../hooks/useLiveLateness';
 import { resolveLiveVehicles } from '../../../utils/liveResolveVehicles';
 import { streetJoin } from '../../../../shared/stopLabel';
 import { buildRouteKey } from '../../../../shared/routeKey';
 import { routeDirectionLabels } from '../../../../shared/liveGrouping';
 import type { VehicleCardFrom } from './vehicleCardBack';
 import type { RouteGroup, RouteLayerFn, SetState } from './types';
-import { useCardNowSec } from './useLiveCardEffects';
+import { useVehicleCardReadings } from './useVehicleCardReadings';
 import { useSelectedRouteInfo } from './useSelectedRouteInfo';
 
 const NO_VEHICLES: LiveVehicle[] = [];
@@ -38,14 +36,12 @@ export function useLiveSelectedRoute({ routeGroups, selectedRoute, vehicleCard, 
   const cardVehicle = vehicleCard && vehicleCard.routeKey === selectedRoute
     ? selectedGroup?.vehicles.find(v => v.id === vehicleCard.id) ?? null
     : null;
-  const cardNowSec = useCardNowSec(cardVehicle != null);
+  const { cardNowSec, measuredLateness, cardAnalysis, cardAnalysisSettled } = useVehicleCardReadings(selectedGroup, cardVehicle);
   // CIV-5301: Follow is on for one vehicle; it ends when its card closes (no card, no follow) or the map is dragged.
   const [followId, setFollowId] = useState<string | null>(null);
   const followSlug = cardVehicle && followId === cardVehicle.id ? cardVehicle.agencySlug : null;
   const followVehicle = useMemo(() => (followSlug && followId ? { agencySlug: followSlug, id: followId } : null), [followSlug, followId]);
   const endFollow = useCallback(() => setFollowId(null), []);
-  // CIV-2033: the card's Status and Left rows, measured like History at the last stop the vehicle left.
-  const measuredLateness = useLiveLateness(cardVehicle?.agencySlug, selectedGroup?.routeShortName, cardVehicle?.id, cardVehicle?.tsEpoch);
   // The picked route's trip directions, kept on the route card and the vehicle card alike (a card opened from a link
   // has never shown the route card) (CIV-1068).
   // CIV-3173 part 2 (one model): the pairing reads the route's vehicles placed by shape alone, as Studio's panel does. Fed
@@ -74,9 +70,6 @@ export function useLiveSelectedRoute({ routeGroups, selectedRoute, vehicleCard, 
     const byId = new Map(allVehicles.map(v => [v.id, v]));
     return vehiclePick.map(id => byId.get(id)).filter((v): v is LiveVehicle => !!v);
   }, [vehiclePick, allVehicles]);
-
-  // Short turn or branch, from the route's Live analysis, read only while a vehicle card is open (CIV-1043).
-  const { value: cardAnalysis, settled: cardAnalysisSettled } = useRouteAnalysis(selectedGroup?.agencySlug ?? null, selectedGroup?.routeShortName ?? null, !!cardVehicle);
 
   // Direction label lookup from GeoJSON features: the route's main destination per direction, i.e. the
   // headsign of its longest shape (a short turn like Roncesvalles must not rename the Humber direction).
