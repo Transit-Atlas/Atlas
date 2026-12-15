@@ -57,6 +57,7 @@ mcp/stopNowTowards-5102.test.ts
 mcp/store.test.ts
 mcp/testTally.test.ts
 mcp/tripTimeOutsidePeriods-4988.test.ts
+mcp/uploadCheck-5857.test.ts
 pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
 pipeline/__tests__/agencyShowsSchedules.test.ts
