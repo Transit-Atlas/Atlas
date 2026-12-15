@@ -28,7 +28,7 @@ const LiveVehicles = React.lazy(() => import('./apps/live/LiveVehicles'));
 const Studio = import.meta.env.DEV ? React.lazy(() => import('./apps/studio/Studio')) : () => null;
 import { COMPARE_PATH, isAppGated, isCompareGated, type AppId } from '../shared/appGate';
 import { DRAFT_MAP_VIEWS, draftMapPanel } from './apps/researchDrafts';
-import { studioPageOwnsMap } from '../shared/studioAgencies';
+import { parseStudioPath, studioPageOwnsMap } from '../shared/studioAgencies';
 import { getSavedStudioAgency } from './utils/studioAgency';
 import { useSidebarAnchor } from './hooks/useSidebarAnchor';
 const InfoPanel = React.lazy(() => import('./components/InfoPanel'));
@@ -424,8 +424,14 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     : inHistory ? (historyOpenAgencyName ? historyRouteSearchPlaceholder(historyOpenAgencyName) : HISTORY_AGENCY_SEARCH_PLACEHOLDER)
     : inNight ? SEARCH_NIGHT_PLACEHOLDER
     : inBustang ? SEARCH_BUSTANG_PLACEHOLDER
-    : inStudio ? SEARCH_ROUTES_PLACEHOLDER
+    // CIV-6048: Studio's Live finds a vehicle by its number too (CIV-6001), so its box says what main Live's says.
+    : inStudio && parseStudioPath(pathname)?.page !== 'live' ? SEARCH_ROUTES_PLACEHOLDER
     : SEARCH_VEHICLES_PLACEHOLDER;
+
+  function endSearch() {
+    setQuery('');
+    setSearchFocused(false);
+  }
 
   function handleSearchClear() {
     setQuery('');
@@ -691,6 +697,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
                     active={liveShown}
                     onInfoOpen={openInfo}
                     query={deferredQuery}
+                    onSearchDone={endSearch}
                     layers={layers}
                     selectionActive={intervalSelectionActive}
                     routeRequest={liveRouteRequest}

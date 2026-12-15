@@ -13,6 +13,8 @@ export interface Props {
   active: boolean;
   onInfoOpen?: OpenInfoFn;
   query: string;
+  /** Clears the search box: a vehicle found by its number was opened (CIV-6048). */
+  onSearchDone?: () => void;
   layers?: Record<string, GeoJSON.FeatureCollection>;
   selectionActive?: boolean;
   /** A route picked on the map or in a link, handed over from the main map. */
