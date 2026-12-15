@@ -182,7 +182,9 @@ export const FEATURE_WAYS = {
     studio: { title: 'Slowest Stretches', text: `See where a route’s vehicles slow down, stretch by stretch and by time of day, from the trips ${PAGE_NAMES.liveProduct} has recorded.` },
   },
   mcp: {
-    mcpAsk: { title: 'Ask in Your Own Words', text: `Ask the way you’d ask a colleague, such as “${AI_EXAMPLE_QUESTION}” The answer gives the figures and says where they come from.` },
+    // CIV-5811 (Ryan, on "the way you'd ask a colleague": "not the way you'd ask a colleague because the MCP is smarter"):
+    // no comparison with a person; the card says how to ask and what comes back.
+    mcpAsk: { title: 'Ask in Your Own Words', text: `Ask a plain question, such as “${AI_EXAMPLE_QUESTION}” You get the figures and where they come from.` },
     // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, Sunday, 8 AM–12 PM). A dated quote, not a live figure.
     mcpExample: { title: 'A Real Answer', text: `Asked “${AI_EXAMPLE_QUESTION}”, the answer said that ${AI_EXAMPLE_ANSWER}` },
     // CIV-5225 (Editorial, 2026-12-12, CIV-4304 rule; Ryan on "Where Atlas has the data" and "Where Atlas records live

@@ -104,3 +104,12 @@ describe('marketing cards have no colons or semicolons (CIV-4364)', () => {
     expect(String(text).replace(/\d:\d\d/g, '')).not.toMatch(/[:;]/);
   });
 });
+
+// CIV-5811 (Ryan, on "the way you'd ask a colleague": "not the way you'd ask a colleague because the MCP is smarter"): the
+// cards never compare asking an AI tool to asking a person.
+describe('marketing cards never compare the AI tool to a colleague (CIV-5811)', () => {
+  it('no colleague, coworker or expert in any card or feature wording', () => {
+    const text = [CARDS_FILE, INVENTORY_FILE].map(f => readFileSync(join(ROOT, f), 'utf8').replace(/^\s*\/\/.*$/gm, '')).join('\n');
+    expect(text.match(/\b(colleagues?|co-?workers?|ask(?:ing)? an expert)\b/gi) ?? []).toEqual([]);
+  });
+});
