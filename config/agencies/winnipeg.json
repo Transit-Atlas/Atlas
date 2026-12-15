@@ -63,5 +63,16 @@
   "lastTimetableKey": "ab5ffa3c6a315ff6",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270410-9de3a1126ebc6127",
-  "lastFeedContentKey": "d20c2aa6c8510a0f"
+  "lastFeedContentKey": "d20c2aa6c8510a0f",
+  "historyHiddenFigures": [
+    {
+      "route": "18",
+      "period": "20120902",
+      "day": "rep",
+      "part": "pmPeak",
+      "reason": "History's Sep 2012 PM peak figure (every 169 min) is known wrong (the old largest-value rule) and its schedule file is gone, so it can't be re-read; hidden instead of shown with the older-way note (Ryan, DECISIONS 2026-12-14). Delete this entry to show it again.",
+      "issue": "CIV-5448",
+      "date": "2026-12-14"
+    }
+  ]
 }
