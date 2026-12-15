@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **A new internal Build stats page shows the AI tokens used to build Atlas**: Claude, Codex and Gemini totals by day, and Claude's by chat, read from this Mac's chat logs each time it opens and saved so days stay counted after the logs are deleted.
+- **A new internal Build stats page shows the AI tokens and hours used to build Atlas**: Claude, Codex and Gemini tokens by day and Claude's by chat, hours with a chat active and commits, read from this Mac's chat logs and git each time it opens and saved so days stay counted after the logs are deleted.
 - **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
 - **The internal Analytics page shows which map filters visitors change and to what**: it showed only a total for filter changes, so which ones people use (time, mode, frequency, agencies) couldn't be told.
 - **Route lines keep one width as the map zooms between regional and street views**: in colour-vision mode lines thinned where the regional map hands over to the detailed one, and the regional lines changed width once the map first restyled.

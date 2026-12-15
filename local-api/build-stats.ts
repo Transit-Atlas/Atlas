@@ -12,10 +12,11 @@ import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, ren
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { buildStatsDay, claudeChatName, tokenTotal, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay } from '../shared/buildStats.js';
+import { execFileSync } from 'node:child_process';
+import { buildStatsDay, buildStatsHour, claudeChatName, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay } from '../shared/buildStats.js';
 
 /** One counted answer or step: an id to count it once (Claude), its day, its chat and its tokens. */
-interface Entry { id?: string; day: string; tokens: TokenCounts }
+interface Entry { id?: string; day: string; hour: string; tokens: TokenCounts }
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -29,6 +30,7 @@ export function claudeEntry(line: string): Entry | null {
   return {
     id: d.message?.id ?? d.requestId,
     day: buildStatsDay(d.timestamp),
+    hour: buildStatsHour(d.timestamp),
     tokens: { input: num(u.input_tokens), cacheRead: num(u.cache_read_input_tokens), cacheWrite: num(u.cache_creation_input_tokens), output: num(u.output_tokens) },
   };
 }
@@ -47,7 +49,7 @@ export function codexEntries(lines: readonly string[]): Entry[] {
     const input = Math.max(0, (now.input - now.cached) - (last.input - last.cached));
     const cacheRead = Math.max(0, now.cached - last.cached), output = Math.max(0, now.output - last.output);
     last = now;
-    if (input + cacheRead + output > 0) out.push({ day: buildStatsDay(d.timestamp), tokens: { input, cacheRead, cacheWrite: 0, output } });
+    if (input + cacheRead + output > 0) out.push({ day: buildStatsDay(d.timestamp), hour: buildStatsHour(d.timestamp), tokens: { input, cacheRead, cacheWrite: 0, output } });
   }
   return out;
 }
@@ -58,7 +60,7 @@ export function geminiEntry(line: string): Entry | null {
   let d: { created_at?: string; input_tokens?: unknown; cache_read_tokens?: unknown; output_tokens?: unknown };
   try { d = JSON.parse(line); } catch { return null; }
   if (!d.created_at) return null;
-  return { day: buildStatsDay(d.created_at), tokens: { input: num(d.input_tokens), cacheRead: num(d.cache_read_tokens), cacheWrite: 0, output: num(d.output_tokens) } };
+  return { day: buildStatsDay(d.created_at), hour: buildStatsHour(d.created_at), tokens: { input: num(d.input_tokens), cacheRead: num(d.cache_read_tokens), cacheWrite: 0, output: num(d.output_tokens) } };
 }
 
 async function readLines(file: string, keep: (line: string) => boolean): Promise<string[]> {
@@ -97,9 +99,10 @@ const codexRead = async (file: string) => codexEntries(await readLines(file, l =
 const geminiRead = async (file: string) => (await readLines(file, l => l.includes('"output_tokens"'))).map(geminiEntry).filter((e): e is Entry => e != null);
 
 /** Adds entries into days keyed by tool, chat and day; Claude answers seen before (a resumed session repeats them) count once. */
-function addDays(into: Map<string, TokenDay>, tool: BuildStatsTool, chat: string | undefined, entries: readonly Entry[], seen?: Set<string>) {
+function addDays(into: Map<string, TokenDay>, hours: Set<string>, tool: BuildStatsTool, chat: string | undefined, entries: readonly Entry[], seen?: Set<string>) {
   for (const e of entries) {
     if (seen && e.id) { if (seen.has(e.id)) continue; seen.add(e.id); }
+    hours.add(e.hour);
     const key = `${tool}|${chat ?? ''}|${e.day}`;
     const d = into.get(key) ?? { tool, ...(chat ? { chat } : {}), day: e.day, tokens: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 } };
     d.tokens.input += e.tokens.input; d.tokens.cacheRead += e.tokens.cacheRead; d.tokens.cacheWrite += e.tokens.cacheWrite; d.tokens.output += e.tokens.output;
@@ -122,44 +125,61 @@ export function mergeLedger(saved: readonly TokenDay[], fresh: readonly TokenDay
   return [...out.values()].sort((a, b) => a.day.localeCompare(b.day) || dayKey(a).localeCompare(dayKey(b)));
 }
 
-function readLedger(file: string): TokenDay[] {
-  try { const d = JSON.parse(readFileSync(file, 'utf8')) as { days?: TokenDay[] }; return Array.isArray(d.days) ? d.days : []; } catch { return []; }
+interface Ledger { days: TokenDay[]; hours: string[] }
+
+function readLedger(file: string): Ledger {
+  try {
+    const d = JSON.parse(readFileSync(file, 'utf8')) as Partial<Ledger>;
+    return { days: Array.isArray(d.days) ? d.days : [], hours: Array.isArray(d.hours) ? d.hours : [] };
+  } catch { return { days: [], hours: [] }; }
 }
 
-function writeLedger(file: string, days: readonly TokenDay[]) {
+function writeLedger(file: string, ledger: Ledger) {
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(`${file}.tmp`, JSON.stringify({ days }));
+  writeFileSync(`${file}.tmp`, JSON.stringify(ledger));
   renameSync(`${file}.tmp`, file);
 }
 
 /** Reads the logs, saves the merged totals and returns them. */
-export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER): Promise<BuildStatsResponse> {
+export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER, commits: () => string[] = commitDays): Promise<BuildStatsResponse> {
   const fresh = await readLogs(home);
-  const days = mergeLedger(readLedger(ledger), fresh);
-  writeLedger(ledger, days);
-  return { readAt: new Date().toISOString(), days };
+  const saved = readLedger(ledger);
+  const days = mergeLedger(saved.days, fresh.days);
+  // An hour once seen stays counted after its log is deleted.
+  const hours = [...new Set([...saved.hours, ...fresh.hours])].sort();
+  writeLedger(ledger, { days, hours });
+  return { readAt: new Date().toISOString(), days, work: workDays(hours, commits()) };
 }
 
-async function readLogs(home: string): Promise<TokenDay[]> {
+async function readLogs(home: string): Promise<{ days: TokenDay[]; hours: string[] }> {
   const days = new Map<string, TokenDay>();
+  const hours = new Set<string>();
   const projects = join(home, '.claude/projects');
   const seen = new Set<string>();
   if (existsSync(projects)) {
     for (const folder of readdirSync(projects)) {
       const chat = claudeChatName(folder);
       if (!chat) continue;
-      for (const f of jsonlFiles(join(projects, folder))) addDays(days, 'Claude', chat, await entriesOf(f, claudeRead), seen);
+      for (const f of jsonlFiles(join(projects, folder))) addDays(days, hours, 'Claude', chat, await entriesOf(f, claudeRead), seen);
     }
   }
-  for (const f of jsonlFiles(join(home, '.codex/sessions'))) addDays(days, 'Codex', undefined, await entriesOf(f, codexRead));
+  for (const f of jsonlFiles(join(home, '.codex/sessions'))) addDays(days, hours, 'Codex', undefined, await entriesOf(f, codexRead));
   const brain = join(home, '.gemini/antigravity-cli/brain');
   if (existsSync(brain)) {
     for (const id of readdirSync(brain)) {
       const f = join(brain, id, '.system_generated/logs/transcript_full.jsonl');
-      if (existsSync(f)) addDays(days, 'Gemini', undefined, await entriesOf(f, geminiRead));
+      if (existsSync(f)) addDays(days, hours, 'Gemini', undefined, await entriesOf(f, geminiRead));
     }
   }
-  return [...days.values()];
+  return { days: [...days.values()], hours: [...hours] };
+}
+
+/** The Toronto day of each commit on Atlas's main (merges left out), from this checkout's git; none when git can't be read. */
+export function commitDays(cwd = process.cwd()): string[] {
+  try {
+    const out = execFileSync('git', ['log', 'main', '--no-merges', '--format=%aI'], { encoding: 'utf8', cwd, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\n').filter(Boolean).map(buildStatsDay);
+  } catch { return []; }
 }
 
 export default {

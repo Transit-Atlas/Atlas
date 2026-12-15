@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { codexEntries, mergeLedger, readBuildStats } from '../build-stats';
-import { claudeChatName, tokenTotal, type TokenDay } from '../../shared/buildStats';
+import { buildStatsHour, claudeChatName, tokenTotal, workDays, type TokenDay } from '../../shared/buildStats';
 import { compactCountText } from '../../shared/numberText';
 
 // CIV-5812 (Ryan, 2026-12-14: "how many tokens we have used to build Atlas"; "ideally it auto updates too"): token counts
@@ -51,7 +51,7 @@ describe('build stats (CIV-5812)', () => {
     writeFileSync(join(gem, 'transcript_full.jsonl'), JSON.stringify({ created_at: '2026-12-13T18:28:54Z', input_tokens: 10, cache_read_tokens: 5, output_tokens: 3 }));
     const ledger = join(home, 'ledger.json');
 
-    const first = await readBuildStats(home, ledger);
+    const first = await readBuildStats(home, ledger, () => ['2026-12-10', '2026-12-10', '2026-11-01']);
     const row = (tool: string, day: string) => first.days.find(d => d.tool === tool && d.day === day);
     expect(row('Claude', '2026-12-10')).toMatchObject({ chat: 'data', tokens: { input: 2, cacheRead: 100, cacheWrite: 50, output: 8 } });
     expect(row('Claude', '2026-12-11')?.tokens.output).toBe(8);
@@ -64,8 +64,25 @@ describe('build stats (CIV-5812)', () => {
     // The tools delete old logs: the saved Dec 10 total stays.
     rmSync(join(proj, 's1.jsonl'));
     rmSync(join(proj, 's2.jsonl'));
-    const later = await readBuildStats(home, ledger);
+    const later = await readBuildStats(home, ledger, () => []);
     expect(later.days.find(d => d.tool === 'Claude' && d.day === '2026-12-10')?.tokens.output).toBe(8);
+    // Its active hour stays counted too.
+    expect(later.work?.find(w => w.day === '2026-12-10')?.activeHours).toBe(1);
+    // Hours: Dec 10 18:xx, Dec 11 10:xx and Dec 13 13:xx Toronto; commits from git.
+    expect(first.work).toEqual([
+      { day: '2026-12-13', activeHours: 1, commits: 0 },
+      { day: '2026-12-11', activeHours: 1, commits: 0 },
+      { day: '2026-12-10', activeHours: 1, commits: 2 },
+      { day: '2026-11-01', activeHours: null, commits: 1 },
+    ]);
+  });
+
+  it('counts each clock hour once, in Toronto time, and leaves hours before the oldest log unknown', () => {
+    expect(buildStatsHour('2026-12-11T03:30:00Z')).toBe('2026-12-10T22');
+    expect(workDays(['2026-12-10T22', '2026-12-10T22', '2026-12-10T23'], ['2026-12-09'])).toEqual([
+      { day: '2026-12-10', activeHours: 2, commits: 0 },
+      { day: '2026-12-09', activeHours: null, commits: 1 },
+    ]);
   });
 
   it('never lowers a saved day', () => {
