@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The beta site counts its visits in Umami, as a site of its own**: beta visits weren't counted at all; they stay apart from the public site's, and internal and localhost visits still aren't counted.
 - **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
 - **The internal Analytics page shows which map filters visitors change and to what**: it showed only a total for filter changes, so which ones people use (time, mode, frequency, agencies) couldn't be told.
 - **Notes written as sentences are no longer bold**: Fleet's spare-bus note, the Live weeks note, the Compare picker note, the map export note and others read as plain notes, not labels.
