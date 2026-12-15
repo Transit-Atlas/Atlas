@@ -29,6 +29,12 @@ describe("Studio's Live lists every route running now (CIV-6000)", () => {
     const { container } = render(<StudioRunningRoutes slug="yrt" vehicles={[]} onPick={() => {}} />);
     expect(container.innerHTML).toBe('');
   });
+  it("the agency card's mode pill narrows it, and says so when none of those routes is out (CIV-5554)", () => {
+    const { rerender } = render(<StudioRunningRoutes slug="yrt" vehicles={[v('a', 'blue'), v('c', '99')]} only={new Set(['99'])} none="none out" onPick={() => {}} />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    rerender(<StudioRunningRoutes slug="yrt" vehicles={[v('a', 'blue')]} only={new Set(['99'])} none="none out" onPick={() => {}} />);
+    expect(screen.getByText('none out')).toBeTruthy();
+  });
   it("is main Live's list, on the page with weekly figures", () => {
     const read = (p: string) => readFileSync(join(import.meta.dirname, '../..', p), 'utf8');
     for (const f of ['live/LiveVehicles.tsx', 'studio/StudioRunningRoutes.tsx']) expect(read(f), f).toContain('<RouteGroupList');
