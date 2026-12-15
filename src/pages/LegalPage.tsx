@@ -4,7 +4,7 @@ import { CONTACT_EMAIL, mailto } from '../../shared/contact';
 import SiteContact from '../components/SiteContact';
 import DocsPageLayout, { DOCS_PARAGRAPH_GAP } from '../components/ui/DocsPageLayout';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
-import { parseLegalMarkdown, type LegalDoc, type LegalParagraph } from '../lib/legalMarkdown';
+import { fillLegalTokens, parseLegalMarkdown, type LegalDoc, type LegalParagraph } from '../lib/legalMarkdown';
 import privacySource from '../../docs/legal/PRIVACY.md?raw';
 import termsSource from '../../docs/legal/TERMS.md?raw';
 import { SCROLL_BELOW_HEADER } from '../styles';
@@ -13,8 +13,8 @@ type LegalDocument = 'terms' | 'privacy';
 
 /** The page text has one source: docs/legal/TERMS.md and docs/legal/PRIVACY.md, bundled at build time. */
 export const LEGAL_DOCS: Record<LegalDocument, LegalDoc> = {
-  privacy: parseLegalMarkdown(privacySource),
-  terms: parseLegalMarkdown(termsSource),
+  privacy: parseLegalMarkdown(fillLegalTokens(privacySource)),
+  terms: parseLegalMarkdown(fillLegalTokens(termsSource)),
 };
 
 const CONTACT_PREFIX = mailto('');

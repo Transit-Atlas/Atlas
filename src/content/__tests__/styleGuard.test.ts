@@ -294,6 +294,23 @@ describe('UI code follows the style guide (docs/style/TEXT.md, docs/style/VISUAL
   });
 });
 
+// CIV-5755 (Ryan, on the Privacy Policy's "Public/Beta deployment" and "such as Claude"): the legal pages speak to
+// readers, so no engineering words for the site (production, deployment, build), and no AI app named by hand: the
+// examples come from supportedAiApps() through the {{AI_APP_...}} tokens (fillLegalTokens).
+describe('legal pages use plain words (CIV-5755)', () => {
+  const legal = readdirSync(join(ROOT, 'docs/legal')).filter(n => n.endsWith('.md')).flatMap(name =>
+    readFileSync(join(ROOT, 'docs/legal', name), 'utf8').split('\n').map((line, i) => ({ at: `docs/legal/${name}:${i + 1}`, line })));
+  const slips = (re: RegExp) => legal.filter(l => re.test(l.line)).map(l => `${l.at}: ${l.line.match(re)![0]}`);
+
+  it('no production, deployment or build for the site', () => {
+    expect(slips(/\b(production|deploy(ment|ed|s)?|builds?)\b/i)).toEqual([]);
+  });
+
+  it('no AI app named by hand', () => {
+    expect(slips(/\b(Claude|ChatGPT|Gemini|Codex|Copilot|Grok|Perplexity|Cursor)\b/)).toEqual([]);
+  });
+});
+
 // TEXT.md, Docs: Markdown docs use plain text. A one-word heading in capitals is a name (GTHA, SEPTA), not all-caps.
 describe('docs follow the style guide (docs/style/TEXT.md, Docs)', () => {
   const docs = (dir: string): string[] => readdirSync(dir).flatMap(name => {

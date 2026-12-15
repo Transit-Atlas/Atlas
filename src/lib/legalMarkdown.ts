@@ -4,6 +4,8 @@
  * `## Heading {#id}` sections, `*emphasis*` and `[label](href)` links. Anything else throws, so an edit that
  * uses unsupported syntax fails the tests instead of rendering wrong.
  */
+import { supportedAiApps } from '../../shared/mcpTestTally';
+import { joinList } from '../../shared/overflowText';
 
 export type LegalInline = { type: 'text'; text: string } | { type: 'em'; text: string } | { type: 'link'; text: string; href: string };
 export type LegalParagraph = LegalInline[];
@@ -48,4 +50,17 @@ export function parseLegalMarkdown(source: string): LegalDoc {
     (section ? section.paragraphs : doc.intro).push(paragraph);
   }
   return doc;
+}
+
+/**
+ * CIV-5755 (Ryan, on "such as Claude" in the Privacy Policy: "should the word "Claude" be dynamic based on what ai we
+ * support"): the AI apps the legal pages give as examples come from the one supported list (supportedAiApps, the apps that
+ * clear MCP_APP_NAMING_BAR), never typed in the markdown. {{AI_APP_EXAMPLES}} becomes ", such as Claude," and {{AI_APP_ASIDE}} " (such as Claude)" (each
+ * nothing while no app is listed).
+ */
+export function fillLegalTokens(source: string, apps: readonly string[] = [...new Set(supportedAiApps().map(a => a.ai))]): string {
+  const names = joinList(apps, { conjunction: 'or' });
+  return source
+    .replaceAll('{{AI_APP_EXAMPLES}}', apps.length ? `, such as ${names},` : '')
+    .replaceAll('{{AI_APP_ASIDE}}', apps.length ? ` (such as ${names})` : '');
 }
