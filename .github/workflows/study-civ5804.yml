@@ -1,0 +1,63 @@
+# CIV-5804 study, read-only: runs the GTFS diagnostic and MobilityData's validator on 10 known gate cases and
+# 8 ordinary refresh pairs, and uploads a summary of check names, counts and run times (no per-route figures).
+# Runs only on a pushed study/civ-5804-* tag (the workflow file lives on that tag's commit, never on main).
+name: study-civ5804
+on:
+  push:
+    tags: ['study/civ-5804-*']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      TZ: America/Toronto
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - name: Download MobilityData's validator (latest release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download -R MobilityData/gtfs-validator --pattern 'gtfs-validator-*-cli.jar' --output validator.jar
+      - run: >-
+          npx tsx scripts/study/civ5804/diagnostic-study.ts tmp/civ5804 validator.jar
+          known:go:drop:archive@20261129
+          known:tank:headway-shift:archive@20261110
+          known:st-george:headway-shift:archive@20261106
+          known:siskiyou:headway-lost:archive@20261201
+          known:nashvillemta:mode-lost:current
+          known:tri-valley:day-lost:current
+          known:wvu-prt:mode-lost:current
+          known:rochester-mn:headway-shift:current
+          known:waco:line-lost:current
+          known:simi-valley:expired:current
+          ordinary:ttc:-:latest
+          ordinary:trimet:-:latest
+          ordinary:octranspo:-:latest
+          ordinary:calgary:-:latest
+          ordinary:cta:-:latest
+          ordinary:dutchess:-:latest
+          ordinary:edmonton:-:latest
+          ordinary:hamilton:-:latest
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostic-summary
+          path: tmp/civ5804/diagnostic-summary.txt
