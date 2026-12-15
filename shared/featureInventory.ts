@@ -12,6 +12,7 @@
  */
 import { DAY_TYPES, dayInSentence } from './dayTypes';
 import { PUBLIC_TIER_MAXES } from './config';
+import { PERIOD_IN_SENTENCE, PERIOD_WORD } from './periodWords';
 import { headwayEvery } from './headwayText';
 import { joinList } from './overflowText';
 import { longDate } from './dateText';
@@ -67,7 +68,7 @@ export interface Feature {
 
 export const FEATURES_INVENTORY: readonly Feature[] = [
   { key: 'frequencyMap', name: 'Frequency map', short: 'See every agency’s routes together, and how often each is scheduled to run.', long: 'Routes from different agencies share the same colours for the same frequency, so service doesn’t change its look at an agency’s border. A frequent route in one place reads the same as in the next.', state: 'public', today: ['about', 'planners', 'docs', 'whatsNew', 'footer'], home: 'about', homeNote: 'The map has no product page, so About describes it.', also: ['planners', 'researchers'] },
-  { key: 'dayTimeMaps', name: 'Day and time-of-day maps', short: 'Step through the day, from the AM peak to overnight, and see where service thins out.', long: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day, from the AM peak to overnight.`, state: 'public', today: ['about', 'planners', 'docs'], home: 'about', also: ['planners'] },
+  { key: 'dayTimeMaps', name: 'Day and time-of-day maps', short: `Step through the day, from the ${PERIOD_WORD.amPeak} to ${PERIOD_WORD.overnight}, and see where service thins out.`, long: `Switch between ${joinList(DAY_TYPES.map(dayInSentence))}, then pick a time of day, from the ${PERIOD_WORD.amPeak} to ${PERIOD_WORD.overnight}.`, state: 'public', today: ['about', 'planners', 'docs'], home: 'about', also: ['planners'] },
   { key: 'frequencyFilter', name: 'Frequency filter', short: 'Show only the routes that meet your frequency standard.', long: 'Set a frequency and only the routes scheduled to meet it stay on the map, whichever agency runs them. Where the frequent network breaks or stops short shows up across agency lines.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
   { key: 'compare', name: 'Compare', short: 'Show a weekday against a Sunday, or one city against another.', long: 'Pick a city, a day and a time of day for the left and right maps separately. Every agency in each place sits on one scale, so differences in how often routes are scheduled to run show up at a glance.', state: 'public', today: ['planners', 'researchers', 'docs', 'whatsNew'], home: 'about', also: ['researchers'], note: 'Pages say "desktop" on one and "desktop and tablet" on another: one wording.' },
   { key: 'routeCard', name: 'Route card (hourly chart, branches)', short: 'Open a route to see how often it’s scheduled to run through the day, with each branch on its own row.', long: 'Where a route splits, each branch gets its own row and colour. A frequent shared stretch can’t hide a thin branch.', state: 'public', today: ['planners', 'docs', 'whatsNew'], home: 'about', also: ['planners'] },
@@ -316,9 +317,9 @@ export const FEATURE_OTHER_VERSIONS: Partial<Record<string, readonly { short: st
     { short: 'Read a city’s route frequency straight off the map.', long: `Routes are coloured from ${headwayEvery(PUBLIC_TIER_MAXES[0])} to less often than ${headwayEvery(PUBLIC_TIER_MAXES[PUBLIC_TIER_MAXES.length - 1])}. Strong and weak parts of the network are easy to tell apart.` },
   ],
   dayTimeMaps: [
-    { short: 'Change the map to a different day and time.', long: `Choose from ${joinList(DAY_TYPES.map(dayInSentence))}. Then pick a window such as the AM peak or overnight, and routes recolour to match.` },
-    { short: 'Check how service changes through the day and week.', long: 'Pick a day type, then a time of day. A route that is frequent in the AM peak may run far less often overnight, and the map shows it.' },
-    { short: 'Map the same network on a weekday, a weekend or overnight.', long: `Days on offer are ${joinList(DAY_TYPES.map(dayInSentence))}. Each time of day, from the AM peak to overnight, gets its own view.` },
+    { short: 'Change the map to a different day and time.', long: `Choose from ${joinList(DAY_TYPES.map(dayInSentence))}. Then pick a window such as the ${PERIOD_WORD.amPeak} or ${PERIOD_WORD.overnight}, and routes recolour to match.` },
+    { short: 'Check how service changes through the day and week.', long: `Pick a day type, then a time of day. A route that is frequent ${PERIOD_IN_SENTENCE.amPeak} may run far less often ${PERIOD_IN_SENTENCE.overnight}, and the map shows it.` },
+    { short: 'Map the same network on a weekday, a weekend or overnight.', long: `Days on offer are ${joinList(DAY_TYPES.map(dayInSentence))}. Each time of day, from the ${PERIOD_WORD.amPeak} to ${PERIOD_WORD.overnight}, gets its own view.` },
   ],
   frequencyFilter: [
     { short: 'Show only the routes that meet your frequency standard.', long: 'Everything less frequent drops off the map, so the gaps in the frequent network stand out.' },
@@ -326,7 +327,7 @@ export const FEATURE_OTHER_VERSIONS: Partial<Record<string, readonly { short: st
     { short: 'Choose a frequency level and keep only routes at or above it.', long: 'Everything below that level is removed, so the places where frequent routes fail to connect are easy to spot.' },
   ],
   compare: [
-    { short: 'Put two maps side by side.', long: 'Each side takes its own city, day and time of day, such as the same network in the AM peak and overnight.' },
+    { short: 'Put two maps side by side.', long: `Each side takes its own city, day and time of day, such as the same network ${PERIOD_IN_SENTENCE.amPeak} and ${PERIOD_IN_SENTENCE.overnight}.` },
     { short: 'Compare two views of service on one screen.', long: 'Set a city, a day and a time of day for each view. Then check how one place changes between morning and night, or how two cities differ.' },
     { short: 'Check one view of service against another.', long: 'Each view has its own city, day and time of day. Use it to see what changes when only one of the three does.' },
   ],
