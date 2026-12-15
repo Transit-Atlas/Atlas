@@ -8,7 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
-import Papa from 'papaparse';
+import { parseCsv } from '../../pipeline/parseGtfs';
 
 const [mode, ...rest] = process.argv.slice(2);
 
@@ -16,7 +16,7 @@ const parsed = new WeakMap<JSZip, Map<string, Promise<Record<string, string>[]>>
 /** A feed file's rows, parsed once per zip. */
 function feedFile(zip: JSZip, n: string): Promise<Record<string, string>[]> {
   const files = parsed.get(zip) ?? parsed.set(zip, new Map()).get(zip)!;
-  if (!files.has(n)) files.set(n, zip.file(n)!.async('string').then(t => Papa.parse<Record<string, string>>(t.replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: true }).data));
+  if (!files.has(n)) files.set(n, zip.file(n)!.async('string').then(t => parseCsv<Record<string, string>>(t)));
   return files.get(n)!;
 }
 
