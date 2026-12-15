@@ -1,13 +1,15 @@
 name: "Merge checks (cloud)"
 
 # CIV-4856: merge-ready.sh --cloud runs its merge checks here instead of on the Mac. It pushes a check/<name> tag at a
-# detached merge of the batch on local main; the tag's message names the base and each branch tip:
+# commit carrying the batch's branch tips (CIV-5842; worker-merge-check.sh the same); the tag's message names the base
+# and each branch tip, and from merge-ready also each merge's message and who makes it (CIV-5842):
 #   base=<sha>
 #   merge=<sha> <branch> <CIV-ID>
+#   message=<index> <base64>    ident=<Name> <<email>>
 # scripts/ops/merge-check-cloud.sh merges the tips onto the base and runs the MANAGER.md §5 list, the UI guard suites,
 # the guard and related tests and the .vercelignore build (merge-batch-lib.sh, the code merge-ready.sh runs locally),
-# bisecting on a failure. The merge-check-result artifact holds pass/fail per branch; merge-ready.sh reads it and moves
-# local main. Then the tag deletes itself.
+# bisecting on a failure. The merge-check-result artifact holds pass/fail per branch and, when the messages came, main's
+# merges made here (merged.bundle); merge-ready.sh reads it and moves local main. Then the tag deletes itself.
 #
 # Speed (CIV-4856; the first real run took 70 min, 7 rounds of ~10 min, half of each in related tests): the four check
 # groups (types, static, tests, build) run side by side on the whole batch, from a node_modules cache for the batch's
@@ -252,7 +254,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: merge-check-result
-          path: ${{ runner.temp }}/result/result.txt
+          # CIV-5842: result.txt, and merged.bundle (main's merges, made here) when the tag sent the merge messages.
+          path: ${{ runner.temp }}/result/
           if-no-files-found: warn
           retention-days: 7
 
