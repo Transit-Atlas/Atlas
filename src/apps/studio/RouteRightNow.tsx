@@ -5,6 +5,7 @@ import { useLiveRouteCard } from '../live/liveVehicles/useLiveRouteCard';
 import { LiveVehicleCard } from '../live/liveVehicles/LiveVehicleCard';
 import { LiveVehicleList } from '../live/liveVehicles/LiveVehicleList';
 import { useSelectedRouteInfo } from '../live/liveVehicles/useSelectedRouteInfo';
+import { liveRouteDisplayName } from '../live/liveVehicles/useLiveRouteGroups';
 import { useVehicleCardReadings } from '../live/liveVehicles/useVehicleCardReadings';
 import { useVehicleListFit } from '../live/liveVehicles/useVehicleListFit';
 import { vehicleCardBack } from '../live/liveVehicles/vehicleCardBack';
@@ -24,7 +25,7 @@ import { sameLiveRowGap } from '../../utils/liveRowValue';
 import { liveCardModelNow, liveCardRowKeys, liveNotRunningNow, liveScheduledRowsNow } from '../../../shared/liveScheduledHeadway';
 import { focusDirectionKey, groupVehiclesByDirection, rowlessGroupShown, mergeIntoCardRows, routeDirectionLabels, rowDirectionKey } from '../../../shared/liveGrouping';
 import { streetJoin } from '../../../shared/stopLabel';
-import { formatBranchLabel, routeLabels } from '../../../shared/format';
+import { formatBranchLabel } from '../../../shared/format';
 import { agencyNameBySlug } from '../../../shared/agencyName';
 import { routeFeatureForShortName } from '../../../shared/routeKey';
 import { directionSummary } from '../live/LiveVehicles';
@@ -136,14 +137,14 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   const unclaimed = <Unclaimed groups={groups} rowKeys={new Set(rowKeys.map(r => r.key))} modeWord={modeWord} routeShortName={routeShortName} routeLongName={routeLongName} openRow={openRow} onToggle={toggleRow} vehicleList={vehicleList} />;
   if (card && cardVehicle) {
     const agency = agencies.find(a => a.slug === slug);
-    const back = vehicleCardBack(buses.card?.from ?? 'route', routeLabels({ shortName: routeShortName, longName: selectedRouteLongName, routeType: selectedRouteType, agencySlug: slug, agencyName: agency?.name }).text, card.back.to);
+    const back = vehicleCardBack(buses.card?.from ?? 'route', liveRouteDisplayName(routeShortName, selectedRouteLongName, cardVehicle.displayName), card.back.to);
     return (
       <LiveVehicleCard
         selectedGroup={routeId}
         cardVehicle={cardVehicle}
         routeCardTitle={<RouteCardTitle routeShortName={routeShortName} routeLongName={selectedRouteLongName} routeType={selectedRouteType} agencySlug={slug} agencyName={agency?.name ?? slug} showAgency={false} />}
         reportAgencyName={agency ? agencyNameBySlug(agencies, slug) : null}
-        hasAgencies={agencies.length > 0}
+        hasAgencies={agency != null}
         selectedAgencyName={agency?.name ?? slug}
         allListed={allListed}
         selectedRouteModeWord={modeWord}

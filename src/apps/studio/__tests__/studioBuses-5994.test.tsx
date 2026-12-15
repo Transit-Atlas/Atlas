@@ -15,7 +15,7 @@ vi.mock('../../../hooks/useAgencyGeo', () => ({ useAgencyGeo: () => undefined })
 vi.mock('../../../hooks/useAgencies', () => ({ useAgencies: () => ({ agencies: [] }) }));
 vi.mock('../../../context/MapRoutes', () => ({ useMapRoutesFor: () => null, onMapRoutes: (x: unknown) => x }));
 vi.mock('../../../context/LiveVehiclesMapOverlay', async orig => ({ ...(await orig<object>()), useLiveVehiclesMapOverlay: () => ({ overlay: null, setOverlay }) }));
-vi.mock('../../live/components/LiveRoutePerformance', () => ({ default: () => null }));
+vi.mock('../../live/components/LiveRoutePerformance', async orig => ({ ...(await orig<object>()), default: () => null }));
 vi.mock('../../live/liveVehicles/LiveVehicleCard', () => ({ LiveVehicleCard: (p: { cardVehicle: LiveVehicle; backTo: string; onBack: () => void }) => <button onClick={p.onBack}>{`card ${p.cardVehicle.id} back to ${p.backTo}`}</button> }));
 
 import RouteRightNow from '../RouteRightNow';
