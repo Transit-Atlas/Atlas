@@ -35,7 +35,7 @@ console.error(`${agencies.length} agencies to split into ${out}`);
 put(splitPaths.catalog, slimCatalog(catalog));
 put(splitPaths.meta, Object.fromEntries(meta));
 // #1693: an agency whose terms bar serving its data to other tools gets no files here (its catalog entry stays, so the
-// hosted server can say why it can't answer). The release build runs as "public"; macSplit.ts runs it as the Mac (CIV-5875).
+// hosted server can say why it can't answer). The release build runs as "public"; the local server runs it as the Mac for agencies the split lacks (CIV-5875).
 const index = (await store.index())?.filter(a => mayRedistribute(a.slug)) ?? null;
 if (index) for (const [path, value] of rankFiles(index)) put(path, value);
 const history = (await store.allHistory())?.filter(a => mayRedistribute(a.slug)) ?? null;

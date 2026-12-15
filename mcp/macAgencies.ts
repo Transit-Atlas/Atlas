@@ -2,9 +2,8 @@
  * CIV-5875 (Atlas-Internal#1843): the local server reads the hosted release's split MCP files (CIV-2914), so an agency the
  * MCP may answer for on this Mac but the split doesn't carry had nothing behind it: one whose MCP setting is "mac", or one
  * just opened (Spokane, CIV-5877) until the next release build splits it. Here, on the Mac only, those agencies get split
- * files built from the release's own route files (public on the map), with the same build the release uses
- * (splitRelease.ts), read on top of the hosted split. The hosted Worker and the release build never import this file
- * (macAgencies.test.ts).
+ * files built from the release's own route files (public on the map), with the same build the release uses, read on top
+ * of the hosted split. The hosted Worker and the release build never import this file (its guard test).
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
