@@ -19,7 +19,7 @@
   "timezone": "America/Denver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-80028/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -41,7 +41,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
   "lastRawArchiveKey": "unknown-e62f4233bc926d46",
   "lastFeedContentKey": "24a83fc95f154d52",

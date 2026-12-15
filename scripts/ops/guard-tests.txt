@@ -61,6 +61,7 @@ pipeline/__tests__/archiveListingPin-5172.test.ts
 pipeline/__tests__/buildStamps-5516.test.ts
 pipeline/__tests__/calendarSwitch-5547.test.ts
 pipeline/__tests__/civ5337Equivalence.test.ts
+pipeline/__tests__/csvParseGuard-5850.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
@@ -195,6 +196,7 @@ scripts/records/changeRecordWorkflow.test.ts
 scripts/vercel-asset-cache.test.ts
 scripts/vercelignore-build-graph.test.ts
 shared/__tests__/agencyShows.test.ts
+shared/__tests__/aiExampleMap-5839.test.ts
 shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
 shared/__tests__/corridorsSwitch-1092.test.ts
@@ -206,6 +208,7 @@ shared/__tests__/frequencyDisplay.test.ts
 shared/__tests__/frequencyScales.test.ts
 shared/__tests__/goLwDirection-1623.test.ts
 shared/__tests__/hourSeriesGuard.test.ts
+shared/__tests__/internalHome-5835.test.ts
 shared/__tests__/lightRailRuleParity.test.ts
 shared/__tests__/listPartPeriod-5403.test.ts
 shared/__tests__/liveApartNow-5469.test.ts
@@ -298,6 +301,7 @@ src/components/Interval/__tests__/searchHeadCounts.test.ts
 src/components/Interval/__tests__/settingsNoDividers.test.ts
 src/components/Interval/map/__tests__/corridorsPublic-1092.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
+src/components/Interval/map/__tests__/firstVisit-5748.test.ts
 src/components/Interval/map/__tests__/hoveredLineMatch-5564.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
@@ -416,5 +420,6 @@ workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
 workers/atlas-mcp/src/connections.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
+src/context/__tests__/mapRoutes-5794.test.ts
 src/utils/__tests__/centreTimezone-5794.test.ts
 src/utils/__tests__/studioFollowCentre-5797.test.ts

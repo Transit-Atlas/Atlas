@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
-import Papa from 'papaparse';
 import { latestAdvertisedServiceDate, effectiveFeedStart } from '../../../pipeline/feedFreshness';
+import { parseCsv } from '../../../pipeline/parseGtfs';
 import { MAX_UNZIPPED_ENTRY_BYTES } from './config';
 
 export async function readCapped(response: Response, cap: number): Promise<{ bytes: Uint8Array; complete: boolean; isZip: boolean }> {
@@ -70,7 +70,7 @@ export async function inspectGtfsZip(
   const rows = async (name: string) => {
     const file = entry(name);
     if (!file) return [] as Array<Record<string, string>>;
-    return Papa.parse<Record<string, string>>((await readEntryText(file, maxEntryBytes)).replace(/^﻿/, ''), { header: true, skipEmptyLines: true }).data;
+    return parseCsv<Record<string, string>>(await readEntryText(file, maxEntryBytes));
   };
   if (!entry('routes.txt') || !entry('stops.txt') || !entry('trips.txt')) return { isGtfs: false, expiry: null, start: null };
   const calendar = await rows('calendar.txt');

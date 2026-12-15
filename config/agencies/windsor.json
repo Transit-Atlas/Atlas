@@ -18,12 +18,12 @@
   "lastFeedExpiry": "20270307",
   "lastFeedVersion": "8512085f-e2f1-497d-8a7f-1d8ea55e91ee",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-720/latest.zip",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Windsor, Ontario",
     "Detroit, Michigan"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270307",
@@ -48,17 +48,16 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-720/latest.zip",
+  "lastFeedSourceUrl": "https://opendata.citywindsor.ca/Uploads/google_transit.zip",
   "lastPeekedExpiry": "20270307",
-  "lastServiceWeek": "4e20c721bbf1f91a",
+  "lastServiceWeek": "2aa17634c835201b",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261116",
   "lastRawArchiveKey": "20270307-2bf13996c927ddef",
@@ -71,5 +70,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "f85890a23f8e4129",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "0b7bcd9c9928d50c"
 }

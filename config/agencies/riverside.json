@@ -12,7 +12,7 @@
   "lastFeedVersion": "S1000250",
   "region": "California",
   "ntdId": "90031",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Riverside, California",
     "Moreno Valley, California",
@@ -25,7 +25,7 @@
     "Corona, California",
     "Menifee, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -47,8 +47,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -57,11 +56,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-98/latest.zip",
   "lastPeekedExpiry": "20270109",
-  "lastServiceWeek": "678ee05c73baa2d3",
+  "lastServiceWeek": "ec66c3c0a9bcca5b",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261119",
   "lastTimetableKey": "31b0f34fab2f85a5",
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20270109-a3d31227c97da06f",
-  "lastFeedContentKey": "4b6489a8e4b2ce52"
+  "lastFeedContentKey": "4b6489a8e4b2ce52",
+  "lastProcessConfigKey": "a4578242499c10f5"
 }

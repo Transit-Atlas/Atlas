@@ -16,17 +16,17 @@
   "feedUrl": "https://gtfs.wata.cadavl.com/WATA/GTFS/GTFS_WATA.zip",
   "region": "Virginia",
   "ntdId": "30076",
-  "lastFeedExpiry": "20270111",
+  "lastFeedExpiry": "20270114",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Newport News, Virginia",
     "Hampton, Virginia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270111",
+  "expiredFeedCheckExpiry": "20270114",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -37,15 +37,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 67,
-      "feedExpiry": "20270111",
+      "feedExpiry": "20270114",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -54,12 +53,13 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.wata.cadavl.com/WATA/GTFS/GTFS_WATA.zip",
-  "lastPeekedExpiry": "20270111",
-  "lastServiceWeek": "bbd31283abd25559",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261211",
-  "lastRawArchiveKey": "20270111-19a83bf1a27e22d5",
-  "lastFeedContentKey": "2fc2f06fbf357400",
-  "lastTimetableKey": "01d77dabf3539d51",
-  "timetableChangedAt": "20261211"
+  "lastPeekedExpiry": "20270114",
+  "lastServiceWeek": "643e4e7706d7dddf",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261214",
+  "lastRawArchiveKey": "20270114-c8adae5165c045c5",
+  "lastFeedContentKey": "5d9ac86a80cfd53f",
+  "lastTimetableKey": "9c897fb601ae9747",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "bff37c8e5dca79f3"
 }

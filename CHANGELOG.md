@@ -6,12 +6,16 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The map says when its frequency filter hides every route in view**: it sat blank, which read as broken; it now names the filter, time and day, with a button to show all routes.
+- **Studio opens over its agency with its routes drawn**: a cold load usually left the map on Toronto with nothing in view, because Studio's check for a first visit was used up by a render that was thrown away while Studio loaded.
 - **AI answers pass on every route and caveat the tools return**: answers were silently dropping routes, hours, and warnings the tools had given, so they read complete when they were not.
 - **Archive tools read a feed's end date and version correctly when its feed_info quotes them**: a quoted version containing a comma used to shift the end date into the wrong column, and doubled quotes stayed doubled.
 - **"WA Ferries" finds Washington State Ferries**: list_agencies with query "WA Ferries" matched 0 agencies and find_route with agency "WA Ferries" said it matched no agency here, although Washington State Ferries exists; a capitalised state abbreviation in a name ("WA", "OR") now reads as the state.
+- **Studio's Live page keeps to the map's filters**: with "every 15 min or better" set, the map drew 7 Halifax routes but Studio Live drew every recorded route; it now draws the same 7.
+- **Live, the MBTA archive pick, the History rebuild's feed checks and the feed audits read quoted feed fields as written**: a quoted comma, doubled quote or newline used to shift every later column (route and stop names, trip times, archive versions, calendar dates).
 - **Live says it is recording an agency still collecting its first days**: MiWay's Live report and the Live map said Live didn't cover any of its routes while Live was recording them.
 - **The beta site counts its visits in Umami, as a site of its own**: beta visits weren't counted at all; they stay apart from the public site's, and internal and localhost visits still aren't counted.
 - **The map settles sooner after it first opens**: route lines were restyled again for nothing each time an agency's data arrived.
+- **The MCP page's example map says which hours it shows**: it read "Sunday · Midday" beside a question about Sunday mornings; it now shows AM peak and Midday side by side, labelled "Sunday · AM peak and Midday, 6 AM–3 PM", covering every hour the question asks about.
 - **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
 - **The internal Analytics page warns about high page views until the comparison period is past the Nov 22 fix**: the warning went once the shown 28 days were clean, while the "vs prior 28 days" change still compared with over-counted weeks.
 - **The internal Analytics page's Overview shows engaged visits and where visits came from, and each figure names its period**: the big numbers didn't say they covered 28 days, and nothing showed whether visitors did more than glance at the map.

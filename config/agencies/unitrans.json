@@ -29,10 +29,10 @@
   "cities": [
     "Davis, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270321",
   "timezone": "America/Los_Angeles",
   "feedQuality": {
     "status": "review",
@@ -54,9 +54,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-15"
   },
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -70,5 +70,7 @@
   "lastFeedContentKey": "6acaf50a7af64984",
   "lastTimetableKey": "74f80afc018dffc5",
   "timetableChangedAt": "20261208",
-  "listingEndedOn": "20261211"
+  "listingEndedOn": "20261211",
+  "refusedFeedSha256": "8ac04f862d53d4596049406b458132afea6f88348f96e1c05474c37c017b3cf4",
+  "refusedSince": "20261214"
 }

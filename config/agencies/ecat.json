@@ -18,15 +18,15 @@
   "ntdId": "40038",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-13",
+  "lastRefreshedAt": "2026-12-15",
   "websiteUrl": "https://goecat.com/",
   "cities": [
     "Pensacola, Florida",
     "East Pensacola Heights, Florida"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270111-3edfb55454b9de1a",
-  "lastFeedCheckAt": "20261213",
+  "lastRawArchiveKey": "20270113-e6d9d1ea833ad57a",
+  "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -53,13 +53,23 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-13"
+    "checkedAt": "2026-12-15"
   },
-  "lastFeedContentKey": "65073fccf7a1b887",
+  "lastFeedContentKey": "98b7a0709d3b4e8d",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261211",
+  "lastFeedStart": "20261213",
   "lastServiceWeek": "0acccc2a9a56355b",
-  "feedObtainedAt": "20261212",
+  "feedObtainedAt": "20261214",
   "lastTimetableKey": "baa0c404e1e9de18",
-  "timetableChangedAt": "20261212"
+  "timetableChangedAt": "20261212",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "c0333ae7db18df22"
 }

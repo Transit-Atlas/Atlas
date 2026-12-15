@@ -10,15 +10,15 @@ on:
 permissions:
   contents: read
 
+# CIV-5851: the checks run as parallel jobs instead of one serial job; the test job is sharded
+# 4 ways across the matrix (`vitest run --shard=<n>/4`, passed through `npm run test --`). Every
+# job repeats checkout -> Atlas-Internal -> setup-node (npm cache) -> npm ci, as the one job did,
+# because jobs share no filesystem. The final `ci` job keeps the old job's exact name
+# ("Type Check · Test · Build", the required PR status) and needs every job above, so the
+# required check still covers the whole run and lands no earlier than the slowest part.
 jobs:
-  ci:
-    name: Type Check · Test · Build
+  typecheck:
     runs-on: ubuntu-latest
-    # Only for the automation pull requests (CIV-1029): a run dispatched on their branch reports its
-    # result as a commit status, the one write this needs.
-    permissions:
-      contents: read
-      statuses: write
 
     steps:
       - name: Checkout
@@ -39,8 +39,46 @@ jobs:
       - name: Type Check
         run: npm run typecheck
 
+  typecheck-workers:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Type Check Workers
         run: npm run typecheck:workers
+
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
 
       # CIV-1776: no unused file or export (knip.json lists the entry points: the app, api, local-api, workers, scripts and
       # pipeline; tests count as users). Pinned, run with npx so it adds no dependency.
@@ -82,13 +120,75 @@ jobs:
       - name: Check agency page summaries match the public data release
         run: npm run check:agency-pages
 
-      - name: Test
-        run: npm run test
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      # One failing shard must not cancel the others: every failure shows in one run.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test (shard ${{ matrix.shard }}/4)
+        run: npm run test -- --shard=${{ matrix.shard }}/4
+
+  mcp-gate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
 
       # CIV-3199: the MCP's pinned answers, the same check that gates the daily MCP deploy, so a change that moves one shows
       # here on its push instead of stopping the next morning's deploy.
       - name: MCP answer gate
         run: npm run -s check:mcp-gate
+
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - uses: ./.github/actions/atlas-internal
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Build
         run: npm run build
@@ -105,6 +205,38 @@ jobs:
           # CIV-4014: this build never ships; skip the Live summary read that Cloudflare challenges from GitHub runners.
           PRERENDER_SKIP_LIVE_SUMMARY: '1'
         run: npm run build
+
+  # The aggregate job: its name is the required PR status, byte for byte the old single job's,
+  # and `if: always()` lets it run (and report) even when a needed job failed.
+  ci:
+    name: Type Check · Test · Build
+    runs-on: ubuntu-latest
+    needs: [typecheck, typecheck-workers, checks, test, mcp-gate, build]
+    if: always()
+    # Only for the automation pull requests (CIV-1029): a run dispatched on their branch reports its
+    # result as a commit status, the one write this needs.
+    permissions:
+      contents: read
+      statuses: write
+
+    steps:
+      - name: Fail when a needed job did not succeed
+        env:
+          TYPECHECK: ${{ needs.typecheck.result }}
+          TYPECHECK_WORKERS: ${{ needs.typecheck-workers.result }}
+          CHECKS: ${{ needs.checks.result }}
+          TEST: ${{ needs.test.result }}
+          MCP_GATE: ${{ needs.mcp-gate.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          failed=0
+          for result in "$TYPECHECK" "$TYPECHECK_WORKERS" "$CHECKS" "$TEST" "$MCP_GATE" "$BUILD"; do
+            if [ "$result" != "success" ]; then
+              echo "::error::A needed job did not succeed (result: $result)."
+              failed=1
+            fi
+          done
+          exit "$failed"
 
       # CIV-1029: pull requests opened with GITHUB_TOKEN (rebuild-release and refresh-feeds: agency
       # pages, reprocess metadata) get no working pull_request run, and a dispatched run's check is not
