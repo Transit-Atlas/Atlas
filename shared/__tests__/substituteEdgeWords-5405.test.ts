@@ -15,14 +15,40 @@ describe('substituteEdgeText (CIV-5405)', () => {
   });
 });
 
-import { substituteBesideFigure } from '../stopRoutes';
+import { buildStopRoutes, substituteBesideFigure } from '../stopRoutes';
+import go41 from './fixtures/go-41-weekday-5405.json';
 
 describe('substituteBesideFigure (CIV-5405)', () => {
   it('is false for a row with no stand-in, or for the whole day', () => {
-    expect(substituteBesideFigure({} as never, 'evening')).toBe(false);
-    expect(substituteBesideFigure(row, 'all')).toBe(false);
+    expect(substituteBesideFigure({} as never, 'evening', undefined)).toBe(false);
+    expect(substituteBesideFigure(row, 'all', undefined)).toBe(false);
   });
   it('is false for a row whose card reads no figure in the period (no departures: a trip count or Irregular)', () => {
-    expect(substituteBesideFigure({ ...(row as object), departuresByHour: { 19: 1, 20: 1 } } as never, 'evening')).toBe(false);
+    expect(substituteBesideFigure({ ...(row as object), departuresByHour: { 19: 1, 20: 1 } } as never, 'evening', undefined)).toBe(false);
+  });
+});
+
+// CIV-5405, found on live data 2026-12-15: the check read the row's figure, not the buses at the stop, so a stop where 1 or 2 of them
+// come said "every 59 min until 12:59 AM", in another stop's clock time.
+describe('the stand-in until / from at a stop where few of the row\'s buses come', () => {
+  const plain = (t: string | undefined) => t?.replace(/\u2060/g, '').replace(/[\u00a0\u202f]/g, ' ');
+  const at = (stop: string, period: 'late' | 'midday' | 'amPeak', layer: unknown = go41) => buildStopRoutes({
+    siblingIdsByAgency: { go: new Set([stop]) }, routesByAgency: { go: new Set([(go41.features[0].properties as { routeId: string }).routeId]) },
+    layers: { go: layer as GeoJSON.FeatureCollection }, day: 'Weekday', period,
+  })[0]?.branches.find(b => b.headsign === 'Pickering GO');
+  it('GO 41 at stop 00144, weekday 11 PM-2 AM, 2 buses: reads its trips, no "every"', () => {
+    const row = at('00144', 'late');
+    expect(row?.periodText).toBeUndefined();
+    expect(plain(row?.tripsText)).toBe('2 trips from 11 PM–2 AM'); // without the stop-edges file, which narrows it to 1 AM
+  });
+  it('legitimate: stop 00312, where 3 of its buses come, keeps the until', () => {
+    expect(plain(at('00312', 'late')?.periodText)).toMatch(/^every 59 min until/);
+  });
+  it('a stop with counts but none in the period never reads the trips the row makes elsewhere', () => {
+    const none = structuredClone(go41) as unknown as { features: { properties: { stopOwnDepartures?: Record<string, Record<string, number>> } }[] };
+    for (const f of none.features) delete f.properties.stopOwnDepartures?.['00144']?.late;
+    const row = at('00144', 'late', none);
+    expect(row?.periodText).toBeUndefined();
+    expect(row?.tripsText ?? '').not.toMatch(/trip/);
   });
 });
