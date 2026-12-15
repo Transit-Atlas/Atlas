@@ -16,6 +16,7 @@ mcp/b3Leftovers-1838.test.ts
 mcp/branchShared-4789.test.ts
 mcp/branchTripsNote-r4m7.test.ts
 mcp/busesAnyTarget-5234.test.ts
+mcp/busesPresetsOnly-1787.test.ts
 mcp/cardLines-4734.test.ts
 mcp/cardLinesDirection-4792.test.ts
 mcp/closestNames-1671.test.ts

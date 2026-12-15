@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio says when an agency's bus counts are for the preset frequencies only**: it promised any frequency, then had no figure for TTC 32 every 5 minutes.
 - **Atlas Studio gives every route and slow stretch it lists, says it can't be edited, and labels shuttle bus counts as estimates**: answers named a few rows as if they were all, agreed to "fix" a published figure, and sized a bus shuttle on the train's trip time.
 - **Atlas Studio finds a route typed without its leading zero**: Hamilton's "2 Barton" matched no route, and its schedule-change answer said the route was in neither schedule.
 - **Atlas Studio picks the right tool for speed, place, on-demand and "running now" questions**: those tools opened with what they return rather than when to use them, so answers went to the wrong tool or none.

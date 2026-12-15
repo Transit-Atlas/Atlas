@@ -696,7 +696,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         ...(g.atTargetEven ? { neededAtWithBranchesEven: neededAt(g, 'even'), neededAtNote: MCP_ANSWER_NOTES.busesTargetOnSharedStretch } : {}),
       })),
       ...(await totalFor().then(t => (t ? { agencyTotal: t } : {}))),
-      targetsNote: MCP_ANSWER_NOTES.targets(vehicles),
+      // Atlas-Internal#1787 (CIV-5927): an agency whose figures are only the presets says so, not "any frequency".
+      targetsNote: res.groups.every(g => g.vehicleMinutes != null) ? MCP_ANSWER_NOTES.targets(vehicles) : MCP_ANSWER_NOTES.targetsPresetsOnly(vehicles),
       ...(missing ? { warning: MCP_ANSWER_NOTES.busesNoEveryFigure(every!, res.groups.filter(g => groupVehiclesAt(g, every!) == null).flatMap(g => g.routes)) } : {}),
       // CIV-4418 round 1 (B6): an assistant added Kingston's routes one by one and called the sum Atlas's.
       howToRead: MCP_ANSWER_NOTES.busesHowToRead(vehicles),
