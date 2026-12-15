@@ -20,6 +20,7 @@ import type { HistoryV2Sidecar } from '../shared/historyV2.js';
 import { isEntryPoint, parseFlags } from './historyPublishLib.js';
 import { historyV2FromEnv } from './historyV2Flag.js';
 import { planSidecarNoTrip, routeKeyMismatch } from './historyV2NoTrip.js';
+import { historyFeedConfig } from './historyFeedConfig.js';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -35,8 +36,10 @@ async function main(): Promise<number> {
   if (!historyV2FromEnv()) throw new Error('ATLAS_HISTORY_V2=1 is required (the route keys must match the v2 sidecars)');
 
   const index = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<Record<string, any>> };
-  const agency = index.agencies.find(a => a.slug === slug);
-  if (!agency) throw new Error(`unknown slug ${slug}`);
+  const listed = index.agencies.find(a => a.slug === slug);
+  if (!listed) throw new Error(`unknown slug ${slug}`);
+  // CIV-5858: this rebuilds past periods, so a map-only exclusion (historyKeepsExcludedRoutes) must not apply to them.
+  const agency = historyFeedConfig(listed);
   const splitKeys = (JSON.parse(readFileSync(resolve('config/history-route-splits.json'), 'utf8')) as Record<string, string[]>)[slug] ?? [];
 
   const r2 = await import('./r2.js');
