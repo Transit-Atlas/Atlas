@@ -267,7 +267,8 @@ export const MCP_ANSWER_NOTES = {
   startsAfterAllNight: 'The routes in allNightRoutes run all night: they have no first or last trip, so they are left out of routes and never "start after" a time. Say so beside the list.',
 
   // schedule_changes
-  noComparison: 'Atlas has not built a schedule comparison for this agency.',
+  // CIV-5965: Spokane (14 years of History, no comparison) answered with nothing, so the AI said Atlas had no past schedules.
+  noComparison: "Atlas has not built a comparison of this agency's two latest schedules, but its History holds its past schedules: use network_history for the whole network year by year, and route_history (with from_date and to_date for two dates) for a route. Say the change list isn't built, then give History's figures; never say Atlas has no past schedules.",
   // CIV-5243: schedule_changes for one route.
   changesRouteAdded: 'Added: it runs in the newer schedule, not the older one.',
   // #1650 (CIV-5377): an added or removed route's trips, and a route History doesn't have that the comparison names.

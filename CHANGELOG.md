@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio points to History when an agency has no schedule-change list**: asked what changed in Spokane's schedules, it answered with nothing, though History holds 14 years of them.
 - **Atlas Studio asks which place is meant when a name matches stops far apart**: "Spokane Transit Center" pooled three sites kilometres apart into one list of routes nearby and called it complete.
 - **Atlas Studio's "why figures differ" explanation starts with the reasons**: it opened with how the map is built, and a frequency search with no frequency now asks for one instead of listing every route as slower than asked.
 - **Atlas Studio's standards check gives every route's figures**: asked for a table of routes against a standard, answers had figures only for the failing routes.
