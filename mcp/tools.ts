@@ -26,7 +26,7 @@ import { tripHandlers } from './tripTools';
 import { transferHandlers } from './transferTools';
 import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
-import { agencyCount, agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
+import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
 import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongIso, endedLongEntry, scheduleEnds, pageOf, stopIdNameNote, endedRecentlyIso } from './toolHelpers';
 import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
@@ -92,15 +92,19 @@ async function agenciesNearAnswer(near: string, km: number) {
 
 /** CIV-5616: list_agencies with no filter: the total Atlas covers and why this server answers for fewer. */
 async function allAgenciesAnswer(entries: ReadonlyArray<AgencyGroup<Awaited<ReturnType<typeof data.availableAgencies>>[number]>>) {
-  // #2070: the total is what the Agencies page counts (agencyCount), never only the ones this server answers for.
-  const covered = agencyCount(await data.coveredAgencies());
-  const byTerms = covered - agencyCount(await data.publicAgencies());
-  const notHere = covered - byTerms - entries.length;
-  // CIV-5280 (Atlas-Internal#1639): the agencies over 90 days ended are counted apart, as totals.answeredHere counts
-  // them, so the two counts in one answer agree (626 here beside 619 in totals).
-  const ends = await scheduleEnds();
+  // #2070 + CIV-5843: the total is what the Agencies page counts, never only the ones this server answers for: the
+  // listed agencies (a parent once, long-ended feeds left out as the index leaves them out) on the covered catalog.
+  // A parent counts while any of its feeds is still listed (endedLongEntry needs every feed over).
+  const coveredAll = await data.coveredAgencies();
+  const ends = new Map(coveredAll.map((x): [string, string | null] => [x.slug, validThrough(x)]));
+  const listedCount = (xs: typeof coveredAll) => groupAgencies(xs).filter(g => !endedLongEntry(g.members, ends)).length;
+  const covered = listedCount(coveredAll);
+  const byTerms = covered - listedCount(await data.publicAgencies());
+  // CIV-5280 (Atlas-Internal#1639): the agencies over 90 days ended are counted apart from answeredHere, as
+  // totals.answeredHere counts them, so the two counts in one answer agree; they are not in `covered` (CIV-5843).
   const endedLong = entries.filter(e => endedLongEntry(e.members, ends)).length;
   const answered = entries.length - endedLong;
+  const notHere = covered - byTerms - answered;
   const why = [
     byTerms ? `${byTerms} left out because their data terms don't allow Atlas to serve their data to other tools (the Atlas map still shows them)` : '',
     notHere ? `${notHere} with no schedules on this server` : '',
