@@ -20,6 +20,8 @@ describe('page views note (CIV-5807)', () => {
     const page = readFileSync(resolve(__dirname, '../../src/pages/AnalyticsPage.tsx'), 'utf8');
     expect(page).toMatch(/pageViewsOverCounted\(w\.days,/);
     expect(page).toMatch(/C\.pageViewsNote\(shortDate\(PAGE_VIEWS_FIXED_ON\)/);
-    expect(page).not.toMatch(/2026-11-22|Nov 22/);
+    // The code, not its comments (which quote Ryan's dated words), never types the date.
+    const code = page.split('\n').filter(l => !/^\s*(\*|\/\/|\/\*)/.test(l)).join('\n');
+    expect(code).not.toMatch(/2026-11-22|Nov 22/);
   });
 });
