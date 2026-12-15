@@ -26,8 +26,9 @@ export const OVERVIEW_ORDER_ANALYTICS: { top: readonly TileKey[]; bottom: readon
 
 export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_COMBINED }: { include?: readonly McpInclude[]; who?: string; order?: typeof OVERVIEW_ORDER_COMBINED }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?overview=1`, d => d as McpOverviewResponse);
-  const data = load.state === 'loading' ? null : load.data;
-  if (!data?.available || !Array.isArray(data.rows)) return null;
+  if (load.state === 'loading') return null; // Usage, below, says it's loading
+  const data = load.data;
+  if (!data?.available || !Array.isArray(data.rows)) return <p className={PARAGRAPH}>{O.unavailable}</p>;
   const f = overviewFigures(data, include);
   const short = (text: string) => A.shorter(f.shorterDays, text);
   const tile = (k: TileKey) => (k === 'perQuestion'

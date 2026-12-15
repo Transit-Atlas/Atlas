@@ -161,6 +161,8 @@ export const MCP_DOCS = {
     /** CIV-5775: the same, on a page that shows one group of links. */
     introFor: (days: number, who: string) => `Use of the hosted server by ${who} over the last ${days} days.`,
     totals: { links: 'Links used', questions: 'Questions', calls: 'Tool calls', perQuestion: 'Calls per question', returning: 'Returning links' },
+    /** CIV-5591: said instead of the tiles when the hosted call log doesn't answer, so the page never shows nothing. */
+    unavailable: 'The key figures couldn’t load. The admin token isn’t on this Mac, or the hosted server didn’t answer.',
     /** The returning-links tile's second line, as the site's "of visitors". */
     returningShare: (percent: string) => `${percent} of links`,
   },
