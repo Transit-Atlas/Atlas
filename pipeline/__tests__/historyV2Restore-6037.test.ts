@@ -6,7 +6,7 @@ import { load } from 'js-yaml';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Remote } from '../history-v2-upload.js';
 import { replacementBackupKey } from '../historyV2Replace.js';
-import { runRestore } from '../history-v2-restore.js';
+import { runSidecarRestore } from '../history-v2-restore.js';
 
 const sidecar = (slug: string, periodKey: string, h: number, reading?: string) =>
   JSON.stringify({ version: 2, slug, periodKey, refDate: '20240910', routes: { A: { rep: { h } } }, ...(reading ? { reading } : {}) });
@@ -25,7 +25,7 @@ const makeRemote = async (): Promise<Remote> => ({
 });
 async function run(write: boolean): Promise<{ code: number; text: string }> {
   const lines: string[] = [];
-  const code = await runRestore({ argv: ['--run-dir', dir, '--ticket', 'CIV-6037', ...(write ? ['--write'] : [])], env: { ATLAS_HISTORY_V2: '1' }, log: l => lines.push(l), makeRemote });
+  const code = await runSidecarRestore({ argv: ['--run-dir', dir, '--ticket', 'CIV-6037', ...(write ? ['--write'] : [])], env: { ATLAS_HISTORY_V2: '1' }, log: l => lines.push(l), makeRemote });
   return { code, text: lines.join('\n') };
 }
 
@@ -80,7 +80,7 @@ describe('history-v2-restore (CIV-6037)', () => {
   });
 
   it('a write needs ATLAS_HISTORY_V2=1', async () => {
-    await expect(runRestore({ argv: ['--run-dir', dir, '--ticket', 'CIV-6037', '--write'], env: {}, makeRemote })).rejects.toThrow('--write refused');
+    await expect(runSidecarRestore({ argv: ['--run-dir', dir, '--ticket', 'CIV-6037', '--write'], env: {}, makeRemote })).rejects.toThrow('--write refused');
   });
 
   it('the workflow gives a dry run the read-only keys and runs write mode only beside no data release', () => {
