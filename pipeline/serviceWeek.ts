@@ -13,6 +13,7 @@ import { detectReferenceDate } from './transit-calendar.js';
 import { getActiveServiceIds } from './activeServiceIds.js';
 import { calendarFromNextServiceDates } from './serviceDates.js';
 import { readWeekOf } from './readWeek.js';
+import { serviceAnchor } from './serviceDays.js';
 import { endedServiceByRoute, holidayGapRoutes, laterServiceByRoute, lastServiceByRoute } from './seasonalPause.js';
 import { nearDuplicateTripIds } from './nearDuplicateTrips.js';
 import { labelOriginRowVariants } from './originRows.js';
@@ -89,7 +90,7 @@ export function readServiceWeek(
       calendarDates: gtfs.calendarDates ?? [],
       trips: gtfs.trips ?? [],
       weekDates: Object.values(riderWeek.week.dates).filter((d): d is string => !!d),
-      runDate: options!.serviceAnchor!,
+      runDate: options!.serviceAnchor ?? serviceAnchor(),
     })])].sort()
     : [];
   // CIV-4398: every route's last service date in the feed, so a later release gate can tell a line whose own service
