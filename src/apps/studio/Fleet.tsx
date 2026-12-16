@@ -323,8 +323,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   const { agencies } = useAgencies();
   // CIV-6087: the whole of the agency card's top, as on Live and the main map (AgencyPageHeader).
   const agencyEntry = agencies.find(x => x.slug === slug) ?? null;
-  // The agency's own "now", as the MCP reads it (mcp/nowClock.ts): its service day and time of day, kept current (CIV-6205).
-  const now = useAgencyNow(slug, agency, agencies.find(a => a.slug === slug)?.timezone);
+  // The agency's own "now", by the rules the MCP's clock reads: its service day and time of day, kept current (CIV-6205).
+  const now = useAgencyNow(slug, agencies.find(a => a.slug === slug)?.timezone);
   const nowPeriod = (now?.period ?? getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone)) as PeriodKey;
   // The fleet file is Weekday only (scripts/studio/vehicles-needed.ts): on a Saturday or Sunday its counts are not today's, so
   // the scheduled figure is left out rather than shown as today's, whether Now or a picked time of day. The chart above
