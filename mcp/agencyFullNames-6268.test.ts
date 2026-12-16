@@ -20,7 +20,7 @@ const store = {
 } as unknown as AtlasStore;
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const asked = async (q: string): Promise<string[]> => {
-  try { const a = await data.findAgency(q); return a ? [a.slug] : []; } catch (e) { return e instanceof data.AgencyChoiceError ? e.agencies.map(a => a.slug) : [String(e)]; }
+  try { const a = await data.findAgency(q); return a ? [a.slug] : []; } catch (e) { return e instanceof data.AgencyChoiceError ? e.candidates.map(a => a.slug) : [String(e)]; }
 };
 
 describe('agencies found by their full names (CIV-6268)', () => {
