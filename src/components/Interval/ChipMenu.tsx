@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { FLOATING_CARD, PANEL_ENTER_TOP, TRANSITION_SLOW } from '../../styles';
 import Reveal from '../ui/Reveal';
@@ -67,17 +68,9 @@ export function ChipMenu({ label, active, open, onToggle, panelClassName, classN
   // some hold a search box), not a menu, so `aria-haspopup` is generic rather than "menu".
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && open) {
-      event.preventDefault();
-      // Stop the same Escape reaching Interval's window listener, which would also clear the card behind the menu.
-      event.stopPropagation();
-      onToggle();
-      buttonRef.current?.focus();
-    }
-  };
+  useEscapeKey(() => { onToggle(); buttonRef.current?.focus(); }, open);
   return (
-    <div className={`relative ${width ?? ''} ${className}`} onKeyDown={onKeyDown}>
+    <div className={`relative ${width ?? ''} ${className}`}>
       <button ref={buttonRef} onClick={onToggle} className={`${topBarChipClass(active)} ${width ? 'w-full' : ''}`} aria-label={ariaLabel} aria-haspopup="true" aria-expanded={open} aria-controls={open ? panelId : undefined}>
         {label}
         {arrow && <ChevronDown className={`ml-1 w-3.5 h-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}

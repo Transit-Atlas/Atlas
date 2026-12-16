@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useDialogFocus } from '../useDialogFocus';
+import { useEscapeKey } from '../useEscapeKey';
 
 afterEach(cleanup);
 
@@ -72,5 +73,25 @@ describe('useDialogFocus (CIV-6113)', () => {
     expect(document.activeElement).toBe(dialog);
     fireEvent.keyDown(document, { key: 'Tab' });
     expect(document.activeElement).toBe(dialog);
+  });
+
+  it('with one dialog over another, Escape and Tab act on the top one only', () => {
+    const closed: string[] = [];
+    function Dialog({ name }: { name: string }) {
+      const ref = useRef<HTMLDivElement>(null);
+      useDialogFocus(ref, true);
+      useEscapeKey(() => closed.push(name));
+      return <div ref={ref} tabIndex={-1}><button type="button">{name} first</button><button type="button">{name} last</button></div>;
+    }
+    const { rerender } = render(<Dialog name="Under" />);
+    rerender(<><Dialog name="Under" /><Dialog name="Over" /></>);
+    screen.getByRole('button', { name: 'Over last' }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Over first' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(closed).toEqual(['Over']);
+    rerender(<Dialog name="Under" />);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(closed).toEqual(['Over', 'Under']);
   });
 });

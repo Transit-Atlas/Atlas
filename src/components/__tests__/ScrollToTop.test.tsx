@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, Link } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ScrollToTop from '../ScrollToTop';
@@ -46,6 +47,29 @@ describe('ScrollToTop focus (CIV-6113)', () => {
     expect(heading).toHaveAttribute('tabindex', '-1');
     expect(document.activeElement).toBe(heading);
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  it('waits for a page that loads late, and leaves focus alone if the person moved it', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    for (const moved of [false, true]) {
+      let arrive = () => {};
+      const Late = lazy(() => new Promise<{ default: () => ReactNode }>(r => { arrive = () => r({ default: () => <main><PageTitle>Late page</PageTitle></main> }); }));
+      render(
+        <MemoryRouter initialEntries={['/']}>
+          <ScrollToTop /><input aria-label="Elsewhere" />
+          <Routes>
+            <Route path="/" element={<Link to="/late">Go to late</Link>} />
+            <Route path="/late" element={<Suspense fallback={<main>Loading</main>}><Late /></Suspense>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      fireEvent.click(screen.getByRole('link', { name: 'Go to late' }));
+      await act(async () => { await new Promise(r => setTimeout(r, 60)); });
+      if (moved) screen.getByLabelText('Elsewhere').focus();
+      await act(async () => { arrive(); await new Promise(r => setTimeout(r, 20)); });
+      expect(document.activeElement).toBe(moved ? screen.getByLabelText('Elsewhere') : screen.getByRole('heading', { name: 'Late page' }));
+      cleanup();
+    }
   });
 
   it('leaves focus and scroll alone for a same-page hash move', () => {

@@ -1,11 +1,12 @@
 import { useEffect, type RefObject } from 'react';
+import { pushLayer } from './openLayers';
 
 /** The controls Tab can reach inside a dialog: links, enabled form controls and anything with a tab index other than -1. */
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** The dialog's tabbable controls, skipping any inside an inert frame (a fading layer is never reached, CIV-6113). */
+/** The dialog's tabbable controls: none in an inert frame, and none hidden at this width or in a closed section (Tab never reaches those, so it would walk out past them). */
 function focusableIn(container: HTMLElement): HTMLElement[] {
-  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => !el.closest('[inert]'));
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => !el.closest('[inert]') && (el.checkVisibility?.() ?? true));
 }
 
 /**
@@ -19,10 +20,11 @@ export function useDialogFocus(containerRef: RefObject<HTMLElement | null>, open
     if (!open) return;
     const container = containerRef.current;
     if (!container) return;
+    const layer = pushLayer('focus');
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     (focusableIn(container)[0] ?? container).focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') return;
+      if (event.key !== 'Tab' || !layer.isTop()) return;
       const items = focusableIn(container);
       if (items.length === 0) {
         event.preventDefault();
@@ -46,6 +48,7 @@ export function useDialogFocus(containerRef: RefObject<HTMLElement | null>, open
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      layer.remove();
       if (trigger && document.contains(trigger)) trigger.focus();
     };
   }, [open, containerRef]);
