@@ -17,7 +17,9 @@ export const tripsOf = (c: ServiceDay): number => signatureTrips(c.signature);
  *
  * 1. A weekday that is a public holiday in the agency's region is left out (Ryan, 2026-12-15: "No it should count as a
  *    holiday"), and the weekday is the week's other days. One the feed runs as an ordinary same weekday stays in: its
- *    service is no holiday's, and a Monday-only route keeps its day. One the file doesn't reach is left out too (a file ending
+ *    service is no holiday's, and a Monday-only route keeps its day. So does one that runs as two or more of this week's own
+ *    ordinary weekdays do (St-Lévis, Monday December 28: the break's weekday, not a Boxing Day service); one alone could be
+ *    Christmas Eve's short day. One the file doesn't reach is left out too (a file ending
  *    December 31 read January 1 from December 18, and Lafayette's routes out for the break came back on Friday). Saturday and
  *    Sunday are read as they run.
  * 2. A day the file doesn't cover (it starts or ends within the week) reads the nearest same weekday of a week that runs as
@@ -38,7 +40,10 @@ export function runningWeekOf(table: ServiceDayTable, region?: string | null): S
   const holiday = (c: ServiceDay): boolean => {
     const n = dayNumber(c.date);
     if (dayIndex(n) >= WEEKDAYS.length || !isHolidayWeekday(c.date, region)) return false;
-    return !all.some(o => o !== c && dayIndex(dayNumber(o.date)) === dayIndex(n) && o.signature === c.signature && o.signature !== '' && !isHolidayWeekday(o.date, region));
+    if (c.signature === '') return true;
+    const runsAs = (o: ServiceDay | null): boolean => !!o && o !== c && o.signature === c.signature && !isHolidayWeekday(o.date, region);
+    if (own.slice(0, WEEKDAYS.length).filter(runsAs).length >= 2) return false;
+    return !all.some(o => dayIndex(dayNumber(o.date)) === dayIndex(n) && runsAs(o));
   };
 
   // A file can list a sliver of service before its timetable starts, so its first day is the first at MIN_WEEK_TRIP_SHARE of the busiest.

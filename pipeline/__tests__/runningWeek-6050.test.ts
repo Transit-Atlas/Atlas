@@ -41,6 +41,10 @@ describe('the running week', () => {
     const { week } = read('20261221', { calendarDates: [] });
     expect(week.dates.Friday).toBe('20261225');
   });
+  it('a holiday that runs only as Christmas Eve\'s short day does is still left out', () => {
+    const { week } = read('20261221', { calendarDates: [...calendarDates, ...off('wk', '20261224'), ...add('sun', '20261224')] });
+    expect(week.dates).toMatchObject({ Thursday: '20261224', Friday: null });
+  });
   it('a school break with no holiday is told apart, so History saves nothing from it', () => {
     const { week, unusual } = read('20261216', { calendarDates: off('school', '20261214', '20261215', '20261216', '20261217', '20261218') });
     expect(week.services.Wednesday).toEqual(['wk']);

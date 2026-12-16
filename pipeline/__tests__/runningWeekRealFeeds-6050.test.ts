@@ -1,4 +1,4 @@
-// CIV-6050: three real calendars (December 2026, trips per service and route) that a review found read wrong.
+// CIV-6050: four real calendars (December 2026, trips per service and route) that a review found read wrong.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -29,6 +29,12 @@ describe('real calendars in the running week', () => {
       expect(lines('Friday').has(line)).toBe(false);
       expect(read('citybus-lafayette', '20261207').lines('Friday').has(line)).toBe(true);
     }
+  });
+  it('St-Lévis: Monday December 28 runs the break\'s own weekday, so it counts, and route 15 keeps three full weekdays', () => {
+    const { week, lines } = read('stlevis', '20261228');
+    expect(week.dates).toMatchObject({ Monday: '20261228', Wednesday: '20261230', Friday: null });
+    expect(lines('Monday').has('15')).toBe(true);
+    expect(lines('Thursday').has('15')).toBe(false);
   });
   for (const slug of ['ncsu-wolfline', 'juneau']) {
     it(`${slug}: the week of January 4 is still the break, and the week after is not`, () => {
