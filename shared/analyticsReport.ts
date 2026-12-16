@@ -13,7 +13,8 @@ export const ANALYTICS_API_URL = apiPath('analytics');
 /**
  * The page's periods, in days, ending yesterday (today is still filling in). Ryan, 2026-11-22: "Maybe last 14 and 28?",
  * then "instead of a 7/14/28 day switcher ... what if we just showed all that data without needing a switcher": every
- * chart shows the longer one (ANALYTICS_MAIN_DAYS) and each key figure also gives the shorter one's count.
+ * chart and key figure shows the longer one (ANALYTICS_MAIN_DAYS), and the shorter one's count is no longer repeated
+ * beside each figure.
  */
 export const ANALYTICS_RANGES = [14, 28] as const;
 export const ANALYTICS_MAIN_DAYS = 28;
@@ -109,12 +110,10 @@ export const ANALYTICS_COPY = {
   title: 'Analytics',
   card: 'Visits, top pages and countries from Google Analytics.',
   intro: (days: number) => `Visits to the public site from Google Analytics over the last ${days} days, up to yesterday.`,
-  /** A key figure's count for the shorter period. */
-  shorter: (days: number, count: string) => `Last ${days} days: ${count}`,
   figuresHeading: 'Overview',
   /**
-   * CIV-5781: each tile's window (Ryan said yes to labelling the big number's), and the two new tiles. Not asked for: the
-   * wording of these and of ownVisits (Strategy's critique on CIV-5774), held for the marketing round.
+   * CIV-5781: the tiles' window, said once under Overview, and the two new tiles. Not asked for: the wording of these and
+   * of ownVisits (Strategy's critique on CIV-5774), held for the marketing round.
    */
   window: (days: number) => `Last ${days} days`,
   engaged: 'Engaged visits',
@@ -122,9 +121,8 @@ export const ANALYTICS_COPY = {
   topSource: 'Top source',
   /** The engaged tile's line: how many visits that is. */
   engagedCount: (count: string, visits: string) => `${count} of ${visits} visits`,
-  /** The top source's line and its 14-day line. */
+  /** The top source's line. */
   sourceShare: (percent: string) => `${percent} of visits`,
-  sourceShorter: (days: number, source: string, percent: string) => `Last ${days} days: ${source}, ${percent}`,
   /** CIV-6072 (Ryan, of the Internal tab: "it never showed anything in the first place"): the tab is gone; this one line stays. */
   ownVisits: 'Atlas’s own visits aren’t counted when the site is opened with ?atlas_internal=1.',
   /** "On this page" labels, one or two words each (Ryan, 2026-11-22: "On this page stuff is supposed to be 1-2 words max"). */

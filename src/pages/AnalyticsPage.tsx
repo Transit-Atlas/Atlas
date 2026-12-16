@@ -6,7 +6,7 @@ import {
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import PageSection, { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
-import FigureTile, { changeLine, FigureTiles } from '../components/ui/FigureTile';
+import FigureTile, { changeLine, FigureGrid } from '../components/ui/FigureTile';
 import { type DataTableColumn } from '../components/ui/DataTable';
 import LineChart from '../components/charts/LineChart';
 import RankedBars from '../components/charts/RankedBars';
@@ -34,11 +34,12 @@ import { BRANCH_STACK_COLORS, FALLBACK_GREY } from '../../shared/rules/colours';
  * top pages and sources as the Frequent Service story's ranked bars, and a note while a period still holds the page views
  * GA over-counted before PAGE_VIEWS_FIXED_ON. Then: "I don't like how Last 7 and Last 28 are basically two separate pages
  * on top of each other" and "Maybe last 14 and 28?", then "instead of a 7/14/28 day switcher ... what if we just showed all
- * that data without needing a switcher like intuitively" (every chart shows 28 days; each key figure adds its last-14-days
- * count), and "Should countries
+ * that data without needing a switcher like intuitively" (every chart shows 28 days), and "Should countries
  * be a basic lil map" (Free Child Fares' state and province tile map, with countries outside it listed beside). Then, asked
  * what's missing, "Yes to all": time per visit and returning visitors as key figures, what visitors did (Atlas's own
- * events), and top cities under the map.
+ * events), and top cities under the map. The key figures no longer repeat the period on every tile or add the shorter
+ * period's count beside the figure: the period is said once under Overview, and each tile keeps its figure and one line
+ * (the 7-day figures were never read, so there is no 7/14/28 choice to offer from what is already read).
  */
 
 const SECTIONS = [
@@ -72,6 +73,13 @@ function overCounted(w: AnalyticsWindow): boolean {
 
 const secondsText = (seconds: number) => minutesText(seconds / 60);
 
+/** The visit-length figure and its unit apart ("2.2", "min"), so the unit sits smaller beside the figure on one line. */
+function secondsParts(seconds: number): { value: string; unit?: string } {
+  const text = secondsText(seconds);
+  const at = text.lastIndexOf(' ');
+  return at > 0 ? { value: text.slice(0, at), unit: text.slice(at + 1) } : { value: text };
+}
+
 /** CIV-5781: the most common source (sources added up under one name, as in the Sources bars) and its share of visits. */
 function topSource(w: AnalyticsWindow): { name: string; share: string } | null {
   const top = renamedRows(w.sources, sourceName)[0];
@@ -79,30 +87,27 @@ function topSource(w: AnalyticsWindow): { name: string; share: string } | null {
 }
 const engagedShare = (w: AnalyticsWindow) => percentText(w.totals.visits > 0 ? w.engaged.now / w.totals.visits : 0);
 
-function Figures({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow }) {
+function Figures({ w }: { w: AnalyticsWindow }) {
   const counts: Array<keyof Omit<AnalyticsTotals, 'visitSeconds'>> = ['visitors', 'visits', 'pageViews'];
-  const short = (text: string) => (shorter ? C.shorter(shorter.days, text) : undefined);
-  const period = C.window(w.days);
-  const source = topSource(w), shorterSource = shorter && topSource(shorter);
+  const source = topSource(w);
+  const visitTime = secondsParts(w.totals.visitSeconds);
+  // The period is said once, under the heading; each tile keeps its figure and one line (its change, or its share).
   return (
     <>
-      <FigureTiles
-        bottomFour
-        top={counts.map(k => (
-          <FigureTile key={k} name={C.totals[k]} period={period} value={countText(w.totals[k])} shorter={short(countText(shorter?.totals[k] ?? 0))} note={changeLine(w.totals[k], w.previous[k], w.days)} />
-        ))}
-        bottom={<>
-          <FigureTile name={C.engaged} hint={C.engagedDefinition} period={period} value={engagedShare(w)} shorter={shorter && short(engagedShare(shorter))}
-            note={C.engagedCount(countText(w.engaged.now), countText(w.totals.visits))} />
-          <FigureTile name={C.totals.returning} period={period} value={countText(w.returning)} shorter={short(countText(shorter?.returning ?? 0))}
-            note={C.returningShare(percentText(w.totals.visitors > 0 ? w.returning / w.totals.visitors : 0))} />
-          <FigureTile name={C.topSource} period={period} value={source?.name ?? MISSING_VALUE}
-            shorter={shorter ? (shorterSource ? C.sourceShorter(shorter.days, shorterSource.name, shorterSource.share) : short(MISSING_VALUE)) : undefined}
-            note={source ? C.sourceShare(source.share) : MISSING_VALUE} />
-          <FigureTile name={C.totals.visitSeconds} period={period} value={secondsText(w.totals.visitSeconds)} shorter={short(secondsText(shorter?.totals.visitSeconds ?? 0))}
-            note={changeLine(w.totals.visitSeconds, w.previous.visitSeconds, w.days)} />
-        </>}
-      />
+      <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.window(w.days)}</p>
+      <FigureGrid tiles={[
+        ...counts.map(k => (
+          <FigureTile key={k} name={C.totals[k]} value={countText(w.totals[k])} note={changeLine(w.totals[k], w.previous[k], w.days)} />
+        )),
+        <FigureTile key="engaged" name={C.engaged} hint={C.engagedDefinition} value={engagedShare(w)}
+          note={C.engagedCount(countText(w.engaged.now), countText(w.totals.visits))} />,
+        <FigureTile key="returning" name={C.totals.returning} value={countText(w.returning)}
+          note={C.returningShare(percentText(w.totals.visitors > 0 ? w.returning / w.totals.visitors : 0))} />,
+        <FigureTile key="topSource" name={C.topSource} value={source?.name ?? MISSING_VALUE}
+          note={source ? C.sourceShare(source.share) : MISSING_VALUE} />,
+        <FigureTile key="visitTime" name={C.totals.visitSeconds} value={visitTime.value} unit={visitTime.unit}
+          note={changeLine(w.totals.visitSeconds, w.previous.visitSeconds, w.days)} />,
+      ]} />
       <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.ownVisits}</p>
     </>
   );
@@ -217,12 +222,12 @@ function DailyCharts({ w }: { w: AnalyticsWindow }) {
   );
 }
 
-function Period({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow }) {
+function Period({ w }: { w: AnalyticsWindow }) {
   const mapViews = w.pages.find(p => p.name === HOME_PATH)?.value;
   return (
     <>
       <PageSection id={OVERVIEW.id} title={OVERVIEW.nav}>
-        <Figures w={w} shorter={shorter} />
+        <Figures w={w} />
       </PageSection>
       {w.daily.length > 1 && (
         <PageSection id={DAILY.id} title={DAILY.nav}>
@@ -258,7 +263,6 @@ export default function AnalyticsPage() {
   useEffect(() => { document.title = tabTitle(C.title); }, []);
   const windows = data?.available ? data.windows : [];
   const w = windows.find(x => x.days === ANALYTICS_MAIN_DAYS);
-  const shorter = windows.find(x => x.days < ANALYTICS_MAIN_DAYS);
   return (
     <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [] }}>
       <PageTitle>{C.title}</PageTitle>
@@ -269,7 +273,7 @@ export default function AnalyticsPage() {
             <>
               {data.available && data.asOf && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{asOfLine(data.asOf, data.staleBecause)}</p>}
               {overCounted(w) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}
-              <Period w={w} shorter={shorter} />
+              <Period w={w} />
             </>
           )}
     </DocsPageLayout>

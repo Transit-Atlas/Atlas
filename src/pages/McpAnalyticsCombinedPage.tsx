@@ -13,7 +13,7 @@ import ScrollX from '../components/ui/ScrollX';
 import { questionColumns, recentQuestionRows } from './mcpTestColumns';
 import McpTestTallyTabs from './McpTestTallyTabs';
 import { PARAGRAPH, SECTIONS, Section, TT, useInclude } from './mcp/mcpShared';
-import { Usage, useUsageDays } from './mcp/McpUsage';
+import { useUsageDays } from './mcp/McpUsage';
 import { Overview } from './mcp/McpOverview';
 import { Calls } from './mcp/McpCalls';
 import { MCP_ANALYTICS_COMBINED_PATH, MCP_TESTING_PATH } from '../../shared/rules/paths';
@@ -37,7 +37,7 @@ export default function McpAnalyticsCombinedPage() {
       <p className={PARAGRAPH}>{C.pages.combinedNote}</p>
       {menu}
       {/* CIV-5591: the site Overview's key figures, for the MCP, at the top of Usage. */}
-      <Section id="mcp-usage"><Overview include={include} /><Usage include={include} days={days} onDays={setDays} /></Section>
+      <Section id="mcp-usage"><Overview include={include} days={days} onDays={setDays} /></Section>
       <Section id="mcp-rounds">
         <p className={PARAGRAPH}>{TT.intro}</p>
         {shownTally ? (

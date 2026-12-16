@@ -153,8 +153,7 @@ export const MCP_DOCS = {
     notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily update, so its figures here count every link.',
   },
   // CIV-5591 (Ryan, 2026-12-14: "should we add smth like this to the mcp page at the top too"): the site Overview's tiles with
-  // the call log's equivalents; the change, shorter-period and no-earlier lines are the site's own (ANALYTICS_COPY). Not asked
-  // for: these names.
+  // the call log's equivalents; the change and no-earlier lines are the site's own (ANALYTICS_COPY). Not asked for: these names.
   overview: {
     /** CIV-5591: the tiles' window, said the way the site's usage intro says it ("over the last 28 days"). */
     intro: (days: number) => `Use of the hosted server over the last ${days} days, from the links Include picks.`,

@@ -7,13 +7,15 @@ import { describe, expect, it } from 'vitest';
 const read = (p: string) => readFileSync(resolve(__dirname, '../../..', p), 'utf8');
 
 describe('one figure card on the internal pages (CIV-6071)', () => {
-  it('the plain and the charted card share the frame, name, figure and line styles', () => {
-    for (const f of ['components/ui/FigureTile.tsx', 'components/charts/SparkTile.tsx']) {
-      const s = read(f);
-      expect(s, f).toMatch(/<Card [^>]*tone="surface" padding="tight"/);
-      for (const part of ['frame', 'name', 'value', 'line']) expect(s, `${f} ${part}`).toContain(`FIGURE_CARD.${part}`);
-      expect(s, f).not.toMatch(/text-(lg|2xl|3xl|4xl) font-black|rounded-lg border/);
-    }
+  it('the one tile (plain or charted) uses the shared frame, name, figure, unit and line styles', () => {
+    const s = read('components/ui/FigureTile.tsx');
+    expect(s).toMatch(/<Card [^>]*tone="surface" padding="tight"/);
+    for (const part of ['frame', 'name', 'value', 'unit', 'line']) expect(s, part).toContain(`FIGURE_CARD.${part}`);
+    expect(s).not.toMatch(/text-(lg|2xl|3xl|4xl) font-black|rounded-lg border/);
+    // charts/SparkTile is only the compat adapter for BuildStatsPage: it draws no card of its own.
+    const adapter = read('components/charts/SparkTile.tsx');
+    expect(adapter).toMatch(/from '\.\.\/ui\/FigureTile'/);
+    expect(adapter).not.toMatch(/<Card |FIGURE_CARD/);
   });
   it('the internal figure pages draw no card of their own', () => {
     for (const f of ['pages/BuildStatsPage.tsx', 'pages/mcp/McpOverview.tsx', 'pages/mcp/McpUsage.tsx']) expect(read(f), f).not.toMatch(/rounded-(lg|xl|2xl)|bg-\[var|border-\[var/);

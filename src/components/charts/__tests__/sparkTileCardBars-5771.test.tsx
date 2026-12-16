@@ -10,15 +10,15 @@ const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8
 
 describe('usage tiles draw the route card sparkline (CIV-5771)', () => {
   it('the card chart and the tile both render through the shared SparkBar and SparkColumns', () => {
-    for (const file of ['../../Interval/HeadwaySparkline.tsx', '../SparkTile.tsx']) {
+    for (const file of ['../../Interval/HeadwaySparkline.tsx', '../../ui/FigureTile.tsx']) {
       // CIV-5976: the whole row now (SparkColumns, which draws SparkColumnBox), not only the column and bar.
       expect(src(file)).toMatch(/import \{[^}]*SparkBar[^}]*SparkColumns[^}]*\} from '(\.\.\/charts|\.)\/SparkBar'/);
       expect(src(file)).toMatch(/<SparkBar /);
     }
     // No bar of its own: the tile has no inline-styled bar span left.
-    expect(src('../SparkTile.tsx')).not.toMatch(/<span aria-hidden="true" className=\{`block/);
-    // The MCP usage tiles and the link dialog use the one tile.
-    for (const file of ['../../../pages/mcp/McpUsage.tsx', '../../../pages/mcp/McpLinkDialog.tsx']) expect(src(file)).toMatch(/import SparkTile from '..\/..\/components\/charts\/SparkTile'/);
+    expect(src('../../ui/FigureTile.tsx')).not.toMatch(/<span aria-hidden="true" className=\{`block/);
+    // The MCP overview tiles and the link dialog use the one tile.
+    for (const file of ['../../../pages/mcp/McpOverview.tsx', '../../../pages/mcp/McpLinkDialog.tsx']) expect(src(file)).toMatch(/import FigureTile[^\n]*from '..\/..\/components\/ui\/FigureTile'/);
   });
 
   it('a day with none draws the short grey mark, and the first and last dates sit under the bars', () => {
