@@ -6,19 +6,25 @@
  *     it, else the date recorded there; and, where it's cheap and read-only, whether the token still works.
  *  3. The published releases' change records (CIV-6026): each kept release with no record in Atlas-Internal is flagged,
  *     since releases are pruned to 3 and a pruned one's record can never be written.
+ *  4. Scheduled starts that never happened: the daily deploy's slot (started by the Cloudflare cron in
+ *     workers/daily-deploy-cron, CIV-3277) and the Monday feed refresh's slot. This check runs on GitHub's own
+ *     schedule, never through that Worker, and it only alarms: it starts nothing.
  * Anything wrong opens or updates one issue in Transit-Atlas/Atlas-Internal; the issue closes itself when all is well.
  * Reads only: no token is created, changed or printed. `--dry-run` prints the report and what it would post.
  *
  * Env (each optional; a missing one is reported, not fatal): VERCEL_TOKEN (+ VERCEL_SCOPE), ISSUES_TOKEN,
- * CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the secrets named in the config.
+ * GITHUB_TOKEN (reads the run lists for section 4), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the secrets
+ * named in the config.
  */
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
+import { nextFeedRefreshRun } from '../../shared/feedRefresh.ts';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.ts';
-import { ISSUES_REPO } from '../agents/lib/github.ts';
+import { DAILY_DEPLOY_UTC } from '../../workers/daily-deploy-cron/src/index.ts';
+import { CODE_REPO, ISSUES_REPO } from '../agents/lib/github.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 import { reportTokenVia } from './mcp-token-via.ts';
 
@@ -222,6 +228,106 @@ export function recordLine(missing: readonly string[] | string): string {
   return missing.length ? `Release change records: none for ${missing.join(', ')}.` : 'Release change records: every kept release has one.';
 }
 
+// ---------- 4. Scheduled starts that never happened ----------
+
+/** The workflows whose start is watched, and the GitHub event that counts as started for each. */
+const DAILY_DEPLOY_FILE = 'vercel-daily-deploy.yml';
+const WEEKLY_REFRESH_FILE = 'refresh-feeds.yml';
+/** How long after its slot the daily deploy may start before it counts as missed (the Cloudflare cron starts it within a minute). */
+export const START_GRACE_MS = 3_600_000;
+/** The Monday refresh may start as late as Tuesday on GitHub's late crons (CIV-3277), so it gets a day of grace. */
+export const REFRESH_START_GRACE_MS = 24 * 3_600_000;
+
+export interface StartedRun { createdAt: string; event: string }
+export interface MissedStarts { problems: string[]; unchecked: string[] }
+
+/** The latest daily slot (hour:minute UTC) at or before `now`. */
+export function dailyDueAt(hour: number, minute: number, now: number): number {
+  const at = new Date(now);
+  at.setUTCHours(hour, minute, 0, 0);
+  return at.getTime() <= now ? at.getTime() : at.getTime() - DAY_MS;
+}
+
+/** The latest weekly slot for a `minute hour * * weekday` cron at or before `now`, or null for a cron it can't read. */
+export function weeklyDueAt(cron: string, now: number): number | null {
+  const next = nextFeedRefreshRun(cron, new Date(now - 7 * DAY_MS))?.getTime();
+  if (next === undefined) return null;
+  return next <= now ? next : next - 7 * DAY_MS;
+}
+
+/**
+ * Why a scheduled start never happened, or null. Only a run of the expected kind at or after the slot counts:
+ * a scoped dispatched refresh (the daily feed check's) is not the Monday full refresh, and last week's run is
+ * not this week's. `onlyWithinGrace`: a hand run looks the same as the cron's (both are dispatched), so a deploy started
+ * hours after its slot doesn't hide a dead cron. A run that started and then failed is its own alarm's job, not this one's.
+ */
+export function missedStartProblem(what: string, due: number, graceMs: number, runs: readonly StartedRun[], event: string, now: number, onlyWithinGrace = false): string | null {
+  if (now < due + graceMs) return null;
+  if (runs.some(r => r.event === event && /^\d{4}-\d{2}-\d{2}T/.test(r.createdAt) && Date.parse(r.createdAt) >= due
+    && (!onlyWithinGrace || Date.parse(r.createdAt) <= due + graceMs))) return null;
+  return `${what} never started for its ${new Date(due).toISOString().slice(0, 16).replace('T', ' ')} UTC slot.`;
+}
+
+export function missedLine(missed: MissedStarts): string {
+  const parts = [...missed.problems, ...missed.unchecked];
+  return parts.length ? `Scheduled starts: ${parts.join(' ')}` : 'Scheduled starts: the daily deploy and the Monday refresh both started.';
+}
+
+/**
+ * Runs of one workflow on main since `due` started by `event`, or why they couldn't be read. Read-only; starts nothing.
+ * GitHub filters by event: by midweek the refresh's hand runs fill the first page, and Monday's would read as missing.
+ */
+async function readStartedRuns(file: string, due: number, event: string): Promise<StartedRun[] | string> {
+  try {
+    const token = process.env.GITHUB_TOKEN;
+    const since = encodeURIComponent(new Date(due).toISOString());
+    const res = await fetch(`https://api.github.com/repos/${CODE_REPO}/actions/workflows/${file}/runs?branch=main&event=${event}&created=>=${since}&per_page=100`, timed({
+      headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    }));
+    if (!res.ok) { await res.body?.cancel(); return `GitHub answered HTTP ${res.status}`; }
+    const runs = ((await res.json()) as { workflow_runs?: Array<{ created_at?: string; event?: string }> }).workflow_runs ?? [];
+    return runs.map(r => ({ createdAt: r.created_at ?? '', event: r.event ?? '' }));
+  } catch (error) {
+    return `the check failed (${error instanceof Error ? error.name : 'error'})`;
+  }
+}
+
+/** The Monday refresh's cron, from the one synced copy of it (scripts/feeds/sync-feed-refresh-meta.ts). */
+function refreshCron(): string | null {
+  try {
+    return (JSON.parse(readFileSync('public/data/feed-refresh.json', 'utf8')) as { scheduleCron?: string }).scheduleCron ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the daily deploy and the Monday refresh started for their latest slots whose grace has passed (so a check
+ * inside a new slot's grace still reports the last miss). Alarm only: nothing is dispatched here.
+ */
+async function readMissedStarts(now: number): Promise<MissedStarts> {
+  const problems: string[] = [], unchecked: string[] = [];
+  const deployDue = dailyDueAt(DAILY_DEPLOY_UTC.hour, DAILY_DEPLOY_UTC.minute, now - START_GRACE_MS);
+  const deployRuns = await readStartedRuns(DAILY_DEPLOY_FILE, deployDue, 'workflow_dispatch');
+  if (typeof deployRuns === 'string') unchecked.push(`The daily deploy could not be checked (${deployRuns}).`);
+  else {
+    const p = missedStartProblem('The daily deploy (vercel-daily-deploy.yml)', deployDue, START_GRACE_MS, deployRuns, 'workflow_dispatch', now, true);
+    if (p) problems.push(`${p} The Cloudflare cron that starts it (workers/daily-deploy-cron) or its GITHUB_DISPATCH_TOKEN may have failed. Nothing here starts it: if nothing has deployed since, run the workflow by hand.`);
+  }
+  const cron = refreshCron();
+  const refreshDue = cron ? weeklyDueAt(cron, now - REFRESH_START_GRACE_MS) : null;
+  if (!refreshDue) unchecked.push('The Monday refresh could not be checked (no scheduleCron in public/data/feed-refresh.json).');
+  else {
+    const refreshRuns = await readStartedRuns(WEEKLY_REFRESH_FILE, refreshDue, 'schedule');
+    if (typeof refreshRuns === 'string') unchecked.push(`The Monday refresh could not be checked (${refreshRuns}).`);
+    else {
+      const p = missedStartProblem('The Monday feed refresh (refresh-feeds.yml)', refreshDue, REFRESH_START_GRACE_MS, refreshRuns, 'schedule', now);
+      if (p) problems.push(`${p} GitHub may have dropped the Monday cron. Nothing here starts it. A refresh started by hand doesn't clear this line; the next Monday run does.`);
+    }
+  }
+  return { problems, unchecked };
+}
+
 // ---------- Report and issue ----------
 
 export function problemMarker(problems: readonly string[]): string {
@@ -238,7 +344,7 @@ export function errorLine(errors: ErrorReport | string): string {
   return `Site server errors (5xx) in the last 24 hours: ${errors.last24h}, against a daily average of ${errors.priorDailyAverage.toFixed(1)} over the 7 days before${errors.spike ? ' (spike)' : ''}.`;
 }
 
-export function reportBody(problems: readonly string[], errors: ErrorReport | string, results: readonly CredentialResult[], now: number, runUrl?: string, missingRecords: readonly string[] | string = 'not checked'): string {
+export function reportBody(problems: readonly string[], errors: ErrorReport | string, results: readonly CredentialResult[], now: number, runUrl?: string, missingRecords: readonly string[] | string = 'not checked', missed: MissedStarts = { problems: [], unchecked: [] }): string {
   const expiry = (r: CredentialResult) => r.expires ? `${r.expires} (${daysLeft(r.expires, now)} days, ${r.expirySource === 'live' ? 'read live' : 'recorded'})` : 'none known';
   const works = (r: CredentialResult) => r.works === null ? (r.note ?? 'not checked') : r.works ? 'yes' : `no${r.note ? ` (${r.note})` : ''}`;
   return [
@@ -249,6 +355,8 @@ export function reportBody(problems: readonly string[], errors: ErrorReport | st
     errorLine(errors),
     '',
     recordLine(missingRecords),
+    '',
+    missedLine(missed),
     '',
     '| Token or key | Where | Used for | Expires | Works |',
     '|---|---|---|---|---|',
@@ -265,14 +373,15 @@ export function reportBody(problems: readonly string[], errors: ErrorReport | st
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
   const now = Date.now();
-  const [errors, results, missingRecords] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now)]);
+  const [errors, results, missingRecords, missed] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now), readMissedStarts(now)]);
   const problems = [
     ...(typeof errors !== 'string' && errors.spike ? [`Site server errors spiked: ${errors.last24h} in the last 24 hours, against ${errors.priorDailyAverage.toFixed(1)} a day the week before`] : []),
     ...(typeof missingRecords === 'string' ? [] : missingRecords.map(id => `${id} has no change record, and can't get one once it is pruned`)),
+    ...missed.problems,
     ...results.map(r => credentialProblem(r, now)).filter((p): p is string => p !== null),
   ];
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
-  const body = reportBody(problems, errors, results, now, runUrl, missingRecords);
+  const body = reportBody(problems, errors, results, now, runUrl, missingRecords, missed);
   console.log(body);
   if (process.env.GITHUB_STEP_SUMMARY) (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${body}\n`);
 
