@@ -105,14 +105,15 @@ for route in "${ROUTES[@]}"; do
   fi
 done
 wait
-# A followed route (the map's, LIVE_TTC_FOLLOWED_ROUTES) that fails fails the run, as before; any other route is left out
-# and named, so one thin bus route can't stop the report (CIV-5248).
+# A core route (LIVE_TTC_FOLLOWED_ROUTES, kept for this gate since CIV-6088; the map now follows every analysed route)
+# that fails fails the run, as before; any other route is left out and named, so one thin bus route can't stop the
+# report (CIV-5248).
 if [ -s "$FAILED" ]; then
   echo "live:analyze: routes left out (no analysis): $(sort -u "$FAILED" | tr '\n' ' ')" >&2
   if [ "$AGENCY" != "ttc" ] || [ $ALL = 0 ]; then exit 1; fi
   FOLLOWED=$(npx tsx scripts/live/live-analysis-routes.ts --followed) || exit 1
   for r in $(sort -u "$FAILED"); do
-    if printf '%s\n' "$FOLLOWED" | grep -qx "$r"; then echo "live:analyze: followed route $r failed" >&2; exit 1; fi
+    if printf '%s\n' "$FOLLOWED" | grep -qx "$r"; then echo "live:analyze: core route $r failed" >&2; exit 1; fi
   done
 fi
 # The agency page (/apps/live/ttc) reads one summary of every route's analysis. Other agencies have no agency page

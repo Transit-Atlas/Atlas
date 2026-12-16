@@ -96,9 +96,11 @@ export const LIVE_WINDOW_DAYS = 7;
 export const LIVE_TREND_MAX_WEEKS = 52;
 
 /**
- * The TTC routes Live follows on its map and Studio analyses: the streetcars and, since CIV-2174, the Ten-Minute Network
- * routes. Since CIV-5248 Live's weekly analysis covers every TTC route (LIVE_ANALYSE_ALL_ROUTES); this list stays what the
- * map follows (liveFollowsRoute), the cloud's Studio build (scripts/studio/studio-live-cloud.ts) and the v1 archive filter.
+ * The TTC's streetcars and, since CIV-2174, its Ten-Minute Network routes. CIV-6088: the Live map no longer reads this
+ * list; it follows every route of an agency in LIVE_ANALYSE_ALL_ROUTES, the same source as the weekly analysis
+ * (CIV-5248), so the two cannot drift. This list stays only where it is still the rule: the v1 archive filter
+ * (shared/liveArchiveFeeds.ts), the cloud Studio build (scripts/studio/studio-live-cloud.ts) and the analysis run's
+ * failure gate (scripts/live/live-analysis-routes.ts --followed).
  */
 export const LIVE_TTC_FOLLOWED_ROUTES: readonly string[] = [
   // The streetcars.
@@ -276,8 +278,8 @@ export const LIVE_RECORDER_ROUTE_IDS: Readonly<Record<string, readonly string[]>
 };
 /**
  * CIV-2939 option 2 (Ryan, 2026-11-25, "1": keep every TTC route's positions, 60 days like everything else): agencies the
- * cloud recorder keeps whole, every vehicle on a route. Live, the Live report and Studio Live still read only the routes
- * they analyse (LIVE_TTC_FOLLOWED_ROUTES), so nothing anyone sees changes.
+ * cloud recorder keeps whole, every vehicle on a route. Since CIV-6088 the Live map follows every route of an
+ * analyse-all agency, so it shows these vehicles; weekly figures still come from the analysis per route.
  */
 export const LIVE_RECORDER_ALL_ROUTES: readonly string[] = ['ttc'];
 export const livePaceSec = (slug: string): number => LIVE_FEED_PACE_SEC[slug] ?? LIVE_RECORDER_DEFAULT_PACE_SEC;
