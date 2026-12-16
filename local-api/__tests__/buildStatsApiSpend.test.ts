@@ -47,8 +47,8 @@ describe('Build stats API spend', () => {
     expect(stats.apiSpend).toBeNull();
 
     const page = readFileSync(join(import.meta.dirname, '../../src/pages/BuildStatsPage.tsx'), 'utf8');
-    expect(page).toContain('data.apiSpend ?');
+    expect(page).toContain('data && data.apiSpend');
+    expect(page).toContain('usdText(data.apiSpend.totalUsd)');
     expect(page).toContain('C.apiSpendSince');
-    expect(page).not.toContain('key="spend" name={C.apiSpend} value={MISSING_VALUE}');
   });
 });
