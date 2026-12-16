@@ -9,7 +9,7 @@ import { DEFAULT_BETA_R2_PUBLIC_URL } from '../shared/rules/paths';
 import { ON_DEMAND_PREFIX, ON_DEMAND_SCHEMA_VERSION, type OnDemandGeometry, type OnDemandIndex, type OnDemandIndexEntry, type OnDemandManifest } from '../shared/onDemandData';
 import { formatOnDemandHoursLines, localDateIn, onDemandStopZoneNames, onDemandZonesInEffect, resolveOnDemandZone, type OnDemandServiceDetails } from '../shared/onDemandAvailability';
 import { metresBetween } from '../shared/geoDistance';
-import { insideRings } from '../shared/sharePreview';
+import { metresFrom, polygonsOf } from '../shared/zoneGeometry';
 import { MCP_POINTER_RECHECK_MS, NEARBY_SEARCH_METERS, ON_DEMAND_ZONES_MAX } from '../shared/rules/limits';
 import { BETA_SERVICE_ROLLOUT_NOTICE, ON_DEMAND_NOT_MAPPED_NOTE, onDemandPickupSentence } from '../shared/noticeCopy';
 import { ON_DEMAND_NOT_MAPPED } from '../shared/onDemandCoverage';
@@ -54,26 +54,6 @@ function geometryOf(r: NonNullable<typeof cached>, entry: OnDemandIndexEntry) {
   return p;
 }
 
-type Ring = number[][];
-const polygonsOf = (g: GeoJSON.Geometry | null): Ring[][] => (g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : []);
-
-/** 0 inside the zone, else the metres to its outline. */
-function metresFrom(point: { lat: number; lon: number }, g: GeoJSON.Geometry | null): number | null {
-  const polygons = polygonsOf(g);
-  if (!polygons.length) return null;
-  if (polygons.some(rings => insideRings(point.lon, point.lat, rings))) return 0;
-  // The closest point on each outline edge, found on a flat local projection (fine at these distances), then measured.
-  const kx = Math.cos((point.lat * Math.PI) / 180);
-  let best = Infinity;
-  for (const rings of polygons) for (const ring of rings) for (let i = 1; i < ring.length; i++) {
-    const [ax, ay] = [(ring[i - 1][0] - point.lon) * kx, ring[i - 1][1] - point.lat], [bx, by] = [(ring[i][0] - point.lon) * kx, ring[i][1] - point.lat];
-    const len = (bx - ax) ** 2 + (by - ay) ** 2;
-    const t = len ? Math.max(0, Math.min(1, -(ax * (bx - ax) + ay * (by - ay)) / len)) : 0;
-    best = Math.min(best, metresBetween(point, { lat: point.lat + ay + t * (by - ay), lon: point.lon + (ax + t * (bx - ax)) / kx }));
-  }
-  return best;
-}
-
 /** The metres between two zones' outlines (0 when they touch or overlap), measured from each outline's corners. */
 function metresBetweenZones(a: GeoJSON.Geometry | null, b: GeoJSON.Geometry | null): number {
   const corners = (g: GeoJSON.Geometry | null) => polygonsOf(g).flat(2).map(([lon, lat]) => ({ lat, lon }));
@@ -102,7 +82,7 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
     serviceHours: hours.length ? hours : z.serviceHours ?? null,
     ...(z.hoursNote ? { hoursNote: z.hoursNote, ...holidayHoursNote(z.hoursNote) } : {}),
     // #2344 (CIV-4973): a zone with a known last day says the date, not just that it ends "after its last day".
-    ...(z.validUntil ? { lastDay: z.validUntil, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.validUntil) } : {}),
+    ...(z.lastDay ? { lastDay: z.lastDay, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.lastDay) } : {}),
     ...(!hours.length && !z.serviceHours && !z.hoursNote ? { noHours: NO_HOURS } : {}),
     pickup: onDemandPickupSentence(service, areaName),
     tripRules: z.tripRules ?? null,

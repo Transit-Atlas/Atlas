@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **An on-demand zone no longer says service ends when a larger one takes its place**: Chandler Flex's card and the MCP said it "ends in this zone" on the day before its bigger 2027 area starts.
 - **Search results come up sooner on a slow connection**: a search now downloads only the routes it could match, not every route in Canada and the United States.
 - **Search finds agencies by their full name, not only their letters**: "société de transport de Montréal" now finds the STM and "Southeastern Pennsylvania" finds SEPTA, on the site and in the MCP.
 - **Every search box finds a name however it's typed**: "societe" missed Société de transport de Montréal, "50-U" missed Guelph's 50 U, and North Station couldn't be found from another city.
