@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { findRoute, routeAskedByOwnName } from './atlasData/routes';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { noExactRouteNameNote } from './toolHelpers';
 
 const route = (shortName: string, name: string, longName: string) => ({ shortName, name, longName, mode: 'Streetcar' });
 const routes = [route('504', '504 King', 'King'), route('505', '505 Dundas', 'Dundas'), route('02', '02 Barton', 'BARTON')];
@@ -50,6 +51,8 @@ describe('a route answered for a name it does not have is said to be the closest
   it('"Queen 504" is not the 504 King\'s own name, though findRoute picks it', () => {
     expect(findRoute(routes, 'Queen 504')?.name).toBe('504 King');
     expect(routeAskedByOwnName(king, 'Queen 504')).toBe(false);
+    expect(noExactRouteNameNote(king, 'Queen 504', '504 King')).toEqual({ noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch('Queen 504', '504 King') });
+    expect(noExactRouteNameNote(king, '504 King', '504 King')).toEqual({});
   });
   it('route_frequency sends the note only then', () => {
     const src = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8');
@@ -59,11 +62,9 @@ describe('a route answered for a name it does not have is said to be the closest
     const between = (src: string, from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
     const tools = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8');
     const amounts = between(tools, 'service_amounts:', 'buses_needed:');
-    expect(amounts).toMatch(/routeAskedByOwnName\(asked, String\(args\.route/);
-    expect(amounts).toContain('noExactRouteNameNote');
+    expect(amounts).toMatch(/\.\.\.noExactRouteNameNote\(asked, args\.route, mapLabel\(a, asked\.name, asked\.longName\)\)/);
     const buses = between(tools, 'buses_needed:', 'routes_near:');
-    expect(buses).toMatch(/routeAskedByOwnName\(named, route\)/);
-    expect(buses).toContain('noExactRouteNameNote');
+    expect(buses).toMatch(/\.\.\.noExactRouteNameNote\(named, route, mapLabel\(a, named\.name, named\.longName\)\)/);
     const live = readFileSync(new URL('./liveNowTools.ts', import.meta.url), 'utf8');
     const now = between(live, 'route_now: async', '\n};');
     expect(now).toMatch(/routeAskedByOwnName\(s, String\(route/);
