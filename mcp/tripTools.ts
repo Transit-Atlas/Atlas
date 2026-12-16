@@ -146,7 +146,11 @@ async function routeCardDiffers(
   return out;
 }
 
-/** CIV-5622: the opening fields trip_time and combined_frequency share: the agencies, the two stops, the day and the schedule read. */
+/**
+ * CIV-5622: the opening fields trip_time and combined_frequency share: the agencies, the two stops, the day and the schedule read.
+ * No older-file warning beside them: the zip reads that warning served retired in CIV-3633, and trip times now read the
+ * published timetable; the end date shown is the catalog's (scheduleValidThrough), per agency when more than one is asked.
+ */
 export function tripHeader(ags: ReadonlyArray<{ label: string; scheduleEnds?: string | null }>, read: Parameters<typeof trips.stopsCut>[0] & { from: unknown; to: unknown; readOn: unknown; scheduleEnds?: string | null }, dayType: string) {
   return {
     agency: ags.map(x => x.label).join(', '), from: read.from, to: read.to, ...trips.stopsCut(read), day: dayType, scheduleRead: read.readOn,
