@@ -13,6 +13,7 @@ import type { PeriodKey } from './config';
 import { firstMainStretch } from './routeReadingFields';
 import { directionStretch } from './measuringStop';
 import { departuresInPeriodClockHours } from './routeRuns';
+import { rowHasNoOwnTrips } from './ownDepartures';
 
 export interface RouteCardDirectionGroup {
   dirId: number;
@@ -236,12 +237,13 @@ function stretchRowsFor(directionFeatures: ShapeProperties[], period: TimePeriod
 
 /**
  * CIV-6218 (#1883): the direction's rows with trips in the period, for a card that would otherwise leave the direction out or say
- * "No trips": the rows it has, else its stretches', else the pattern with the most trips. Empty where nothing runs.
+ * "No trips": the rows it has, else its stretches', else the pattern with the most trips. Empty where nothing runs. A row with no
+ * trips of its own in the period stays hidden (CIV-5144: Yakima 2 "to City Hall" at midday).
  */
 export function runningRowsOf(group: RouteCardDirectionGroup, directions: readonly ShapeProperties[], period: TimePeriod): ShapeProperties[] {
   if (period === 'all') return [];
   const trips = (d: ShapeProperties) => departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour }], period);
-  const own = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && !!d.headsign?.trim() && trips(d) > 0);
+  const own = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && !!d.headsign?.trim() && trips(d) > 0 && !rowHasNoOwnTrips(d, period));
   const listed = group.realTier.filter(d => own.includes(d));
   if (listed.length > 0) return listed;
   const stretches = stretchRowFeatures(own, period);
