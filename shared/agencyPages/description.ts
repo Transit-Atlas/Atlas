@@ -6,7 +6,9 @@ import type { AgencyPageSummary } from './types';
 
 /** The fuller sentence for structured data: the intro plus what the page is. */
 export function agencyDatasetDescription(a: AgencyPageSummary, intro?: string): string {
-  return `${intro ?? agencyLeadSentence(a)} Route-by-route frequency for ${agencyInSentence(a.displayName)}, from the published schedule.`;
+  const lead = intro ?? agencyLeadSentence(a);
+  // No weekday routes: there is no route-by-route frequency to describe, so the description is the intro alone.
+  return a.routes.length === 0 ? lead : `${lead} Route-by-route frequency for ${agencyInSentence(a.displayName)}, from the published schedule.`;
 }
 
 /**
@@ -25,7 +27,8 @@ export function agencyPageDescription(a: AgencyPageSummary, intro?: string, size
   const base = picked.length <= DESCRIPTION_MAX ? picked
     : shown.slice(Math.max(at, 0)).find(c => c.length <= DESCRIPTION_MAX) ?? truncateAtWord(picked, DESCRIPTION_MAX);
   const sizedBase = at >= 0 ? sized[at] : truncateAtWord(sized[sized.length - 1], DESCRIPTION_MAX);
-  if (sizedBase.length >= DESCRIPTION_MIN || !sizedBase.endsWith('.')) return base;
+  // No weekday routes: the weekday-frequency tail would contradict the intro, so the description is the intro alone.
+  if (sizedBase.length >= DESCRIPTION_MIN || !sizedBase.endsWith('.') || a.routes.length === 0) return base;
   const tail = [' Weekday route frequency by time of day, from the published schedule.', ' Weekday frequency by time of day.']
     .find(t => sizedBase.length + t.length <= DESCRIPTION_MAX && base.length + t.length <= DESCRIPTION_MAX);
   return tail ? `${base}${tail}` : base;
