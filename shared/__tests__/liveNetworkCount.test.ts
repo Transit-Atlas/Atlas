@@ -31,9 +31,9 @@ describe('networkCountFrom freshness by pace', () => {
     expect(networkCountFrom({ vehicles: 216, noTrip: 3, ageSec: 2 * pace - 1 }, pace)).toEqual({ onTrip: 216, noTrip: 3 });
     expect(networkCountFrom({ vehicles: 216, noTrip: 3, ageSec: 2 * pace + 1 }, pace)).toBeNull();
   });
-  it('uses a fast agency\'s own pace too (TTC: two 30 s paces)', () => {
-    expect(networkCountFrom({ vehicles: 1600, ageSec: 61 }, livePaceSec('ttc'))).toBeNull();
-    expect(networkCountFrom({ vehicles: 1600, ageSec: 59 }, livePaceSec('ttc'))).toEqual({ onTrip: 1600, noTrip: null });
+  it('keeps a fast agency\'s count for two minutes, not two 30 s paces (TTC)', () => {
+    expect(networkCountFrom({ vehicles: 1600, ageSec: 121 }, livePaceSec('ttc'))).toBeNull();
+    expect(networkCountFrom({ vehicles: 1600, ageSec: 119 }, livePaceSec('ttc'))).toEqual({ onTrip: 1600, noTrip: null });
   });
 });
 

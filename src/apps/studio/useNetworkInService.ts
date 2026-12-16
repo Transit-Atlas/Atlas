@@ -8,7 +8,7 @@ export { networkCountFrom, type NetworkCount } from '../../../shared/liveNetwork
 /**
  * CIV-2182, CIV-2939: the agency's vehicles on the road right now across its whole network, from the cloud recorder's
  * latest count (atlas-live-read /live/network-count), for Fleet's "In service now" and "Not on a trip". Null, so the row is left out, when the
- * agency has no count (not recorded, as Kingston answers) or the latest is older than two of its own paces (Live's stale rule). Polled at Live's pace.
+ * agency has no count (not recorded, as Kingston answers) or the latest is older than two of its own paces, two minutes at least (networkCountFrom). Polled at Live's pace.
  */
 export function useNetworkInService(slug: string, enabled: boolean): NetworkCount | null {
   const [count, setCount] = useState<NetworkCount | null>(null);
