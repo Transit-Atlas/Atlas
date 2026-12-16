@@ -6,7 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The map shows the service that is running this week, holidays and breaks included**: it read an agency's usual week, so a school route out for Christmas still showed, and a holiday timetable never did.
-- **Search shows a route that's stopped for the holidays, with the day it's back**: a route out for a break left the map and search, as if it had been cut.
+- **Search, and a link to the route, show when a route stopped for the holidays is back**: a route out for a break left the map and search, and its link said it may have been removed.
 - **Search results come up sooner on a slow connection**: a search now downloads only the routes it could match, not every route in Canada and the United States.
 - **Every search box finds a name however it's typed**: "societe" missed Société de transport de Montréal, "50-U" missed Guelph's 50 U, and North Station couldn't be found from another city.
 - **Zooming out now shows only the lines you can click**: zoomed out, lines with spacings up to 60 minutes drew even though only the most frequent ones showed a pointer and opened on a click.

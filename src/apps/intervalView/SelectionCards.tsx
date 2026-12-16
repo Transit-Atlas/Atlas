@@ -9,7 +9,8 @@ import type { Agency } from '../../App';
 import { searchOverlayHidesPanel } from '../../../shared/format';
 import { onDemandSelectionZoneId } from '../../utils/onDemandSelection';
 import { useMissingLinkCard } from '../../hooks/useMissingLinkCard';
-import { AGENCY_NOT_FOUND, ON_DEMAND_NOT_FOUND, noServiceOnDayNotice, ROUTE_NOT_FOUND, STOP_NOT_FOUND } from '../../../shared/noticeCopy';
+import { AGENCY_NOT_FOUND, ON_DEMAND_NOT_FOUND, noServiceOnDayNotice, ROUTE_NOT_FOUND, STOP_NOT_FOUND, stoppedRouteText } from '../../../shared/noticeCopy';
+import type { MissingRoute } from '../../utils/routeSelection';
 import type { IntervalProps } from './intervalProps';
 
 export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService, sidebarLeft, searchBarWidth, onInfoOpen, onAgencyCardClose, searchFocused, query, selectedRoute, setSelectedRoute, selectedStop, selectedAgencySlug, setSelectedAgencySlug, disambiguationRoutes, selectedOnDemandSlug, selectedOnDemandZoneId, setOnDemandStopAgencySlug, handleOnDemandZoneClick, agencyCardRef, closeAgencyCard, clearMapSelection, missingRoute, setMissingRoute, missingLinkCard, dismissMissingLinkCard, failedSlugs, unpublishedSlugs, mapErrorsShown, mapErrorsPanelRef, listedMapErrors, nearYouShown, nearbyPanelRef, nearbyRoutes, isLoading, openNearYouRoute, userLocation }: {
@@ -42,8 +43,8 @@ export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day,
   agencyCardRef: React.RefObject<HTMLDivElement | null>;
   closeAgencyCard: () => void;
   clearMapSelection: () => void;
-  missingRoute: { key: string; found: boolean } | null;
-  setMissingRoute: (missing: { key: string; found: boolean } | null) => void;
+  missingRoute: MissingRoute | null;
+  setMissingRoute: (missing: MissingRoute | null) => void;
   missingLinkCard: ReturnType<typeof useMissingLinkCard>['missing'];
   dismissMissingLinkCard: () => void;
   failedSlugs: Set<string>;
@@ -98,7 +99,7 @@ export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day,
 
       {(showUi || showSelectionUi) && missingRoute && !selectedRoute && !selectedStop && !selectedAgencySlug && (
         <SelectionNoticePanel
-          message={missingRoute.found ? noServiceOnDayNotice('route', day) : ROUTE_NOT_FOUND}
+          message={missingRoute.backOn ? stoppedRouteText(missingRoute.backOn) : missingRoute.found ? noServiceOnDayNotice('route', day) : ROUTE_NOT_FOUND}
           onClose={() => setMissingRoute(null)}
           sidebarLeft={sidebarLeft}
           searchBarWidth={searchBarWidth}
