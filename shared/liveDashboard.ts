@@ -17,7 +17,7 @@ import { countOf } from './overflowText.js';
 import type { DeliveredHourDirection } from './routeMetrics.js';
 import { percentText, countText } from './numberText.js';
 import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS, NEAR_NORMAL_SPACING_LATE } from './rules/live.js';
-import { nearNormalSpacingLateText } from './noticeCopy/live.js';
+import { nearNormalSpacingLateText } from './noticeCopy/nearNormalSpacingLate.js';
 import { isHourInPeriod, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
 import type { CutoffCounts } from './liveCutoffs.js';
 
