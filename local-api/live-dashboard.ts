@@ -4,7 +4,7 @@
  * Always answers with a status; `reason` is a plain sentence saying what is missing (no Mac commands: CIV-2914).
  */
 import { liveFiles } from './liveFiles.js';
-import { LIVE_POLLING_ROUTES, hasLiveAnalysis, liveFollowsRoute } from '../shared/livePollingConfig.js';
+import { LIVE_POLLING_ROUTES, hasLiveAnalysis, liveFollowsRoute, liveShowsFollowedRoute } from '../shared/livePollingConfig.js';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess.js';
 import { liveAgencyName } from './agencyName.js';
 import { listedSegmentsFile } from './liveSegmentsFile.js';
@@ -33,6 +33,13 @@ async function handler(req: Request): Promise<Response> {
   // number riders know (CIV-3296, #1993: liveSegmentsFile). Only a name found in the listing reaches the filesystem.
   const listed = await listedSegmentsFile(files, slugLower, route, () => routeNames(slugLower));
   if (!followed && !listed) return unknown();
+  // CIV-6088: an analyse-all agency (TTC) follows every timetable route; a name its route file does not have is
+  // unknown, while a timetable route with no analysis file yet reads no_analysis below. An unread route file (empty
+  // here) decides nothing.
+  if (!listed && liveShowsFollowedRoute(slugLower, route)) {
+    const names = await routeNames(slugLower);
+    if (names.size && ![...names.values()].some(n => n.shortName === route)) return unknown();
+  }
   const slug = slugLower;
   const name = route;
   const unavailable = dashboardUnavailable(slug, name, !!listed || hasLiveAnalysis(slug, name));

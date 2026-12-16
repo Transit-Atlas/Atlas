@@ -9,7 +9,10 @@ describe('Fleet: in service now (CIV-2056)', () => {
   it('counts only routes Live reads every vehicle of', () => {
     expect(liveFollowsRoute('ttc', '501')).toBe(true);
     expect(liveFollowsRoute('ttc', '7')).toBe(true);
-    expect(liveFollowsRoute('ttc', '9999')).toBe(false);
+    // CIV-6088: TTC is followed on every route (86 was outside the old hand list); a name no timetable has serves no
+    // vehicles from the vehicles answer, which names only timetable routes.
+    expect(liveFollowsRoute('ttc', '86')).toBe(true);
+    expect(liveFollowsRoute('hamilton', '9999')).toBe(false);
     expect(liveFollowsRoute('kingston', '502')).toBe(true);
     expect(liveFollowsRoute('nowhere', '1')).toBe(false);
   });
