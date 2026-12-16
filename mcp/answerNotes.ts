@@ -16,6 +16,7 @@ import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { longDate } from '../shared/dateText';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
+import { dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
@@ -388,7 +389,8 @@ export const MCP_ANSWER_NOTES = {
 
   // atlasData/stopsNear.ts
   // #1677 (CIV-5336 U15): Line 1's 1:20 AM last trip, from its first stop, was given as the time at Bloor-Yonge.
-  weekdayServiceWholeRoute: 'Each weekdayService is the whole route\'s first and last trips, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.',
+  // #1750: routes_near "now" reads one service day, so the note names that day's field (weekdayService on a weekday).
+  serviceWholeRoute: (day: DayType) => `Each ${day === 'Weekday' ? 'weekdayService' : 'service'} is the whole route's first and last trips${day === 'Weekday' ? '' : ` on ${dayPlural(day)}`}, timed where each trip starts, not at these stops. Say so when you give them; for the times at a stop, call stop_frequency with that stop.`,
   within: `Counted from each matched stop. metresAway is how far the route's closest stop (closestStop) is from the nearest matched stop; give it with that stop's name, never with another stop in stops (CIV-5278).`,
   // CIV-4449 (Atlas-Internal#1366): RIPTA 20 at Elmwood & Reservoir: one row every 30, thisRoute every 15, the other trips' destinations unnamed.
   destinationsWithoutRow: (names: readonly string[]) => `Trips toward ${names.join(', ')} also leave this stop, but have no destination row above. thisRoute counts every trip of the route here, so it can read more often than any row. Say so; don't call the figures contradictory or add the rows up.`,
