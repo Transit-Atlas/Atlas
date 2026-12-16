@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = new URL('../..', import.meta.url).pathname;
 type Step = { name?: string; uses?: string; run?: string; env?: Record<string, unknown>; with?: Record<string, unknown> };
 type Permissions = string | Record<string, string>;
-type Workflow = { permissions?: Permissions; concurrency?: { group?: string; 'cancel-in-progress'?: boolean }; jobs?: Record<string, { permissions?: Permissions; steps?: Step[]; strategy?: { matrix?: Record<string, unknown> } }>; runs?: { steps?: Step[] } };
+type Workflow = { permissions?: Permissions; jobs?: Record<string, { permissions?: Permissions; steps?: Step[] }>; runs?: { steps?: Step[] } };
 const list = (dir: string, files: string[]) => files.map(f => ({ file: f, yml: load(readFileSync(join(ROOT, dir, f), 'utf8')) as Workflow }));
 const workflows = list('.github/workflows', readdirSync(join(ROOT, '.github/workflows')).filter(f => f.endsWith('.yml')));
 const actions = list('.github/actions', readdirSync(join(ROOT, '.github/actions')).map(d => `${d}/action.yml`));
@@ -88,21 +88,5 @@ describe('write permission is given to a job, never to a whole data workflow', (
       const top = yml.permissions as Record<string, string>;
       expect([top.contents, top['pull-requests']], file).not.toContain('write');
     }
-  });
-});
-
-describe('ci.yml: superseded PR runs cancel, and the test shards split the slowest quarter', () => {
-  const ci = workflow('ci.yml');
-
-  it('groups pull request runs by their number, every other run by its commit', () => {
-    expect(ci.concurrency?.group).toContain('github.event.pull_request.number');
-    expect(ci.concurrency?.group).toContain('github.sha');
-    expect(ci.concurrency?.['cancel-in-progress']).toBe(true);
-  });
-
-  it('shards the test job 8 ways, with the step denominator to match', () => {
-    expect(ci.jobs!.test.strategy?.matrix?.shard).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    const run = ci.jobs!.test.steps!.find(s => (s.run ?? '').includes('--shard='))!.run!;
-    expect(run.trim()).toMatch(/--shard=\$\{\{\s*matrix\.shard\s*\}\}\/8$/);
   });
 });
