@@ -6,7 +6,6 @@
  */
 import { usageDay } from './mcpTesters.js';
 import { countText } from './numberText.js';
-import { countOf } from './overflowText.js';
 
 /** CIV-6006: the saved figures, served by the dev server from this Mac (a scheduled job writes them; no local API). */
 export const BUILD_STATS_DEV_URL = '/dev-build-stats.json';
@@ -160,9 +159,6 @@ export const BUILD_STATS_COPY = {
   messages: 'Your messages',
   messagesHint: 'Messages you typed to the Claude chats. Codex, Gemini and Muse only do jobs for those chats.',
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
-  overDays: (days: number) => `over ${countOf(days, 'day')}`,
-  latestText: (figure: string) => `${figure} on the latest day`,
-  latestCount: (n: number) => `${countText(n)} on the latest day`,
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
   tokensByDay: 'Tokens by day',
