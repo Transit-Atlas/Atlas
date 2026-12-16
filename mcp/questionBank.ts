@@ -5,7 +5,7 @@
  * date and why; retired rows are kept, so their past grades still count.
  */
 import { readFileSync } from 'node:fs';
-import { QUESTIONS_FILE } from '../scripts/lib/atlasInternal.ts';
+import { QUESTIONS_FILE } from '../scripts/lib/atlasInternal';
 
 /** CIV-4572: the bank lives in Atlas-Internal (mcp/QUESTIONS.md). */
 export const QUESTIONS_PATH = QUESTIONS_FILE();

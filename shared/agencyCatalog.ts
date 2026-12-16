@@ -5,7 +5,7 @@ import type { AtlasMode } from './config';
 import type { SupplementalFeedMeta } from './feedAvailability';
 import type { HiddenAgencyReason } from './hiddenAgencyNote';
 import type { CorrectionNotice } from './correctionNotices';
-import { agencyCount } from './agencyGroups.ts';
+import { agencyCount } from './agencyGroups';
 
 /**
  * CIV-461: the agency's own data licence page, as read on `checkedOn`. `credit` is the page's own wording, verbatim,

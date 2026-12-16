@@ -75,6 +75,7 @@
     },
     "preprocess": {
       "reason": "The feed times only some stops on each trip (69 of its 117 stops are never timed), so every stop between timepoints was dropped from stop cards.",
+      "issue": "CIV-6077",
       "date": "2026-12-15"
     }
   },
