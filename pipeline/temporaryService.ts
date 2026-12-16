@@ -14,15 +14,21 @@ import { lineTripsByDay, mondayOf, type LineService, type LineServiceInput } fro
 /** A smaller change than this share of the ordinary trips isn't marked (a trip or two either way: Spokane's 4, 125 and 123). */
 export const TEMPORARY_MIN_CHANGE = 0.1;
 
-/** `until`: the last day (YYYY-MM-DD) before the ordinary service is back; left out where the file doesn't show it coming back. */
-export interface TemporaryService { until?: string; now: number; ordinary: number }
+/** Each day of the week it returns in runs at least this share of its ordinary trips, or the usual service isn't back yet. */
+const BACK_MIN_SHARE = 0.9;
+
+/** `until`: the last day (YYYY-MM-DD) before the ordinary service is back. */
+export interface TemporaryService { until: string; now: number; ordinary: number }
 
 /**
  * Each line's temporary day types. A day type is temporary when its trips on the day shown differ from the same weekday's ordinary
  * trips, and only for a while:
  * - ordinary service is a count that holds MIN_NEW_PERIOD_WEEKS ordinary weeks in a row (no public holiday in them), the length at
  *   which a change is a timetable of its own; and
- * - fewer ordinary weeks than that lie between it and its return (or the file's end, where it doesn't return).
+ * - fewer ordinary weeks than that lie between it and its return; and
+ * - the file itself shows the ordinary service back for a full week: every day of the seven from the return that has service in an
+ *   ordinary week has it again, with its ordinary trips or nearly (Ryan, 2026-12-16: where the file ends with the different schedule,
+ *   "we don't know what is happening", so nothing is marked; one ordinary day at the end of a file isn't a return either).
  * Where the file starts inside the break, nothing in it tells a break from an old timetable about to be replaced (SEPTA's file from
  * December 20), so it isn't marked. A line with no weekday trips all week is in it too, with `now` 0: no row to mark, but the
  * agency's own note counts it. Pure.
@@ -41,6 +47,20 @@ export function temporaryServiceByLine(input: LineServiceInput): Record<string, 
     if (weekend(day) ? isPublicHoliday(ymd, input.region) : isHolidayWeekday(ymd, input.region)) return null;
     const trips = tripsOn(day);
     return trips.size ? trips.get(line) ?? 0 : null;
+  };
+  /**
+   * Whether the seven days from `back` are an ordinary week: each has service where the same weekday of the ordinary week that starts
+   * on `usualMonday` (the last one before the break) had it, and the line's own days run their ordinary trips, or nearly
+   * (`share`: the returning timetable's trips against the earlier one's, where it is a new one). A public holiday says nothing either way.
+   */
+  const backForAWeek = (line: string, type: DayType, back: number, usualMonday: number, share: number): boolean => {
+    for (let d = back; d < back + 7; d++) {
+      const usual = valueOn(line, usualMonday + d - dayNumber(mondayOf(ymdOf(d)))), now = valueOn(line, d);
+      if (usual == null || (weekend(d) ? isPublicHoliday(ymdOf(d), input.region) : isHolidayWeekday(ymdOf(d), input.region))) continue;
+      if (now == null) return false;
+      if ((type === 'Weekday' ? !weekend(d) : d === back) && now < usual * share * BACK_MIN_SHARE) return false;
+    }
+    return true;
   };
   const days = input.weekDates.map(d => (d ? dayNumber(d) : null));
   const out: Record<string, Partial<Record<DayType, TemporaryService>>> = {};
@@ -74,31 +94,28 @@ export function temporaryServiceByLine(input: LineServiceInput): Record<string, 
       const after = first && next && next.trips < first.trips * HOLIDAY_WEEK_TRIP_SHARE ? null : next;
       // A file that starts a week or two before the break still proves it, where those weeks run the count that comes back.
       const before = first ?? (after && settled(-1, after.trips));
-      if (!before) continue;
+      if (!before || !after) continue;
       let between = 0;
-      for (let w = before.week + 1; w < (after?.week ?? WINDOW_WEEKS_AFTER + 1); w++) if (valueOn(line, day + 7 * w) != null && !inHolidayWeek(day + 7 * w)) between++;
+      for (let w = before.week + 1; w < after.week; w++) if (valueOn(line, day + 7 * w) != null && !inHolidayWeek(day + 7 * w)) between++;
       if (between >= MIN_NEW_PERIOD_WEEKS) continue;
-      const ordinary = (after ?? before)!.trips;
+      const ordinary = after.trips;
       if (ordinary === 0 || Math.abs(now - ordinary) < ordinary * TEMPORARY_MIN_CHANGE) continue;
-      let until: string | undefined;
-      if (after) {
-        let back = day + 7 * after.week;
-        if (type === 'Weekday') {
-          // The return can fall on an earlier weekday than the one shown: back to the first day that runs its ordinary trips.
-          for (let d = back - 1; d > day; d--) {
-            if (weekend(d)) continue;
-            const v = valueOn(line, d);
-            // The same weekday a week on, or the week after where that one is a public holiday.
-            if (v == null || v !== (valueOn(line, d + 7) ?? valueOn(line, d + 14))) break;
-            back = d;
-          }
-          // A public holiday at the start of the week it returns in is no day of the temporary schedule.
-          while (!weekend(back - 1) && valueOn(line, back - 1) == null && mondayOf(ymdOf(back - 1)) === mondayOf(ymdOf(back))) back--;
-          until = ymdOf(back - 1);
-        } else until = ymdOf(back - 7 + (type === 'Saturday' ? 1 : 0));
-        until = `${until.slice(0, 4)}-${until.slice(4, 6)}-${until.slice(6)}`;
+      let back = day + 7 * after.week;
+      if (type === 'Weekday') {
+        // The return can fall on an earlier weekday than the one shown: back to the first day that runs its ordinary trips.
+        for (let d = back - 1; d > day; d--) {
+          if (weekend(d)) continue;
+          const v = valueOn(line, d);
+          // The same weekday a week on, or the week after where that one is a public holiday.
+          if (v == null || v !== (valueOn(line, d + 7) ?? valueOn(line, d + 14))) break;
+          back = d;
+        }
       }
-      (out[line] ??= {})[type] = { ...(until ? { until } : {}), now, ordinary };
+      if (!backForAWeek(line, type, back, dayNumber(mondayOf(ymdOf(day + 7 * before.week))), after.trips / before.trips)) continue;
+      // A public holiday at the start of the week it returns in is no day of the temporary schedule.
+      if (type === 'Weekday') while (!weekend(back - 1) && valueOn(line, back - 1) == null && mondayOf(ymdOf(back - 1)) === mondayOf(ymdOf(back))) back--;
+      const last = ymdOf(type === 'Weekday' ? back - 1 : back - 7 + (type === 'Saturday' ? 1 : 0));
+      (out[line] ??= {})[type] = { until: `${last.slice(0, 4)}-${last.slice(4, 6)}-${last.slice(6)}`, now, ordinary };
     }
   }
   return out;
@@ -116,7 +133,7 @@ export function markTemporaryRoutes(
     const found = temporary[line]?.[p.day as DayType];
     if (!found) continue;
     p.temporaryService = true;
-    if (found.until) p.temporaryUntil = found.until;
+    p.temporaryUntil = found.until;
     marked.add(line);
   }
   return marked.size;
@@ -127,22 +144,22 @@ export const AGENCY_TEMPORARY_SHARE = 0.5;
 
 /**
  * CIV-6069: the agency-wide note: at least half of its usual weekday lines are on a temporary schedule or out for it (`weekday`: each
- * such line's last day, null where the file doesn't show it). A line out for a season or for good isn't one. `until` only where at
- * least half of those lines share that last day. Null when too few lines are affected.
+ * such line's last day). A line out for a season or for good isn't one. Null when too few lines are affected, or no last day is
+ * shared by at least half of them: the note always has its date.
  */
 export function agencyTemporaryService(
-  weekday: Readonly<Record<string, string | null>>,
+  weekday: Readonly<Record<string, string>>,
   ordinaryService: Readonly<Record<string, LineService>>,
-): { until: string | null } | null {
+): { until: string } | null {
   const usual = Object.keys(ordinaryService).filter(line => ordinaryService[line].ordinary[0] > 0);
   const ends = usual.filter(line => line in weekday).map(line => weekday[line]);
   if (ends.length === 0 || ends.length < usual.length * AGENCY_TEMPORARY_SHARE) return null;
   const counts = new Map<string, number>();
-  for (const end of ends) if (end) counts.set(end, (counts.get(end) ?? 0) + 1);
-  const [until, n] = [...counts].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0] ?? [null, 0];
-  return { until: n * 2 >= ends.length ? until : null };
+  for (const end of ends) counts.set(end, (counts.get(end) ?? 0) + 1);
+  const [until, n] = [...counts].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0];
+  return n * 2 >= ends.length ? { until } : null;
 }
 
 /** The weekday half of temporaryServiceByLine, as agencyTemporaryService reads it. */
-export const temporaryWeekdays = (temporary: Readonly<Record<string, Partial<Record<DayType, TemporaryService>>>>): Record<string, string | null> =>
-  Object.fromEntries(Object.entries(temporary).flatMap(([line, days]) => (days.Weekday ? [[line, days.Weekday.until ?? null]] : [])));
+export const temporaryWeekdays = (temporary: Readonly<Record<string, Partial<Record<DayType, TemporaryService>>>>): Record<string, string> =>
+  Object.fromEntries(Object.entries(temporary).flatMap(([line, days]) => (days.Weekday ? [[line, days.Weekday.until]] : [])));

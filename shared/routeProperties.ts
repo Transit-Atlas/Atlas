@@ -62,7 +62,7 @@ export interface RouteProperties {
   bookingRequired?: boolean;
   /** CIV-6069: this day's trips are a holiday week's or a break's, not the route's ordinary ones (pipeline/temporaryService.ts). */
   temporaryService?: boolean;
-  /** CIV-6069: the last day (YYYY-MM-DD) of that temporary schedule; missing where the agency's file doesn't show the ordinary one returning. */
+  /** CIV-6069: the last day (YYYY-MM-DD) of that temporary schedule; always there with `temporaryService`. */
   temporaryUntil?: string;
   headwayByHour?: HeadwayByHour;
   maxGapByHour?: HeadwayByHourMaxGap;

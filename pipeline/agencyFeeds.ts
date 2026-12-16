@@ -151,7 +151,7 @@ export interface AgencyFeedResult extends ProcessResult {
   /** CIV-5221: the earliest date a line paused in the read week runs again (earliestResumeDate of the merged resumingRoutes), or null. */
   resumeDate?: string | null;
   /** CIV-6069: most of the agency's usual weekday lines are on a temporary schedule this week, and its last day where they share one; null when not. */
-  temporaryService?: { until: string | null } | null;
+  temporaryService?: { until: string } | null;
   /** Feature count contributed by each supplemental feed, in input order, and the reference date it was read at. */
   supplementalFeatureCounts: Array<{ url: string; featureCount: number; referenceDate: string; serviceWeekStart: string | null }>;
   /**
@@ -358,7 +358,7 @@ export async function processAgencyFeeds(
   // CIV-6050: each line's trips this week and in the feeds' ordinary weeks, summed for a line in several feeds.
   const ordinaryService: Record<string, LineService> = { ...(primaryCollection.ordinaryService ?? {}) };
   // CIV-6069: the lines on a temporary weekday schedule; the main feed's win.
-  const temporaryWeekdays: Record<string, string | null> = { ...(primary.temporaryWeekdays ?? {}) };
+  const temporaryWeekdays: Record<string, string> = { ...(primary.temporaryWeekdays ?? {}) };
   // CIV-1275: direction-split merges (#1285) of every feed, so History can fold the halves' old keys.
   const directionSplits = [...(primary.directionSplits ?? [])];
   // CIV-5490: letter-branch folds, by route id; a supplemental feed's add to the main feed's.
