@@ -67,6 +67,6 @@ describe('Analytics keeps its figures (CIV-5980)', () => {
     expect(analyticsAsOfLine(asOf)).toBe('Updated Dec 15, 9:05 AM.');
     expect(analyticsAsOfLine(undefined)).toBe('Updated time not recorded.');
     expect(analyticsAsOfLine(asOf, 'Google Analytics answered with an error (429)'))
-      .toBe('Showing figures from Dec 15, 2026, 9:05 AM: the latest read failed (Google Analytics answered with an error (429)).');
+      .toBe('Showing figures from Dec 15, 9:05 AM: the latest read failed (Google Analytics answered with an error (429)).');
   });
 });
