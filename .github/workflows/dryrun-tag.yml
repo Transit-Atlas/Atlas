@@ -3,6 +3,8 @@ name: "Data: test rebuild (dry run)"
 # CIV-3949 (CIV-3948 a): push a dryrun/<name> tag and this builds, in one run, the tagged commit and its merge-base
 # with main, each through rebuild-release.yml's own dry-run job (read-only R2 keys, read-only token), with one pinned
 # run date so both sides read the same service day. Then it deletes its own tag. No gh workflow run needed.
+# History test runs use histdry/ tags in their own workflows, so they never start this rebuild (and this workflow,
+# which deletes its tag, never deletes theirs). A guard test keeps the tag prefixes apart between workflows.
 #
 #   git tag -a dryrun/civ-1234 -m "base=$(git merge-base <branch> main)" <branch> && git push origin dryrun/civ-1234
 #
