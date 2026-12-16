@@ -103,10 +103,12 @@ async function restoreAgency(agency: Agency, candidate: Candidate): Promise<{ ag
   if (!candidate.stem) {
     await r2PutArchive(`gtfs/archive/${agency.slug}/${rawArchiveKey}.zip`, candidate.body, 'application/zip');
   }
+  // CIV-6050: the lines live has out for a holiday or a break stay remembered.
+  result.geojson = await withCarriedFromLive(releaseBaselineReader(r2Get), agency.slug, result.geojson, result.stopsJson);
   // CIV-5599: the one upload list (runArtifacts.ts), shared with process-gtfs and refreshAgency (CIV-3205, CIV-5095: the
   // timetable unless ATLAS_TIMETABLE_UPLOAD=0).
   await Promise.all(agencyUploadList(agency.slug, {
-    '': await withCarriedFromLive(releaseBaselineReader(r2Get), agency.slug, result.geojson, result.stopsJson), '-stops': result.stopsJson, '-corridors': result.corridorsGeojson, '-trips': result.tripsJson,
+    '': result.geojson, '-stops': result.stopsJson, '-corridors': result.corridorsGeojson, '-trips': result.tripsJson,
     '-stops-meta': result.stopsMetaJson, '-sections': result.sectionsJson, '-stop-edges': result.stopEdgesJson,
     '-timetable': result.timetableJson, [STRETCHES_SUFFIX]: result.stretchesJson,
   }).map(([key, body]) => r2Put(key, body)));
