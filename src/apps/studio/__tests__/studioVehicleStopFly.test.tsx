@@ -55,7 +55,10 @@ describe("a stop opened from Studio's vehicle card (off screen)", () => {
     expect(open).toContain('flyToStop?.(lonLat)');
     expect(open).toContain('endFollow?.()');
     // A vehicle going the other way than the shown direction pill: its direction becomes the shown one, so the
-    // pick resolves there, and the stop's place comes from the agency map when the shown model has none.
+    // pick resolves there. The direction is read from the analysis's own stop list (the pills' numbering), with
+    // the vehicle's direction as a fallback, and the stop's place from that list when the shown model has none.
+    expect(open).toContain('m.v3?.stops.find(s => s.stopId === stopId)');
+    expect(open).toContain('setDir(analysisStop.directionId)');
     expect(open).toContain('m.ids.includes(directionId)');
     expect(open).toContain('setDir(directionId)');
     expect(open).toContain('f.properties?.stopId === stopId');

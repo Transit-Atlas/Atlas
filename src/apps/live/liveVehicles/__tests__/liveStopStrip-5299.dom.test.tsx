@@ -4,8 +4,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LiveStopStrip } from '../LiveStopStrip';
+import { LiveVehicleCard } from '../LiveVehicleCard';
 import { vehicleStopKeys, type VehicleCardStop } from '../../../../../shared/vehicleCardModel';
 import { LIVE_CARD_CHANGE_MS } from '../../../../../shared/rules/live';
+import type { LiveVehicle } from '../../../../context/LiveVehiclesMapOverlay';
+import type { RouteAnalysisPatterns } from '../../../../../shared/liveTypes';
 
 const left = (name: string): VehicleCardStop => ({ name, value: 'On time', status: 'on_time' });
 const next = (name: string): VehicleCardStop => ({ name, value: null, status: null, next: true, label: 'Next stop' });
@@ -53,5 +56,36 @@ describe('LiveStopStrip (CIV-5299 smooth changes)', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(1);
     expect(rows(container)[1].querySelector('button')).toBeNull();
     expect(rows(container)[1].textContent).toContain('B');
+  });
+});
+
+describe('LiveVehicleCard stop buttons (CIV-6092)', () => {
+  it('the next stop on a loop opens the visit after the last left stop, not a name match', () => {
+    const onStopClick = vi.fn();
+    const vehicle = { id: '4500', vehicleLabel: '4500', headsign: 'Exhibition Loop', directionId: 0, speedKmh: null, delayMin: null, statusLabel: null, status: 'on_time', nextStop: 'Exhibition Loop', atStop: false, tsEpoch: 1000 } as unknown as LiveVehicle;
+    const analysis = { patterns: {}, stopNames: [], stopPatterns: { '0': [{ stops: [
+      { stopId: 'loop-a', name: 'Exhibition Loop' },
+      { stopId: 'mid', name: 'Princes Gates' },
+      { stopId: 'loop-b', name: 'Exhibition Loop' },
+      { stopId: 'end', name: 'Queens Quay' },
+    ] }] } } as unknown as RouteAnalysisPatterns;
+    render(<LiveVehicleCard
+      selectedGroup={{ agencySlug: 'ttc', routeShortName: '511' }}
+      cardVehicle={vehicle}
+      routeCardTitle="511 Exhibition Loop"
+      reportAgencyName="TTC" hasAgencies selectedAgencyName="TTC" allListed={[vehicle]}
+      selectedRouteModeWord="Streetcar" selectedRouteModeLabel={null}
+      cardDirectionLabel="Exhibition Loop"
+      cardAnalysis={analysis}
+      cardAnalysisSettled cardDirectionsReady cardNowSec={1020}
+      measuredLateness={{ stopName: 'Princes Gates', stopId: 'mid', delaySec: 0, status: 'on_time', stops: [
+        { stopId: 'loop-a', name: 'Exhibition Loop', delaySec: 0, status: 'on_time' },
+        { stopId: 'mid', name: 'Princes Gates', delaySec: 0, status: 'on_time' },
+      ] }}
+      colorMode="default" onBack={() => {}} onStopClick={onStopClick} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Next stop: Exhibition Loop' }));
+    expect(onStopClick).toHaveBeenCalledWith('ttc::loop-b', 0);
+    fireEvent.click(screen.getByRole('button', { name: 'Exhibition Loop' }));
+    expect(onStopClick).toHaveBeenCalledWith('ttc::loop-a', 0);
   });
 });

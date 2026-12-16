@@ -216,15 +216,19 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // Off screen, its card would open where nobody can see it (the map shows the route, the stop can sit far along it):
   // the map moves there as opening a vehicle moves it. Either way Follow ends, as on main Live; a stop already in view leaves the map alone.
   // A vehicle going the other way: its stops are not in the shown direction's model, so that direction becomes the
-  // shown one (its card then resolves there) and the stop's place is read from the agency map, whichever direction it is in.
+  // shown one (its card then resolves there). The direction comes from the analysis's own stop list, in the shown
+  // pills' numbering, with the vehicle's direction as a fallback; the stop's place is read from that list, else the
+  // agency map, whichever direction it is in.
   const openVehicleStop = (compositeId: string, directionId?: number | null) => {
     const stopId = compositeId.split('::')[1] ?? compositeId;
-    if (directionId != null && m.ids.includes(directionId)) setDir(directionId);
-    onPick({ kind: 'stop', stopId });
     const stop = m.model.stops.find(s => s.stopId === stopId);
+    const analysisStop = stop ? undefined : m.v3?.stops.find(s => s.stopId === stopId);
+    if (analysisStop && m.ids.includes(analysisStop.directionId)) setDir(analysisStop.directionId);
+    else if (!stop && directionId != null && m.ids.includes(directionId)) setDir(directionId);
+    onPick({ kind: 'stop', stopId });
     const geoStop = geo?.features.find(f => f.geometry.type === 'Point' && f.properties?.stopId === stopId);
     const geoPoint = geoStop && geoStop.geometry.type === 'Point' ? geoStop.geometry : null;
-    const lonLat = stop?.lonLat ?? (geoPoint ? (geoPoint.coordinates as [number, number]) : null);
+    const lonLat = stop?.lonLat ?? analysisStop?.lonLat ?? (geoPoint ? (geoPoint.coordinates as [number, number]) : null);
     if (!lonLat) { buses.endFollow?.(); return; }
     if (!bounds || lonLat[0] < bounds.w || lonLat[0] > bounds.e || lonLat[1] < bounds.s || lonLat[1] > bounds.n) buses.flyToStop?.(lonLat);
     else buses.endFollow?.();
