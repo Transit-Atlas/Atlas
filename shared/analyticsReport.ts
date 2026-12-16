@@ -1,7 +1,7 @@
 import { apiPath } from './rules/paths.js';
 import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
 import type { AnalyticsFilterRow } from './analyticsFilters.js';
-import { dateTimeText } from './dateText.js';
+import { recentDateTimeText, figuresUpdatedLine } from './dateText.js';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only). Ryan: "Well GA we have been using though", then picked 1: the
@@ -115,7 +115,7 @@ export const ANALYTICS_COPY = {
    * CIV-5781: the tiles' window, said once under Overview, and the two new tiles. Not asked for: the wording of these and
    * of ownVisits (Strategy's critique on CIV-5774), held for the marketing round.
    */
-  window: (days: number) => `Last ${days} days`,
+  window: (days: number) => `Last ${days} days, compared with the ${days} days before`,
   engaged: 'Engaged visits',
   engagedDefinition: 'Share of visits that picked a route or stop or exported a map',
   topSource: 'Top source',
@@ -139,8 +139,6 @@ export const ANALYTICS_COPY = {
   unavailable: 'Analytics can’t be read: the Google Analytics key isn’t on this Mac, or Google didn’t answer.',
   /** CIV-4931: the unavailable line when the local API says why. */
   unavailableBecause: (reason: string) => `Analytics can’t be read: ${reason}.`,
-  /** CIV-5980: when the figures were read from Google. */
-  asOf: (when: string) => `Figures as of ${when}.`,
   /** CIV-5980: the latest read failed, so the page shows the last good figures. */
   staleBecause: (reason: string, when: string) => `Showing figures from ${when}: the latest read failed (${reason}).`,
   /** CIV-4931: the reasons the local API gives (analyticsFailureReason). */
@@ -163,9 +161,8 @@ export const ANALYTICS_COPY = {
   country: 'Country',
   views: 'Views',
   visitorsColumn: 'Visitors',
-  /** "+78% vs prior 28 days" (short enough for one line in a figure card); the percent comes from signedPercentText. */
-  change: (percent: string, days: number) => `${percent} vs prior ${days} days`,
-  noEarlier: (days: number) => `None in prior ${days} days`,
+  /** A figure's line when the period before had none (else it's the change, "+78%"). Not asked for: these words. */
+  noEarlier: 'None before',
   daily: 'Visitors per Day',
   dailyAxis: 'Visitors',
   /** The line's hover sentence and screen-reader text for one day. */
@@ -253,8 +250,11 @@ export function analyticsFailureReason(error: unknown): string {
   return R.unreachable;
 }
 
-/** CIV-5980: when the figures were read from Google, and why they are older when the latest read failed. */
-export function analyticsAsOfLine(asOf: string, staleBecause?: string): string {
-  const when = dateTimeText(asOf) ?? asOf;
-  return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when) : ANALYTICS_COPY.asOf(when);
+/**
+ * CIV-5980: when the figures were read from Google, and why they are older when the latest read failed. CIV-6102: the
+ * fresh line is the shared "Updated …" words (figuresUpdatedLine), shown in the side menu; a missing reading says so.
+ */
+export function analyticsAsOfLine(asOf: string | undefined, staleBecause?: string): string {
+  const when = asOf ? (recentDateTimeText(asOf) ?? asOf) : null;
+  return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when ?? 'not recorded') : figuresUpdatedLine(when);
 }

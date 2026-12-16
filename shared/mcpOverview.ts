@@ -65,3 +65,16 @@ export function overviewFigures(data: { today: string; rows: readonly McpOvervie
     previous: totals(rows, before, shiftDay(first, -days), shiftDay(first, -1)),
   };
 }
+
+/**
+ * Questions and calls on each of the last `days` days, oldest first, from the same rows as the tiles' figures, so a
+ * tile's bars always add up to its figure (the usage read can end on another day). A day with none is 0.
+ */
+export function overviewDaily(data: { today: string; rows: readonly McpOverviewRow[] }, picked: readonly McpInclude[], days: number = MCP_OVERVIEW_DAYS): { date: string; questions: number; calls: number }[] {
+  const rows = data.rows.filter(r => included(picked, r.tags)).map(r => ({ ...r, day: overviewRowDay(r) }));
+  return Array.from({ length: days }, (_, i) => {
+    const date = shiftDay(data.today, i - (days - 1));
+    const { questions, calls } = totals(rows, new Set(), date, date);
+    return { date, questions, calls };
+  });
+}

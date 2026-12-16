@@ -5,7 +5,7 @@ import { FULL_DAY_COLUMN_ROW } from '../Interval/TripTimeStrip';
 /**
  * CIV-5771 (Ryan, of the MCP usage tiles: "why do they look so different from the sparklines in the cards which is what i
  * asked for"): the route card sparkline's own column and bar, shared, so a count tile draws exactly what the card draws.
- * HeadwaySparkline and SparkTile both render through these; neither draws its own bar.
+ * HeadwaySparkline and FigureTile both render through these; neither draws its own bar.
  */
 
 /** A bar's emphasis: the selected period, a lit (hovered) one, or the rest. */

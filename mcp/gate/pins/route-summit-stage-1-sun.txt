@@ -143,9 +143,9 @@ ok: true
   {
    "period": "Late",
    "hours": "11 PM–2 AM",
-   "schedule": "no service",
+   "schedule": "some trips (1), but no regular frequency",
    "map": {
-    "shown": "no service",
+    "shown": "some trips (1), but no regular frequency",
     "waitMinutes": null,
     "filter": {
      "wait": null,

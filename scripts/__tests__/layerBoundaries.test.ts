@@ -36,7 +36,6 @@ const SCRIPTS_IMPORTS_SRC_BASELINE = [
 ];
 
 const SRC_IMPORTS_MCP_BASELINE = [
-  'src/apps/studio/Fleet.tsx -> ../../../mcp/nowClock',
   'src/pages/McpDocsPage.tsx -> ../../mcp/toolDefs',
   'src/pages/McpToolsPage.tsx -> ../../mcp/toolDefs',
   'src/pages/mcp/McpCalls.tsx -> ../../../mcp/toolDefs',

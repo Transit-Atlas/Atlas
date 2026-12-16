@@ -128,12 +128,13 @@ function LinkUsage({ name }: { name: string }) {
     const total = days.reduce((n, d) => n + d.value, 0);
     const latest = days.length ? days[days.length - 1].value : 0;
     return (
-      <FigureTile key={label} name={label} value={countText(total)} note={`${L.total()} · ${L.latest(latest)}`}
+      <FigureTile key={label} name={label} value={countText(total)} note={L.latest(latest)}
         sparkline={{ days, dayText: d => L.day(shortDate(d.date) ?? d.date, d.value) }} />
     );
   };
   return (
     <>
+      <p className={CARD_NOTICE}>{L.period}</p>
       <FigureGrid tiles={[tile(T.questions, 'questions'), tile(T.calls, 'calls')]} />
       {!usage.complete && <p className={`mt-1 ${CARD_NOTICE}`}>{L.partial}</p>}
     </>

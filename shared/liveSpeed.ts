@@ -116,6 +116,16 @@ export function arrivedAt(standing: readonly HoldEvent[], stopId: string, left: 
   return spell ? spell.start : crossed;
 }
 
+/**
+ * CIV-6202: a run's trip time between two stops, from leaving the first to arriving at the second, standing there left out
+ * (arrivedAt, the rule Speed uses). Null where it left or reached neither. The 504's westbound cars stood about 8 minutes at Dundas
+ * West before their position crossed its point, and that wait read as trip time.
+ */
+export function tripTimeSec(run: { dep: ReadonlyMap<string, number>; arr: ReadonlyMap<string, number>; standing: readonly HoldEvent[] }, from: string, to: string): number | null {
+  const left = run.dep.get(from), crossed = run.arr.get(to) ?? run.dep.get(to);
+  return left == null || crossed == null ? null : arrivedAt(run.standing, to, left, crossed) - left;
+}
+
 /** A service date (YYYY-MM-DD) that falls Monday to Friday: the days Speed counts. */
 export const isWeekday = (date: string) => { const d = new Date(`${date}T12:00:00Z`).getUTCDay(); return d >= 1 && d <= 5; };
 

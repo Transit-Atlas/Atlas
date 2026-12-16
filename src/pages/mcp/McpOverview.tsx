@@ -1,7 +1,7 @@
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
-import { MCP_INCLUDES, usageDaysFor, type McpInclude } from '../../../shared/mcpInclude';
-import { overviewFigures, type McpOverviewResponse, type McpOverviewTotals } from '../../../shared/mcpOverview';
-import { MCP_TESTERS_API_URL, MCP_USAGE_DAY_CHOICES, type McpUsageDayChoice, type McpUsageResponse } from '../../../shared/mcpTesters';
+import { MCP_INCLUDES, type McpInclude } from '../../../shared/mcpInclude';
+import { overviewDaily, overviewFigures, type McpOverviewResponse, type McpOverviewTotals } from '../../../shared/mcpOverview';
+import { MCP_TESTERS_API_URL, MCP_USAGE_DAY_CHOICES, type McpUsageDayChoice } from '../../../shared/mcpTesters';
 import { shortDate } from '../../../shared/dateText';
 import { countText, decimalText, percentText } from '../../../shared/numberText';
 import { MISSING_VALUE } from '../../../shared/missingValue';
@@ -9,7 +9,9 @@ import FigureTile, { changeLine, FigureGrid, type SparkDay } from '../../compone
 import PillGroup from '../../components/ui/PillGroup';
 import { PARAGRAPH } from './mcpShared';
 import { useUsageDays } from './McpUsage';
+import { useEffect } from 'react';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { useMcpFiguresReadReport } from '../McpPageLayout';
 
 const O = C.overview;
 const U = C.usage;
@@ -23,7 +25,7 @@ const perQuestionText = (t: McpOverviewTotals) => (t.questions > 0 ? decimalText
  * when the server can't be read at all.
  *
  * Questions and Calls used to appear twice in this section, as plain tiles here and again as per-day charts below them.
- * Now each is one tile with its sparkline (from `?usage`, counted as before: usageDaysFor over the links Include picks),
+ * Now each is one tile with its sparkline (overviewDaily, from the same rows as the figures, so the bars add up to the number above them),
  * and the one 7/14/28 day choice at the top of the section sets every tile's period (overviewFigures at those days, so
  * what is counted does not change). Each tile keeps its change against the days before, or its share.
  */
@@ -34,25 +36,24 @@ export const OVERVIEW_ORDER_ANALYTICS: { top: readonly TileKey[]; bottom: readon
 
 export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_COMBINED, days: givenDays, onDays }: { include?: readonly McpInclude[]; who?: string; order?: typeof OVERVIEW_ORDER_COMBINED; days?: McpUsageDayChoice; onDays?: (days: McpUsageDayChoice) => void }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?overview=1`, d => d as McpOverviewResponse);
-  const usageLoad = useFetchJson(`${MCP_TESTERS_API_URL}?usage=1`, d => d as McpUsageResponse);
   const [ownDays, setOwnDays] = useUsageDays();
   const days = givenDays ?? ownDays;
   const setDays = onDays ?? setOwnDays;
-  if (load.state === 'loading') return null; // The pages below say it's loading
+  // CIV-6102: tell the page when these figures were read, once they are usable.
+  const readAt = load.state === 'ready' && load.data?.available && Array.isArray(load.data.rows) ? load.readAt : null;
+  const reportReadAt = useMcpFiguresReadReport();
+  useEffect(() => { if (readAt) reportReadAt(readAt); }, [readAt, reportReadAt]);
+  if (load.state === 'loading') return null; // The sections below say they're loading
   const data = load.data;
   if (!data?.available || !Array.isArray(data.rows)) return <p className={PARAGRAPH}>{O.unavailable}</p>;
   const f = overviewFigures(data, include, days);
-  const usageData = usageLoad.data;
-  const usage = usageData != null && usageData.available ? usageData : null;
-  const usageDays = usage ? usageDaysFor(usage, include).slice(-days) : [];
-  const sparkline = (key: 'questions' | 'calls') => usageDays.length
-    ? { days: usageDays.map(d => ({ date: d.date, value: d[key] })), dayText: (d: SparkDay) => C.testers.linkUsage.day(shortDate(d.date) ?? d.date, d.value) }
-    : undefined;
+  const daily = overviewDaily(data, include, days);
+  const sparkline = (key: 'questions' | 'calls') => ({ days: daily.map(d => ({ date: d.date, value: d[key] })), dayText: (d: SparkDay) => C.testers.linkUsage.day(shortDate(d.date) ?? d.date, d.value) });
   const tile = (k: TileKey) => (k === 'perQuestion'
-    ? <FigureTile key={k} name={O.totals.perQuestion} value={perQuestionText(f.main)} note={changeLine(f.main.perQuestion, f.previous.perQuestion, f.days)} />
+    ? <FigureTile key={k} name={O.totals.perQuestion} value={perQuestionText(f.main)} note={changeLine(f.main.perQuestion, f.previous.perQuestion)} />
     : k === 'returning'
       ? <FigureTile key={k} name={O.totals.returning} value={countText(f.main.returning)} note={O.returningShare(percentText(f.main.links > 0 ? f.main.returning / f.main.links : 0))} />
-      : <FigureTile key={k} name={O.totals[k]} value={countText(f.main[k])} note={changeLine(f.main[k], f.previous[k], f.days)}
+      : <FigureTile key={k} name={O.totals[k]} value={countText(f.main[k])} note={changeLine(f.main[k], f.previous[k])}
           sparkline={k === 'questions' || k === 'calls' ? sparkline(k) : undefined} />);
   return (
     <>
@@ -61,8 +62,6 @@ export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_C
         <PillGroup outlined label={U.daysLabel} value={days} onChange={setDays} options={MCP_USAGE_DAY_CHOICES.map(d => [d, U.days(d)] as const)} />
       </div>
       <FigureGrid tiles={[...order.top, ...order.bottom].map(tile)} />
-      {usage && !usage.complete && <p className={PARAGRAPH}>{U.partial}</p>}
-      {usage && !usage.byTags && <p className={PARAGRAPH}>{C.include.notSplit}</p>}
     </>
   );
 }

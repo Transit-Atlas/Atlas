@@ -1,5 +1,6 @@
-import React from 'react';
-import { LIVE_SHARED_GAP_KEY } from '../../../shared/liveWording';
+import React, { useEffect, useMemo, useState } from 'react';
+import { LIVE_SHARED_GAP_KEY, type LiveRowGap } from '../../../shared/liveWording';
+import { slowerDirectionGap } from '../../../shared/liveGapsNow';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 import { FilterPanel } from '../../components/Interval/FilterPanel';
@@ -17,7 +18,9 @@ import { agencyNameBySlug } from '../../../shared/agencyName';
 import { countOf } from '../../../shared/overflowText';
 import { rowlessGroupShown, orderDirectionGroups, splitGroupsByDirection } from '../../../shared/liveGrouping';
 import { CardDirectionRow, SidebarCardSection, SIDEBAR_CARD_BODY } from '../../components/Interval/cardUi';
-import { buildRouteKey } from '../../../shared/routeKey';
+import { buildRouteKey, splitRouteKey } from '../../../shared/routeKey';
+import { useLiveGapsNowMany } from '../../hooks/useLiveGapsNow';
+import { liveRouteKeyNow } from './liveVehicles/liveRouteKeyNow';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
@@ -69,11 +72,21 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     focusedVehicle, setFocusedVehicle, focusArea, setFocusArea, pendingRouteRef,
   } = useLiveSelectionState(layers);
 
+  // CIV-6108: the route that arrived from a link hand-off (useLiveRouteRequest), by Live's key. The marker ends
+  // when the route closes or another opens by hand, so only the link's own opening keeps a positioned link's view.
+  const [linkRoute, setLinkRoute] = useState<string | null>(null);
+  useEffect(() => { if (linkRoute && selectedRoute !== linkRoute) setLinkRoute(null); }, [linkRoute, selectedRoute]);
+  const linkRouteKey = useMemo(() => {
+    if (!linkRoute) return null;
+    const { agencySlug: slug, routeId: rsn } = splitRouteKey(linkRoute);
+    return liveRouteKeyNow(slug, slug ? routeLayer(slug) : undefined, rsn);
+  }, [linkRoute, routeLayer]);
+
   const { isZoomedIn, visibleSlugs, vehiclesBySlug, headwaysBySlug, loadingBySlug, errorBySlug, degradedBySlug, nextPollAt, statusFeeds } = useLiveFeedStatus(active, agencies, bounds, zoom);
 
   const { tripDirections, setTripDirections, allVehicles, isLoading, errors } = useLiveResolvedVehicles({
     active, agencies, routeRequest, visibleSlugs, vehiclesBySlug, loadingBySlug, errorBySlug, routeLayer, selectedRoute,
-    setSelectedRoute, setFocusedVehicle, setFocusArea, pendingRouteRef,
+    setSelectedRoute, setFocusedVehicle, setFocusArea, pendingRouteRef, onRequestOpen: setLinkRoute,
   });
 
   const { mapRouteKey, openVehicleCard } = useLiveMapActions({
@@ -85,6 +98,13 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     allVehicles, query, layers, localLayers, bounds, visibleSlugs, agencies, statusFeeds, vehiclesBySlug,
     setFocusArea, setSelectedRoute, setFocusedVehicle,
   });
+
+  // CIV-6107: the map lines' colours in Live come from the gaps between vehicles now (Studio's gaps-now reading and
+  // 30 s refresh, asked once per agency in the list, never per route): the same answer the route list's gap and the
+  // picked route read, carried to the map on the vehicles overlay. Its agencies are the list's, so an agency with no
+  // route listed has no reading asked and its lines stay grey. Read while Live is on, route card open or not, so an
+  // open route keeps its colours; off, the map's scheduled colours return at once.
+  const gapsByAgency = useLiveGapsNowMany([...new Set(sidebarRouteGroups.map(g => g.agencySlug))], active);
 
   const {
     selectedGroup, cardVehicle, cardNowSec, followVehicle, endFollow, toggleFollow, measuredLateness, cardDirectionsReady, selectedAgencyName,
@@ -106,7 +126,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const destination = selectedDirection;
 
   const cardVehicleId = cardVehicle?.id ?? null;
-  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow });
+  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, linkRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
 
   const { selectedRouteHeadwayLine, requestedRouteNote, cardOpen, sheetMode, frameStyle, sheetExpanded, sheetHandle } = useLiveCardSheet({
     selectedRoute, selectedGroup, selectedDirection, cardVehicle, pickVehicles, headwaysBySlug, errorBySlug, isLoading, routeLayer, agencies,
@@ -125,6 +145,23 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const { destinationGaps, onDestinationGaps, shownDirs, onShownDirections, liveRowFor, sectionGroups } = useLiveRowModel({
     selectedRoute, selectedGroup, vehiclesByDirection, selectedRouteModeWord, routeCard, canGroupByDirection, directionLabels, setSelectedDirection,
   });
+  // CIV-6089: the route list's live spacing, from the gaps-now answer above (the card reading and map line
+  // colours' one source, asked once per agency for both), its slower direction per route; a route with no
+  // reading there is absent and keeps its vehicle count. The answer keys routes by their analysis key: the
+  // shape's own route id for the short name (liveRouteKeyNow), else the short name itself, which most
+  // agencies' analysis files are keyed by.
+  const routeListGaps = React.useMemo(() => {
+    const out = new Map<string, LiveRowGap>();
+    for (const g of sidebarRouteGroups) {
+      const agencyGaps = gapsByAgency[g.agencySlug];
+      if (!agencyGaps) continue;
+      const geoKey = liveRouteKeyNow(g.agencySlug, routeLayer(g.agencySlug), g.routeShortName);
+      const geoId = geoKey ? splitRouteKey(geoKey).routeId : null;
+      const gap = slowerDirectionGap((geoId ? agencyGaps.routes[geoId] : undefined) ?? agencyGaps.routes[g.routeShortName]);
+      if (gap) out.set(buildRouteKey(g.agencySlug, g.routeShortName), gap);
+    }
+    return out;
+  }, [sidebarRouteGroups, gapsByAgency, routeLayer]);
   // Hooks stay above this return (hooksBeforeEarlyReturn guard, #1812).
   if (!active) return null;
 
@@ -263,6 +300,8 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     <LiveRouteCardView
       live={{ ...liveCard, routeCard }}
       slug={selectedGroup.agencySlug}
+      routeShortName={selectedGroup.routeShortName}
+      modeWord={selectedRouteModeWord}
       vehicles={selectedGroup.vehicles}
       onClose={() => { setSelectedRoute(null); setFocusedVehicle(null); }}
       // One back link, "Back to Live" (CIV-2041), however the card was opened: an open destination's vehicles sit under
@@ -327,7 +366,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
             ) : foundVehicles.length > 0 ? (
               <>
                 <VehicleNumberResults found={foundVehicles} colorMode={colorMode} modeWordFor={modeWordFor} vehicleNounFor={vehicleNounFor} onOpen={openVehicleCard} onSearchDone={onSearchDone} />
-                {sidebarRouteGroups.length > 0 && <RouteGroupList groups={sidebarRouteGroups} selectedRoute={selectedRoute} colorMode={colorMode} multipleAgencies={multipleAgencies} agencies={agencies} onRouteClick={handleRouteClick} />}
+                {sidebarRouteGroups.length > 0 && <RouteGroupList groups={sidebarRouteGroups} selectedRoute={selectedRoute} colorMode={colorMode} multipleAgencies={multipleAgencies} agencies={agencies} gaps={routeListGaps} onRouteClick={handleRouteClick} />}
               </>
             ) : !isZoomedIn || (visibleSlugs.length === 0 && !isLoading) ? (
               // The Live city list, shown when nothing is trackable here (shared with Studio, CIV-3188).
@@ -349,7 +388,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
                 {offScreenOnly && !query && (
                   <OutsideViewHead vehicles={totalVehicles} />
                 )}
-                <RouteGroupList groups={sidebarRouteGroups} selectedRoute={selectedRoute} colorMode={colorMode} multipleAgencies={multipleAgencies} agencies={agencies} onRouteClick={handleRouteClick} />
+                <RouteGroupList groups={sidebarRouteGroups} selectedRoute={selectedRoute} colorMode={colorMode} multipleAgencies={multipleAgencies} agencies={agencies} gaps={routeListGaps} onRouteClick={handleRouteClick} />
                 {offScreenOnly && !query && (
                   <BrowseLiveAgenciesLink onInfoOpen={onInfoOpen} />
                 )}

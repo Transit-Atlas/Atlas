@@ -94,10 +94,9 @@ function Figures({ w }: { w: AnalyticsWindow }) {
   // The period is said once, under the heading; each tile keeps its figure and one line (its change, or its share).
   return (
     <>
-      <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.window(w.days)}</p>
       <FigureGrid tiles={[
         ...counts.map(k => (
-          <FigureTile key={k} name={C.totals[k]} value={countText(w.totals[k])} note={changeLine(w.totals[k], w.previous[k], w.days)} />
+          <FigureTile key={k} name={C.totals[k]} value={countText(w.totals[k])} note={changeLine(w.totals[k], w.previous[k])} />
         )),
         <FigureTile key="engaged" name={C.engaged} hint={C.engagedDefinition} value={engagedShare(w)}
           note={C.engagedCount(countText(w.engaged.now), countText(w.totals.visits))} />,
@@ -106,7 +105,7 @@ function Figures({ w }: { w: AnalyticsWindow }) {
         <FigureTile key="topSource" name={C.topSource} value={source?.name ?? MISSING_VALUE}
           note={source ? C.sourceShare(source.share) : MISSING_VALUE} />,
         <FigureTile key="visitTime" name={C.totals.visitSeconds} value={visitTime.value} unit={visitTime.unit}
-          note={changeLine(w.totals.visitSeconds, w.previous.visitSeconds, w.days)} />,
+          note={changeLine(w.totals.visitSeconds, w.previous.visitSeconds)} />,
       ]} />
       <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.ownVisits}</p>
     </>
@@ -226,7 +225,7 @@ function Period({ w }: { w: AnalyticsWindow }) {
   const mapViews = w.pages.find(p => p.name === HOME_PATH)?.value;
   return (
     <>
-      <PageSection id={OVERVIEW.id} title={OVERVIEW.nav}>
+      <PageSection id={OVERVIEW.id} title={OVERVIEW.nav} intro={C.window(w.days)}>
         <Figures w={w} />
       </PageSection>
       {w.daily.length > 1 && (
@@ -263,15 +262,17 @@ export default function AnalyticsPage() {
   useEffect(() => { document.title = tabTitle(C.title); }, []);
   const windows = data?.available ? data.windows : [];
   const w = windows.find(x => x.days === ANALYTICS_MAIN_DAYS);
+  // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens), said once.
+  const updatedLine = w && data?.available ? asOfLine(data.asOf, data.staleBecause) : undefined;
   return (
-    <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [] }}>
+    <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [], updated: updatedLine }}>
       <PageTitle>{C.title}</PageTitle>
+      {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.intro(ANALYTICS_MAIN_DAYS)}</p>
       {data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !w ? <p className={PAGE_LEAD}>{!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable}</p>
           : (
             <>
-              {data.available && data.asOf && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{asOfLine(data.asOf, data.staleBecause)}</p>}
               {overCounted(w) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}
               <Period w={w} />
             </>

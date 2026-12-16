@@ -1,4 +1,4 @@
-import { Children, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Card from './Card';
 import HintLabel from './HintLabel';
 import LegendItem from './LegendItem';
@@ -15,15 +15,15 @@ import { CARD_BAR_SHAPE } from '../Interval/TripTimeStrip';
 import { SPARKLINE_CARD_HEIGHT } from '../Interval/HeadwaySparkline';
 
 /**
- * The one internal figure tile (CIV-5591's key-figure tile and CIV-5530's daily-count tile, now one): its name (with its
+ * The one internal figure tile (CIV-6118; CIV-5591's key figures and CIV-5530's daily counts, now one): its name (with its
  * hover hint), its figure, one short line, and optionally a bar per day in the route card's sparkline shape. The shared
- * card look is FIGURE_CARD (CIV-6071). charts/SparkTile is now only a thin adapter over this tile, kept for
- * BuildStatsPage until that page migrates to this API.
+ * card look is FIGURE_CARD (CIV-6071). CIV-6255 (Ryan: "each card has "Last 28 days" and also "Last 14 days" and another
+ * "last 28 days" so it is confusing"): the section names the period once, under its heading; no tile names it.
  */
 
-/** "+12% vs prior 28 days", or "None in prior 28 days" when the period before had none. */
-export function changeLine(now: number, before: number, days: number): string {
-  return before > 0 ? C.change(signedPercentText((now - before) / before), days) : C.noEarlier(days);
+/** "+12%" against the period before, or "None before" when that one had none. The section's line says which periods. */
+export function changeLine(now: number, before: number): string {
+  return before > 0 ? signedPercentText((now - before) / before) : C.noEarlier;
 }
 
 /** One day on a tile's sparkline: the day (YYYY-MM-DD, named in its hover text), its figure, and optionally its stacked parts. */
@@ -50,6 +50,10 @@ export interface FigureSparkline {
 
 // CIV-5526 (Ryan: "Why do the sparklines look slightly different than in the route card"): the card's height, bar, gap and floor.
 const H = SPARKLINE_CARD_HEIGHT;
+/** CIV-6117: the least height of one part of a stacked bar: just enough to see, so a few million never looks like billions. */
+const PART_FLOOR = 2;
+/** A figure longer than this (a source's name, not a count) is set smaller, so it fits its tile on one line. */
+const LONG_FIGURE = 7;
 
 /**
  * One key figure: its name, its figure (never wrapping; a figure cut at a narrow tile width has its full text on
@@ -57,9 +61,10 @@ const H = SPARKLINE_CARD_HEIGHT;
  * line anchors at the card's foot when there is no sparkline below it, so a plain tile stretched beside a sparkline
  * tile does not leave its box half empty at the bottom.
  */
-export default function FigureTile({ name, value, unit, note, hint, sparkline, shorter }: {
+export default function FigureTile({ name, value, unit, note, hint, sparkline }: {
   name: string;
-  value: string;
+  /** The figure. Left out, the tile is its name over its bars (CIV-6117: the total is a tile of its own). */
+  value?: string;
   /** The figure's unit ("min"), shown smaller beside it on the same line. */
   unit?: string;
   /** One short line under the figure. */
@@ -68,8 +73,6 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline, s
   hint?: string;
   /** A bar per day under the line. */
   sparkline?: FigureSparkline;
-  /** Compat for BuildStatsPage's tool tiles (the word "tokens" under the figure) until that page migrates. */
-  shorter?: string;
 }) {
   const days = sparkline?.days ?? [];
   const parts = sparkline?.parts;
@@ -84,12 +87,13 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline, s
   return (
     <Card as="figure" tone="surface" padding="tight" className={`m-0 flex h-full flex-col ${FIGURE_CARD.frame}`}>
       <figcaption className={FIGURE_CARD.name}>{hint ? <HintLabel hint={hint}>{name}</HintLabel> : name}</figcaption>
-      <p className={`m-0 flex items-baseline gap-x-1.5 ${FIGURE_CARD.value}`}>
-        <span className="min-w-0 truncate" title={valueTitle}>{value}</span>
-        {unit && <span className={`shrink-0 ${FIGURE_CARD.unit}`}>{unit}</span>}
-      </p>
-      {shorter != null && <p className="m-0 mt-1 text-xs leading-5 text-[var(--text-primary)]">{shorter}</p>}
-      {note && <p className={`m-0 ${sparkline ? 'mt-1' : 'mt-auto pt-1'} ${FIGURE_CARD.line}`}>{note}</p>}
+      {value != null && (
+        <p className={`m-0 flex items-baseline gap-x-1.5 ${value.length > LONG_FIGURE ? FIGURE_CARD.longValue : FIGURE_CARD.value}`}>
+          <span className="min-w-0 truncate" title={valueTitle}>{value}</span>
+          {unit && <span className={`shrink-0 ${FIGURE_CARD.unit}`}>{unit}</span>}
+        </p>
+      )}
+      {note && <p title={note} className={`m-0 truncate ${sparkline ? 'mt-1' : 'mt-auto pt-1'} ${FIGURE_CARD.line}`}>{note}</p>}
       {sparkline && (
         <>
           {/* The route card's bar row (SparkColumns), a column per day across the whole card (CIV-5976; Ryan: "so they look less
@@ -105,7 +109,7 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline, s
                 bar: d.value <= 0 ? <SparkBar height={sparklineFloorHeight(H)} color={FALLBACK_GREY} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.dim} />
                   : parts && d.parts
                   ? <div className="flex w-full flex-col-reverse items-center gap-px">{d.parts.map((v, i) => v > 0 && parts[i] && (
-                      <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={Math.max(sparklineFloorHeight(H), (v / top) * H)} color={parts[i].color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} /></div>
+                      <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={Math.max(PART_FLOOR, (v / top) * H)} color={parts[i].color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} /></div>
                     ))}</div>
                   : <SparkBar height={Math.max(sparklineFloorHeight(H), (d.value / top) * H)} color={color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} />,
               }))} />
@@ -136,7 +140,7 @@ const FIGURE_GRID_WIDE_COLUMNS = [4, 3, 2] as const;
 
 /**
  * The tiles' one layout: even columns by count, so no last row holds a lone tile (stretched, or beside a gap) at phone
- * or wider widths. On a phone: two columns when the count is even, one (full-width tiles) when it is not. Wider: the
+ * or wider widths (from md: below it four across leaves a tile too narrow for its figure). On a phone: two columns when the count is even, one (full-width tiles) when it is not. Wider: the
  * widest of 4/3/2 columns that divides the count, else the widest that leaves no lone tile. A count where 4, 3 and 2
  * all leave one over (13, 25, ...: one more than a multiple of 12) falls back to 5 columns, which leaves none over
  * until 61. CSS grid stretches every tile to its row's height.
@@ -149,15 +153,15 @@ export function figureGridColumns(n: number): { phone: number; wide: number } {
 }
 
 const GRID_COLS: Readonly<Record<string, string>> = {
-  '1/1': 'grid-cols-1 sm:grid-cols-1',
-  '1/2': 'grid-cols-1 sm:grid-cols-2',
-  '1/3': 'grid-cols-1 sm:grid-cols-3',
-  '1/4': 'grid-cols-1 sm:grid-cols-4',
-  '2/2': 'grid-cols-2 sm:grid-cols-2',
-  '2/3': 'grid-cols-2 sm:grid-cols-3',
-  '2/4': 'grid-cols-2 sm:grid-cols-4',
-  '1/5': 'grid-cols-1 sm:grid-cols-5',
-  '2/5': 'grid-cols-2 sm:grid-cols-5',
+  '1/1': 'grid-cols-1 md:grid-cols-1',
+  '1/2': 'grid-cols-1 md:grid-cols-2',
+  '1/3': 'grid-cols-1 md:grid-cols-3',
+  '1/4': 'grid-cols-1 md:grid-cols-4',
+  '2/2': 'grid-cols-2 md:grid-cols-2',
+  '2/3': 'grid-cols-2 md:grid-cols-3',
+  '2/4': 'grid-cols-2 md:grid-cols-4',
+  '1/5': 'grid-cols-1 md:grid-cols-5',
+  '2/5': 'grid-cols-2 md:grid-cols-5',
 };
 
 /** The one grid for figure tiles: takes the tiles in their reading order and decides the columns (see figureGridColumns). */
@@ -166,12 +170,4 @@ export function FigureGrid({ tiles }: { tiles: readonly ReactNode[] }) {
   if (!list.length) return null;
   const { phone, wide } = figureGridColumns(list.length);
   return <div className={`mt-4 grid gap-3 ${GRID_COLS[`${phone}/${wide}`] ?? GRID_COLS['1/1']}`}>{list}</div>;
-}
-
-/**
- * Compat for BuildStatsPage until it migrates (another branch is changing it): its top/bottom rows become one FigureGrid
- * list, and its `topFour`/`bottomFour` column wishes no longer apply.
- */
-export function FigureTiles({ top, bottom }: { top: ReactNode; bottom?: ReactNode; bottomFour?: boolean; topFour?: boolean }) {
-  return <FigureGrid tiles={[...Children.toArray(top), ...Children.toArray(bottom)]} />;
 }

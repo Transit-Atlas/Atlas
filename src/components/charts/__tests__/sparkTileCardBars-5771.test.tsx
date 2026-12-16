@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import SparkTile from '../SparkTile';
+import FigureTile from '../../ui/FigureTile';
 import { FALLBACK_GREY } from '../../../../shared/rules/colours';
 
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -23,7 +23,7 @@ describe('usage tiles draw the route card sparkline (CIV-5771)', () => {
 
   it('a day with none draws the short grey mark, and the first and last dates sit under the bars', () => {
     const days = [{ date: '2026-12-01', value: 0 }, { date: '2026-12-02', value: 3 }, { date: '2026-12-14', value: 0 }];
-    const html = renderToStaticMarkup(<SparkTile label="Calls" days={days} totalLabel={() => 'in 14 days'} latestLabel={n => `${n} today`} dayText={d => `${d.date}: ${d.value}`} />);
+    const html = renderToStaticMarkup(<FigureTile name="Calls" value="3" sparkline={{ days, dayText: d => `${d.date}: ${d.value}` }} />);
     expect(html.match(/background:/g)).toHaveLength(3);
     expect(html.split(`height:3px;background:${FALLBACK_GREY}`)).toHaveLength(3);
     expect(html).toContain('Dec 1');

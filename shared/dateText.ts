@@ -106,3 +106,12 @@ export function recentDateTimeText(value: string | null | undefined, now: Date =
   const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   return `${dateRange(iso, iso)}, ${clockTime(d.getHours() * 60 + d.getMinutes())}`;
 }
+
+/**
+ * CIV-6102: the one line for when an internal page's figures were read, the same words on Analytics, Build stats and
+ * the MCP pages ("Updated Dec 15, 2026, 7:41 PM."), shown under the "On this page" menu's sections. A missing moment
+ * says so plainly instead of showing no line.
+ */
+export function figuresUpdatedLine(when: string | null | undefined): string {
+  return when ? `Updated ${when}.` : 'Updated time not recorded.';
+}

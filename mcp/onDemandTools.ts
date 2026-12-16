@@ -85,6 +85,13 @@ function metresBetweenZones(a: GeoJSON.Geometry | null, b: GeoJSON.Geometry | nu
 /** #2247 (CIV-4385): a zone the agency publishes no hours for says so, rather than leaving the hours out. */
 const NO_HOURS = "Atlas has no hours for this zone: the agency's zone map and page give none. Say so; don't guess them.";
 
+/**
+ * Atlas-Internal#1820 (CIV-5353 b3): a zone note naming a holiday rule is the zone data's own note; sent only where the
+ * note names one, so an answer passes it on as that note and carries no holiday rule to a fixed route.
+ */
+export const holidayHoursNote = (note: string | null | undefined) =>
+  note && (/holiday|christmas|thanksgiving|easter|statutory/i.test(note) || /[A-Z][\w.'’]* Day\b/.test(note)) ? { hoursNoteNote: MCP_ANSWER_NOTES.zoneHolidayNote } : {};
+
 /** One zone as the map's zone card words it. */
 function zoneText(service: OnDemandServiceDetails, areaName: string | undefined) {
   const z = resolveOnDemandZone(service, areaName);
@@ -93,7 +100,7 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
     zone: areaName ?? z.serviceName ?? null,
     service: z.serviceName ?? null,
     serviceHours: hours.length ? hours : z.serviceHours ?? null,
-    ...(z.hoursNote ? { hoursNote: z.hoursNote } : {}),
+    ...(z.hoursNote ? { hoursNote: z.hoursNote, ...holidayHoursNote(z.hoursNote) } : {}),
     // #2344 (CIV-4973): a zone with a known last day says the date, not just that it ends "after its last day".
     ...(z.validUntil ? { lastDay: z.validUntil, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.validUntil) } : {}),
     ...(!hours.length && !z.serviceHours && !z.hoursNote ? { noHours: NO_HOURS } : {}),
@@ -124,6 +131,27 @@ export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
 }
 
 /**
+ * Every name a service in the release answers to, as list_agencies finds it: its agency's name, slug and short name,
+ * its own slug, its service name, and the places it serves. A service of an agency with fixed routes has no agency
+ * object in the release, and answers to its slug and service name alone here.
+ */
+function onDemandNames(s: OnDemandIndexEntry): string[] {
+  const a = s.agency as { cities?: unknown; displayArea?: unknown; shortName?: unknown; slug: string; name: string } | undefined;
+  const cities = Array.isArray(a?.cities) ? a.cities.map(c => String(c).split(',')[0].trim()) : [];
+  return [
+    ...(a ? [a.name, a.slug] : []),
+    s.slug,
+    ...(typeof a?.shortName === 'string' ? [a.shortName] : []),
+    ...(s.area?.serviceName ? [String(s.area.serviceName)] : []),
+    ...cities,
+    ...(typeof a?.displayArea === 'string' ? [a.displayArea] : []),
+  ];
+}
+
+/** One wording for every "several agencies" refusal here, naming the choices the same way each time. */
+const severalAgencies = (query: string, names: string[]) => inputError(`"${query}" has on-demand service from several agencies: ${names.join('; ')}. Call again with one of them.`);
+
+/**
  * #2073: an on-demand-only agency asked for by the city it serves ("Twin Falls" for Ride TFT), as list_agencies finds it:
  * its cities and display area, where a word starts. Only when no agency name matched; two in one city are asked about.
  */
@@ -134,7 +162,7 @@ export function onDemandOnlyInPlace(services: readonly OnDemandIndexEntry[], que
     return [...cities, ...(typeof a?.displayArea === 'string' ? [a.displayArea] : [])];
   };
   const hits = services.filter(s => s.agency && places(s).some(p => data.hasWordsAt(p, query)));
-  if (hits.length > 1) throw inputError(`"${query}" has on-demand service from several agencies: ${hits.map(s => s.agency!.name).join('; ')}. Call again with one of them.`);
+  if (hits.length > 1) throw severalAgencies(query, hits.map(s => s.agency!.name));
   return hits[0];
 }
 
@@ -149,13 +177,8 @@ export async function onDemandOnlyAgencies(query: string): Promise<Array<{ slug:
   if (!q) return [];
   const r = await release().catch(() => null);
   if (!r) return [];
-  const names = (s: OnDemandIndexEntry) => {
-    const a = s.agency as { cities?: unknown; displayArea?: unknown; shortName?: unknown } & { slug: string; name: string };
-    const cities = Array.isArray(a.cities) ? a.cities.map(c => String(c).split(',')[0].trim()) : [];
-    return [a.name, a.slug, s.slug, ...(typeof a.shortName === 'string' ? [a.shortName] : []), ...(s.area?.serviceName ? [String(s.area.serviceName)] : []), ...cities, ...(typeof a.displayArea === 'string' ? [a.displayArea] : [])];
-  };
   return r.index.services
-    .filter(s => s.agency && (s.public || BETA) && names(s).some(n => data.hasWordsAt(n, q)))
+    .filter(s => s.agency && (s.public || BETA) && onDemandNames(s).some(n => data.hasWordsAt(n, q)))
     .map(s => ({ slug: s.agency!.slug, name: s.agency!.name, region: typeof s.agency!.region === 'string' ? s.agency!.region : null }));
 }
 
@@ -169,13 +192,28 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
   on_demand_zones: async ({ agency: q, place, metres }) => {
     const query = String(q ?? '').trim();
     const r = await release();
-    const catalogAgency = await data.findAgency(query, await data.publicAgencies());
+    const allAgencies = await data.publicAgencies();
+    let catalogAgency = await data.findAgency(query, allAgencies);
+    const foundAgency = catalogAgency;
     // An agency that runs only on-demand has no fixed-route entry; the release lists it with its own name.
-    const entry = catalogAgency
-      ? r.index.services.find(s => s.slug === catalogAgency.slug)
+    let entry = foundAgency
+      ? r.index.services.find(s => s.slug === foundAgency.slug)
       : r.index.services.find(s => s.agency && (s.slug === query.toLowerCase() || s.agency.name.toLowerCase().includes(query.toLowerCase())))
         ?? onDemandOnlyInPlace(r.index.services, query);
-    const name = catalogAgency?.name ?? entry?.agency?.name;
+    if (!entry && !catalogAgency) {
+      // Asked by the service's own name ("ETS On Demand", "StAT On-Demand"), as list_agencies finds it through the
+      // same names. A service of an agency with fixed routes has no agency object in the release, so its catalog
+      // agency is the one with its slug, as when the agency itself is named.
+      // A hyphen, slash or space reads the same here ("ETS On-Demand" for "ETS On Demand"), as the service name is
+      // paraphrased either way; beta-only services stay hidden on a server that does not serve beta.
+      const foldSeparators = (t: string) => t.replace(/[-/\s]+/g, ' ');
+      const hits = r.index.services.filter(s => (s.public || BETA) && onDemandNames(s).some(n => data.hasWordsAt(foldSeparators(n), foldSeparators(query))));
+      if (hits.length > 1) throw severalAgencies(query, hits.map(s => s.agency?.name ?? s.area?.serviceName ?? s.slug));
+      const hit = hits[0];
+      entry = hit;
+      if (hit && !hit.agency) catalogAgency = allAgencies.find(a => a.slug === hit.slug) ?? null;
+    }
+    const name = catalogAgency?.name ?? entry?.agency?.name ?? entry?.area?.serviceName ?? entry?.slug;
     if (!entry || (!entry.public && !BETA)) {
       if (!name) throw await data.noAgencyMatching(query, await data.publicAgencies());
       const unmapped = catalogAgency && ON_DEMAND_NOT_MAPPED[catalogAgency.slug];

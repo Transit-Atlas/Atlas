@@ -12,6 +12,20 @@ import type { SegmentDelayData } from './liveSegmentData.ts';
 
 /** One direction's gaps now: null when too few vehicles were measured. */
 export interface DirectionGapNow { directionId: number; gap: LiveRowGap | null }
+
+/**
+ * CIV-6089: the slower direction's reading, for a route list that shows one figure per route: the direction whose
+ * vehicles are typically furthest apart (the larger median, the figure the row dot and the map line are coloured by;
+ * the longest gap breaks a tie). Null when no direction has a reading, so the list shows the vehicle count instead.
+ */
+export function slowerDirectionGap(directions: readonly DirectionGapNow[] | null | undefined): LiveRowGap | null {
+  let slower: LiveRowGap | null = null;
+  for (const d of directions ?? []) {
+    const gap = d.gap;
+    if (gap && (!slower || gap.median > slower.median || (gap.median === slower.median && gap.longest > slower.longest))) slower = gap;
+  }
+  return slower;
+}
 /** The answer: each route (as the agency summary keys it) with its directions; a route with no analysis or vehicles is absent. */
 export interface NetworkGapsNow { agency: string; now: number; routes: Record<string, DirectionGapNow[]> }
 

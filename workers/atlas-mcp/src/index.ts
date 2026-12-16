@@ -20,14 +20,15 @@ import { readUsage } from './usage';
 import { readOverview } from './overview';
 import { CALL_GROUPS_SINCE_SQL, CALL_GROUPS_SQL, callsSinceOf, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
 import { dailyCapFor, overDailyCap } from './dailyCap';
-import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, type RefusalReason } from './connections';
+import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, logRefused, type RefusalReason } from './connections';
+import { addressBlocked, addressHashOf, noteFailedAttempt } from './addressLimit';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
 import { LinearClient } from '../../../scripts/agents/lib/linear';
 import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
 import { bucketText } from '../../bucketReaders';
-import { countedCall, isInternalCheck, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
+import { countedCall, isInternalCheckFor, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
 import { jsonOrNull, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
 import { ACCEPTED_RELEASE_VERSIONS } from '../../../shared/artifactSchema';
@@ -231,14 +232,14 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
  * CIV-5465: where and how a request ran, for its call row: cold is 1 on the first request this Worker instance served
  * (its ms includes start-up), colo the Cloudflare data centre that answered.
  */
-/** CIV-5974: `check` is 1 for a call our own checks made (MCP_CHECK_HEADER), logged apart and never counted. */
+/** CIV-5974: `check` is 1 for a check call on an Internal link (MCP_CHECK_HEADER, isInternalCheckFor), logged apart and never counted; fetch sets it once the link is known. */
 interface CallRun { cold: 0 | 1; colo: string | null; check: 0 | 1; /** CIV-5856: how the link's token arrived, never the token. */ via: TokenVia }
 let servedBefore = false;
 function callRunOf(request: Request): CallRun {
   const cold = servedBefore ? 0 : 1;
   servedBefore = true;
   const colo = (request as Request & { cf?: { colo?: unknown } }).cf?.colo;
-  return { cold, colo: typeof colo === 'string' ? colo.slice(0, 10) : null, check: isInternalCheck(request.headers) ? 1 : 0, via: tokenVia(request, new URL(request.url)) };
+  return { cold, colo: typeof colo === 'string' ? colo.slice(0, 10) : null, check: 0, via: tokenVia(request, new URL(request.url)) };
 }
 
 /** Live tools show on the hosted server where the LIVE_TOOLS var is "on" (CIV-1860; Ryan, 2026-11-21: "turn on live vehicles for cloud too"). */
@@ -347,6 +348,7 @@ async function handleRequestMore(request: Request, env: TestEnv, ref: string): P
 const capOf = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 1_000_000 ? v : null);
 
 async function handleAdmin(request: Request, env: Env, url: URL): Promise<Response> {
+  // The token is checked first, so a good sign-in always works; a wrong one is refused.
   const given = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? '';
   if (!env.ADMIN_TOKEN || !(await sameSecret(given, env.ADMIN_TOKEN))) return json({ error: 'Unauthorized' }, 401);
   const parts = url.pathname.split('/').filter(Boolean); // admin, testers, <name>, <what>, <row id>
@@ -517,15 +519,23 @@ export default {
       if (more) return await handleRequestMore(request, env, more[1]);
       const token = linkToken(request, url);
       if (token !== undefined) {
+        // The link is looked up first, so a good link is always answered. Claude's and ChatGPT's servers call for many
+        // people from shared addresses, so another person's failed attempts must never refuse it (addressLimit.ts).
         const tester = token ? await testerFor(token, env) : null;
         // CIV-5464: a refused link is logged with its reason and the app, never its token; an unknown link has no name.
+        // Past its address's failed-attempt limit, a refusal writes and reads nothing more.
         const refused = async (name: string | null, reason: RefusalReason) => {
+          const addr = await addressHashOf(request, env.ADMIN_TOKEN);
+          const linkKey = addr ? `link:${addr}` : null;
+          if (linkKey && addressBlocked(linkKey)) return;
+          if (linkKey) await noteFailedAttempt(env, linkKey);
           const init = request.method === 'POST' ? initializeInfo(await readBody(request).catch(() => null)) : null;
-          ctx.waitUntil(logConnection(env.DB, { tester: name, event: 'refused', reason, client: init?.client, protocolVersion: init?.protocolVersion ?? null, serverVersion: stampedVersion(env.BUILD_SHA, null, env.MCP_VERSION) }));
+          ctx.waitUntil(logRefused(env.DB, { tester: name, event: 'refused', reason, client: init?.client, protocolVersion: init?.protocolVersion ?? null, serverVersion: stampedVersion(env.BUILD_SHA, null, env.MCP_VERSION) }, addr));
         };
         if (!tester) { await refused(null, 'unknown link'); return json({ error: 'This link is not valid.' }, 401); }
         // CIV-4992: an expired link is refused, in plain words.
         if (mcpLinkExpired(tester.expiresAt, new Date())) { await refused(tester.name, 'expired link'); return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401); }
+        run.check = isInternalCheckFor(request.headers, tester.kind) ? 1 : 0;
         return await handleMcp(request, env, ctx, tester, run);
       }
       return json({ error: 'Not found' }, 404);

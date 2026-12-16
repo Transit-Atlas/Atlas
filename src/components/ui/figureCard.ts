@@ -9,8 +9,10 @@ import { KPI_TILE } from '../../apps/live/components/kpiTileStyle';
  */
 export const FIGURE_CARD = {
   frame: 'relative min-w-0 has-[[role=tooltip]]:z-20',
-  name: 'text-xs font-bold leading-5 text-[var(--text-muted)]',
+  name: 'whitespace-nowrap text-xs font-bold leading-5 text-[var(--text-muted)]',
   value: `${KPI_TILE.value} whitespace-nowrap sm:text-4xl`,
+  /** A long figure (a source's name) set smaller, as tall as a count, so tiles in a row line up. */
+  longValue: 'mt-1 text-xl font-black leading-9 tracking-tight whitespace-nowrap sm:leading-10',
   unit: 'text-lg font-bold text-[var(--text-muted)]',
   line: 'text-xs leading-5 text-[var(--text-muted)]',
 } as const;

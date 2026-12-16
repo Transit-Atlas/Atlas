@@ -23,6 +23,12 @@ describe('the agency page files follow main (CIV-4914)', () => {
     expect(readFileSync('.github/scripts/rederive-agency-files.sh', 'utf8')).toContain('build-agency-page-summaries.ts --derived-only');
   });
 
+  it('a failed auto-merge fails the run instead of passing quietly', () => {
+    const wf = read('agency-derived-files.yml');
+    const step = wf.slice(wf.indexOf('- name: Auto-merge once checks pass'));
+    expect(step).not.toContain('continue-on-error');
+  });
+
   it('the rederived files include atlas-coverage.json everywhere', () => {
     for (const f of ['.github/workflows/agency-derived-files.yml', '.github/scripts/rederive-agency-files.sh']) {
       expect(readFileSync(f, 'utf8'), f).toContain('shared/data/atlas-coverage.json');

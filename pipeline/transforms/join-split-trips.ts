@@ -11,7 +11,9 @@ import { splitTripChains } from '../../shared/splitTripChains.js';
  * - the next trip in the block starts at the very stop the previous one ended at,
  * - within JOIN_SPLIT_MAX_GAP_MINUTES of its arrival there (the 63's are 0-3 minutes),
  * - and the two share no stop but that one, and the first doesn't end where it began (so a loop's laps stay apart).
- * A frequency-based trip is never joined. The first half keeps its trip_id; the joined run takes its last half's headsign,
+ * A frequency-based trip is never joined. The absorbed halves are recorded on the result (joinedSplitTripHeads, piece
+ * trip_id to the first half's), so the trips lookup can still answer for a vehicle reporting a later half (CIV-3044).
+ * The first half keeps its trip_id; the joined run takes its last half's headsign,
  * the place it ends (CIV-5205: Niagara 115's halves read "Morrison/Dorchester - Bus Terminal" then "Bus Terminal", so the
  * joined run kept the first half's name beside the Victoria/Queen-to-Terminal-only trips' "Bus Terminal" row; with one name
  * the direction is one row read on the whole route, weekday AM peak "every 30 from 7:22", where the first full run reaches
@@ -105,6 +107,7 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>): 
         ...[...merged.values()].flat(),
       ],
       shapes: [...(gtfs.shapes ?? []), ...newShapes.values()],
+      joinedSplitTripHeads: { ...(gtfs.joinedSplitTripHeads ?? {}), ...Object.fromEntries(absorbedInto) },
     },
     joined: absorbedInto.size,
     byRoute,

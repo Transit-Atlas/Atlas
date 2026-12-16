@@ -110,7 +110,7 @@ export async function peekAgencyNames(buf: Buffer, agencyId?: AgencyIdPick | nul
   }
 }
 
-// CIV-2976 D4: refresh's download is the one copy (downloadFeed.ts), with its larger limits (180 s / 128 MB, was 120 s / 64 MB).
+// CIV-2976 D4: refresh's download is the one copy (downloadFeed.ts; size limits in feedSizeLimits.ts).
 export { downloadFeedBuffer as downloadFeed } from './downloadFeed.js';
 
 export interface PickedFeedSource {

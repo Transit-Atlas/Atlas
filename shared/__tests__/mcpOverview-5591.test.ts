@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MCP_OVERVIEW_READ_DAYS, overviewFigures, overviewRowDay, type McpOverviewRow } from '../mcpOverview';
+import { MCP_OVERVIEW_READ_DAYS, overviewDaily, overviewFigures, overviewRowDay, type McpOverviewRow } from '../mcpOverview';
 import { MCP_OVERVIEW_DAYS } from '../mcpTesters';
 
 // CIV-5591: the MCP Analytics page's key figures from the server's hourly rows, for the Include tags picked.
@@ -57,5 +57,14 @@ describe('MCP overview figures', () => {
   it('counts rows without tags (a server before the split) whatever is picked', () => {
     const old = { today: '2026-12-14', before: [], rows: [row('2026-12-10T15', 'A', 'x', null, 2)] };
     expect(overviewFigures(old, ['automation']).main).toEqual({ links: 1, questions: 1, calls: 2, perQuestion: 2, returning: 0 });
+  });
+
+  it("a tile's bars are its own days, oldest first, and calls add up to its figure (CIV-6255)", () => {
+    for (const days of [7, 14, 28]) {
+      const daily = overviewDaily(data, ['external'], days);
+      expect([daily.length, daily.at(-1)!.date]).toEqual([days, data.today]);
+      const { main } = overviewFigures(data, ['external'], days);
+      expect([daily.reduce((n, d) => n + d.calls, 0), daily.reduce((n, d) => n + d.questions, 0)]).toEqual([main.calls, main.questions]);
+    }
   });
 });
