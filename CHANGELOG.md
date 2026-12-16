@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The internal pages say when their figures were read in the "On this page" menu**: Analytics, Build stats and the MCP pages now show their "Updated ..." line quietly under the menu's sections instead of at the top of the page, and under the title on a narrow screen.
 - **The arrow in links such as "Go to Atlas →" is as bold as it was**: on a computer its line had thinned when everything got smaller, so it looked faint beside the words.
 - **The page name in a page's "On this page" menu now takes you back to the top**: clicking it on Build stats and the other pages with that menu scrolls to the top, drops the section from the address and lands you on the page heading.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answer, resetAnalyticsState, type ServiceAccount } from '../analytics';
-import { analyticsAsOfLine, ANALYTICS_COPY, ANALYTICS_FRESH_HOURS } from '../../shared/analyticsReport';
+import { analyticsAsOfLine, ANALYTICS_FRESH_HOURS } from '../../shared/analyticsReport';
 
 // CIV-5980: every page load read Google Analytics afresh (6 batches, 24 reports) and used up its quota (429). Google is now
 // read at most once in ANALYTICS_FRESH_HOURS, and a refusal shows the last good figures with their time.
@@ -63,7 +63,9 @@ describe('Analytics keeps its figures (CIV-5980)', () => {
 
   it('the page says when the figures were read, and why they are older', () => {
     const asOf = new Date(2026, 11, 15, 9, 5).toISOString();
-    expect(analyticsAsOfLine(asOf)).toBe(ANALYTICS_COPY.asOf('Dec 15, 2026, 9:05 AM'));
+    // CIV-6102: the fresh line is the shared "Updated …" words, shown in the side menu.
+    expect(analyticsAsOfLine(asOf)).toBe('Updated Dec 15, 2026, 9:05 AM.');
+    expect(analyticsAsOfLine(undefined)).toBe('Updated time not recorded.');
     expect(analyticsAsOfLine(asOf, 'Google Analytics answered with an error (429)'))
       .toBe('Showing figures from Dec 15, 2026, 9:05 AM: the latest read failed (Google Analytics answered with an error (429)).');
   });

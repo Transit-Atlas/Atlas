@@ -11,7 +11,7 @@ import { compactCountParts, compactCountText, countText, decimalText, percentTex
 import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
 import { shiftDay } from '../../shared/mcpTesters';
 import { MISSING_VALUE } from '../../shared/missingValue';
-import { monthDay, recentDateTimeText, shortDate } from '../../shared/dateText';
+import { figuresUpdatedLine, monthDay, recentDateTimeText, shortDate } from '../../shared/dateText';
 import { addTokens, buildStatsStale, chatFamily, BUILD_STATS_DEV_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, type BuildStatsResponse, type TokenCounts } from '../../shared/buildStats';
 
 /**
@@ -95,11 +95,16 @@ export default function BuildStatsPage() {
   const first = shownDays.length ? monthDay(shownDays[0]) ?? shownDays[0] : null;
   const allTokens = sumBy(data?.days ?? [], () => 'all').get('all') ?? NO_TOKENS;
   const rereadShare = (t: TokenCounts) => percentText(tokenTotal(t) ? t.cacheRead / tokenTotal(t) : 0);
+  // CIV-6102: when the figures were counted, in the side menu (under the title on narrow screens), said once: the
+  // shared "Updated …" words, the over-a-day-old line while buildStatsStale says so, and plain words when no reading
+  // time came back at all.
+  const readWhen = data ? recentDateTimeText(data.readAt) : null;
+  const updatedLine = data ? (readWhen ? (buildStatsStale(data.readAt) ? C.stale(readWhen) : figuresUpdatedLine(readWhen)) : figuresUpdatedLine(null)) : undefined;
   return (
-    <DocsPageLayout contents={{ title: C.title, items: data ? SECTIONS.map(s => ({ id: s.id, label: s.label })) : [] }}>
+    <DocsPageLayout contents={{ title: C.title, items: data ? SECTIONS.map(s => ({ id: s.id, label: s.label })) : [], updated: updatedLine }}>
       <PageTitle>{C.title}</PageTitle>
+      {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.lead(first)}</p>
-      {data && buildStatsStale(data.readAt) && <p role="status" className={`${PAGE_LEAD} font-bold`}>{C.stale(recentDateTimeText(data.readAt) ?? MISSING_VALUE)}</p>}
       {data === null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !data ? <p className={PAGE_LEAD}>{C.unavailable}</p>
           : (
@@ -125,9 +130,9 @@ export default function BuildStatsPage() {
                     <FigureTile key="spend" name={C.apiSpend} value={MISSING_VALUE} note={C.waitsOnKey} />,
                   ]}
                 />
-                <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">
-                  {[tokenTotal(allTokens) > 0 && C.rereadNote(rereadShare(allTokens)), recentDateTimeText(data.readAt) && C.asOf(recentDateTimeText(data.readAt)!)].filter(Boolean).join(' ')}
-                </p>
+                {tokenTotal(allTokens) > 0 && (
+                  <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.rereadNote(rereadShare(allTokens))}</p>
+                )}
               </PageSection>
               <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label}>
                 {/* CIV-5970 (Ryan: "This could be a sparkline instead"): the shared SparkTile, a bar per day, with the total, the latest day and the dates. */}

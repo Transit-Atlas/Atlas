@@ -171,8 +171,7 @@ export const BUILD_STATS_COPY = {
   emails: 'Emails sent',
   apiSpend: 'API spend',
   waitsOnKey: 'Not tracked yet: waits on a key from Ryan',
-  /** When the figures were read (the response's readAt). */
-  asOf: (when: string) => `Updated ${when}.`,
+  /** CIV-6102: over a day old (buildStatsStale); the fresh line is the shared figuresUpdatedLine. */
   stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
   loading: 'Loading the saved figures.',
   commits: 'Commits',

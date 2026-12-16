@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { dateTimeText, recentDateTimeText, shortDate } from '../../../shared/dateText';
 import { listIn, MCP_TESTERS_API_URL, MCP_CALL_TOOLS_SHOWN, type McpTester, groupCallsByQuestion, type McpQuestionCalls, type McpTesterCall } from '../../../shared/mcpTesters';
@@ -30,7 +30,7 @@ const when = (iso: string) => dateTimeText(iso) ?? MISSING_VALUE;
 /** CIV-4819: tools with a failed call come first, so "+X more" never hides a failure; the rest keep their order. */
 export const failedFirst = <T extends { failed: number }>(tools: readonly T[]): T[] => [...tools.filter(t => t.failed), ...tools.filter(t => !t.failed)];
 
-export function Testers() {
+export function Testers({ onReadAt }: { onReadAt?: (iso: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [kindTab, setKindTab] = useState<McpLinkKind | null>(null);
   const [stopping, setStopping] = useState<string | null>(null);
@@ -41,6 +41,9 @@ export function Testers() {
   const closeOpen = useCallback(() => setOpen(null), []);
   // A refresh after a save keeps the table (and the open dialog) on screen while it refetches.
   const testersLoad = useFetchJson(MCP_TESTERS_API_URL, d => listIn<McpTester>(d, 'testers'), { reload, keep: true });
+  // CIV-6102: tell the page when these figures were read, once they are usable.
+  const readAt = testersLoad.state === 'ready' ? testersLoad.readAt : null;
+  useEffect(() => { if (readAt) onReadAt?.(readAt); }, [readAt, onReadAt]);
   const callsLoad = useFetchJson(open ? `${MCP_TESTERS_API_URL}?name=${encodeURIComponent(open)}` : null, d => listIn<McpTesterCall>(d, 'calls') ?? [], { reload });
   const calls = callsLoad.state === 'loading' ? null : callsLoad.data ?? [];
   const stop = async (name: string) => {
