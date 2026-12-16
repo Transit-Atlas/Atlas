@@ -145,7 +145,7 @@ describe('E13, temporary schedule (CIV-6069)', () => {
   it('opens from the note, and its one check is the return to usual service', () => {
     expect(explainerFor('N148')).toBe('temporary-schedule');
     expect(EXPLAINER_LAYOUT['temporary-schedule']).toEqual({ p2: ['TEMPORARY_SCHEDULE_KNOWN'] });
-    expect(pieceText('TEMPORARY_SCHEDULE_KNOWN')).toContain('goes back to its usual service after this date');
+    expect(pieceText('TEMPORARY_SCHEDULE_KNOWN')).toContain('goes back to usual service after the date on the card');
   });
 });
 

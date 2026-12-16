@@ -128,7 +128,7 @@ export const EXPLAINER_PIECES = {
   // Paragraph 3's first sentence of E12 (CIV-3478, Ryan 2026-11-30); serviceChangeP3After adds the rest from the stored diversion.
   WEEKLY_FIGURES_NEED_SCHEDULE: { code: 'X17', text: 'We match each vehicle to a trip in the schedule.' },
   // Paragraph 2 of E13 (CIV-6069): how Atlas knows, and when it says nothing.
-  TEMPORARY_SCHEDULE_KNOWN: { code: 'X18', text: 'We know because the agency’s own schedule goes back to its usual service after this date. If the schedule ends before that, we don’t show this note.' },
+  TEMPORARY_SCHEDULE_KNOWN: { code: 'X18', text: 'We know it’s temporary because the agency’s own schedule goes back to usual service after the date on the card. If its schedule ends before usual service returns, we don’t show this note.' },
 } as const satisfies Record<string, ExplainerPieceDef>;
 
 export type ExplainerPiece = keyof typeof EXPLAINER_PIECES;
