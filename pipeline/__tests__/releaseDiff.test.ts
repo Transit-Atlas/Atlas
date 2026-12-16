@@ -484,6 +484,26 @@ describe('release diff gate: day type lost or shrunk (#741)', () => {
     expect(names(evaluateAgency({ slug: 'evansville', live, next, allowMissingLive: true }, [], TODAY))).toContain('evansville:day-lost:red');
   });
 
+  // CIV-6258: Moose Jaw's live timetable had long ended, so day-lost had no baseline and a file with a weekday calendar but
+  // only Saturday trips went out.
+  it('holds a feed whose weekday calendar has no trips, for the publisher, with or without a running live timetable', () => {
+    const next = summarizeArtifact(network({ Saturday: 4 }), null);
+    const service = { weekdayWithoutTrips: ['2432'], liveFeedExpiry: '20240331', contact: 'gtfs@example.com' };
+    const flags = evaluateAgency({ slug: 'moose-jaw', live, next, allowMissingLive: true, service }, [], TODAY);
+    expect(names(flags)).toContain('moose-jaw:weekday-empty:red');
+    expect(names(flags)).not.toContain('moose-jaw:day-lost:red');
+    expect(flags.find(f => f.flag === 'weekday-empty')).toMatchObject({ sort: 'publisher', contact: 'gtfs@example.com' });
+    expect(names(evaluateAgency({ slug: 'moose-jaw', live: null, next, allowMissingLive: true, service }, [], TODAY))).toContain('moose-jaw:weekday-empty:red');
+  });
+
+  it('lets it through when live has no weekdays either, when another file fills them in, and when the feed has none to list', () => {
+    const next = summarizeArtifact(network({ Saturday: 4 }), null);
+    const service = { weekdayWithoutTrips: ['2432'] };
+    expect(names(evaluateAgency({ slug: 'a', live: next, next, allowMissingLive: true, service }, [], TODAY))).toContain('a:weekday-empty:yellow');
+    expect(names(evaluateAgency({ slug: 'a', live, next: live, allowMissingLive: true, service }, [], TODAY))).not.toContain('a:weekday-empty:red');
+    expect(names(evaluateAgency({ slug: 'a', live: null, next, allowMissingLive: true, service: { weekdayWithoutTrips: [] } }, [], TODAY))).not.toContain('a:weekday-empty:red');
+  });
+
   it('passes with --allow <slug>:day-lost, which forwards like the other flags', () => {
     const next = summarizeArtifact(network({ Weekday: 20, Sunday: 4 }), null);
     const flags = evaluateAgency({ slug: 'clallamtransit', live, next, allowMissingLive: true }, [], TODAY);
