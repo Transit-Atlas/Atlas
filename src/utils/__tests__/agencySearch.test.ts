@@ -1,5 +1,6 @@
+import { readFileSync } from 'fs';
 import { describe, it, expect } from 'vitest';
-import { prepareAgencyGroupsForDisplay, searchAgencyGroups } from '../agencySearch';
+import { agencyMatchesQuery, prepareAgencyGroupsForDisplay, searchAgencyGroups } from '../agencySearch';
 
 describe('agencySearch', () => {
   it('caps agency lists for display', () => {
@@ -39,6 +40,17 @@ describe('agencySearch', () => {
     expect(searchAgencyGroups(agencies, 'reseau', null).map(g => g.slug)).toEqual(['rtl']);
     expect(searchAgencyGroups(agencies, ' société', null).map(g => g.slug)).toEqual(['stm']);
     expect(searchAgencyGroups(agencies, 'longueuil', null).map(g => g.slug)).toEqual(['rtl']);
+  });
+
+  it('finds an agency by the full name behind its letters, and shows its usual name (CIV-6268)', () => {
+    const real = (slug: string, name: string) => ({ slug, name, region: 'Quebec', center: [45.5, -73.57], url: '', fullNames: JSON.parse(readFileSync(`config/agencies/${slug}.json`, 'utf8')).fullNames });
+    const agencies = [real('stm', 'STM (Montréal)'), real('stl', 'STL (Laval)'), real('sto', 'STO (Gatineau)'), real('rtl', 'RTL (Longueuil)')] as any;
+    const found = (q: string) => searchAgencyGroups(agencies, q, null).map(g => g.slug).sort();
+    for (const q of ['societe de transport de montreal', 'Société de transport de Montréal', 'STM']) expect(found(q), q).toEqual(['stm']);
+    expect(found('société')).toEqual(['stl', 'stm', 'sto']);
+    expect(found('réseau de transport')).toEqual(['rtl']);
+    expect(searchAgencyGroups(agencies, 'societe de transport de montreal', null)[0].name).toBe('STM (Montréal)');
+    expect(agencyMatchesQuery(agencies[2], "l’outaouais")).toBe(true);
   });
 });
 

@@ -1,6 +1,9 @@
 {
   "slug": "ecat",
   "officialName": "ECAT",
+  "fullNames": [
+    "Escambia County Area Transit"
+  ],
   "displayArea": "Escambia County",
   "nameQualifier": "Escambia County",
   "center": [

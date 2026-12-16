@@ -137,6 +137,7 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
         region: home.region ?? OTHER_REGION_LABEL,
         loaded: group.members.some(m => bboxInViewport(m, bounds)),
         cities: home.cities,
+        fullNames: group.members.flatMap(m => m.fullNames ?? []),
         displayArea: home.displayArea,
         nameQualifier: group.parent ? undefined : home.nameQualifier,
       };
@@ -146,7 +147,7 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
   const byRegion = useMemo(() => {
     // Single-select lists every agency it offers (Studio Live's few), never only those in view.
     const source = (showAll || agencyQuery.trim() || single) ? allGroups : allGroups.filter(g => g.loaded);
-    const filtered = source.filter(g => searchFinds(agencyQuery, [g.name, g.region, ...(g.cities ?? [])]));
+    const filtered = source.filter(g => searchFinds(agencyQuery, [g.name, g.region, ...g.fullNames, ...(g.cities ?? [])]));
     const map = new Map<string, typeof allGroups>();
     for (const g of filtered) {
       if (!map.has(g.region)) map.set(g.region, []);
