@@ -37,6 +37,8 @@ import { applyOnDemandRoutes } from './onDemandRoutes.js';
 import type { EndedRoute } from './seasonalPause.js';
 import { addLineService, type LineService } from './ordinaryService.js';
 import { agencyTemporaryService } from './temporaryService.js';
+import type { StoppedRoute } from './stoppedRoutes.js';
+import { lineKeyOf } from './dropGuard.js';
 import { MAP_WEEK } from './serviceDays.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
 import type { FullRouteShapeRow } from './fullRouteShapes.js';
@@ -307,7 +309,7 @@ export async function loadSupplementalFeeds(
   return feeds;
 }
 
-type FeatureCollection = { type: string; features: unknown[]; runningTimes?: Record<string, unknown>; runningTimePatterns?: Record<string, unknown>; letterBranches?: Array<{ branch: string; parent: string }>; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; anchorWeekRoutes?: string[]; routeLastDates?: Record<string, string>; ordinaryService?: Record<string, LineService> };
+type FeatureCollection = { type: string; features: unknown[]; runningTimes?: Record<string, unknown>; runningTimePatterns?: Record<string, unknown>; letterBranches?: Array<{ branch: string; parent: string }>; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; anchorWeekRoutes?: string[]; routeLastDates?: Record<string, string>; ordinaryService?: Record<string, LineService>; stoppedRoutes?: StoppedRoute[] };
 type StopsMeta = { generatedAt: string; stopCount: number; stops: unknown[] };
 
 /**
@@ -359,6 +361,8 @@ export async function processAgencyFeeds(
   const ordinaryService: Record<string, LineService> = { ...(primaryCollection.ordinaryService ?? {}) };
   // CIV-6069: the lines on a temporary weekday schedule; the main feed's win.
   const temporaryWeekdays: Record<string, string> = { ...(primary.temporaryWeekdays ?? {}) };
+  // CIV-6292: the routes out for a break, less any line another feed runs this week (below).
+  const stopped = [...(primaryCollection.stoppedRoutes ?? [])];
   // CIV-1275: direction-split merges (#1285) of every feed, so History can fold the halves' old keys.
   const directionSplits = [...(primary.directionSplits ?? [])];
   // CIV-5490: letter-branch folds, by route id; a supplemental feed's add to the main feed's.
@@ -401,6 +405,7 @@ export async function processAgencyFeeds(
     for (const [id, date] of Object.entries(suppCollection.routeLastDates ?? {})) if (date > (routeLastDates[id] ?? '')) routeLastDates[id] = date;
     for (const [line, service] of Object.entries(suppCollection.ordinaryService ?? {})) ordinaryService[line] = ordinaryService[line] ? addLineService(ordinaryService[line], service) : service;
     for (const [line, until] of Object.entries(supp.temporaryWeekdays ?? {})) if (!(line in temporaryWeekdays)) temporaryWeekdays[line] = until;
+    stopped.push(...(suppCollection.stoppedRoutes ?? []));
     directionSplits.push(...(supp.directionSplits ?? []));
     letterBranches.push(...(suppCollection.letterBranches ?? []));
     corridorFeatures.push(...(JSON.parse(supp.corridorsGeojson) as FeatureCollection).features);
@@ -433,10 +438,14 @@ export async function processAgencyFeeds(
   // CIV-1092: the shared-stretch lines, from the merged timetable and the route lines as published.
   const stretches = agencyStretches(timetable, features as unknown as RouteLineFeature[]);
 
+  const stoppedLine = (r: StoppedRoute) => lineKeyOf({ routeId: r.routeId, routeShortName: r.shortName });
+  const runningLines = new Set((features as Array<{ properties?: Record<string, unknown> | null }>).flatMap(f => (f.properties?.routeId != null && f.properties.stopId == null ? [lineKeyOf(f.properties)] : [])));
+  const stoppedRoutes = stopped.filter((r, i) => !runningLines.has(stoppedLine(r)) && stopped.findIndex(o => stoppedLine(o) === stoppedLine(r)) === i);
+
   // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
-    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(process.env, gitHead, builtFeedOf(primaryBuf, supplementalFeeds.map(f => f.buf))), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.size ? { anchorWeekRoutes: [...anchorWeekRoutes].sort() } : {}), ...(primaryCollection.ordinaryService ? { ordinaryService } : {}), ...(primary.unusualWeek ? { unusualWeek: primary.unusualWeek } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
+    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(process.env, gitHead, builtFeedOf(primaryBuf, supplementalFeeds.map(f => f.buf))), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.size ? { anchorWeekRoutes: [...anchorWeekRoutes].sort() } : {}), ...(primaryCollection.ordinaryService ? { ordinaryService } : {}), ...(stoppedRoutes.length ? { stoppedRoutes } : {}), ...(primary.unusualWeek ? { unusualWeek: primary.unusualWeek } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
     corridorsGeojson: storedJson({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: storedJson(stopsIndex),
     tripsJson: storedJson(tripsIndex),
