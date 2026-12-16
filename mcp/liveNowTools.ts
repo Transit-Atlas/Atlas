@@ -9,7 +9,8 @@ import { routeName } from './routeName';
 import { clockMinutesBetween, clockTime } from '../shared/timeText';
 import { weekdayDate } from '../shared/dateText';
 import { serviceDayOf } from '../shared/serviceDay';
-import { DAY_TYPES } from '../shared/rules/days';
+import { agencyNow } from './nowClock';
+import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY, periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
 import { liveArchiveSlugsNow, liveHeldBack, recordingSlugsNow } from '../shared/liveAccess';
@@ -248,6 +249,16 @@ function scheduledLines(a: Parameters<typeof data.routeList>[0], s: { name: stri
 type NowResult = ReturnType<typeof routeNow>;
 type PlacedVehicle = NowResult['directions'][number]['lastPassedNow'][number];
 
+/** CIV-6247: whether a fresh reading has a vehicle of the route in it: then no answer says the route isn't running. */
+export const routeHasVehicleOut = (newest: { vehicles: ReadonlyArray<{ r: string }> } | undefined, routeIds: ReadonlySet<string>, stale: boolean): boolean =>
+  !stale && (newest?.vehicles ?? []).some(v => routeIds.has(v.r));
+
+/** A route's rows on another day type (the day whose service has begun, before 6 AM); none where it doesn't run then. */
+async function rowsOfDay(a: Parameters<typeof data.routeList>[0], day: DayType, name: string): Promise<object[]> {
+  const same = data.findRoute(await data.routeList(a, day), name);
+  return same ? (await data.routeWithRows(a, day, same)).rows as object[] : [];
+}
+
 /**
  * route_now: the vehicles listed under each direction, with the counts and the where-they-are lines.
  */
@@ -476,7 +487,11 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // trip under way then, or none in this part of the day, says so in Live's own words.
     const minute = (serviceDayOf(clock.dow, clock.hour).afterMidnight ? MINUTES_PER_DAY : 0) + clock.minutes;
     const scheduledFor = scheduledLines(a, s, rows, day, period, minute);
-    const noTrips = period ? notRunningLine(rows as object[], period, minute) : null;
+    // CIV-6247: never with a vehicle of the route in this reading, whatever the timetable reads; and before 6 AM the new day's own
+    // first trips count (notRunningLine), from that day's rows.
+    const outNow = routeHasVehicleOut(newest, ids, r.stale);
+    const { newDay } = agencyNow(a, timeZone, now * 1000);
+    const noTrips = period && !outNow ? notRunningLine(rows as object[], period, minute, newDay ? await rowsOfDay(a, newDay, s.name) : []) : null;
     const notRunning = noTrips ? { scheduleNow: MCP_ANSWER_NOTES.routeNoTripsNow(noTrips) } : {};
 
     // The reading's day and time in the agency's time zone ("Mon, Nov 16, 6:01 PM"), so an answer never reads as today's when it isn't.

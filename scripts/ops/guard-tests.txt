@@ -43,6 +43,7 @@ mcp/mcpCopies-5339.test.ts
 mcp/mcpToolRules-4972.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
+mcp/notRunningWithBuses-6247.test.ts
 mcp/onDemandHolidayNote-1820.test.ts
 mcp/onDemandNoRiderRules-1836.test.ts
 mcp/overnightFirst-1581.test.ts
