@@ -203,9 +203,12 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const onPick = useMemo(() => (p: MapPick | null) => onMapPick.current(p), []);
   // Studio's frame owns where the map is framed (CIV-1925); Live only says when what it draws is still loading.
   const { frameKey, framedMemory, holdFrame } = useStudioMapFrame(m.frameKey !== (route ? `route-${route}` : 'network-all'));
+  // CIV-6108: the opened route's drawn lines (the shown direction and its stops), for the shared on-screen check.
+  const openRouteLines = useMemo(() => route ? { key: `${slug}:${route}`, lines: [...m.model.segments.map(s => s.coordinates), ...m.model.stops.map(s => [s.lonLat] as const)] } : null, [slug, route, m.model]);
+  const vehicleCardOpen = buses.card != null;
   useEffect(() => {
-    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill });
-  }, [setOverlay, mapModel, measure, m.heat, pick, onPick, closeLists, m.anchor, m.card, frameKey, framedMemory, holdFrame, cardRef, statusPill]);
+    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
+  }, [setOverlay, mapModel, measure, m.heat, pick, onPick, closeLists, m.anchor, m.card, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
 
   const directionMenu: StudioMenu | null = route && m.v3 && m.ids.length > 1
