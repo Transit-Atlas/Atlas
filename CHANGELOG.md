@@ -14,6 +14,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **History's map follows History's own Frequency, Day and Time buttons**: opened from a filtered map, it kept that map's filters with nothing on screen to show it, so it could sit blank; when its own frequency hides every route, it now says so.
 - **The map says when your filters hide every route in view**: it sat blank, which read as broken; it now says so, with a button to show all routes.
 - **A route out only for a holiday week no longer drops off the map unnoticed**: the release check skipped any route that runs again later, so MiWay's 126 and 135 would have gone on December 21.
+- **Hour chart bars are the colour of the frequency they show**: one long gap could colour an hour with a bus every 15 minutes as if buses came more than 30 apart.
 - **Hour-by-hour figures on a shared stretch show each hour's own buses**: they repeated the figure for the whole part of the day, so Durham's 900 read every 33 on Saturday from 7 to 10 PM, when a bus comes every 15.
 - **Live's vehicle list opens at the same height as every other left panel**: it started lower under the search bar than the route, stop and agency cards.
 - **Studio's agency panels hide when you click the map**: they stayed up until their tab was closed; a button with the panel's name brings one back.
