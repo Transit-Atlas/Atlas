@@ -36,7 +36,9 @@ const store = {
 
 describe('agency names read the same in every tool (CIV-4445)', () => {
   it('reads words in any order, accents and spelled-out names aside', () => {
-    expect(nameWords('Société de transport de Montréal')).toEqual(['stm']);
+    // The STM's full name is one of its own names now (config fullNames, CIV-6268; mcp/agencyFullNames-6268.test.ts).
+    expect(nameWords('Société de transport de Montréal')).toEqual(nameWords('societe de transport de montreal'));
+    expect(hasAllNameWords(['STM (Montréal)', 'Société de transport de Montréal'], 'STM societe de transport')).toBe(true);
     expect(nameWords('MTA New York City Transit')).toEqual(['mta', 'nyct']);
     expect(hasAllNameWords(['RTD (Denver)'], 'Denver RTD')).toBe(true);
     expect(hasAllNameWords(['RTD (Denver)'], 'Denver Transit')).toBe(false);

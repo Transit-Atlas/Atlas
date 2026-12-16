@@ -92,7 +92,7 @@ jobs:
     permissions:
       contents: read
       issues: write  # CIV-3866: the daily watch opens or updates one issue (counts only, #1811)
-    timeout-minutes: 150
+    timeout-minutes: 240  # CIV-6291: every TTC route (CIV-6170) takes it past 2 hours
     env:
       MODE: ${{ github.event_name == 'schedule' && 'publish' || inputs.mode }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}

@@ -225,13 +225,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (!q && !reg && !ctry) return allAgenciesAnswer(entries);
     // #1681: an operator's name (Metrolinx) lists the agencies it runs, which Atlas lists under their own names.
     const operator = q ? data.operatorNamed(q, all) : null;
-    // #1705: an agency's short name (HSR) finds it, as it does in the route tools.
-    const short = q ? await data.shortNames() : new Map<string, string>();
-    // #2049: a name the agency went by before ("Port Authority") finds it too.
-    const former = q ? await data.formerNames() : new Map<string, string[]>();
-    const aliases = q ? await data.searchAliases() : new Map<string, string[]>();
+    // An agency's short name (HSR, #1705), former names (#2049), full name (CIV-6268) and aliases find it too.
+    const namesOf = q ? await data.otherNames() : new Map<string, string[]>();
     // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
-    const namedBy = (g: (typeof entries)[number], t: string) => (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, t))) || g.members.some(a => [a.slug, a.name, short.get(a.slug) ?? '', ...(former.get(a.slug) ?? []), ...(aliases.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(x, t)));
+    const namedBy = (g: (typeof entries)[number], t: string) => (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, t))) || g.members.some(a => [a.slug, a.name, ...(namesOf.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(data.withoutAccents(x), data.withoutAccents(t))));
     const matches = (g: (typeof entries)[number]) => {
       const home = groupHome(g);
       return (!q || namedBy(g, q) || !!operator?.members.some(a => g.members.includes(a)))

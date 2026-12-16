@@ -1,6 +1,9 @@
 {
   "slug": "path",
   "officialName": "PATH",
+  "fullNames": [
+    "Port Authority Trans-Hudson"
+  ],
   "nameQualifier": "Port Authority Trans-Hudson",
   "displayArea": "New York and New Jersey",
   "region": "New Jersey",
