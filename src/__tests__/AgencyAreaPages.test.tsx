@@ -388,4 +388,12 @@ describe('parent agency pages (CIV-1277)', () => {
   it('leaves the intro of an agency with no parent as it was', () => {
     expect(agencyPageData(all.find(a => a.slug === 'guelph')!, all, null).intro).toMatch(/^Guelph Transit operates /);
   });
+
+  it('shows no empty weekday section for an agency with no weekday routes (CIV-6154)', () => {
+    const none = { ...HSR, routes: [], routeCount: 0, sat: true, sun: false };
+    view(<AgencyPage data={agencyPageData(none, [none, TTC], null)} />);
+    expect(screen.getByText(/has no weekday routes in the data/)).toBeTruthy();
+    expect(screen.queryByText('Routes and Weekday Frequency')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
 });
