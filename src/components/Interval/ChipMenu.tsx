@@ -1,8 +1,10 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { PillLabelValue } from '../ui/PillCount';
 import { ChevronDown } from 'lucide-react';
 import { FLOATING_CARD, PANEL_ENTER_TOP, TRANSITION_SLOW } from '../../styles';
 import Reveal from '../ui/Reveal';
 import ActiveDot from '../ui/ActiveDot';
+import { MAP_TOP_BAR_SELECTOR } from '../../mapOverlayLayout';
 import { topBarChipClass } from '../ui/topBarChip';
 import { chipRowClass } from '../ui/Pill';
 import SearchBox from '../ui/SearchBox';
@@ -24,7 +26,82 @@ export function ChipDot({ show }: { show: boolean }) {
   return <ActiveDot className={`transition-opacity ${TRANSITION_SLOW} ${show ? 'opacity-100' : 'opacity-0'}`} />;
 }
 
-/** Which chip of a row is open, and the row's box: a click outside it closes the open one. */
+/**
+ * Whether chips show their picked value beside their name ("Frequency · 15 min"), the one answer for a whole row:
+ * a row shows every pill's value or none, so neighbours never disagree about the width (see useChipValuesFit).
+ * A chip outside a measured row keeps its value shown.
+ */
+const ChipValuesContext = createContext(true);
+
+/** An element's width when nothing stretches, squeezes or wraps it: read for a moment, then put back before anything is painted. */
+function naturalWidth(el: HTMLElement): number {
+  const { flex, width, minWidth, maxWidth } = el.style;
+  Object.assign(el.style, { flex: '0 0 auto', width: 'max-content', minWidth: '0', maxWidth: 'none' });
+  const natural = el.getBoundingClientRect().width;
+  Object.assign(el.style, { flex, width, minWidth, maxWidth });
+  return natural;
+}
+
+/** The gap kept between the top bar's left group and the chip row. */
+const ROW_GAP_PX = 8;
+
+/**
+ * The width a chip row may take in the top bar: the bar, less what its left group (logo, search, tabs) needs and what
+ * sits beside the row. The left group stretches to fill the bar, so its own box says nothing about the room left over.
+ * Outside the top bar nothing is measured.
+ */
+export function chipRowRoom(el: HTMLElement): number {
+  const bar = el.closest<HTMLElement>(MAP_TOP_BAR_SELECTOR);
+  if (!bar) return Infinity;
+  let room = bar.getBoundingClientRect().width - ROW_GAP_PX;
+  for (const child of Array.from(bar.children) as HTMLElement[]) {
+    room -= child.contains(el) ? child.getBoundingClientRect().width - el.getBoundingClientRect().width : naturalWidth(child);
+  }
+  return room;
+}
+
+/**
+ * One measured answer for a chip row: true while every pill's value fits the room the row has, false (every pill
+ * back to its short name, dot as usual) when the whole row would not fit. Never measured while a menu is open
+ * (`frozen`), so the row cannot jump under it; a closing menu tries the long form again, since the pick may have
+ * changed its width. Each answer is settled before the browser paints. Off (`enabled` false) is always the short form.
+ */
+export function useChipValuesFit(ref: RefObject<HTMLElement | null>, { enabled, frozen }: { enabled: boolean; frozen: boolean }): boolean {
+  const [showValues, setShowValues] = useState(true);
+  /** The long row's width, kept while short so the values come back only when the room does. */
+  const needed = useRef(0);
+  const showRef = useRef(showValues);
+  const frozenRef = useRef(frozen);
+  useLayoutEffect(() => { showRef.current = showValues; frozenRef.current = frozen; });
+  const check = useCallback(() => {
+    const el = ref.current;
+    if (!el || frozenRef.current) return;
+    if (showRef.current) needed.current = naturalWidth(el);
+    setShowValues(needed.current <= chipRowRoom(el) + 1);
+  }, [ref]);
+  useLayoutEffect(() => {
+    if (!enabled || frozen) return;
+    if (showRef.current) check(); else setShowValues(true);
+  }, [enabled, frozen, check]);
+  useLayoutEffect(() => { if (enabled) check(); }, [enabled, showValues, check]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(check);
+    const bar = el.closest(MAP_TOP_BAR_SELECTOR);
+    for (const box of [el, bar, ...Array.from(bar?.firstElementChild?.children ?? [])]) if (box) ro.observe(box);
+    return () => ro.disconnect();
+  }, [ref, enabled, check]);
+  return enabled && showValues;
+}
+
+/** Gives every chip inside one row the row's one measured answer (the row's own box is `fitRef`, its open menu freezes it). */
+export function ChipValues({ fitRef, enabled, frozen, children }: { fitRef: RefObject<HTMLElement | null>; enabled: boolean; frozen: boolean; children: ReactNode }) {
+  const showValues = useChipValuesFit(fitRef, { enabled, frozen });
+  return <ChipValuesContext.Provider value={showValues}>{children}</ChipValuesContext.Provider>;
+}
+
+/** Which chip of a row is open, and the row's box: a click outside it closes it. */
 export function useChipRow<K extends string>() {
   const [openChip, setOpenChip] = useState<K | null>(null);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -45,8 +122,12 @@ export function useChipRow<K extends string>() {
  * and its dropdown one shared width, so the chip is never narrower than its own list (CIV-1889). `arrow` adds the
  * chevron the phone "More" menu's button uses (ModeTab), for a chip that sits among the tabs and must not read as one.
  */
-export function ChipMenu({ label, active, open, onToggle, panelClassName, className = '', ariaLabel, width, arrow, up = false, children }: {
+export function ChipMenu({ label, value, labelHasValue = false, active, open, onToggle, panelClassName, className = '', ariaLabel, title, width, arrow, up = false, children }: {
   label: ReactNode;
+  /** The picked value shown light after the label while the row has room ("Frequency · 15 min"); none reads as today. A pill showing its value has no dot; its spoken name (`ariaLabel`) says the full value either way. */
+  value?: ReactNode;
+  /** The label already reads its value at every width (Time's "Now · Overnight"), so its dot goes with the other pills' dots. */
+  labelHasValue?: boolean;
   active: boolean;
   open: boolean;
   onToggle: () => void;
@@ -54,6 +135,8 @@ export function ChipMenu({ label, active, open, onToggle, panelClassName, classN
   panelClassName: string;
   className?: string;
   ariaLabel?: string;
+  /** The pill's hover text, for what it doesn't spell out. */
+  title?: string;
   /** One width (a Tailwind class) for the chip and its dropdown, which then lines up under it. */
   width?: string;
   /** A dropdown chevron after the label, turning up while open. */
@@ -62,12 +145,14 @@ export function ChipMenu({ label, active, open, onToggle, panelClassName, classN
   up?: boolean;
   children: ReactNode;
 }) {
+  const valuesFit = useContext(ChipValuesContext);
+  const showValue = value !== undefined && valuesFit;
   return (
     <div className={`relative ${width ?? ''} ${className}`}>
-      <button onClick={onToggle} className={`${topBarChipClass(active)} ${width ? 'w-full' : ''}`} aria-label={ariaLabel}>
-        {label}
+      <button onClick={onToggle} className={`${topBarChipClass(active)} ${width ? 'w-full' : ''}`} aria-label={ariaLabel} title={title}>
+        {showValue ? <PillLabelValue label={label} value={value} /> : label}
         {arrow && <ChevronDown className={`ml-1 w-3.5 h-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}
-        <ChipDot show={active} />
+        <ChipDot show={active && !(valuesFit && (labelHasValue || value !== undefined))} />
       </button>
       {open && <div className={`${up ? CHIP_PANEL.replace('top-10', 'bottom-full mb-2') : CHIP_PANEL} ${panelClassName} ${width ? 'left-0 w-full' : ''}`}>{children}</div>}
     </div>

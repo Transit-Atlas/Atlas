@@ -115,6 +115,9 @@ export function headingScrolledPast(entry: { isIntersecting: boolean; boundingCl
 /** CIV-5503: the one top offset of the side menu on wide screens, with or without its "On this page" title. */
 export const MENU_TOP = 'lg:pt-14';
 
+/** The line between two parts of the menu, with the same space above and below it. */
+const MENU_DIVIDER = 'mt-3 border-t border-[var(--border-primary)] pt-3';
+
 export default function PageContents({ items, title, links, back, updated }: { items: readonly PageContentsItem[]; title?: string; links?: readonly PageContentsLink[]; back?: PageContentsBack; updated?: string }) {
   // Show the page title above the list once the real heading has scrolled up out of view.
   const [titleVisible, setTitleVisible] = useState(false);
@@ -197,7 +200,7 @@ export default function PageContents({ items, title, links, back, updated }: { i
   // heading shows only its links to the other pages, without "On this page" and its one entry.
   const single = items.length <= 1;
   const linksBox = ((links && links.length > 0) || back) ? (
-          <div data-contents-links className={single ? 'space-y-2 text-sm' : 'mt-3 space-y-2 border-t border-[var(--border-primary)] pt-3 text-sm'}>
+          <div data-contents-links className={single ? 'space-y-2 text-sm' : `${MENU_DIVIDER} space-y-2 text-sm`}>
             {back && (
               <AppLink data-contents-back to={back.href} aria-label={backLinkLabel(back.label)} className="flex items-center gap-1 text-[var(--accent)] hover:underline">
                 <ChevronLeft aria-hidden className="h-3 w-3 shrink-0" />
@@ -215,8 +218,9 @@ export default function PageContents({ items, title, links, back, updated }: { i
   // CIV-6102 (Ryan: "should this go underneath the on this page instead"): when the page's figures were read, as one
   // small quiet line under the menu's sections. On narrow screens the side menu is not shown, so the page shows the
   // same line under its title instead (the page renders that copy); this copy is wide screens only.
+  // A divider sets it apart from the links above it (Ryan: "The spacing between these two could be better with a line between them").
   const updatedBox = updated ? (
-          <p data-contents-updated className={`${linksBox ? 'mt-4 ' : ''}hidden text-xs leading-5 text-[var(--text-muted)] lg:block`}>{updated}</p>
+          <p data-contents-updated className={`${linksBox || !single ? `${MENU_DIVIDER} ` : ''}hidden text-xs leading-5 text-[var(--text-muted)] lg:block`}>{updated}</p>
   ) : null;
   if (single) {
     return linksBox || updatedBox ? (

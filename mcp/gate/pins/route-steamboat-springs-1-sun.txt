@@ -11,7 +11,7 @@ ok: true
   {
    "period": "AM peak",
    "hours": "6–9 AM",
-   "schedule": "Every 15 min from 7:45 AM to 9 AM",
+   "schedule": "Eastbound: Every 15 min from 7:45 AM to 9 AM; Westbound: 2 trips from 8⁠–⁠9 AM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -22,6 +22,15 @@ ok: true
       }
      ],
      "readAt": "The Flour Mill"
+    },
+    {
+     "direction": "Westbound",
+     "lines": [
+      {
+       "label": "to Downtown & West Steamboat Springs",
+       "value": "2 trips from 8⁠–⁠9 AM"
+      }
+     ]
     }
    ],
    "map": {

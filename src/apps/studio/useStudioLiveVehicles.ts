@@ -29,6 +29,12 @@ export interface StudioBuses {
   following: boolean;
   toggleFollow: () => void;
   openVehicle: (v: LiveVehicle) => void;
+  /** CIV-6092: a vehicle card stop opens that stop's card, through the page's own map pick (its composite id and the vehicle's direction, for a page showing the other way); absent where the page has no stop pick, and its stops stay plain text. */
+  onStopClick?: (compositeId: string, directionId?: number | null) => void;
+  /** Moves the map to a stop opened from the vehicle card and ends Follow, so the map stays at the stop; the page asks only when the stop is off screen. */
+  flyToStop?: (lonLat: [number, number]) => void;
+  /** Ends Follow without moving the map: a vehicle card stop already in view opens its card with no move, and Follow ends all the same. */
+  endFollow?: () => void;
   /** Closes the vehicle's card, back to its route's card. */
   closeVehicle: () => void;
   /** The vehicles of the open destination, which stay at full strength on the map; null for the whole route. */
@@ -87,6 +93,7 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   const [opened, setOpened] = useState<{ slug: string; routeShortName: string; id: string; from: VehicleCardFrom } | null>(null);
   const [vehiclePick, setVehiclePick] = useState<string[] | null>(null);
   const [vehicleFly, setVehicleFly] = useState<VehicleFly | null>(null);
+  const [stopFly, setStopFly] = useState<VehicleFly | null>(null);
   const [focusedVehicle, setFocusedVehicle] = useState<FocusedVehicle | null>(null);
   const [focusIds, setFocusIds] = useState<string | null>(null);
   // Read through a ref, so opening a vehicle keeps one identity (the map overlay holds on to it between polls).
@@ -130,6 +137,8 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
 
   // CIV-6003: Follow, as on main Live's card.
   const { followVehicle, endFollow, toggleFollow } = useFollowVehicle(card ? { id: card.id, agencySlug: slug } : null);
+  // A stop fly ends Follow in the same breath, or Follow's next update eases the map straight back to the vehicle.
+  const flyToStop = useCallback((lonLat: [number, number]) => { endFollow(); setStopFly({ lat: lonLat[1], lon: lonLat[0], ts: Date.now() }); }, [endFollow]);
 
   // CIV-6002: the open vehicle and destination in the address, as main Live's link, so a shared link reopens them.
   const onRoute = useMemo(() => { const vs = shortName ? vehicles.filter(v => v.routeShortName === shortName) : []; return vs.length ? { vehicles: vs } : null; }, [vehicles, shortName]);
@@ -148,10 +157,10 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   // CIV-6107: the page's gaps-now answer while its Frequency view shows Now, for the lines under its own (Live.tsx sets it).
   const [lineGaps, setLineGaps] = useState<NetworkGapsNow | null>(null);
   const gapsByAgency = useMemo(() => (lineGaps ? { [slug]: lineGaps } : undefined), [lineGaps, slug]);
-  useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
+  useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, stopFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return {
     vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status, setLineGaps,
-    buses: { card, following: followVehicle != null, toggleFollow, openVehicle, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
+    buses: { card, following: followVehicle != null, toggleFollow, openVehicle, flyToStop, endFollow, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
   };
 }

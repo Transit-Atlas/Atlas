@@ -180,7 +180,7 @@ ok: true
     "11:55 AM–1:48 PM",
     "1:55 PM–4:33 PM",
     "6:25 PM–8:48 PM",
-    "10:45 PM–10:48 PM"
+    "8:55 PM–10:45 PM"
    ],
    "from": "Breckenridge Station",
    "lastAtLineStop": {
@@ -213,7 +213,8 @@ ok: true
   "breaks": [
    "8:20 AM–11:48 AM",
    "11:55 AM–1:13 PM",
-   "1:55 PM–3:13 PM"
+   "1:55 PM–3:13 PM",
+   "8:55 PM–10:13 PM"
   ]
  },
  "branches": [

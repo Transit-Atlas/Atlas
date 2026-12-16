@@ -98,11 +98,19 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
   let meta: Map<string, McpAgencyMeta> | null = null;
   let index: IndexedAgency[] | null = null;
   let history: McpHistoryAgency[] | null = null;
+  // The route file list, scanned once per store: a build reads it for every agency (route file, timetable and stop
+  // edges), and rescanning the folder each time reread thousands of names. available() rescans, so a folder that
+  // gains a file while this store lives is still listed as before.
+  let files: Map<string, string> | null = null;
+  const fileMap = (refresh = false): Map<string, string> => {
+    if (refresh || !files) files = routeFiles({ releaseCache });
+    return files;
+  };
   // CIV-3205: an agency's timetable, next to its route file (<slug>-timetable.json), split as the release splits it.
   const timetables = new Map<string, { index: TimetableIndex; shards: TimetableShard[] } | null>();
   const timetableOf = async (slug: string) => {
     if (!timetables.has(slug)) {
-      const file = routeFiles({ releaseCache }).get(slug)?.replace(/\.json$/, '-timetable.json');
+      const file = fileMap().get(slug)?.replace(/\.json$/, '-timetable.json');
       timetables.set(slug, file && existsSync(file) ? splitTimetable(JSON.parse(readFileSync(file, 'utf8')) as Timetable, placeCoords(await store.stops(slug))) : null);
     }
     return timetables.get(slug)!;
@@ -119,7 +127,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
   /** A route file read once. Features and stops come from one read, as before. */
   const read = (slug: string): RouteFile['features'] | null => {
     if (!features.has(slug)) {
-      const file = routeFiles({ releaseCache }).get(slug);
+      const file = fileMap().get(slug);
       if (!file) return null;
       features.set(slug, (JSON.parse(readFileSync(file, 'utf8')) as RouteFile).features);
     }
@@ -130,7 +138,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       catalog ??= (JSON.parse(readFileSync(join(ATLAS_ROOT, 'public/data/catalog-public.json'), 'utf8')) as { agencies: McpAgency[] }).agencies.filter(a => agencyShows(a.slug, 'map', 'public'));
       return catalog;
     },
-    async available() { return new Set(routeFiles({ releaseCache }).keys()); },
+    async available() { return new Set(fileMap(true).keys()); },
     async meta() {
       if (!meta) {
         meta = new Map();
@@ -171,7 +179,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       return file ? JSON.parse(readFileSync(file, 'utf8')) as StudioVehiclesFile : null;
     },
     async stopEdges(slug) {
-      const file = routeFiles({ releaseCache }).get(slug)?.replace(/\.json$/, '-stop-edges.json');
+      const file = fileMap().get(slug)?.replace(/\.json$/, '-stop-edges.json');
       return file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as AgencyStopEdges : null;
     },
     async timetableIndex(slug) { return (await timetableOf(slug))?.index ?? null; },

@@ -29,7 +29,7 @@ describe("History's Time menu (CIV-1097)", () => {
   it('lists the same periods as the map, with no All day', () => {
     const menuRows = (variant: 'full' | 'history') => {
       const { container, unmount } = render(<FilterChips {...props} variant={variant} />);
-      fireEvent.click(within(container).getAllByRole('button').find(b => b.textContent?.trim() === 'Time')!);
+      fireEvent.click(within(container).getAllByRole('button').find(b => b.textContent?.trim().startsWith('Time'))!);
       const rows = within(container).getAllByRole('button').filter(b => b.hasAttribute('aria-pressed'))
         .map(b => b.textContent ?? '').filter(t => Object.values(PERIOD_LABELS).some(l => t.startsWith(l)));
       unmount();
@@ -48,14 +48,14 @@ describe("History's Day chip (CIV-1425)", () => {
 
   it('is not shown while the day picker flag is off', () => {
     const { container } = render(<FilterChips {...props} variant="history" />);
-    expect(chipNames(container)).not.toContain('Day');
+    expect(chipNames(container).some(n => n?.startsWith('Day'))).toBe(false);
   });
 
   it('is shown with the flag on, and picks Saturday', () => {
     flags.historyDayPicker = true;
     const setDay = vi.fn();
     const { container } = render(<FilterChips {...props} setDay={setDay} variant="history" />);
-    fireEvent.click(within(container).getAllByRole('button').find(b => b.textContent?.trim() === 'Day')!);
+    fireEvent.click(within(container).getAllByRole('button').find(b => b.textContent?.startsWith('Day'))!);
     fireEvent.click(within(container).getByRole('button', { name: 'Saturday' }));
     expect(setDay).toHaveBeenCalledWith('Saturday');
   });

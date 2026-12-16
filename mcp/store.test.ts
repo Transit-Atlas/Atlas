@@ -173,6 +173,12 @@ describe('routes_at_frequency counts as the map filter does (CIV-2014, #1643)', 
         for (const m of res.shownSlowerThanAsked ?? []) expect(data.shownMeets(m.map.shown, every)).toBe(false);
         // Nothing the filter passes is lost: each is meeting or listed apart.
         expect([...res.meeting, ...res.shownSlowerThanAsked ?? []].map(m => m.route).sort(), `${period} every ${every}`).toEqual(filter);
+        // #1891: where the two differ, the answer gives the count rank_agencies and compare_agencies give, and compare_agencies says why.
+        const { routesMeetingOnMap: onMap } = res as { routesMeetingOnMap?: number };
+        expect(onMap).toBe(res.shownSlowerThanAsked?.length ? filter.length : undefined);
+        const compared = await handlers.compare_agencies({ agencies: ['FX'], period, every, day: 'Weekday' }) as { agencies: Array<{ routesMeeting: number }>; countNote: string };
+        expect(compared.agencies[0].routesMeeting).toBe(filter.length);
+        expect(compared.countNote).toContain('shownSlowerThanAsked');
       }
     }
   });
