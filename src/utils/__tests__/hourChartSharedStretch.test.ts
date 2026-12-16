@@ -3,7 +3,7 @@ import type { ShapeProperties, TimePeriod } from '../../hooks/useIntervalStats';
 import { SPARKLINE_HOURS, TIME_PERIODS, periodKeyForHour } from '../../../shared/config';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, directionReadings } from '../../../shared/routeCardRows';
-import { directionHourSeries, hourChartMaxFreq, routeHourModel } from '../../../shared/hourChartModel';
+import { directionHourSeries, directionHourTrips, hourChartMaxFreq, routeHourModel } from '../../../shared/hourChartModel';
 import { groupTrunkHeadway } from '../../../shared/routeCardTrunk';
 
 // CIV-3515 (OC Transpo 40 southbound, weekday): the hour chart read the branches' waits added up (two every 30 = every 15, 4 an
@@ -121,6 +121,24 @@ describe('hour chart vs the card\'s Shared stretch (CIV-3515)', () => {
     const merged = directionHourSeries(group, 'evening', SPARKLINE_HOURS);
     const series = directionHourSeries(group, 'evening', SPARKLINE_HOURS, stub);
     for (const h of SPARKLINE_HOURS) if (merged[h] == null) expect(series[h], `hour ${h}`).toBeNull();
+  });
+
+  // CIV-5314, by Ryan's hour rule (CIV-4252, "one rule everywhere" CIV-4878): the two kinds of branch direction.
+  const hourlyMain = { ...meta.main, hourly: { 19: 15, 20: 40, 22: 12 }, departuresByHour: { 19: 4, 20: 2, 22: 1 } };
+  const withHours = (d: ShapeProperties) => ({ ...d, stretchMeta: { ...meta, main: hourlyMain }, headwayByHour: { 19: 30, 20: 60, 22: 30 }, departuresByHour: { 19: 2, 20: 1, 22: 2 } }) as unknown as ShapeProperties;
+  const evening = () => { const g = groupsFor('evening').find(x => x.dirId === 1)!; return { ...g, realTier: g.realTier.map(withHours) }; };
+
+  it('with a Shared stretch line (CIV-3515), an hour reads its own figure on the shared part; one bus there has none', () => {
+    expect(sharedIn(1, 'evening')?.headway).toBe(30);
+    expect(directionHourSeries(evening(), 'evening', [19, 20, 22], sharedIn)).toEqual({ 19: 15, 20: 40, 22: null });
+    expect(directionHourTrips(1, evening().realTier, 22, sharedIn)).toBe(1);
+  });
+
+  it('without a Shared stretch line (CIV-3909), the hour is read as before: never the shared part\'s own figure', () => {
+    const before = directionHourSeries(evening(), 'evening', [19, 20, 22], () => null);
+    const noFigure = { ...evening(), realTier: evening().realTier.map(d => ({ ...d, stretchMeta: { ...meta, main: { ...hourlyMain, hourly: undefined } } }) as unknown as ShapeProperties) };
+    expect(before).toEqual(directionHourSeries(noFigure, 'evening', [19, 20, 22], () => null));
+    expect(directionHourTrips(1, evening().realTier, 22, () => null)).toBe(2);
   });
 
   it('a one-branch direction is left as it was: no shared value is read for it', () => {

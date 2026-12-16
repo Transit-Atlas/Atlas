@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react';
+import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
+import MenuButton from '../components/ui/MenuButton';
+import SearchBox from '../components/ui/SearchBox';
+import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
+import {
+  QUESTION_ALL_LINKS, QUESTION_DATE_DEFAULT, QUESTION_DATE_WINDOWS, inDateWindow, matchesLink, questionLinks, type QuestionDateWindow,
+} from '../../shared/mcpQuestionFilters';
+import { NO_SEARCH_MATCHES, SHOW_MORE_RESULTS_LABEL } from '../../shared/noticeCopy';
+import { tabTitle } from '../../shared/pageNames';
+import { MCP_QUESTIONS_PATH } from '../../shared/rules/paths';
+import McpPageLayout from './McpPageLayout';
+import { ExternalQuestionsTable, useExternalQuestions } from './mcp/McpExternalQuestions';
+import { ACTION_PILL, PARAGRAPH } from './mcp/mcpShared';
+import Pill from '../components/ui/Pill';
+
+const F = C.questions.filters;
+
+/**
+ * CIV-5772 (Ryan: "the questions go on forever this is why i asked if we should have a separate questions page"): every asked
+ * question on its own page, in the MCP pages' shared layout and table. Filters (brief: "link, app, date, pass/fail where
+ * known"): date, link and search; no list records the app per question.
+ * CIV-5979 (Ryan picked 1): only what people asked through links; the test questions and their results are on Testing.
+ */
+export default function McpQuestionsPage() {
+  const external = useExternalQuestions();
+  const [search, setSearch] = useState('');
+  const [date, setDate] = useState<QuestionDateWindow>(QUESTION_DATE_DEFAULT);
+  const [link, setLink] = useState(QUESTION_ALL_LINKS);
+  useEffect(() => { document.title = tabTitle(C.contents.questions); }, []);
+
+  const q = search.trim().toLowerCase();
+  const externalAll = external.data ?? [];
+  const externalRows = externalAll.filter(r => matchesLink(r, link) && inDateWindow(r.at, date) && (!q || (r.question ?? '').toLowerCase().includes(q)));
+  const links = questionLinks(externalAll);
+
+  return (
+    <McpPageLayout page={MCP_QUESTIONS_PATH}>
+      <PageTitle>{C.contents.questions}</PageTitle>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <MenuButton label={F.date[date]} value={date} onChange={setDate} options={QUESTION_DATE_WINDOWS.map(w => ({ key: w.key, label: F.date[w.key] }))} />
+        {links.length > 1 && (
+          <MenuButton
+            label={link === QUESTION_ALL_LINKS ? F.allLinks : F.link(link)}
+            value={link}
+            onChange={setLink}
+            options={[{ key: QUESTION_ALL_LINKS, label: F.allLinks }, ...links.map(l => ({ key: l, label: l }))]}
+          />
+        )}
+        <SearchBox value={search} onChange={setSearch} placeholder={C.questions.search} />
+      </div>
+
+      <section className="mt-10" aria-labelledby="mcp-questions-external">
+        <SectionTitle id="mcp-questions-external">{C.questions.externalHeading}</SectionTitle>
+        <p className={PARAGRAPH}>{C.pages.externalQuestionsIntro}</p>
+        {external.state === 'loading' ? <p className={PARAGRAPH}>{C.testers.loading}</p>
+          : !external.data ? <p className={PARAGRAPH}>{C.testers.unavailable}</p>
+          : !externalAll.length ? <p className={PARAGRAPH}>{C.pages.externalQuestionsNone}</p>
+          : externalRows.length ? <ExternalQuestionsTable rows={externalRows} />
+          : <p className={PARAGRAPH}>{NO_SEARCH_MATCHES}</p>}
+        {/* CIV-5772: every question, a page at a time ("listing every asked question"). */}
+        {external.more && <p className="mt-3"><Pill {...ACTION_PILL} onClick={external.showMore}>{SHOW_MORE_RESULTS_LABEL}</Pill></p>}
+        {external.reading && <p className={PARAGRAPH}>{C.testers.loading}</p>}
+        {external.moreFailed && <p className={PARAGRAPH}>{C.testers.unavailable}</p>}
+      </section>
+    </McpPageLayout>
+  );
+}

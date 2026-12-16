@@ -16,13 +16,6 @@
 # CIV-3490 (Ryan, 2026-11-30: "Should it not auto deploy at the same time as the pushes?", picked 1): the atlas-live-read
 # Worker (Studio's and the test site's Live reads) deploys in this run too, at the same commit, so it never needs a hand
 # redeploy. It runs even when the MCP deploy fails, and fails the run if it fails itself.
-#
-# CIV-5857 (speed audit 2026-12-14; median push-to-live was 13.4h that week): a green Batch check whose commit is on
-# main starts this workflow too, so a landed batch goes live the same hour and the morning cron is only the backstop.
-# Batch check runs on a batch/<sha> tag before main holds the commit (its pass lets the pre-push hook send main up), so
-# the batch-guard job waits briefly for the commit to land on main and skips while a feed refresh is running (a refresh
-# mid-publish must not have its pending release promoted under it, refresh-feeds.yml). The deploy itself is unchanged:
-# this workflow, at one main commit, site + MCP + live-read together.
 name: "Site: daily deploy"
 
 # CIV-3277: no `schedule:` here. GitHub ran this repo's crons 7-11 hours late, so the Cloudflare Worker
@@ -36,22 +29,13 @@ on:
         description: 'Only check the Live recorder (deploys nothing)'
         type: boolean
         default: false
-  # CIV-5857: deploy a landed batch the same hour instead of waiting for the cron above. The name is Batch check's own
-  # `name:` (batch-check.yml); it fires on every completion, and the batch-guard job below acts only on a success whose
-  # commit is on main, exactly as publish-pending-release.yml acts only on this workflow's success.
-  workflow_run:
-    workflows: ["Batch check: full suite before a main push"]
-    types: [completed]
 
 permissions:
   contents: read
   actions: read
 
-# CIV-5857: a batch-triggered run takes a group of its own, so it never replaces the cron's (or a hand run's) waiting run
-# in this group (a group keeps one waiting run). Its batch-guard says no-go while any other run of this workflow is
-# active, so two deploys don't overlap.
 concurrency:
-  group: ${{ github.event_name == 'workflow_run' && format('vercel-batch-deploy-{0}', github.run_id) || 'vercel-daily-deploy' }}
+  group: vercel-daily-deploy
   cancel-in-progress: false
 
 env:
@@ -67,75 +51,7 @@ env:
   MIN_AGENCIES: 500
 
 jobs:
-  # CIV-5857: go/no-go for a batch-triggered run only. A dispatched run (the Cloudflare cron, a hand "Run workflow")
-  # skips this job and always deploys, as before. Skipping is the safe answer to every doubt here (the morning cron
-  # deploys anyway): this job succeeds with go=false rather than failing.
-  batch-guard:
-    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      go: ${{ steps.check.outputs.go }}
-    steps:
-      - name: Require the batch commit on main, with no feed refresh running
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          # This job has no checkout, so gh needs the repository named (without it every gh run list errored and
-          # counted as a refresh running: the batch deploy never went ahead).
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          go=false
-          reason=""
-          refresh_active() {
-            # An unreadable answer counts as active: when in doubt, do not deploy under a refresh.
-            [ "$(gh run list --workflow refresh-feeds.yml --status in_progress --limit 1 --json databaseId --jq 'length' 2>/dev/null || echo 1)" != "0" ]
-          }
-          deploy_active() {
-            # Any other run of this workflow queued or running (the cron's, a hand run, another batch's). Unreadable counts as active.
-            local n
-            n=$(gh run list --workflow vercel-daily-deploy.yml --limit 20 --json databaseId,status \
-              --jq "[.[] | select(.databaseId != $RUN_ID and (.status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\" or .status == \"pending\" or .status == \"requested\"))] | length" 2>/dev/null || echo 1)
-            [ "$n" != "0" ]
-          }
-          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            reason="unexpected Batch check head_sha: $HEAD_SHA"
-          elif deploy_active; then
-            reason="another Site: daily deploy run is active; it deploys main"
-          elif refresh_active; then
-            reason="a Feeds refresh is in progress; the morning cron deploys instead"
-          else
-            # Batch check passed on its tag before main held the commit, and its head_branch is that tag, never main:
-            # the landed-on-main test is ancestry, waited for briefly while the hook sends main up (compare reports
-            # ahead/identical exactly when the commit is in main's history).
-            for attempt in $(seq 1 10); do
-              status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$HEAD_SHA...main" --jq .status 2>/dev/null || true)
-              case "$status" in
-                ahead|identical)
-                  if refresh_active; then
-                    reason="a Feeds refresh started meanwhile; the morning cron deploys instead"
-                  else
-                    go=true
-                    reason="Batch check commit $HEAD_SHA is on main (compare: $status)"
-                  fi
-                  break
-                  ;;
-              esac
-              if [ "$attempt" -lt 10 ]; then sleep 30; fi
-            done
-            [ "$go" = "true" ] || reason="${reason:-Batch check commit $HEAD_SHA did not land on main in time; the morning cron deploys instead}"
-          fi
-          echo "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "go=$go" >> "$GITHUB_OUTPUT"
-
   deploy:
-    # CIV-5857: a batch-triggered run deploys only on batch-guard's go; a dispatched run always deploys. always() so
-    # the job still runs when batch-guard was skipped (every dispatched run).
-    needs: batch-guard
-    if: ${{ always() && (github.event_name != 'workflow_run' || needs.batch-guard.outputs.go == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -163,6 +79,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "The site builds main at $sha."
       - name: Call the atlas-beta Deploy Hook (production, main; never fails the run)
+        id: beta
         if: ${{ always() && !inputs.check_only }}
         continue-on-error: true
         env:
@@ -173,7 +90,7 @@ jobs:
             echo "::warning::VERCEL_BETA_DEPLOY_HOOK_URL is not set: atlas-beta won't update. Create the Deploy Hook (atlas-beta project, branch main) and add it as a repository secret."
             exit 0
           fi
-          curl -fsS -X POST "$HOOK" | head -c 500 || echo "::warning::The atlas-beta Deploy Hook call failed; atlas-beta won't update today."
+          curl -fsS -X POST "$HOOK" | head -c 500 || { echo "::error::The atlas-beta Deploy Hook call failed; atlas-beta won't update today."; exit 1; }
           echo
 
       # The hosted MCP, at the site's commit (CIV-3258). Code only: the Worker reads the published release itself.
@@ -253,10 +170,13 @@ jobs:
         working-directory: workers/atlas-mcp
         env:
           BUILD_SHA: ${{ steps.site.outputs.sha }}
-        # CIV-5498: the MCP code's own hash, so the reported version moves with any MCP code change.
+        # CIV-5498: the MCP code's own hash, so the reported version moves with any MCP code change. CIV-5773: new MCP code
+        # under the hosted number takes the next patch number (mcp/deployVersion.ts), so one version is one code.
         run: |
           code_hash="$(cd ../.. && npx tsx mcp/code-hash.ts)"
-          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash"
+          mcp_version="$(cd ../.. && npx tsx mcp/deploy-version.ts)"
+          echo "MCP version: $mcp_version"
+          npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "BUILD_SHA:$BUILD_SHA" --var "CODE_HASH:$code_hash" --var "MCP_VERSION:$mcp_version"
       # The new code is live (its BUILD_SHA answers) and the release still serves at least MIN_AGENCIES agencies.
       - name: Smoke check the live MCP
         if: ${{ !inputs.check_only }}
@@ -320,6 +240,7 @@ jobs:
       # step writes one from the same R2 write key the refresh uses. A red gate flag holds back only that service and the
       # script carries its live version; an unchanged release uploads nothing. A failure is reported and fails nothing else.
       - name: Publish the on-demand zones' beta release
+        id: ondemand
         if: ${{ !cancelled() && !inputs.check_only && steps.install.outcome == 'success' }}
         continue-on-error: true
         env:
@@ -371,11 +292,15 @@ jobs:
       # loses no minute (a stateless cron Worker). Runs whenever the token check passed, like atlas-live-read.
       - name: Deploy the Live recorder when its files changed
         if: ${{ !cancelled() && steps.cloudflare.outcome == 'success' && steps.install.outcome == 'success' }}
-        run: npx tsx scripts/live/recorder-daily-deploy.ts ${{ inputs.check_only && '--check' || '' }}
+        env:
+          CHECK_ARG: ${{ inputs.check_only && '--check' || '' }}
+        run: npx tsx scripts/live/recorder-daily-deploy.ts $CHECK_ARG
 
       # Ryan, 2026-12-11 ("then do it with no ai note"): any failed step in this deploy opens one issue in Atlas-Internal
       # naming the steps that failed, so a failed deploy is noticed without anyone watching; closed when a deploy passes.
-      # The MCP answer gate has its own issue above. No AI.
+      # The MCP answer gate has its own issue above. No AI. The beta hook and the on-demand publish are allowed to fail
+      # without failing the deploy (continue-on-error), so their own outcomes are judged here, as the MCP files reporter
+      # judges its step: a job status of success alone would close the issue over their failure.
       - name: Report a failed daily deploy
         if: ${{ !cancelled() && !inputs.check_only }}
         continue-on-error: true
@@ -383,17 +308,30 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
           JOB_STATUS: ${{ job.status }}
+          BETA_OUTCOME: ${{ steps.beta.outcome }}
+          ONDEMAND_OUTCOME: ${{ steps.ondemand.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUNS_TOKEN: ${{ github.token }}
         run: |
           title="Daily deploy failed"
           num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
-          if [ "$JOB_STATUS" = "success" ]; then
+          soft_failed=""
+          if [ "$BETA_OUTCOME" = "failure" ]; then soft_failed="${soft_failed}- Call the atlas-beta Deploy Hook (production, main; never fails the run)
+          "; fi
+          if [ "$ONDEMAND_OUTCOME" = "failure" ]; then soft_failed="${soft_failed}- Publish the on-demand zones' beta release
+          "; fi
+          if [ "$JOB_STATUS" = "success" ] && [ -z "$soft_failed" ]; then
             [ -z "$num" ] || gh issue close "$num" --comment "The daily deploy passed: $RUN_URL"
             exit 0
           fi
           failed=$(GH_TOKEN="$RUNS_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | .steps[] | select(.conclusion == "failure") | "- " + .name' 2>/dev/null)
-          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%%Y-%%m-%%d %%H:%%M')" "${failed:-(couldn't read the step list; see the run)}" "$RUN_URL")
+          if [ -n "$failed" ] && [ -n "$soft_failed" ]; then
+            failed="$failed
+          $soft_failed"
+          elif [ -n "$soft_failed" ]; then
+            failed="$soft_failed"
+          fi
+          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%Y-%m-%d %H:%M')" "${failed:-(couldn't read the step list; see the run)}" "$RUN_URL")
           if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
 
   # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in

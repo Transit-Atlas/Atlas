@@ -77,12 +77,15 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     const spanText = `${clockTime(res.open)} to ${clockTime(res.close)}`;
     // #1511: the answer is totals and notes first, the failing routes a page at a time, passing routes by name.
     const { from, size } = pageOf(args);
-    const page = fail.slice(from, from + size);
-    const shown = fail.length ? `${Math.min(from + 1, fail.length)}–${Math.min(from + size, fail.length)} of ${fail.length}` : 'none';
+    // Atlas-Internal#1749 (CIV-5939): list "passing" pages the passing routes with their figures, as failing routes come.
+    const passingPage = args.list === 'passing';
+    const paged = passingPage ? pass : fail;
+    const page = paged.slice(from, from + size);
+    const shown = paged.length ? `${Math.min(from + 1, paged.length)}–${Math.min(from + size, paged.length)} of ${paged.length}` : 'none';
     return {
       agency: a.name, day: dayType, every: minutes, span: spanText, periodsTested: periods.map(periodWithHours),
       ...(split?.edge.length ? { periodsPartlyInSpan: split.edge.map(periodWithHours) } : {}),
-      figureNote: MCP_ANSWER_NOTES.figureTypical(FIGURE_LABELS.typical),
+      figureNote: MCP_ANSWER_NOTES.standardsFigures(FIGURE_LABELS.typical),
       tested: res.rows.length, pass: pass.length, fail: fail.length, routesOnDay: res.routesOnDay, notRunningInSpan: res.notRunning.length,
       // CIV-4902 (round 5 AG6): each tested part of the day's missing routes, counted here, so "6 of 8 miss the evening" is read, not
       // counted from the failing rows (HSR: the answer said 6 and left out the 52). Span-edge misses (first and last trips) aren't a part of the day's.
@@ -97,9 +100,9 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
       edgeNote: split ? (split.edge.length ? MCP_ANSWER_NOTES.routeStandardsSpanEdge(split.edge.map(periodWithHours).join(', ')) : MCP_ANSWER_NOTES.routeStandardsPeriodsOnly) : MCP_ANSWER_NOTES.routeStandardsPeriodsOnly,
       afterMidnightNote: MCP_ANSWER_NOTES.afterMidnight,
       ...(res.someTripsOnly.length ? { someTripsOnlyNote: MCP_ANSWER_NOTES.routeStandardsSomeTripsOnly(res.someTripsOnly.length) } : {}),
-      compactNote: MCP_ANSWER_NOTES.routeStandardsCompact(shown, fail.length, pass.length),
-      failingRoutes: page.map(data.failingStandardRow), shown,
-      ...(from + size < fail.length ? { more: MCP_ANSWER_NOTES.routeStandardsMore(from + size, Math.min(size, fail.length - from - size)) } : {}),
+      compactNote: passingPage ? MCP_ANSWER_NOTES.routeStandardsCompactPassing(shown, pass.length, fail.length) : MCP_ANSWER_NOTES.routeStandardsCompact(shown, fail.length, pass.length),
+      ...(passingPage ? { passingRoutes: page.map(data.failingStandardRow) } : { failingRoutes: page.map(data.failingStandardRow) }), shown,
+      ...(from + size < paged.length ? { more: (passingPage ? MCP_ANSWER_NOTES.routeStandardsMorePassing : MCP_ANSWER_NOTES.routeStandardsMore)(from + size, Math.min(size, paged.length - from - size)) } : {}),
       passing: names(pass),
       failing: names(fail), startsAfterSpanOpens: names(res.rows.filter(r => 'startsAfterSpanOpens' in r)), endsBeforeSpanCloses: names(res.rows.filter(r => 'endsBeforeSpanCloses' in r)),
       ...(res.notRunning.length ? { notRunningRoutes: res.notRunning } : {}),

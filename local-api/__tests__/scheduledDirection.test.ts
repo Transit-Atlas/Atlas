@@ -26,6 +26,22 @@ describe('scheduledDirection (CIV-3044)', () => {
     expect(scheduledDirection({ tripId: '', d: 1, hs: 'Hamilton' }, schedule, route)).toEqual({ directionId: null, headsign: null });
   });
 
+  it('carries a replacement bus branch through from the raw timetable headsign, which cleaning drops', () => {
+    const carlton = { shortName: '506', displayName: 'Carlton' };
+    const withBus = new Map<string, ScheduleTrip>([
+      // The TTC's own words: the direction stands first.
+      ['bus1', { d: 1, h: 'West - 506B Carlton Replacement Bus towards Spadina' }],
+      ['car1', { d: 1, h: '506 Carlton towards Broadview' }],
+      ['bus2', { d: 0, h: 'Carlton Replacement Bus towards Broadview' }],
+    ]);
+    expect(scheduledDirection({ tripId: 'bus1', d: 0, hs: null }, withBus, carlton)).toEqual({ directionId: 1, headsign: 'Spadina', replacementBus: '506B' });
+    expect(scheduledDirection({ tripId: 'car1', d: 0, hs: null }, withBus, carlton)).toEqual({ directionId: 1, headsign: 'Broadview' });
+    // No branch word in the headsign: a replacement bus, with none named.
+    expect(scheduledDirection({ tripId: 'bus2', d: 1, hs: null }, withBus, carlton)).toEqual({ directionId: 0, headsign: 'Broadview', replacementBus: '' });
+    // The feed fallback reads the same raw words.
+    expect(scheduledDirection({ tripId: 'bus1', d: 1, hs: '506B Carlton Replacement Bus towards Spadina' }, null, carlton)).toEqual({ directionId: 1, headsign: '506B Carlton Replacement Bus towards Spadina', replacementBus: '506B' });
+  });
+
   it('keeps the feed values when the agency has no timetable loaded', () => {
     expect(scheduledDirection({ tripId: '703725', d: 0, hs: 'Appleby GO' }, new Map(), route)).toEqual({ directionId: 0, headsign: 'Appleby GO' });
     expect(scheduledDirection({ tripId: '703725', d: 0, hs: 'Appleby GO' }, null, route)).toEqual({ directionId: 0, headsign: 'Appleby GO' });

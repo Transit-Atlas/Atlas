@@ -7,6 +7,11 @@ describe('cloud-recorder-only agencies count as recorded', () => {
   it('lists YRT, DRT and Brampton among the agencies Live records', () => {
     for (const slug of ['yrt', 'drt', 'brampton']) expect(LIVE_ARCHIVE_SLUGS).toContain(slug);
   });
+  it('gives TTC every route, as its weekly analysis covers every route (CIV-6088)', () => {
+    const c = liveCoverage('ttc', new Map(), '2026-12-15');
+    expect(c.routes).toBe('every route');
+    expect(routeIsRecorded('ttc', ['86'])).toBe(true);
+  });
   it('gives YRT its recorder feeds and Viva routes', () => {
     const c = liveCoverage('yrt', new Map(), '2026-11-24');
     expect(c.feeds).toEqual(['vehicle positions', 'trip updates']);

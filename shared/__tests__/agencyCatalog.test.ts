@@ -13,6 +13,17 @@ describe('buildAgencyCatalog', () => {
     expect(catalog.agencies.map(a => a.slug)).toEqual(['public', 'beta']);
   });
 
+  it('counts a parent agency once, with the shared agencyCount (CIV-5843)', () => {
+    const catalog = buildAgencyCatalog([
+      { slug: 'nyct-subway', name: 'Subway', center: [1, 2], parentAgency: 'mta-new-york' },
+      { slug: 'nyct-bus', name: 'Bus', center: [1, 2], parentAgency: 'mta-new-york' },
+      { slug: 'ttc', name: 'TTC', center: [1, 2] },
+    ], 'public');
+
+    expect(catalog.agencies).toHaveLength(3);
+    expect(catalog.agencyCount).toBe(2);
+  });
+
   it('omits pipeline-only feed source fields', () => {
     const catalog = buildAgencyCatalog([
       { slug: 'ttc', name: 'TTC', center: [1, 2], feedUrl: 'https://private.example/feed.zip', mdbFeedUrl: 'https://private.example/mdb.zip', supplementalFeedUrls: ['https://private.example/extra.zip'] },

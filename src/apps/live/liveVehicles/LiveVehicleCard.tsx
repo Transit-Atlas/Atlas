@@ -11,13 +11,14 @@ import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCo
 import { liveVehicleReportDetails } from '../components/liveReport';
 import type { useLiveLateness } from '../../../hooks/useLiveLateness';
 import { cardTripEnd, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName } from '../../../../shared/vehicleCardModel';
+import { replacementBusText } from '../../../../shared/headsignDisplay';
 import { CARD_NOTE } from '../../../styles';
 import { LiveStopStrip, fadeIn } from './LiveStopStrip';
 import type { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
-import type { ColorMode, RouteGroup } from './types';
+import type { ColorMode, RouteId } from './types';
 
 interface Props {
-  selectedGroup: RouteGroup;
+  selectedGroup: RouteId;
   cardVehicle: LiveVehicle;
   routeCardTitle: ReactNode;
   reportAgencyName: string | null;
@@ -46,6 +47,8 @@ export function LiveVehicleCard({
   selectedGroup, cardVehicle, routeCardTitle, reportAgencyName, hasAgencies, selectedAgencyName, allListed, selectedRouteModeWord,
   selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow,
 }: Props) {
+  // A replacement bus says so under the title, in the hover box's own words (replacementBusText).
+  const replacement = replacementBusText(cardVehicle.replacementBus);
   return (
     <SidebarCardShell>
       <SidebarCardHeaderBlock>
@@ -58,6 +61,7 @@ export function LiveVehicleCard({
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
             {routeCardTitle}
+            {replacement && <p className={CARD_NOTE}>{replacement}</p>}
           </div>
           {onFollow && (
             // CIV-5301 (Ryan picked 1): Follow, beside the flag; the map keeps the vehicle centred until it is dragged or the card closes.

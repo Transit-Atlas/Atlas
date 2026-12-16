@@ -8,7 +8,11 @@ describe('explain_method text', () => {
     vi.stubEnv('DEV', false);
     vi.resetModules();
     const { docsMethodsFile } = await import('./docsMethodsRender');
-    const out = docsMethodsFile();
+    // Rendered here, after the env stubs, as the public site builds it (CIV-5855: the generator takes the HTML).
+    const { createElement } = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { default: AboutDocsPage } = await import('../src/pages/AboutDocsPage');
+    const out = docsMethodsFile(renderToStaticMarkup(createElement(AboutDocsPage)));
     const file = new URL('./docsMethods.generated.ts', import.meta.url);
     if (process.env.ATLAS_WRITE_DOCS_METHODS === '1') writeFileSync(file, out);
     expect(readFileSync(file, 'utf8'), 'Docs page changed: rerun with ATLAS_WRITE_DOCS_METHODS=1').toBe(out);

@@ -48,8 +48,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://ridetransfort.com/wp-content/uploads/transfort_gtfs.zip",
@@ -63,5 +62,6 @@
   "lastFeedStart": "20260817",
   "lastFeedContentKey": "0c2aebcd53360b7d",
   "lastTimetableKey": "c8b158126b773809",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "ac1ca8136d5b1f1f"
 }

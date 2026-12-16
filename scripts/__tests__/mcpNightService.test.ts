@@ -20,7 +20,7 @@ describe('night_service', () => {
     routes = [route('5', 90), route('2', 60), route('1', 30), route('3', null)];
     const r = await call({ agency: 'x' });
     expect(r.routes.map((x: { route: string }) => x.route)).toEqual(['1', '2']);
-    expect(r.routes[0].overnight).toEqual({ hours: 'h', shown: 'every 30 min', waitMinutes: 30 });
+    expect(r.routes[0].overnight).toEqual({ hours: 'h', schedule: 'Every 30 min from 2 AM to 6 AM', map: { shown: 'every 30 min', waitMinutes: 30 } });
     expect(r.rule).toBe('Routes with a departure every 60 min or better from 2–5 AM.');
     expect((await call({ agency: 'x', every: 90 })).routes).toHaveLength(3);
   });

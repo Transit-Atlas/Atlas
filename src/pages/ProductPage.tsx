@@ -10,7 +10,7 @@ import { appsForStudioPage, testedWithApps } from '../../shared/mcpTestTally';
 import { PRODUCT_CARDS } from '../content/productCards';
 import FeatureCard, { FEATURE_CARD_SIZES, featureCardAsset, FeatureCardText } from '../components/FeatureCard';
 import { featureCardColours, PAGE_PRODUCT } from '../components/cardColours';
-import RequestDemoCard from '../components/RequestDemoCard';
+import RequestDemoCard, { type DemoNote } from '../components/RequestDemoCard';
 import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
 
 /**
@@ -25,7 +25,7 @@ import { DataSourceSection, PageHero } from '../components/FeaturePageSections';
  * has its own.
  */
 /** `closing`: a card shown last, just above the demo card (CIV-5692: the MCP page's Tested With). */
-type ProductCopy = { intro: string; cards: readonly FeatureCardCopy[]; closing?: FeatureCardCopy | null; demo: string };
+type ProductCopy = { intro: string; cards: readonly FeatureCardCopy[]; closing?: FeatureCardCopy | null; demo: string; demoNote?: DemoNote };
 
 /** CIV-4220, CIV-4287: an AI app is named only once it qualifies (appsForStudioPage); with none, the card stays off. */
 function mcpCopy(): ProductCopy {
@@ -80,7 +80,7 @@ export default function ProductPage({ product }: { product: keyof typeof PRODUCT
       {/* CIV-5692: the closing card sits just above the demo card, in the same list spacing. */}
       <div className={`${FEATURE_CARD_SIZES.full.list} pb-16 sm:pb-20`}>
         {copy.closing && card(copy.closing, copy.cards.length)}
-        <RequestDemoCard color={colours[shown.length]} text={copy.demo} flip={shown.length % 2 === 1} />
+        <RequestDemoCard color={colours[shown.length]} text={copy.demo} note={copy.demoNote} flip={shown.length % 2 === 1} />
       </div>
     </PageShell>
   );

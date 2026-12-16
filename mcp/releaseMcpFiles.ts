@@ -18,7 +18,8 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { IMMUTABLE_CACHE_CONTROL, getR2Client, privateLiveBucketName, r2Get, r2PublicUrl, r2PutFile } from '../pipeline/r2';
+import { IMMUTABLE_CACHE_CONTROL, getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PublicUrl, r2PutFile } from '../pipeline/r2';
+import { MCP_UPLOAD_CONCURRENCY, uploadProblems } from './uploadCheck';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
@@ -150,7 +151,12 @@ if (dryRun) {
   console.log(`Dry run: ${files.length} files, ${bytes} bytes. Keys:\n${files.map(f => `  ${prefix}/${f}`).join('\n')}`);
 } else {
   const body = files.filter(f => f !== splitPaths.manifest);
-  await runWithConcurrency(body.map(f => async () => { await r2PutFile(`${prefix}/${f}`, join(out, f), 'application/json', { cacheControl }); }), 6);
+  await runWithConcurrency(body.map(f => async () => { await r2PutFile(`${prefix}/${f}`, join(out, f), 'application/json', { cacheControl }); }), MCP_UPLOAD_CONCURRENCY);
+  // CIV-5857: every file is in R2 at its built size before the manifest (which publish requires) goes up.
+  const listed = new Map((await r2ListObjects(`${prefix}/`)).map(o => [o.key, o.size]));
+  const problems = uploadProblems(new Map(body.map(f => [`${prefix}/${f}`, statSync(join(out, f)).size])), listed);
+  if (problems.length) throw new Error(`${problems.length} MCP files did not upload whole; no manifest written:\n${problems.slice(0, 50).join('\n')}`);
+  console.log(`Checked: all ${body.length} MCP files are in R2 at their built sizes.`);
   await r2PutFile(`${prefix}/${splitPaths.manifest}`, join(out, splitPaths.manifest), 'application/json', { cacheControl });
   console.log(`Uploaded ${files.length} MCP files (${report.megabytes} MB) to ${prefix}/.`);
 }

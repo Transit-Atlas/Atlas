@@ -29,8 +29,12 @@ export default defineConfig({
     // CIV-4558: a worktree's node_modules is a link to another checkout's, so its real path sits outside this root and
     // Vite refused the MapLibre worker ("Denied ID ...maplibre-gl-worker.mjs?worker&url"). Allow node_modules where it really is.
     server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), realpathSync(resolve(import.meta.dirname, 'node_modules'))] } },
+    // CIV-5878: the Workers runtime's own module, for a Worker's named entrypoint, stands in under Node.
+    resolve: { alias: { 'cloudflare:workers': resolve(import.meta.dirname, 'workers/testing/cloudflareWorkers.ts') } },
     test: {
         globals: true,
+        // CIV-6037: a test says itself which pipeline switches are on; unset ones are meant (assertPublishFlagsSet).
+        env: { ATLAS_PUBLISH_FLAGS: 'none' },
         // CIV-2975: generates public/data/index.json and the catalogs, which aren't committed.
         globalSetup: ['./src/test/agencyDataSetup.ts'],
         projects: [

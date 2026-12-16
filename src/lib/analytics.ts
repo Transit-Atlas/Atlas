@@ -1,5 +1,5 @@
 import { ATLAS_MODE, FEATURES } from '../../shared/config';
-import { INTERNAL_TEST_PARAM, isInternalTestSession } from './internalTest';
+import { INTERNAL_TEST_PARAM, isInternalTestSession } from '../../shared/internalTest';
 import type { AnalyticsEvent } from './analyticsEvents';
 import { withoutMapPosition } from './mapPosition';
 import { trackUmamiEvent } from './umami';

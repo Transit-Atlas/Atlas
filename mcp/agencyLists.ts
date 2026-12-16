@@ -5,7 +5,7 @@
  */
 import * as data from './atlasData';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
-import { RECORDING_SLUGS } from '../shared/liveAccess';
+import { recordingSlugsNow } from '../shared/liveAccess';
 import { liveReader } from './liveData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
@@ -32,7 +32,7 @@ export async function liveAgencyList(recorded: readonly Agency[], narrowed: Narr
   const rows = groups.map(g => {
     const days = g.members.map(m => cover.get(m.slug)).filter(c => c?.firstDay && c.lastDay).map(c => [c!.firstDay!, c!.lastDay!] as const);
     const kept = days.length ? `${days.map(d => d[0]).sort()[0]} to ${days.map(d => d[1]).sort().at(-1)}` : 'no dates on this server';
-    return { name: agencyGroupName(g, a => a.name), region: groupHome(g).region, status: g.members.some(m => RECORDING_SLUGS.includes(m.slug)) ? 'recording' : 'paused', kept };
+    return { name: agencyGroupName(g, a => a.name), region: groupHome(g).region, status: g.members.some(m => recordingSlugsNow().includes(m.slug)) ? 'recording' : 'paused', kept };
   }).sort((x, y) => x.name.localeCompare(y.name));
   return { liveAgencies: rows.length, agencies: rows.map(r => `${r.name} | ${r.region ?? ''} | ${r.status} | ${r.kept}`), columns: 'name | region | recording now or paused | first and last day of the recordings Atlas keeps', note: MCP_ANSWER_NOTES.liveList };
 }

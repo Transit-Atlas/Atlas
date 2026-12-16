@@ -9,6 +9,7 @@ import { serviceWeekKey } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
 import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, pickFeedSource, timetableContentKey, zipContentKey } from '../feedPeek.js';
+import { refusalSettingsKey } from '../feedExpiryCheck.js';
 import { todayUtcIsoDate } from '../utils.js';
 import { clearOverrideUserFacingOnFeedChange, formatOverrideUserFacingClearedLog, formatOverrideResolvedLog, reconcileExcludeRouteShortNames, routeShortNamesInGtfsZip, upstreamFeedChanged } from '../overrideAudit.js';
 import { configNames } from '../agencyIdentity.js';
@@ -370,6 +371,8 @@ export async function refreshAgency(
     agency.refusedFeedSha256 = feedSetSha256([buf, ...supplementalFeeds.map(feed => feed.buf)]);
     // CIV-5462: say so in the status, and whether the kept timetable has already ended.
     markFeedHeld(agency, expiryToday);
+    // CIV-5960: under these settings; a later config change lets the daily expiry check try the same zips again.
+    agency.refusedConfigKey = refusalSettingsKey(agency);
     writeLog(`  [warn] refused: ${dropRefusal} — retaining the live artifact\n`);
     // CIV-5219: keep the held zip in the private archive, apart from the published ones, so a hold can be read later.
     const heldKey = heldFeedArchiveKey(agency.slug, rawFeedArchiveKey(feedExpiry ?? peekedExpiry, feedVersion ?? peekedVersion, buf));

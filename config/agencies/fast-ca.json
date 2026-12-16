@@ -57,13 +57,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastServiceWeek": "c7510f2827d8d759",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260701",
   "lastFeedContentKey": "e2782f9eaa14ca42",
   "lastTimetableKey": "85f6b2e4b9762a33",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "aa1a13912684551c"
 }

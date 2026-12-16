@@ -3,7 +3,9 @@ name: "Monitor: daily health check"
 # CIV-4710 (agreed with Ryan 2026-12-09, in place of hourly chat checks): once a day, read-only. Compares the site's
 # server errors over the last 24 hours with the 7 days before, and lists the tokens and keys Atlas relies on with their
 # expiry (read live where an API tells it, else config/credential-expiries.json) and whether each still works. A spike,
-# a refused token or one within 30 days of expiry opens or updates one issue in Transit-Atlas/Atlas-Internal; it
+# a refused token, a required one that isn't set, a published release with no change record (CIV-6026), a token
+# within 30 days of expiry, or the daily deploy or Monday refresh never starting (read from the run lists under
+# actions: read; this check starts nothing) opens or updates one issue in Transit-Atlas/Atlas-Internal; it
 # closes itself when nothing needs attention. Nothing is created or changed, and no token value is printed.
 # A hand run is a dry run unless dry_run is unticked. GitHub can run schedules hours late (CIV-3277); a daily check
 # doesn't mind.
@@ -21,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: health-check
@@ -40,8 +43,12 @@ jobs:
       - name: Check errors and tokens
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          # Reads the daily deploy's and Monday refresh's run lists (section 4); actions: read above is all it gets.
+          GITHUB_TOKEN: ${{ github.token }}
           ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           ATLAS_INTERNAL_ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          ATLAS_INTERNAL_RECORDS_TOKEN: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          ATLAS_INTERNAL_READ_TOKEN: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_SCOPE: ${{ vars.VERCEL_SCOPE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -103,10 +103,10 @@ describe('feedWatchIssue', () => {
   const ev = lineEvidence(tables, target.lines, '20261204');
   const base: Finding = { verdict: 'real-loss', summary: 'Route 10 is gone.', lines: [{ line: 'r10', explanation: 'its weekday calendar ended Nov 30' }], email: null };
 
-  it('sends a real loss to Ryan, waiting, Lead Claude, with options, proof and the dedupe marker', () => {
+  it('sends a real loss to Strategy (Todo, Lead Claude, Chat: Strategy), never Waiting on Ryan, with options, proof and the dedupe marker (CIV-5883)', () => {
     const issue = feedWatchIssue('Agency A', target, ev, base);
-    expect(issue.labels).toEqual(['Claude']);
-    expect(issue.state).toBe('Waiting on Ryan');
+    expect(issue.labels).toEqual(['Claude', 'Chat: Strategy']);
+    expect(issue.state).toBe('Todo');
     expect(issue.title).toBe('Agency A: 1 route would drop off the map. Real loss?');
     expect(issue.description).toContain('1. Keep holding');
     expect(issue.description).toContain('a:line-lost');
@@ -118,6 +118,7 @@ describe('feedWatchIssue', () => {
     const issue = feedWatchIssue('Agency A', target, ev, { ...base, verdict: 'publisher-error', email: { subject: 'Route 10 calendar ends early', body: 'Hello,\nPlease check.' } });
     expect(issue.labels).toEqual(['Instinct']);
     expect(issue.labels.some(l => l.startsWith('Chat'))).toBe(false);
+    expect(issue.state).toBe('Todo');
     expect(issue.title).toBe('Email Agency A: Route 10 calendar ends early');
     expect(issue.description).toContain('**To:** gtfs@example.org');
     expect(issue.description).toContain('> Hello,\n> Please check.');
@@ -131,9 +132,15 @@ describe('feedWatchIssue', () => {
     expect(issue.description).toContain('- 77: pause until 20261221');
   });
 
-  it('treats a publisher error without an email as unclear, for Ryan', () => {
+  it('treats a publisher error without an email as unclear, for Strategy', () => {
     const f: Finding = { ...base, verdict: 'publisher-error' };
     expect(settledVerdict(f)).toBe('unclear');
-    expect(feedWatchIssue('Agency A', target, ev, f).labels).toEqual(['Claude']);
+    expect(feedWatchIssue('Agency A', target, ev, f).labels).toEqual(['Claude', 'Chat: Strategy']);
+  });
+
+  it('files no finding as Waiting on Ryan (CIV-5883)', () => {
+    const verdicts: Finding[] = [base, { ...base, verdict: 'unclear' }, { ...base, verdict: 'publisher-error' },
+      { ...base, verdict: 'publisher-error', email: { subject: 's', body: 'b' } }];
+    for (const f of verdicts) expect(feedWatchIssue('Agency A', target, ev, f).state).not.toBe('Waiting on Ryan');
   });
 });

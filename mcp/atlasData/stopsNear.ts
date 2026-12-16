@@ -1,14 +1,15 @@
 import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpStop } from '../../shared/mcpStore';
-import { PERIOD_KEYS, periodWithHours } from '../../shared/config';
-import { type DayType } from '../../shared/rules/days';
+import { PERIOD_KEYS, periodWithHours, type PeriodKey } from '../../shared/config';
+import { dayPlural, type DayType } from '../../shared/rules/days';
 import type { TimePeriod } from '../../shared/cardTypes';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
 import { nearestPointKm, placePoints, thinPlacePoints } from '../../shared/agencyPlace';
 import { placesNamed } from '../places';
 import { headwayEvery } from '../../shared/headwayText';
+import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { branchNamesStop } from '../../shared/format';
 import { attachStopEdges } from '../../shared/stopEdges';
@@ -17,7 +18,7 @@ import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
-import { availableAgencies, escapeRegExp, excludedCatalog, findAgency, publicAgencies } from './catalog';
+import { availableAgencies, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
 import { store } from './state';
@@ -86,6 +87,10 @@ export function stopsNamed<S extends { name: string }>(stops: S[], parts: string
  * the place ("Harvard St @ Beacon St" and "Harvard Ave" read as Harvard Square's seeds and gave about 70 routes).
  */
 export function wholeNameFirst<S extends { name: string }>(named: S[], place: string): S[] {
+  // CIV-5866: a corner ("Jane and Finch") keeps every stop named for both streets, station platforms and a stop named
+  // exactly the corner included: narrowing to either dropped the street stops (route 36 at Jane St at Finch Ave West) from
+  // routes_near there.
+  if (placeParts(place).length > 1) return named;
   const want = stopMatchText(place);
   const exact = named.filter(s => stopMatchText(s.name) === want);
   if (exact.length) return exact;
@@ -94,6 +99,37 @@ export function wholeNameFirst<S extends { name: string }>(named: S[], place: st
   // Station", not "Jane and Finch Station - Eastbound Platform" (Line 6, about 8 km west, read at 0 m).
   const startsPart = named.filter(s => nameParts(s.name).some(n => n === want || n.startsWith(`${want} `)));
   return startsPart.length ? startsPart : named;
+}
+
+/** The agency's own place words (its cities, region, name and search aliases such as Spokane's "STA"): a typed place may
+ *  add them ("Union Station Toronto", "STA Plaza"). */
+function agencyPlaceWords(agency: Pick<CatalogAgency, 'slug' | 'name' | 'region' | 'cities'>, aliases: readonly string[] = []): Set<string> {
+  const text = [agency.slug, agency.name, agency.region ?? '', ...(agency.cities ?? []).map(c => c.split(',')[0]), ...aliases].map(stopMatchText).join(' ');
+  return new Set(text.split(' ').filter(Boolean));
+}
+
+/**
+ * CIV-5866: the stops whose names hold the most words of a place no stop name holds whole ("Union Station Toronto"
+ * against "1 Front St West-Union Station": the city word is in no TTC stop name). routes_near only, through
+ * placeStops; stop_frequency's matchStopPlace keeps its strict matching. The threshold: at most one of the place's
+ * words missing, and at least two words matched, the agency's own place words not counted where two words remain
+ * without them. Every stop tied at the best count is a seed, so a station's stops read together; a bogus place
+ * ("Zzz Imaginary Nowhere") matches no word twice and finds none.
+ */
+export function bestOverlapStops<S extends { name: string }>(stops: S[], place: string, ownWords: ReadonlySet<string> = new Set()): S[] {
+  const typed = [...new Set(stopMatchText(place).split(' ').filter(w => w && w !== 'and' && w !== 'at'))];
+  const withoutOwn = typed.filter(w => !ownWords.has(w));
+  const words = withoutOwn.length >= 2 ? withoutOwn : typed;
+  if (words.length < 2) return [];
+  let best = 0;
+  const scored = stops.map(s => {
+    const mine = new Set(stopMatchText(s.name).split(' '));
+    const hits = words.filter(w => mine.has(w)).length;
+    best = Math.max(best, hits);
+    return { s, hits };
+  });
+  if (best < words.length - 1 || best < 2) return [];
+  return scored.filter(x => x.hits === best).map(x => x.s);
 }
 
 /** The parts of a stop name, each as matching text: "Yonge St at Finch Ave West - Finch Station" is "yonge street", "finch ave west", "finch station". */
@@ -133,18 +169,47 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   const parts = placeParts(place);
   const stops = await stopsOf(agency);
   const named = wholeNameFirst(stopsNamed(stops, parts), place);
-  const corner = named.length ? null : cornerSeeds(stops, parts);
-  return { stops, seeds: corner ? corner.stops : named, corner };
+  if (named.length) return { stops, seeds: named, corner: null, overlap: false };
+  const corner = cornerSeeds(stops, parts);
+  if (corner) return { stops, seeds: corner.stops, corner, overlap: false };
+  // CIV-5866: no name holds every part (a city word added, a common name for the place): the closest word match ("Union
+  // Station Toronto"); failing that, the place without the agency's own words and aliases, matched as strictly ("STA
+  // Plaza" is Spokane's "Plaza" stops). Either is named in the answer as a closest match.
+  const own = agencyPlaceWords(agency, (await searchAliases()).get(agency.slug) ?? []);
+  const overlap = bestOverlapStops(stops, place, own);
+  const rest = stopMatchText(place).split(' ').filter(w => w && !own.has(w)).join(' ');
+  const closest = overlap.length ? overlap : rest && rest !== stopMatchText(place) ? wholeNameFirst(stopsNamed(stops, placeParts(rest)), rest) : [];
+  // Atlas-Internal#1849 (CIV-5954): a closest match whose stops sit at separate sites ("Spokane Transit Center" matched
+  // Boone, SCC and Valley Transit Center, kilometres apart) is several places, each named apart, never one pooled list.
+  const sites = stopSites(closest);
+  if (sites.length > 1) return { stops, seeds: [] as typeof closest, corner: null, overlap: true, sites: sites.map(g => [...new Set(g.map(x => x.name))]) };
+  return { stops, seeds: closest, corner: null, overlap: closest.length > 0 };
+}
+
+/** Stops grouped into sites: each stop within STATION_STOPS_MAX_APART_M of another in its group (oneStationName's distance). */
+export function stopSites<S extends { lat: number; lon: number }>(stops: readonly S[]): S[][] {
+  const groups: S[][] = [];
+  for (const s of stops) {
+    const near = groups.filter(g => g.some(t => metresBetween({ lat: s.lat, lon: s.lon }, { lat: t.lat, lon: t.lon }) <= STATION_STOPS_MAX_APART_M));
+    const merged = [s, ...near.flat()];
+    for (const g of near) groups.splice(groups.indexOf(g), 1);
+    groups.push(merged);
+  }
+  return groups;
 }
 
 // #2243 (CIV-4381): an all-night route (Staten Island Ferry) says it runs all night, as route_frequency does, where its
 // span leaves first and last blank on purpose (#1867).
+// #1750: the day is the caller's (Weekday, or the service day "now" falls in): first and last trips read that day's
+// list, under weekdayService on a weekday and under service on any other day, so one answer never mixes two days.
+// The name is kept from when only Weekday was read; w and spanOf are the caller's day's (see routesNear).
 const weekdayServiceOf = async (agency: CatalogAgency, w: Awaited<ReturnType<typeof routeList>>[number], spanOf: SpanOf) =>
   runsThroughNight(w.night) ? allNightServiceOf(agency, w) : spanOf(w);
 
-export async function routesNear(agency: CatalogAgency, place: string, metres: number, spanOf: SpanOf) {
-  const weekday = new Map((await routeList(agency, 'Weekday')).map(r => [r.name, r]));
-  const { stops, seeds, corner } = await placeStops(agency, place);
+export async function routesNear(agency: CatalogAgency, place: string, metres: number, spanOf: SpanOf, day: DayType = 'Weekday') {
+  const onDay = new Map((await routeList(agency, day)).map(r => [r.name, r]));
+  const { stops, seeds, corner, overlap, ...found } = await placeStops(agency, place);
+  if ('sites' in found && found.sites) return { matchedStops: [] as string[], sites: found.sites, routes: [] };
   const near = stops.filter(s => seeds.some(t => withinMetres({ lat: s.lat, lon: s.lon }, { lat: t.lat, lon: t.lon }, metres)));
   // #1950: a station's stops can spread a few hundred metres, and the radius counts from each of them, so each route says
   // how far its closest stop is from the nearest matched stop, and lists its stops closest first.
@@ -161,7 +226,18 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
     }
   }
   const info = new Map([...routeNames.values()].map(v => [v.name, v]));
-  return { matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, weekdayServiceNote: MCP_ANSWER_NOTES.weekdayServiceWholeRoute, routes: (await Promise.all([...byRoute.entries()].map(async ([name, at]) => { const w = weekday.get(name); const closest = [...at.entries()].sort((x, y) => x[1] - y[1]); return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: closest.slice(0, 4).map(([n]) => n), weekdayService: w ? await weekdayServiceOf(agency, w, spanOf) : 'none: this route does not run on weekdays', ...(w && isNightRoute(w) ? { nightRoute: true } : {}) }; }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name)) };
+  // CIV-5866: every route found is listed (there is no limit here), and the total with the shown count says so, so
+  // an answer can relay completeness instead of leaving it to be guessed from the list's length.
+  const routes = (await Promise.all([...byRoute.entries()].map(async ([name, at]) => {
+    const w = onDay.get(name);
+    const closest = [...at.entries()].sort((x, y) => x[1] - y[1]);
+    const none = `none: this route does not run on ${dayPlural(day)}`;
+    const dayService = day === 'Weekday'
+      ? { weekdayService: w ? await weekdayServiceOf(agency, w, spanOf) : none }
+      : { service: w ? await weekdayServiceOf(agency, w, spanOf) : none };
+    return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: closest.slice(0, 4).map(([n]) => n), ...dayService, ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
+  }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
+  return { matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${[...new Set(seeds.map(s => s.name))].slice(0, 8).join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, ...(day === 'Weekday' ? { weekdayServiceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) } : { serviceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) }), routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), routes };
 }
 
 /**
@@ -223,6 +299,24 @@ export function oneStationName(seeds: ReadonlyArray<{ name: string; lat: number;
   return split[0].slice(0, end).join(' ');
 }
 
+/** A stop name that is one bay, platform or gate of a place ("Plaza Bay 8"): the place's name, or null. */
+const BAY_NAME = /^(.+?)\s+(?:bay|platform|gate)\s+\w+$/i;
+
+/**
+ * CIV-5875 (Atlas-Internal#1845): the place typed is exactly the name its numbered bays share ("Plaza" for Spokane's
+ * "Plaza Bay 2" to "Plaza Bay 13", which the feed gives no parent station), every bay within STATION_STOPS_MAX_APART_M of
+ * the others: the bays are read together as one station, as oneStationName reads platforms, and the other names that
+ * matched (Lilac Plaza) are listed beside it. Null otherwise.
+ */
+export function bayGroupNamed(seeds: readonly McpStop[], names: readonly string[], place: string): { name: string; names: string[]; at: McpStop[] } | null {
+  const typed = stopMatchText(place);
+  const bayNames = names.filter(n => { const m = BAY_NAME.exec(n.trim()); return m !== null && stopMatchText(m[1]) === typed; });
+  if (bayNames.length < 2) return null;
+  const at = seeds.filter(s => bayNames.includes(s.name));
+  if (at.some((a, i) => at.slice(i + 1).some(b => metresBetween({ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }) > STATION_STOPS_MAX_APART_M))) return null;
+  return { name: BAY_NAME.exec(bayNames[0].trim())![1], names: bayNames, at };
+}
+
 /** A stop name without its side of the street at the end ("Spadina Ave at College St North Side" is "Spadina Ave at College St"). */
 const withoutSide = (name: string) => name.replace(/\s+(north|south|east|west|n|s|e|w)\s*(side|bound)?$/i, m => (/side|bound/i.test(m) ? '' : m)).trim();
 
@@ -274,6 +368,8 @@ async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{
   if (names.length > 1 && exact.length !== 1) {
     const station = oneStationName(seeds, names);
     if (station) return { matched: station, at: seeds };
+    const bays = bayGroupNamed(seeds, names, place);
+    if (bays) return { matched: bays.name, at: bays.at, ...(names.length > bays.names.length ? { alsoNamed: names.filter(n => !bays.names.includes(n)).slice(0, STOP_CHOICES_SHOWN) } : {}) };
     return { matched: null, choices: names.slice(0, STOP_CHOICES_SHOWN), more: Math.max(0, names.length - STOP_CHOICES_SHOWN) };
   }
   const name = names.length === 1 ? names[0] : exact[0];
@@ -388,6 +484,8 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   // #2272 (CIV-4430): every name a route with rows here goes by (its number and its long name), so a route the stop's
   // route list names by its long name (Metro Transit's "METRO Gold Line", rows as 905) isn't also listed as having none.
   const named = new Set<string>();
+  // CIV-6045: the periods whose words are the route card's, which count the whole route's trips (stopOwnTrips gives this stop's).
+  const noNumber: Array<{ route: string; period: PeriodKey }> = [];
   // CIV-5426 (#1623): a row whose headsign names no place (MiWay 108's "108 N Express Financial Exp", published as none) goes
   // toward its last stop, as route_frequency's branches name it (MiWay 108 at Kipling Terminal Platform 11: Argentia Rd At
   // Creditview Rd, not null). Never this stop itself.
@@ -399,12 +497,14 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   const routePeriodBitsByAgency = { [agency.slug]: stopRoutePeriodBits(at) };
   for (const period of PERIOD_KEYS) {
     const label = periodWithHours(period);
+    // CIV-5967 (Ryan): each figure as a schedule line, with both its times. The first bus here is never called the day's first.
+    const line = (text: string) => scheduleInPeriod(text, period);
     for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, layers, day, period })) {
       named.add(sr.shortName); if (sr.longName) named.add(sr.longName);
       const r = routes.get(sr.shortName) ?? routes.set(sr.shortName, { route: sr.shortName, name: mapRouteName(agency, sr.shortName, sr.longName), destinations: new Map(), allDestinations: {} }).get(sr.shortName)!;
-      if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; continue; }
-      const line = stopRouteLineHeadway(sr.branches, period);
-      if (line != null) r.allDestinations[label] = headwayEvery(line);
+      if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; noNumber.push({ route: sr.shortName, period }); continue; }
+      const together = stopRouteLineHeadway(sr.branches, period);
+      if (together != null) r.allDestinations[label] = line(headwayEvery(together));
       for (const b of sr.branches) {
         const key = `${b.directionId}::${b.headsign ?? ''}`;
         // #2233: a headsign naming this stop is a loop back here, so the row names no destination and says so.
@@ -414,7 +514,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
         // #1667: a shared stop whose combined trips aren't even reads as a range, its sparse low end to the longest gap.
         const low = hw != null ? stopRowRangeLow(b, period) : null;
         const text = stopRowText(b, hw, low);
-        if (text) d.periods[label] = b.sharedEdge ? `${text}; ${b.sharedEdge.text}` : text;
+        if (text) d.periods[label] = b.sharedEdge ? `${line(text)}; ${line(b.sharedEdge.text)}` : line(text);
       }
     }
   }
@@ -431,6 +531,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     stopsRead: at.length,
     // #2228: the route ids read (the route asked for, or every route at the stop), so the every-route reading uses the same.
     routeIdsRead: [...routeIds],
+    noNumber,
     // CIV-5288: the stops read, so the every-route reading reads the same ones (a station's bays and platforms by id).
     stopIdsRead: at.map(s => s.id),
     ...(withoutDepartures.length ? {
@@ -440,9 +541,11 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     ...(stopId ? { stopId: at[0].id } : {}),
     ...(!stopId && m.alsoNamed ? { otherStopsNamedAlike: m.alsoNamed, otherStopsNote: MCP_ANSWER_NOTES.otherStops } : {}),
     // #2025: say what each figure reads, since route_frequency reads the whole route and its hour chart each branch's end stop.
+    // CIV-5849 (#1830): each figure is the typical wait inside the part of the day at this stop, against
+    // route_frequency's slower-direction measuring-stop figure (with its edge fallback), so the two can differ.
     reads: stopId
-      ? `Departures at stop ${at[0].id} (${name}) only, toward each destination.`
-      : `Departures at ${name}, toward each destination, as the map's stop card shows them.`,
+      ? `Departures at stop ${at[0].id} (${name}) only, toward each destination. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`
+      : `Departures at ${name}, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`,
     ...([...routes.values()].some(r => [...r.destinations.values()].some(d => d.loopsBackHere)) ? { loopsBackHereNote: MCP_ANSWER_NOTES.loopsBackHere(name) } : {}),
     ...(eachStop ? { eachStop, eachStopNote: MCP_ANSWER_NOTES.eachStop(at) } : {}),
     ...(wanted == null && routeName ? { routeNotFound: routeName } : {}),

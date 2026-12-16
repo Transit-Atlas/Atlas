@@ -13,10 +13,13 @@ import { join } from 'node:path';
 import RouteRightNow, { unclaimedGroups } from '../apps/studio/RouteRightNow';
 import { DIRECTION_UNCLEAR } from '../../shared/liveGrouping';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
+import type { StudioBuses } from '../apps/studio/useStudioLiveVehicles';
+
+const noBuses: StudioBuses = { card: null, openVehicle: () => {}, closeVehicle: () => {}, following: false, toggleFollow: () => {}, setFocusIds: () => {}, openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus' };
 
 describe("Studio's Live route panel shows main Live's right-now card (CIV-2021)", () => {
   it("hands the card the route's own live vehicles and every direction's rows (#1921)", () => {
-    render(<RouteRightNow slug="ttc" routeShortName="501" direction={1} />);
+    render(<RouteRightNow buses={noBuses} slug="ttc" routeShortName="501" direction={1} />);
     const props = card.mock.calls.at(-1)![0];
     expect((props.vehicles as { id: string }[]).map(x => x.id)).toEqual(['a', 'c']);
     expect(props.direction).toBeUndefined();
@@ -38,7 +41,7 @@ describe("Studio's Live route panel shows main Live's right-now card (CIV-2021)"
   });
 
   it('reads the route even with Live mode off, as it polls the vehicles itself (#1750)', () => {
-    render(<RouteRightNow slug="ttc" routeShortName="506" direction={null} />);
+    render(<RouteRightNow buses={noBuses} slug="ttc" routeShortName="506" direction={null} />);
     expect(card.mock.calls.at(-1)![0].liveEnabled).toBe(true);
   });
 });

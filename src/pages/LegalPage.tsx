@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import AppLink from '../components/ui/AppLink';
+import { TEXT_LINK } from '../styles';
 import { CONTACT_EMAIL, mailto } from '../../shared/contact';
 import SiteContact from '../components/SiteContact';
 import DocsPageLayout, { DOCS_PARAGRAPH_GAP } from '../components/ui/DocsPageLayout';
 import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
-import { parseLegalMarkdown, type LegalDoc, type LegalParagraph } from '../lib/legalMarkdown';
+import { fillLegalTokens, parseLegalMarkdown, type LegalDoc, type LegalParagraph } from '../lib/legalMarkdown';
 import privacySource from '../../docs/legal/PRIVACY.md?raw';
 import termsSource from '../../docs/legal/TERMS.md?raw';
 import { SCROLL_BELOW_HEADER } from '../styles';
@@ -13,8 +14,8 @@ type LegalDocument = 'terms' | 'privacy';
 
 /** The page text has one source: docs/legal/TERMS.md and docs/legal/PRIVACY.md, bundled at build time. */
 export const LEGAL_DOCS: Record<LegalDocument, LegalDoc> = {
-  privacy: parseLegalMarkdown(privacySource),
-  terms: parseLegalMarkdown(termsSource),
+  privacy: parseLegalMarkdown(fillLegalTokens(privacySource)),
+  terms: parseLegalMarkdown(fillLegalTokens(termsSource)),
 };
 
 const CONTACT_PREFIX = mailto('');
@@ -26,7 +27,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 function Inline({ paragraph }: { paragraph: LegalParagraph }) {
   return <>{paragraph.map((part, i) => {
     if (part.type === 'em') return <em key={i}>{part.text}</em>;
-    if (part.type === 'link') return <AppLink key={i} className="text-[var(--accent)] hover:underline" to={part.href}>{part.text}</AppLink>;
+    if (part.type === 'link') return <AppLink key={i} className={TEXT_LINK} to={part.href}>{part.text}</AppLink>;
     return part.text;
   })}</>;
 }

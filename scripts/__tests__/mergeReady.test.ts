@@ -270,7 +270,8 @@ cat inputs/*.txt > gen.txt.new; if cmp -s gen.txt gen.txt.new; then rm gen.txt.n
     expect(merge('admin/x1', 'CIV-4').status).toBe(0);
     const r = merge('admin/x2', 'CIV-5');
     expect(r.status).not.toBe(0);
-    expect(r.stderr).toMatch(/Merge conflict in: src\/x\.ts/);
+    expect(r.status).toBe(4);
+    expect(r.stderr).toMatch(/CONFLICT: admin\/x2 \(CIV-5\) clashes with main in: src\/x\.ts/);
   });
 });
 
@@ -338,10 +339,10 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     commit(`${name} change`);
     git('switch', '-q', 'main');
   };
-  const batch = (lines: string[]) => {
+  const batch = (lines: string[], ...options: string[]) => {
     const f = join(dir, 'batch.txt');
     writeFileSync(f, ['# branch|CIV|summary|area|validated', ...lines, ''].join('\n'));
-    return merge('--batch', f);
+    return merge('--batch', f, ...options);
   };
   const typechecks = () => readFileSync(join(dir, 'ran.log'), 'utf8').split('\n').filter(l => l === 'npm run -s typecheck').length;
 
@@ -379,16 +380,87 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     expect(new Set(readFileSync(join(dir, 'main.log'), 'utf8').trim().split('\n'))).toEqual(new Set([head]));
   });
 
-  it('stops before any check on a conflict between two batch branches, and names the pair', () => {
+  it('leaves out every clashing branch in one pass, names who to send back, and merges the rest (CIV-5842)', () => {
     branchWith('admin/x1', 'src/x.ts', 'export const x = 10;\n');
     branchWith('admin/x2', 'src/x.ts', 'export const x = 20;\n');
+    branchWith('admin/ok', 'docs/ok.md', 'ok\n');
+    branchWith('admin/x3', 'src/x.ts', 'export const x = 30;\n');
     const head = git('rev-parse', 'HEAD');
-    const r = batch(['admin/x1|CIV-41', 'admin/x2|CIV-42']);
-    expect(r.status, r.stdout + r.stderr).toBe(4);
-    expect(r.stderr).toContain('Merge conflict between admin/x2 and admin/x1 in: src/x.ts');
-    expect(existsSync(join(dir, 'ran.log'))).toBe(false);
-    expect(git('rev-parse', 'main')).toBe(head);
-    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
-    expect(git('branch', '--list', 'admin/x1')).not.toBe('');
+    const r = batch(['admin/x1|CIV-41', 'admin/x2|CIV-42', 'admin/ok|CIV-43', 'admin/x3|CIV-44']);
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stdout).toContain('Left out for merge conflicts (2):');
+    expect(r.stderr).toContain('CONFLICT: admin/x2 (CIV-42) clashes with admin/x1 in: src/x.ts');
+    expect(r.stderr).toContain('CONFLICT: admin/x3 (CIV-44) clashes with admin/x1 in: src/x.ts');
+    expect(git('rev-parse', 'main~2')).toBe(head);
+    expect(git('log', '-2', '--format=%s', 'main')).toMatch(/^Merge admin\/ok \(CIV-43\)\nMerge admin\/x1 \(CIV-41\)$/);
+    expect(git('branch', '--list', 'admin/x2', 'admin/x3')).not.toBe('');
+    expect(git('branch', '--list', 'admin/x1', 'admin/ok')).toBe('');
   });
+
+  it('leaves out only the branch whose MCP pins have no reason, naming the commit, and merges the rest (CIV-6058)', () => {
+    branchWith('admin/p1', 'docs/p1.md', 'one\n');
+    branchWith('admin/pins', 'mcp/gate/pins/a.txt', 'answer\n');
+    branchWith('admin/p2', 'docs/p2.md', 'two\n');
+    const sha = git('rev-parse', '--short', 'admin/pins');
+    const head = git('rev-parse', 'HEAD');
+    const lines = ['admin/p1|CIV-51', 'admin/pins|CIV-52', 'admin/p2|CIV-53'];
+    const preview = batch(lines, '--check-only');
+    expect(preview.stdout).toContain('The merge of admin/pins (CIV-52) would be refused');
+    expect(preview.stdout).toContain(`No reason given by: ${sha}`);
+    expect(git('rev-parse', 'main')).toBe(head);
+    const r = batch(lines);
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stderr).toMatch(new RegExp(`REFUSED: admin/pins \\(CIV-52\\).*${sha}`));
+    expect(git('log', '-2', '--format=%s', 'main')).toBe('Merge admin/p2 (CIV-53)\nMerge admin/p1 (CIV-51)');
+    expect(git('rev-parse', 'main~2')).toBe(head);
+    expect(git('branch', '--list', 'admin/pins')).not.toBe('');
+  });
+
+  describe('the review bundle follows main (2026-12-15)', () => {
+    const bundleDir = () => join(dir, 'bundle');
+    const setUp = () => {
+      // A commit-msg hook like the real one: a commit changing mcp/gate/pins/ needs an MCP-pins: line.
+      mkdirSync(join(repo, '.githooks'), { recursive: true });
+      writeFileSync(join(repo, '.githooks', 'commit-msg'), '#!/bin/bash\n'
+        + 'if git diff --cached --name-only | grep -q "^mcp/gate/pins/" && ! grep -qE "^MCP-pins: .+" "$1"; then echo "commit-msg: blocked: pins"; exit 1; fi\n');
+      chmodSync(join(repo, '.githooks', 'commit-msg'), 0o755);
+      git('config', 'core.hooksPath', '.githooks');
+      git('add', '-A'); git('commit', '-q', '-m', 'hook');
+      git('worktree', 'add', '-q', '-b', 'bundle', bundleDir(), 'main');
+      writeFileSync(join(bundleDir(), 'review.md'), 'bundle only\n');
+      execFileSync('git', ['add', '-A'], { cwd: bundleDir(), env: ENV });
+      execFileSync('git', ['commit', '-q', '-m', 'bundle work'], { cwd: bundleDir(), env: ENV });
+    };
+    const ready = () => {
+      git('switch', '-q', '-c', 'admin/next');
+      write('src/x.ts', 'export const x = 2;\n');
+      commit('change x');
+      git('switch', '-q', 'main');
+      return merge('admin/next', 'CIV-1', '--summary', 'x is 2');
+    };
+
+    it('brings the bundle up to main when main changed the pins, with an MCP-pins line', () => {
+      setUp();
+      write('mcp/gate/pins/a.json', '{}\n');
+      git('add', '-A'); git('commit', '-q', '-m', 'pins', '-m', 'MCP-pins: new pin');
+      const r = ready();
+      expect(r.stdout).toContain('Bundle (bundle) is up to main.');
+      const msg = execFileSync('git', ['log', '-1', '--format=%B'], { cwd: bundleDir(), env: ENV, encoding: 'utf8' });
+      expect(msg).toMatch(/^MCP-pins: follows main/m);
+      expect(existsSync(join(bundleDir(), 'mcp/gate/pins/a.json'))).toBe(true);
+    });
+
+    it('names the files of a real conflict and leaves the bundle as it was', () => {
+      setUp();
+      writeFileSync(join(bundleDir(), 'docs/a.md'), 'bundle\n');
+      execFileSync('git', ['commit', '-q', '-am', 'bundle edits a'], { cwd: bundleDir(), env: ENV });
+      const before = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: bundleDir(), env: ENV, encoding: 'utf8' });
+      write('docs/a.md', 'main\n');
+      commit('main edits a');
+      const r = ready();
+      expect(r.stdout).toContain('Bundle merge of main conflicted in: docs/a.md.');
+      expect(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: bundleDir(), env: ENV, encoding: 'utf8' })).toBe(before);
+    });
+  });
+
 });

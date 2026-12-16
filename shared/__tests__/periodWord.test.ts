@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PERIOD_WORD } from '../periodWords';
+import { PERIOD_IN_SENTENCE, PERIOD_WORD } from '../periodWords';
+import { FEATURES_INVENTORY } from '../featureInventory';
 import { PERIOD_KEYS } from '../rules/periods';
 import { describeDayAndPeriod } from '../../src/utils/mapExportDetails';
 
@@ -11,6 +12,20 @@ describe('PERIOD_WORD, a time of day\'s bare name in a sentence (CIV-3947)', () 
   it('reads what the hand-typed copies read, for every period', () => {
     expect(Object.keys(PERIOD_WORD)).toEqual(PERIOD_KEYS);
     expect(PERIOD_WORD).toEqual(BEFORE);
+  });
+
+  // CIV-5848: in-sentence phrases derive from PERIOD_WORD (exact wording preserved); site feature copy names no
+  // part of the day outside the shared labels ("morning rush"/"rush hour" read as extra periods).
+  it('derives PERIOD_IN_SENTENCE from PERIOD_WORD with the same wording as before', () => {
+    expect(PERIOD_IN_SENTENCE).toEqual({
+      all: 'across the day', amPeak: 'in the AM peak', midday: 'at midday', pmPeak: 'in the PM peak',
+      evening: 'in the evening', late: 'late at night', overnight: 'overnight',
+    });
+  });
+
+  it('keeps morning rush and rush hour out of the feature inventory copy', () => {
+    const copy = FEATURES_INVENTORY.flatMap(f => [f.short, f.long]).join('\n');
+    expect(copy).not.toMatch(/morning rush|rush hour/i);
   });
 
   it('gives the map export the same day and period line', () => {

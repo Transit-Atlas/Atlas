@@ -13,7 +13,8 @@ import { detectReferenceDate } from './transit-calendar.js';
 import { getActiveServiceIds } from './activeServiceIds.js';
 import { calendarFromNextServiceDates } from './serviceDates.js';
 import { readWeekOf } from './readWeek.js';
-import { endedServiceByRoute, laterServiceByRoute, lastServiceByRoute } from './seasonalPause.js';
+import { serviceAnchor } from './serviceDays.js';
+import { endedServiceByRoute, holidayGapRoutes, laterServiceByRoute, lastServiceByRoute } from './seasonalPause.js';
 import { nearDuplicateTripIds } from './nearDuplicateTrips.js';
 import { labelOriginRowVariants } from './originRows.js';
 import { weekdayNoTripPeriods } from './noTripPeriods.js';
@@ -81,9 +82,19 @@ export function readServiceWeek(
       resuming: resumingRoutes,
     })
     : {};
+  // CIV-5563, CIV-6064: the routes the read week lacks that run now: in the anchor week, or, where that week holds a public
+  // holiday, in the ordinary weeks around it. The release gate never passes one as paused or ended.
+  const anchorWeekRoutes = riderWeek
+    ? [...new Set([...riderWeek.anchorWeekLeftOut ?? [], ...holidayGapRoutes({
+      calendar: gtfs.calendarSynthesized ? [] : gtfs.calendar ?? [],
+      calendarDates: gtfs.calendarDates ?? [],
+      trips: gtfs.trips ?? [],
+      weekDates: Object.values(riderWeek.week.dates).filter((d): d is string => !!d),
+      runDate: options!.serviceAnchor ?? serviceAnchor(),
+    })])].sort()
+    : [];
   // CIV-4398: every route's last service date in the feed, so a later release gate can tell a line whose own service
   // ended (a seasonal line) from one lost for no visible reason.
-  const anchorWeekRoutes = riderWeek?.anchorWeekLeftOut ?? [];
   const routeLastDates = riderWeek && !gtfs.calendarSynthesized
     ? lastServiceByRoute({ calendar: gtfs.calendar ?? [], calendarDates: gtfs.calendarDates ?? [], trips: gtfs.trips ?? [] })
     : {};

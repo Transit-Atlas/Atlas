@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "matched": "St. George Ferry Terminal",
  "stopsRead": 1,
- "reads": "Departures at St. George Ferry Terminal, toward each destination, as the map's stop card shows them.",
+ "reads": "Departures at St. George Ferry Terminal, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",
  "loopsBackHereNote": "A row with loopsBackHere has trips headed back to St. George Ferry Terminal itself (a loop), so it names no other destination.",
  "routes": [
   {
@@ -16,24 +16,24 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 18 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min",
-      "Overnight (2–6 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 18 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM",
+      "Overnight (2–6 AM)": "Every 30 min from 2 AM to 6 AM"
      }
     },
     {
      "towards": "Whitehall Ferry Terminal",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min",
-      "Overnight (2–6 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM",
+      "Overnight (2–6 AM)": "Every 30 min from 2 AM to 6 AM"
      }
     }
    ]
@@ -45,6 +45,8 @@ ok: true
     "towards": [
      "Whitehall Ferry Terminal"
     ],
+    "firstDeparture": "12 AM",
+    "lastDeparture": "11:30 PM",
     "periods": {
      "AM peak (6–9 AM)": {
       "trips": 11,
@@ -79,7 +81,7 @@ ok: true
     }
    }
   ],
-  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
  },
  "mapLink": "https://www.transitatlas.fyi/?agencies=staten-island-ferry&day=Weekday",
  "scheduleValidThrough": "2028-01-30",

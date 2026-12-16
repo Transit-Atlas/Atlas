@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 1,
  "pass": 0,
  "fail": 1,
@@ -34,11 +34,15 @@ ok: true
  "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
  "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
  "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
- "compactNote": "Totals first. failing names every failing route (1), so the whole list of misses is already here; only their figures come a page at a time (1–1 of 1). Asked which routes miss, list every name in failing, not only the ones with figures. Passing routes (0) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "compactNote": "Totals first. failing names every failing route (1), so the whole list of misses is already here; only their figures come a page at a time (1–1 of 1). Asked which routes miss, list every name in failing, not only the ones with figures. Each failing route's row gives figures, each tested period's figure in periodsTested's order, and its first and last trips. Passing routes (0) are named in passing; for a table of every route, call again with list \"passing\" for their rows the same way. Every route is counted in the totals.",
  "failingRoutes": [
   {
    "route": "Staten Island Ferry",
    "name": "Staten Island Ferry",
+   "figures": [
+    "every 15 min until 9:55 AM, then every 30 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 30 min (every 15 min until 9:55 AM, then every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"

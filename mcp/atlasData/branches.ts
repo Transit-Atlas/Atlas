@@ -19,7 +19,7 @@ import { directionLabelsOf } from './catalog';
 import { cardRows, directionFeaturesFromStops, type CardDirectionContext } from './cardLines';
 import type { RouteRows } from './routes';
 import { store } from './state';
-import { startsInWindow, windowHas } from './timeWindows';
+import { dayStartHas, startsInWindow, windowHas } from './timeWindows';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { directionStretch, rowStretch } from '../../shared/measuringStop';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
@@ -157,8 +157,7 @@ const rowDirection = (row: ShapeProperties) => String(row.directionId ?? '0');
  * The rows that get a column in hourlyFrequency, in column order: the day's rows (a tenth of their direction's trips), then the
  * other rows with trips in the window.
  */
-function keptRows(rows: ShapeProperties[], hourWindow: { start: number; end: number }): ShapeProperties[] {
-  const inWindow = (h: number) => windowHas(h * 60, hourWindow);
+function keptRows(rows: ShapeProperties[], hourWindow: { start: number; end: number }, inWindow = (h: number) => windowHas(h * 60, hourWindow)): ShapeProperties[] {
   // #1714: a row that carries a tenth of its direction's trips inside the asked window keeps its column too, after the
   // day's columns, so a branch that runs mostly late (TTC 501 Sunday westbound "towards Long Branch": 23 of 253 trips a
   // day, nearly all after 10 PM) is not left out. The day's columns and their order stay as they were.
@@ -214,7 +213,7 @@ function hourColumns(
  * one direction can differ (TTC 29's Dufferin Gate and Princes' Gates ends), so each is listed; patterns with under a
  * tenth of their direction's trips are left out.
  */
-export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?: (row: ShapeProperties) => string | null, nameOf?: (stopId: string) => string | null) {
+export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?: (row: ShapeProperties) => string | null, nameOf?: (stopId: string) => string | null, dayStartOnly = false) {
   const hoursOf = rowHours;
   // CIV-4882: an hour's figure and the trips behind its "some trips (n)" both come from the card's reading at the map's stop,
   // so an hour with trips there never says "no trips" (Kingston 1 at Montreal / Joseph, 8 and 9 AM: 2 trips each).
@@ -222,12 +221,14 @@ export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?
   const countsOf = (row: ShapeProperties) => cardHours(row).counts;
   // #1868: an early-morning window reads the night's hours too (2 AM to 6 AM is 26:00 to 28:00 and 5 AM), in clock order.
   const hourWindow = { start: Math.floor(start / 60) * 60, end };
-  const inWindow = (h: number) => windowHas(h * 60, hourWindow);
+  // CIV-5925: dayStartOnly reads only the day's own first hours (4 AM is 4:00, never this day's 28:00 night tail), for the
+  // new day's early trips beside the previous day's late ones before 6 AM.
+  const inWindow = (h: number) => (dayStartOnly ? dayStartHas : windowHas)(h * 60, hourWindow);
   const clockOrder = (h: number) => startsInWindow([h * 60], hourWindow)[0] ?? h * 60;
   const trips = rowTrips;
   const dirOf = rowDirection;
   const towardsOf = (row: ShapeProperties) => rowTowards(row, r.shortName, r.longName);
-  const kept = keptRows(r.rows, hourWindow);
+  const kept = keptRows(r.rows, hourWindow, inWindow);
   const columns = hourColumns(kept, endOf, r.shortName, r.longName, towardsOf);
   // An hour with trips but no gap figure is listed too ("some trips (n)"), so no hour with buses is left out.
   const hours = (row: ShapeProperties) => Object.entries((({ hourly, counts }) => ({ ...Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0).map(([h]) => [h, null])), ...(hourly ?? {}) }))(cardHours(row)))
@@ -357,6 +358,26 @@ export function withoutListedParents(order: readonly string[], parentOf: Readonl
 }
 
 /**
+ * CIV-6046: where a pattern's trips really end past its listed stops: endStopId, the end the pipeline names where its
+ * stop list stops short (CIV-5684, #1719), named from the same stop names. Null where the listed stops already reach
+ * the end, or the end has no name here. The stops between the last listed stop and this one are not known here and
+ * are never listed: this only names where the route continues to.
+ */
+export function continuesToForPattern(rows: readonly ShapeProperties[], patternStopIds: readonly string[], nameOf: (stopId: string) => string | null, parentOf: ReadonlyMap<string, string>): string | null {
+  // Both sides without a station listed beside its own platform: route_now passes its patterns as listed.
+  const keyOf = (order: readonly string[]) => withoutListedParents(order, parentOf).join('\u0000');
+  const key = keyOf(patternStopIds);
+  // Rows can share a listed pattern and end apart (SFMTA 5: 31 trips to the Transit Center, 12 to Market + 4th). The row
+  // with the most trips speaks for it, so a few longer trips never move the end of a pattern that stops where its list does.
+  const [row] = rows.filter(r => keyOf((r.stopOrder as string[] | undefined) ?? []) === key).sort((a, b) => rowDayTrips(b) - rowDayTrips(a));
+  const order = (row?.stopOrder as string[] | undefined) ?? [];
+  const end = row?.endStopId as string | undefined;
+  const to = end && !order.includes(end) ? nameOf(end) : null;
+  // Two stops of one name (Bx28 at Bainbridge Av/E 206 St): the list already reads as reaching it.
+  return to && to !== nameOf(order[order.length - 1]) ? to : null;
+}
+
+/**
  * CIV-4788: each direction's stops in order, by name, from the schedule's own stop lists: its main pattern, the one most trips run (shared with
  * route_now, directionStopsInOrder), then each other pattern that serves a different list (a branch, a short turn, a pattern
  * that skips stops) with its own stops. A stop counts once where its parent station is listed too, as branchesOf's count does.
@@ -370,11 +391,16 @@ export async function stopsInOrderOf(agency: CatalogAgency, day: DayType, r: Rou
   return nowDirections(rows as unknown as NowRouteRow[], placed, null).map(d => {
     const counted = { ...d, patterns: d.patterns.map(p => { const keep = new Set(withoutListedParents(p.map(s => s.stopId), parentOf)); return p.filter(s => keep.has(s.stopId)); }) };
     const main = directionStopsInOrder(counted).stopsInOrder;
+    // CIV-6046: name where the pattern continues to where its listed stops stop short of its real end.
+    const dirRows = rows.filter(row => Number(row.directionId ?? '0') === d.directionId);
+    const nameOf = (id: string) => name.get(id) ?? null;
+    const continuesTo = continuesToForPattern(dirRows, counted.patterns[0]?.map(s => s.stopId) ?? [], nameOf, parentOf);
     const seen = new Set([main.join('\u0000')]);
-    const others = counted.patterns.slice(1).map(p => p.map(s => s.name)).filter(names => { const k = names.join('\u0000'); return !seen.has(k) && !!seen.add(k); });
+    const others = counted.patterns.slice(1).map(p => ({ ids: p.map(s => s.stopId), names: p.map(s => s.name) })).filter(o => { const k = o.names.join('\u0000'); return !seen.has(k) && !!seen.add(k); });
     return {
-      direction: d.label, from: firstRiderStop(main, n => n, skipLayovers), to: lastRiderStop(main, n => n, skipLayovers), stopCount: main.length, stopsInOrder: main,
-      ...(others.length ? { otherPatterns: others.map(names => ({ from: names[0], to: names[names.length - 1], stopCount: names.length, stopsInOrder: names, notOnMainPattern: names.filter(n => !main.includes(n)), mainStopsNotServed: main.filter(n => !names.includes(n)) })) } : {}),
+      direction: d.label, from: firstRiderStop(main, n => n, skipLayovers), to: continuesTo ?? lastRiderStop(main, n => n, skipLayovers), stopCount: main.length, stopsInOrder: main,
+      ...(continuesTo ? { continuesTo } : {}),
+      ...(others.length ? { otherPatterns: others.map(({ ids, names }) => { const otherTo = continuesToForPattern(dirRows, ids, nameOf, parentOf); return { from: names[0], to: otherTo ?? names[names.length - 1], ...(otherTo ? { continuesTo: otherTo } : {}), stopCount: names.length, stopsInOrder: names, notOnMainPattern: names.filter(n => !main.includes(n)), mainStopsNotServed: main.filter(n => !names.includes(n)) }; }) } : {}),
     };
   });
 }

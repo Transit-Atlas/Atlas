@@ -148,6 +148,18 @@ describe('routes_at_frequency counts as the map filter does (CIV-2014, #1643)', 
     expect(some.mostFrequentRunning).toBeUndefined();
   });
 
+  it('names the typical-wait basis beside the meeting count, not network_history\'s slowest-wait basis (CIV-5869)', async () => {
+    const data = await import('./atlasData');
+    data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files }));
+    const { handlers } = await import('./tools');
+    const { MCP_ANSWER_NOTES } = await import('./answerNotes');
+    const { FIGURE_LABELS } = await import('./toolHelpers');
+    const out = await handlers.routes_at_frequency({ agency: 'FX', period: 'midday', every: 60, day: 'Weekday' }) as { figureNote: string };
+    expect(out.figureNote).toBe(MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical));
+    expect(out.figureNote).toMatch(/meeting is counted on that typical-wait basis/);
+    expect(out.figureNote).toMatch(/never as the same measure as network_history's slowest-wait counts/);
+  });
+
   it('counts a route as meeting only where its shown figure meets the figure asked (#1952, CIV-4390)', async () => {
     const data = await import('./atlasData');
     data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files }));
@@ -155,10 +167,10 @@ describe('routes_at_frequency counts as the map filter does (CIV-2014, #1643)', 
     const a = (await data.findAgency('FX'))!;
     for (const period of PERIOD_KEYS) {
       for (const every of [5, 10, 12, 15, 20, 30, 60]) {
-        const res = await handlers.routes_at_frequency({ agency: 'FX', period, every, day: 'Weekday' }) as { meeting: Array<{ route: string; shown: string }>; shownSlowerThanAsked?: Array<{ route: string; shown: string }> };
+        const res = await handlers.routes_at_frequency({ agency: 'FX', period, every, day: 'Weekday' }) as { meeting: Array<{ route: string; map: { shown: string } }>; shownSlowerThanAsked?: Array<{ route: string; map: { shown: string } }> };
         const filter = (await data.routesMeeting(a, 'Weekday', period, every)).meeting.map(m => m.route).sort();
-        for (const m of res.meeting) expect(data.shownMeets(m.shown, every), `${period} every ${every} ${m.route} "${m.shown}"`).toBe(true);
-        for (const m of res.shownSlowerThanAsked ?? []) expect(data.shownMeets(m.shown, every)).toBe(false);
+        for (const m of res.meeting) expect(data.shownMeets(m.map.shown, every), `${period} every ${every} ${m.route} "${m.map.shown}"`).toBe(true);
+        for (const m of res.shownSlowerThanAsked ?? []) expect(data.shownMeets(m.map.shown, every)).toBe(false);
         // Nothing the filter passes is lost: each is meeting or listed apart.
         expect([...res.meeting, ...res.shownSlowerThanAsked ?? []].map(m => m.route).sort(), `${period} every ${every}`).toEqual(filter);
       }

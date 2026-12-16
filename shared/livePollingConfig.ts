@@ -4,9 +4,9 @@ import {
   LIVE_RECORDER_ONLY_FEEDS, RECORDER_SLUGS, STM_TRIP_UPDATES_URL, STM_VEHICLE_POSITIONS_URL, TTC_TRIP_UPDATES_URL,
   TTC_VEHICLE_POSITIONS_URL,
 } from './liveArchiveFeeds.js';
-import { agencyShows } from './agencyShows.js';
+import { agencyShows, type ShowsWhere } from './agencyShows.js';
 import agencyTimezones from './data/agency-timezones.json' with { type: 'json' };
-import { LIVE_TTC_FOLLOWED_ROUTES } from './rules/live.js';
+import { LIVE_ANALYSE_ALL_ROUTES } from './rules/live.js';
 import { RECORDER_AGENCY_ROUTES } from './liveRecorderRouteConfigs.js';
 
 /**
@@ -503,34 +503,36 @@ export function liveMapArchiveFeed(slug: string) {
 }
 
 /**
- * CIV-3146 (Ryan, "1"): Live shows the vehicles of every route it analyses, not only its polled ones: the TTC's analysed
- * routes (LIVE_TTC_FOLLOWED_ROUTES) by short name, from the recorder, which keeps every TTC route. The one list the Worker's
- * answer (liveRouteIdNames) and the pages (liveFollowsRoute) both read.
+ * CIV-6088 (CIV-3146, Ryan: "1", Live shows the vehicles of every route it analyses): an agency whose weekly analysis
+ * covers every route (LIVE_ANALYSE_ALL_ROUTES, the TTC since CIV-5248) is followed on every route, so the map and the
+ * analysis read one source and cannot drift. Where a route file is read it names the routes (liveRouteIdNames);
+ * liveFollowsRoute asks by short name alone, so a route with no weekly figures still shows its vehicles and a name no
+ * route file has simply serves none. The old hand list is kept only where it is still the rule: the v1 archive filter,
+ * the cloud Studio build and the analysis run's failure gate.
  */
-export const LIVE_FOLLOWED_ROUTES_BY_SLUG: Readonly<Record<string, readonly string[]>> = { ttc: LIVE_TTC_FOLLOWED_ROUTES };
 export const liveShowsFollowedRoute = (slug: string, routeShortName: string): boolean =>
-  !!LIVE_FOLLOWED_ROUTES_BY_SLUG[slug]?.includes(routeShortName);
+  LIVE_ANALYSE_ALL_ROUTES.includes(slug) && /^[A-Za-z0-9-]+$/.test(routeShortName);
 /**
- * CIV-5246 (Atlas-Internal#1560): the routes Live publishes route files for (live-publish.ts): its polled routes, then
- * every route it analyses, so the MCP's route_reliability and route_bunching answer for the TTC's Ten-Minute Network
- * routes from the same recordings, not the streetcars only.
+ * CIV-5246 (Atlas-Internal#1560), CIV-6088: the polled routes Live publishes route files for (live-publish.ts). An
+ * analyse-all agency's other routes come from its analysis summary there (summaryRoutes), so every analysed route is
+ * published without a second list here.
  */
-export const livePublishedRoutes = (slug: string): string[] => [...new Set([
-  ...LIVE_POLLING_ROUTES.filter(c => c.slug === slug).map(c => c.displayRouteShortName),
-  ...(LIVE_FOLLOWED_ROUTES_BY_SLUG[slug] ?? []),
-])];
+export const livePublishedRoutes = (slug: string): string[] => [...new Set(
+  LIVE_POLLING_ROUTES.filter(c => c.slug === slug).map(c => c.displayRouteShortName),
+)];
 
 /**
  * CIV-2056: Live reads every vehicle of this route: one of its polled routes, or an agency whose whole feed the Live map
  * shows (Kingston). A route of a filtered feed (the MBTA's) can't be told by its short name, so it isn't.
+ * `where`: the build asking (agencyShows), this process's own when left out; the browser asks through liveFollowsHere (CIV-5998).
  */
-export function liveFollowsRoute(slug: string, routeShortName: string): boolean {
+export function liveFollowsRoute(slug: string, routeShortName: string, where?: ShowsWhere): boolean {
   const polled = getPolledRoute(slug, routeShortName);
   if (polled) return isLiveEligibleRoute(polled);
   if (liveShowsFollowedRoute(slug, routeShortName)) return true;
   if (liveMapArchiveFeed(slug)?.positions.routeFilterSource === '.+') return true;
   // CIV-4212: a recorder-only agency that keeps its whole feed (Spokane), where its Live analysis shows (the Mac only today).
-  return LIVE_RECORDER_ONLY_FEEDS.some(f => f.slug === slug && f.routeFilterSource === '.+') && agencyShows(slug, 'liveAnalysis');
+  return LIVE_RECORDER_ONLY_FEEDS.some(f => f.slug === slug && f.routeFilterSource === '.+') && agencyShows(slug, 'liveAnalysis', where);
 }
 
 /** Every city on the Live map, the one list Studio's Live reads too (CIV-2046): polled routes plus the archiver's map feeds. */
@@ -642,8 +644,9 @@ export function liveRouteIdNames(
     if (route.slug !== slug) continue;
     for (const routeId of liveConfigRouteIds(route, routeFile)) out.set(routeId, { shortName: route.displayRouteShortName, displayName: route.displayName ?? '' });
   }
-  // CIV-3146: the analysed routes the agency's route file names, whose short name Live shows without polling them.
-  for (const [routeId, r] of routeFile ?? []) if (!out.has(routeId) && liveShowsFollowedRoute(slug, r.shortName)) out.set(routeId, { shortName: r.shortName, displayName: '' });
+  // CIV-6088: an analyse-all agency's route file names every route it analyses, so every route in it is served (the
+  // recorder keeps them all); a name no route file has is never invented here.
+  if (LIVE_ANALYSE_ALL_ROUTES.includes(slug)) for (const [routeId, r] of routeFile ?? []) if (!out.has(routeId)) out.set(routeId, { shortName: r.shortName, displayName: '' });
   return out;
 }
 

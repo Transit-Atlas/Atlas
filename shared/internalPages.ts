@@ -1,10 +1,10 @@
 import { HEADER_TAG_INTERNAL } from './siteMode';
-import { ANALYTICS_PATH, INTERNAL_ROADMAP_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
+import { BUILD_STATS_COPY } from './buildStats';
+import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
 import { MCP_DOCS } from './mcpDocsCopy';
 import { ANALYTICS_COPY } from './analyticsReport';
-import { FOOTER_HEADINGS, PAGE_NAMES } from './pageNames';
+import { FOOTER_HEADINGS, INTERNAL_HEADINGS, PAGE_NAMES } from './pageNames';
 import { INTERNAL_RESEARCH_COPY } from './internalResearch';
-import { FEATURE_INVENTORY_COPY } from './featureInventory';
 
 /**
  * The local-only pages (CIV-1872): the /internal home page lists each once, in groups, and the content-page header's
@@ -40,23 +40,23 @@ export const INTERNAL_GROUPS: readonly InternalGroup[] = [
     ],
   },
   {
-    heading: 'Tools',
+    heading: INTERNAL_HEADINGS.tools,
     pages: [
       { title: PAGE_NAMES.studioCoverage, description: 'What each agency has: map, History, Live, Studio and the MCP’s figures.', path: STUDIO_COVERAGE_PATH, leaves: false },
       { title: MCP_DOCS.title, description: MCP_DOCS.card, path: MCP_DOCS_PATH, leaves: false },
-      { title: ANALYTICS_COPY.title, description: ANALYTICS_COPY.card, path: ANALYTICS_PATH, leaves: false },
       { title: INTERNAL_RESEARCH_COPY.title, description: INTERNAL_RESEARCH_COPY.card, path: INTERNAL_RESEARCH_PATH, leaves: false },
     ],
   },
-  // CIV-5786 (Ryan, 2026-12-14, picked 1: "rename to Roadmap, in its own Planning section apart from the everyday tools").
+  // CIV-5973 (Ryan, 2026-12-15, picked 1: a new "Stats" section apart from the everyday tools). CIV-6110: the Roadmap page and its Planning section are deleted.
   {
-    heading: 'Planning',
+    heading: INTERNAL_HEADINGS.stats,
     pages: [
-      { title: FEATURE_INVENTORY_COPY.title, description: FEATURE_INVENTORY_COPY.card, path: INTERNAL_ROADMAP_PATH, leaves: false },
+      { title: ANALYTICS_COPY.title, description: ANALYTICS_COPY.card, path: ANALYTICS_PATH, leaves: false },
+      { title: BUILD_STATS_COPY.title, description: BUILD_STATS_COPY.card, path: BUILD_STATS_PATH, leaves: false },
     ],
   },
   {
-    heading: 'Diagnostics',
+    heading: INTERNAL_HEADINGS.diagnostics,
     pages: [
       { title: 'Load measurements', description: 'How long this page took to load, and what it asked for.', path: DIAGNOSTICS_PERFORMANCE_PATH, leaves: false },
     ],

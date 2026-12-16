@@ -81,9 +81,11 @@ export function lineEndStops(stretches: readonly Pick<RankableStretch, 'directio
 export const touchesLineEnd = (s: Pick<RankableStretch, 'directionId' | 'fromStopId' | 'toStopId'>, ends: ReadonlySet<string>): boolean =>
   ends.has(`${s.directionId}|${s.fromStopId}`) || ends.has(`${s.directionId}|${s.toStopId}`);
 
-/** CIV-4234: a route's stretches with any that starts or ends at a line end left out. */
-export function awayFromLineEnds<T extends RankableStretch>(stretches: readonly T[]): T[] {
-  const ends = lineEndStops(stretches);
+/**
+ * CIV-4234: a route's stretches with any that starts or ends at a line end left out. CIV-5937: the ends are found from every
+ * stretch of the route; a list holding only some of them (the network file's measured ones) passes the route's own `ends`.
+ */
+export function awayFromLineEnds<T extends RankableStretch>(stretches: readonly T[], ends: ReadonlySet<string> = lineEndStops(stretches)): T[] {
   return stretches.filter(s => !touchesLineEnd(s, ends));
 }
 
@@ -113,10 +115,10 @@ export function rankRouteStretches(stretches: readonly RankableStretch[], period
 }
 
 /** Across routes: every measured stretch with its route, slowest first, leaving out stretches at a line end (CIV-4234). */
-export function rankNetworkStretches<R>(routes: ReadonlyArray<{ route: R; stretches: readonly RankableStretch[] }>, period?: LivePeriodKey | null): Array<SlowStretch & { route: R }> {
+export function rankNetworkStretches<R>(routes: ReadonlyArray<{ route: R; stretches: readonly RankableStretch[]; lineEnds?: readonly string[] }>, period?: LivePeriodKey | null): Array<SlowStretch & { route: R }> {
   const rows: Array<SlowStretch & { route: R }> = [];
-  for (const { route, stretches } of routes) {
-    for (const s of awayFromLineEnds(stretches)) {
+  for (const { route, stretches, lineEnds } of routes) {
+    for (const s of awayFromLineEnds(stretches, lineEnds ? new Set(lineEnds) : undefined)) {
       const fig = stretchFigure(s, period);
       if (fig) rows.push({ ...fig, route });
     }

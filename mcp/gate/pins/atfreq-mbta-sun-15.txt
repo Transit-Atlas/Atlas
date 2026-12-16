@@ -4,7 +4,7 @@ ok: true
  "day": "Sunday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 132,
  "routesRunningInPeriod": 126,
  "routesWithSomeTripsOnly": 2,
@@ -12,12 +12,12 @@ ok: true
   {
    "route": "Worcester Line Shuttle",
    "name": "Worcester Line Shuttle — Framingham - Back Bay (Express)",
-   "shown": "some trips (16), but no regular frequency"
+   "schedule": "some trips (16), but no regular frequency"
   },
   {
    "route": "Foxboro Event Service",
    "name": "Foxboro Event Service",
-   "shown": "some trips (1), but no regular frequency"
+   "schedule": "some trips (1), but no regular frequency"
   }
  ],
  "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
@@ -26,218 +26,312 @@ ok: true
    "route": "Blue Line",
    "name": "Blue Line",
    "mode": "Subway/Metro",
-   "shown": "every 7 min",
-   "waitMinutes": 7
+   "schedule": "Every 7 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 7 min",
+    "waitMinutes": 7
+   }
   },
   {
    "route": "Orange Line",
    "name": "Orange Line",
    "mode": "Subway/Metro",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "1",
    "name": "1 — Harvard Square - Nubian Station",
    "mode": "Bus",
-   "shown": "every 10 min",
-   "waitMinutes": 10
+   "schedule": "Every 10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 10 min",
+    "waitMinutes": 10
+   }
   },
   {
    "route": "C",
    "name": "Green Line C",
    "mode": "Light rail",
-   "shown": "every 10 min",
-   "waitMinutes": 10
+   "schedule": "Every 10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 10 min",
+    "waitMinutes": 10
+   }
   },
   {
    "route": "D",
    "name": "Green Line D",
    "mode": "Light rail",
-   "shown": "every 10 min",
-   "waitMinutes": 10
+   "schedule": "Every 10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 10 min",
+    "waitMinutes": 10
+   }
   },
   {
    "route": "SL5",
    "name": "SL5 — Nubian Station - Temple Place",
    "mode": "Bus",
-   "shown": "every 10 min",
-   "waitMinutes": 10
+   "schedule": "Every 10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 10 min",
+    "waitMinutes": 10
+   }
   },
   {
    "route": "32",
    "name": "32 — Wolcott Square - Forest Hills Station",
    "mode": "Bus",
-   "shown": "every 11 min",
-   "waitMinutes": 11
+   "schedule": "Every 11 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 11 min",
+    "waitMinutes": 11
+   }
   },
   {
    "route": "B",
    "name": "Green Line B",
    "mode": "Light rail",
-   "shown": "every 11 min",
-   "waitMinutes": 11
+   "schedule": "Every 11 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 11 min",
+    "waitMinutes": 11
+   }
   },
   {
    "route": "E",
    "name": "Green Line E",
    "mode": "Light rail",
-   "shown": "every 11 min",
-   "waitMinutes": 11
+   "schedule": "Every 11 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 11 min",
+    "waitMinutes": 11
+   }
   },
   {
    "route": "SL1",
    "name": "SL1 — Logan Airport Terminals - South Station",
    "mode": "Bus",
-   "shown": "every 11 min",
-   "waitMinutes": 11
+   "schedule": "Every 11 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 11 min",
+    "waitMinutes": 11
+   }
   },
   {
    "route": "111",
    "name": "111 — Woodlawn - Haymarket Station",
    "mode": "Bus",
-   "shown": "every 12 min",
-   "waitMinutes": 12
+   "schedule": "Every 12 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 12 min",
+    "waitMinutes": 12
+   }
   },
   {
    "route": "Red Line",
    "name": "Red Line",
    "mode": "Subway/Metro",
-   "shown": "every 6–12 min",
-   "waitMinutes": 12
+   "schedule": "Every 6–12 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 6–12 min",
+    "waitMinutes": 12,
+    "meaning": "every 6 min to every 12 min across the card's lines"
+   }
   },
   {
    "route": "15",
    "name": "15 — Fields Corner Station - Ruggles Station",
    "mode": "Bus",
-   "shown": "every 13 min",
-   "waitMinutes": 13
+   "schedule": "Every 13 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 13 min",
+    "waitMinutes": 13
+   }
   },
   {
    "route": "28",
    "name": "28 — Mattapan Station - Ruggles Station",
    "mode": "Bus",
-   "shown": "every 13 min",
-   "waitMinutes": 13
+   "schedule": "Every 13 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 13 min",
+    "waitMinutes": 13
+   }
   },
   {
    "route": "57",
    "name": "57 — Watertown Yard - Kenmore Station",
    "mode": "Bus",
-   "shown": "every 13 min",
-   "waitMinutes": 13
+   "schedule": "Every 13 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 13 min",
+    "waitMinutes": 13
+   }
   },
   {
    "route": "66",
    "name": "66 — Harvard Square - Nubian Station",
    "mode": "Bus",
-   "shown": "every 13 min",
-   "waitMinutes": 13
+   "schedule": "Every 13 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 13 min",
+    "waitMinutes": 13
+   }
   },
   {
    "route": "Mattapan Line",
    "name": "Mattapan Line",
    "mode": "Light rail",
-   "shown": "every 13 min",
-   "waitMinutes": 13
+   "schedule": "Every 13 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 13 min",
+    "waitMinutes": 13
+   }
   },
   {
    "route": "9",
    "name": "9 — City Point - Copley Square",
    "mode": "Bus",
-   "shown": "every 14 min",
-   "waitMinutes": 14
+   "schedule": "Every 14 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 14 min",
+    "waitMinutes": 14
+   }
   },
   {
    "route": "39",
    "name": "39 — Forest Hills Station - Back Bay Station",
    "mode": "Bus",
-   "shown": "every 14 min",
-   "waitMinutes": 14
+   "schedule": "Every 14 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 14 min",
+    "waitMinutes": 14
+   }
   },
   {
    "route": "SL3",
    "name": "SL3 — Chelsea Station - South Station",
    "mode": "Bus",
-   "shown": "every 14 min",
-   "waitMinutes": 14
+   "schedule": "Every 14 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 14 min",
+    "waitMinutes": 14
+   }
   },
   {
    "route": "22",
    "name": "22 — Ashmont Station - Ruggles Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "23",
    "name": "23 — Ashmont Station - Ruggles Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "31",
    "name": "31 — Mattapan Station - Forest Hills Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "71",
    "name": "71 — Watertown Square - Harvard Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "73",
    "name": "73 — Waverley Square - Harvard Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "77",
    "name": "77 — Arlington Heights - Harvard Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "104",
    "name": "104 — Malden Center Station - Airport Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "109",
    "name": "109 — Linden Square - Harvard Square",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "110",
    "name": "110 — Wonderland Station - Wellington Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "116",
    "name": "116 — Wonderland Station - Maverick Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   },
   {
    "route": "SL2",
    "name": "SL2 — Design Center - South Station",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   }
  ],
  "mapLink": "https://www.transitatlas.fyi/?agencies=mbta&h=15&p=midday&day=Sunday",

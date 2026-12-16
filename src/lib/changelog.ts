@@ -1,4 +1,4 @@
-import { shortVersion, type WhatsNewItem, type WhatsNewRelease } from '../data/whatsNew';
+import { shortVersion, type WhatsNewItem, type WhatsNewRelease } from '../../shared/whatsNew';
 import { shortDate } from '../../shared/dateText';
 
 export type ChangelogEntry = { key: string; date: string; label: string; dateLabel: string | null; items: WhatsNewItem[] };

@@ -5,7 +5,7 @@ name: "History: re-read older saves by the map's reader"
 # plans from each period's archived zip (or, for the current feed period, the live release) and is the only writer;
 # --write copies each changed file to history-v1-replaced/CIV-4851/<original key> first.
 #
-#   git tag dryrun/civ-4851-1 <sha> && git push origin dryrun/civ-4851-1      (dry run, read-only keys, every History slug)
+#   git tag histdry/civ-4851-1 <sha> && git push origin histdry/civ-4851-1      (dry run, read-only keys, every History slug)
 #   gh workflow run history-v1-grade-reread.yml -f ref=<ref> -f slugs="brampton ttc"          (dry run)
 #   gh workflow run history-v1-grade-reread.yml -f ref=main -f mode=write -f ticket=CIV-4851  (needs Ryan's go)
 #
@@ -14,7 +14,7 @@ name: "History: re-read older saves by the map's reader"
 on:
   push:
     tags:
-      - 'dryrun/civ-4851-*'
+      - 'histdry/civ-4851-*'
   workflow_dispatch:
     inputs:
       ref:
@@ -42,6 +42,11 @@ on:
         type: string
 
 env:
+  # CIV-6037: the switches the release sets, so History reads routes as the map does.
+  ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+  ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+  ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+  ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
   TZ: America/Toronto
   OUT: tmp/history-v1-reread
   ATLAS_HISTORY_V2: '1'
@@ -57,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - id: list
         env:
@@ -98,7 +103,7 @@ jobs:
           [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] || { echo "Missing the read-only R2 keys."; exit 1; }
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:

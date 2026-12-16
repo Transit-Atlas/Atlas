@@ -28,6 +28,7 @@ export const PRODUCT_CARDS = {
   mcp: { show: FEATURES.aiAssistant, title: PAGE_NAMES.aiAssistant, cardTitle: short.mcp, line: PRODUCT_SUBHEADINGS.mcp, link: PRODUCT_CARD_LINKS.mcp, href: FEATURE_ROUTES.mcpProduct, crop: crop('mcp') },
 } as const;
 
-/** The picture a product card shows on a page: its crop where the page picks 'crop' (PAGE_CARD_SIZE), else none. */
+/** The picture a product card shows on a page: its picture on a Full card (CIV-5752) or where a Mini page picks 'crop'
+ *  (PAGE_CARD_SIZE), else none. The crops have no phone version, so FeatureCard shows the desktop one there too. */
 export const productCardPicture = (card: { crop: string }, size: PageCardSize): string | null =>
-  size.size === 'mini' && size.picture === 'crop' ? card.crop : null;
+  size.size === 'full' || size.picture === 'crop' ? card.crop : null;

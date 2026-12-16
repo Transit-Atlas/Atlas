@@ -1,14 +1,16 @@
 import { stopRoutePeriodBitsForSpan } from '../shared/stopRoutePeriods.js';
 import type { DayType } from '../shared/dayTypes.js';
+import { boardsAt } from './stopEligibility.js';
 import { t2m, type FrequencyWindow } from './transit-utils.js';
 
 interface TripRow { trip_id: string; route_id: string; service_id: string }
-interface StopTimeRow { stop_id: string; departure_time?: string; arrival_time?: string }
+interface StopTimeRow { stop_id: string; departure_time?: string; arrival_time?: string; pickup_type?: string }
 
 /**
  * CIV-1052: for each stop, the periods each route visits it in, per day type (shared/stopRoutePeriods.ts
- * bits). It only ever over-marks, so a clear bit is proof of no visit: every visit counts, drop-off only
- * too; an untimed stop time counts over its trip's whole span; a frequencies.txt template counts over
+ * bits). It only ever over-marks, so a clear bit is proof of no visit a rider can board. A visit the feed marks
+ * no pickup (boardsAt) is left out (CIV-5381): TTC's Kennedy Station Drop-off Platform listed 11 routes that only
+ * set riders down there as "Irregular". An untimed stop time counts over its trip's whole span; a frequencies.txt template counts over
  * its windows plus the trip's run time; a visit also counts at its parent station.
  */
 export function buildStopRoutePeriodBits(args: {
@@ -38,6 +40,7 @@ export function buildStopRoutePeriodBits(args: {
       ? { start: Math.min(...windows.map(w => w.start)), end: Math.max(...windows.map(w => w.end)) + (last - first) }
       : null;
     for (const st of stops) {
+      if (!boardsAt(st)) continue;
       const mins = template ? null : t2m(st.departure_time || st.arrival_time || '');
       const span = template ?? (mins !== null ? { start: mins, end: mins } : first !== undefined && last !== undefined ? { start: first, end: last } : null);
       if (!span) continue;

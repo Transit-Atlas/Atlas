@@ -32,16 +32,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 38,
-      "feedExpiry": "20281208",
+      "featureCount": 42,
+      "feedExpiry": "20281215",
       "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastRawArchiveKey": "unknown-e62f4233bc926d46",
   "lastFeedContentKey": "24a83fc95f154d52",
@@ -65,5 +64,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "2e75f9f297c68403"
 }

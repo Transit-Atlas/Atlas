@@ -104,8 +104,14 @@ export const LIVE_SHARED_GAP_KEY = '\u0000shared';
  * "27 min apart now", "12–27 min apart now", "40 sec apart now"; replaces CIV-3158's "live 27 min".
  */
 export const LIVE_LINE_TAIL = 'apart now';
-export const liveLineText = ({ from, longest }: LiveRowGap): string =>
-  `${from != null && tenth(from) !== tenth(longest) ? `${tenth(from)}–${gapText(longest)}` : gapText(longest)} ${LIVE_LINE_TAIL}`;
+const liveGapAmount = ({ from, longest }: LiveRowGap): string =>
+  from != null && tenth(from) !== tenth(longest) ? `${tenth(from)}–${gapText(longest)}` : gapText(longest);
+export const liveLineText = (gap: LiveRowGap): string => `${liveGapAmount(gap)} ${LIVE_LINE_TAIL}`;
+/**
+ * CIV-6089: the route list's short form of the same reading, "5–8 min apart": same amount and rounding, without "now"
+ * because every row in that list is live already (the owner's example). The card keeps liveLineText's "apart now".
+ */
+export const liveApartText = (gap: LiveRowGap): string => `${liveGapAmount(gap)} apart`;
 /** CIV-5469: the timetable's line under it, "scheduled 21 min apart", "scheduled 6–12 min apart", "scheduled 10 min apart until 5:05 PM" (replaces "schedule 21 min"). */
 export const scheduleLineText = (amount: string): string => {
   // "apart" follows the figure, before any words after it: "scheduled 10 min apart until 5:05 PM".
@@ -646,10 +652,13 @@ export const STUDIO_WEEK_EXTRA_TEXT = {
   trendTitle: 'Week by week',
   // CIV-5237 (Editorial, CIV-4304): under the trend when it starts later than the longest trend kept (TTC's other routes from Nov 24, 2026).
   recordedSince: (date: string) => `Recorded since ${shortDate(date) ?? date}, so earlier weeks have no figures.`,
-  weekColumn: 'Week',
   gapColumn: 'Typical gap',
   /** A typical gap cell: the recorded gap, then the timetable's. */
-  gapCell: (recordedMin: number, scheduledMin: number | null) => (scheduledMin == null ? minutesText(recordedMin) : `${minutesText(recordedMin)} (scheduled ${minutesText(scheduledMin)})`),
+  // CIV-5888: the recorded gap and the timetable's, drawn on two lines (FigureWithCompared) under a two-line header
+  // ("Typical gap" / "scheduled"), so the column fits Studio's route card.
+  gapScheduledHead: 'scheduled',
+  gapCell: (recordedMin: number) => minutesText(recordedMin),
+  gapScheduled: (scheduledMin: number) => minutesText(scheduledMin),
 } as const;
 
 /**

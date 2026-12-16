@@ -45,7 +45,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 944,
+      "featureCount": 945,
       "feedExpiry": "20270314",
       "routeCount": 261,
       "problemShapes": 0,
@@ -53,8 +53,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Edmonton",
   "lastFeedSourceKind": "configured",
@@ -84,5 +83,6 @@
   "lastTimetableKey": "efb802504c3430dd",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270314-a9f5752221b1999b",
-  "lastFeedContentKey": "0682693f6553ba72"
+  "lastFeedContentKey": "0682693f6553ba72",
+  "lastProcessConfigKey": "ab382b625c2049ba"
 }

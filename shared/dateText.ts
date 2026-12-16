@@ -34,6 +34,12 @@ export function shortDate(value: string | null | undefined): string | null {
 }
 
 /** "November 3, 2026"; null when the value isn't a date. */
+/** "Dec 1": a date's month and day, for a chart's axis (CIV-5771); null when the value isn't a date. */
+export function monthDay(value: string | null | undefined): string | null {
+  const p = dateParts(value);
+  return p ? `${SHORT_MONTHS[p.month - 1]} ${p.day}` : null;
+}
+
 export function longDate(value: string | null | undefined): string | null {
   const p = dateParts(value);
   return p ? `${LONG_MONTHS[p.month - 1]} ${p.day}, ${p.year}` : null;

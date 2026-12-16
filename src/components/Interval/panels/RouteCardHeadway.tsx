@@ -6,7 +6,7 @@ import type { Agency } from '../../../App';
 import type { OpenInfoFn } from '../../InfoPanel';
 import { routeLabels, formatBranchLabel } from '../../../../shared/format';
 import { HeadwaySparkline } from '../HeadwaySparkline';
-import { branchHourStack, routeHourModel, stableBranchColors, stackBranches, stackHeadway } from '../../../../shared/hourChartModel';
+import { branchHourStack, directionHourTrips, routeHourModel, stableBranchColors, stackBranches, stackHeadway } from '../../../../shared/hourChartModel';
 import { getCachedAgencyGeo } from '../../../lib/agencyGeo';
 import { tripTimeSeriesFor, type PublishedRunningTimes } from '../../../utils/tripTime';
 import RouteCardTitle from '../../RouteCardTitle';
@@ -284,7 +284,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         const hoveredSingleBranch = hoveredBranch?.headsign != null;
         // One hourly series per direction (the direction pills), the inline chart's series, its gap colours,
         // the default branch stack and the route's y-axis top, from the shared hour model (CIV-1118).
-        const { perDirection, defaultMerged, hasTrunkSparkline, mergedMaxGaps, defaultStackedByHour, scaleMaxFreq } =
+        const { perDirection, defaultMerged, hasTrunkSparkline, defaultStackedByHour, scaleMaxFreq } =
           routeHourModel({ groups: displayGroups, directions: currentRoute.directions, primaryMultiBranch, period, hours: HOURS, colorOf: branchColorOf, readingOf: g => readings.of(g, period) });
         // A selected branch row (CIV-512) keeps the chart and its scale: the bars become that direction's
         // trips each hour, split by branch (part-day branches too), each segment its own trips on the
@@ -356,7 +356,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         });
         // CIV-4882 (Strategy, 2026-12-09): an hour with trips but no gap figure draws a grey "n trips" bar. The trips are each
         // direction's at the stop the card reads (its rows read at the map's stop); where the directions differ, the fewer.
-        const tripsInHour = (group: DirectionGroup, h: number) => Math.max(0, ...stackBranches(group).map(row => Number((row.departuresByHour as Record<string, number> | undefined)?.[h] ?? 0)));
+        const tripsInHour = (group: DirectionGroup, h: number) => directionHourTrips(group.dirId, stackBranches(group), h, readings.headlineIn);
         const tripsByHour = Object.fromEntries(HOURS.filter(h => merged[h] == null).map(h => {
           const counts = perDirection.map(({ group }) => tripsInHour(group, h)).filter(n => n > 0);
           return [h, counts.length ? Math.min(...counts) : 0];
@@ -368,7 +368,6 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
             <HeadwaySparkline
               byHour={merged}
               tripsByHour={tripsByHour}
-              maxGapByHour={mergedMaxGaps}
               stackedByHour={stackedByHour}
               // The legend always names the default stack (none when there is none), so a selection never adds or swaps it.
               legendStackedByHour={defaultStackedByHour ?? {}}

@@ -55,7 +55,7 @@ import { clearDataRefreshHandoff, writeDataRefreshMarker } from './dataRefreshMa
 import { resolveAgencyTimezone } from '../shared/agencyTimezone.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { agencyUploadList } from './runArtifacts.js';
-import { applyPublishFlags } from '../scripts/lib/publishFlags.js';
+import { applyPublishFlags } from './publishFlags.js';
 import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 
 console.log(LOADED_ENV_FILE === DRY_RUN_ENV_LABEL

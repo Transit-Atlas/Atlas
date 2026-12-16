@@ -22,6 +22,7 @@ import { closePairs, departureMerge, heldToBestPart } from '../shared/combinedSe
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { serviceClock } from './atlasData/serviceSpan';
 import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlasData';
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
@@ -183,6 +184,12 @@ export async function departuresAtStop(slug: string, stopName: string, day: DayT
   return out?.length ? out : null;
 }
 
+/** CIV-6045: the route names an agency's published timetable holds, or null with no timetable. */
+export async function timetableRouteNames(slug: string): Promise<ReadonlySet<string> | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index && new Set(index.routes.map(([, name]) => name));
+}
+
 /** departuresAtStop's own read, before it keeps only each side's destinations and minutes: every departure with its feed headsign and route (CIV-4789 keeps one direction's by headsign). */
 export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null }>> | null> {
   const store = currentStore();
@@ -193,7 +200,8 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   // CIV-5288 (#1647): with the stops the answer matched (a station's bays and platforms, "Kipling Station at Bus Bay 2"), those
   // stops: matching their name again found none at TTC Kipling and Vaughan Metropolitan Centre, so no combined figure.
   const ids = stopIds?.length ? new Set(stopIds) : null;
-  const at = ((await store.stops(slug)) ?? []).filter(s => stopId ? s.id === stopId : ids ? ids.has(s.id) : stopMatchText(s.name) === want);
+  const allStops = (await store.stops(slug)) ?? [];
+  const at = allStops.filter(s => stopId ? s.id === stopId : ids ? ids.has(s.id) : stopMatchText(s.name) === want);
   const places = [...new Set(at.map(placeOf))];
   // #2227: a place is the parent station, which can hold other platforms (TTC Union's streetcar platform sits under the
   // station with the subway), so only the matched stops' own routes count; #2228: with a route asked for, only that route.
@@ -207,7 +215,10 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   // CIV-4513 (#2315): where the station has several child stops, a matched stop reads its own visits (its bay or platform,
   // filed in the station's shard under its stop id), so Ossington's northbound Bay 2 never pools the southbound bays.
   const keyOf = (s: McpStop) => (s.parent && loaded.get(shardFor(index, s.parent))?.[s.id] ? s.id : placeOf(s));
-  const keys = [...new Set(at.map(keyOf))];
+  // CIV-5928 (Atlas-Internal#1786): where the station's stops are filed one by one, a stop with no visits of its own (OC Transpo's old
+  // "HURDMAN D" id beside the one in use) has no departures; read as the whole station it counted the route a second time.
+  const filedByStop = new Set(allStops.filter(s => s.parent && loaded.get(shardFor(index, s.parent))?.[s.id]).map(s => s.parent));
+  const keys = [...new Set(at.filter(s => !s.parent || !filedByStop.has(s.parent) || keyOf(s) === s.id).map(keyOf))];
   const visitsAt = (k: string) => { const s = at.find(x => x.id === k && x.parent); return loaded.get(shardFor(index, s ? s.parent! : k))?.[k]; };
   const out = keys.map(p => departuresFrom(index, visitsAt, [p], day, routeIds)).filter(deps => deps.length);
   return out.length ? out : null;
@@ -242,25 +253,35 @@ const periodReadings = (starts: readonly number[], byRoute?: ReadonlyMap<string,
     byRoute ? new Map([...byRoute].map(([r, list]) => [r, list.map(onPeriodClock)])) : undefined)] as const)
   .filter(([, r]) => r.departures > 0);
 
+/**
+ * CIV-5941 (Atlas-Internal#1744: MiWay 70, 71 and 108 at Kipling read as "morning only", since every row gave only its parts
+ * of the day): a stop side's first and last departure of the service day, on the service clock (a GTFS time past midnight
+ * reads "(after midnight)"), so the hours this stop is served are stated, not pieced together from the period rows.
+ */
+export const stopSideSpan = (starts: readonly number[]) => starts.length
+  ? { firstDeparture: serviceClock(Math.min(...starts)), lastDeparture: serviceClock(Math.max(...starts)) }
+  : {};
+
 /** stop_frequency's every-route reading (CIV-2089): each side of the stop by part of the day, by the combined_frequency rule. */
 export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = false, countsOnly = false) {
   // #1558 (West Coast Express at Waterfront: the stop card's "every 35" beside this reading's "every 38" for the same trains):
   // where the card has the route's own row here, the one-route reading gives counts only, so the MCP says what the card says.
   if (countsOnly) return {
-    stops: stops.map(s => ({ towards: s.towards, periods: Object.fromEntries(periodReadings(s.starts).map(([label, { trips, departures }]) => [label, { trips, departures }])) })),
-    rule: `Only this route's departures at this stop, one entry per side of the street or platform: trips listed, and departures after counting trips in the same minute as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
+    stops: stops.map(s => ({ towards: s.towards, ...stopSideSpan(s.starts), periods: Object.fromEntries(periodReadings(s.starts).map(([label, { trips, departures }]) => [label, { trips, departures }])) })),
+    rule: `Only this route's departures at this stop, one entry per side of the street or platform, with ${MCP_ANSWER_NOTES.stopSideSpan}: trips listed, and departures after counting trips in the same minute as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
   };
   return {
     stops: stops.map(s => ({
       // CIV-2915: destinations in normal case, as everywhere else. #2178: through the cards' cleanup ("West: Downtown Los
       // Angeles" reads "Downtown Los Angeles"); several routes share a stop, so no one route's number is stripped.
       towards: s.towards,
+      ...stopSideSpan(s.starts),
       // #1686 (CIV-5404): every route together is held to the best route's own departures at this stop (never its card row,
       // which may be read at the route's measuring stop: Queen/Spadina's 501 row says 9, its departures here read 10).
       periods: Object.fromEntries(periodReadings(s.starts, !oneRoute && s.byRoute && s.byRoute.size > 1 ? s.byRoute : undefined)),
     })),
     // #2228: with a route asked for, the reading is that route's alone, and says so.
-    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board.`,
+    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with ${MCP_ANSWER_NOTES.stopSideSpan}.`,
   };
 }
 

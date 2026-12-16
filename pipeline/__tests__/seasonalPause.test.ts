@@ -55,20 +55,20 @@ describe('release diff gate: seasonal pause (CIV-1076)', () => {
   it('passes a sharp drop and a lost mode when every missing route runs again later in a current feed', () => {
     const next = summary(['town'], ['Bus'], { goose: '20261122', gondola: '20261120', galloping: '20261122' });
     const flags = evaluateAgency({ slug: 'telluride', live, next, service: CURRENT, allowMissingLive: true }, [], TODAY);
-    expect(names(flags)).toEqual(['drop:yellow', 'mode-lost:yellow']);
+    expect(names(flags)).toEqual(['drop:yellow', 'line-lost:yellow', 'mode-lost:yellow']);
     expect(flags[0].message).toMatch(/seasonal pause: 3 lines run again later in this feed, first on 20261120/);
   });
 
   it('passes an empty output when the whole agency is paused', () => {
     const next = summary([], [], { town: '20261120', goose: '20261122', gondola: '20261120', galloping: '20261122' });
     const flags = evaluateAgency({ slug: 'telluride', live, next, service: CURRENT, allowMissingLive: true }, [], TODAY);
-    expect(names(flags)).toEqual(['drop:yellow', 'empty:yellow']);
+    expect(names(flags)).toEqual(['drop:yellow', 'empty:yellow', 'line-lost:yellow']);
   });
 
   it('blocks an expired feed even when its routes have later dates', () => {
     const next = summary(['town'], ['Bus'], { goose: '20261122', gondola: '20261120', galloping: '20261122' });
     const flags = evaluateAgency({ slug: 'telluride', live, next, service: { ...CURRENT, end: '20261020' }, allowMissingLive: true }, [], TODAY);
-    expect(names(flags)).toEqual(['drop:red', 'expired:red', 'mode-lost:red']);
+    expect(names(flags)).toEqual(['drop:red', 'expired:red', 'line-lost:yellow', 'mode-lost:red']);
   });
 
   it('blocks a partial zip: the missing routes never run in the new feed (Miami)', () => {
@@ -81,7 +81,7 @@ describe('release diff gate: seasonal pause (CIV-1076)', () => {
   it('blocks when only some missing routes run again later', () => {
     const next = summary(['town'], ['Bus'], { goose: '20261122' });
     expect(names(evaluateAgency({ slug: 'telluride', live, next, service: CURRENT, allowMissingLive: true }, [], TODAY)))
-      .toEqual(['drop:red', 'line-lost:red', 'mode-lost:red']);
+      .toEqual(['drop:red', 'line-lost:red', 'line-lost:yellow', 'mode-lost:red']);
   });
 
   it('blocks a lost mode when no route is missing (a route reclassified)', () => {

@@ -90,10 +90,12 @@ export const STUDIO_CHANGES_PATH = '/studio/changes';
 export const STUDIO_SCHEDULES_PATH = '/studio/schedules';
 /** CIV-4612: the singular address, a likely typo, opens the Schedules page too. */
 export const STUDIO_SCHEDULE_TYPO_PATH = '/studio/schedule';
-/** CIV-1871: what each agency has across the products (the Status page). Local only; a plain address until the Internal menu is chosen. */
-export const STUDIO_COVERAGE_PATH = '/studio/status';
-/** CIV-4187: the Status page's old address; it redirects to STUDIO_COVERAGE_PATH so old links work. */
+/** CIV-1871: what each agency has across the products (the Features page, CIV-5787; was Status). Local only. */
+export const STUDIO_COVERAGE_PATH = '/studio/features';
+/** CIV-4187: the page's first address; it redirects to STUDIO_COVERAGE_PATH so old links work. */
 export const STUDIO_COVERAGE_OLD_PATH = '/studio/coverage';
+/** CIV-5787: the page's address while it was named Status; it redirects to STUDIO_COVERAGE_PATH. */
+export const STUDIO_STATUS_OLD_PATH = '/studio/status';
 /** CIV-3254: the hosted MCP's old page address; CIV-4543: it redirects to MCP_PRODUCT_PATH so old links work. */
 export const STUDIO_AI_PATH = '/studio/ai';
 /** CIV-4301: Live's product page, shown where Live shows (FEATURES.live). */
@@ -114,16 +116,21 @@ export const MCP_GENERATE_PATH = '/internal/mcp/generate';
 /** Ryan: "Why not make a page for Users and Analytrics": the MCP's Users and Analytics pages, local only like the MCP page. */
 export const MCP_USERS_PATH = '/internal/mcp/users';
 export const MCP_ANALYTICS_PATH = '/internal/mcp/analytics';
+/** CIV-5772 (Ryan: "the questions go on forever this is why i asked if we should have a separate questions page"): every test question, on its own page. */
+export const MCP_QUESTIONS_PATH = '/internal/mcp/questions';
+/** CIV-5775: Testing (our own use), and the earlier combined Analytics page kept as it was. */
+export const MCP_TESTING_PATH = '/internal/mcp/testing';
+export const MCP_ANALYTICS_COMBINED_PATH = '/internal/mcp/analytics/combined';
 /** CIV-4535: the MCP's full tool list, grouped, local only like the MCP page. */
 export const MCP_TOOLS_PATH = '/internal/mcp/tools';
 /** CIV-2068: site visits from Google Analytics (dev server only). */
 export const ANALYTICS_PATH = '/internal/analytics';
+/** CIV-5812: AI tokens used to build Atlas, from the chats' logs on this Mac (dev server only). */
+export const BUILD_STATS_PATH = '/internal/build-stats';
 /** CIV-5123: every study and dataset, from the Atlas-Internal and Atlas-Editorial indexes (dev server only). */
 export const INTERNAL_RESEARCH_PATH = '/internal/research';
-/** CIV-5327: every feature, where it shows today and where the plan puts it (dev server only). */
-/** CIV-5786: the old address of the Roadmap page (it was "Features"); it redirects to INTERNAL_ROADMAP_PATH. */
+/** CIV-6110: the deleted feature inventory page's addresses (Roadmap, and Features before it); both redirect to /internal. */
 export const INTERNAL_FEATURES_PATH = '/internal/features';
-/** CIV-5786 (Ryan picked 1: "rename to Roadmap, in its own Planning section"): the feature inventory and plan page. */
 export const INTERNAL_ROADMAP_PATH = '/internal/roadmap';
 
 /** The map's address parameter that opens an agency card (`/?operator=<slug>`); shareUrlState.ts re-exports it (CIV-1783). */
@@ -141,6 +148,9 @@ export const MCP_ORIGIN = 'https://mcp.transitatlas.fyi';
 export const MCP_WORKERS_DEV_ORIGIN = 'https://atlas-studio-mcp.rhanna-334.workers.dev';
 /** The read-only live-vehicles Worker's address (workers.dev). shared/liveCloud.ts re-exports it as LIVE_CLOUD_ORIGIN. */
 export const LIVE_READ_ORIGIN = 'https://atlas-live-read.rhanna-334.workers.dev';
+/** CIV-6007: the test copy of the site on Cloudflare (workers/atlas-site-test), and where it passes the map data through. */
+export const SITE_TEST_ORIGIN = 'https://atlas-site-test.rhanna-334.workers.dev';
+export const SITE_TEST_DATA_PATH = '/atlas-data';
 
 /** The public data bucket's origin, and the beta bucket's (the defaults when no env setting names another). */
 export const DEFAULT_R2_PUBLIC_URL = 'https://data.transitatlas.fyi';

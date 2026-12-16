@@ -13,9 +13,15 @@ const U = C.usage;
 
 /** Questions per day, all testers together, read through the local API (`?usage`), at the bottom of the page. */
 /** CIV-5502: `include`, the groups the page's Include menu picks (every group when not given). */
-export function Usage({ include = MCP_INCLUDES }: { include?: readonly McpInclude[] }) {
+/** CIV-5775: `who`, the one group of links a page shows (Analytics, Testing); the intro names it instead of the Include menu. */
+/** CIV-5978: the page's one day choice, shared by the usage tiles and the tools chart. */
+export const useUsageDays = () => useState<McpUsageDayChoice>(MCP_USAGE_DAYS_DEFAULT);
+
+export function Usage({ include = MCP_INCLUDES, who, days: givenDays, onDays }: { include?: readonly McpInclude[]; who?: string; days?: McpUsageDayChoice; onDays?: (days: McpUsageDayChoice) => void }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?usage=1`, d => d as McpUsageResponse);
-  const [days, setDays] = useState<McpUsageDayChoice>(MCP_USAGE_DAYS_DEFAULT);
+  const [ownDays, setOwnDays] = useUsageDays();
+  const days = givenDays ?? ownDays;
+  const setDays = onDays ?? setOwnDays;
   if (load.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
   const usage = load.data;
   if (!usage?.available) return <p className={PARAGRAPH}>{T.unavailable}</p>;
@@ -23,7 +29,7 @@ export function Usage({ include = MCP_INCLUDES }: { include?: readonly McpInclud
   const shown = usageDaysFor(usage, include).slice(-days);
   return (
     <>
-      <p className={PARAGRAPH}>{U.intro}</p>
+      <p className={PARAGRAPH}>{who ? U.introFor(who) : U.intro}</p>
       <div className="mt-4 flex">
         <PillGroup outlined label={U.daysLabel} value={days} onChange={setDays} options={MCP_USAGE_DAY_CHOICES.map(d => [d, U.days(d)] as const)} />
       </div>

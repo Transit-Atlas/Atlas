@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  * Reads the workflows as text; scripts/ops/guard-tests.txt lists it.
  */
 const ROOT = new URL('../..', import.meta.url).pathname;
-type Step = { name?: string; if?: string | boolean; uses?: string; run?: string; 'continue-on-error'?: boolean; 'timeout-minutes'?: number };
+type Step = { id?: string; name?: string; if?: string | boolean; uses?: string; run?: string; 'continue-on-error'?: boolean; 'timeout-minutes'?: number };
 type Workflow = { jobs: Record<string, { 'continue-on-error'?: boolean; 'timeout-minutes'?: number; steps: Step[] }> };
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 const workflow = (file: string) => load(read(`.github/workflows/${file}`)) as Workflow;
@@ -35,7 +35,34 @@ describe('the change record step after every publish path (CIV-5570)', () => {
       expect(String(step.if === undefined ? '' : step.if)).toContain(condition);
       expect(String(step.if)).not.toMatch(/always\(\)|failure\(\)/); // runs only after the publish succeeded
       expect(JSON.stringify(step)).toContain(TOKEN);
+      // It reads the releases through R2 (the public address answers GitHub's machines 403), with the read-only keys.
+      expect((step as { with?: Record<string, string> }).with).toMatchObject({
+        'r2-account-id': '${{ secrets.R2_ACCOUNT_ID }}', 'r2-bucket-name': '${{ secrets.R2_BUCKET_NAME }}',
+        'r2-read-key-id': '${{ secrets.R2_RO_ACCESS_KEY_ID }}', 'r2-read-secret': '${{ secrets.R2_RO_SECRET_ACCESS_KEY }}',
+      });
       expect(job).toBeTruthy();
+    });
+  }
+
+  for (const [file] of [
+    ['refresh-feeds.yml'], ['rebuild-release.yml'], ['publish-built-release.yml'], ['publish-pending-release.yml'],
+  ] as const) {
+    it(`${file}: an end-of-publish step fails the run when the record or the agency pages merge failed, after the publish completed`, () => {
+      const steps = Object.values(workflow(file).jobs).flatMap(j => j.steps);
+      const record = steps.findIndex(s => s.id === 'change-record');
+      const merge = steps.findIndex(s => s.id === 'agency-pages-merge');
+      const end = steps.findIndex(s => s.name === 'Fail when the change record or agency pages merge failed');
+      expect(record).toBeGreaterThan(-1);
+      expect(merge).toBeGreaterThan(record);
+      // Neither soft step blocks what follows it; the end step is what turns the run red.
+      expect(steps[merge]['continue-on-error']).toBe(true);
+      expect(end).toBeGreaterThan(merge);
+      expect(steps[end]['continue-on-error']).toBeFalsy();
+      expect(String(steps[end].if)).toContain("steps.change-record.outcome == 'failure'");
+      expect(String(steps[end].if)).toContain("steps.agency-pages-merge.outcome == 'failure'");
+      expect(String(steps[end].if)).toContain("steps.change-record.outcome == 'cancelled'"); // a timed-out record step
+      expect(String(steps[end].if)).toContain("steps.agency-pages-merge.outcome == 'cancelled'");
+      expect(steps[end].run).toContain('exit "$failed"');
     });
   }
 
@@ -49,10 +76,17 @@ describe('the change record step after every publish path (CIV-5570)', () => {
     }
   });
 
-  it('the action writes only to Atlas-Internal records/changes and never touches R2', () => {
+  it('the action writes only to Atlas-Internal records/changes and only reads R2', () => {
     const text = read('.github/actions/change-record/action.yml');
     expect(text).toContain('records/changes/$year/$id.json');
-    expect(text).not.toMatch(/R2_|publish-data-release|refresh-release/);
+    expect(text).not.toMatch(/secrets\.R2_(?!RO_)|publish-data-release|refresh-release/);
+    expect(read('scripts/records/change-record.ts')).not.toMatch(/r2Put|r2Delete/);
+  });
+
+  it('a record that wasn\'t saved shows as an error on the run, though the publish step itself stays green', () => {
+    const action = load(read('.github/actions/change-record/action.yml')) as { runs: { steps: Step[] } };
+    expect(action.runs.steps.find(s => String(s.if).startsWith('failure()'))?.run).toContain('::error');
+    expect(action.runs.steps.find(s => s.name === 'Write the change record')?.run).toContain('--from-r2');
   });
 });
 
@@ -60,22 +94,26 @@ describe('the weekly roll-up workflow (CIV-5570)', () => {
   const wf = workflow('change-record-weekly.yml');
   const job = wf.jobs.rollup;
 
-  it('runs Monday morning Toronto and cannot fail anything else', () => {
+  it('runs Monday morning Toronto, and a roll-up that was not committed fails the run', () => {
     const on = (load(read('.github/workflows/change-record-weekly.yml')) as { on: { schedule: Array<{ cron: string }> } }).on;
     expect(on.schedule[0].cron).toMatch(/^0 (11|12|13) \* \* 1$/); // 07:00-09:00 Toronto in winter and summer
-    expect(job['continue-on-error']).toBe(true);
+    expect(job['continue-on-error']).toBeFalsy();
     expect(job['timeout-minutes']).toBeLessThanOrEqual(30);
   });
 
-  it('warns and skips without the token; every later step waits on it and is continue-on-error', () => {
+  it('warns and skips without the token; every later step waits on it, and every step but the last is continue-on-error', () => {
     const [check, ...rest] = job.steps;
     expect(check.run).toContain('::warning::');
     expect(check.run).toContain('have=false');
     expect(rest.length).toBeGreaterThan(3);
     for (const step of rest) {
       expect(String(step.if), step.name ?? step.uses).toContain("steps.token.outputs.have == 'true'");
+    }
+    for (const step of rest.slice(0, -1)) {
       expect(step['continue-on-error'], step.name ?? step.uses).toBe(true);
     }
+    expect(rest[rest.length - 1].name).toBe('Commit the roll-up to Atlas-Internal');
+    expect(rest[rest.length - 1]['continue-on-error']).toBeFalsy();
   });
 
   it('commits to records/changes/weekly with the same token', () => {
