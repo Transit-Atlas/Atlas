@@ -1,0 +1,51 @@
+name: "Study: the kept timetable copies (CIV-6270)"
+# Measurement only, never merged: the real refresh in no-write mode on read-only keys, with the clock moved and the
+# agency's download blocked or recorded. Writes nothing.
+on:
+  push:
+    tags: ['study/**']
+permissions:
+  contents: read
+env:
+  TZ: America/Toronto
+jobs:
+  kept-copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        slug: [dart, the-rapid, gold-coast, sacrt, saskatoon, rtl, burlington]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: 0002d36062b21bcdf7b59ef40ac71ef42f73e212, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: new/package-lock.json
+      - name: Install, and let both sides record what they would upload
+        run: |
+          for d in new old; do
+            ( cd $d && npm ci --no-audit --no-fund > /dev/null
+              sed -i "s|^    region: 'auto',|    region: 'auto', systemClockOffset: -Number(process.env.STUDY_OFFSET ?? 0),|; s|^async function r2PutRaw(.*{$|&\n  (globalThis as any).__studyPut?.(bucket, key, body);|" pipeline/r2.ts
+              [ "$(grep -c 'systemClockOffset\|__studyPut' pipeline/r2.ts)" = 2 ]
+              git -c user.name=study -c user.email=study@example.com -c core.hooksPath=/dev/null commit -qam study )
+          done
+      - name: Run
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          ATLAS_NO_WRITE: '1'
+          ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+          ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+          ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+          ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
+        run: bash new/study6270/run.sh "${{ matrix.slug }}"
