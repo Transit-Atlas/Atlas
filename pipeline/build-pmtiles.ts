@@ -22,7 +22,7 @@ import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searc
 import { consumeDataRefreshMarker, dataRefreshGuardError, readDataRefreshMarker } from './dataRefreshMarker.js';
 import { assertKnownFlags } from './cliFlags.js';
 import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
-import { pickTileRouteProperties } from '../shared/pmtilesProps.js';
+import { pickOverviewRouteProperties } from '../shared/pmtilesProps.js';
 import { fetchJsonWithRetry } from './fetchJsonRetry.js';
 
 console.log(`env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'})`);
@@ -65,14 +65,13 @@ async function writeGeoJsonFeatureCollection(filePath: string, features: Feature
 /**
  * Build the deliberately small route set used by the zoomed-out map. At those
  * zooms the user needs the network shape, not every bend in every route.
- * Only the geometry shrinks: the properties are the same tile set the detailed
- * routes carry (pickTileRouteProperties, the one shared list), so the filter
- * and colour expressions set on both layers read the same facts at every zoom.
+ * Every fact the filter and colour expressions read is the detailed routes' own
+ * (pickOverviewRouteProperties), so a route reads the same either side of zoom 8.
  */
 export function buildOverviewRoutes(routes: Feature[]): Feature[] {
   return routes.map(feature => ({
     ...feature,
-    properties: pickTileRouteProperties(feature.properties ?? {}),
+    properties: pickOverviewRouteProperties(feature.properties ?? {}),
     geometry: feature.geometry?.type === 'LineString'
       ? {
           ...feature.geometry,

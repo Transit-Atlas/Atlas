@@ -174,8 +174,8 @@ describe('tile rules fingerprint', () => {
   // CIV-5044 moves build-pmtiles' Feature/FeatureCollection types to pmtilesFeatures.ts (types only, no tile value). Hash only.
   // CIV-4813 moves edgeWaits.ts and tierDeterminer.ts from pipeline/ to shared/ (file move, no tile value); only
   // pmtilesProps.ts' comment naming edgeWaits' path changes here. Hash only.
-  // Overview tiles now carry the same properties as the detailed tiles (buildOverviewRoutes picks with
-  // pickTileRouteProperties instead of its own hand list, which dropped tv_/ewf_/routeHasLimitedDirection/
+  // CIV-6207: overview tiles now carry every fact the filter reads (buildOverviewRoutes picks with
+  // pickOverviewRouteProperties instead of its own hand list, which dropped tv_/ewf_/routeHasLimitedDirection/
   // bookingRequired). No version bump, as for #899: the detailed tile values are unchanged, older overview
   // tiles lack the keys and evaluate on their fallbacks exactly as before, and older apps ignore the extra
   // keys. Hash only.
