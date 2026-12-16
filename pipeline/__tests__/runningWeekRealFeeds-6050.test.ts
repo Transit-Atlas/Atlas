@@ -86,7 +86,7 @@ describe('a timetable that changes inside the week', () => {
       cal('new-sa', '20270102', '20270313', '0000010'), cal('new-su', '20261225', '20270314', '0000001'),
     ], [...off('new-cut', '20261225'), ...on('new-su', '20261225', '20261226', '20270101')], [
       ...trips('14', 'old-wk', 140), ...trips('14', 'old-sa', 77), ...trips('14', 'old-su', 77),
-      ...['new-cut', 'new-nye', 'new-wk', 'new-sa', 'new-su'].flatMap(s => trips('30', s, 86)),
+      ...['new-cut', 'new-nye', 'new-wk'].flatMap(s => trips('30', s, 89)), ...['new-sa', 'new-su'].flatMap(s => trips('30', s, 86)),
     ]);
     const week = weekOf(feed, '20261228');
     expect(week.dates).toMatchObject({ Monday: '20261228', Friday: null, Saturday: '20270102', Sunday: '20270103' });
