@@ -17,7 +17,9 @@ describe('each agency reads its own today', () => {
   });
 
   it('falls back to the Live table zone for an agency with no catalog zone', () => {
-    const afterMidnightInToronto = Date.UTC(2026, 11, 12, 7); // Dec 12 in Toronto (EST), Dec 11 in Vancouver
+    // 06:30 UTC is 01:30 Dec 12 in Toronto (EST) and 23:30 Dec 11 in Vancouver (UTC-7 all year since 2026-11-01,
+    // so 07:00 UTC would already be midnight there).
+    const afterMidnightInToronto = Date.UTC(2026, 11, 12, 6, 30);
     expect(agencyTodayIso('ttc', null, afterMidnightInToronto)).toBe('2026-12-12');
     expect(todayIso('America/Vancouver', afterMidnightInToronto)).toBe('2026-12-11');
   });
