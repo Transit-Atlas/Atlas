@@ -31,6 +31,9 @@ export interface AgencyListFilters {
   hideLimitedService: boolean;
 }
 
+/** Every route: a page with no frequency or mode filters of the map's own. */
+export const NO_LIST_FILTERS: AgencyListFilters = { maxHeadway: Infinity, selectedModes: new Set<number>(), hideSpan: false, hideLimitedService: false };
+
 export function getRoutes(
   layers: AgencyLayers,
   slug: string,

@@ -363,7 +363,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       source: `The agency's live trip predictions, read by ${PRODUCT_NAMES.live}.`,
     };
   },
-  // CIV-3207: the agency's vehicles out right now across its whole network, Studio Fleet's "In service now" and "Not on a
+  // CIV-3207: the agency's vehicles out right now across its whole network, Studio Fleet's "In service" and "Not on a
   // trip" (CIV-2939), from the same recorder count Fleet reads (shared/liveNetworkCount.ts), by the same freshness rule.
   network_now: async ({ agency: q }) => {
     const { a, recording } = await liveToolAgency(q);

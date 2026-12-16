@@ -34,13 +34,13 @@ export default function FigureTile({ name, value, shorter, note, period, hint }:
 }
 
 /**
- * The tiles' layout: three counts across, then two (or, CIV-5781's site page, four) below. `topFour` (CIV-5812, Build stats'
- * four AI tools): four across the top on a computer, two by two below lg.
+ * The tiles' layout: three counts across, then two (or, CIV-5781's site page, four) below. `topPairs` (CIV-6117, Build
+ * stats' six): rows of three on a computer, pairs below lg.
  */
-export function FigureTiles({ top, bottom, bottomFour = false, topFour = false }: { top: ReactNode; bottom?: ReactNode; bottomFour?: boolean; topFour?: boolean; }) {
+export function FigureTiles({ top, bottom, bottomFour = false, topPairs = false }: { top: ReactNode; bottom?: ReactNode; bottomFour?: boolean; topPairs?: boolean; }) {
   return (
     <dl className="mt-4 space-y-3">
-      <div className={`grid gap-3 ${topFour ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-3'}`}>{top}</div>
+      <div className={`grid gap-3 ${topPairs ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-3'}`}>{top}</div>
       {bottom && <div className={`grid grid-cols-2 gap-3${bottomFour ? ' lg:grid-cols-4' : ''}`}>{bottom}</div>}
     </dl>
   );
