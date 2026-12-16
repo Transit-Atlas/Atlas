@@ -3,7 +3,7 @@
  * is the range's short end (TTC 504 Spadina to Sumach, Midday: "every 3" beside the card's "about 3–5").
  */
 import { describe, expect, it } from 'vitest';
-import { unevenStretchEvery } from './tripTools';
+import { cardPartOfWindow, unevenStretchEvery } from './tripTools';
 import { frequencyText } from '../shared/frequencyDisplay';
 import { headwayEvery } from '../shared/headwayText';
 import { UNEVEN_SHARED_RANGE_RULE } from '../shared/unevenSharedRange';
@@ -15,5 +15,12 @@ describe('combined_frequency reads an uneven stretch as the card does (CIV-5368)
     expect(unevenStretchEvery(headwayEvery(3), range)).not.toBe(headwayEvery(3));
     expect(unevenStretchEvery(headwayEvery(8), range)).toBeNull();
     expect(unevenStretchEvery(headwayEvery(3), undefined)).toBeNull();
+  });
+
+  it('reads the card stretch for the one part of the day a window sits in, and for none where it overlaps two', () => {
+    expect(cardPartOfWindow(9 * 60, 15 * 60)).toEqual(['midday']);
+    expect(cardPartOfWindow(15 * 60, 19 * 60)).toEqual(['pmPeak']);
+    expect(cardPartOfWindow(10 * 60, 18 * 60)).toEqual([]);
+    expect(cardPartOfWindow(0, 3 * 60)).toEqual([]);
   });
 });

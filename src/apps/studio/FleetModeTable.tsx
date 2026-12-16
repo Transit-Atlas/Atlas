@@ -26,7 +26,7 @@ import { FleetNowTable } from './Fleet';
  */
 export default function FleetModePanel({ vehicles, period, setPeriod, modes, scheduled, runningNow }: {
   vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[];
-  /** Each mode's vehicles the schedule runs at the shown time (null while Time is Now on a day with no weekday figure). */
+  /** Each mode's vehicles the schedule runs at the shown time (null on a non-weekday service day, when the weekday file is not today's). */
   scheduled: readonly ModeCount[] | null;
   runningNow: NetworkCount | null;
 }) {
@@ -59,17 +59,19 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   return (
     <>
       <CountSparkline countByHour={periodValuesByHour(counts)} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={R.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
-      {/* No line until an hour is hovered: at rest it would only repeat the shown mode's Scheduled figure below. */}
-      <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{(hoverHour != null ? hourTitle(hoverHour) : undefined) ?? ' '}</p>
+      {/* No line until an hour is hovered: at rest it would only repeat the shown mode's Scheduled figure below. With no table
+          below, it names the mode the chart follows. */}
+      <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{(hoverHour != null ? hourTitle(hoverHour) : undefined) ?? (byMode || scheduled ? ' ' : modeLabel(shown))}</p>
       {!byMode && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={null} />}
-      <div onMouseOver={over} onMouseLeave={() => setHovered(null)}>
+      {/* CIV-6205: with neither figure (a picked time on a weekend) the table steps aside too, never a list of mode names alone. */}
+      {(byMode || scheduled) && <div onMouseOver={over} onMouseLeave={() => setHovered(null)}>
         <DataTable caption={fleetNetworkTitle(modes)} layout="fill" rows={rows} rowKey={r => r.key} rowMuted={r => quiet.has(r.key)} columns={[
           { key: 'label', header: MODE_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => r.label },
           ...(byMode ? [{ key: 'live', header: <span className="block text-right">{N.inServiceNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.live }] : []),
-          // No scheduled figure to show (Time is Now on a weekend): the column is left out, never shown blank.
+          // No scheduled figure to show (a non-weekday service day): the column is left out, never shown blank.
           ...(scheduled ? [{ key: 'sched', header: <span className="block text-right" title={scheduledAtText(period)}>{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
         ]} />
-      </div>
+      </div>}
     </>
   );
 }

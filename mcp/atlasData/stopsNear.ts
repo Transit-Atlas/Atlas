@@ -18,7 +18,7 @@ import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
-import { availableAgencies, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
+import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
 import { store } from './state';
@@ -590,12 +590,20 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
   const q = query.trim().toLowerCase();
   const all = await publicAgencies();
   const meta = await store.meta();
-  const exactAgency = all.find(a => a.slug === q || a.name.toLowerCase() === q || (meta.get(a.slug)?.shortName ?? '').toLowerCase() === q);
+  const exactAgencies = all.filter(a => a.slug === q || a.name.toLowerCase() === q || (meta.get(a.slug)?.shortName ?? '').toLowerCase() === q);
+  // CIV-4786: an exact tie the name as typed settles (caseExactOwnNameWinner, as findAgency does); any other tie keeps
+  // the first match and says the others it also matches, as the places branch below does.
+  const winner = exactAgencies.length > 1 ? caseExactOwnNameWinner(query, exactAgencies, a => meta.get(a.slug)?.shortName ?? '') : null;
+  const exactAgency = winner ?? exactAgencies[0] ?? null;
   const places = exactAgency ? [] : placesNamed(query);
   let centre: [number, number] | null = null, centredOn = '', near = query;
   const notes: string[] = [];
   if (exactAgency) {
     centre = exactAgency.center ?? null; near = exactAgency.name; centredOn = `the centre of ${exactAgency.name}'s area`;
+    if (exactAgencies.length > 1 && !winner) {
+      const others = exactAgencies.filter(a => a !== exactAgency);
+      notes.push(`"${query}" also matches ${others.length === 1 ? 'the agency' : 'agencies'} ${others.map(a => a.name).join('; ')}; to measure from its area instead, give its full name.`);
+    }
   } else if (places.length) {
     const [p, ...others] = places;
     centre = [p.lat, p.lon]; near = `${p.name}, ${p.region}`; centredOn = `the city of ${near}`;

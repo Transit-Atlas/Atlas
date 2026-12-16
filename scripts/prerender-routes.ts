@@ -14,7 +14,7 @@ import { AREA_DATA_SCRIPT_ID, areaPageJsonLd, buildAreaPageData, resolveAreaSeo 
 import { areaPagePath, type AreaConfig } from '../shared/areas';
 import { areaShareImageSeo } from '../shared/sharePreview';
 import { REGION_DATA_SCRIPT_ID, buildRegionPageData, regionPageJsonLd, regionPages, resolveRegionSeo } from '../shared/regionPages';
-import { regionPagePath } from '../shared/pagePaths';
+import { regionPagePath, LIVE_PATH } from '../shared/pagePaths';
 import { AGENCY_PAGE_DATA, agencyPageSummaries } from '../shared/agencyPagesData';
 import { liveReportPaths } from '../shared/liveReportPaths';
 import { liveLinkPreview } from '../shared/liveLinkPreview';
@@ -148,7 +148,9 @@ if (mod.BUILD_LIVE_REPORTS) {
     const summary = skipSummary ? null : await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/live/${agency}/agency.json`, { signal: AbortSignal.timeout(15000) })
       .then(r => (r.ok ? r.json() : null)).then(d => d?.summary ?? null).catch(() => null);
     if (!summary && !skipSummary) console.warn(`!!! Live link previews for ${agency}: no published summary; pages get the title only.`);
-    for (const path of paths.filter(p => p.split('/')[3] === agency)) {
+    // CIV-6170: a shell for every route the published summary ranks or holds, not only the checked streetcars'.
+    const extra = summary?.routes ? [...summary.routes.map((r: { route: string }) => r.route), ...(summary.held ?? []).map((h: { route: string }) => h.route)] : [];
+    for (const path of [...new Set([...paths.filter(p => p.split('/')[3] === agency), ...extra.map(r => `${LIVE_PATH}/${agency}/${r}`)])]) {
       const route = path.split('/')[4] ?? null;
       const preview = liveLinkPreview(mod.liveAgencyShortName(agencyPageSummaries().find(a => a.slug === agency), agency), route, summary);
       const seo = { title: preview.title, description: preview.description, canonicalUrl: `${origin}${path}`, noindex: true, matchedPath: path };

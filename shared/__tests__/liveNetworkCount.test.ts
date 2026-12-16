@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { networkCountAnswer, networkVehicleCounts } from '../liveNetworkCount';
+import { networkCountAnswer, networkCountFrom, networkVehicleCounts } from '../liveNetworkCount';
+import { livePaceSec } from '../rules/live';
 import type { LiveSnapshotV2 } from '../liveContract';
 
 describe('whole-network vehicle counts (CIV-2939)', () => {
@@ -19,6 +20,20 @@ describe('whole-network vehicle counts (CIV-2939)', () => {
     expect(networkCountAnswer(snap, 1030)).toEqual({ agency: 'ttc', at: 1000, vehicles: 1600, noTrip: 231, ageSec: 30 });
     expect(networkCountAnswer({ ...snap, network: undefined }, 1030)).toBeNull();
     expect(networkCountAnswer(null, 1030)).toBeNull();
+  });
+});
+
+// The freshness bar is two of the agency's own paces, not a fixed two minutes: SF Muni (90 s pace) keeps its count
+// when the recorder is one slot behind, though the Live map still shows those buses.
+describe('networkCountFrom freshness by pace', () => {
+  it('keeps a slow agency\'s count one slot behind, and drops it after two paces', () => {
+    const pace = livePaceSec('sfmta');
+    expect(networkCountFrom({ vehicles: 216, noTrip: 3, ageSec: 2 * pace - 1 }, pace)).toEqual({ onTrip: 216, noTrip: 3 });
+    expect(networkCountFrom({ vehicles: 216, noTrip: 3, ageSec: 2 * pace + 1 }, pace)).toBeNull();
+  });
+  it('keeps a fast agency\'s count for two minutes, not two 30 s paces (TTC)', () => {
+    expect(networkCountFrom({ vehicles: 1600, ageSec: 121 }, livePaceSec('ttc'))).toBeNull();
+    expect(networkCountFrom({ vehicles: 1600, ageSec: 119 }, livePaceSec('ttc'))).toEqual({ onTrip: 1600, noTrip: null });
   });
 });
 

@@ -3,10 +3,10 @@ import * as maplibregl from 'maplibre-gl';
 import type { Agency } from '../../../App';
 import { routeKey } from '../../../hooks/useIntervalStats';
 import { getAgencyBounds, type getRegionalView } from '../../../utils/regionView';
-import { splitRouteKey } from '../../../../shared/routeKey';
-import { fitTargetForPoints, routeFitTarget } from '../../../utils/routeFitTarget';
-import { lineCoordinates } from '../../../../shared/routeGeometry';
-import { MAP_MOVE_MS, ROUTE_CARD_FRAME_ATTR, cardBesideMap, paddedCenter, routeFitStep, selectionFramePadding } from './routeFraming';
+import { routeKeyForShortName, splitRouteKey } from '../../../../shared/routeKey';
+import { fitTargetForPoints, routeFitTarget, routeLinesForFit } from '../../../utils/routeFitTarget';
+import { lineCoordinates, type LonLat } from '../../../../shared/routeGeometry';
+import { MAP_MOVE_MS, ROUTE_CARD_FRAME_ATTR, cardBesideMap, ensureRouteOnScreen, paddedCenter, routeFitStep, sameRouteKey, selectionFramePadding } from './routeFraming';
 import { shouldApplyResetView } from './resetView';
 import { moveMapView } from './mapView';
 
@@ -33,6 +33,11 @@ export interface SelectionFramingInput {
    * Only that pick leaves the map put when the stop is already in view; an ordinary pick flies as it always did.
    */
   stopFromVehicleCard?: string | null;
+  /**
+   * CIV-6108: the open route arrived from a link hand-off (Live's mapRouteKey form), or null. On a positioned
+   * link it keeps the link's position even when it arrives after mount, once the main map's form has been cleared.
+   */
+  linkRouteKey?: string | null;
 }
 
 /** How often, and how many times, the route fit looks again for a card that is not in place yet. */
@@ -45,10 +50,15 @@ export function useSelectionFraming(
   mapLoaded: boolean,
   {
     agencies, layers, selectedAgencySlug, selectedRoute, selectedStop, initialOnDemandSlug,
-    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding, vehicleCardOpen = false, stopFromVehicleCard = null,
+    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding, vehicleCardOpen = false, linkRouteKey = null, stopFromVehicleCard = null,
   }: SelectionFramingInput,
 ) {
   const fittedRouteRef = useRef<string | null>(null);
+  // CIV-6108: the route open on load when the opening link carries its own position (initialMapCenter, fixed at
+  // load): that route keeps the link's position. Captured on the first run; undefined until then. The mount copy
+  // survives the hand-off form change; both end only on a close (null route below).
+  const linkRouteRef = useRef<string | null | undefined>(undefined);
+  const mountLinkRouteRef = useRef<string | null>(null);
   // Re-runs the route fit while the card it frames against is not in place yet (framePadding gives null).
   const [cardWait, setCardWait] = useState(0);
   const cardWaitsRef = useRef(0);
@@ -118,10 +128,18 @@ export function useSelectionFraming(
 
   // Handle route zooming
   useEffect(() => {
+    if (linkRouteRef.current === undefined) {
+      linkRouteRef.current = initialMapCenter ? selectedRoute : null;
+      mountLinkRouteRef.current = linkRouteRef.current;
+    }
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
     if (!selectedRoute) {
       fittedRouteRef.current = null;
+      // CIV-6108: closing a route never moves the map, and ends the link-position keeping for good. (The Live
+      // hand-off keeps a route present throughout, so a null here is a close, not the hand-off gap.)
+      linkRouteRef.current = null;
+      mountLinkRouteRef.current = null;
       cardWaitsRef.current = 0;
       return;
     }
@@ -142,23 +160,42 @@ export function useSelectionFraming(
       fittedRouteRef.current = fitKey;
       return;
     }
-
-    // Compute full-route bounds from GeoJSON layer data.
     // agencySlug is added to features only in build-pmtiles, not the raw R2 GeoJSON,
     // so match by slug (from selectedRoute key) + routeId separately.
     const { agencySlug: routeSlug, routeId, routeBranch } = splitRouteKey(selectedRoute);
     const fc = layers?.[routeSlug];
-    // routeFitTarget handles routes with no drawn line (noRouteShape Point features):
+    // CIV-6108: a positioned link's opened route keeps the link's position: counted as fitted, never moved. The
+    // hand-off form counts too: Live's arrival (linkRouteKey) naming the route the link opened with (mount copy).
+    // A Live link's mount key names the route by short name while the selection uses route_id (Burlington 1 is
+    // route 391): the mount key normalized through the agency's features meets the selection where the raw keys
+    // cannot. Every form that names the same route counts; none replaces another.
+    const mountRoute = mountLinkRouteRef.current;
+    let normalizedMount: string | null = null;
+    if (mountRoute && fc) {
+      const mountParts = splitRouteKey(mountRoute);
+      if (mountParts.agencySlug === routeSlug) normalizedMount = routeKeyForShortName(routeSlug, fc.features, mountParts.routeId);
+    }
+    const fromLinkHandoff = !!((linkRouteKey && mountRoute && sameRouteKey(linkRouteKey, mountRoute) && sameRouteKey(linkRouteKey, selectedRoute))
+      || (mountRoute && sameRouteKey(mountRoute, selectedRoute))
+      || (normalizedMount && sameRouteKey(normalizedMount, selectedRoute)));
+    if (initialMapCenter && (linkRouteRef.current === selectedRoute || fromLinkHandoff)) {
+      fittedRouteRef.current = fitKey;
+      return;
+    }
+
+    // Compute full-route bounds from GeoJSON layer data.
+    const matchesRoute = (properties: Record<string, unknown>) =>
+      properties.routeId === routeId && (!routeBranch || properties.routeBranch === routeBranch);
+    // routeLinesForFit handles routes with no drawn line (noRouteShape Point features):
     // they zoom to their stops, or to the route's point, instead of throwing.
-    let target = fc
-      ? routeFitTarget(fc.features, properties =>
-        properties.routeId === routeId && (!routeBranch || properties.routeBranch === routeBranch))
-      : null;
+    let lines: LonLat[][] = fc ? routeLinesForFit(fc.features, matchesRoute) : [];
+    let target = fc ? routeFitTarget(fc.features, matchesRoute) : null;
 
     if (!target && map.getLayer('routes-layer')) {
       const rendered = map.queryRenderedFeatures(undefined, { layers: ['routes-layer'] })
         .filter((f: maplibregl.MapGeoJSONFeature) => routeKey(f.properties as any) === selectedRoute);
-      target = fitTargetForPoints(rendered.flatMap(f => lineCoordinates(f.geometry)));
+      lines = rendered.map(f => lineCoordinates(f.geometry)).filter(l => l.length);
+      target = fitTargetForPoints(lines.flat());
     }
 
     // Keeps the line clear of the route card: beside it, or above the phone bottom sheet (routeFraming). A card not in
@@ -177,7 +214,13 @@ export function useSelectionFraming(
     }
     cardWaitsRef.current = 0;
     padding ??= selectionFramePadding(map, true);
-    if (target?.kind === 'bounds') {
+    // CIV-6108: on Live (Live's card framing, framePadding set), opening a route moves the map only when the
+    // route is not already on screen, by the shared rule Studio's Live uses too; the main map keeps its fit.
+    // A vehicle card open already held above, so opening a vehicle keeps its own frame.
+    if (framePadding && lines.length) {
+      ensureRouteOnScreen(map, 'user-pick', lines, { maxZoom: 14, padding });
+      fittedRouteRef.current = fitKey;
+    } else if (target?.kind === 'bounds') {
       moveMapView(map, 'user-pick', { fit: target.bounds, options: { padding, maxZoom: 14 } });
       fittedRouteRef.current = fitKey;
     } else if (target?.kind === 'point') {
@@ -189,7 +232,7 @@ export function useSelectionFraming(
         : { center: target.center, zoom, padding, duration: MAP_MOVE_MS, essential: true } });
       fittedRouteRef.current = fitKey;
     }
-  }, [selectedRoute, mapLoaded, layers, framePadding, vehicleCardOpen, cardWait, mapRef]);
+  }, [selectedRoute, mapLoaded, layers, framePadding, vehicleCardOpen, cardWait, mapRef, initialMapCenter, linkRouteKey]);
 
   // Fly to selected stop when chosen. A stop a vehicle card picked needs no move when it is already in view; every
   // other pick flies as it always did. CIV-4911: once per pick; new layers (a pan, a mode opening) never fly back to it.

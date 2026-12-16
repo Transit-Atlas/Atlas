@@ -64,6 +64,29 @@ export const liveReader = () => reader;
  */
 export const liveIndexPath = 'live/index.json';
 export interface LiveIndex { generatedAt: string; agencies: Record<string, { figures: boolean; routes: number; /** The last build failed; these are the files from before it. */ refreshFailed?: true }> }
+/**
+ * The agencies a --only run keeps from the previous index: every published agency it did not build keeps its
+ * previous entry, so fixing one agency never unlists the rest (the studio-live pointer's rule,
+ * scripts/studioLiveRun.ts nextStudioLivePointer).
+ */
+export function liveIndexWithKeptAgencies(previous: LiveIndex | null, publishedSlugs: readonly string[], only: readonly string[] | undefined): LiveIndex['agencies'] {
+  const agencies: LiveIndex['agencies'] = {};
+  if (!only?.length) return agencies;
+  for (const slug of publishedSlugs) if (!only.includes(slug) && previous?.agencies[slug]) agencies[slug] = { ...previous.agencies[slug] };
+  return agencies;
+}
+
+/** A --only run seeds its index from the previous one; with none to read it would unlist every other agency, so it refuses (a dry run writes nothing and may proceed). */
+export function onlyLiveRunBlocked(only: readonly string[] | undefined, dryRun: boolean, previous: LiveIndex | null): boolean {
+  return !!only?.length && !dryRun && previous == null;
+}
+
+/** Keys under live/ a run may delete: files it did not write, except the index itself and the files of protected agencies (kept after a failed build, or left alone by a --only run). */
+export function staleLiveKeys(keys: readonly string[], writtenKeys: ReadonlySet<string>, protectedSlugs: readonly string[]): string[] {
+  const guarded = new Set(protectedSlugs);
+  return keys.filter(k => k !== liveIndexPath && !writtenKeys.has(k) && !guarded.has(k.split('/')[1] ?? ''));
+}
+
 export const liveSplitPaths = {
   coverage: (slug: string) => `live/${slug}/coverage.json`,
   manifest: (slug: string) => `live/${slug}/manifest.json`,

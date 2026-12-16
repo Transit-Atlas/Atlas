@@ -4,6 +4,10 @@ import { SIDEBAR_CARD_SURFACE } from '../../../styles';
 export const CARD_EYEBROW = 'text-xs font-bold text-[var(--text-muted)] leading-tight mb-0.5';
 export const CARD_TITLE = 'text-sm font-black text-[var(--text-primary)] leading-tight';
 export const CARD_LIST_ROUTE = 'text-xs font-bold text-[var(--text-primary)] leading-snug';
+/** A form question or field label in a card: medium weight, between the bold title and the regular choices under it. */
+export const CARD_FIELD_LABEL = 'text-xs font-medium text-[var(--text-muted)] leading-snug';
+/** A choice's text in a card form: the size of CARD_LIST_ROUTE at regular weight, so a list of choices does not all stand out. */
+export const CARD_CHOICE_TEXT = 'text-xs font-normal text-[var(--text-primary)] leading-snug';
 /** A list card's header block (agency card, History's agency view): one divider under it. */
 export const CARD_HEADER_BLOCK = 'shrink-0 px-4 pt-4 pb-3 border-b border-[var(--border-primary)]';
 /** The same header spacing for a card that is only a header (no divider sitting on the card's own edge). */

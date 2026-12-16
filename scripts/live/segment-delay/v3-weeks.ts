@@ -30,7 +30,7 @@ const minOf = (sec: number | null) => (sec == null ? null : r1(sec / 60));
 const weeks = weekSplit(reachedDates, healthV3, lastServiceDate);
 /**
  * The week's figures over `days`, for the whole day or one time of day (CIV-1459: the Live map's week tables follow the
- * period picked). A trip's time of day is the hour it starts, as the late-by-hour chart and run time count it.
+ * period picked). A trip's time of day is the hour it is due to start, in every measure (CIV-6202).
  */
 function weekMetrics(days: readonly string[], band: TimeBand | 'all' = 'all', keepCounts = false) {
   const ds = new Set(days);

@@ -43,8 +43,10 @@ export function departuresInPeriodClockHours(rows: ReadonlyArray<{ departuresByH
   // #2190: the hours after the route's last boarding (routeRuns' last) are a trip on its way to the reference stops, not
   // service a rider can board, the same cut routeRuns makes for the bar (Caltrain Express weekday: last boarding 6:22 PM,
   // two end-stop arrivals at 7:2x read "some trips (2)" in Evening).
+  // CIV-6219 (Atlas-Internal#1884): those trips count in the part of the day the last boarding is in, where riders board them,
+  // never in none (NYC FX weekday: trains at 4:26 and 4:58 PM pass the reference stop after 5, and PM peak read "no service").
   const lastHour = lastBoarding != null ? Math.floor(lastBoarding / 60) : null;
-  return departuresInHours(rows, h => isHourInPeriod(h, period) && (lastHour == null || h <= lastHour));
+  return departuresInHours(rows, h => isHourInPeriod(lastHour != null && h > lastHour ? lastHour : h, period));
 }
 
 /** The Night Service verdict: a route runs through the night when any of its rows runs its Overnight period (routeRunsByPeriod). */

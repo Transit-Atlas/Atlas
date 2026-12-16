@@ -1,5 +1,6 @@
 import { isInCardLayer } from '../../utils/cardLayer';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { NetworkGapsNow } from '../../../shared/liveGapsNow';
 import { useLiveVehiclesMapOverlay, type LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
 import { useAgencies } from '../../hooks/useAgencies';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
@@ -55,6 +56,8 @@ export interface StudioLiveVehicles {
   buses: StudioBuses;
   /** An empty map click: closes the open list of overlapping vehicles, and says whether that list or the feed status list was open. */
   closeLists: () => boolean;
+  /** CIV-6107: colours every route's line by this live answer, as main Live does; null: the schedule's colours. */
+  setLineGaps: (gaps: NetworkGapsNow | null) => void;
   /** CIV-5999: main Live's feed status: the list its bottom-bar button opens. */
   status: ReturnType<typeof useLiveStatusList>;
   /** The page's panel, which the map keeps a picked vehicle clear of. */
@@ -151,10 +154,13 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   const mapRouteKey = useMemo(() => (shortName ? liveRouteKeyNow(slug, geo, shortName) : null), [slug, geo, shortName]);
   const focus = useMemo<MapFocus | null>(() => (shortName ? { agencySlug: slug, routeShortName: shortName, ids: focusIds != null ? focusIds.split(',').filter(Boolean) : null } : null), [slug, shortName, focusIds]);
   const { setOverlay } = useLiveVehiclesMapOverlay();
-  useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, stopFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow });
+  // CIV-6107: the page's gaps-now answer while its Frequency view shows Now, for the lines under its own (Live.tsx sets it).
+  const [lineGaps, setLineGaps] = useState<NetworkGapsNow | null>(null);
+  const gapsByAgency = useMemo(() => (lineGaps ? { [slug]: lineGaps } : undefined), [lineGaps, slug]);
+  useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, stopFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return {
-    vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status,
+    vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status, setLineGaps,
     buses: { card, following: followVehicle != null, toggleFollow, openVehicle, flyToStop, endFollow, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
   };
 }

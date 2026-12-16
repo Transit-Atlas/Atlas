@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkedValues } from './argumentCheck';
 import { TOOLS } from './toolDefs';
 import { LIST_PAGE_MAX } from '../shared/rules/limits';
-import { STOP_NOW_MAX_ARRIVALS } from '../shared/rules/live';
+import { CUTOFF_LIMITS, STOP_NOW_MAX_ARRIVALS } from '../shared/rules/live';
 
 // #1707: a value a tool can't use was replaced or clamped with no note (day "Holiday" read as Weekday in every tool).
 const check = (tool: string, args: Record<string, unknown>) => checkedValues(tool, TOOLS.find(t => t.name === tool)!.inputSchema as never, args);
@@ -27,6 +27,13 @@ describe('argument values a tool can\'t use are refused (#1707)', () => {
     refused('stop_now', { count: STOP_NOW_MAX_ARRIVALS + 1 }, 'count');
     refused('stop_now', { count: 'abc' }, 'count');
     expect(check('stop_now', { count: '3' }).count).toBe(3);
+  });
+  it('gapped_factor at the shared minimum passes, below it is refused', () => {
+    const { min, step } = CUTOFF_LIMITS.gappedFactor;
+    for (const tool of ['route_bunching', 'stop_now', 'route_now']) {
+      expect(check(tool, { gapped_factor: min }).gapped_factor).toBe(min);
+      refused(tool, { gapped_factor: min - step }, 'gapped_factor');
+    }
   });
   it('kind, order and rank_by outside their lists are refused', () => {
     refused('rank_agencies', { kind: 'tram' }, 'kind');

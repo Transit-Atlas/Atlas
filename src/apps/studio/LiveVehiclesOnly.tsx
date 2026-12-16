@@ -13,6 +13,7 @@ import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 import { liveFollowsHere } from '../../lib/liveFollowsHere';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
+import { routeLinesForFit } from '../../utils/routeFitTarget';
 import { useAgencies } from '../../hooks/useAgencies';
 import { liveAgencyDayHour } from '../../../shared/liveScheduledHeadway';
 import { AgencyPageHeader } from '../../components/Interval/agencyCard/AgencyCardHeader';
@@ -69,9 +70,12 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
 
   const { setOverlay } = usePageMapOverlay();
   const { frameKey, framedMemory } = useStudioMapFrame();
+  // CIV-6108: the opened route's shapes here, for the shared on-screen check in PageMapLayer.
+  const openRouteLines = useMemo(() => route ? { key: `${slug}:${route}`, lines: geo ? routeLinesForFit(geo.features, p => p.routeShortName === route) : [] } : null, [geo, route, slug]);
+  const vehicleCardOpen = buses.card != null;
   useEffect(() => {
-    setOverlay({ layer: { kind: 'lines', lines: [], frameTo: frameTo ?? undefined }, selected: null, onPick: () => {}, closeOpen: closeLists, frameKey, framedMemory, frameCard: cardRef });
-  }, [setOverlay, frameTo, frameKey, framedMemory, cardRef, closeLists]);
+    setOverlay({ layer: { kind: 'lines', lines: [], frameTo: frameTo ?? undefined }, selected: null, onPick: () => {}, closeOpen: closeLists, frameKey, framedMemory, frameCard: cardRef, openRouteLines, vehicleCardOpen });
+  }, [setOverlay, frameTo, frameKey, framedMemory, cardRef, closeLists, openRouteLines, vehicleCardOpen]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
   // The live vehicles on the map, drawn by the map's own Live vehicle layer (the Live map's dots); an open route stays at
   // full strength and the others fade, as on the Live map.

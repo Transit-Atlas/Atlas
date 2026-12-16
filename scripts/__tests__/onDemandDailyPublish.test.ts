@@ -28,6 +28,14 @@ describe('the daily deploy publishes on-demand zones to beta (CIV-4640)', () => 
     expect(stagingBucketProblem(BETA_R2_BUCKET, 'staging')).toBeNull();
   });
 
+  it('is judged by its own outcome in the daily deploy failure reporter', () => {
+    expect(step).toContain('id: ondemand');
+    expect(wf).toContain('ONDEMAND_OUTCOME: ${{ steps.ondemand.outcome }}');
+    const reporter = wf.slice(wf.indexOf('- name: Report a failed daily deploy'));
+    expect(reporter).toContain('[ "$ONDEMAND_OUTCOME" = "failure" ]');
+    expect(reporter).toContain('[ "$JOB_STATUS" = "success" ] && [ -z "$soft_failed" ]');
+  });
+
   it('removes the written env file whether the publish works or fails', () => {
     expect(step.match(/rm -f \.env\.staging/g)?.length).toBe(2);
   });

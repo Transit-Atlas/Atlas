@@ -6,12 +6,12 @@ const stop = (id: string, dir: number, late: number, n = 100, ranked = true): Da
 describe('dashboardUnavailable', () => {
   it('holds no route by hand: the 512 is judged by the quality check on every build (CIV-2000)', () => {
     expect(LIVE_DASHBOARD_HOLD).toEqual({});
-    expect(dashboardUnavailable('ttc', '512')).toBeNull();
+    expect(dashboardUnavailable('ttc', '512', true)).toBeNull();
   });
   it('says how to build a route that has no analysis, and nothing for one that has it', () => {
-    expect(dashboardUnavailable('burlington', '1')!.reason).not.toMatch(/npm run/);
-    expect(dashboardUnavailable('burlington', '1')!.devHint).toMatch(/npm run live:analyze -- 1/);
-    expect(dashboardUnavailable('ttc', '505')).toBeNull();
+    expect(dashboardUnavailable('burlington', '1', false)!.reason).not.toMatch(/npm run/);
+    expect(dashboardUnavailable('burlington', '1', false)!.devHint).toMatch(/npm run live:analyze -- 1/);
+    expect(dashboardUnavailable('ttc', '505', true)).toBeNull();
   });
 });
 
