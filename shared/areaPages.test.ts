@@ -36,6 +36,24 @@ describe('buildAreaPageData', () => {
     expect(d.newestRefresh).toBe('2026-09-01');
   });
 
+  it('carries an agency’s whole route count when only some of its routes stop here (CIV-1786, as on region pages)', () => {
+    const tagged = (name: string, areas: string[]) => ({ ...r(name, 3, 10), areas });
+    const wide = ag('wide', 'Wide Transit', [tagged('1', ['toronto']), tagged('2', ['elsewhere']), tagged('3', ['elsewhere'])]);
+    const home = ag('home', 'Home Transit', [tagged('A', ['toronto']), tagged('B', ['toronto'])]);
+    const e = buildAreaPageData({ ...AREA, agencies: ['wide', 'home'] }, new Map([['wide', wide], ['home', home]]), null);
+    expect(e.agencies.find(a => a.slug === 'wide')).toMatchObject({ totalRoutes: 1, allRoutes: 3 });
+    expect(e.agencies.find(a => a.slug === 'home')?.allRoutes).toBeUndefined();
+  });
+
+  it('carries a parent agency’s whole count the same way (CIV-1786)', () => {
+    const tagged = (name: string, areas: string[]) => ({ ...r(name, 3, 10), areas });
+    const m1 = { ...ag('exo-one', 'Exo One', [tagged('1', ['toronto']), tagged('2', ['elsewhere'])]), parentAgency: 'exo' };
+    const m2 = { ...ag('exo-two', 'Exo Two', [tagged('3', ['toronto']), tagged('4', ['elsewhere']), tagged('5', ['elsewhere'])]), parentAgency: 'exo' };
+    const e = buildAreaPageData({ ...AREA, agencies: ['exo-one', 'exo-two'] }, new Map([['exo-one', m1], ['exo-two', m2]]), null);
+    expect(e.agencies).toHaveLength(1);
+    expect(e.agencies[0]).toMatchObject({ slug: 'exo', totalRoutes: 2, allRoutes: 5 });
+  });
+
   it('adds rarer modes into one last "Other" column, only where an agency has one (CIV-973)', () => {
     const withRare = new Map([...ALL, ['mono', ag('mono', 'Monorail Co', [r('M', 12, 10), r('T', 11, 15), r('F', 4, 20), r('G', 6, 15), r('C', 5, 10)])] as const]);
     const area = { ...AREA, agencies: [...AREA.agencies, 'mono'] };
