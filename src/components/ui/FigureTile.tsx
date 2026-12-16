@@ -58,8 +58,7 @@ const LONG_FIGURE = 7;
 /**
  * One key figure: its name, its figure (never wrapping; a figure cut at a narrow tile width has its full text on
  * hover, and `unit` sits smaller beside it on the same line), one short line under it, and optionally a sparkline. The
- * line anchors at the card's foot when there is no sparkline below it, so a plain tile stretched beside a sparkline
- * tile does not leave its box half empty at the bottom.
+ * line always sits right under the figure, so every tile in a row reads the same way, with bars or without.
  */
 export default function FigureTile({ name, value, unit, note, hint, sparkline }: {
   name: string;
@@ -93,7 +92,7 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
           {unit && <span className={`shrink-0 ${FIGURE_CARD.unit}`}>{unit}</span>}
         </p>
       )}
-      {note && <p title={note} className={`m-0 truncate ${sparkline ? 'mt-1' : 'mt-auto pt-1'} ${FIGURE_CARD.line}`}>{note}</p>}
+      {note && <p title={note} className={`m-0 mt-1 truncate ${FIGURE_CARD.line}`}>{note}</p>}
       {sparkline && (
         <>
           {/* The route card's bar row (SparkColumns), a column per day across the whole card (CIV-5976; Ryan: "so they look less
