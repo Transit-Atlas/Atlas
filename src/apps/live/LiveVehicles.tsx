@@ -104,6 +104,9 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   });
   const destination = selectedDirection;
 
+  // A vehicle card stop opens the stop's card (the main map flies to it there): Follow ends first, or it eases the map straight back to the vehicle.
+  const handleStopClick = (compositeId: string) => { endFollow(); onStopClick?.(compositeId); };
+
   const cardVehicleId = cardVehicle?.id ?? null;
   useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow });
 
@@ -249,7 +252,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       backTo={vehicleCardBack(vehicleCard?.from ?? 'map', selectedGroup.displayName).label}
       following={followVehicle != null}
       onFollow={toggleFollow}
-      onStopClick={onStopClick}
+      onStopClick={handleStopClick}
       onBack={() => {
         // CIV-5302 (#1660, Ryan: "clicking back to live brings me to the wrong screen"): a card opened from the route card
         // goes back to that card as it was (its open direction and list kept); one opened from the map goes back to Live.

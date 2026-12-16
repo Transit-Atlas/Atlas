@@ -186,7 +186,7 @@ export function useSelectionFraming(
     }
   }, [selectedRoute, mapLoaded, layers, framePadding, vehicleCardOpen, cardWait, mapRef]);
 
-  // Fly to selected stop when chosen. CIV-4911: once per pick; new layers (a pan, a mode opening) never fly back to it.
+  // Fly to selected stop when chosen, unless it is already in view: a stop in view (a vehicle card's next stop) needs no move. CIV-4911: once per pick; new layers (a pan, a mode opening) never fly back to it.
   const flownStopRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
@@ -202,6 +202,7 @@ export function useSelectionFraming(
       if (stopFeature && stopFeature.geometry.type === 'Point') {
         const [lon, lat] = stopFeature.geometry.coordinates;
         flownStopRef.current = selectedStop;
+        if (map.getBounds().contains([lon, lat])) return;
         moveMapView(map, 'user-pick', { fly: {
           center: [lon, lat],
           zoom: 16,

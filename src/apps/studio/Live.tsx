@@ -23,6 +23,7 @@ import { AgencyCard } from '../../components/Interval/AgencyCard';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { liveAgencyDayHour } from '../../../shared/liveScheduledHeadway';
 import { usePageMapOverlay, type MapPick } from '../../context/PageMapOverlay';
+import { useViewport } from '../../context/ViewportContext';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { useAgencies } from '../../hooks/useAgencies';
 import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
@@ -133,6 +134,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // A planner's own cut-offs (CIV-1886), kept across routes while Studio is open.
   const [cutoffs, setCutoffs] = useState<SetCutoffs>({});
   const { buses, cardRef, closeLists } = live;
+  const { bounds } = useViewport();
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
   const { agencies } = useAgencies();
   const agencyEntry = agencies.find(a => a.slug === slug) ?? null;
@@ -211,7 +213,16 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // A route by the number riders know (the search, the running routes), under the page's own key.
   const openNumber = (n: string) => m.openRoute(findLiveRouteRow([...s.routes, ...s.held], n)?.route ?? n);
   // CIV-6092: a stop on Live's vehicle card opens as a map stop pick opens it, its composite id split to the stop id.
-  const openVehicleStop = (compositeId: string) => onPick({ kind: 'stop', stopId: compositeId.split('::')[1] ?? compositeId });
+  // Off screen, its card would open where nobody can see it (the map shows the route, the stop can sit far along it):
+  // the map moves there as opening a vehicle moves it. Either way Follow ends, as on main Live; a stop already in view leaves the map alone.
+  const openVehicleStop = (compositeId: string) => {
+    const stopId = compositeId.split('::')[1] ?? compositeId;
+    onPick({ kind: 'stop', stopId });
+    const stop = m.model.stops.find(s => s.stopId === stopId);
+    if (!stop) return;
+    if (!bounds || stop.lonLat[0] < bounds.w || stop.lonLat[0] > bounds.e || stop.lonLat[1] < bounds.s || stop.lonLat[1] > bounds.n) buses.flyToStop?.(stop.lonLat);
+    else buses.endFollow?.();
+  };
 
   const figures = (
     <PanelSectionsProvider headings={false}>

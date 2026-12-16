@@ -31,6 +31,10 @@ export interface StudioBuses {
   openVehicle: (v: LiveVehicle) => void;
   /** CIV-6092: a vehicle card stop opens that stop's card, through the page's own map pick; absent where the page has no stop pick, and its stops stay plain text. */
   onStopClick?: (compositeId: string) => void;
+  /** Moves the map to a stop opened from the vehicle card and ends Follow, so the map stays at the stop; the page asks only when the stop is off screen. */
+  flyToStop?: (lonLat: [number, number]) => void;
+  /** Ends Follow without moving the map: a vehicle card stop already in view opens its card with no move, and Follow ends all the same. */
+  endFollow?: () => void;
   /** Closes the vehicle's card, back to its route's card. */
   closeVehicle: () => void;
   /** The vehicles of the open destination, which stay at full strength on the map; null for the whole route. */
@@ -89,6 +93,7 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   const [opened, setOpened] = useState<{ slug: string; routeShortName: string; id: string; from: VehicleCardFrom } | null>(null);
   const [vehiclePick, setVehiclePick] = useState<string[] | null>(null);
   const [vehicleFly, setVehicleFly] = useState<VehicleFly | null>(null);
+  const [stopFly, setStopFly] = useState<VehicleFly | null>(null);
   const [focusedVehicle, setFocusedVehicle] = useState<FocusedVehicle | null>(null);
   const [focusIds, setFocusIds] = useState<string | null>(null);
   // Read through a ref, so opening a vehicle keeps one identity (the map overlay holds on to it between polls).
@@ -132,6 +137,8 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
 
   // CIV-6003: Follow, as on main Live's card.
   const { followVehicle, endFollow, toggleFollow } = useFollowVehicle(card ? { id: card.id, agencySlug: slug } : null);
+  // A stop fly ends Follow in the same breath, or Follow's next update eases the map straight back to the vehicle.
+  const flyToStop = useCallback((lonLat: [number, number]) => { endFollow(); setStopFly({ lat: lonLat[1], lon: lonLat[0], ts: Date.now() }); }, [endFollow]);
 
   // CIV-6002: the open vehicle and destination in the address, as main Live's link, so a shared link reopens them.
   const onRoute = useMemo(() => { const vs = shortName ? all.filter(v => v.routeShortName === shortName) : []; return vs.length ? { vehicles: vs } : null; }, [all, shortName]);
@@ -147,10 +154,10 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   const mapRouteKey = useMemo(() => (shortName ? liveRouteKeyNow(slug, geo, shortName) : null), [slug, geo, shortName]);
   const focus = useMemo<MapFocus | null>(() => (shortName ? { agencySlug: slug, routeShortName: shortName, ids: focusIds != null ? focusIds.split(',').filter(Boolean) : null } : null), [slug, shortName, focusIds]);
   const { setOverlay } = useLiveVehiclesMapOverlay();
-  useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow });
+  useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, stopFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow });
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return {
     vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status,
-    buses: { card, following: followVehicle != null, toggleFollow, openVehicle, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
+    buses: { card, following: followVehicle != null, toggleFollow, openVehicle, flyToStop, endFollow, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
   };
 }

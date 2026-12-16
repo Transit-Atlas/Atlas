@@ -312,6 +312,15 @@ export function useLiveVehiclesLayer(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveOverlay?.vehicleFly?.ts, mapLoaded, mapRef]);
 
+  // A stop opened from a vehicle card, off screen: framed as a vehicle fly is, clear of the card.
+  useEffect(() => {
+    const map = mapRef.current;
+    const fly = liveOverlay?.stopFly;
+    if (!map || !mapLoaded || !fly) return;
+    frameRoute(map, 'user-pick', [[fly.lon, fly.lat]], { maxZoom: 15, padding: cardFramePadding(map, cardRefRef.current?.current) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveOverlay?.stopFly?.ts, mapLoaded, mapRef]);
+
   // Coverage-area fly — live panel requests a jump to an agency's bbox (place list click)
   useEffect(() => {
     const map = mapRef.current;

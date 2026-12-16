@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A stop opened from a bus card moves the map to it when it is off screen**: in Studio the stop's card opened far above the window with the map unmoved, so it looked like nothing happened; a stop already in view now leaves the map where it is.
 - **Live's bus card shows the last few stops at full size, and a stop opens its card**: the stop list scrolled in a small box and named every stop, so the stops the bus just left now sit with the card's other rows under a "Show all stops" switch.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.

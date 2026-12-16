@@ -10,6 +10,8 @@ interface Args {
   allVehicles: LiveVehicle[];
   focusedVehicle: FocusedVehicle | null;
   vehicleFly: VehicleFly | null;
+  /** A stop fly from a vehicle card stop (Studio's Live); absent on main Live, whose stop selection frames the stop itself. */
+  stopFly?: VehicleFly | null;
   cardVehicleId: string | null;
   mapRouteKey: string | null;
   focus: MapFocus | null;
@@ -23,7 +25,7 @@ interface Args {
   onFollowEnd?: () => void;
 }
 
-export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle = null, onFollowEnd }: Args) {
+export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, stopFly = null, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle = null, onFollowEnd }: Args) {
   // Update map overlay — no cleanup that nulls overlay (prevents zoom-reset on poll).
   // Fingerprint skips setOverlay when poll data is unchanged so MapCanvas/deck don't churn.
   const lastOverlayFpRef = useRef('');
@@ -41,6 +43,7 @@ export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicle
       focusedVehicle?.id ?? '',
       focusedVehicle?.ts ?? '',
       vehicleFly?.ts ?? '',
+      stopFly?.ts ?? '',
       cardVehicleId ?? '',
       focusArea?.ts ?? '',
       followVehicle ? `${followVehicle.agencySlug}::${followVehicle.id}` : '',
@@ -48,12 +51,12 @@ export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicle
     if (fp === lastOverlayFpRef.current) return;
     lastOverlayFpRef.current = fp;
     setOverlay({
-      vehicles: allVehicles, focusedVehicle, vehicleFly, vehicleCardId: cardVehicleId, mapRouteKey, focus, cardRef, focusArea, followVehicle, onFollowEnd,
+      vehicles: allVehicles, focusedVehicle, vehicleFly, stopFly, vehicleCardId: cardVehicleId, mapRouteKey, focus, cardRef, focusArea, followVehicle, onFollowEnd,
       onMapClick: (_lonLat, vehicles) => {
         if (vehicles.length === 1) { openVehicleCard(vehicles[0]); return; }
         if (vehicles.length > 1) { setVehiclePick(vehicles.map(v => v.id)); return; }
         setVehiclePick(null);
       },
     });
-  }, [active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, setOverlay, cardRef, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd]);
+  }, [active, allVehicles, focusedVehicle, vehicleFly, stopFly, cardVehicleId, mapRouteKey, focus, focusArea, setOverlay, cardRef, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd]);
 }
