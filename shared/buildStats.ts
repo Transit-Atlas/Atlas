@@ -9,10 +9,10 @@ import { countText } from './numberText.js';
 
 /** CIV-6006: the saved figures, served by the dev server from this Mac (a scheduled job writes them; no local API). */
 export const BUILD_STATS_DEV_URL = '/dev-build-stats.json';
-/** How often the job counts the logs: a full read takes about a minute and a half and 1 GB, so not every few minutes. */
-export const BUILD_STATS_EVERY_HOURS = 3;
-/** Whether the saved figures are over a day old, so the page says the job hasn't run (CIV-6006). */
-export const buildStatsStale = (readAt: string, now = Date.now()): boolean => !(now - Date.parse(readAt) <= 24 * 3_600_000);
+/** How often the job counts the logs: once a day (Ryan, 2026-12-15, picked 1); each run takes about a minute and a half and 1 GB. */
+export const BUILD_STATS_EVERY_HOURS = 24;
+/** Whether a daily run was missed, with half a day to spare, so the page says the figures are old (CIV-6006). */
+export const buildStatsStale = (readAt: string, now = Date.now()): boolean => !(now - Date.parse(readAt) <= (BUILD_STATS_EVERY_HOURS + 12) * 3_600_000);
 
 /** The AI tools whose logs are read, in the order the page shows them. */
 export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse'] as const;
@@ -146,7 +146,7 @@ export const BUILD_STATS_COPY = {
   /** CIV-6070 (Ryan: "\"all time\" is incorrect because we only started tracking them Nov 21"): the first counted day, said once for the page. */
   lead: (since: string | null) => `The AI tokens, hours and commits behind Atlas${since ? ` since ${since}` : ''}, counted from this Mac through the day.`,
   mainCheckout: 'main checkout',
-  nav: { overview: 'Overview', work: 'Work', daily: 'By day', chats: 'Claude chats' },
+  nav: { overview: 'Overview', daily: 'By day', chats: 'Claude chats' },
   /** CIV-5968 (Ryan: "You could put my all time messages as a marker? idk. and then sure to both too? idk"): his hours, the AI's, his messages. */
   yourHours: 'Your hours',
   /**
@@ -161,12 +161,13 @@ export const BUILD_STATS_COPY = {
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
+  totalTokens: 'Total tokens',
   tokensByDay: 'Tokens by day',
   /** A day's bar's hover words: each tool's total. */
   dayTokens: (date: string, tools: string) => `${date}: ${tools}`,
   toolTokens: (tool: string, total: string) => `${tool} ${total}`,
   /** CIV-5971 "Not asked for": Claude's cache reads dwarf the other tools, so every tool with any tokens keeps a visible sliver. */
-  smallToolsNote: 'A tool with any tokens that day still shows as a thin slice.',
+  smallToolsNote: 'A small count still shows as a thin line, not to scale. Hover a day for the real numbers.',
   /** CIV-6102: over a day old (buildStatsStale); the fresh line is the shared figuresUpdatedLine. */
   stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
   loading: 'Loading the saved figures.',

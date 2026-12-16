@@ -119,7 +119,7 @@ describe('Analytics through the local API', () => {
   it('answers not available without the key on this Mac', async () => {
     process.env.GA4_KEY_FILE = '/nonexistent/key.json';
     const { default: handler } = await import('../analytics');
-    expect(await (await handler.fetch()).json()).toEqual({ available: false });
+    expect(await (await handler.fetch(new Request('http://localhost:5001/api/analytics'))).json()).toEqual({ available: false });
   });
 
   it('says why Google failed, in a few words, and logs the error (CIV-4931)', () => {
@@ -139,7 +139,7 @@ describe('Analytics through the local API', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const { default: handler } = await import('../analytics');
-      expect(await (await handler.fetch()).json()).toEqual({ available: false, reason: 'Google Analytics couldn’t be reached' });
+      expect(await (await handler.fetch(new Request('http://localhost:5001/api/analytics'))).json()).toEqual({ available: false, reason: 'Google Analytics couldn’t be reached' });
       expect(log).toHaveBeenCalledTimes(1);
       expect(String(log.mock.calls[0][0])).toMatch(/^\[analytics\] Google Analytics read failed: /);
       expect(String(log.mock.calls[0][0])).not.toContain('not-a-real-key');

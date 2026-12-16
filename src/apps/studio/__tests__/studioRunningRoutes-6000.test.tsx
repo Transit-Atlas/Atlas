@@ -7,9 +7,15 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 
 vi.mock('../../../hooks/useAgencyGeo', () => ({ useAgencyGeo: () => ({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: null, properties: { routeShortName: 'blue', routeLongName: 'Viva Blue' } }] }) }));
+const view = vi.hoisted(() => ({ bounds: null as null | { s: number; n: number; w: number; e: number } }));
+vi.mock('../../../context/ViewportContext', () => ({ useViewport: () => view }));
 vi.mock('../../../hooks/useAgencies', () => ({ useAgencies: () => ({ agencies: [] }) }));
 
-import StudioRunningRoutes from '../StudioRunningRoutes';
+import Routes, { useStudioRunning } from '../StudioRunningRoutes';
+
+function StudioRunningRoutes({ slug, vehicles, ...rest }: { slug: string; vehicles: LiveVehicle[] } & Omit<Parameters<typeof Routes>[0], 'running'>) {
+  return <Routes running={useStudioRunning(slug, vehicles)} {...rest} />;
+}
 
 const v = (id: string, routeShortName: string, status = 'on_time') => ({ id, routeShortName, agencySlug: 'yrt', status }) as unknown as LiveVehicle;
 
@@ -34,6 +40,18 @@ describe("Studio's Live lists every route running now (CIV-6000)", () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
     rerender(<StudioRunningRoutes slug="yrt" vehicles={[v('a', 'blue')]} only={new Set(['99'])} none="none out" onPick={() => {}} />);
     expect(screen.getByText('none out')).toBeTruthy();
+  });
+  it('only routes with a vehicle on screen, by main Live\'s own rule; with none, all of them under "Outside this view" (CIV-6048)', () => {
+    const at = (id: string, r: string, lat: number) => ({ ...v(id, r), lat, lon: 0 }) as LiveVehicle;
+    const list = [at('a', 'blue', 1), at('c', '99', 9)];
+    view.bounds = { s: 0, n: 2, w: -1, e: 1 };
+    const { rerender } = render(<StudioRunningRoutes slug="yrt" vehicles={list} onPick={() => {}} />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    view.bounds = { s: 20, n: 22, w: -1, e: 1 };
+    rerender(<StudioRunningRoutes slug="yrt" vehicles={[...list]} onPick={() => {}} />);
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.getByText(/Outside this view · 2 vehicles/)).toBeTruthy();
+    view.bounds = null;
   });
   it("is main Live's list, on the page with weekly figures", () => {
     const read = (p: string) => readFileSync(join(import.meta.dirname, '../..', p), 'utf8');

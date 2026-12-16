@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
+import { weekNotes } from '../../live/components/tool/useLiveBody';
 import { STUDIO_GLANCE, LATE_LIMIT_TEXT, lateCardNote } from '../../../../shared/liveWording';
 
 // CIV-5554 / CIV-5552 (Ryan, Studio Live's agency card: "4 different notices", "we state the same thing twice", "it literally
@@ -15,7 +16,15 @@ describe('Studio Live agency card says each thing once (CIV-5554)', () => {
     expect(src('src/apps/live/components/tool/useLiveBody.tsx')).not.toMatch(/key: 'week', size: 'medium' as const, node: <WeekTable tiles=\{tiles\} \{\.\.\.weekCaptions[^>]*\bscope=/);
   });
   it('one note under the table: the late limit and the days left out together', () => {
-    expect(src('src/apps/live/components/tool/useLiveBody.tsx')).toMatch(/excluding=\{oneNote \? null : weekLeft\.text\}/);
+    const left = { text: 'Dec 4 left out', title: 'Dec 4 left out because of gaps in the recordings that day' };
+    expect(weekNotes(left, lateCardNote(), true)).toEqual({ excluding: null, lateNote: `${lateCardNote()} ${left.title}.` });
+    expect(weekNotes(left, lateCardNote(), false)).toEqual({ excluding: left.text, excludingTitle: left.title, lateNote: lateCardNote() });
+    expect(weekNotes({ text: null }, lateCardNote(), true)).toEqual({ excluding: null, lateNote: lateCardNote() });
+    // The network's table and a route's both take it.
+    expect(count(src('src/apps/live/components/tool/useLiveBody.tsx'), /\{\.\.\.weekNotes\(weekLeft, lateNote, inStudio\)\}/g)).toBe(2);
+  });
+  it("the note's Learn more opens About's Live part, where every measure is explained (CIV-1960)", () => {
+    expect(src('src/apps/live/components/WeekTable.tsx')).toContain('aboutLive ? OPEN_ABOUT_LIVE_EVENT : OPEN_LATE_LIMIT_EVENT');
   });
   it('the late limit appears once: the footnote, not the legend', () => {
     expect(STUDIO_GLANCE.lateShort).not.toContain(LATE_LIMIT_TEXT);

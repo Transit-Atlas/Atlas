@@ -48,6 +48,10 @@ describe("Studio's Live search finds a vehicle (CIV-6001)", () => {
     const read = (p: string) => readFileSync(join(import.meta.dirname, '../..', p), 'utf8');
     // CIV-6048: both draw the one list, so a found vehicle is named on both, and both boxes say "Find vehicles…".
     for (const f of ['live/LiveVehicles.tsx', 'studio/StudioSearch.tsx']) expect(read(f), f).toMatch(/useVehiclesByNumber\([\s\S]*<VehicleNumberResults found=/);
+    // Every vehicle out, on any route, as on main Live: the map's filters never hide one.
+    expect(read('studio/useStudioLiveVehicles.ts')).not.toMatch(/onMapRoutes|useMapRoutesFor/);
+    // CIV-2000: a held route (TTC 512) is found by its number too.
+    expect(read('studio/Live.tsx')).toMatch(/searchRoutes = useMemo\(\(\) => \[\.\.\.s\.routes, \.\.\.s\.held\]/);
     expect(read('live/LiveVehicles.tsx')).toContain('requestedRouteNote && !query');
     expect(read('../App.tsx')).toContain("inStudio && parseStudioPath(pathname)?.page !== 'live' ? SEARCH_ROUTES_PLACEHOLDER");
     for (const f of ['studio/Live.tsx', 'studio/LiveVehiclesOnly.tsx']) expect(read(f), f).toContain('<StudioRouteSearch live={live}');

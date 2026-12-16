@@ -20,11 +20,11 @@ describe('Studio draws the routes the map\'s filters keep (CIV-5794)', () => {
     expect(onMapRoutes(segs, kept, s => s.route).map(s => s.route)).toEqual(['1', '7B', 'FerD']);
     expect(onMapRoutes(segs, null, s => s.route)).toHaveLength(5);
   });
-  it('Studio Live\'s network lines and its vehicles both go through it; the map reports it from its filtered layers', () => {
+  it('Studio Live\'s network lines go through it (its vehicles never do, as on main Live: CIV-6048); the map reports it from its filtered layers', () => {
     const root = join(import.meta.dirname, '..', '..');
     const read = (f: string) => readFileSync(join(root, f), 'utf8');
     expect(read('apps/studio/Live.tsx')).toMatch(/onMapRoutes\(m\.model\.segments, mapRoutes/);
-    expect(read('apps/studio/useStudioLiveVehicles.ts')).toMatch(/onMapRoutes\(all, mapRoutes/);
+    expect(read('apps/studio/useStudioLiveVehicles.ts')).not.toMatch(/onMapRoutes/);
     expect(read('apps/Interval.tsx')).toMatch(/mapRoutesOf\(mapFilteredLayers\)/);
     expect(read('App.tsx')).toMatch(/<MapRoutesProvider value=\{mapRoutes\}>/);
   });
