@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ChipMenu, ChipValues, chipRowFits, useChipValuesFit } from '../ChipMenu';
+import { ChipMenu, ChipValues, useChipValuesFit } from '../ChipMenu';
 import { FilterChips } from '../FilterChips';
 import { agencyNames } from '../../../../shared/agencyName';
 import { headwayAmount, headwayOrBetter, capitalizeFirst } from '../../../../shared/headwayText';
@@ -104,51 +104,56 @@ describe('the row fit answer (useChipValuesFit)', () => {
   let fireResize: () => void = () => {};
   afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = ''; });
 
-  it('chipRowFits keeps 1px of slack and no more', () => {
-    const room = { left: 208, right: 1000, anchorRight: 900 };
-    expect(chipRowFits({ left: 207, right: 1001 }, room)).toBe(true);
-    expect(chipRowFits({ left: 206, right: 900 }, room)).toBe(false);
-    expect(chipRowFits({ left: 300, right: 1002 }, room)).toBe(false);
-  });
-
-  it('drops to the short form together when the long row spills, comes back with room, and never moves while a menu is open', () => {
+  /** The real bar: the left group stretches until it touches the chip row, so only its natural width tells the room. */
+  function topBar(sizes: { bar: number; left: number; row: number; beside: number }) {
     vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { fireResize = cb; } observe() {} disconnect() {} });
     const bar = document.createElement('div');
     bar.setAttribute('data-map-overlay', 'top-bar');
-    const keep = document.createElement('div');
-    const row = document.createElement('div');
-    bar.append(keep, row);
-    document.body.append(bar);
-    const rect = { left: 300, right: 900, width: 600, top: 0, bottom: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
-    let scrollWidth = 600;
-    Object.defineProperty(row, 'getBoundingClientRect', { configurable: true, value: () => rect });
-    Object.defineProperty(row, 'scrollWidth', { configurable: true, get: () => scrollWidth });
-    Object.defineProperty(keep, 'getBoundingClientRect', { configurable: true, value: () => ({ ...rect, left: 24, right: 200, width: 176 }) });
-    let barRight = 1000;
-    Object.defineProperty(bar, 'getBoundingClientRect', { configurable: true, value: () => ({ ...rect, left: 24, right: barRight, width: barRight - 24 }) });
+    const left = document.createElement('div'), right = document.createElement('div'), row = document.createElement('div');
+    right.append(row); bar.append(left, right); document.body.append(bar);
+    const width = (el: HTMLElement, read: () => number) => { el.getBoundingClientRect = () => ({ width: read() }) as DOMRect; };
+    width(bar, () => sizes.bar);
+    width(row, () => sizes.row);
+    width(right, () => sizes.row + sizes.beside);
+    width(left, () => (left.style.width === 'max-content' ? sizes.left : sizes.bar - sizes.row - sizes.beside));
     const ref: { current: HTMLElement | null } = { current: row };
-    const { result, rerender } = renderHook(({ frozen }: { frozen: boolean }) => useChipValuesFit(ref, { enabled: true, frozen }), { initialProps: { frozen: false } });
+    return { left, ...renderHook(({ frozen }: { frozen: boolean }) => useChipValuesFit(ref, { enabled: true, frozen }), { initialProps: { frozen: false } }) };
+  }
+
+  it('shows the values in a bar whose left group stretches right up to the row', () => {
+    const { result, left } = topBar({ bar: 1392, left: 600, row: 560, beside: 36 });
     expect(result.current).toBe(true);
-    // The long row spills past the left group: every pill goes short together.
-    rect.left = 150; rect.width = 750;
-    scrollWidth = 750;
+    expect(left.style.width).toBe('');
+  });
+
+  it('every pill goes short together when the long row does not fit, and comes back with the room', () => {
+    const sizes = { bar: 1000, left: 600, row: 560, beside: 36 };
+    const { result } = topBar(sizes);
+    expect(result.current).toBe(false);
+    sizes.row = 380; // the short row
     act(() => fireResize());
     expect(result.current).toBe(false);
-    // Still short while the room is smaller than the long row was.
-    act(() => fireResize());
-    expect(result.current).toBe(false);
-    // Wider window: the anchored right edge moves out and the room fits the long row again.
-    barRight = 1200;
-    rect.left = 500; rect.right = 1100; rect.width = 600;
+    sizes.bar = 1203; // a pixel under 600 + 560 + 36 + the gap, then exactly that
     act(() => fireResize());
     expect(result.current).toBe(true);
-    // With a menu open the answer is frozen even when the room shrinks.
+    sizes.row = 560; sizes.bar = 1202;
+    act(() => fireResize());
+    expect(result.current).toBe(false);
+  });
+
+  it('never moves while a menu is open, and measures when it closes', () => {
+    const sizes = { bar: 1392, left: 600, row: 560, beside: 36 };
+    const { result, rerender } = topBar(sizes);
     rerender({ frozen: true });
-    rect.left = 100; rect.width = 1000;
+    sizes.row = 900;
     act(() => fireResize());
     expect(result.current).toBe(true);
-    // Closing the menu measures the room as it stands.
     rerender({ frozen: false });
     expect(result.current).toBe(false);
+    // A shorter pick made while short is tried again when its menu closes.
+    rerender({ frozen: true });
+    sizes.row = 500;
+    rerender({ frozen: false });
+    expect(result.current).toBe(true);
   });
 });

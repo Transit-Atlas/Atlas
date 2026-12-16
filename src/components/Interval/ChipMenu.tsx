@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { PillLabelValue } from '../ui/PillCount';
 import { ChevronDown } from 'lucide-react';
 import { FLOATING_CARD, PANEL_ENTER_TOP, TRANSITION_SLOW } from '../../styles';
@@ -33,76 +33,65 @@ export function ChipDot({ show }: { show: boolean }) {
  */
 const ChipValuesContext = createContext(true);
 
-/** The room a chip row has: the box it must stay inside, and the right edge it is anchored to while it grows and shrinks. */
-export interface ChipRowRoom { left: number; right: number; anchorRight: number }
-
-/** A chip row's room: in the top bar, from the bar's right edge back to the group on its left; elsewhere, its parent box. */
-export function chipRowRoom(el: HTMLElement): ChipRowRoom {
-  const rect = el.getBoundingClientRect();
-  const bar = el.closest(MAP_TOP_BAR_SELECTOR);
-  if (bar) {
-    const barRect = bar.getBoundingClientRect();
-    const keep = bar.firstElementChild?.getBoundingClientRect();
-    return { left: keep ? keep.right + 8 : barRect.left, right: barRect.right, anchorRight: rect.right };
-  }
-  const parent = el.parentElement?.getBoundingClientRect();
-  return parent ? { left: parent.left, right: parent.right, anchorRight: parent.right } : { left: 0, right: rect.right, anchorRight: rect.right };
+/** An element's width when nothing stretches, squeezes or wraps it: read for a moment, then put back before anything is painted. */
+function naturalWidth(el: HTMLElement): number {
+  const { flex, width, minWidth, maxWidth } = el.style;
+  Object.assign(el.style, { flex: '0 0 auto', width: 'max-content', minWidth: '0', maxWidth: 'none' });
+  const natural = el.getBoundingClientRect().width;
+  Object.assign(el.style, { flex, width, minWidth, maxWidth });
+  return natural;
 }
 
-/** Whether a row showing its pills' values stays inside its room (1px of slack for rounding). */
-export const chipRowFits = (rect: { left: number; right: number }, room: ChipRowRoom): boolean =>
-  rect.left >= room.left - 1 && rect.right <= room.right + 1;
+/** The gap kept between the top bar's left group and the chip row. */
+const ROW_GAP_PX = 8;
+
+/**
+ * The width a chip row may take in the top bar: the bar, less what its left group (logo, search, tabs) needs and what
+ * sits beside the row. The left group stretches to fill the bar, so its own box says nothing about the room left over.
+ * Outside the top bar nothing is measured.
+ */
+export function chipRowRoom(el: HTMLElement): number {
+  const bar = el.closest<HTMLElement>(MAP_TOP_BAR_SELECTOR);
+  if (!bar) return Infinity;
+  let room = bar.getBoundingClientRect().width - ROW_GAP_PX;
+  for (const child of Array.from(bar.children) as HTMLElement[]) {
+    room -= child.contains(el) ? child.getBoundingClientRect().width - el.getBoundingClientRect().width : naturalWidth(child);
+  }
+  return room;
+}
 
 /**
  * One measured answer for a chip row: true while every pill's value fits the room the row has, false (every pill
- * back to its short name, dot as usual) when the whole row would not fit. Measured once per width change (the row,
- * its top bar and its parent are watched; the row's own changes are watched for a new pick), and never while a menu
- * is open (`frozen`), so the row cannot jump under an open menu. Off (`enabled` false, the phone layout) is always
- * the short form. The long width is remembered while short, so the values come back only when the room is back.
+ * back to its short name, dot as usual) when the whole row would not fit. Never measured while a menu is open
+ * (`frozen`), so the row cannot jump under it; a closing menu tries the long form again, since the pick may have
+ * changed its width. Each answer is settled before the browser paints. Off (`enabled` false) is always the short form.
  */
 export function useChipValuesFit(ref: RefObject<HTMLElement | null>, { enabled, frozen }: { enabled: boolean; frozen: boolean }): boolean {
   const [showValues, setShowValues] = useState(true);
+  /** The long row's width, kept while short so the values come back only when the room does. */
   const needed = useRef(0);
   const showRef = useRef(showValues);
   const frozenRef = useRef(frozen);
-  const enabledRef = useRef(enabled);
-  const checkRef = useRef<() => void>(() => {});
-  useLayoutEffect(() => {
-    showRef.current = showValues;
-    frozenRef.current = frozen;
-    enabledRef.current = enabled;
-  });
-  useLayoutEffect(() => {
+  useLayoutEffect(() => { showRef.current = showValues; frozenRef.current = frozen; });
+  const check = useCallback(() => {
     const el = ref.current;
-    if (!enabled) { setShowValues(false); return; }
-    if (!el) return;
-    if (!showRef.current && needed.current === 0) setShowValues(true);
-    const check = () => {
-      if (frozenRef.current || !enabledRef.current) return;
-      const node = ref.current ?? el;
-      const room = chipRowRoom(node);
-      const rect = node.getBoundingClientRect();
-      if (showRef.current) {
-        needed.current = Math.max(rect.width, node.scrollWidth);
-        if (!chipRowFits(rect, room)) setShowValues(false);
-      } else if (needed.current > 0 && room.anchorRight - room.left >= needed.current - 1) {
-        setShowValues(true);
-      }
-    };
-    checkRef.current = check;
-    check();
-    if (typeof ResizeObserver === 'undefined') return;
+    if (!el || frozenRef.current) return;
+    if (showRef.current) needed.current = naturalWidth(el);
+    setShowValues(needed.current <= chipRowRoom(el) + 1);
+  }, [ref]);
+  useLayoutEffect(() => {
+    if (!enabled || frozen) return;
+    if (showRef.current) check(); else setShowValues(true);
+  }, [enabled, frozen, check]);
+  useLayoutEffect(() => { if (enabled) check(); }, [enabled, showValues, check]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(check);
-    ro.observe(el);
     const bar = el.closest(MAP_TOP_BAR_SELECTOR);
-    if (bar) ro.observe(bar);
-    if (el.parentElement) ro.observe(el.parentElement);
-    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(check);
-    mo?.observe(el, { childList: true, subtree: true, characterData: true });
-    return () => { ro.disconnect(); mo?.disconnect(); checkRef.current = () => {}; };
-  }, [ref, enabled]);
-  // A menu closing lifts the freeze: measure once for the room as it stands now.
-  useEffect(() => { if (!frozen) checkRef.current(); }, [frozen]);
+    for (const box of [el, bar, ...Array.from(bar?.firstElementChild?.children ?? [])]) if (box) ro.observe(box);
+    return () => ro.disconnect();
+  }, [ref, enabled, check]);
   return enabled && showValues;
 }
 

@@ -244,11 +244,13 @@ export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, 
   }, [open]);
   const filtered = single || selectedAgencies.size < agencies.length;
   const only = selectedAgencies.size === 1 ? agencies.find(a => a.slug === [...selectedAgencies][0]) : undefined;
+  // The list picks a parent agency (MTA New York, exo) as one row, so its feeds count as one here too.
+  const entries = groupAgencies(agencies.filter(a => selectedAgencies.has(a.slug)));
   const onlyNames = only ? agencyNames(only) : undefined;
   const value = !filtered ? undefined : onlyNames
     ? <span className="inline-block truncate align-bottom" style={{ maxWidth: `${AGENCY_NAME_MAX_CHARS}ch` }} title={onlyNames.full !== onlyNames.name || onlyNames.name.length > AGENCY_NAME_MAX_CHARS ? onlyNames.full : undefined}>{onlyNames.name}</span>
-    : String(selectedAgencies.size);
-  const ariaLabel = !filtered ? undefined : `${AGENCIES_FILTER_LABEL}: ${onlyNames ? onlyNames.full : countOf(selectedAgencies.size, 'agency', 'agencies')}`;
+    : entries.length === 1 ? agencyGroupName(entries[0], a => a.name) : String(entries.length);
+  const ariaLabel = !filtered ? undefined : `${AGENCIES_FILTER_LABEL}: ${onlyNames ? onlyNames.full : entries.length === 1 ? agencyGroupName(entries[0], a => a.name) : countOf(entries.length, 'agency', 'agencies')}`;
   return (
     <ChipMenu label={AGENCIES_FILTER_LABEL} value={value} ariaLabel={ariaLabel} active={filtered} open={open} onToggle={onToggle} panelClassName="w-56">
       <AgenciesPanel
@@ -489,7 +491,8 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   const chipRow = (chips: React.ReactNode) => <div ref={rowRef} className="flex items-center gap-2">{chips}</div>;
 
   if (variant === 'side') {
-    return <ChipValues {...chipValues}>{chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>)}</ChipValues>;
+    // The side's own heading, right beside these, already spells out its day, time and frequency.
+    return <ChipValues {...chipValues} enabled={false}>{chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>)}</ChipValues>;
   }
 
   // CIV-1567 (beta): the full row, Compare's shared group, History's row, Studio's map row and a Studio page's empty row

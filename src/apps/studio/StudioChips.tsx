@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { StudioSettingsGear } from './StudioSettings';
 import type { SettingsSection } from '../../components/Interval/FilterPanel';
-import { ChipMenu, ChipOptions, useChipRow, type ChipOption } from '../../components/Interval/ChipMenu';
+import { ChipMenu, ChipOptions, ChipValues, useChipRow, type ChipOption } from '../../components/Interval/ChipMenu';
 
 /** One of Studio's menus in the top bar: what its chip shows, its choices and the current one. */
 export interface StudioMenu {
@@ -53,6 +53,7 @@ export default function StudioChips({ container, menus, settings }: { container:
   ];
   // CIV-5733: `container` is Studio's fold slot (ModeFoldSlot), so these chips fold in and out with the page.
   return createPortal(
+    <ChipValues fitRef={rowRef} enabled frozen={openChip != null}>
     <div ref={rowRef} className="hidden sm:flex min-w-0 flex-wrap justify-end items-center gap-2 pointer-events-auto">
       {menus.map(m => m && !m.inSettings && (
         <Fragment key={m.key}>
@@ -67,7 +68,8 @@ export default function StudioChips({ container, menus, settings }: { container:
       ))}
       {/* CIV-2006: the main app's Settings gear, last in the row as on the main map. */}
       <StudioSettingsGear section={sections} />
-    </div>,
+    </div>
+    </ChipValues>,
     container,
   );
 }
