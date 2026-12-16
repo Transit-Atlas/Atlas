@@ -52,5 +52,13 @@
   "lastFeedStart": "20260819",
   "lastTimetableKey": "5a72d2286b94e491",
   "timetableChangedAt": "20260819",
-  "lastProcessConfigKey": "fef446ff66be0b30"
+  "lastProcessConfigKey": "fef446ff66be0b30",
+  "preprocess": "interpolate-untimed-stops",
+  "exceptionNotes": {
+    "preprocess": {
+      "reason": "The feed times only some stops on each trip (45 of its 70 stops are never timed), so every stop between timepoints was dropped from stop cards.",
+      "issue": "CIV-6077",
+      "date": "2026-12-15"
+    }
+  }
 }

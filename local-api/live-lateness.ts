@@ -19,7 +19,7 @@ import { recentFromSnapshots } from '../shared/liveCore.js';
 import { delayStatus } from '../shared/liveDelayStatus.js';
 import { LIVE_TRIP_STOPS_MAX_MIN, LIVE_TRIP_START_SLACK_SEC, onTimeWindow } from '../shared/rules/live.js';
 import { measureLateness, routeTripTimesFile, sameTimetableStopPlace, type RouteTripTimes } from '../shared/tripTimes.js';
-import { serviceDayStartEpoch } from '../shared/liveVehicleDelay.js';
+import { previousServiceDayStartEpoch, serviceDayStartEpoch } from '../shared/liveVehicleDelay.js';
 import type { PositionSample } from '../shared/segmentDelay.js';
 import { folderLiveFiles, liveFiles } from './liveFiles.js';
 import { routeNames } from './routeNames.js';
@@ -79,7 +79,7 @@ async function handler(req: Request): Promise<Response> {
     const firstDep = trip?.t[0]?.[1];
     if (trip && firstDep != null) {
       const dayStart = serviceDayStartEpoch(now, timeZone);
-      const starts = [dayStart + firstDep, serviceDayStartEpoch(dayStart - 3600, timeZone) + firstDep].filter(t => t <= now);
+      const starts = [dayStart + firstDep, previousServiceDayStartEpoch(dayStart, timeZone) + firstDep].filter(t => t <= now);
       const began = starts.length ? Math.max(...starts) : now;
       const from = Math.max(began - LIVE_TRIP_START_SLACK_SEC, now - LIVE_TRIP_STOPS_MAX_MIN * 60);
       const windowStart = now - NOW_WINDOW_MIN * 60;

@@ -139,7 +139,7 @@ export function PeriodPicker({ value, onChange, withHours = false, now }: { valu
         const isNow = key === NOW_PERIOD;
         const extra = !withHours ? null : isNow ? (value !== 'all' ? PERIOD_LABELS[value] : null) : formatPeriodRange(key as PeriodKey);
         const pill = (
-          <Pill size="segment" key={key} onClick={isNow ? now!.pick : () => onChange(key as PeriodKey)} selected={isNow ? !!now?.active : !now?.active && value === key} {...(isNow ? point : {})}>
+          <Pill size="segment" key={key} onClick={isNow ? now!.pick : () => onChange(key as PeriodKey)} selected={isNow ? !!now?.active : !now?.active && value === key} disabled={isNow ? !!now?.disabled : undefined} className={isNow && now?.disabled ? 'opacity-40' : ''} {...(isNow ? point : {})}>
             {name}
             {extra && <span className="ml-1 font-normal opacity-70 whitespace-nowrap">{extra}</span>}
           </Pill>

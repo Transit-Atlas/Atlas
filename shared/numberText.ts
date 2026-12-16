@@ -27,6 +27,13 @@ export function compactCountParts(n: number): { figure: string; word: string } {
   return { figure: minus(Math.abs(x) >= 99.95 ? x.toFixed(0) : x.toFixed(1)), word };
 }
 
+const COMPACT_LETTER: Record<string, string> = { billion: 'B', million: 'M' };
+/** The same figure with its unit's letter beside it ("63.2B", "261M"), for a big number whose size must read at a glance. */
+export const compactCountShort = (n: number): string => {
+  const { figure, word } = compactCountParts(n);
+  return `${figure}${COMPACT_LETTER[word] ?? ''}`;
+};
+
 const SMALL_NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** "five": a small count (up to ten) written as a word, as in a caption; larger counts as countText. */
 export const countWord = (n: number): string => SMALL_NUMBER_WORDS[n] ?? countText(n);

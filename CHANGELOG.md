@@ -6,10 +6,20 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **A frequency band exactly as long as its template run no longer collapses to one bus**: UGA North South Night read with no evening headway though buses ran every 20 to 30 minutes, because each one-hour band was mistaken for a single trip.
+- **UGA and All Points Transit stop cards now list the stops between timepoints**: their feeds leave those times blank, so most stops showed no buses; the times are now filled in from the distance between timed stops.
+- **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
 - **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.
+- **The Atlas MCP's stop lists say where a route continues past its last listed stop**: RTL 98's list ended mid-route with no sign it was partial, so answers now name its real end and say the stops in between are not listed.
+- **Atlas Studio's "what's running near me" now reads one service day**: asked at 4:42 AM on a Monday, it set Sunday's overnight figure beside weekday first and last trips; the first and last trips, the figure for now, and the day named in the answer now all read the day the service belongs to.
+- **History now says "limited" for a year whose reading is limited**: Spokane 124 in 2025 read blank on the route card and was missing from the MCP answer, though the route had no steady frequency that year.
+- **Time's "Now" reads the clock of the agency you are looking at**: it could read your own clock, so a Toronto viewer looking at Vancouver at 8:30 PM Eastern read Evening instead of PM peak; with no agency in view it is greyed out.
+- **The page name in a page's "On this page" menu now takes you back to the top**: clicking it on Build stats and the other pages with that menu scrolls to the top, drops the section from the address and lands you on the page heading.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.
 - **Atlas Studio counts a route once at a station platform that has two stop IDs**: Ottawa's 19 at Hurdman D was listed twice, because an old ID with no buses was read as the whole station.
+- **MCP Analytics counts every link that came back**: Returning links read 0 over 28 days but 1 over the last 14, because a link first used inside the period never counted.
+- **Build stats shows each figure once, on one card style**: hours, AI hours and commits appeared twice, in cards that looked different.
+- **The arrow in links such as "Go to Atlas →" is as bold as it was**: on a computer its line had thinned when everything got smaller, so it looked faint beside the words.
 - **History no longer shows a change where only the way a schedule was read changed**: STM 64's AM peak read "30 → 8 min" though its service hadn't improved; two schedules read in different ways now show no change between them.
 - **The Atlas MCP page no longer compares asking it to asking a colleague**: the tool answers from Atlas’s figures, which a colleague can’t, so the comparison undersold it.
 - **The About page headline now says "There’s the schedule. Then there’s what happens on the street."**: the old line said only "scheduled", which left out what Live records.
@@ -25,6 +35,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A platform where a route only drops riders off no longer lists it**: Kennedy Station's drop-off platform showed 11 TTC routes as "Irregular" though only the 943 picks up there.
 - **Privacy and Terms say "the Atlas website" instead of engineering words, and name the AI apps Atlas MCP works with from its supported list**: "Public/Beta deployment" and "production build" meant nothing to readers, and the hand-typed "such as Claude" would go stale as apps are added.
 - **The About page shows Map, Live, Studio and the MCP as full-size cards with a picture of each**: the small cards had no room to show what each product looks like.
+- **A stop card no longer lists a destination as "Irregular" at hours none of its buses come**: the row stayed only because the route runs elsewhere then; it is now left off, as other rows with no buses are.
 - **The stop card no longer gives another stop's end time**: TriMet 31 read "until 9:40 PM" at stops where its last bus is as late as 10:03 PM; those rows now read how often their own buses come.
 - **A stop's trip count no longer counts a one-off trip twice**: a trip that runs alone on its path was added to a count that sometimes already held it, so a stop with 2 buses could read "3 trips".
 - **A stop where only one or two of a route's buses come says how many trips, not "every 59 min"**: the card borrowed the frequency from another stop on the route (GO 41 late in the evening).
