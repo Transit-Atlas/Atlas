@@ -144,12 +144,13 @@ export function oneSlowWait(edge: { from?: number; before?: number; early?: read
 }
 
 /**
- * The earlier buses an edge's words name, in minutes after midnight: the one before a single slow wait (CIV-5882), or two at unequal
- * waits ("At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM", CIV-6272). Null where the words name none.
+ * The earlier buses an edge's words name, in minutes after midnight: the one before a single slow wait (CIV-5882), or all of those
+ * the pipeline lists (`early`, CIV-6272: "At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM"). Null where the words name none.
+ * All, not two: "every 257 min, then every 17 from 2:10 PM" would be buses at 9:13, 9:33 and 9:53 AM (Staten Island S59).
  */
 export function earlyBusesNamed(edge: PeriodEdge): readonly number[] | null {
   if (oneSlowWait(edge)) return [edge.from! - edge.before!];
-  return edge.from != null && edge.early?.length === 2 ? edge.early : null;
+  return edge.from != null && edge.early?.length ? edge.early : null;
 }
 
 /** "every 30 min until 5:55 PM" / "every 9 min from 7:17 AM" for one edge. */
@@ -166,7 +167,7 @@ export function periodEdgeText(edge: PeriodEdge): string {
   // CIV-5882 (Ryan: "But then it doesn't say there is a first trip before 6:38"): the one earlier bus is named, at the time it
   // leaves (`before` minutes before `from`): "At 6 AM, then every 15 min from 6:38 AM".
   // Never "Starts at": the bus is the first one in this part of the day, not always the day's (Spokane 25 runs from 5:20 AM).
-  const text = early ? `At ${early.map(t => clockTime(t)).join(' and ')}, then ${shape}` : shape;
+  const text = early ? `At ${early.map(t => clockTime(t)).join(', ').replace(/, ([^,]+)$/, ' and $1')}, then ${shape}` : shape;
   return edge.partOfRoute ? `${text} ${ON_PART_OF_ROUTE}` : text;
 }
 

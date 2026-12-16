@@ -43,7 +43,7 @@ export function periodCell(d: StudioRouteDay | null, k: PeriodKey): { main: stri
   const edge = d.edge?.[k];
   if (!edge) return { main: headwayAmount(d.headway[k]), note: null };
   const { main, note } = periodShapeParts(periodEdgeText(edge));
-  // CIV-5882, CIV-6272: one or two early buses before steady service keeps the card's own words over two lines ("At 6 AM" / "then every 15 min from
+  // CIV-5882, CIV-6272: one or more early buses before steady service keeps the card's own words over two lines ("At 6 AM" / "then every 15 min from
   // 6:38 AM"), so the early bus isn't dropped and the spacing isn't said twice.
   if (earlyBusesNamed(edge)) return { main, note };
   // CIV-3164 (Ryan, 2026-11-28, picked "1": "—" with "15 min from 2:26 PM" under it): a time of day that runs only part of the

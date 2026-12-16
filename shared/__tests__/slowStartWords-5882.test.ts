@@ -27,6 +27,11 @@ describe('one slow first wait is not the spacing (CIV-5882)', () => {
     expect(headwayScheduleLine(periodEdgeText(rfta), '9 AM', '3 PM', true)).toBe('At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM to 3 PM');
     expect(periodEdgeText(rfta)).toBe('At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM');
   });
+  it('three or more are all named, never "every 257 min" (Staten Island S59, weekday midday)', () => {
+    const s59 = { from: 850, every: 17, before: 257, early: [553, 573, 593] };
+    expect(periodEdgeText(s59)).toBe('At 9:13 AM, 9:33 AM and 9:53 AM, then every 17 min from 2:10 PM');
+    expect(headwayScheduleLine(periodEdgeText(s59), '9 AM', '3 PM', true)).toBe('At 9:13 AM, 9:33 AM and 9:53 AM, then every 17 min from 2:10 PM to 3 PM');
+  });
   it('a plain start and an end that slows down are unchanged', () => {
     expect(periodEdgeText({ from: 12 * 60 + 40, every: 24 })).toBe('every 24 min from 12:40 PM');
     expect(periodEdgeText({ until: 20 * 60 + 57, every: 15, then: 30 })).toBe('every 15 min until 8:57 PM, then every 30 min');
