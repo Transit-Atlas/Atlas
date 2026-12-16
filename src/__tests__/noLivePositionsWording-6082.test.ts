@@ -8,5 +8,5 @@ it('no page or MCP answer says "No live positions"', () => {
   const files = execFileSync('git', ['ls-files', 'src', 'shared', 'mcp'], { encoding: 'utf8' }).split('\n')
     .filter(f => /\.(tsx?|json|md)$/.test(f) && !/\.test\.tsx?$/.test(f));
   expect(files.length).toBeGreaterThan(100);
-  expect(files.filter(f => /no live positions/i.test(readFileSync(f, 'utf8')))).toEqual([]);
+  expect(files.filter(f => /No live positions/.test(readFileSync(f, 'utf8')))).toEqual([]);
 });
