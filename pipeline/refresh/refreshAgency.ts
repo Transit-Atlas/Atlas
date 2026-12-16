@@ -5,7 +5,7 @@ import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, rawFeedArch
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
 import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
-import { serviceWeekKey } from '../serviceWeekKey.js';
+import { serviceWeekRead } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
 import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, pickFeedSource, timetableContentKey, zipContentKey } from '../feedPeek.js';
@@ -184,7 +184,8 @@ export async function refreshAgency(
   // CIV-1011 stage 4: the week the map reads moves with the run date, so an unchanged zip whose
   // picked week moved is reprocessed.
   // #2127: an agency named in a watched-speed entry also reprocesses when its entries changed, so the warning marks reach it.
-  const baseWeek = await serviceWeekKey(buf, undefined, { region: agency.region });
+  const weekRead = await serviceWeekRead(buf, undefined, { region: agency.region });
+  const baseWeek = weekRead?.key ?? null;
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
   // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
@@ -201,6 +202,7 @@ export async function refreshAgency(
     referenceDateFromRunDate: agency.referenceDateFromRunDate,
     serviceWeek,
     lastServiceWeek: agency.lastServiceWeek,
+    historyDue: !!agency.historyWaiting && !!weekRead && !weekRead.unusual,
     zipDigest: feedDigest,
     lastRawArchiveKey: agency.lastRawArchiveKey,
     archivedRawKey: rawArchiveKeyDigest(agency.lastRawArchiveKey) ? null : await newestArchivedRawKey(agency, expiryToday),
@@ -456,11 +458,13 @@ export async function refreshAgency(
   // Write a compact headway snapshot for history tracking (all agencies with a feedUrl).
   // CIV-5450: routes the map leaves out only so they aren't drawn twice (KCM's streetcars) get their own pass, at the map's
   // reference date, and join History's features only; the map's files above are already built without them.
-  // CIV-6050: nothing is saved from a holiday or break week: the last ordinary reading stays, and the week key moves when the week
-  // does (serviceWeekKey), so the next ordinary week is processed and saved.
+  // CIV-6050: nothing is saved from a holiday or break week: the last ordinary reading stays, and historyWaiting has
+  // the next ordinary week processed and saved even where nothing else moved.
   if (primary.unusualWeek) {
     writeLog(`  history: not saved, a ${primary.unusualWeek} week (${serviceWeek ?? primary.serviceWeekStart}); the last ordinary reading stays\n`);
+    agency.historyWaiting = primary.unusualWeek;
   } else {
+    delete agency.historyWaiting;
     const historyOnly = historyOnlyExcludedConfig(agency);
     const extra = historyOnly ? await processAgencyFeeds(buf, [], historyOnly, { referenceDate: primary.referenceDate, fileDate: feedObtainedAt, force: false }) : null;
     const historyFeatures = extra

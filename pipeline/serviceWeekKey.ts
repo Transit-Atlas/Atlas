@@ -13,10 +13,27 @@
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
-import { DAY_NAMES, MAP_WEEK, pickRiderWeek, serviceAnchor } from './serviceDays.js';
+import { DAY_NAMES, MAP_WEEK, pickRiderWeek, serviceAnchor, type RiderWeek, type ServiceWeek } from './serviceDays.js';
+import { WEEKDAYS } from '../shared/rules/days.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 
 export async function serviceWeekKey(buf: Buffer, anchor: string = serviceAnchor(), opts: { region?: string | null } = {}): Promise<string | null> {
+  return (await serviceWeekRead(buf, anchor, opts))?.key ?? null;
+}
+
+/**
+ * CIV-6050: the services each day of the read week runs, as the key holds them. A public holiday left out of the weekday reads
+ * as the other weekdays where those are all alike, since nothing in the figures changes then: without this every agency's key
+ * would move on every holiday week, and the weekly refresh would process all of them at once, past its time limit.
+ */
+export function weekServicesText(week: Pick<ServiceWeek, 'dates' | 'services'>): string {
+  const read = WEEKDAYS.filter(day => week.dates[day] != null).map(day => week.services[day].join(','));
+  const alike = read.length > 0 && read.every(text => text === read[0]) ? read[0] : null;
+  return DAY_NAMES.map(day => `${day}:${week.dates[day] == null && alike != null && WEEKDAYS.includes(day) ? alike : week.services[day].join(',')}`).join('|');
+}
+
+/** The week key (above), with why the week is no ordinary one (RiderWeek.unusual), read in the same pass. Null when the zip can't be read. */
+export async function serviceWeekRead(buf: Buffer, anchor: string = serviceAnchor(), opts: { region?: string | null } = {}): Promise<{ key: string; unusual: RiderWeek['unusual'] } | null> {
   try {
     const zip = await JSZip.loadAsync(buf);
     const file = (name: string) => zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`)) ?? '');
@@ -33,16 +50,14 @@ export async function serviceWeekKey(buf: Buffer, anchor: string = serviceAnchor
       runningWeek: MAP_WEEK === 'running',
       region: opts.region,
     });
-    const text = DAY_NAMES.map(day => `${day}:${week.week.services[day].join(',')}`).join('|') + `|end:${week.listingEnd?.date ?? ''}`
-      // CIV-6050: History saves nothing from a holiday or break week, so the week after one is read again even where nothing else moved.
-      + (week.unusual ? `|${week.unusual}` : '');
+    const text = `${weekServicesText(week.week)}|end:${week.listingEnd?.date ?? ''}`;
     const hash = createHash('sha1').update(text);
     for (const name of ['trips.txt', 'stop_times.txt']) {
       const entry = file(name);
       hash.update(`|${name}:`);
       if (entry) hash.update(withoutCarriageReturns(await entry.async('nodebuffer')));
     }
-    return hash.digest('hex').slice(0, 16);
+    return { key: hash.digest('hex').slice(0, 16), unusual: week.unusual };
   } catch {
     return null;
   }

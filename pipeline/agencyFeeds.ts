@@ -167,12 +167,15 @@ export interface AgencyFeedResult extends ProcessResult {
 /**
  * CIV-5468: a key of everything the agency's config tells processing (agencyProcessOptions), so the refresh reprocesses an
  * unchanged feed when the settings change. Keys are sorted, so the same settings give the same key.
+ * CIV-6050: the running week and its region's holidays are left out: they change only which week is read, which the service-week
+ * key carries, so an agency whose week reads the same isn't processed again for them.
  */
 export function processConfigKey(agency: AgencyFeedConfig): string {
   const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object'
     ? Object.fromEntries(Object.keys(v as object).sort().map(k => [k, sorted((v as Record<string, unknown>)[k])]).filter(([, x]) => x !== undefined))
     : v);
-  return createHash('sha256').update(JSON.stringify(sorted(agencyProcessOptions(agency)))).digest('hex').slice(0, 16);
+  const { runningWeek: _week, region: _region, ...settings } = agencyProcessOptions(agency);
+  return createHash('sha256').update(JSON.stringify(sorted(settings))).digest('hex').slice(0, 16);
 }
 
 /**

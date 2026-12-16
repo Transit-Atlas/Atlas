@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { pickRiderWeek } from '../serviceDays.js';
 import { ordinaryServiceByLine } from '../ordinaryService.js';
+import { weekServicesText } from '../serviceWeekKey.js';
+import { decideRefreshSkipUnchanged } from '../refreshMeta.js';
+import { processConfigKey } from '../agencyFeeds.js';
 
 const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
 const cal = (service_id: string, start_date: string, end_date: string, on = '1111100') =>
@@ -47,6 +50,24 @@ describe('the running week', () => {
     const { week, unusual } = read('20261221', { runningWeek: false });
     expect(week.services.Wednesday).toEqual(['school', 'wk']);
     expect(unusual).toBeNull();
+  });
+});
+
+describe('what a holiday week makes the refresh process', () => {
+  const text = (anchor: string, extra = {}) => weekServicesText(read(anchor, extra).week);
+  const noSchool = { calendarDates: off('wk', '20261225', '20270101') };
+  it('nothing, where the other weekdays run as usual', () => {
+    expect(text('20261221', noSchool)).toBe(text('20261216', noSchool));
+  });
+  it('the agency whose service changes', () => expect(text('20261221')).not.toBe(text('20261216')));
+  it('the region and the running week are not settings: the week key carries them', () => {
+    const agency = { slug: 'x' } as never;
+    expect(processConfigKey({ ...(agency as object), region: 'Ontario' } as never)).toBe(processConfigKey(agency));
+  });
+  it('an agency History skipped is processed in the next ordinary week, though nothing else moved', () => {
+    const same = { forceRefresh: false, hasSupplementals: false, feedExpired: false, peekedExpiry: '20270430', peekedVersion: null, serviceWeek: 'k', lastServiceWeek: 'k', contentKey: 'c', lastFeedContentKey: 'c' };
+    expect(decideRefreshSkipUnchanged(same as never).skip).toBe(true);
+    expect(decideRefreshSkipUnchanged({ ...same, historyDue: true } as never).skip).toBe(false);
   });
 });
 
