@@ -2,6 +2,7 @@
  * The options and result of processGtfsBuffer (process-core.ts), split out so process-core stays under the line cap.
  * Types only; process-core re-exports both.
  */
+import type { AgencyFeedConfig } from './agencyFeeds.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { NoTripPeriodsByRoute } from './noTripPeriods.js';
 import type { GtfsData, AnalysisResult, RawRouteDepartures } from '../types/gtfs.js';
@@ -37,8 +38,8 @@ export interface ProcessOptions extends GtfsTransformOptions {
   quietTails?: QuietTailRow[];
   /** CIV-3777 (Brampton only): the routes (by short name) whose directions with a no-number main stretch still give each branch its own card line from its branch pieces (#2086). */
   branchLinesUnderNoNumberTrunk?: string[];
-  /** CIV-6260 (Ryan, 2026-12-16, picked 2): the Shared stretch line and the hour chart's key name the branches they count, from the codes the signs give (TTC: "Shared stretch of 504 and 504C"). */
-  sharedLineNamesBranches?: boolean;
+  /** CIV-6260: the agency's setting, described at AgencyFeedConfig. */
+  sharedLineNamesBranches?: AgencyFeedConfig['sharedLineNamesBranches'];
   /** CIV-3928 (NJ Transit only): an irregular row's pooled stop values count only its own destination, so the stop card shows them. */
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
