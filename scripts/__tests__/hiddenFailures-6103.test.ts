@@ -102,7 +102,7 @@ describe("the merge check's run is red when its verdict isn't a pass", () => {
   it('merge-ready.sh and worker-merge-check.sh wait for "completed" and read the artifact, never the colour', () => {
     const lib = readFileSync(join(ROOT, 'scripts/ops/merge-batch-lib.sh'), 'utf8');
     expect(lib).toContain('[ "$status" = completed ] && break');
-    expect(lib).toContain('gh run download "$run_id" -n merge-check-result');
+    expect(lib).toContain('gh_download "$dir" result.txt "$run_id" -n merge-check-result');
     for (const f of ['merge-batch-lib.sh', 'merge-ready.sh', 'worker-merge-check.sh', 'merge-check-cloud.sh']) {
       expect(readFileSync(join(ROOT, 'scripts/ops', f), 'utf8'), f).not.toMatch(/--exit-status|\bconclusion\b/);
     }

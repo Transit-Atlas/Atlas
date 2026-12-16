@@ -51,7 +51,7 @@ cloud_run_tag() {
     return 5
   fi
   dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
-  if ! gh run download "$run_id" -n merge-check-result -D "$dir" >/dev/null 2>&1 || [ ! -s "$dir/result.txt" ]; then
+  if ! gh_download "$dir" result.txt "$run_id" -n merge-check-result; then
     echo "The cloud run ended without a result ($CLOUD_URL)." >&2; rm -rf "$dir"; return 5
   fi
   CLOUD_RESULT="$dir/result.txt"

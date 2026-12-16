@@ -9,6 +9,11 @@
 #                                   (free: it counts against no limit) and, if the core limit is spent, sleeps until
 #                                   its reset, then returns 1 so the caller polls again without counting the wait
 #                                   against its own time limit (GH_WAIT_SLEPT holds the seconds slept). Never exits.
+#   gh_download <dir> <file> <gh run download args...>
+#                                   downloads a run's artifact into <dir> and returns 0 once <file> is there and not
+#                                   empty. A spent limit waits for its reset and tries again; any other failure is tried
+#                                   GH_DOWNLOAD_TRIES (3) times, 10 seconds apart. CIV-6282: a finished merge check was
+#                                   thrown away on 2026-12-16 because its result was asked for once, at the limit.
 # GH_BIN (gh), GH_WAIT_SLEEP (sleep) and GH_WAIT_NOW (date +%s) can be swapped for tests.
 
 gh_poll_delay() {
@@ -34,4 +39,17 @@ gh_poll() {
     GH_WAIT_SLEPT=$pause
   fi
   return 1
+}
+
+gh_download() {
+  local dir="$1" file="$2" tries=0 resets=0
+  shift 2
+  while :; do
+    if gh_poll run download "$@" -D "$dir" >/dev/null && [ -s "$dir/$file" ]; then return 0; fi
+    # Two resets are two hours: past that the caller is told there is no result.
+    if [ "${GH_WAIT_SLEPT:-0}" -gt 0 ] && [ "$resets" -lt 2 ]; then resets=$((resets + 1)); continue; fi
+    tries=$((tries + 1))
+    [ "$tries" -ge "${GH_DOWNLOAD_TRIES:-3}" ] && return 1
+    ${GH_WAIT_SLEEP:-sleep} 10
+  done
 }
