@@ -58,6 +58,20 @@ function minutesPast(p: ShapeProperties, period: PeriodKey, edge: PeriodEdge): n
 }
 
 /**
+ * A direction's last (or first) trip where it falls inside the period and the direction runs at `every` or better until (or from) then, though
+ * not early (or late) enough to be marked as an edge: Halifax 1 weekday Late ends at 12:42 AM one way and 1:07 AM the other.
+ */
+const runsAt = (p: ShapeProperties, period: PeriodKey, every: number) => (p.directionFilterHeadwayByPeriod?.[period] ?? Infinity) <= every;
+function lastInside(p: ShapeProperties, period: PeriodKey, every: number): number | undefined {
+  const last = directionStretch(p)?.span?.last;
+  return last != null && onServiceDay(last) < PERIOD_MINUTES[period].end - every && runsAt(p, period, every) ? last : undefined;
+}
+function firstInside(p: ShapeProperties, period: PeriodKey, every: number): number | undefined {
+  const first = directionStretch(p)?.span?.first;
+  return first != null && onServiceDay(first) > PERIOD_MINUTES[period].start + every && runsAt(p, period, every) ? first : undefined;
+}
+
+/**
  * #1887: a list's time is when the route stops or starts running, so it is the latest end (or earliest start) of its directions, and
  * there is none where another direction runs on past it for more than one more wait: straight through (New York 5 Saturday AM peak) or
  * starting as this one ends (New York 6 express weekday midday, to 12:47 PM one way and from 12:52 PM the other, read "until 12:47 PM").
@@ -70,8 +84,9 @@ export function routeWideEdge<E extends PeriodEdge & { partOfRoute?: boolean }>(
   const route: E = { ...edge };
   for (const p of rows) {
     const own = partwayEdgeOf(p, k);
-    if (route.until != null && own?.until != null && onServiceDay(own.until) > onServiceDay(route.until)) route.until = own.until;
-    if (route.from != null && own?.from != null && onServiceDay(own.from) < onServiceDay(route.from)) route.from = own.from;
+    const until = own?.until ?? lastInside(p, k, route.every), from = own?.from ?? firstInside(p, k, route.every);
+    if (route.until != null && until != null && onServiceDay(until) > onServiceDay(route.until)) route.until = until;
+    if (route.from != null && from != null && onServiceDay(from) < onServiceDay(route.from)) route.from = from;
   }
   return rows.some(p => minutesPast(p, k, route) > route.every) ? undefined : route;
 }
