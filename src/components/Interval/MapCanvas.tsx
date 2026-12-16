@@ -328,7 +328,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   useSelectionFraming(mapRef, mapLoaded, {
     // CIV-5990: a Studio page's open route styles the map but never frames it (CIV-5737).
     agencies, layers, selectedAgencySlug, selectedRoute: pageView ? selectedRoute : mapSelectedRoute, selectedStop, initialOnDemandSlug,
-    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding,
+    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding, frameCard: liveCardRef,
     // A Live vehicle card frames its vehicle; the route it belongs to must not refit over that.
     vehicleCardOpen: !selectedRoute && !!liveOverlay?.vehicleCardId,
     stopFromVehicleCard: vehicleCardStop,
