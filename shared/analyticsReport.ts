@@ -1,3 +1,5 @@
+import { countText, countWord } from './numberText.js';
+import { plural } from './overflowText.js';
 import { apiPath } from './rules/paths.js';
 import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
 import type { AnalyticsFilterRow } from './analyticsFilters.js';
@@ -132,6 +134,10 @@ export const ANALYTICS_COPY = {
   times: 'Times',
   /** CIV-5784: the filter breakdown under the actions chart. Not asked for: this heading (marketing panel 2026-12-14, _review/civ-5808/marketing-panel.md). */
   filters: 'Filters Visitors Changed',
+  /** CIV-6119: opens the rest of a filter's choices. Not asked for: these words and the next line's. */
+  moreChoices: (n: number) => `${countText(n)} more ${plural(n, 'choice')}`,
+  /** CIV-6119: the last line, for the filters changed too seldom for a row. */
+  fewChanges: (n: number, filters: readonly { name: string; count: number }[]) => `Changed fewer than ${countWord(n)} times: ${filters.map(f => `${f.name} (${countText(f.count)})`).join(', ')}`,
   cities: 'Top Cities',
   city: 'City',
   /** The returning-visitors card's second line: their share of all visitors. */

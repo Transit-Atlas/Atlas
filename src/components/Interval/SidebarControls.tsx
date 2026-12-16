@@ -468,6 +468,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     <>
     <div
       data-route-card-frame="true"
+      inert={!hasContent}
       className={sheetMode || promptSheet
         ? bottomSheetFrameClass(panelVisible)
         : sidebarCardFrame(panelVisible, { z: searchOverlayHidesPanel(searchFocused, query) ? Z_DROPDOWN : Z_PANEL, extra: phonePanelWidth })}
@@ -526,6 +527,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             filteredStopRoutes={filteredStopRoutes as StopRoute[]}
             stopRoutes={stopRoutes as StopRoute[]}
             period={period}
+            day={currentDay}
             nearbyConnections={nearbyConnections as NearbyConnection[]}
             liveStop={FEATURES.live && currentStop.agencySlug && currentStop.stopId
               ? { slug: currentStop.agencySlug as string, stopId: currentStop.stopId as string, lat: currentStop.lat as number, lon: currentStop.lon as number }
@@ -606,6 +608,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     </div>
     {showCardB && (
       <div
+        inert={!hasContent}
         className={sidebarCardFrame(panelVisible)}
         style={{
           ...sidebarFrameStyle(sidebarLeft, matchSearchBarWidth ? searchBarWidth : undefined),

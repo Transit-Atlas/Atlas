@@ -8,9 +8,12 @@ import fs from 'fs';
 import path from 'path';
 import { AGENCY_DAY_SUFFIXES } from '../shared/agencyDayFiles.js';
 import {
+  compareRouteRows,
   indexedWords,
+  routeSplitKeys,
   searchIndexKey,
   searchPageKey,
+  searchRouteSplitKey,
   searchRoutesKey,
   searchStopsKey,
   SEARCH_CONTENT_PREFIX,
@@ -78,12 +81,28 @@ export function buildSearchRoutes(agencies: SearchAgencyInput[]): SearchRoutesFi
         entry.box = [Math.min(entry.box[0], lon), Math.min(entry.box[1], lat), Math.max(entry.box[2], lon), Math.max(entry.box[3], lat)];
       }
     }
-    for (const e of [...byName.values()].sort((a, b) => a.routeId.localeCompare(b.routeId) || a.short.localeCompare(b.short) || a.long.localeCompare(b.long))) {
+    for (const e of [...byName.values()].sort((a, b) => compareRouteRows([a.routeId, a.short, a.long], [b.routeId, b.short, b.long]))) {
       if (!Number.isFinite(e.box[0])) continue;
       routes.push([agencyIndex, e.routeId, e.short, e.long, e.type, round3((e.box[1] + e.box[3]) / 2), round3((e.box[0] + e.box[2]) / 2)]);
     }
   });
   return { v: SEARCH_INDEX_VERSION, agencies: sorted.map(a => a.slug), routes };
+}
+
+/** routes.json split by what a search starts with (CIV-6264), each split naming only its own agencies, so a new agency changes no other split. */
+export function buildSearchRouteSplits(file: SearchRoutesFile): Map<string, SearchRoutesFile> {
+  const splits = new Map<string, SearchRoutesFile>();
+  for (const row of file.routes) {
+    const [agency, ...rest] = row, slug = file.agencies[agency];
+    for (const key of routeSplitKeys(row)) {
+      let split = splits.get(key);
+      if (!split) splits.set(key, split = { v: file.v, agencies: [], routes: [] });
+      // Rows come agency by agency, so this row's agency is the split's last one or a new one.
+      if (split.agencies[split.agencies.length - 1] !== slug) split.agencies.push(slug);
+      split.routes.push([split.agencies.length - 1, ...rest]);
+    }
+  }
+  return new Map([...splits].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
 /** Each agency's stop names, one point per name unless copies are about a kilometre apart. */
@@ -173,7 +192,7 @@ export function contentHash(body: string): string {
 }
 
 /** Every file of the index for one release: the release's own two files plus content-addressed splits and pages. */
-export function planSearchIndex(agencies: SearchAgencyInput[], releasePrefix: string): { files: SearchFile[]; stats: { routes: number; splits: number; pages: number } } {
+export function planSearchIndex(agencies: SearchAgencyInput[], releasePrefix: string): { files: SearchFile[]; stats: { routes: number; routeSplits: number; splits: number; pages: number } } {
   const files: SearchFile[] = [];
   const routes = buildSearchRoutes(agencies);
   files.push({ key: searchRoutesKey(releasePrefix), body: JSON.stringify(routes), contentAddressed: false });
@@ -188,7 +207,12 @@ export function planSearchIndex(agencies: SearchAgencyInput[], releasePrefix: st
     page[key] = [hash, body.length];
     pages.set(stopPageOf(key), page);
   }
-  const index: SearchIndexFile = { v: 1, pages: {} };
+  const index: SearchIndexFile = { v: 1, pages: {}, routes: {} };
+  for (const [key, split] of buildSearchRouteSplits(routes)) {
+    const body = JSON.stringify(split), hash = contentHash(body);
+    files.push({ key: searchRouteSplitKey(hash), body, contentAddressed: true });
+    index.routes![key] = hash;
+  }
   for (const pageKey of [...pages.keys()].sort()) {
     const body = JSON.stringify(pages.get(pageKey));
     const hash = contentHash(body);
@@ -196,7 +220,7 @@ export function planSearchIndex(agencies: SearchAgencyInput[], releasePrefix: st
     index.pages[pageKey] = hash;
   }
   files.push({ key: searchIndexKey(releasePrefix), body: JSON.stringify(index), contentAddressed: false });
-  return { files, stats: { routes: routes.routes.length, splits: splits.size, pages: pages.size } };
+  return { files, stats: { routes: routes.routes.length, routeSplits: Object.keys(index.routes!).length, splits: splits.size, pages: pages.size } };
 }
 
 /** The route and stop files build-pmtiles copied into its release folder. */

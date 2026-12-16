@@ -25,7 +25,8 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
   const currentStop = useMemo(() => {
     if (!selectedStop) return null;
     const allFeatures = Object.entries(nonCorridorLayers).flatMap(([slug, fc]) =>
-      fc.features.map(f => ({ ...f, properties: { ...f.properties, agencySlug: slug } }))
+      // The loader has already stamped the slug (useAgencyData), so a loaded feature is used as it is, never copied.
+      fc.features.map(f => (f.properties?.agencySlug === slug ? f : { ...f, properties: { ...f.properties, agencySlug: slug } }))
     );
     const stop = allFeatures.find(f => {
       const p = f.properties as any;

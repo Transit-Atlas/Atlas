@@ -304,6 +304,12 @@ html[data-keyboard-focus] [data-focus-ring]:focus-within {
   outline-offset: 2px;
 }
 
+/* Skip-link and new-page heading targets take focus without a ring, so mouse users changing pages see none (CIV-6113). */
+main[tabindex="-1"]:focus,
+h1:focus {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

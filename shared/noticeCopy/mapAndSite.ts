@@ -132,6 +132,9 @@ export const noServiceOnDayNotice = (subject: 'route' | 'agency', day: string) =
 // N35 stop-no-routes-in-period (Ryan)
 export const stopNoRoutesNotice = (periodRange: string) => `No routes stop here from ${keepRangeTogether(periodRange)}.`;
 
+// The same on a day none of the stop's routes run at all, named as N17 names it (CIV-6120: the card was blank). Not asked for: these words.
+export const stopNoRoutesOnDayNotice = (day: string) => `No routes stop here on ${isDayType(day) ? dayPlural(day) : day}.`;
+
 // N36 stop-not-found (Ryan)
 export const STOP_NOT_FOUND = "This stop couldn’t be found. It may have been moved or removed.";
 

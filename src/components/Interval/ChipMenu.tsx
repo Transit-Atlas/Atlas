@@ -1,4 +1,5 @@
-import { useCallback, createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { PillLabelValue } from '../ui/PillCount';
 import { ChevronDown } from 'lucide-react';
 import { FLOATING_CARD, PANEL_ENTER_TOP, TRANSITION_SLOW } from '../../styles';
@@ -8,6 +9,7 @@ import { MAP_TOP_BAR_SELECTOR } from '../../mapOverlayLayout';
 import { topBarChipClass } from '../ui/topBarChip';
 import { chipRowClass } from '../ui/Pill';
 import SearchBox from '../ui/SearchBox';
+import { searchFinds } from '../../../shared/searchFold';
 
 /**
  * The top bar's chip with its dropdown, one for every map view (CIV-1828): the main map's Frequency, Day, Time and Mode
@@ -145,16 +147,22 @@ export function ChipMenu({ label, value, labelHasValue = false, active, open, on
   up?: boolean;
   children: ReactNode;
 }) {
+  // CIV-6113: the popup state and Escape match the shared MenuButton, so a screen reader hears whether the menu is
+  // open and Escape closes it with focus back on the chip. The panel is a plain popup (its rows are toggle buttons and
+  // some hold a search box), not a menu, so `aria-haspopup` is generic rather than "menu".
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  useEscapeKey(() => { onToggle(); buttonRef.current?.focus(); }, open);
   const valuesFit = useContext(ChipValuesContext);
   const showValue = value !== undefined && valuesFit;
   return (
     <div className={`relative ${width ?? ''} ${className}`}>
-      <button onClick={onToggle} className={`${topBarChipClass(active)} ${width ? 'w-full' : ''}`} aria-label={ariaLabel} title={title}>
+      <button ref={buttonRef} onClick={onToggle} className={`${topBarChipClass(active)} ${width ? 'w-full' : ''}`} aria-label={ariaLabel} title={title} aria-haspopup="true" aria-expanded={open} aria-controls={open ? panelId : undefined}>
         {showValue ? <PillLabelValue label={label} value={value} /> : label}
         {arrow && <ChevronDown className={`ml-1 w-3.5 h-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}
         <ChipDot show={active && !(valuesFit && (labelHasValue || value !== undefined))} />
       </button>
-      {open && <div className={`${up ? CHIP_PANEL.replace('top-10', 'bottom-full mb-2') : CHIP_PANEL} ${panelClassName} ${width ? 'left-0 w-full' : ''}`}>{children}</div>}
+      {open && <div id={panelId} className={`${up ? CHIP_PANEL.replace('top-10', 'bottom-full mb-2') : CHIP_PANEL} ${panelClassName} ${width ? 'left-0 w-full' : ''}`}>{children}</div>}
     </div>
   );
 }
@@ -194,12 +202,11 @@ export function ChipOptions({ options, value, onPick, search }: {
     );
   });
   if (!search) return <>{rows(options)}</>;
-  const q = query.trim().toLowerCase();
   return (
     <>
       <SearchBox value={query} onChange={setQuery} placeholder={search.placeholder} autoFocus />
       <div className="max-h-64 overflow-y-auto custom-scrollbar flex flex-col gap-1">
-        {rows(q ? options.filter(o => search.text(o).toLowerCase().includes(q)) : options)}
+        {rows(options.filter(o => searchFinds(query, [search.text(o)])))}
       </div>
     </>
   );
