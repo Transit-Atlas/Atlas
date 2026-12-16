@@ -111,16 +111,22 @@ describe('both pages, one path (CIV-6107 guard)', () => {
     expect(vehicles).toContain('gaps={routeListGaps}');
     expect(vehicles).toContain('slowerDirectionGap((geoId');
     expect(read('src/apps/live/liveVehicles/RouteGroupList.tsx')).toContain('gaps?: ReadonlyMap<string, LiveRowGap>');
-    expect(read('src/components/Interval/MapCanvas.tsx')).toContain('liveRoutesOnly ? liveOverlay?.gapsByAgency : undefined');
+    expect(read('src/components/Interval/MapCanvas.tsx')).toContain('liveRoutesOnly || pageView ? liveOverlay?.gapsByAgency : undefined');
   });
 
   it('the map paints the live colours only while Live is on, grey with no reading', () => {
     const styling = read('src/components/Interval/map/useRouteStyling.ts');
-    expect(styling).toContain('liveRoutesOnly ? liveNetworkColours(liveGaps ?? {}, colorMode) : null');
+    expect(styling).toContain('liveRoutesOnly || liveGaps ? liveNetworkColours(liveGaps ?? {}, colorMode) : null');
     expect(styling).toContain('buildLiveGapColourExpression(liveColours.directions, PART_PERIOD_LINE_COLOUR)');
     // The scheduled section colours stand down in Live, so no scheduled colour shows as live.
     expect(styling).toContain("'route-segments-layer', 'selected-route-segments-layer'");
     expect(styling).toContain("liveRoutesOnly ? 'none' : 'visible'");
+  });
+
+  it('the lines Live draws put the measured direction on top, and Studio gives them the same answer', () => {
+    const styling = read('src/components/Interval/map/useRouteStyling.ts');
+    expect(styling).toContain("map.setLayoutProperty(id, 'line-sort-key', live?.rank as any)");
+    expect(read('src/apps/studio/Live.tsx')).toContain('setLineGaps(frequencyOn ? networkGaps');
   });
 
   it('the key says Frequency now in Live, with its grey line named', () => {

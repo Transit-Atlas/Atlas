@@ -60,8 +60,8 @@ export interface RouteStylingInput {
   /** Several routes shown as one selection (the connections bar, CIV-1353): each keeps its frequency colour and the
    * rest fade exactly as for a selected route. Takes the selected route's place while set. */
   focusRoutes?: string[] | null;
-  /** CIV-6107: main Live's gaps-now answers by agency (LiveVehicles' overlay), the colours its lines take while
-   * Live is on; absent (or Live off), the lines keep the schedule's colours. */
+  /** CIV-6107: the gaps-now answers by agency (the vehicles overlay), the colours Live's lines take while main Live is on or
+   * Studio's Live shows Frequency now; absent, the lines keep the schedule's colours. */
   liveGaps?: Record<string, NetworkGapsNow>;
 }
 
@@ -256,12 +256,15 @@ function applyRouteSegmentsPaint(
 /**
  * Live's thin context lines step back behind a picked route like every other line. CIV-2191: they take the main
  * map's frequency colours for the map's period, as its own lines do (local shapes carry theirs as localHeadwayColor).
- * CIV-6107: while Live is on they take the live gaps' colours instead (liveColour, grey with no reading), never
- * the schedule's.
+ * CIV-6107: while Live is on (or Studio's Live shows Frequency now) they take the live gaps' colours instead, grey with no
+ * reading, never the schedule's. Each direction has its own line here, so the measured one draws on top (`rank`): a direction
+ * with no reading once painted its grey over the other's colour. The picked route takes one colour, its list dot's (`selected`).
  */
-function applyLiveContextPaint(map: maplibregl.Map, period: TimePeriod, colorMode: ColorVisionMode, selectedRoute: string | null, liveColour?: unknown) {
+function applyLiveContextPaint(map: maplibregl.Map, period: TimePeriod, colorMode: ColorVisionMode, selectedRoute: string | null, live?: { network: unknown; selected: unknown; rank: unknown }) {
+  const liveColour = live && (selectedRoute ? ['case', routeKeyMatchExpression(selectedRoute), live.selected, live.network] : live.network);
   for (const id of LIVE_CONTEXT_LAYER_IDS) {
     if (!map.getLayer(id)) continue;
+    map.setLayoutProperty(id, 'line-sort-key', live?.rank as any);
     map.setPaintProperty(id, 'line-color', (liveColour ?? (id === LIVE_CONTEXT_LAYER_IDS[2] ? ['get', 'localHeadwayColor'] : buildEffectiveHeadwayColorExpression(period, colorMode))) as any);
     // CIV-3814: the shared fade, opacity and width (CIV-3837: selectedRouteFade, through liveContextPaint).
     const liveContext = liveContextPaint(selectedRoute);
@@ -633,20 +636,26 @@ export function useRouteStyling(
     applyRouteSegmentsPaint(map, fadeMatch, focusAgencySlugs, historyOverlay);
     // CIV-6107: in Live every line takes the live gaps' colours (grey with no reading, never the schedule's): the
     // section colours over the lines are scheduled grades, so they stand down while Live is on and return with it off.
-    const liveColours = liveRoutesOnly ? liveNetworkColours(liveGaps ?? {}, colorMode) : null;
-    const liveNetworkExpr = liveColours ? buildLiveGapColourExpression(liveColours.directions, PART_PERIOD_LINE_COLOUR) : undefined;
-    applyLiveContextPaint(map, period, colorMode, selectedRoute, liveNetworkExpr);
+    const liveColours = liveRoutesOnly || liveGaps ? liveNetworkColours(liveGaps ?? {}, colorMode) : null;
+    const liveLines = liveColours ? {
+      network: buildLiveGapColourExpression(liveColours.directions, PART_PERIOD_LINE_COLOUR),
+      selected: buildLiveGapColourExpression(liveColours.routes, PART_PERIOD_LINE_COLOUR),
+      rank: buildLiveGapRankExpression(liveColours.directions),
+    } : undefined;
+    applyLiveContextPaint(map, period, colorMode, selectedRoute, liveLines);
+    // The map's own route lines follow only in main Live; Studio draws its page's lines over them.
+    const mainLive = liveRoutesOnly ? liveLines : undefined;
     for (const id of ['route-segments-layer', 'selected-route-segments-layer']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', liveRoutesOnly ? 'none' : 'visible');
     }
     applyRouteLayerFilters(map, has, {
       routeFilter, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
-      liveRankExpr: liveColours ? buildLiveGapRankExpression(liveColours.directions) : undefined,
+      liveRankExpr: mainLive?.rank,
     });
 
     if (has.hasOverviewRoutes || has.hasRoutes || has.hasLocalRoutes || has.hasFrequentRoutes) {
-      const lineColorExpr = liveNetworkExpr ?? buildLineColorExpr(nightServiceView, frequentServiceView, period, colorMode, historyYearAgencyMatch, historyOverlay);
-      applyRouteColors(map, has, lineColorExpr, frequentServiceView, colorMode, liveColours ? { network: liveNetworkExpr, selected: buildLiveGapColourExpression(liveColours.routes, PART_PERIOD_LINE_COLOUR) } : undefined);
+      const lineColorExpr = mainLive?.network ?? buildLineColorExpr(nightServiceView, frequentServiceView, period, colorMode, historyYearAgencyMatch, historyOverlay);
+      applyRouteColors(map, has, lineColorExpr, frequentServiceView, colorMode, mainLive);
       applyRoutePaint(map, has, {
         historyOverlay, focusAgencySlugs, focusRoutes, selectedRoute, hoveredSearchRoute, onDemandFocus, hoveredBranch,
         selectedStop, routesForStop, colorMode, colorVisionFriendly, frequencySegmentOverlay, stopLayers, fadeState,

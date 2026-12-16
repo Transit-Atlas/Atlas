@@ -32,8 +32,8 @@ export interface LiveVehiclesMapOverlay {
   // Map click while Live is open: the vehicle under the pointer, if any.
   /** `vehicles`: every vehicle dot under the click (empty when the click missed them all). */
   onMapClick?: (lonLat: [number, number], vehicles: LiveVehicle[], toleranceM: number) => void;
-  /** CIV-6107: each agency's gaps-now answer, for the map lines' live colours while Live is on (main Live only;
-   * Studio colours through its own segments). Absent: no reading anywhere yet, so every line is grey. */
+  /** CIV-6107: each agency's gaps-now answer, for the map lines' live colours: main Live while it is on, Studio's Live
+   * while it shows Frequency now (its own lines draw over these). In main Live, absent means no reading yet: every line grey. */
   gapsByAgency?: Record<string, NetworkGapsNow>;
 }
 
