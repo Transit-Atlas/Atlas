@@ -29,9 +29,9 @@ const SECTION = {
   item: 'text-base font-black text-[var(--text-primary)]',
 } as const;
 
-/** The h1 of a page. One scale for every page, so the same kind of page looks the same. Its tabIndex takes focus when the router moves to the page (CIV-6113, ScrollToTop) without putting it in the Tab order. */
+/** The h1 of a page. One scale for every page, so the same kind of page looks the same. ScrollToTop gives it tabIndex -1 when it focuses it after a router move (CIV-6113), so this static HTML carries none. */
 export function PageTitle({ level = 'page', id, className = '', children }: { level?: keyof typeof PAGE; id?: string; className?: string; children: ReactNode }) {
-  return <h1 id={id} tabIndex={-1} className={`${PAGE[level]} ${className}`.trim()}>{children}</h1>;
+  return <h1 id={id} className={`${PAGE[level]} ${className}`.trim()}>{children}</h1>;
 }
 
 /** An h3 heading: a titled part inside a section (the Docs page's sub-headings, CIV-1610). One step below the section heading. */

@@ -3,14 +3,15 @@ import { useLocation } from 'react-router';
 
 /**
  * CIV-6113: the page's main heading (else its main element), focused without scrolling it into view, so keyboard
- * and screen-reader users land on the new page's title instead of re-tabbing from the top. PageTitle headings
- * carry tabIndex -1 for this.
+ * and screen-reader users land on the new page's title instead of re-tabbing from the top. The tabIndex -1 is set
+ * here, at focus time, not in the static HTML (CIV-5347 froze the not-found pages' HTML).
  */
 function focusPageHeading(): boolean {
   const target = document.querySelector<HTMLElement>('main h1')
     ?? document.querySelector<HTMLElement>('h1')
     ?? document.querySelector<HTMLElement>('main');
   if (!target) return false;
+  target.tabIndex = -1;
   target.focus({ preventScroll: true });
   return true;
 }

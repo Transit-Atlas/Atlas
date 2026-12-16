@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import ArrowLink from './ui/ArrowLink';
 import AppLink from './ui/AppLink';
 import { FEATURE_ROUTES, FEATURES } from '../../shared/config';
@@ -21,11 +22,21 @@ export const MAIN_CONTENT_ID = 'main-content';
  * 2026-11-14: "like we already have the go to atlas button so confusing"), so the two never lead to the same place.
  * Agencies is in the footer only (CIV-1771, Ryan).
  */
-export default function SiteHeader({ showWordmark = true }: { showWordmark?: boolean }) {
+export default function SiteHeader({ showWordmark = true, showSkipLink = true }: { showWordmark?: boolean; showSkipLink?: boolean }) {
+  // CIV-6113: activating the skip link moves focus to the page heading (else main), giving it tabIndex -1 there so
+  // the shell's static HTML stays as CIV-5347 froze it; the header sits inside main, so main itself would loop Tab
+  // back to this link. The href names that target for anything that follows it without the handler running.
+  const skipToContent = (event: MouseEvent<HTMLAnchorElement>) => {
+    const target = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main');
+    if (!target) return;
+    event.preventDefault();
+    target.tabIndex = -1;
+    target.focus();
+  };
   return (
-    <header className="relative flex flex-col gap-y-3">
+    <header className="flex flex-col gap-y-3">
       {/* CIV-6113: hidden until keyboard focus reaches it, then the way past the header to the page's main content. */}
-      <a href={`#${MAIN_CONTENT_ID}`} className="absolute left-0 top-0 z-50 h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)] focus:h-auto focus:w-auto focus:overflow-visible focus:[clip-path:none] focus:rounded-full focus:border focus:border-[var(--border-primary)] focus:bg-[var(--bg-panel)] focus:px-3 focus:py-1.5 focus:text-sm focus:font-bold focus:text-[var(--text-primary)]">{SKIP_TO_CONTENT}</a>
+      {showSkipLink && <a href={`#${MAIN_CONTENT_ID}`} onClick={skipToContent} className="absolute left-0 top-0 z-50 h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)] focus:h-auto focus:w-auto focus:overflow-visible focus:[clip-path:none] focus:rounded-full focus:border focus:border-[var(--border-primary)] focus:bg-[var(--bg-panel)] focus:px-3 focus:py-1.5 focus:text-sm focus:font-bold focus:text-[var(--text-primary)]">{SKIP_TO_CONTENT}</a>}
       {/* CIV-1872 : the local-only links, in the same text style, on their
           own row above the public ones; dev server only. */}
       {FEATURES.internal && (
