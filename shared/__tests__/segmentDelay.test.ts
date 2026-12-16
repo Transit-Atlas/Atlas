@@ -98,6 +98,15 @@ describe('headway adherence', () => {
     expect(stat.withinShare).toBe(1);
   });
 
+  it('splits at a gap over 30 minutes and keeps each side with 4 or more trips (CIV-6202)', () => {
+    const at = (times: number[]) => times.map((t, i) => ({ tripId: `b${i}`, t }));
+    const gapsOf = (s: { tripId: string; t: number }[]) => headwayWindows(s, new Map(s.map(x => [x.tripId, x.t])), s.map(x => x.t)).map(w => w.actualGaps);
+    expect(gapsOf(at([0, 600, 1200, 1800, 5400, 6000, 6600, 7200]))).toEqual([[600, 600, 600], [600, 600, 600]]);
+    expect(gapsOf(at([0, 600, 5400, 6000, 6600, 7200]))).toEqual([[600, 600, 600]]); // 2 trips before the break: too few
+    expect(gapsOf(at([0, 1800, 3600, 5400]))).toEqual([[1800, 1800, 1800]]); // exactly 30 minutes is still a headway
+    expect(gapsOf(at([0, 2400, 4800, 7200]))).toEqual([]); // service every 40 minutes stays unmeasured
+  });
+
   it('measures bunching as extra wait', () => {
     const seen = new Map(sched.map(s => [s.tripId, s.tripId === 't1' ? 30 : s.t]));
     const [w] = headwayWindows(sched, seen, [...seen.values()]);

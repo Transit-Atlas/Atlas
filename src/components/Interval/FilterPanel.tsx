@@ -620,7 +620,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   {compare?.side && (
                     <div className="px-5 pt-2 pb-3">
                       <p className={`mb-2 flex items-center gap-1.5 ${CARD_NOTICE}`}><SideBadge side="B" /> {COMPARE_B_PICKER_NOTE}</p>
-                      <CompareSidePicker side={compare.side} onChange={compare.onChange} />
+                      <CompareSidePicker side={compare.side} onChange={compare.onChange} nowDisabled={filters.periodNow?.disabled} />
                     </div>
                   )}
 

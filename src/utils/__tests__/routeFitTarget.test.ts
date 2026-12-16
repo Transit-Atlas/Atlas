@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitTargetForPoints, routeFitTarget } from '../routeFitTarget';
+import { fitTargetForPoints, routeFitTarget, routeLinesForFit } from '../routeFitTarget';
 
 const stops = [
   { geometry: { type: 'Point', coordinates: [-79.38, 43.65] }, properties: { stopId: 's1', routeIds: ['r1'] } },
@@ -37,6 +37,21 @@ describe('routeFitTarget', () => {
       ...stops,
     ];
     expect(routeFitTarget(features, isR1)).toBeNull();
+  });
+});
+
+describe('routeLinesForFit (CIV-6108)', () => {
+  it('keeps each part of a MultiLineString apart, never joined across the gap', () => {
+    const features = [{ geometry: { type: 'MultiLineString', coordinates: [[[-79.4, 43.6], [-79.3, 43.7]], [[-79.2, 43.8], [-79.1, 43.9]]] }, properties: { routeId: 'r1' } }];
+    expect(routeLinesForFit(features, isR1)).toEqual([[[-79.4, 43.6], [-79.3, 43.7]], [[-79.2, 43.8], [-79.1, 43.9]]]);
+  });
+
+  it('gives a mapless route its stops as single points', () => {
+    const features = [
+      { geometry: { type: 'Point', coordinates: [-79.38, 43.65] }, properties: { routeId: 'r1', noRouteShape: true, stopOrder: ['s1', 's2'] } },
+      ...stops,
+    ];
+    expect(routeLinesForFit(features, isR1)).toEqual([[[-79.38, 43.65]], [[-79.36, 43.67]]]);
   });
 });
 

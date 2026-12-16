@@ -7,7 +7,7 @@ ok: true
  "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 23,
  "routesRunningInPeriod": 18,
- "routesWithSomeTripsOnly": 3,
+ "routesWithSomeTripsOnly": 4,
  "someTripsOnly": [
   {
    "route": "Chemainus - Thetis Island - Penelakut Island",
@@ -18,6 +18,11 @@ ok: true
    "route": "Comox - Powell River (Little River-Westview)",
    "name": "Comox - Powell River (Little River-Westview)",
    "schedule": "Irregular"
+  },
+  {
+   "route": "Haida Gwaii (Prince Rupert - Skidegate)",
+   "name": "Haida Gwaii (Prince Rupert - Skidegate)",
+   "schedule": "some trips, from the timetable, but no regular frequency"
   },
   {
    "route": "Southern Gulf Islands",

@@ -18,7 +18,7 @@ import { datesForWindow } from '../shared/liveArchive';
 import { r2ReadClient } from '../shared/r2ReadClient';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_BUCKET_BY_SLUG } from '../shared/rules/live';
 import type { NowSnapshot, NowVehicle } from '../shared/liveNow';
-import { asNowSnapshot, snapshotMemo, snapshotsBetween, type LiveStore } from '../shared/liveSource';
+import { snapshotMemo, snapshotsBetween, type LiveStore } from '../shared/liveSource';
 import { LIVE_FEED_PACE_SEC, LIVE_NOW_WINDOW_MIN, LIVE_RECORDER_DEFAULT_PACE_SEC, livePaceSec } from '../shared/rules/live';
 
 export interface NowSource {
@@ -42,7 +42,7 @@ const NOW_SNAPSHOTS = snapshotMemo(2 * Math.ceil((LIVE_NOW_WINDOW_MIN * 60) / FA
  */
 export function withV2(v1: NowSource['snapshots'], store: LiveStore): NowSource['snapshots'] {
   return async (slug, fromSec, toSec) => {
-    const v2 = (await snapshotsBetween(store, slug, fromSec, toSec, livePaceSec(slug), NOW_SNAPSHOTS)).map(asNowSnapshot);
+    const v2 = await snapshotsBetween(store, slug, fromSec, toSec, livePaceSec(slug), NOW_SNAPSHOTS);
     const firstV2 = v2[0]?.capturedAt ?? toSec + 1;
     const older = firstV2 > fromSec ? (await v1(slug, fromSec, Math.min(toSec, firstV2 - 1))) : [];
     return [...older, ...v2];

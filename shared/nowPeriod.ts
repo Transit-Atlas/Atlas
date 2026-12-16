@@ -1,5 +1,7 @@
 import { periodKeyForHour } from './rules/periods';
+import { serviceDayOf } from './serviceDay';
 import type { TimePeriod } from './cardTypes';
+import type { DayType } from './rules/days';
 
 /**
  * CIV-4422 (Ryan, 2026-12-07: "default opens on now ... then in the url it says now as a property ... then if u change it
@@ -32,6 +34,24 @@ export function getNowPeriodForTimezone(timezone?: string | null, now: Date = ne
   }
 }
 
+const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * The service day it is now in that zone (the viewer's clock without one), from the same clock read as
+ * getNowPeriodForTimezone, so a Now day and its Now period always name a day/period pair that occurs there.
+ * Before 6 AM is the previous service day, as serviceDayOf reads it.
+ */
+export function getNowDayForTimezone(timezone?: string | null, now: Date = new Date()): DayType {
+  if (!timezone) return serviceDayOf(now.getDay(), now.getHours()).day;
+  try {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', hour12: false, timeZone: timezone }).formatToParts(now).map(p => [p.type, p.value]));
+    return serviceDayOf(DOW_SHORT.indexOf(parts.weekday), Number(parts.hour) % 24).day;
+  } catch {
+    // Invalid/unrecognized IANA name, as in getNowPeriodForTimezone: never crash over it.
+    return serviceDayOf(now.getDay(), now.getHours()).day;
+  }
+}
+
 /** The period a setting reads: itself, or for Now the period it is at that moment. */
 export function resolvePeriodSetting(setting: PeriodSetting, timezone?: string | null, now: Date = new Date()): TimePeriod {
   return setting === NOW_PERIOD ? getNowPeriodForTimezone(timezone, now) : setting;
@@ -46,4 +66,6 @@ export function periodWithin<K extends string>(period: TimePeriod, keys: readonl
 export interface NowPeriodChoice {
   active: boolean;
   pick: () => void;
+  /** Greyed out: no agency's clock to read (no agency open, at the centre, or in view), so Now cannot be picked. */
+  disabled?: boolean;
 }

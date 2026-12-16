@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as data from './atlasData';
 import { needPeriod } from './toolHelpers';
 import type { AtlasStore } from '../shared/mcpStore';
-import { hasSameInitials, initialsOf } from '../shared/agencyNameMatch';
+import { hasSameInitials, initialsOf, nameWords } from '../shared/agencyNameMatch';
 
 // CIV-4418: names from the hosted call log that matched no agency though Atlas has it (Strategy, 2026-12-09), and the
 // period left out of routes_at_frequency (sent as "undefined").
@@ -15,6 +15,7 @@ const catalog = [
   { slug: 'n-okanagan', name: 'BC Transit (South Okanagan-Similkameen)', cities: ['Kelowna', 'Penticton'] },
   { slug: 'n-longview', name: 'City of Longview Transit', cities: ['Longview'] },
   { slug: 'n-dayton', name: 'Greater Dayton RTA', cities: ['Dayton'] },
+  { slug: 'n-metrobus', name: "Metrobus (St. John's)", cities: ["St. John's, Newfoundland and Labrador"] },
 ];
 const store = {
   catalog: async () => catalog, available: async () => new Set(catalog.map(a => a.slug)),
@@ -42,6 +43,14 @@ describe('agency names as people type them (CIV-4418)', () => {
     expect(await data.findAgency('City of Lone Tree')).toBeNull();
     // An agency's own words still win before initials: Dayton's RTA is not Cleveland's.
     expect((await data.findAgency('Greater Dayton RTA'))?.slug).toBe('n-dayton');
+  });
+
+  it('reads an apostrophe as nothing, typed or in the agency name ("St Johns" is Metrobus)', async () => {
+    data.useStore(store);
+    expect(nameWords("St. John's")).toEqual(['st', 'johns']);
+    expect((await data.findAgency('St Johns'))?.slug).toBe('n-metrobus');
+    expect((await data.findAgency('St Johns, Newfoundland and Labrador'))?.slug).toBe('n-metrobus');
+    expect((await data.findAgency("St. John's"))?.slug).toBe('n-metrobus');
   });
 });
 

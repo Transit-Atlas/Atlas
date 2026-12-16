@@ -21,37 +21,59 @@ export function routeFitTarget(
   features: ReadonlyArray<RouteFeatureLike>,
   matches: (properties: Record<string, unknown>) => boolean,
 ): RouteFitTarget | null {
+  const lines = routeLinesForFit(features, matches);
+  return lines.length ? fitTargetForPoints(lines.flat()) : null;
+}
+
+/** One feature's lines, each part of a MultiLineString kept apart (never joined across the gap). */
+function featureLines(geometry: RouteFeatureLike['geometry']): LonLat[][] {
+  if (geometry?.type === 'MultiLineString' && Array.isArray(geometry.coordinates)) {
+    return (geometry.coordinates as unknown[]).flatMap(part => {
+      const line = lineCoordinates({ type: 'LineString', coordinates: part });
+      return line.length ? [line] : [];
+    });
+  }
+  const line = lineCoordinates(geometry);
+  return line.length ? [line] : [];
+}
+
+/**
+ * CIV-6108: a route's lines as the camera sees them, for the shared on-screen check (routeFraming): its drawn
+ * lines, else its stops as single points, else its own point. The same points routeFitTarget fits.
+ */
+export function routeLinesForFit(
+  features: ReadonlyArray<RouteFeatureLike>,
+  matches: (properties: Record<string, unknown>) => boolean,
+): LonLat[][] {
   const routeFeatures = features.filter(f => {
     const props = f.properties;
     return props != null && props.stopId == null && matches(props);
   });
-  if (routeFeatures.length === 0) return null;
+  if (routeFeatures.length === 0) return [];
 
-  let points: LonLat[] = routeFeatures.flatMap(f => lineCoordinates(f.geometry));
+  const lines = routeFeatures.flatMap(f => featureLines(f.geometry));
+  if (lines.length) return lines;
 
-  if (points.length === 0) {
-    const stopIds = new Set<string>();
-    for (const f of routeFeatures) {
-      const order = f.properties?.stopOrder;
-      if (Array.isArray(order)) for (const id of order) stopIds.add(String(id));
+  const stopIds = new Set<string>();
+  for (const f of routeFeatures) {
+    const order = f.properties?.stopOrder;
+    if (Array.isArray(order)) for (const id of order) stopIds.add(String(id));
+  }
+  if (stopIds.size > 0) {
+    const points: LonLat[] = [];
+    for (const f of features) {
+      const stopId = f.properties?.stopId;
+      if (stopId == null || !stopIds.has(String(stopId))) continue;
+      const coord = pointCoordinate(f.geometry);
+      if (coord) points.push(coord);
     }
-    if (stopIds.size > 0) {
-      for (const f of features) {
-        const stopId = f.properties?.stopId;
-        if (stopId == null || !stopIds.has(String(stopId))) continue;
-        const coord = pointCoordinate(f.geometry);
-        if (coord) points.push(coord);
-      }
-    }
+    if (points.length) return points.map(point => [point]);
   }
 
-  if (points.length === 0) {
-    points = routeFeatures
-      .map(f => pointCoordinate(f.geometry))
-      .filter((coord): coord is LonLat => coord != null);
-  }
-
-  return fitTargetForPoints(points);
+  return routeFeatures
+    .map(f => pointCoordinate(f.geometry))
+    .filter((coord): coord is LonLat => coord != null)
+    .map(point => [point]);
 }
 
 /** Bounds for a set of points, or a single point when they do not span any area. */

@@ -29,7 +29,7 @@ whole Saturday too (2026-10-24, merged).
 | ttc-25-weekday | same | 2026-10-21 | 25 |
 | ttc-900-weekday | same | 2026-10-21 | 900 |
 | ttc-353-395-weekday | same | 2026-10-21 | 353, 395 |
-| lacmta-105-weekday | `_feeds/lacmta/20270401-fresh.zip` (re-cut from the archive zip 20261212-cb1a2283abecc0af, same JUNE26 services) | 2026-10-21 + 2026-10-18 (Sunday, merged; CIV-1348) | 105 |
+| lacmta-105 | `_feeds/lacmta/20270401-fresh.zip` (re-cut from the archive zip 20261212-cb1a2283abecc0af, same JUNE26 services) | 2026-10-21 + 2026-10-18 (Sunday, merged; CIV-1348) | 105 |
 | cta-134-143-weekday | `_feeds/cta/20261130-fresh.zip` | 2026-10-21 | 134, 143 |
 | ttc-300-weekday-night | same | 2026-10-21 | 300 |
 | capmetro-7-weekday | `_feeds/capmetro/20270109-fresh.zip` | 2026-10-21 | 7 |

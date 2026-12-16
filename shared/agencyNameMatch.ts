@@ -41,7 +41,7 @@ const STATE_POSTAL: Readonly<Record<string, string>> = {
 export function nameWords(text: string): string[] {
   // CIV-5868: a capitalised postal abbreviation reads as the state ("WA" is Washington, in a name typed or an agency's own).
   const spelled = text.replace(/[A-Za-z]+/g, w => (/^[A-Z]{2}$/.test(w) ? STATE_POSTAL[w] : undefined) ?? w);
-  let s = ` ${spelled.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  let s = ` ${spelled.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
   for (const [long, short] of AGENCY_NAME_PHRASES) s = s.split(` ${long} `).join(short ? ` ${short} ` : ' ');
   return s.trim().split(/\s+/).filter(Boolean);
 }

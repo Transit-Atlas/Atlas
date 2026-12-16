@@ -2,8 +2,10 @@ import type { OpenInfoFn } from '../../components/InfoPanel';
 import { StudioInfoProvider } from './studioInfo';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import StudioChips from './StudioChips';
-import { StudioSettingsProvider, type StudioGeneralSettings } from './StudioSettings';
+import StudioChips, { chipOptions } from './StudioChips';
+import { ChipOptions } from '../../components/Interval/ChipMenu';
+import type { SettingsSection } from '../../components/Interval/FilterPanel';
+import { cutoffsSection, type SetCutoffs } from './StudioCutoffs';
 import { useLocation, useNavigate } from 'react-router';
 import { Bus, GitCompare } from 'lucide-react';
 import { LiveIcon } from '../live/components/LiveIcon';
@@ -56,8 +58,8 @@ export interface StudioProps {
   headerPortal: Element | null;
   /** App's view-tab row slot, where Studio's pages show as tabs. */
   tabsPortal: Element | null;
-  /** App's general settings, for the Settings menu in Studio's top bar (CIV-2006). */
-  settings?: StudioGeneralSettings;
+  /** Publishes Studio's own Settings sections (its agency, Live's cut-offs) to the shared top-bar gear (CIV-2006). */
+  onSettingsSections?: (sections: readonly SettingsSection[]) => void;
   /** False while App is leaving Studio: the open page fades out, as the main map's modes do (CIV-1921). */
   active?: boolean;
   /** CIV-5797: the agencies at the map's centre (Interval's centreAgencySlugs, the same source as the map's Now clock). */
@@ -66,7 +68,7 @@ export interface StudioProps {
   searchBox?: StudioSearchState;
 }
 
-export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settings, active = true, searchBox, centreSlugs, onInfoOpen }: StudioProps) {
+export default function Studio({ agencyCatalog, headerPortal, tabsPortal, onSettingsSections, active = true, searchBox, centreSlugs, onInfoOpen }: StudioProps) {
   // The address is the frame's (CIV-1924): /studio, /studio/<page>/<agency>/<route>. Pages never read or write it.
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -180,6 +182,18 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
   const leaving = useModeLeaving(open, true);
   // CIV-5733: opening a page waits for the map's chips to fold away first (useModeArriving); its own chips then fold in.
   const arriving = useModeArriving(open, true);
+  // Live's planner cut-offs (CIV-1886) are the frame's now, kept across routes, so the shared gear can show their
+  // Settings section without the Live page drawing a gear of its own.
+  const [cutoffs, setCutoffs] = useState<SetCutoffs>({});
+  const liveReady = liveState.kind === 'done' && liveState.data.status === 'ready';
+  const settingsSections: SettingsSection[] = [];
+  // CIV-3179: the agency choice lives in Settings on Fleet and Schedules (on Live it is the Agencies chip in the bar).
+  if (open && agencyMenu && agencyMenu.inSettings) {
+    settingsSections.push({ title: agencyMenu.label, content: <div className="flex flex-col gap-1"><ChipOptions value={agencyMenu.value} onPick={agencyMenu.onPick} options={chipOptions(agencyMenu)} />{agencyMenu.after && <div className="pt-2">{agencyMenu.after}</div>}</div> });
+  }
+  if (open && page === 'live' && route && liveReady) settingsSections.push(cutoffsSection(cutoffs, setCutoffs));
+  useEffect(() => { onSettingsSections?.(settingsSections); }, [open, page, slug, route, liveReady, cutoffs, selected, agencyOptions, onSettingsSections]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onSettingsSections?.([]), [onSettingsSections]);
   // CIV-2054, #1618: where the no-data note moves the map: the agency's routes' extent (agencyFrameBounds), else its Live area.
   const noDataFrame = useMemo((): [number, number][] | null => {
     const b = agencyFrameBounds(agencyCatalog, slug, LIVE_AGENCY_BBOXES[slug]);
@@ -237,7 +251,6 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
 
   return (
     <StudioInfoProvider value={onInfoOpen}>
-    <StudioSettingsProvider value={settings ?? null}>
     <StudioSearchProvider value={searchBox ?? STUDIO_NO_SEARCH}>
     <StudioMapFrameProvider value={mapFrame}>
     <WidePanelHideProvider canHide={open && !v.route && !v.noData}>
@@ -266,13 +279,13 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
             <StudioNoData pageName={v.page ? STUDIO_PAGE_NAMES[v.page] : STUDIO_PAGE_NAMES.live} agencyName={v.fullAgency} rows={v.noDataRows} frameTo={v.noDataFrame} liveCities={v.page === 'live' || !v.page ? agencyCatalog : undefined} onPick={s => pick({ agency: s, route: null })} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} />
           )}
           {!v.noData && v.page === 'fleet' && v.slug && (
-            <Fleet key={v.slug} slug={v.slug} agency={v.agency} route={v.route} setRoute={setRoute} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} />
+            <Fleet key={v.slug} slug={v.slug} agency={v.agency} route={v.route} setRoute={setRoute} onOpenSchedulesRoute={r => pick({ page: 'schedules', route: r })} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} />
           )}
           {!v.noData && v.page === 'schedules' && v.slug && (
             <Fleet key={v.slug} view="schedules" slug={v.slug} agency={v.agency} route={v.route} setRoute={setRoute} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} />
           )}
           {!v.noData && v.page === 'live' && v.slug && (
-            <Live key={v.slug} slug={v.slug} vehiclesOnly={vehiclesOnly.includes(v.slug)} frameTo={v.noDataFrame} route={v.route} setRoute={setRoute} state={liveState} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} />
+            <Live key={v.slug} slug={v.slug} vehiclesOnly={vehiclesOnly.includes(v.slug)} frameTo={v.noDataFrame} route={v.route} setRoute={setRoute} state={liveState} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} cutoffs={cutoffs} setCutoffs={setCutoffs} />
           )}
         </div>
         )}</ModeFoldSlot>
@@ -280,7 +293,6 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, settin
     </WidePanelHideProvider>
     </StudioMapFrameProvider>
     </StudioSearchProvider>
-    </StudioSettingsProvider>
     </StudioInfoProvider>
   );
 }

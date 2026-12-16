@@ -171,11 +171,11 @@ ok: true
    "name": "31 — Alpine",
    "figures": [
     "every 41 min",
-    "some trips (3), but no regular frequency"
+    "some trips (4), but no regular frequency"
    ],
    "why": [
     "Midday: every 41 min (every 41 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
+    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "6:24 AM",
    "last": "7:56 PM",
@@ -186,11 +186,11 @@ ok: true
    "name": "33 — Alpine/Village",
    "figures": [
     "every 41 min from 10:49 AM",
-    "some trips (3), but no regular frequency"
+    "some trips (4), but no regular frequency"
    ],
    "why": [
     "Midday: every 126 min (every 41 min from 10:49 AM), not every 15 min or better",
-    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
+    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "10:42 AM",
    "last": "7:46 PM",

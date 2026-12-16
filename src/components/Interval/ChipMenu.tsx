@@ -90,7 +90,7 @@ export function ChipMenu({ label, active, open, onToggle, panelClassName, classN
 
 /** One choice in a chip's dropdown: its key, what its row shows, and its spoken name where the row isn't plain text. */
 /** `below`: a line shown directly under the row, only while the row is hovered, focused or picked (CIV-4570: Now's hint). */
-export interface ChipOption { key: string; label: ReactNode; ariaLabel?: string; below?: ReactNode }
+export interface ChipOption { key: string; label: ReactNode; ariaLabel?: string; below?: ReactNode; disabled?: boolean }
 
 /**
  * CIV-2003: a chip's dropdown rows, one for the main map's Frequency, Day and Time chips and Studio's menus: the shared row
@@ -107,7 +107,7 @@ export function ChipOptions({ options, value, onPick, search }: {
   const [pointed, setPointed] = useState<string | null>(null);
   const rows = (list: readonly ChipOption[]) => list.map(o => {
     const row = (
-      <button key={o.key} type="button" onClick={() => onPick(o.key)} className={chipRowClass(o.key === value)} aria-pressed={o.key === value} aria-label={o.ariaLabel}>
+      <button key={o.key} type="button" disabled={o.disabled} onClick={() => onPick(o.key)} className={`${chipRowClass(o.key === value)}${o.disabled ? ' opacity-40 cursor-default' : ''}`} aria-pressed={o.key === value} aria-label={o.ariaLabel}>
         {o.label}
       </button>
     );

@@ -66,10 +66,13 @@ export type McpLinkChange =
  * CIV-5974 (Ryan, 2026-12-15, on the Agency tab: "internal questions shouldnt count right here"; on MCP Analytics: "Then
  * this too should be external only right"): a call our own checks make sends this header with "1", and the hosted MCP logs
  * it as a check (calls.internal_check). It is never guessed from the question. Checks stay in the table but out of every
- * read of calls: a link's counts, daily cap and call log, the Agency and Testing lists, and MCP Analytics.
+ * read of calls: a link's counts, daily cap and call log, the Agency and Testing lists, and MCP Analytics. Only an
+ * Internal link's check is logged as a check (isInternalCheckFor).
  */
 export const MCP_CHECK_HEADER = 'x-atlas-check';
 export const isInternalCheck = (headers: Headers): boolean => headers.get(MCP_CHECK_HEADER) === '1';
+/** Whether a call carrying the check header is logged as a check: only on an Internal link; a call on any other link is logged as a normal call. */
+export const isInternalCheckFor = (headers: Headers, kind: string | null | undefined): boolean => kind === MCP_LINK_KIND_KEPT && isInternalCheck(headers);
 /** CIV-5974: the SQL condition every read of calls carries, so a check is never counted; `alias` is the calls table's alias, if any. */
 export const countedCall = (alias = 'c'): string => `COALESCE(${alias ? `${alias}.` : ''}internal_check, 0) = 0`;
 

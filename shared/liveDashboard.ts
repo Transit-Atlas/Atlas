@@ -4,7 +4,6 @@
  * the plain-language sentences, so the page and the tests share one wording.
  */
 import { liveDirectionLabel } from './cleanHeadsign.js';
-import { hasLiveAnalysis } from './livePollingConfig.js';
 import type { LivePeriodKey } from './rules/periods.js';
 import type { PeriodRecord, PeriodTripsByDay } from './livePeriods.js';
 import { dateRange, longDate } from './dateText.js';
@@ -16,7 +15,9 @@ import { NO_DATA_YET, NOT_MEASURED_VALUE, TRIP_TIME_LABEL } from './liveWording.
 import { countOf } from './overflowText.js';
 import type { DeliveredHourDirection } from './routeMetrics.js';
 import { percentText, countText } from './numberText.js';
-import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS } from './rules/live.js';
+import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS, NEAR_NORMAL_SPACING_LATE } from './rules/live.js';
+import { nearNormalSpacingLateText } from './noticeCopy/nearNormalSpacingLate.js';
+import { isHourInPeriod, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
 import type { CutoffCounts } from './liveCutoffs.js';
 
 export interface AdherenceCounts {
@@ -380,7 +381,7 @@ function gapsOnlyFigures(v3: LiveV3): LiveV3 {
 }
 
 /** Why the dashboard has nothing for this route, or null when it should. `analysed`: an analysis file exists for it. */
-export function dashboardUnavailable(agency: string, route: string, analysed = hasLiveAnalysis(agency, route)): { status: 'held' | 'no_analysis' | 'unknown_route'; reason: string; /** The developer command that builds it: for dev builds and the console, never the page. */ devHint?: string } | null {
+export function dashboardUnavailable(agency: string, route: string, analysed: boolean): { status: 'held' | 'no_analysis' | 'unknown_route'; reason: string; /** The developer command that builds it: for dev builds and the console, never the page. */ devHint?: string } | null {
   const hold = dashboardHold(agency, route);
   if (hold) return { status: 'held', reason: hold };
   if (!analysed) {
@@ -416,6 +417,38 @@ export function bunchingSentence(label: string, b: DashboardBunchingBand): strin
     return `${label}: bunching builds gradually, from ${first ? percentText(first.badShare) : 'the start'} at the first measured stop to ${percentText(top)} at its highest. No single stretch steps up by 10 points.`;
   }
   return `${label}: gaps stay close to the schedule along the route.`;
+}
+
+/**
+ * CIV-5991: whether weekday trips are later in this part of the day than in the hours before it (over the whole day: later in
+ * its second half than its first), so the line may say trips fall behind as the day goes on. Hours past midnight end the service
+ * day; hours under LIVE_MIN_SAMPLE departures are left out, and with none on either side nothing is claimed.
+ */
+function laterThanEarlierHours(v3: LiveV3, band: DashboardBand): boolean {
+  const hours = (v3.adherence?.timepoints?.weekday?.byHour ?? v3.bands?.all?.adherence?.timepoints?.weekday?.byHour ?? [])
+    .filter(h => h.n >= LIVE_MIN_SAMPLE).map(h => ({ ...h, at: toGtfsHour(h.hour) })).sort((x, y) => x.at - y.at);
+  const start = TIME_PERIODS.find(p => p.key === band)?.startHour ?? hours[Math.floor(hours.length / 2)]?.at;
+  if (start == null) return false;
+  const share = (xs: typeof hours) => xs.reduce((n, h) => n + h.lateShare * h.n, 0) / xs.reduce((n, h) => n + h.n, 0);
+  const before = hours.filter(h => h.at < start), during = hours.filter(h => h.at >= start && (band === 'all' || isHourInPeriod(h.hour, band)));
+  return before.length > 0 && during.length > 0 && share(during) > share(before);
+}
+
+/**
+ * CIV-5991 (Ryan picked 1: lead with what a person at the stop found, then the late share): the one line for a part of a weekday
+ * whose spacing is near normal while many trips count as late. Read from the week's weekday figures, as the approved words say
+ * ("On weekday middays"), under NEAR_NORMAL_SPACING_LATE. Live's and Studio's route cards and the MCP's route_reliability all
+ * read it here. Null when any limit fails or the file has no weekday or gap figures. No figure changes.
+ */
+export function nearNormalSpacingLateLine(v3: LiveV3, band: DashboardBand): string | null {
+  const w = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band)?.thisWeek;
+  const b = w?.bunching;
+  if (!w?.late || !b) return null;
+  const { scheduledGapMaxMin, minTrips, lateShareMin, recordedGapMaxFactor, bunchedOrGappedShareMax } = NEAR_NORMAL_SPACING_LATE;
+  const scheduled = b.scheduledGapMin, recorded = b.typicalGapMin;
+  if (!scheduled || !recorded || scheduled > scheduledGapMaxMin || recorded > recordedGapMaxFactor * scheduled) return null;
+  if (w.late.n < minTrips || w.late.share < lateShareMin || b.share > bunchedOrGappedShareMax) return null;
+  return nearNormalSpacingLateText({ band, recordedGapMin: recorded, scheduledGapMin: scheduled, mostLate: w.late.share > 0.5, fallsBehind: laterThanEarlierHours(v3, band) });
 }
 
 export const LINK_LABELS: Record<BunchingLinkKind, string> = {

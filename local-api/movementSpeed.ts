@@ -18,6 +18,8 @@ interface Sighting { lat: number; lon: number; ts: number; speedKmh: number | nu
 /** The last report seen per agency and vehicle, kept for the life of the local API process. */
 export class MovementSpeeds {
   private last = new Map<string, Sighting>();
+  /** CIV-6088: the report time last swept for old sightings; one poll asks at one time for every vehicle. */
+  private sweptAtSec: number | null = null;
 
   /**
    * The vehicle's speed in km/h from its last report with a different time, or null when there is none
@@ -25,7 +27,8 @@ export class MovementSpeeds {
    * the speed read before.
    */
   speedFor(agency: string, vehicleId: string, lat: number, lon: number, ts: number | null, nowS: number): number | null {
-    this.forgetOld(nowS);
+    // CIV-6088: sweep once per report time, not once per vehicle (at 1,300 vehicles the per-vehicle sweep was quadratic).
+    if (nowS !== this.sweptAtSec) { this.sweptAtSec = nowS; this.forgetOld(nowS); }
     if (ts == null || !Number.isFinite(ts)) return null;
     const key = `${agency}:${vehicleId}`;
     const prev = this.last.get(key);
