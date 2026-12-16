@@ -11,6 +11,7 @@ import { useVehicleListFit } from '../live/liveVehicles/useVehicleListFit';
 import { vehicleCardBack } from '../live/liveVehicles/vehicleCardBack';
 import RouteCardTitle from '../../components/RouteCardTitle';
 import { useColorMode } from '../../hooks/useColorMode';
+import { useStudioInfo } from './studioInfo';
 import type { StudioBuses } from './useStudioLiveVehicles';
 import LiveRoutePerformance from '../live/components/LiveRoutePerformance';
 import { RouteCardRows } from '../../components/Interval/panels/RouteCardHeadway';
@@ -60,6 +61,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   const guessed = useMemo(() => resolveLiveVehicles(polled, geo), [polled, geo]);
   const trips = useLiveTripDirections(slug, routeShortName, guessed, true);
   const vehicles = useMemo(() => resolveLiveVehicles(polled, geo, trips.byVehicle), [polled, geo, trips.byVehicle]);
+  const onInfoOpen = useStudioInfo();
   const reportRef = useRef<CardReportButtonHandle>(null);
   const model = useMemo(() => liveCardModelNow(geo, agencies, slug, routeShortName), [geo, agencies, slug, routeShortName]);
   const routeId = useMemo(() => ({ agencySlug: slug, routeShortName }), [slug, routeShortName]);
@@ -173,6 +175,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
         vehicles={vehicles}
         back={card.back}
         onClose={card.back.onClick}
+        onInfoOpen={onInfoOpen}
         extra={<>{reading}{unclaimed}{card.extra}</>}
         rowLive={rowLive}
         sharedLive={dirId => gaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)}

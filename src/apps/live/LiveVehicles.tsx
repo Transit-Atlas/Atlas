@@ -46,6 +46,7 @@ import { LiveVehicleCard } from './liveVehicles/LiveVehicleCard';
 import { LiveRouteFallbackCard } from './liveVehicles/LiveRouteFallbackCard';
 import { LiveHeaderDot } from './liveVehicles/LiveHeaderDot';
 import { PickVehicleList } from './liveVehicles/PickVehicleList';
+import { VehicleNumberResults, useVehiclesByNumber } from './liveVehicles/VehicleNumberResults';
 import { LiveNothingActive } from './liveVehicles/LiveNothingActive';
 
 export { directionSummary };
@@ -55,7 +56,7 @@ function SheetPortal({ on, children }: { on: boolean; children: React.ReactNode 
   return on ? createPortal(children, document.body) : <>{children}</>;
 }
 
-export default function LiveVehicles({ agencies, settings, active, onInfoOpen, query, layers = {}, selectionActive = false, routeRequest = null, onAgencyClick, dismissKey }: Props) {
+export default function LiveVehicles({ agencies, settings, active, onInfoOpen, query, onSearchDone, layers = {}, selectionActive = false, routeRequest = null, onAgencyClick, dismissKey }: Props) {
   const { colorVisionFriendly } = useColorVision();
   const colorMode = colorVisionFriendly ? 'friendly' : 'default';
   const { setOverlay } = useLiveVehiclesMapOverlay();
@@ -112,6 +113,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
 
   const { allListed, vehiclesOpen, setVehiclesOpen, vehicleListRef, shownVehicles, hiddenVehicles } = useVehicleListFit({ destination, vehiclesByDirection, listVehicles, selectedGroup, routeLayer, selectedRoute, selectedDirection });
 
+  const foundVehicles = useVehiclesByNumber(allVehicles, query);
   const totalVehicles = allVehicles.length;
   const hasAnyError = errors.length > 0 && totalVehicles === 0;
   const { liveStatusFeeds, liveListOpen, liveListRef } = useLiveStatusList(active, hasAnyError, nextPollAt);
@@ -317,9 +319,15 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
 
           {/* Content */}
           <PanelBody>
-            {requestedRouteNote && <PanelEmpty>{requestedRouteNote}</PanelEmpty>}
+            {/* CIV-6048: not while something is typed, when the open route is only filtered out of the list, not stopped. */}
+            {requestedRouteNote && !query && <PanelEmpty>{requestedRouteNote}</PanelEmpty>}
             {pickVehicles.length > 1 ? (
               <PickVehicleList pickVehicles={pickVehicles} colorMode={colorMode} modeWordFor={modeWordFor} vehicleNounFor={vehicleNounFor} onPick={openVehicleCard} />
+            ) : foundVehicles.length > 0 ? (
+              <>
+                <VehicleNumberResults found={foundVehicles} colorMode={colorMode} modeWordFor={modeWordFor} vehicleNounFor={vehicleNounFor} onOpen={openVehicleCard} onSearchDone={onSearchDone} />
+                {sidebarRouteGroups.length > 0 && <RouteGroupList groups={sidebarRouteGroups} selectedRoute={selectedRoute} colorMode={colorMode} multipleAgencies={multipleAgencies} agencies={agencies} onRouteClick={handleRouteClick} />}
+              </>
             ) : !isZoomedIn || (visibleSlugs.length === 0 && !isLoading) ? (
               // The Live city list, shown when nothing is trackable here (shared with Studio, CIV-3188).
               <LiveCityList agencies={agencies} onPick={handlePlaceClick} onInfoOpen={onInfoOpen} />
