@@ -16,7 +16,6 @@ const html = (id: string, data: unknown, app = APP) =>
   `<!doctype html><html><head><script type="module" crossorigin src="${app}"></script></head><body><div id="root"></div><script type="application/json" id="${id}">${JSON.stringify(data).replace(/</g, '\\u003c')}</script></body></html>`;
 const served = (slug: string, app?: string) => html(AGENCY_DATA_SCRIPT_ID, devAgencyPageData(slug), app);
 const h1 = () => document.querySelector('h1')?.textContent;
-const titleOf = (slug: string) => devAgencyPageData(slug)!.agency.name;
 
 let pages: Record<string, string | { redirectsTo: string } | undefined>;
 const asked: string[] = [];
@@ -61,11 +60,11 @@ describe('a page reached by a link inside Atlas shows its own data (CIV-6157)', 
     go('gcrta');
     // Never the first agency under the second one's address, and never "not found" while it loads.
     expect(h1()).toBeUndefined();
-    await waitFor(() => expect(h1()).toBe(titleOf('gcrta')));
+    await waitFor(() => expect(h1()).toBe('GCRTA'));
     go('ttc');
     expect(h1()).toBe(first);
     go('gcrta');
-    expect(h1()).toBe(titleOf('gcrta'));
+    expect(h1()).toBe('GCRTA');
     expect(asked).toEqual(['/agencies/gcrta']);
     expect(reload).not.toHaveBeenCalled();
   });
