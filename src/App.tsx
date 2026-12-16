@@ -39,9 +39,9 @@ import { historyAgencyToOpen, historyRouteSearchPlaceholder } from './utils/hist
 import { useHistoryRouteLink } from './hooks/useHistoryRouteLink';
 import { type HistoryView } from '../shared/historyYearMap';
 import { encodeHistoryView, historyDayPickerShown, historyDefaultView, historyEffectiveView, historyPeriodSetting, parseHistoryView } from './utils/historyViewUrl';
-import { NOW_PERIOD, nowPeriodOrAll, useNowPeriod } from './utils/nowPeriod';
+import { NOW_PERIOD, nowPeriodOrAll, useNowDay, useNowPeriod } from './utils/nowPeriod';
 import type { TimePeriod } from './hooks/useIntervalStats';
-import { openingDay, saveDayPref } from './utils/openingDay';
+import { openingDay, openingDaySource, saveDayPref } from './utils/openingDay';
 import historyAgencyList from '../shared/data/history-agencies.json';
 import ErrorBoundary from './components/ErrorBoundary';
 import LiveOffNotice from './components/LiveOffNotice';
@@ -49,7 +49,7 @@ import ResearchInfo, { ResearchZoomInCard } from './components/ResearchInfo';
 import { FREQUENT_INFO_HEADING, frequentRuleText } from '../shared/researchRules';
 import { type DayType } from '../shared/dayTypes';
 import { syncUrlParams } from '../shared/syncUrlParams';
-import { APP_URL, FREQUENT_URL, MAP_URL, NIGHT_URL, currentSearch, linkUpdate, readLink, readUrlParam, urlParamUpdate } from '../shared/urlSchema';
+import { APP_URL, FREQUENT_URL, HISTORY_VIEW_URL, MAP_URL, NIGHT_URL, currentSearch, linkUpdate, readLink, readUrlParam, urlParamUpdate } from '../shared/urlSchema';
 import { AGENCY_CARD_PARAM, parseAgencyCardParam } from '../shared/shareUrlState';
 import AppUpdateBanner from './components/AppUpdateBanner';
 import { readSlowPromptAnswered, rememberSlowPromptAnswered, type SlowPromptChoice } from './components/SlowConnectionPrompt';
@@ -270,11 +270,14 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [liveMounted, setLiveMounted] = useState(false);
   const [intervalSelectionActive, setIntervalSelectionActive] = useState(false);
   const [compareActive, setCompareActive] = useState(false);
-  const [day, setDay] = useState<DayType>(() => {
-    let fromLink: DayType | undefined;
-    try { fromLink = readUrlParam(currentSearch(), MAP_URL.day); } catch {}
-    return openingDay(fromLink);
+  const [dayLink] = useState<DayType | null | undefined>(() => {
+    try { return readUrlParam(currentSearch(), MAP_URL.day); } catch { return undefined; }
   });
+  const [day, setDay] = useState<DayType>(() => openingDay(dayLink));
+  // The day is claimed when it came from the link or the saved day (CIV-1433: both stay), or once picked this
+  // visit; only the free clock fallback is unclaimed, so Interval can follow the shared Now clock's day with it.
+  const [dayHeld, setDayHeld] = useState(() => openingDaySource(dayLink) !== 'clock');
+  const setDayPicked = useCallback((d: DayType) => { setDayHeld(true); setDay(d); }, []);
 
   const [layers, setLayers] = useState<Record<string, GeoJSON.FeatureCollection>>({});
   const [viewportAgencySlugs, setViewportAgencySlugs] = useState<string[]>([]);
@@ -297,10 +300,17 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [historyView, setHistoryView] = useState<HistoryView>(() => (
     window.location.pathname.startsWith(HISTORY_PATH) ? parseHistoryView(window.location.search) : historyDefaultView()
   ));
+  // History's day is claimed on the same terms as the map's (CIV-1433, one openingDay logic): a link hday or the
+  // saved day stays, a pick this visit claims it, and only the free fallback follows the shared Now clock below.
+  const [historyDayHeld, setHistoryDayHeld] = useState(() => {
+    if (!FEATURES.historyDayPicker) return true;
+    const fromLink = window.location.pathname.startsWith(HISTORY_PATH) ? readLink(window.location.search, HISTORY_VIEW_URL).day : null;
+    return openingDaySource(fromLink) !== 'clock';
+  });
 
   // CIV-1433: with the day picker on, a day the viewer picks in History is saved as their day, as the map saves it.
   const setHistoryViewSavingDay = useCallback((next: HistoryView) => {
-    if (FEATURES.historyDayPicker && next.day !== historyView.day) saveDayPref(next.day);
+    if (FEATURES.historyDayPicker && next.day !== historyView.day) { saveDayPref(next.day); setHistoryDayHeld(true); }
     setHistoryView(next);
   }, [historyView.day]);
   // CIV-1646: an open agency whose History data has no weekend values hides the Day chip and keeps History on Weekday.
@@ -313,6 +323,13 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const historySetting = historyFollowsNow ? NOW_PERIOD : historyView.period;
   const historyClockPeriod = useNowPeriod(historySetting, historyNowTimezone);
   const historyPeriod = nowPeriodOrAll(historySetting, historyNowTimezone, historyClockPeriod);
+  // While History's Time is Now, its unclaimed day follows the same shared clock as its period (historyNowTimezone
+  // is Interval's viewTimezone), rolled raw so a followed day is never saved as the viewer's picked day.
+  const historyClockDay = useNowDay(historyFollowsNow && !historyDayHeld && FEATURES.historyDayPicker, historyNowTimezone);
+  useEffect(() => {
+    if (!historyFollowsNow || historyDayHeld || !historyNowTimezone) return;
+    setHistoryView(prev => (prev.day === historyClockDay ? prev : { ...prev, day: historyClockDay }));
+  }, [historyFollowsNow, historyDayHeld, historyNowTimezone, historyClockDay]);
   const historyViewShown = useMemo(() => historyEffectiveView({ ...historyView, period: historyPeriod }, historyDayShown), [historyView, historyPeriod, historyDayShown]);
   const setHistoryPeriod = useCallback((period: TimePeriod) => {
     setHistoryFollowsNow(false);
@@ -630,7 +647,9 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               searchFocused={searchFocused}
               setSearchFocused={setSearchFocused}
               day={day}
-              setDay={setDay}
+              setDay={setDayPicked}
+              dayHeld={dayHeld}
+              setDayFromClock={setDay}
               onLayersChange={setLayers}
               onViewportAgencySlugsChange={setViewportAgencySlugs}
               onCentreAgencySlugsChange={setCentreAgencySlugs}
@@ -685,7 +704,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
             )}
             {BustangConnections && inBustang && (
               <React.Suspense fallback={null}>
-                <BustangConnections active={inBustang} data={bustangData} day={day} setDay={setDay} within={bustangWithin} setWithin={setBustangWithin} onRouteSelect={handleBustangRouteClick} onBackToMap={() => setActiveApp('frequency')} selectionActive={intervalSelectionActive} />
+                <BustangConnections active={inBustang} data={bustangData} day={day} setDay={setDayPicked} within={bustangWithin} setWithin={setBustangWithin} onRouteSelect={handleBustangRouteClick} onBackToMap={() => setActiveApp('frequency')} selectionActive={intervalSelectionActive} />
               </React.Suspense>
             )}
             {inFrequentService && (
