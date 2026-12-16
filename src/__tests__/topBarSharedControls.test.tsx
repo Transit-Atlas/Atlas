@@ -7,7 +7,8 @@ import { AppHeaderBar } from '../appView/AppHeaderBar';
 import { HeaderControls } from '../apps/intervalView/HeaderControls';
 import type { SettingsSection } from '../components/Interval/FilterPanel';
 import { PageMapOverlayProvider } from '../context/PageMapOverlay';
-import { ABOUT_ATLAS, FREQUENCY_LABEL, SEARCH_SHORT_PLACEHOLDER, SETTINGS_SECTION_APPEARANCE, SETTINGS_SECTION_ROUTES_SHOWN } from '../../shared/noticeCopy';
+import { ABOUT_ATLAS, ATLAS_HOME_PURPOSE, FREQUENCY_LABEL, SEARCH_SHORT_PLACEHOLDER, SETTINGS_SECTION_APPEARANCE, SETTINGS_SECTION_ROUTES_SHOWN } from '../../shared/noticeCopy';
+import { atlasBrandText } from '../components/AtlasBrand';
 import { DEFAULT_FREQUENT_GRADE } from '../../shared/frequentService';
 import { DEFAULT_NIGHT_GRADE } from '../../shared/nightService';
 import type { AppId } from '../../shared/appGate';
@@ -98,7 +99,9 @@ function renderRig(entry: string, mode: Mode) {
 }
 
 const gear = () => screen.getByRole('button', { name: /settings/i, hidden: true });
-const logo = () => screen.getByRole('button', { name: /Atlas Internal/ });
+// The logo's spoken name is the brand words plus its purpose (AtlasLogo): "Atlas Internal by Civic Minds, home" on a
+// dev build, without the mode word on public, so it comes from the same source the logo reads, not a retyped string.
+const logo = () => screen.getByRole('button', { name: `${atlasBrandText()}, ${ATLAS_HOME_PURPOSE}` });
 const info = () => screen.getByRole('button', { name: new RegExp(ABOUT_ATLAS) });
 const searchInput = () => screen.getByLabelText(SEARCH_SHORT_PLACEHOLDER) as HTMLInputElement;
 const frequencyChip = () => screen.getByRole('button', { name: new RegExp(FREQUENCY_LABEL), hidden: true });
@@ -115,7 +118,7 @@ describe('top bar shared controls stay the same elements (Studio to map)', () =>
     const chipBefore = frequencyChip();
     // The gear's menu in Studio shows the general settings only: no Routes shown section.
     fireEvent.click(gearBefore);
-    expect(screen.getByText(SETTINGS_SECTION_APPEARANCE)).toBeTruthy();
+    expect(await screen.findByText(SETTINGS_SECTION_APPEARANCE)).toBeTruthy();
     expect(screen.queryByText(SETTINGS_SECTION_ROUTES_SHOWN)).toBeNull();
     fireEvent.click(gearBefore);
     fireEvent.change(inputBefore, { target: { value: 'ttc' } });
@@ -130,7 +133,7 @@ describe('top bar shared controls stay the same elements (Studio to map)', () =>
     expect(frequencyChip()).toBe(chipBefore);
     // The same gear now shows the map's settings.
     fireEvent.click(gear());
-    expect(screen.getByText(SETTINGS_SECTION_ROUTES_SHOWN)).toBeTruthy();
+    expect(await screen.findByText(SETTINGS_SECTION_ROUTES_SHOWN)).toBeTruthy();
     fireEvent.click(gear());
 
     // And back into Studio the same again.

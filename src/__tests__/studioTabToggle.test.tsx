@@ -34,16 +34,16 @@ function setup(url: string) {
 // Studio publishes the sections it adds to it, and with no page open there are none.
 describe('Studio with no page open (#1747)', () => {
   it('publishes no Settings sections, so the shared gear shows the general settings alone', () => {
-    let captured: readonly SettingsSection[] | null = null;
-    render(<MemoryRouter initialEntries={['/studio']}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={null} headerPortal={null} onSettingsSections={s => { captured = s; }} /></PageMapOverlayProvider></MemoryRouter>);
+    const captured: { sections: readonly SettingsSection[] | null } = { sections: null };
+    render(<MemoryRouter initialEntries={['/studio']}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={null} headerPortal={null} onSettingsSections={s => { captured.sections = s; }} /></PageMapOverlayProvider></MemoryRouter>);
     expect(screen.queryByText('live panel')).toBeNull();
-    expect(captured?.map(s => s.title)).toEqual([]);
+    expect(captured.sections?.map(s => s.title)).toEqual([]);
   });
 
   it('publishes the agency section on a Fleet page, for the shared gear to show in Studio', () => {
-    let captured: readonly SettingsSection[] | null = null;
-    render(<MemoryRouter initialEntries={['/studio/fleet/ttc']}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={null} headerPortal={null} onSettingsSections={s => { captured = s; }} /></PageMapOverlayProvider></MemoryRouter>);
-    expect(captured?.map(s => s.title)).toEqual([AGENCY_COLUMN]);
+    const captured: { sections: readonly SettingsSection[] | null } = { sections: null };
+    render(<MemoryRouter initialEntries={['/studio/fleet/ttc']}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={null} headerPortal={null} onSettingsSections={s => { captured.sections = s; }} /></PageMapOverlayProvider></MemoryRouter>);
+    expect(captured.sections?.map(s => s.title)).toEqual([AGENCY_COLUMN]);
   });
 });
 
