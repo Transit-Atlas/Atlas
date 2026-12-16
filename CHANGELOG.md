@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
+- **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.
 - **Atlas Studio counts a route once at a station platform that has two stop IDs**: Ottawa's 19 at Hurdman D was listed twice, because an old ID with no buses was read as the whole station.
@@ -24,9 +25,11 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A platform where a route only drops riders off no longer lists it**: Kennedy Station's drop-off platform showed 11 TTC routes as "Irregular" though only the 943 picks up there.
 - **Privacy and Terms say "the Atlas website" instead of engineering words, and name the AI apps Atlas MCP works with from its supported list**: "Public/Beta deployment" and "production build" meant nothing to readers, and the hand-typed "such as Claude" would go stale as apps are added.
 - **The About page shows Map, Live, Studio and the MCP as full-size cards with a picture of each**: the small cards had no room to show what each product looks like.
+- **The stop card no longer gives another stop's end time**: TriMet 31 read "until 9:40 PM" at stops where its last bus is as late as 10:03 PM; those rows now read how often their own buses come.
+- **A stop's trip count no longer counts a one-off trip twice**: a trip that runs alone on its path was added to a count that sometimes already held it, so a stop with 2 buses could read "3 trips".
 - **A stop where only one or two of a route's buses come says how many trips, not "every 59 min"**: the card borrowed the frequency from another stop on the route (GO 41 late in the evening).
 - **The top bar fades when you close History or a Studio page, as it does when you open one**: closing swapped its buttons at once, because the page was busy taking the view down while the fade ran.
-- **Build stats opens at once and keeps itself up to date**: it read every chat log each time it opened and failed when the local API wasn't running; this Mac now saves the figures every 3 hours.
+- **Build stats opens at once and keeps itself up to date**: it read every chat log each time it opened and failed when the local API wasn't running; this Mac now saves the figures once a day.
 - **Build stats shows your hours, the AI's working hours and your messages, with the days as sparklines**: "hours with a chat active" counted any clock hour a chat answered in, which wasn't hours of work; messages and answers under 15 minutes apart now join into stretches, tokens by day stack by tool, and the Claude chats table groups each chat family (data, data2, data3) under one total.
 - **The MCP analytics Questions and Calls tiles draw the route card's own sparkline row**: each day now takes a card hour's width, where 14 days had spread across the tile and stopped looking like the card's chart.
 - **Every MCP test question is on the Testing page, and the Questions page has only what people asked through links**: the two kinds sat together on one page, and Analytics repeated the latest few.
