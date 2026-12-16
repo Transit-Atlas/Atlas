@@ -461,7 +461,7 @@ jobs:
                       pass
               red = [x for x in flags if x.get('level') == 'red']
               yellow = [x for x in flags if x.get('level') == 'yellow']
-              lines += ['', f'### Release gate: {len(red)} held, {len(yellow)} publishes, look at it', '']
+              lines += ['', f'### Release gate flags: {len(red)} held, {len(yellow)} publishes, look at it', '']
               if red:
                   lines += ['| Agency | Flag | Detail | Allowed |', '|---|---|---|---|']
                   lines += [f"| {x['slug']} | {x['flag']} | {str(x.get('message', '')).replace('|', '/')} | {'yes' if x.get('allowed') else 'no'} |" for x in red]

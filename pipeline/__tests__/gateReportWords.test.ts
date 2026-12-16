@@ -31,7 +31,7 @@ describe('gate report words', () => {
 
   it('prints held and publishes, look at it in the summary, with no red or yellow left', () => {
     const summary = formatGateSummary(report, { md: 'x.md', json: 'x.json' });
-    expect(summary).toContain('1 held, 1 held allowed, 1 publishes, look at it.');
+    expect(summary).toContain('3 agencies checked; flags: 1 held, 1 held allowed, 1 publishes, look at it.');
     expect(summary).toContain('  held evansville: drop - output dropped');
     expect(summary).toContain('  held (allowed) sct: drop - output dropped');
     expect(summary).toContain('  publishes, look at it tri-valley: route-shift - one route shifted');

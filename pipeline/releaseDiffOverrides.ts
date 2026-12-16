@@ -190,7 +190,7 @@ export function formatGateSummary(report: GateReport, paths: { md: string; json:
   const reds = report.flags.filter(f => f.level === 'red');
   const yellows = report.flags.filter(f => f.level === 'yellow');
   const lines = [
-    `Release diff gate (${report.command}): ${report.checked.length} agencies checked, ${reds.filter(f => !f.allowed).length} held, ${reds.filter(f => f.allowed).length} held allowed, ${yellows.length} publishes, look at it.`,
+    `Release diff gate (${report.command}): ${report.checked.length} agencies checked; flags: ${reds.filter(f => !f.allowed).length} held, ${reds.filter(f => f.allowed).length} held allowed, ${yellows.length} publishes, look at it.`,
     ...reds.map(f => `  ${gateLevelLabel(f.level)}${f.allowed ? ' (allowed)' : ''} ${f.slug}: ${f.flag} - ${f.message}`),
     ...yellows.map(f => `  ${gateLevelLabel(f.level)} ${f.slug}: ${f.flag} - ${f.message}`),
     report.blocked.length ? `  Blocked: ${report.blocked.join(', ')}` : '  Nothing blocked.',
