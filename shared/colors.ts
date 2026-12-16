@@ -138,9 +138,9 @@ export function headwayThresholdForZoom(zoom: number): number {
 
 /**
  * Default routes-layer line-opacity. MapLibre allows only one zoom-based subexpression
- * per paint property, so gate headway per interpolate stop instead of nesting step+interpolate.
- * When partialMatch is provided, dim those features inside each zoom stop rather than wrapping
- * the whole interpolate expression in a case (which MapLibre rejects because zoom is no longer
+ * per paint property, so headway is gated inside each zoom's value.
+ * When partialMatch is provided, dim those features inside each zoom's value rather than wrapping
+ * the whole expression in a case (which MapLibre rejects because zoom is no longer
  * top-level).
  */
 /** A detailed route line's opacity at each zoom (zoom, opacity): the frequency styling's and the layers' defaults (CIV-4757). */
@@ -149,11 +149,6 @@ const TODAY_ROUTE_LINE_OPACITY_STOPS = [[8, 0.7], [11, 0.8], [14, 0.9]] as const
 export const ROUTE_LINE_OPACITY_STOPS: ReadonlyArray<readonly [number, number]> = lineTrialFullColour()
   ? TODAY_ROUTE_LINE_OPACITY_STOPS.map(([z]) => [z, LINE_TRIAL_FULL_COLOUR_OPACITY] as const)
   : TODAY_ROUTE_LINE_OPACITY_STOPS;
-
-/** The width, in zooms, over which `interpolate` crosses a headway-gate step: MapLibre blends the two neighbouring
- * stop outputs, so each step also gets a stop a hair before it carrying the old ceiling, and the crossing reads at
- * the step zoom itself instead of fading in over the zoom before it. */
-const GATE_STEP_EPSILON_ZOOM = 0.001;
 
 /** A piecewise-linear opacity ramp's value at a zoom, held at its ends outside its stops (MapLibre's own clamping). */
 function opacityRampAt(stops: ReadonlyArray<readonly [number, number]>, zoom: number): number {
@@ -169,26 +164,23 @@ function opacityRampAt(stops: ReadonlyArray<readonly [number, number]>, zoom: nu
 }
 
 /**
- * One top-level `interpolate` over zoom for a gated line opacity: its stops are the headway gate's own steps
- * (MAP_ZOOM_HEADWAY_STEPS, the list the click gate uses) plus the ramp's stops, each carrying its zoom's ceiling
- * as a case over the ramp opacity there. `stopValue` wraps that gated opacity per stop (a partial-match dim, the
- * selected route's case).
+ * One top-level `step` over zoom for a gated line opacity: a value per whole zoom, each carrying that zoom's ceiling
+ * (MAP_ZOOM_HEADWAY_STEPS, the list the click gate uses) as a case over the ramp's opacity there. `stopValue` wraps that gated
+ * opacity per zoom (a partial-match dim, the selected route's case).
+ *
+ * CIV-6206: a `step`, never an `interpolate`. For a value read per line, MapLibre draws with the whole zooms either side and blends
+ * them, so a line gated to zoom 5 showed faintly from 4.1 while a click there found nothing. A `step` is never blended.
  */
 function zoomGatedOpacityExpression(
   headwayExpr: unknown,
   rampStops: ReadonlyArray<readonly [number, number]>,
   stopValue: (gatedOpacity: unknown) => unknown,
 ): unknown[] {
-  const zooms = new Set<number>(rampStops.map(([z]) => z));
-  for (const [z] of MAP_ZOOM_HEADWAY_STEPS) {
-    zooms.add(z);
-    zooms.add(z - GATE_STEP_EPSILON_ZOOM);
-  }
-  const expr: unknown[] = ['interpolate', ['linear'], ['zoom']];
-  for (const z of [...zooms].sort((a, b) => a - b)) {
-    const gatedOpacity = ['case', ['>', headwayExpr, headwayThresholdForZoom(z)], 0, opacityRampAt(rampStops, z)];
-    expr.push(z, stopValue(gatedOpacity));
-  }
+  const at = (z: number) => stopValue(['case', ['>', headwayExpr, headwayThresholdForZoom(z)], 0, opacityRampAt(rampStops, z)]);
+  const first = Math.min(MAP_ZOOM_HEADWAY_STEPS[0][0], rampStops[0][0]);
+  const last = Math.max(MAP_ZOOM_HEADWAY_STEPS[MAP_ZOOM_HEADWAY_STEPS.length - 1][0], rampStops[rampStops.length - 1][0]);
+  const expr: unknown[] = ['step', ['zoom'], at(first - 1)];
+  for (let z = first; z <= last; z++) expr.push(z, at(z));
   return expr;
 }
 

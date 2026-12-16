@@ -81,9 +81,10 @@ describe('buildDefaultRouteLineOpacityExpression', () => {
   it('keeps partial-match dimming inside the top-level zoom expression', () => {
     const expression = buildDefaultRouteLineOpacityExpression(['get', 'headway'], ['==', ['get', 'routeId'], 'partial']);
 
-    expect(expression[0]).toBe('interpolate');
-    expect(expression[2]).toEqual(['zoom']);
-    expect(expression.slice(3).filter((value) => value === 'zoom')).toHaveLength(0);
+    // CIV-6206: a step, never an interpolate, which MapLibre blends between whole zooms for a value read per line.
+    expect(expression[0]).toBe('step');
+    expect(expression[1]).toEqual(['zoom']);
+    expect(expression.slice(2).filter((value) => value === 'zoom')).toHaveLength(0);
     expect(expression[expression.indexOf(8) + 1]).toEqual([
       'case',
       ['==', ['get', 'routeId'], 'partial'],
@@ -102,7 +103,7 @@ describe('buildDefaultRouteLineOpacityExpression', () => {
     }
   });
 
-  it('holds that gate between whole zooms, where interpolate would otherwise blend a line in early', () => {
+  it('holds that gate between whole zooms, where a blended value would draw a line early', () => {
     const expression = buildDefaultRouteLineOpacityExpression(['get', 'headway']);
     for (const zoom of [3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 12.5, 14.5]) {
       for (const headway of [10, 15, 20, 30, 60, 61, 10000]) {
@@ -124,7 +125,7 @@ describe('buildFocusedRouteLineOpacityExpression', () => {
   it('dims background routes while keeping the selected route fully visible', () => {
     const expression = buildFocusedRouteLineOpacityExpression(['==', ['get', 'routeId'], 'selected'], ['get', 'headway']);
 
-    expect(expression[0]).toBe('interpolate');
+    expect(expression[0]).toBe('step');
     expect(expression[expression.indexOf(8) + 1]).toEqual([
       'case',
       ['==', ['get', 'routeId'], 'selected'],
