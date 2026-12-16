@@ -94,8 +94,12 @@ describe('a December file issued again during the holidays', () => {
   });
   it('a hold says when the live map still shows a holiday or a break, and not otherwise', () => {
     const note = 'the live map still shows a holiday or break week';
-    expect(gate(live, january(holiday)).filter(f => f.level === 'red').every(f => f.message.includes(note))).toBe(true);
-    expect(gate(summary(usual), january(holiday)).some(f => f.message.includes(note))).toBe(false);
+    const red = (l: ArtifactSummary) => gate(l, january(holiday)).filter(f => f.level === 'red');
+    expect(red({ ...live, unusualWeek: 'holiday' }).length).toBeGreaterThan(0);
+    expect(red({ ...live, unusualWeek: 'holiday' }).every(f => f.message.includes(note))).toBe(true);
+    // Lines remembered in an ordinary week (a summer route) are no holiday.
+    expect(red(live).length).toBeGreaterThan(0);
+    expect(red(live).some(f => f.message.includes(note))).toBe(false);
   });
 });
 

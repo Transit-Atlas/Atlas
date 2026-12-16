@@ -38,7 +38,7 @@ export interface WeekEvidence {
   movedByWeek(line: string): boolean;
   /** The file has no ordinary week left: it can't say whether what is out this week comes back. */
   endsFirst: boolean;
-  /** The live map shows a holiday or break week: it has lines out, or far fewer departures than an ordinary week. */
+  /** The live map shows a holiday or break week, as its own file says (a line out for a season is remembered for months, so it is no sign). */
   liveUnusual: boolean;
   /** Every line live has, drawn or remembered (carriedService). */
   liveLines: readonly string[];
@@ -100,7 +100,7 @@ export function weekEvidence(live: ArtifactSummary, next: ArtifactSummary): Week
   return {
     sameFile,
     endsFirst,
-    liveUnusual: Object.keys(carried?.out ?? {}).length > 0 || DAY_SLOTS.some(liveHides),
+    liveUnusual: live.unusualWeek != null,
     liveLines,
     before,
     runsNow: line => runs(lines[line]?.now),
