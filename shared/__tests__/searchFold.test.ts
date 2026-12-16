@@ -1,4 +1,5 @@
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { routeTextMatchRank } from '../routeMatch';
 import { compactRouteNumber, routeNumberSpellings, searchFinds, searchFold } from '../searchFold';
@@ -23,7 +24,11 @@ describe('the one fold behind every search box (CIV-6193, CIV-6120)', () => {
       .toEqual([['50-u', '50u', '50 u'], ['504'], ['1-2'], ['king']]);
   });
   it('no screen folds typed text its own way', () => {
-    const own = execSync("git grep -nE \"(query|search|text|[qQ])\\.(trim\\(\\)\\.)?toLowerCase\\(\\)\" -- 'src/**/*.ts' 'src/**/*.tsx' ':!**/__tests__/**' || true", { encoding: 'utf8' });
-    expect(own.split('\n').filter(Boolean)).toEqual([]);
+    // Typed text only: a label's own `.text` compared with another label's isn't a search.
+    const typed = String.raw`(^|[^.A-Za-z])([A-Za-z]*[qQ]uery|[A-Za-z]*[sS]earch|text|q)\.(trim\(\)\.)?toLowerCase\(\)`;
+    const own = execFileSync('git', ['ls-files', 'src'], { encoding: 'utf8' }).split('\n')
+      .filter(f => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && existsSync(f))
+      .flatMap(f => readFileSync(f, 'utf8').split('\n').flatMap((line, n) => (new RegExp(typed).test(line) ? [`${f}:${n + 1}`] : [])));
+    expect(own).toEqual([]);
   });
 });
