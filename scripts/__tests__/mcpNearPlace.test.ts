@@ -28,6 +28,10 @@ describe('list_agencies near a city (#1699)', () => {
     // CIV-3289 added towns of 20,000+, so Arlington, Massachusetts counts too.
     expect(placesNamed('Arlington').map(p => p.region)).toEqual(['Texas', 'Virginia', 'Massachusetts']);
     expect(placesNamed('Montreal')[0]?.name).toBe('Montréal');
+    // Without the apostrophe, and with it: both read as St. John's ("St Johns, Newfoundland and Labrador" found no place).
+    expect(placesNamed('St Johns, Newfoundland and Labrador')[0]).toMatchObject({ name: "St. John's", region: 'Newfoundland and Labrador' });
+    expect(placesNamed("St. John's, Newfoundland and Labrador")[0]).toMatchObject({ name: "St. John's", region: 'Newfoundland and Labrador' });
+    expect(placesNamed('St Johns').map(p => p.name)).toContain("St. John's");
     expect(placesNamed('Nowhereville')).toEqual([]);
   });
   it('measures from the city, says so, and names what else the name could mean', async () => {
@@ -42,6 +46,8 @@ describe('list_agencies near a city (#1699)', () => {
     expect(bethesda.agencies.find(a => a.startsWith('Maryland Transit'))).not.toMatch(/\| 0 km/);
     const arlington = await handlers.list_agencies({ near: 'Arlington', km: 30 }) as Near;
     expect(arlington.note).toMatch(/also Arlington, Virginia; Arlington, Massachusetts\. This used the largest/);
+    const stJohns = await handlers.list_agencies({ near: 'St Johns, Newfoundland and Labrador', km: 30 }) as Near;
+    expect(stJohns.centredOn).toBe("the city of St. John's, Newfoundland and Labrador");
   });
   it("an agency's exact name still measures from its area", async () => {
     data.useStore(store(catalog.map(a => a.slug)));
