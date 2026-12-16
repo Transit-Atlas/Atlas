@@ -12,7 +12,7 @@ import { liveFrequencySegments, networkFrequencySegments, type LiveRowLine } fro
 import { useLiveGapsNow } from '../../hooks/useLiveGapsNow';
 import { MAP_KEY_FREQUENCY } from '../../../shared/noticeCopy/mapKeys';
 import { useColorMode } from '../../hooks/useColorMode';
-import { periodChoices, timeChipContent, timeChipLabel } from '../../components/Interval/pickers';
+import { periodChoices, timeChipContent, timeChipLabel, timeChipValue } from '../../components/Interval/pickers';
 import { useStudioTimeSetting, type StudioTime } from './useStudioTime';
 import { LIVE_BAND_KEYS, livePeriodChoices, useLiveBand, type LiveBandSetting } from '../live/components/liveBandNow';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
@@ -24,6 +24,7 @@ import { NO_LIST_FILTERS } from '../../components/Interval/agencyCard/agencyRout
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { liveAgencyDayHour } from '../../../shared/liveScheduledHeadway';
 import { usePageMapOverlay, type MapPick } from '../../context/PageMapOverlay';
+import { useViewport } from '../../context/ViewportContext';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { useAgencies } from '../../hooks/useAgencies';
 import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
@@ -134,6 +135,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const [dir, setDir] = useState<number | null>(null);
   const [pick, setPick] = useState<MapPick | null>(null);
   const { buses, cardRef, closeLists } = live;
+  const { bounds } = useViewport();
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
   const onInfoOpen = useStudioInfo();
   const listed = useStudioRunning(slug, live.vehicles);
@@ -223,7 +225,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     agencyMenu,
     // CIV-2001 (Ryan chose 1): no Route chip; the top bar's search box finds a route (StudioSearch.tsx). Supersedes CIV-1878's pick.
     directionMenu,
-    { key: 'band', label: timeChipLabel(bandSetting === NOW_PERIOD, band), face: timeChipContent(bandSetting === NOW_PERIOD, band), value: bandSetting, options: periodChoices(livePeriodChoices(s.periodTrips, band), band), onPick: k => setBand(k as LiveBandSetting), panelClassName: 'w-56' },
+    { key: 'band', label: timeChipLabel(bandSetting === NOW_PERIOD, band), face: timeChipContent(bandSetting === NOW_PERIOD, band), picked: timeChipValue(bandSetting === NOW_PERIOD, band), value: bandSetting, options: periodChoices(livePeriodChoices(s.periodTrips, band), band), onPick: k => setBand(k as LiveBandSetting), panelClassName: 'w-56' },
   ];
 
   // CIV-1828 (Ryan picked option A with B's chart: "in A the chart is bad in B the chart is good"): Right now first with
@@ -245,6 +247,27 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
 
   // A route by the number riders know (the search, the running routes), under the page's own key.
   const openNumber = (n: string) => m.openRoute(findLiveRouteRow([...s.routes, ...s.held], n)?.route ?? n);
+  // CIV-6092: a stop on Live's vehicle card opens as a map stop pick opens it, its composite id split to the stop id.
+  // Off screen, its card would open where nobody can see it (the map shows the route, the stop can sit far along it):
+  // the map moves there as opening a vehicle moves it. Either way Follow ends, as on main Live; a stop already in view leaves the map alone.
+  // A vehicle going the other way: its stops are not in the shown direction's model, so that direction becomes the
+  // shown one (its card then resolves there). The direction comes from the analysis's own stop list, in the shown
+  // pills' numbering, with the vehicle's direction as a fallback; the stop's place is read from that list, else the
+  // agency map, whichever direction it is in.
+  const openVehicleStop = (compositeId: string, directionId?: number | null) => {
+    const stopId = compositeId.split('::')[1] ?? compositeId;
+    const stop = m.model.stops.find(s => s.stopId === stopId);
+    const analysisStop = stop ? undefined : m.v3?.stops.find(s => s.stopId === stopId);
+    if (analysisStop && m.ids.includes(analysisStop.directionId)) setDir(analysisStop.directionId);
+    else if (!stop && directionId != null && m.ids.includes(directionId)) setDir(directionId);
+    onPick({ kind: 'stop', stopId });
+    const geoStop = geo?.features.find(f => f.geometry.type === 'Point' && f.properties?.stopId === stopId);
+    const geoPoint = geoStop && geoStop.geometry.type === 'Point' ? geoStop.geometry : null;
+    const lonLat = stop?.lonLat ?? analysisStop?.lonLat ?? (geoPoint ? (geoPoint.coordinates as [number, number]) : null);
+    if (!lonLat) { buses.endFollow?.(); return; }
+    if (!bounds || lonLat[0] < bounds.w || lonLat[0] > bounds.e || lonLat[1] < bounds.s || lonLat[1] > bounds.n) buses.flyToStop?.(lonLat);
+    else buses.endFollow?.();
+  };
 
   const figures = (
     <PanelSectionsProvider headings={false}>
@@ -266,7 +289,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
               <PanelSectionsProvider>
                 {/* CIV-5297: THE Live route card, as main Live draws it, with Studio's week figures in its section slot; this
                     panel's own header only while the card can't be built. */}
-                <RouteRightNow buses={buses} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
+                <RouteRightNow buses={{ ...buses, onStopClick: openVehicleStop }} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
                   back: { to: agencyName, onClick: m.backToNetwork },
                   header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
                   extra: <>

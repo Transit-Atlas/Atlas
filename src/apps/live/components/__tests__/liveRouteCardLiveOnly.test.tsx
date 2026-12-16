@@ -15,6 +15,7 @@ const status: { data: typeof segmentData | null; settled: boolean } = { data: se
 vi.mock('../../../../hooks/useSegmentDelay', () => ({ useSegmentDelayStatus: () => status }));
 
 import LiveRoutePerformance, { agencyHour, agencyTime } from '../LiveRoutePerformance';
+import { liveNotRunningText } from '../../../../../shared/noticeCopy';
 import { STUDIO_ROUTE_PANEL_PENDING } from '../../../../../shared/liveWording';
 
 const car = (id: string, tripId: string, at: number, tsEpoch: number): LiveVehicle => ({
@@ -47,6 +48,25 @@ describe('route card shows only what is live (CIV-892)', () => {
     expect(urls.some(u => u.includes('/live/recent?agency=ttc&route=505'))).toBe(true);
     expect(urls.some(u => u.includes('dashboard'))).toBe(false);
   });
+});
+
+// CIV-6247: TTC 86 said "Not running right now." above its own 5 buses.
+describe('a card with a live vehicle never says the route isn\'t running, whatever the timetable reads', () => {
+  beforeEach(() => { vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({}) }))); });
+  afterEach(() => { vi.unstubAllGlobals(); status.data = segmentData; });
+  const live = [car('a', 't1', 2, Math.floor(Date.now() / 1000))];
+  const LINE = liveNotRunningText(null);
+  for (const [name, data, feedDegraded, gaps] of [['with gaps', segmentData, false, false], ['on the route card\'s own rows', segmentData, false, true], ['with no analysis', null, false, false], ['with the feed down', segmentData, true, false]] as const) {
+    it(name, async () => {
+      status.data = data as typeof status.data;
+      const props = { slug: 'ttc', routeShortName: '505', feedDegraded, noTripsAt: () => LINE, ...(gaps ? { onDestinationGaps: () => {} } : {}) };
+      const view = render(<LiveRoutePerformance {...props} vehicles={[]} />);
+      await act(async () => {});
+      expect(screen.getByText(LINE)).toBeTruthy(); // with none out, it says so
+      view.rerender(<LiveRoutePerformance {...props} vehicles={live} />);
+      expect(screen.queryByText(LINE)).toBeNull();
+    });
+  }
 });
 
 describe('"Right now" from the map\'s live positions (CIV-893)', () => {

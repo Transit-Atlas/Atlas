@@ -18,6 +18,7 @@ import type { NetworkGapsNow } from '../../../../shared/liveGapsNow';
 
 import { historyTileKeyExpression, historyYearColorExpression, onTodaysLines } from '../../../../shared/historyYearMap';
 import { hoveredLineMatch } from './hoveredLineMatch';
+import { stopDotPaint } from './stopStyle';
 
 /** The routes serving the selected stop, which the map keeps lit (MapCanvas passes it through). */
 export interface RoutesForStop {
@@ -42,6 +43,8 @@ export interface RouteStylingInput {
   hoveredBranch: HoveredBranch | null;
   selectedStop: string | null;
   routesForStop?: RoutesForStop | null;
+  /** The basemap theme, for the stop dots' colours (stopStyle). */
+  lightMode: boolean;
   stopZoomTier: number;
   showRouteLayers: boolean;
   liveRoutesOnly: boolean;
@@ -571,11 +574,15 @@ function isDefaultRouteFocusState({
 }
 
 /** Stops visibility: hubs, consolidated or every stop by zoom tier, plus the selected stop's siblings. */
-function applyStopVisibility(
+export function applyStopVisibility(
   map: maplibregl.Map, hasStops: boolean,
-  { showRouteLayers, stopZoomTier, selectedStop, routesForStop }: Pick<RouteStylingInput, 'showRouteLayers' | 'stopZoomTier' | 'selectedStop' | 'routesForStop'>,
+  { showRouteLayers, stopZoomTier, selectedStop, routesForStop, lightMode }: Pick<RouteStylingInput, 'showRouteLayers' | 'stopZoomTier' | 'selectedStop' | 'routesForStop' | 'lightMode'>,
 ) {
   if (hasStops) {
+    // The picked stop's dot takes the accent colour: the paint case on its agencySlug::stopId key (stopStyle).
+    const dot = stopDotPaint(lightMode, selectedStop);
+    map.setPaintProperty('stops-layer', 'circle-color', dot['circle-color'] as any);
+    map.setPaintProperty('stops-layer', 'circle-stroke-color', dot['circle-stroke-color'] as any);
     if (!showRouteLayers) {
       map.setFilter('stops-layer', ['==', ['get', 'agencySlug'], ''] as any);
     } else {
@@ -618,7 +625,7 @@ export function useRouteStyling(
   mapLoaded: boolean,
   {
     agencies, layers, q, period, maxHeadway, tileFilter, selectedRoute, hoveredSearchRoute, hoveredBranch,
-    selectedStop, routesForStop, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
+    selectedStop, routesForStop, lightMode, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
     frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs, liveGaps, onlyRoutes,
   }: RouteStylingInput,
@@ -686,8 +693,8 @@ export function useRouteStyling(
       }
     }
 
-    applyStopVisibility(map, has.hasStops, { showRouteLayers, stopZoomTier, selectedStop, routesForStop });
-  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period, liveGaps, onlyRoutes]);
+    applyStopVisibility(map, has.hasStops, { showRouteLayers, stopZoomTier, selectedStop, routesForStop, lightMode });
+  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, lightMode, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period, liveGaps, onlyRoutes]);
 
   // Force-reset route paint when selection clears (guards against stuck highlight state).
   useEffect(() => {

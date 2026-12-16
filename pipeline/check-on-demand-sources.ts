@@ -6,6 +6,7 @@
  *   npx tsx pipeline/check-on-demand-sources.ts lawrence-ku cats
  */
 import { evaluateOnDemandRelease } from './onDemandGate.js';
+import { gateLevelLabel } from './releaseDiffRules.js';
 import { buildOnDemandRelease } from '../shared/onDemand/onDemandExport.js';
 import { loadOnDemandSources } from '../shared/onDemand/onDemandSources.js';
 
@@ -27,6 +28,6 @@ for (const s of index.services) {
   const g = geometries.get(s.slug)!;
   console.log(`${s.slug}: ${g.features.length} zones, ${g.stopFeatures?.length ?? 0} stops`);
 }
-for (const f of findings) console.log(`  ${f.severity === 'red' ? 'RED   ' : 'yellow'} ${f.slug} ${f.flag}: ${f.detail}`);
+for (const f of findings) console.log(`  ${gateLevelLabel(f.severity)} ${f.slug} ${f.flag}: ${f.detail}`);
 console.log(findings.some(f => f.severity === 'red') ? 'FAIL' : `OK (${picked.length} sources)`);
 if (findings.some(f => f.severity === 'red')) process.exitCode = 1;

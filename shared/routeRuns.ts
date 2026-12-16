@@ -159,7 +159,14 @@ export function routeRuns(
     for (const g of gaps) {
       const restarts = firstBoardings.filter(t => inGap(t, g));
       if (restarts.length) g[1] = Math.min(...restarts);
-      const stops = lastBoardings.filter(t => inGap(t, g));
+      // #1890: a row seen at its reference stops when the break ends (or after) got there on a trip that left by its last
+      // boarding, so that boarding ends the break (Roam 8X eastbound: the 10:40 PM trip passes at 10:47, and the break read
+      // "10:40-10:47 PM"). Only a row not seen again starts the break at its last boarding.
+      const seenAfter = (p: typeof rows[number]) => [p.departureSpan, ...allStretches(p).map(x => (x as StretchHours | null)?.span)].some(x => x?.last != null && x.last >= g[1]);
+      const leftInside = listRows.flatMap((p, k) => (inGap(lastBoardings[k], g) ? [{ t: lastBoardings[k] as number, ends: seenAfter(p) }] : []));
+      const ends = leftInside.filter(x => x.ends).map(x => x.t);
+      const stops = leftInside.filter(x => !x.ends && (!ends.length || x.t < Math.min(...ends))).map(x => x.t);
+      if (ends.length) g[1] = Math.min(...ends);
       if (stops.length) g[0] = Math.max(...stops);
     }
     // Each end must sit in the first or last hour with departures, or it isn't the same fact.

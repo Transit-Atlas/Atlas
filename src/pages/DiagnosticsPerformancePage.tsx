@@ -13,7 +13,7 @@ import { DIAGNOSTICS_PERFORMANCE_COPY as C } from '../../shared/diagnosticsPerfo
 import { DIAGNOSTICS_PERFORMANCE_PATH, INTERNAL_GROUPS } from '../../shared/internalPages';
 import Pill from '../components/ui/Pill';
 import { MISSING_VALUE } from '../../shared/missingValue';
-import FigureTile, { FigureTiles } from '../components/ui/FigureTile';
+import FigureTile, { FigureGrid } from '../components/ui/FigureTile';
 import { clsFromShifts, clsText, goodThresholdText, inpFromEvents, vitalRating, type InteractionEvent, type LayoutShift, type VitalKey } from '../lib/webVitals';
 
 interface PerformanceMetric {
@@ -170,7 +170,7 @@ export default function DiagnosticsPerformancePage() {
       <div className="mt-6">
         <Pill tone="outline" size="segment" onClick={() => window.location.reload()}>{C.reload}</Pill>
       </div>
-      <FigureTiles top={(['lcp', 'inp', 'cls'] as const).map(tile)} bottom={(['ttfb', 'fcp'] as const).map(tile)} />
+      <FigureGrid tiles={[...(['lcp', 'inp', 'cls'] as const), ...(['ttfb', 'fcp'] as const)].map(tile)} />
       <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
         <PageTable>
           <DataTable layout="page" caption={SECTIONS[0].label} columns={factColumns} rows={facts} rowKey={f => f.label} />

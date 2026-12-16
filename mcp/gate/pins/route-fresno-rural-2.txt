@@ -129,7 +129,7 @@ ok: true
    "last": "3:30 PM",
    "breaks": [
     "9:42 AM–12:52 PM",
-    "3:30 PM–3:52 PM"
+    "1:14 PM–3:30 PM"
    ],
    "from": "Huron (West American Bank)",
    "lastAtLineStop": {

@@ -48,6 +48,9 @@ export interface IntervalProps {
   externalPanelOpen?: boolean;
   pendingLiveRoute?: { slug: string; routeShortName: string } | null;
   onPendingLiveRouteHandled?: () => void;
+  /** CIV-6092: a stop Live's vehicle card opened, applied as a map stop click applies its stop (usePendingRouteHandoffs). */
+  pendingStop?: { compositeId: string } | null;
+  onPendingStopHandled?: () => void;
   pendingNightRoute?: { slug: string; routeId: string; frequency: NightServiceFrequency } | null;
   onPendingNightRouteHandled?: () => void;
   /** The Bustang connections view (CIV-101): a route its list opened, handled like the Night list's (#1326). */
