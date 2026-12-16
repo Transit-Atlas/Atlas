@@ -3,8 +3,7 @@ import StudioPanel from '../../components/ui/WidePanel';
 import { PanelBody } from '../../components/ui/Panel';
 import { SearchResultsList } from '../../components/Interval/SearchResultsList';
 import { useColorMode } from '../../hooks/useColorMode';
-import { PickVehicleList } from '../live/liveVehicles/PickVehicleList';
-import { isVehicleNumber } from '../live/liveVehicles/useLiveRouteGroups';
+import { VehicleNumberResults, useVehiclesByNumber } from '../live/liveVehicles/VehicleNumberResults';
 import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 import { routeListResults } from '../../utils/searchResults';
 import { NO_MATCHING_ROUTES, searchGroupHeadLabel } from '../../../shared/noticeCopy';
@@ -43,7 +42,7 @@ export function StudioRouteSearch({ agencySlug, agencyName, routes, onPick, fram
 }) {
   const { query, setQuery, setFocused } = useContext(StudioSearchContext);
   const results = useMemo(() => routeListResults(routes.map(r => ({ ...r, agencySlug, agencyName })), query), [routes, agencySlug, agencyName, query]);
-  const found = useMemo(() => (live?.vehicles ?? []).filter(v => isVehicleNumber(v, query)), [live?.vehicles, query]);
+  const found = useVehiclesByNumber(live?.vehicles, query);
   const colorMode = useColorMode();
   // A result's key is "<agency>::<route>"; the page opens the route by its own name.
   const routeOf = useMemo(() => new Map(results.map(r => [r.key, r.key.slice(r.key.indexOf('::') + 2)])), [results]);
@@ -53,7 +52,7 @@ export function StudioRouteSearch({ agencySlug, agencyName, routes, onPick, fram
         {live && found.length > 0 && (
           // The rows carry their own side spacing, as in main Live's panel.
           <div className="-mx-4">
-            <PickVehicleList pickVehicles={found} colorMode={colorMode} modeWordFor={live.buses.modeWordFor} vehicleNounFor={live.buses.vehicleNounFor} onPick={v => { live.buses.openVehicle(v); setQuery(''); setFocused(false); }} />
+            <VehicleNumberResults found={found} colorMode={colorMode} modeWordFor={live.buses.modeWordFor} vehicleNounFor={live.buses.vehicleNounFor} onOpen={live.buses.openVehicle} onSearchDone={() => { setQuery(''); setFocused(false); }} />
           </div>
         )}
         {(results.length > 0 || found.length === 0) && <SearchResultsList

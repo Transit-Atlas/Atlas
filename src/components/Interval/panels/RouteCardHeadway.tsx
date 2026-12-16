@@ -284,7 +284,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         const hoveredSingleBranch = hoveredBranch?.headsign != null;
         // One hourly series per direction (the direction pills), the inline chart's series, its gap colours,
         // the default branch stack and the route's y-axis top, from the shared hour model (CIV-1118).
-        const { perDirection, defaultMerged, hasTrunkSparkline, mergedMaxGaps, defaultStackedByHour, scaleMaxFreq } =
+        const { perDirection, defaultMerged, hasTrunkSparkline, defaultStackedByHour, scaleMaxFreq } =
           routeHourModel({ groups: displayGroups, directions: currentRoute.directions, primaryMultiBranch, period, hours: HOURS, colorOf: branchColorOf, readingOf: g => readings.of(g, period) });
         // A selected branch row (CIV-512) keeps the chart and its scale: the bars become that direction's
         // trips each hour, split by branch (part-day branches too), each segment its own trips on the
@@ -368,7 +368,6 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
             <HeadwaySparkline
               byHour={merged}
               tripsByHour={tripsByHour}
-              maxGapByHour={mergedMaxGaps}
               stackedByHour={stackedByHour}
               // The legend always names the default stack (none when there is none), so a selection never adds or swaps it.
               legendStackedByHour={defaultStackedByHour ?? {}}

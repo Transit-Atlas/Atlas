@@ -493,7 +493,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       strictPort: true,
       proxy: {
         '/api': {
-          target: `http://localhost:${process.env.ATLAS_API_PORT ?? 5001}`,
+          target: `http://127.0.0.1:${process.env.ATLAS_API_PORT ?? 5001}`, // LOCAL_API_HOST (CIV-6079)
           changeOrigin: true,
         },
         // R2 blocks browser CORS from localhost — proxy artifact fetches in dev.

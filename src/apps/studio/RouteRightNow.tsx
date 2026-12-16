@@ -11,6 +11,7 @@ import { useVehicleListFit } from '../live/liveVehicles/useVehicleListFit';
 import { vehicleCardBack } from '../live/liveVehicles/vehicleCardBack';
 import RouteCardTitle from '../../components/RouteCardTitle';
 import { useColorMode } from '../../hooks/useColorMode';
+import { useStudioInfo } from './studioInfo';
 import type { StudioBuses } from './useStudioLiveVehicles';
 import LiveRoutePerformance from '../live/components/LiveRoutePerformance';
 import { RouteCardRows } from '../../components/Interval/panels/RouteCardHeadway';
@@ -26,6 +27,7 @@ import { liveCardModelNow, liveCardRowKeys, liveNotRunningNow, liveScheduledRows
 import { focusDirectionKey, groupVehiclesByDirection, rowlessGroupShown, mergeIntoCardRows, routeDirectionLabels, rowDirectionKey } from '../../../shared/liveGrouping';
 import { streetJoin } from '../../../shared/stopLabel';
 import { formatBranchLabel } from '../../../shared/format';
+import { liveRouteEmptyNotice } from '../../../shared/noticeCopy';
 import { agencyNameBySlug } from '../../../shared/agencyName';
 import { routeFeatureForShortName } from '../../../shared/routeKey';
 import { directionSummary } from '../live/LiveVehicles';
@@ -60,6 +62,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   const guessed = useMemo(() => resolveLiveVehicles(polled, geo), [polled, geo]);
   const trips = useLiveTripDirections(slug, routeShortName, guessed, true);
   const vehicles = useMemo(() => resolveLiveVehicles(polled, geo, trips.byVehicle), [polled, geo, trips.byVehicle]);
+  const onInfoOpen = useStudioInfo();
   const reportRef = useRef<CardReportButtonHandle>(null);
   const model = useMemo(() => liveCardModelNow(geo, agencies, slug, routeShortName), [geo, agencies, slug, routeShortName]);
   const routeId = useMemo(() => ({ agencySlug: slug, routeShortName }), [slug, routeShortName]);
@@ -117,6 +120,11 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
     return { key, subLabel: directionSummary(vs, modeWord), gap, onClick: () => toggleRow(key), below: openRow === key ? vehicleList : undefined };
   };
   const feedDown = !!degradedBySlug[slug] || !!errorBySlug[slug];
+  // CIV-6048 (#1750): once the feed has answered, a route with no vehicle out says so in main Live's words; "No live reading" only
+  // while there is no answer, or with vehicles out whose gaps can't be read.
+  const emptyNote = vehicles.length === 0 && (vehiclesBySlug[slug] || errorBySlug[slug])
+    ? liveRouteEmptyNotice(agencyNameBySlug(agencies, slug), routeShortName, true, [], errorBySlug[slug] != null)
+    : STUDIO_ROUTE_PANEL_PENDING.noReading;
   // CIV-5297: the route's card as main Live builds it (useLiveRouteCard), from this agency's route layer.
   const wantsCard = !!card;
   const group = wantsCard ? routeId : null;
@@ -135,7 +143,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       onDestinationGaps={model || (card && live.routeCard) ? onDestinationGaps : undefined}
       onRowLines={onRowLines}
       rowVehicles={groups}
-      unavailableMessage={STUDIO_ROUTE_PANEL_PENDING.noReading}
+      unavailableMessage={emptyNote}
       liveEnabled
     />
   );
@@ -173,6 +181,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
         vehicles={vehicles}
         back={card.back}
         onClose={card.back.onClick}
+        onInfoOpen={onInfoOpen}
         extra={<>{reading}{unclaimed}{card.extra}</>}
         rowLive={rowLive}
         sharedLive={dirId => gaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)}
@@ -180,7 +189,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
     );
   }
   if (!model) return <>{card?.header}{reading}{card?.extra}</>;
-  if (vehicles.length === 0) return <>{card?.header}<CardHelpNotice message={STUDIO_ROUTE_PANEL_PENDING.noReading} />{card?.extra}</>;
+  if (vehicles.length === 0) return <>{card?.header}<CardHelpNotice message={emptyNote} />{card?.extra}</>;
   return (
     <>
       {card?.header}

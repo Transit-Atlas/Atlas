@@ -4,6 +4,7 @@
 local-api/__tests__/buildStatsJob-6006.test.ts
 local-api/__tests__/devServerHandlers-6006.test.ts
 local-api/__tests__/liveReadKeyFile-5732.test.ts
+local-api/__tests__/localOnly-6079.test.ts
 local-api/__tests__/publishedFiles.test.ts
 mcp/agencyLookup-5340.test.ts
 mcp/agencyWithRouteWords-1806.test.ts
@@ -133,6 +134,7 @@ scripts/__tests__/agencyLinkCheck.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
+scripts/__tests__/botPrStub-6044.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
@@ -192,6 +194,7 @@ scripts/__tests__/prerenderLiveSummary.test.ts
 scripts/__tests__/publicDataUrl-5661.test.ts
 scripts/__tests__/publicTierGuard.test.ts
 scripts/__tests__/publishFlags.test.ts
+scripts/__tests__/r2Inventory-5833.test.ts
 scripts/__tests__/readingParity.test.ts
 scripts/__tests__/rebuildResumeCheck.test.ts
 scripts/__tests__/rebuildWorkflowFailures.test.ts
@@ -207,6 +210,7 @@ scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
 scripts/__tests__/studioLiveSkip-5681.test.ts
+scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
 scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workerMergeCheck-5075.test.ts
@@ -323,10 +327,13 @@ src/apps/studio/__tests__/studioLiveVehicles-5723.test.ts
 src/apps/studio/__tests__/schedulesImpactGroups.test.ts
 src/apps/studio/__tests__/schedulesPage.test.ts
 src/apps/studio/__tests__/studioNoDataLiveList.test.tsx
+src/apps/studio/__tests__/studioRouteNotes-6048.test.ts
 src/apps/studio/__tests__/studioRunningRoutes-6000.test.tsx
 src/apps/studio/__tests__/studioSharedGuard.test.ts
+src/components/Interval/__tests__/agencyCardLivePills.test.tsx
 src/components/Interval/__tests__/cardFigureRowGuard.test.tsx
 src/components/Interval/__tests__/civ987CardDump.test.tsx
+src/components/Interval/__tests__/hourBarColour-6065.test.tsx
 src/components/Interval/__tests__/liveRowTwoLines.test.tsx
 src/components/Interval/__tests__/rowNoticeRepeat.test.ts
 src/components/Interval/__tests__/searchHeadCounts.test.ts

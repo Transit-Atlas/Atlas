@@ -1,7 +1,7 @@
 import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpStop } from '../../shared/mcpStore';
-import { PERIOD_KEYS, periodWithHours } from '../../shared/config';
+import { PERIOD_KEYS, periodWithHours, type PeriodKey } from '../../shared/config';
 import { type DayType } from '../../shared/rules/days';
 import type { TimePeriod } from '../../shared/cardTypes';
 import { compareRouteNumber } from '../../shared/sortCompare';
@@ -473,6 +473,8 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   // #2272 (CIV-4430): every name a route with rows here goes by (its number and its long name), so a route the stop's
   // route list names by its long name (Metro Transit's "METRO Gold Line", rows as 905) isn't also listed as having none.
   const named = new Set<string>();
+  // CIV-6045: the periods whose words are the route card's, which count the whole route's trips (stopOwnTrips gives this stop's).
+  const noNumber: Array<{ route: string; period: PeriodKey }> = [];
   // CIV-5426 (#1623): a row whose headsign names no place (MiWay 108's "108 N Express Financial Exp", published as none) goes
   // toward its last stop, as route_frequency's branches name it (MiWay 108 at Kipling Terminal Platform 11: Argentia Rd At
   // Creditview Rd, not null). Never this stop itself.
@@ -489,7 +491,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, layers, day, period })) {
       named.add(sr.shortName); if (sr.longName) named.add(sr.longName);
       const r = routes.get(sr.shortName) ?? routes.set(sr.shortName, { route: sr.shortName, name: mapRouteName(agency, sr.shortName, sr.longName), destinations: new Map(), allDestinations: {} }).get(sr.shortName)!;
-      if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; continue; }
+      if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; noNumber.push({ route: sr.shortName, period }); continue; }
       const together = stopRouteLineHeadway(sr.branches, period);
       if (together != null) r.allDestinations[label] = line(headwayEvery(together));
       for (const b of sr.branches) {
@@ -518,6 +520,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     stopsRead: at.length,
     // #2228: the route ids read (the route asked for, or every route at the stop), so the every-route reading uses the same.
     routeIdsRead: [...routeIds],
+    noNumber,
     // CIV-5288: the stops read, so the every-route reading reads the same ones (a station's bays and platforms by id).
     stopIdsRead: at.map(s => s.id),
     ...(withoutDepartures.length ? {
