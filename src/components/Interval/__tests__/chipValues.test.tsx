@@ -185,4 +185,39 @@ describe('the row fit answer (useChipValuesFit)', () => {
     rerender({ frozen: false });
     expect(result.current).toBe(true);
   });
+
+  it("on a Compare side the row is measured against the room beside that side's heading", () => {
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { fireResize = cb; } observe() {} disconnect() {} });
+    const sizes = { side: 720, heading: 260, long: 330, short: 230 };
+    let shown = true;
+    const slot = document.createElement('div'), side = document.createElement('div'), outline = document.createElement('div');
+    const heading = document.createElement('div'), row = document.createElement('div');
+    side.setAttribute('data-compare-side', 'A');
+    outline.append(heading, row); side.append(outline); slot.append(side); document.body.append(slot);
+    const width = (el: HTMLElement, read: () => number) => { el.getBoundingClientRect = () => ({ width: read() }) as DOMRect; };
+    width(slot, () => sizes.side); width(heading, () => sizes.heading); width(row, () => (shown ? sizes.long : sizes.short));
+    const ref: { current: HTMLElement | null } = { current: row };
+    const { result } = renderHook(() => (shown = useChipValuesFit(ref, { enabled: true, frozen: false })));
+    expect(result.current).toBe(true);
+    sizes.side = 590; // under the heading, the long row and the gap between them
+    act(() => fireResize());
+    expect(result.current).toBe(false);
+    sizes.side = 598;
+    act(() => fireResize());
+    expect(result.current).toBe(true);
+    // Too narrow for even the short row beside the heading: the row has its own line, where the long form fits.
+    sizes.side = 420;
+    act(() => fireResize());
+    expect(result.current).toBe(true);
+    sizes.side = 320; // not even there
+    act(() => fireResize());
+    expect(result.current).toBe(false);
+  });
+});
+
+describe('a Compare side (CIV-6136)', () => {
+  it('its pills show their picks, as the rest of the map does', () => {
+    render(<FilterChips {...props} periodNow={{ active: false, pick: () => {}, disabled: false }} variant="side" />);
+    expect(screen.getByRole('button', { name: `${TIME_LABEL}: ${PERIOD_LABELS.evening}` }).textContent).toContain(`${TIME_LABEL} ${PILL_VALUE_SEPARATOR} ${PERIOD_LABELS.evening}`);
+  });
 });

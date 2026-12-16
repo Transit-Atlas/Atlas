@@ -47,14 +47,33 @@ function naturalWidth(el: HTMLElement): number {
 /** The gap kept between the top bar's left group and the chip row. */
 const ROW_GAP_PX = 8;
 
+/** A Compare side's header (CompareSideBar): its heading and its chip row share one outline, in the side's own width. */
+const COMPARE_SIDE_SELECTOR = '[data-compare-side]';
+
+/**
+ * The width a Compare side leaves its chip row: the side, less the outline's own edges, the heading and the gap. A row whose
+ * short form (`shortWidth`) is too wide for the heading's line already sits on a line of its own, with the side's whole width.
+ */
+function compareSideRoom(el: HTMLElement, side: HTMLElement, shortWidth: number): number {
+  const outline = el.parentElement!;
+  const edges = outline.offsetWidth - outline.clientWidth + parseFloat(getComputedStyle(outline).paddingLeft || '0') * 2;
+  const ownLine = (side.parentElement ?? side).getBoundingClientRect().width - edges;
+  let room = ownLine - ROW_GAP_PX;
+  for (const child of Array.from(outline.children) as HTMLElement[]) if (child !== el) room -= naturalWidth(child);
+  return shortWidth > room + 1 ? ownLine : room;
+}
+
 /**
  * The width a chip row may take in the top bar: the bar, less what its left group (logo, search, tabs) needs and what
  * sits beside the row. The left group stretches to fill the bar, so its own box says nothing about the room left over.
- * Outside the top bar nothing is measured.
+ * On a Compare side it is the room beside that side's heading (CIV-6136). Anywhere else nothing is measured.
  */
-export function chipRowRoom(el: HTMLElement): number {
+export function chipRowRoom(el: HTMLElement, shortWidth = 0): number {
   const bar = el.closest<HTMLElement>(MAP_TOP_BAR_SELECTOR);
-  if (!bar) return Infinity;
+  if (!bar) {
+    const side = el.closest<HTMLElement>(COMPARE_SIDE_SELECTOR);
+    return side ? compareSideRoom(el, side, shortWidth) : Infinity;
+  }
   let room = bar.getBoundingClientRect().width - ROW_GAP_PX;
   for (const child of Array.from(bar.children) as HTMLElement[]) {
     room -= child.contains(el) ? child.getBoundingClientRect().width - el.getBoundingClientRect().width : naturalWidth(child);
@@ -72,14 +91,16 @@ export function useChipValuesFit(ref: RefObject<HTMLElement | null>, { enabled, 
   const [showValues, setShowValues] = useState(true);
   /** The long row's width, kept while short so the values come back only when the room does. */
   const needed = useRef(0);
+  /** The short row's width, once it has been short: tells a Compare side whether the row has its own line. */
+  const short = useRef(0);
   const showRef = useRef(showValues);
   const frozenRef = useRef(frozen);
   useLayoutEffect(() => { showRef.current = showValues; frozenRef.current = frozen; });
   const check = useCallback(() => {
     const el = ref.current;
     if (!el || frozenRef.current) return;
-    if (showRef.current) needed.current = naturalWidth(el);
-    setShowValues(needed.current <= chipRowRoom(el) + 1);
+    if (showRef.current) needed.current = naturalWidth(el); else short.current = naturalWidth(el);
+    setShowValues(needed.current <= chipRowRoom(el, short.current) + 1);
   }, [ref]);
   useLayoutEffect(() => {
     if (!enabled || frozen) return;
@@ -91,7 +112,9 @@ export function useChipValuesFit(ref: RefObject<HTMLElement | null>, { enabled, 
     if (!enabled || !el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(check);
     const bar = el.closest(MAP_TOP_BAR_SELECTOR);
-    for (const box of [el, bar, ...Array.from(bar?.firstElementChild?.children ?? [])]) if (box) ro.observe(box);
+    const side = bar ? null : el.closest(COMPARE_SIDE_SELECTOR);
+    const beside = bar ? bar.firstElementChild?.children : side ? el.parentElement?.children : undefined;
+    for (const box of new Set([el, bar, side?.parentElement, ...Array.from(beside ?? [])])) if (box) ro.observe(box);
     return () => ro.disconnect();
   }, [ref, enabled, check]);
   return enabled && showValues;
