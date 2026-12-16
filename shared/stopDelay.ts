@@ -7,6 +7,7 @@
 import { delayStatus } from './liveDelayStatus.js';
 import { median, percentile, projectRun, stopPassages, SEGMENT_DEFAULTS, type Pattern, type PositionSample, type StopPassage } from './segmentDelay.js';
 import { DEFAULT_ON_TIME_WINDOW, LIVE_MIN_SAMPLE, type OnTimeWindow } from './rules/live.js';
+import { isWeekendDate } from './rules/periods.js';
 import { latenessCounter, latenessStep, type Steps } from './liveCutoffs.js';
 
 export interface RunStopDelay {
@@ -112,6 +113,22 @@ export function adherenceReport(runs: readonly RunDelays[], options: { timepoint
     byHour: [...byHour].sort((a, b) => a[0] - b[0]).map(([hour, m]) => ({ hour, ...tally(m, options.window) })),
     byDate: [...byDate].sort((a, b) => a[0].localeCompare(b[0])).map(([date, m]) => ({ date, ...tally(m, options.window) })),
     byDirection: Object.fromEntries([...byDir].sort((a, b) => a[0] - b[0]).map(([d, m]) => [String(d), tally(m, options.window)])),
+  };
+}
+
+/**
+ * The same adherence over the whole set and split weekday (Monday to Friday) against weekend (Saturday and Sunday),
+ * so a report's weekday/weekend figures come from this one tested split, never a filter copied into each caller.
+ * `options` pass through to adherenceReport unchanged.
+ */
+export function adherenceByDayKind(
+  runs: readonly RunDelays[],
+  options: { timepointsOnly?: boolean; tripStartsOnly?: boolean; window?: OnTimeWindow } = {},
+): { all: AdherenceReport; weekday: AdherenceReport; weekend: AdherenceReport } {
+  return {
+    all: adherenceReport(runs, options),
+    weekday: adherenceReport(runs.filter(r => !isWeekendDate(r.date)), options),
+    weekend: adherenceReport(runs.filter(r => isWeekendDate(r.date)), options),
   };
 }
 
