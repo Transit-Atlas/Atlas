@@ -78,7 +78,6 @@ export default function BuildStatsPage() {
   // CIV-5970: the counted days, oldest first (days before the oldest log have no figures).
   const workByDay = new Map((data?.work ?? []).map(w => [w.day, w]));
   const work = shownDays.map(day => workByDay.get(day) ?? { day, yourMinutes: 0, aiMinutes: 0, messages: 0, commits: 0 });
-  const sumWork = (k: 'yourMinutes' | 'aiMinutes' | 'messages' | 'commits') => work.reduce((s, w) => s + (w[k] ?? 0), 0);
   const workSpark = (k: 'yourMinutes' | 'aiMinutes' | 'commits') => work.map(w => ({ date: w.day, value: w[k] ?? 0 }));
   // CIV-5969 (Ryan picked 1): one row per chat family (data = data + data2 + data3) with its total, sorted by total, and each of
   // its chats indented under it; a family of one chat is just that chat. Families come from the launcher's list (chatFamily).
@@ -109,39 +108,30 @@ export default function BuildStatsPage() {
               <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
                 <FigureTiles
                   topFour
-                  bottomFour
                   top={tools.map(tool => {
                     const t: TokenCounts = byTool.get(tool) ?? NO_TOKENS;
                     const total = tokenTotal(t);
                     return <FigureTile key={tool} name={tool} value={compactCountShort(total)} shorter={C.tokens}
                       hint={total ? C.toolHint(C.toolWhere[tool], rereadShare(t), compactCountText(t.output)) : undefined} />;
                   })}
-                  bottom={work.length ? [
-                    <FigureTile key="you" name={C.yourHours} value={hoursText(sumWork('yourMinutes'))} hint={C.yourHoursHint(GAP)} />,
-                    <FigureTile key="ai" name={C.aiHours} value={hoursText(sumWork('aiMinutes'))} hint={C.aiHoursHint(GAP)} />,
-                    <FigureTile key="messages" name={C.messages} value={countText(sumWork('messages'))} hint={C.messagesHint} />,
-                    <FigureTile key="commits" name={C.commits} value={countText(sumWork('commits'))} hint={C.commitsHint} />,
-                  ] : null}
                 />
                 <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">
                   {[tokenTotal(allTokens) > 0 && C.rereadNote(rereadShare(allTokens)), recentDateTimeText(data.readAt) && C.asOf(recentDateTimeText(data.readAt)!)].filter(Boolean).join(' ')}
                 </p>
               </PageSection>
               <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label}>
-                {/* CIV-5970 (Ryan: "This could be a sparkline instead"): the shared SparkTile, a bar per day, with the total, the latest day and the dates. */}
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                  {([['yourMinutes', C.yourHours, C.yourHoursHint(GAP)], ['aiMinutes', C.aiHours, C.aiHoursHint(GAP)]] as const).map(([k, label, hint]) => (
-                    <SparkTile key={k} label={label} hint={hint} days={workSpark(k)} valueText={hoursText} totalLabel={() => C.overDays(work.length)}
-                      latestLabel={n => C.latestText(dayHoursText(n))} dayText={d => C.dayHours(dayName(d.date), dayHoursText(d.value))} />
-                  ))}
-                  <SparkTile label={C.commits} hint={C.commitsHint} days={workSpark('commits')} totalLabel={() => C.overDays(work.length)} latestLabel={C.latestCount} dayText={d => C.dayCount(dayName(d.date), d.value)} />
+                {/* CIV-5970 (Ryan: "This could be a sparkline instead"), CIV-6071: each work figure once, on the shared card. */}
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <SparkTile label={C.yourHours} hint={C.yourHoursHint(GAP)} days={workSpark('yourMinutes')} valueText={hoursText} dayText={d => C.dayHours(dayName(d.date), dayHoursText(d.value))} />
+                  <SparkTile label={C.aiHours} hint={C.aiHoursHint(GAP)} days={workSpark('aiMinutes')} valueText={hoursText} dayText={d => C.dayHours(dayName(d.date), dayHoursText(d.value))} />
+                  <SparkTile label={C.commits} hint={C.commitsHint} days={workSpark('commits')} dayText={d => C.dayCount(dayName(d.date), d.value)} />
+                  <dl className="m-0 grid"><FigureTile name={C.messages} hint={C.messagesHint} value={countText(work.reduce((n, w) => n + (w.messages ?? 0), 0))} /></dl>
                 </div>
               </PageSection>
               <PageSection id={SECTIONS[2].id} title={SECTIONS[2].label}>
                 {/* CIV-5971 (Ryan: "this could be a stacked bar sparkline or smth"): one bar per day stacked by tool; hovering a bar names each tool's tokens. */}
                 <div className="mt-4">
-                  <SparkTile label={C.tokensByDay} days={tokenDays} parts={tools.map(toolPart)} valueText={compactCountText} totalLabel={() => C.overDays(tokenDays.length)}
-                    latestLabel={n => C.latestText(compactCountText(n))} dayText={tokenDayText} />
+                  <SparkTile label={C.tokensByDay} days={tokenDays} parts={tools.map(toolPart)} valueText={compactCountShort} dayText={tokenDayText} />
                 </div>
                 <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">{C.smallToolsNote}</p>
               </PageSection>
