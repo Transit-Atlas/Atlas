@@ -46,6 +46,11 @@ export function backLinkLabel(place: string): string {
   return `Back to ${placeInSentence(place)}`;
 }
 
+/** A side menu page name that takes the reader back to the top of that page: "Back to top of Build stats". */
+export function pageTopLinkLabel(place: string): string {
+  return `Back to top of ${place}`;
+}
+
 /** A text back link as it reads on screen: "← Back to map". */
 export function backLinkText(place: string): string {
   return `${BACK_ARROW} ${backLinkLabel(place)}`;

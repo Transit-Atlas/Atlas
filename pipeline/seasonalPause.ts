@@ -8,6 +8,7 @@
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 import { CALENDAR_DAY_FIELDS } from '../shared/rules/days.js';
 import { addDaysYmd, servicesRunningOn } from './serviceDates.js';
+import { isPublicHoliday } from './serviceDays.js';
 
 /** How far past the read week a route's next service counts as a resumption (as the listing-end lookahead). */
 export const RESUME_LOOKAHEAD_DAYS = 400;
@@ -237,4 +238,44 @@ export function calendarNameOutlivesEnd(service: string, endYmd: string): string
   const ended = Number(endYmd.slice(4, 6)) - 1;
   if (named < 0 || ended === named || ended === (named + 1) % 12) return null;
   return m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
+}
+
+/** Monday (YYYYMMDD) of the week holding a date. */
+const mondayOf = (ymd: string): string => {
+  const day = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8))).getUTCDay();
+  return addDaysYmd(ymd, -((day + 6) % 7));
+};
+const weekOf = (monday: string): string[] => Array.from({ length: 7 }, (_, i) => addDaysYmd(monday, i));
+
+/** How many weeks to look each way for one with no public holiday. */
+const ORDINARY_WEEK_LOOK = 6;
+
+/**
+ * CIV-6064 (Atlas-Internal#1874): where the week of the run date holds a public holiday, the routes the read week lacks
+ * that run in the nearest ordinary week (no public holiday) before it and in the nearest one after it. Such a route is out
+ * for the holidays only, so the release gate holds it (MiWay 126 and 135, December 21); the anchor-week check (CIV-5563) reads the
+ * holiday week itself and finds nothing. A route in a longer break, a term or a season, misses one of the two and stays a
+ * pause. A feed that starts after the ordinary week before it can't show that week, so the week after decides alone.
+ * Empty when the run date's own week is ordinary: the anchor-week check covers it. Pure.
+ */
+export function holidayGapRoutes(input: {
+  calendar: readonly GtfsCalendar[];
+  calendarDates: readonly GtfsCalendarDate[];
+  trips: ReadonlyArray<{ route_id: string; service_id: string }>;
+  /** The read week's dates (YYYYMMDD). */
+  weekDates: readonly string[];
+  runDate: string;
+}): string[] {
+  const monday = mondayOf(input.runDate);
+  const ordinary = (m: string) => !weekOf(m).some(d => isPublicHoliday(d)); // either country's, as the week picker asks
+  if (input.weekDates.length === 0 || ordinary(monday)) return [];
+  const look = (step: 7 | -7) => Array.from({ length: ORDINARY_WEEK_LOOK }, (_, i) => addDaysYmd(monday, step * (i + 1))).find(ordinary);
+  const services = (dates: readonly string[]) => new Set(dates.flatMap(d => [...servicesRunningOn(input.calendar, input.calendarDates, d)]));
+  const routes = (running: ReadonlySet<string>) => new Set(input.trips.filter(t => running.has(t.service_id)).map(t => t.route_id));
+  const before = look(-7), after = look(7);
+  if (!after) return [];
+  const read = routes(services(input.weekDates));
+  const ranAfter = routes(services(weekOf(after)));
+  const ranBefore = before ? routes(services(weekOf(before))) : new Set<string>();
+  return [...ranAfter].filter(r => !read.has(r) && (ranBefore.size === 0 || ranBefore.has(r))).sort();
 }

@@ -1,3 +1,4 @@
+import { assertPublishFlagsSet } from './publishFlags.js';
 import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import { storedJson } from './storedJson.js';
@@ -309,6 +310,7 @@ export async function processAgencyFeeds(
   overrides: AgencyProcessOverrides = {},
   onProgress?: (message: string) => void,
 ): Promise<AgencyFeedResult> {
+  assertPublishFlagsSet();
   const configured = agency.supplementalFeedUrls ?? [];
   const provided = new Set(supplementalFeeds.map(feed => feed.url));
   const missing = configured.filter(url => !provided.has(url));

@@ -145,6 +145,19 @@ export const nightNoRoutesNotice = (frequency: number) => `No routes here run ${
 export const frequentNoRoutesNotice = (frequency: number, windowLabel: string, days: readonly DayType[]) =>
   `No routes here run ${headwayOrBetter(frequency)} from ${windowLabel}${days.length ? ` on ${joinList(days.map(dayPlural))}` : ''}.`;
 
+// N147 filters-empty-view (CIV-5801, Ryan: "like why do i see nothing here rn omfg"): the map's frequency filter leaves no
+// route in view, so the map would sit blank. N129's sentence for the map's own filter, its time and day; SHOW_ALL_ROUTES
+// clears the filter.
+export const filtersEmptyViewNotice = (frequency: number, periodRange: string | null, day: DayType) =>
+  `No routes here run ${headwayOrBetter(frequency)}${periodRange ? ` from ${keepRangeTogether(periodRange)}` : ''} on ${dayPlural(day)}.`;
+
+// CIV-5801: beside N147, for when the mode or agency filter is what empties the view. N43's form for an empty map view, naming the mode
+// when one is picked. SHOW_ALL_ROUTES clears the filters.
+export const filteredViewEmptyNotice = (modeLabel?: string | null) => `No ${modeLabel ? `${modeLabel.toLowerCase()} ` : ''}routes in view.`;
+
+/** The frequency filter's "all" choice (its option's label for screen readers), and N147's button. */
+export const SHOW_ALL_ROUTES = 'Show all routes';
+
 // N54 history-failed (Ryan; with RETRY_HINT in the sidebar)
 export const HISTORY_LOAD_FAILED = loadErrorText('history');
 

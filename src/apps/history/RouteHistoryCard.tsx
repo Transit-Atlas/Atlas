@@ -7,16 +7,15 @@ import RouteCardTitle from '../../components/RouteCardTitle';
 import { useFadePresence } from '../../hooks/useFadePresence';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { bottomSheetFrameClass, BottomSheetHandle, bottomSheetBodyClass, useBottomSheet } from '../../components/ui/BottomSheet';
-import { historyDayPeriodValue } from '../../../shared/historyYearMap';
 import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import ExpandDialog, { ExpandButton } from '../../components/ui/ExpandDialog';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
-import { CLOSE_PLACES, closeLabel, HISTORY_CHART_LABEL, HISTORY_EXPAND_CHART, HISTORY_NO_TRIPS_LABEL, noTripsInPeriodText, HISTORY_TRIP_TIME_NOTE, HISTORY_OLDER_READING_NOTE } from '../../../shared/noticeCopy';
+import { CLOSE_PLACES, closeLabel, HISTORY_CHART_LABEL, HISTORY_EXPAND_CHART, HISTORY_TRIP_TIME_NOTE, HISTORY_OLDER_READING_NOTE } from '../../../shared/noticeCopy';
 import { TRIP_TIME_LABEL } from '../../../shared/liveWording';
 import { RouteHistoryChart } from './RouteHistoryChart';
 import type { RouteHistoryEntry, RouteSnapshot } from './types';
-import { periodMinutes, shownMinutes, MIN_CHART_VALUES, historyRouteMode, snapshotHeadwayLabel, changeHeadline, changeSummary, frequencyChangeNote, ChangeTone, tripTimeChange, routeHistorySnapshots } from './historySnapshots';
+import { historyEnds, historyRowBadgeLabel, historyStep, periodMinutes, MIN_CHART_VALUES, historyRouteMode, snapshotHeadwayLabel, changeHeadline, changeSummary, frequencyChangeNote, ChangeTone, tripTimeChange, routeHistorySnapshots } from './historySnapshots';
 
 /** The neutral callout's outline, for the tinted frequency box, so both History boxes have the same edge (CIV-1127). */
 const CALLOUT_OUTLINE = 'border border-[var(--border-primary)]';
@@ -75,13 +74,11 @@ export function RouteHistoryCard({
   const showChart = chartSnaps.length >= MIN_CHART_VALUES;
   const snapHeadway = (snap: RouteSnapshot): number => periodMinutes(snap, period, day) ?? NaN;
 
-  const first = valued[valued.length - 1] ?? snaps[snaps.length - 1];
-  const last = valued[0] ?? snaps[0];
-  // The line's colour follows the same minutes as the rows and the summary (#1085).
-  const firstHw = shownMinutes(snapHeadway(first));
-  const lastHw = shownMinutes(snapHeadway(last));
-  const worse = lastHw > firstHw;
-  const better = lastHw < firstHw;
+  // The line's colour follows the same minutes as the rows and the summary (#1085), and says nothing where the two ends were
+  // read in different ways (CIV-6036).
+  const ends = historyEnds(route, period, day);
+  const worse = !!ends?.comparable && ends.lastMin > ends.firstMin;
+  const better = !!ends?.comparable && ends.lastMin < ends.firstMin;
   const summary = changeSummary(route, period, day);
   const tripTime = tripTimeChange(route, day);
   // The snapshot under the pointer or keyboard, on a row or a chart point: its row highlights like a route card row and
@@ -147,12 +144,10 @@ export function RouteHistoryCard({
       <SidebarCardListRows className="mt-3">
         {snaps.map((snap, i) => {
           const hw = periodMinutes(snap, period, day);
-          const older = i < snaps.length - 1 ? periodMinutes(snaps[i + 1], period, day) : null;
-          // A weekend day with no trips at all says so in the row's limited slot (CIV-1425). A weekday period the build
-          // recorded no trip in says "No midday buses" there (CIV-471); a mode with no approved word leaves it blank.
-          const noTripsLabel = historyDayPeriodValue(snap, day, period).kind !== 'none' ? null
-            : day === 'Weekday' ? noTripsInPeriodText(period, routeMode) : HISTORY_NO_TRIPS_LABEL;
-          const delta = hw != null && older != null ? hw - older : null;
+          // The row's badge where it has no figure: no trips in the period (CIV-471 weekday "No midday buses",
+          // CIV-1425 weekend), else "limited" where the year's reading on that day is limited (CIV-5952).
+          const badgeLabel = historyRowBadgeLabel(snap, period, day, routeMode);
+          const delta = historyStep(snap, snaps[i + 1], period, day);
           const charted = hw != null && showChart;
           return (
             // Focus and a tap highlight the row and its point too (a tap elsewhere moves focus and clears it); the row's own hover does it for the pointer.
@@ -172,8 +167,8 @@ export function RouteHistoryCard({
               headwayLabel={hw != null ? snapshotHeadwayLabel(snap, period, hw, day) : undefined}
               headwaySuffix={delta ? (delta > 0 ? `+${delta}` : `${delta}`) : undefined}
               headwaySuffixTone={delta ? (delta > 0 ? 'negative' : 'positive') : undefined}
-              limited={noTripsLabel != null}
-              limitedLabel={noTripsLabel ?? undefined}
+              limited={badgeLabel != null}
+              limitedLabel={badgeLabel ?? undefined}
               // Regular weight, like the map cards' destination rows (CIV-971).
               labelWeight="regular"
               // A value that does not fit beside the date ("every 15–30 min -6" in a narrow panel) goes under it at the

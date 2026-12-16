@@ -2,7 +2,7 @@
  * CIV-3616 (refactor Phase 0, CIV-3534 §3): where the route card and its hour chart disagree on real routes. For each
  * route, service day, direction and period, a direction whose branches share a trunk shows one "Shared stretch" figure on
  * the card (or its main row's, CIV-995 Q2); each hour of that period on the chart should read the same figure (CIV-3515,
- * CIV-1447 "lists must match the card"). Returns the disagreeing direction-periods with the hours that differ.
+ * CIV-1447 "lists must match the card"), or the hour's own figure on that trunk where it is published (CIV-5314). Returns the disagreeing direction-periods with the hours that differ.
  * CIV-4402: rows are read at the map's stop first (readCardAtMapStop, CIV-3676), as the card shows them, not at each row's end stop.
  *
  * Read-only. Used by the parity baseline test (scripts/__tests__/readingParity.test.ts, over a committed fixture) and by
@@ -15,6 +15,7 @@ import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRows';
 import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
+import { directionHourly, directionStretch } from '../../shared/measuringStop';
 import type { SharedStretchReading } from '../../shared/hourChartModel';
 import { shouldShowTrunkSummary, thinHourHeadway } from '../../shared/routeCardTrunk';
 
@@ -42,6 +43,15 @@ function agreesByRule(branches: ShapeProperties[], hour: number, value: number, 
       : card;
   if (line != null && value === line) return true;
   return line != null && thinHourHeadway(branches, hour, line) === value;
+}
+
+/**
+ * CIV-5314: the hour's own figure as published for the shared part, which its bar must read (Ryan's hour rule, CIV-4252 and
+ * CIV-4878; supersedes CIV-3515 for hours). Null on data without it, or with under two trips there, where the card's line stands.
+ */
+function hourOnMain(branches: readonly ShapeProperties[], hour: number): number | null {
+  const row = branches.find(b => directionHourly(b));
+  return row && (directionStretch(row)?.departuresByHour?.[hour] ?? 2) >= 2 ? directionHourly(row)?.[hour] ?? null : null;
 }
 
 /** One agency's route features, every day (a release agency file's `properties`, already normalized). */
@@ -86,7 +96,8 @@ export function cardChartDisagreements(slug: string, features: readonly ShapePro
         for (const h of SPARKLINE_HOURS) {
           if (periodKeyForHour(h) !== period) continue;
           const v = series[h];
-          if (v != null && v !== card && !agreesByRule(group.realTier, h, v, card, shared)) hours[h] = v;
+          const own = shared ? hourOnMain(group.realTier, h) : null;
+          if (v != null && (own != null ? v !== own : v !== card && !agreesByRule(group.realTier, h, v, card, shared))) hours[h] = v;
         }
         if (Object.keys(hours).length) out.push({ key: `${slug} ${name} dir ${group.dirId} ${dayTag}${period}`, routeId, card, hours });
       }

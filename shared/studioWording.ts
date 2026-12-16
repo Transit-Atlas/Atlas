@@ -8,7 +8,7 @@ import { noDataText } from './noDataText';
 import { plural } from './overflowText';
 import { countText } from './numberText';
 import { PERIOD_IN_SENTENCE } from './periodWords';
-import type { PeriodKey } from './rules/periods';
+import { TIME_PERIODS, type PeriodKey } from './rules/periods';
 import { PAGE_NAMES } from './pageNames';
 import { vehiclesWord } from './modeVehicles';
 import { agencyInSentence } from './agencyArticle';
@@ -117,8 +117,6 @@ export const STUDIO_REDESIGN_TEXT = {
   scheduledNow: 'Scheduled',
   /** Fleet "now" design: the sparkline of the vehicles the schedule needs in each time of day. */
   scheduledByPeriod: 'Scheduled, by time of day',
-  /** Fleet's short caption in place of its intro sentence, "194 routes" (no date: Ryan, 2026-11-25, CIV-2182). */
-  fleetCaption: (routes: number) => `${countText(routes)} ${plural(routes, 'route')}`,
   /** The way back from one kind's routes to the summary. */
   allChanges: 'All changes',
 } as const;
@@ -147,3 +145,12 @@ export const fleetNetworkText = (modes: readonly number[] | undefined) => {
 
 /** A route's two end stops, "Downtown – Cambrai" (the Route row of the open route's table). Ryan's OK as is (CIV-1834, 2026-11-21: "1"). */
 export const routeEndsText = (ends: readonly [string, string]) => `${ends[0]} – ${ends[1]}`;
+
+/**
+ * CIV-6082: hovering "Scheduled" says which moment the figure is. The vehicles file holds one count per part of the day, taken at
+ * its middle (pipeline/vehiclePatterns.ts, periodPatterns' mid), so at 7:17 PM the figure is 9 PM's, not now's (hourly counts: CIV-6116).
+ */
+export const scheduledAtText = (period: PeriodKey): string | undefined => {
+  const p = TIME_PERIODS.find(t => t.key === period);
+  return p && `Scheduled at ${clockTime(((p.startHour + p.endHour) / 2) * 60)}, the middle of this part of the day.`;
+};

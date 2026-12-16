@@ -47,6 +47,8 @@ export interface StopDataPublishContext {
   departureValues: PublishedValues;
   /** CIV-4659: the same values with the row's lone trips counted at the stops they serve; only the stop card's own fields read them. */
   loneDepartureValues?: PublishedValues;
+  /** CIV-5410: the row's lone trips by stop (loneTripStops.ts), minutes of day. */
+  loneDepartures?: Record<string, number[]>;
   /** #2271 (CIV-4429): stops where the row's trips only arrive (rowStopValues.ts): no published stop value. */
   arrivalOnlyStops: ReadonlySet<string>;
   rushPeriodOverlay: Map<string, Partial<Record<PeriodKey, number>>>;
@@ -76,6 +78,21 @@ export function nightOnlyLine({ allStopHw, stopMap, runsNightOnly }: NightOnlyLi
 
 export function stopListHw(nightOnly: boolean, allStopPeriodHw: PeriodHw, allStopHw: Record<string, number>): Record<string, unknown> {
   return nightOnly ? allStopPeriodHw : allStopHw;
+}
+
+/**
+ * CIV-5410: the row's lone trips its own times at a stop already hold. They do where the trip carries the row's headsign, and
+ * don't where it was filed on the row for want of one (RIPTA: 436 of 654 stop rows with the count right today, 162 over).
+ */
+export function loneInOwnTimes(lone: Record<string, number[]> | undefined, stopIds: readonly string[], ownTimes: ReadonlyMap<string, readonly number[]>): Record<string, number[]> | null {
+  if (!lone) return null;
+  const out: Record<string, number[]> = {};
+  for (const stopId of stopIds) {
+    const own = new Set(ownTimes.get(stopId));
+    const held = (lone[stopId] ?? []).filter(mins => own.has(mins));
+    if (held.length > 0) out[stopId] = held;
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoint[]; stopHeadways: Record<string, number> } | null {
@@ -185,6 +202,8 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
       if (Object.keys(hw).length > 0) ownHw[stopId] = hw;
     }
     if (Object.keys(counts).length > 0) feature.properties.stopOwnDepartures = counts;
+    const inOwn = loneInOwnTimes(ctx.loneDepartures, Object.keys(counts), headsignMap);
+    if (inOwn) feature.properties.stopLoneInOwn = inOwn;
     if (Object.keys(ownHw).length > 0) feature.properties.stopOwnPeriodHeadways = ownHw;
   }
   // CIV-1959 B2 (ATLAS_PIECE_READING=1, off by default): each piece's one reading, for the map's stretch colour. A parallel

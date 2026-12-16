@@ -12,6 +12,7 @@ import { routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCa
 import { withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
+import { routePartwayEdge } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
 /**
@@ -42,6 +43,21 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
  * filter's number. A card showing no number keeps the filter's reading (routeListFilterDisplay).
  */
 export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
+  const display = cardRouteListDisplay(features, period);
+  // CIV-5966 (Ryan picked 2: "2 and next"): a row whose figure is set only by service ending or starting partway through the part
+  // of the day (Irregular, or a slower number) reads the card's words for it ("every 30 min until 12:58 AM"). Its dot keeps the
+  // map's colour (the filter's wait), and CIV-2954's Irregular stays for every other row with no number.
+  if (period === 'all') return display;
+  const edge = routePartwayEdge(features, period);
+  // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.
+  if (!edge || edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)) return display;
+  const wait = routeListFilterDisplay(features, period).headway;
+  const colour = Math.max(wait ?? 0, display.colorHeadway ?? 0, display.headway ?? 0);
+  return { headway: edge.every, limited: false, edge, edgeText: periodEdgeText(edge), ...(colour > edge.every ? { colorHeadway: colour } : {}) };
+}
+
+/** The route list row from the card's own numbers (routeListDisplay before CIV-5966's partway words). */
+function cardRouteListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const filter = routeListFilterDisplay(features, period);
   const card0 = filter.headway != null ? routeCardRange(features, period) : undefined;
   // CIV-5689 (held by the manager, 2026-12-14): a range of end times never changes the number a row's words name. Where the

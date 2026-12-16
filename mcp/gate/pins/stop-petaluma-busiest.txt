@@ -14,18 +14,18 @@ ok: true
      "towards": "N McDowell / Old Redwood Hwy",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Eastside Transit Ctr / Safeway",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM"
      }
     }
    ]
@@ -38,13 +38,13 @@ ok: true
      "towards": "Senior Ctr/SRJC/ Casa Grande HS/Frates Rd",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 60 min",
-      "Midday (9 AM–3 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 60 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM"
      }
     }
    ],
    "allDestinations": {
-    "PM peak (3–7 PM)": "2 trips from 4⁠–⁠6 PM"
+    "PM peak (3–7 PM)": "2 trips from 3⁠–⁠4 PM and 5⁠–⁠6 PM"
    }
   },
   {
@@ -55,18 +55,18 @@ ok: true
      "towards": "SMART/Copeland Transit Mall",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Eastside Transit Center/Safeway",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM"
      }
     }
    ]
@@ -79,13 +79,13 @@ ok: true
      "towards": "S McDowell/CGHS/ SRJC/Senior Ctr",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 83 min"
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 83 min from 3 PM to 7 PM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "1 trip from 8⁠–⁠9 AM"
+    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM"
    }
   },
   {
@@ -97,34 +97,20 @@ ok: true
    }
   },
   {
-   "route": "302",
-   "name": "302 — KJHS/CGHS McDwoell",
-   "destinations": [],
-   "allDestinations": {
-    "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
-    "PM peak (3–7 PM)": "Irregular"
-   }
-  },
-  {
-   "route": "303",
-   "name": "303 — KJHS/CGHS",
-   "destinations": [],
-   "allDestinations": {
-    "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
-    "PM peak (3–7 PM)": "1 trip from 3⁠–⁠4 PM"
-   }
-  },
-  {
    "route": "311",
    "name": "311 — Casa Grande High and Kenilworth Junior High",
    "destinations": [],
    "allDestinations": {
     "AM peak (6–9 AM)": "Irregular",
-    "Midday (9 AM–3 PM)": "Irregular",
-    "PM peak (3–7 PM)": "Irregular"
+    "Midday (9 AM–3 PM)": "Irregular"
    }
   }
  ],
+ "servedWithoutDepartures": [
+  "302",
+  "303"
+ ],
+ "servedWithoutDeparturesNote": "Routes 302, 303 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
  "allRoutes": {
   "stops": [
    {

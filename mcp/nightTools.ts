@@ -11,6 +11,7 @@ import { compareRouteNumber } from '../shared/sortCompare';
 import { nightRuleText } from '../shared/researchRules';
 import { headwayOrBetter } from '../shared/headwayText';
 import * as data from './atlasData';
+import { scheduleRow } from './atlasData/figures';
 import { needAgency, SOURCE, validThrough, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { inputError } from '../shared/mcpInputError';
@@ -29,7 +30,7 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
       return { agency: a.name, day, routes: [], note: MCP_ANSWER_NOTES.noNightGrades, scheduleValidThrough: validThrough(a) };
     }
     const byNumber = (x: Route, y: Route) => compareRouteNumber(x.name, y.name, x.longName, y.longName);
-    const late = (r: Route) => Object.fromEntries(LATE_PERIODS.map(k => [k, { hours: r.figures[k].hours, shown: r.figures[k].shown, waitMinutes: r.figures[k].waitMinutes }]));
+    const late = (r: Route) => Object.fromEntries(LATE_PERIODS.map(k => [k, { hours: r.figures[k].hours, ...scheduleRow(r.figures[k], k) }]));
     const meets = list.filter(r => r.night != null && r.night <= every).sort((x, y) => x.night! - y.night! || byNumber(x, y));
     const row = (r: Route) => ({ route: r.name, name: routeName(a, r.name, r.longName), night: `${headwayOrBetter(r.night!)} from ${NIGHT_HOURS_LABEL}`, ...late(r) });
     // CIV-5363 (#1674): a route can meet the Night Service rule (a departure every N min or better from 2 to 5 AM, the page's

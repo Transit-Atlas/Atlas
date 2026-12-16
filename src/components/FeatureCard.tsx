@@ -36,12 +36,12 @@ const EMPTY_PICTURE = 'hidden aspect-[4/3] w-full rounded-xl border border-[var(
  * light and a dark version, and a smaller version for phones so the control's rows still read. `base` is the path
  * without its ending: `${base}-desktop-light.webp`, `${base}-phone-dark.webp` and so on (scripts/planner-pictures/capture.mts).
  */
-export function FeatureCardPicture({ base, size = 'full' }: { base: string; size?: DrawnSize }) {
+export function FeatureCardPicture({ base, size = 'full', phone = true }: { base: string; size?: DrawnSize; /** False for a picture with no phone version (the product crops, CIV-5752). */ phone?: boolean }) {
   return (
     <>
       {(['light', 'dark'] as const).map(theme => (
         <picture key={theme} className={`block ${theme === 'light' ? 'theme-light-only' : 'theme-dark-only'}`}>
-          <source media="(max-width: 639px)" srcSet={`${base}-phone-${theme}.webp`} />
+          {phone && <source media="(max-width: 639px)" srcSet={`${base}-phone-${theme}.webp`} />}
           <img src={`${base}-desktop-${theme}.webp`} alt="" className={FEATURE_CARD_SIZES[size].picture} />
         </picture>
       ))}
@@ -57,11 +57,13 @@ export function FeatureCardPicture({ base, size = 'full' }: { base: string; size
  * the same size (CIV-1873, Ryan: "all the cards should be the same size"; this reverses CIV-1709's full-width text). A card for a tool still in beta passes `beta`: the shared
  * "Beta" tag sits beside its title, outside the heading, so the heading still reads only the title (CIV-1793).
  */
-export default function FeatureCard({ title, color, picture, size = 'full', flip = false, beta = false, children }: {
+export default function FeatureCard({ title, color, picture, picturePhone = true, size = 'full', flip = false, beta = false, children }: {
   title: string;
   color: string;
   /** The picture's path without its ending (FeatureCardPicture), or null for a card with no picture yet. */
   picture: string | null;
+  /** False when the picture has no phone version (FeatureCardPicture). */
+  picturePhone?: boolean;
   /** Its named size (FEATURE_CARD_SIZES); the product pages' Full by default. */
   size?: DrawnSize;
   /** Picture on the left on desktop (Full only). */
@@ -78,7 +80,7 @@ export default function FeatureCard({ title, color, picture, size = 'full', flip
     // Mini: the picture on top, then the words; the link sits at the bottom so links line up across a row.
     return (
       <Card as="section" tone={{ tint: color }} padding={shape.padding} className={shape.card} data-card-size={size}>
-        {picture ? <FeatureCardPicture base={picture} size={size} /> : null}
+        {picture ? <FeatureCardPicture base={picture} size={size} phone={picturePhone} /> : null}
         <div className={shape.body}>
           {heading}
           <div className="mt-2 flex flex-1 flex-col gap-3 text-base leading-7 text-[var(--text-muted)] [&>:last-child]:mt-auto">{children}</div>
@@ -99,7 +101,7 @@ export default function FeatureCard({ title, color, picture, size = 'full', flip
         {heading}
         <div className="mt-3 space-y-3 text-base leading-7 text-[var(--text-muted)]">{children}</div>
       </div>
-      <div className={flip ? 'lg:order-1' : undefined}>{picture ? <FeatureCardPicture base={picture} /> : <div className={EMPTY_PICTURE} aria-hidden="true" data-empty-picture />}</div>
+      <div className={flip ? 'lg:order-1' : undefined}>{picture ? <FeatureCardPicture base={picture} phone={picturePhone} /> : <div className={EMPTY_PICTURE} aria-hidden="true" data-empty-picture />}</div>
     </Card>
   );
 }

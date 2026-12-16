@@ -9,7 +9,7 @@ import { modeFadeIn, useChangedSince, useMapDrawn, useReadyOrTimeout, useModeEas
 import { COMPARE_PATH, compareStepForPathChange } from '../../../shared/appGate';
 import { DAY_TYPES, type DayType as DayTypeName } from '../../../shared/dayTypes';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
-import { NOW_PERIOD, useNowPeriod } from '../../utils/nowPeriod';
+import { NOW_PERIOD, nowPeriodOrAll, useNowPeriod } from '../../utils/nowPeriod';
 import { compareAddress, encodeCompareSideParams, parseCompareSideParams } from '../../../shared/shareUrlState';
 import type { IntervalProps } from './intervalProps';
 
@@ -63,17 +63,21 @@ export function useCompareState({ searchParams, pathname, compareAvailable, day,
   return { compareSide, setCompareSide, compareActive, compareLinked, setCompareLinked };
 }
 
-export function useCompareSides({ day, period, periodFollowsNow = false, maxHeadway, compareSide }: {
+export function useCompareSides({ day, period, periodFollowsNow = false, maxHeadway, compareSide, nowTimezone }: {
   day: DayType;
   period: TimePeriod;
   /** CIV-4422: map A's Time is on Now. */
   periodFollowsNow?: boolean;
   maxHeadway: number;
   compareSide: CompareSide | null;
+  /** The shared Now clock's zone (nowTimezone in Interval): side B on Now reads it, never the viewer's clock; 'all' with none. */
+  nowTimezone?: string | null;
 }) {
   const compareA: CompareSide = useMemo(() => ({ day, period, maxHeadway, followsNow: periodFollowsNow }), [day, period, maxHeadway, periodFollowsNow]);
   // CIV-4422: side B on Now reads the period it is now, kept current as the clock moves (the map's own helper).
-  const periodB = useNowPeriod(compareSide?.followsNow ? NOW_PERIOD : compareSide?.period ?? period);
+  const periodBSetting = compareSide?.followsNow ? NOW_PERIOD : compareSide?.period ?? period;
+  const periodBClock = useNowPeriod(periodBSetting, nowTimezone);
+  const periodB = nowPeriodOrAll(periodBSetting, nowTimezone, periodBClock);
   const compareB = useMemo(() => (
     compareSide?.followsNow ? { ...compareSide, period: periodB } : compareSide ?? compareA
   ), [compareSide, periodB, compareA]);

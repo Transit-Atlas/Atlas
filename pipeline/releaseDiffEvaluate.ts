@@ -38,6 +38,12 @@ export interface GatePeer {
 
 const flag = (slug: string, name: GateFlagName, level: GateLevel, message: string): GateFlag => ({ slug, flag: name, level, message });
 
+/** CIV-6064: every lost line is named: the first ROUTE_SHIFT_MAX_LISTED with the reason, the rest by name. */
+const everyLine = (lines: readonly LostLine[]): string => {
+  const rest = lines.slice(ROUTE_SHIFT_MAX_LISTED).map(g => g.line);
+  return `${lines.slice(0, ROUTE_SHIFT_MAX_LISTED).map(g => g.text).join('; ')}${rest.length ? `; and ${rest.join(', ')}` : ''}`;
+};
+
 export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayYmd: string): GateFlag[] {
   const { slug, next } = input;
   const flags: GateFlag[] = [];
@@ -67,16 +73,18 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   // lost line is a later decision; yellow lists it for review).
   // CIV-3979: a lost line is red: held for the publisher when its calendar contradicts its own name, else for Ryan.
   // CIV-4307: a renamed line (40 to 40x) and a line whose live feed ended before this one starts pass, listed in yellow.
-  const lost = live && !pause ? lostLines(live, next, input.service) : [];
+  // CIV-6064 (Atlas-Internal#1874): a line that runs again later is listed too, in a pause as well, so no line ever leaves the
+  // map unmentioned (MiWay 126 and 135 over a holiday week).
+  const lost = live ? lostLines(live, next, input.service) : [];
   const gone = lost.filter(g => !g.pass);
   const passed = lost.filter(g => g.pass);
   if (gone.length) {
     flags.push(flag(slug, 'line-lost', 'red',
-      `${gone.length} line${gone.length === 1 ? '' : 's'} ${gone.some(g => g.later) ? `in the live release ${gone.length === 1 ? 'is' : 'are'} missing from the new output` : `live has ${gone.length === 1 ? 'is' : 'are'} gone, with no later service in this feed`} (${gone.slice(0, ROUTE_SHIFT_MAX_LISTED).map(g => g.text).join('; ')}${gone.length > ROUTE_SHIFT_MAX_LISTED ? '; ...' : ''})`));
+      `${gone.length} line${gone.length === 1 ? '' : 's'} ${gone.some(g => g.later) ? `in the live release ${gone.length === 1 ? 'is' : 'are'} missing from the new output` : `live has ${gone.length === 1 ? 'is' : 'are'} gone, with no later service in this feed`} (${everyLine(gone)})`));
   }
   if (passed.length) {
     flags.push(flag(slug, 'line-lost', 'yellow',
-      `${passed.length} line${passed.length === 1 ? '' : 's'} live has ${passed.length === 1 ? 'is' : 'are'} not in this feed but pass${passed.length === 1 ? 'es' : ''} (${passed.slice(0, ROUTE_SHIFT_MAX_LISTED).map(g => g.text).join('; ')}${passed.length > ROUTE_SHIFT_MAX_LISTED ? '; ...' : ''})`));
+      `${passed.length} line${passed.length === 1 ? '' : 's'} live has ${passed.length === 1 ? 'is' : 'are'} missing from the new output but pass${passed.length === 1 ? 'es' : ''} (${everyLine(passed)})`));
   }
 
   if (live && live.counts.routes > 0 && next.counts.routes === 0) {

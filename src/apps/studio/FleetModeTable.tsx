@@ -6,7 +6,7 @@ import { countText } from '../../../shared/numberText';
 import { capitalizeFirst } from '../../../shared/headwayText';
 import type { PeriodKey } from '../../../shared/config';
 import { HOUR_TO_PERIOD, periodValuesByHour } from '../../../shared/sparklinePeriods';
-import { STUDIO_REDESIGN_TEXT, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, FLEET_MODE_TEXT } from '../../../shared/studioWording';
+import { STUDIO_REDESIGN_TEXT, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, FLEET_MODE_TEXT } from '../../../shared/studioWording';
 import type { StudioVehiclesFile } from '../../../shared/studioVehicles';
 import DataTable, { mutedCell } from '../../components/ui/DataTable';
 import { CountSparkline } from '../../components/Interval/HeadwaySparkline';
@@ -67,7 +67,7 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
           { key: 'label', header: MODE_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => r.label },
           ...(byMode ? [{ key: 'live', header: <span className="block text-right">{N.inServiceNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.live }] : []),
           // No scheduled figure to show (Time is Now on a weekend): the column is left out, never shown blank.
-          ...(scheduled ? [{ key: 'sched', header: <span className="block text-right">{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
+          ...(scheduled ? [{ key: 'sched', header: <span className="block text-right" title={scheduledAtText(period)}>{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
         ]} />
       </div>
     </>

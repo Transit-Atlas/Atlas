@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { NavigateFunction } from 'react-router';
 import { Search, Info, History as HistoryIcon, ChevronDown } from 'lucide-react';
 import { LiveIcon } from '../apps/live/components/LiveIcon';
-import { MODE_EASE, ModeCrossFadeText } from '../components/ModeTransition';
+import { MODE_EASE, ModeCrossFadeText, steadyFolds } from '../components/ModeTransition';
 import ModeTab from '../components/ModeTab';
 import SearchClearButton from '../components/ui/SearchClearButton';
 import AtlasLogo from '../components/AtlasLogo';
@@ -70,8 +70,11 @@ export function AppHeaderBar({
   liveTabOn, liveHere, noteFor, showHistoryControl, historyExploreAgencyCount, historyHere, compareOn, showCompareControl,
   viewTabsPortalRef, appLinksRef, appLinksOpen, setAppLinksOpen, moreMenuPortalRef, headerPortalRef, toggleInfo,
 }: AppHeaderBarProps) {
+  // CIV-5733: the one place every app's and mode's chips and tabs fold, so a page held by a closing view can't skip the fold.
+  const barRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => (barRef.current ? steadyFolds(barRef.current) : undefined), []);
   return (
-      <div className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none`} data-map-overlay="top-bar">
+      <div ref={barRef} className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none`} data-map-overlay="top-bar">
       <div ref={headerLeftRef} className={`flex items-center gap-2 pointer-events-auto flex-1 ${TOP_BAR_KEEP_WIDTH} ${phoneSearchExpanded ? '' : 'max-w-[calc(100%-3rem)] mr-2'} sm:max-w-none sm:mr-0`}>
         {/* The logo is "home": it clears every selection, mode and URL parameter, like a fresh visit to "/". */}
         <AtlasLogo

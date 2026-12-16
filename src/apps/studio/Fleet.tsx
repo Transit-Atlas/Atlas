@@ -25,10 +25,10 @@ import { dayInSentence, dayPlural } from '../../../shared/dayTypes';
 import { joinList } from '../../../shared/overflowText';
 import { pairedStudioFile, studioBeforeAfterDevUrl, studioSeason, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
 import { studioVehiclesDevUrl, type StudioVehiclesFile } from '../../../shared/studioVehicles';
-import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledVehiclesNote } from '../../../shared/studioWording';
+import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, scheduledVehiclesNote } from '../../../shared/studioWording';
 import { useNetworkByHour } from './useNetworkByHour';
 import type { NetworkByHourBody } from '../../../shared/liveNetworkByHour';
-import { AgencyCardHeader } from '../../components/Interval/agencyCard/AgencyCardHeader';
+import { AgencyPageHeader } from '../../components/Interval/agencyCard/AgencyCardHeader';
 import { CARD_NOTE, MAP_APP_PAGE, MAP_APP_PAGE_COLUMN } from '../../styles';
 import { PageTitle } from '../../components/ui/PageTitle';
 import SplitBar from '../../components/charts/SplitBar';
@@ -42,7 +42,7 @@ import { hourChartMaxFreq } from '../../../shared/hourChartModel';
 import { SPARKLINE_HOURS } from '../../../shared/config';
 import type { HeadwayByHour } from '../../../shared/routeProperties';
 import { StudioRouteTable, periodCell, routeTitle } from './StudioRouteTable';
-import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, agencyRouteCount, modesFor, impactGroups, rowChange, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
+import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, modesFor, impactGroups, rowChange, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { useDevFile } from './useDevFile';
 import { agencyNow } from '../../../mcp/nowClock';
@@ -113,7 +113,7 @@ export function ScheduleRouteSection({ change, routeInSchedules, beforeDate, aft
  * Fleet's agency figures table: "In service" (Live's vehicles on the road now; the caller passes it only while the Time
  * choice is Now) and "Scheduled" at the shown time of day. A row with no figure is left out, never a dash.
  */
-export function FleetNowTable({ modes, runningNow, scheduled, onRowHover }: { modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; /** CIV-3319: the hovered row's key (null when none), for the chart above to follow. */ onRowHover?: (key: string | null) => void }) {
+export function FleetNowTable({ modes, runningNow, scheduled, period, onRowHover }: { /** The part of the day `scheduled` is for, which its hover names. */ period?: PeriodKey; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; /** CIV-3319: the hovered row's key (null when none), for the chart above to follow. */ onRowHover?: (key: string | null) => void }) {
   const N = fleetNetworkText(modes);
   const R = STUDIO_REDESIGN_TEXT;
   // A row with no figure is left out, never a dash (CIV-2182: no placeholder reaches Ryan).
@@ -129,7 +129,7 @@ export function FleetNowTable({ modes, runningNow, scheduled, onRowHover }: { mo
   if (!rows.length) return null;
   const table = (
     <DataTable caption={fleetNetworkTitle(modes)} layout="fill" rows={rows} rowKey={r => r.key} rowMuted={r => quiet.has(r.key)} columns={[
-      { key: 'label', header: TIME_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => r.label },
+      { key: 'label', header: TIME_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => (r.key === 'now' && period ? <span title={scheduledAtText(period)}>{r.label}</span> : r.label) },
       { key: 'value', header: <span className="block text-right">{N.count}</span>, className: 'text-right', cell: r => r.value },
     ]} />
   );
@@ -196,7 +196,7 @@ export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, 
           hovered time of day's count read out under it, and a click picks that time of day in the top bar. */}
       <CountSparkline countByHour={rowSeries?.byHour ?? periodValuesByHour(counts)} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={STUDIO_REDESIGN_TEXT.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
       <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{line ?? '\u00a0'}</p>
-      {showTable && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={scheduled} onRowHover={setHoveredRow} />}
+      {showTable && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={scheduled} period={period} onRowHover={setHoveredRow} />}
       {/* CIV-2016: the scheduled figures are Atlas's, without the agency's spares (the MCP's buses_needed says the same). */}
       <p className={`m-0 mt-2 ${CARD_NOTICE}`}>{scheduledVehiclesNote(word)}</p>
     </>
@@ -348,10 +348,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   // on Fleet a route click leaves the network view as it is, and a route carried in from another page is dropped.
   const openRoute = view === 'schedules' ? route : null;
   const { agencies } = useAgencies();
-  // The shared agency card's top (AgencyCardHeader, as Live's AgencyCard draws it): the same name, place and links on
-  // Fleet, Schedules and Live; the route count on its facts line is this page's own count at the shown time.
+  // CIV-6087: the whole of the agency card's top, as on Live and the main map (AgencyPageHeader).
   const agencyEntry = agencies.find(x => x.slug === slug) ?? null;
-  const facts = vehicles && vehicles !== 'missing' ? STUDIO_REDESIGN_TEXT.fleetCaption(agencyRouteCount(vehicles, period)) : undefined;
   // The agency's own "now", as the MCP reads it (mcp/nowClock.ts): its service day and time of day.
   const now = useMemo(() => { try { return agencyNow({ slug, name: agency }, agencies.find(a => a.slug === slug)?.timezone); } catch { return null; } }, [slug, agency, agencies]);
   const nowPeriod = (now?.period ?? getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone)) as PeriodKey;
@@ -435,8 +433,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
       ) : view === 'fleet' ? (
         // CIV-1922: Fleet opens on the fleet itself, the vehicles the whole agency needs at the time of day, under the
         // shared agency card's top as on Live and the main map; Fleet's own figures start below it.
-        <StudioPanel ref={cardRef} style={frameStyle} aria-label={agency}>
-          {agencyEntry && <AgencyCardHeader agency={agencyEntry} facts={facts} />}
+        <StudioPanel ref={cardRef} style={frameStyle} aria-label={agency} data-report-anchor="true">
+          {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} />}
           {/* CIV-2003: PanelBody is the shared scroll area; an empty panel says so in the shared line, a lead line is card body text. */}
           <PanelBody className={vehicles === 'missing' ? undefined : 'px-4 pt-3 pb-3'}>
             {vehicles === 'missing' ? <PanelEmpty>{C.noData}</PanelEmpty>
@@ -453,7 +451,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
         <section aria-label={PAGE_NAMES.studioSchedules} className={MAP_APP_PAGE}>
           <div className={MAP_APP_PAGE_COLUMN}>
             <PageTitle>{PAGE_NAMES.studioSchedules}</PageTitle>
-            {agencyEntry && <div className="mt-3"><AgencyCardHeader agency={agencyEntry} facts={facts} /></div>}
+            {/* As wide as the card is elsewhere, its text level with the page's. */}
+            {agencyEntry && <div data-report-anchor="true" className="mt-1 -mx-4 max-w-xs"><AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} /></div>}
             <div className="mt-3">
               <CardBodyText>{intro}</CardBodyText>
               {seasonNote && <CardBodyText>{seasonNote}</CardBodyText>}

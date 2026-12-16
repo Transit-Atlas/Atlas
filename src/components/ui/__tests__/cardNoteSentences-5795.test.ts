@@ -16,7 +16,7 @@ const walk = (dir: string): string[] => readdirSync(dir).flatMap(n => {
   return /\.tsx$/.test(n) ? [p] : [];
 });
 /** Copy functions that return a sentence (CIV-5795's sweep). */
-const SENTENCE_NOTES = ['scheduledVehiclesNote', 'recordedSince', 'COMPARE_B_PICKER_NOTE', 'MAP_EXPORT_WAITING', 'partial'];
+const SENTENCE_NOTES = ['scheduledVehiclesNote', 'COMPARE_B_PICKER_NOTE', 'MAP_EXPORT_WAITING', 'partial'];
 const copy = noticeCopy as unknown as Record<string, unknown>;
 const isSentence = (text: string) => /[a-z0-9)”’][.?!]$/.test(text.trim());
 

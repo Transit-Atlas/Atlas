@@ -38,9 +38,9 @@ describe('our own check calls are never counted (CIV-5974)', () => {
 
   it('the hosted MCP logs the flag from the request on every call it logs', () => {
     const src = readFileSync('workers/atlas-mcp/src/index.ts', 'utf8');
-    expect(src).toMatch(/'internal_check'\]/);
+    expect(src).toMatch(/'internal_check', 'token_via'\]/);
     expect(src).toMatch(/check: isInternalCheck\(request\.headers\)/);
-    expect(src.match(/run\.cold, run\.colo, run\.check\)/g)).toHaveLength(2);
+    expect(src.match(/run\.cold, run\.colo, run\.check, run\.via\)/g)).toHaveLength(2);
     expect(src).not.toMatch(/internal_check[^\n]*question/i);
   });
 

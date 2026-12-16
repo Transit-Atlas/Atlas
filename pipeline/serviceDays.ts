@@ -23,6 +23,7 @@ export type { ServiceDay, ServiceDayTable, ServiceDayTableInput } from './servic
 export { buildServiceDayTable } from './service-days/table.js';
 export { splitServicePeriods } from './service-days/periods.js';
 export type { ServicePeriodSplit } from './service-days/periods.js';
+export { isPublicHoliday, neverUsual } from './service-days/publicHolidays.js';
 export { pickServiceWeek } from './service-days/serviceWeek.js';
 export type { SkippedDate, DayVote, ServiceWeek } from './service-days/serviceWeek.js';
 export { LISTING_END_TRIP_SHARE, REPLACEMENT_TRIP_SHARE, KEPT_ROUTE_TRIP_SHARE, RETURN_GAP_DAYS, MIN_RETURN_DAYS, CONTINUING_DAYS, feedVersionDate, findListingEnd } from './service-days/listingEnd.js';
