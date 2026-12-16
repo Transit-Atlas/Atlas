@@ -84,6 +84,10 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       if (!matches.length) {
         const current = data.findRoute(await data.routeList(a, file.day ?? DAY_TYPES[0]), String(routeQuery));
         if (current) matches = data.comparisonRoutes(file, current.shortName);
+        // CIV-6054 (#1872): a file built before the unchanged list was written has none, so an unchanged route (TTC 29)
+        // matched nothing and read as in neither schedule. The route is in the agency's own routes and not among the
+        // changes (added, removed and changed routes are all in the file's changes), so it is unchanged here.
+        if (!matches.length && current && !Array.isArray(file.unchanged)) matches = [{ route: current.shortName || current.name, name: null, kind: 'unchanged' }];
       }
       if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {
