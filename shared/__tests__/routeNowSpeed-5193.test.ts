@@ -63,6 +63,26 @@ describe('route_now is quicker, with the same answers (CIV-5193)', () => {
     expect(reads).toEqual([liveSlotKey('ttc', 1_800_000_120)]);
   });
 
+  it('keeps only what the half hour uses, each name once, and opens a few snapshots at a time (CIV-6239)', async () => {
+    let open = 0, most = 0;
+    const store: LiveStore = async key => {
+      most = Math.max(most, ++open);
+      await new Promise(done => setTimeout(done, 1));
+      open--;
+      const slot = Number(key.match(/(\d+)\.json$/)![1]);
+      const record = { id: 'vehicle-4500', r: 'route-504', tripId: 'trip-50234020', d: null, lat: 43.6, lon: -79.4, t: slot, label: 'not used', nextStop: 'not used' };
+      return JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt: slot, sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, records: [record], headways: {}, tripsOk: true });
+    };
+    const memo = snapshotMemo(60);
+    const snaps = await snapshotsBetween(store, 'ttc', 1_800_000_000, 1_800_001_770, 30, memo);
+    expect(snaps).toHaveLength(60);
+    expect(most).toBeLessThanOrEqual(6);
+    expect(Object.keys(snaps[0].vehicles[0])).toEqual(['id', 'r', 'tripId', 'd', 'lat', 'lon', 't']);
+    // The answer is the very snapshot kept, never a second copy of it.
+    const again = await snapshotsBetween(store, 'ttc', 1_800_000_000, 1_800_001_770, 30, memo);
+    expect(again.every((s, i) => s === snaps[i])).toBe(true);
+  });
+
   it('holds no more snapshots than its limit', async () => {
     const memo = snapshotMemo(2);
     const snap = (n: number) => ({ capturedAt: n }) as never;
