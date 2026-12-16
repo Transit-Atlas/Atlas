@@ -6,6 +6,7 @@ import { clockTime, timeRange } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
 import { listRangeOptions } from '../../shared/effectiveHeadway';
 import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns';
+import { boardingFirst, boardingLast } from '../../shared/routeReadingFields';
 import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, isHourInPeriod } from '../../shared/rules/periods';
@@ -99,6 +100,13 @@ export function rangeWhereIn(dirs: ReadonlyArray<{ direction: string | null; lin
   return `${headwayEvery(value)} to ${headwayEvery(top)} across the card's lines`;
 }
 
+/** The earliest first or last boarding any of the route's rows gives in a part of the day (minutes), or null (CIV-6219). */
+function boardingIn(rows: RouteRows['rows'], period: PeriodKey): number | null {
+  const times = (['all', 'full'] as const).flatMap(reading => rows.flatMap(row => [boardingFirst(row, reading), boardingLast(row, reading)]))
+    .filter((t): t is number => t != null && isHourInPeriod(Math.floor(t / 60), period));
+  return times.length ? Math.min(...times) : null;
+}
+
 /** How a figure's meaning says its service doesn't cover the whole period. */
 const PARTWAY_WORDS = 'service starts or stops partway through it';
 
@@ -150,6 +158,9 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // Atlas-Internal#1605: the route's rows count no trip in this part of the day, but its first trip, from the timetable,
   // leaves in it (Kingston Transit 2 weekday: a 4:42 AM trip to the Bus Terminal, Overnight 2–6 AM): not "no service".
   const timetableOnly = shown == null && trips === 0 && firstStart != null && isHourInPeriod(Math.floor(firstStart / 60), period);
+  // CIV-6219, CIV-5428: the same for any direction's first or last trip the rows give: it leaves in this part of the day and
+  // passes the stops trips are counted at in another (TTC 304 Saturday: 1:40 AM, counted after 2, so Late read "no service").
+  const boardedOnly = shown == null && trips === 0 && !timetableOnly ? boardingIn(r.rows, period) : null;
   // CIV-5924 (Atlas-Internal#1790; accuracy first, manager's pick 1): a wait slower than every shown figure but in the same
   // grade (STM 1 weekday Midday: "every 4 min" beside a wait of 6, the card "every 4 min until 9:17 AM, then every 6 min")
   // gives the card's whole line as shown, so the faster figure isn't read as the whole part of the day.
@@ -158,8 +169,8 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     period: PERIOD_LABELS[period],
     hours: formatPeriodRange(period),
     waitMinutes,
-    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly ? MCP_ANSWER_NOTES.timetableOnlyTrips : 'no service'),
-    ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : {}),
+    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : 'no service'),
+    ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : boardedOnly != null ? { meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(boardedOnly)) } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").
     // Atlas-Internal#1380 (CIV-4426): a wait below every shown figure but in the same public grade (TTC 510 Sunday Midday: 5 beside

@@ -85,6 +85,7 @@ export const MCP_ANSWER_NOTES = {
   // Atlas-Internal#1605: a part of the day the route's rows count no trip in, though its first trip, from the timetable, leaves in it.
   timetableOnlyTrips: 'some trips, from the timetable, but no regular frequency',
   timetableOnlyFirst: (time: string) => `The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at ${time}; Atlas has no frequency for it.`,
+  timetableOnlyBoarding: (time: string) => `The route's figures count no trip in this part of the day, because they count trips partway along the route, but a trip leaves at ${time}; Atlas has no frequency for it.`,
 
   // find_route
   findRoute: 'Call the other tools with the agency and route exactly as listed here. When more than one could be meant, ask which.',
