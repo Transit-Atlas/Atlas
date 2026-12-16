@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The top bar's filter pills show the picked value when there is room**: Frequency, Day, Mode and Agencies now read like Time does, so a picked filter no longer hides behind a dot alone; when the row is too tight they go back to their short names together.
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
 - **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.
 - **The Atlas MCP's stop lists say where a route continues past its last listed stop**: RTL 98's list ended mid-route with no sign it was partial, so answers now name its real end and say the stops in between are not listed.
