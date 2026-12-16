@@ -49,7 +49,6 @@ import StudioChips, { type StudioMenu } from './StudioChips';
 import { ChipMenu, ChipOptions, useChipRow } from '../../components/Interval/ChipMenu';
 import PillCount from '../../components/ui/PillCount';
 import { CutoffFigures, cutoffsSection, type SetCutoffs } from './StudioCutoffs';
-import StudioWeekTrend from './StudioWeekTrend';
 import StudioNotSeenByHour from './StudioNotSeenByHour';
 import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
 import { onMapRoutes, useMapRoutesFor } from '../../context/MapRoutes';
@@ -216,7 +215,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // Ryan, 2026-11-27 ("Should the sparkline be at the top instead … similar to how live on main map is"): late departures
   // by hour first, where the map's card has its chart, then the destination rows, then the rest.
   const topWidgets = byKey(['late-hours']);
-  const routeWidgets = byKey(['loading', 'held', 'week', 'week-weekdays', 'week-late', 'falls-behind', 'slowest', 'problems']);
+  const routeWidgets = byKey(['loading', 'held', 'week', 'falls-behind', 'slowest']);
 
   // CIV-2001: the top bar's search finds this page's routes; its results take the panel's place while it's open.
   const searchRoutes = useMemo(() => [...s.routes, ...s.held].map(r => ({ route: liveRouteNumber(r), longName: r.longName ?? null, routeType: r.mode ?? null })), [s.routes, s.held]);
@@ -275,7 +274,6 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
                     <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
                     <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
                     {m.v3 && <CutoffFigures v3={m.v3} band={band} set={cutoffs} />}
-                    {m.v3 && <StudioWeekTrend v3={m.v3} band={band} />}
                     {m.v3 && <StudioNotSeenByHour v3={m.v3} band={band} dir={m.shown} />}
                   </>,
                 }} />

@@ -179,6 +179,8 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       <LiveRouteCardView
         live={{ ...live, routeCard: live.routeCard }}
         slug={slug}
+        routeShortName={routeShortName}
+        modeWord={modeWord}
         vehicles={vehicles}
         back={card.back}
         onClose={card.back.onClick}

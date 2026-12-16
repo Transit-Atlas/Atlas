@@ -3,7 +3,8 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 // CIV-3296: the agency's route file, without the network (Hamilton route_id 5780 is the route riders know as 02).
-vi.mock('../routeNames.js', () => ({ routeNames: async (slug: string) => new Map(slug === 'hamilton' ? [['5780', { shortName: '02', displayName: 'BARTON' }]] : []) }));
+// CIV-6088: TTC's timetable routes are listed too, so a name outside it (9999) is unknown while theirs is no_analysis.
+vi.mock('../routeNames.js', () => ({ routeNames: async (slug: string) => new Map(slug === 'hamilton' ? [['5780', { shortName: '02', displayName: 'BARTON' }]] : slug === 'ttc' ? ['29', '35', '36', '505', '510', '512'].map(r => [r, { shortName: r, displayName: '' }] as const) : []) }));
 import liveDashboard from '../live-dashboard.js';
 
 const get = async (q: string) => { const res = await liveDashboard.fetch(new Request(`http://localhost/api/live-dashboard?${q}`)); return { status: res.status, body: await res.json() as Record<string, unknown> }; };
@@ -66,7 +67,7 @@ describe('live-dashboard API: always a status and a reason, never a bare 404 or 
     expect((held.body.v3 as { adherence: { timepoints: { all: { overall: { n: number } } } } }).adherence.timepoints.all.overall.n).toBe(0);
     // Its line is judged on the full file, not on the gaps-only copy (which would read as having no stop times).
     expect(String(held.body.line)).toMatch(/^Its delays are hidden because about 20% of its trips/);
-    // CIV-3825: a route Live follows (TTC 36, an analysed route) with no file yet has no analysis; one it doesn't is unknown.
+    // CIV-3825, CIV-6088: a timetable route Live follows (TTC 36) with no file yet has no analysis; a name outside the timetable (9999) is unknown.
     expect((await get('agency=ttc&route=36')).body.status).toBe('no_analysis');
     expect((await get('agency=ttc&route=9999')).body.status).toBe('unknown_route');
   });
