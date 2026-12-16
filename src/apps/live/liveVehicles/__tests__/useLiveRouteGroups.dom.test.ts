@@ -16,7 +16,7 @@ const routeFeature = (routeShortName: string, routeLongName: string) => {
 };
 const layers = { ttc: { type: 'FeatureCollection', features: [routeFeature('7', 'Bathurst')] } } as unknown as Record<string, GeoJSON.FeatureCollection>;
 const NO_LAYERS: Record<string, GeoJSON.FeatureCollection> = {};
-const vehicle = (id: string) => ({ id, agencySlug: 'ttc', routeShortName: '7', status: 'on_time' }) as unknown as LiveVehicle;
+const vehicle = (id: string, status = 'on_time') => ({ id, agencySlug: 'ttc', routeShortName: '7', status }) as unknown as LiveVehicle;
 
 describe('useLiveRouteGroups reads the route names once per layers change', () => {
   it('a poll and a search keystroke with the same layers do not rescan the features', () => {
@@ -25,14 +25,16 @@ describe('useLiveRouteGroups reads the route names once per layers change', () =
       { initialProps: { vehicles: [vehicle('v1')], query: '' } },
     );
     expect(result.current).toHaveLength(1);
+    expect(result.current[0].lateCount).toBe(0);
     expect(result.current[0].displayName).toContain('Bathurst');
     const readsAfterFirstRender = nameReads;
     expect(readsAfterFirstRender).toBeGreaterThan(0);
 
     // A poll hands over new vehicles, and typing narrows the query; the layers (and their names) are untouched.
-    rerender({ vehicles: [vehicle('v2')], query: '7' });
+    rerender({ vehicles: [vehicle('v2', 'late'), vehicle('v3')], query: '7' });
 
-    expect(result.current[0].vehicles.map(v => v.id)).toEqual(['v2']);
+    expect(result.current[0].vehicles.map(v => v.id)).toEqual(['v2', 'v3']);
+    expect(result.current[0]).toMatchObject({ lateCount: 1, dominantStatus: 'late' });
     expect(result.current[0].displayName).toContain('Bathurst');
     expect(nameReads).toBe(readsAfterFirstRender);
   });
