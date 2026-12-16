@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import type { LiveRowLine } from '../../utils/liveFrequencyColours';
 import LiveRouteCardView from '../live/components/LiveRouteCardView';
 import { useLiveRouteCard } from '../live/liveVehicles/useLiveRouteCard';
+import { useLiveRouteSchedule } from '../live/liveVehicles/useLiveRouteSchedule';
 import { LiveVehicleCard } from '../live/liveVehicles/LiveVehicleCard';
 import { LiveVehicleList } from '../live/liveVehicles/LiveVehicleList';
 import { useSelectedRouteInfo } from '../live/liveVehicles/useSelectedRouteInfo';
@@ -17,13 +18,12 @@ import LiveRoutePerformance from '../live/components/LiveRoutePerformance';
 import { RouteCardRows } from '../../components/Interval/panels/RouteCardHeadway';
 import { CardDirectionRow, CardHelpNotice, SidebarCardList, type CardReportButtonHandle } from '../../components/Interval/cardUi';
 import { useAgencies } from '../../hooks/useAgencies';
-import { useLiveFeeds } from '../../hooks/useLiveFeeds';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { useLiveTripDirections } from '../../hooks/useLiveTripDirections';
 import { resolveLiveVehicles } from '../../utils/liveResolveVehicles';
 import { LIVE_SHARED_GAP_KEY, STUDIO_ROUTE_PANEL_PENDING, type LiveRowGap } from '../../../shared/liveWording';
 import { sameLiveRowGap } from '../../utils/liveRowValue';
-import { liveCardModelNow, liveCardRowKeys, liveNotRunningNow, liveScheduledRowsNow } from '../../../shared/liveScheduledHeadway';
+import { liveCardModelNow, liveCardRowKeys } from '../../../shared/liveScheduledHeadway';
 import { focusDirectionKey, groupVehiclesByDirection, rowlessGroupShown, mergeIntoCardRows, routeDirectionLabels, rowDirectionKey } from '../../../shared/liveGrouping';
 import { streetJoin } from '../../../shared/stopLabel';
 import { formatBranchLabel } from '../../../shared/format';
@@ -54,8 +54,8 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   card?: { back: { to: string; onClick: () => void }; extra?: ReactNode; /** The panel's own header, shown only while the route card can't be built. */ header: ReactNode };
 }) {
   const { agencies } = useAgencies();
-  const { vehiclesBySlug, degradedBySlug, errorBySlug } = useLiveFeeds(true, [slug], slug);
-  const polled = useMemo(() => (vehiclesBySlug[slug] ?? []).filter(v => v.routeShortName === routeShortName), [vehiclesBySlug, slug, routeShortName]);
+  const { feed } = buses;
+  const polled = useMemo(() => feed.vehicles.filter(v => v.routeShortName === routeShortName), [feed.vehicles, routeShortName]);
   const geo = useAgencyGeo(slug);
   // CIV-3159 (same route, different gaps on the map and here): the vehicles read as the map's card reads them, one
   // resolver for both (resolveLiveVehicles), with the trips' own directions winning over the shape guess.
@@ -106,12 +106,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       return new Map(prev).set(directionId, g);
     });
   }, []);
-  const scheduledRowsFor = useCallback(
-    (directionId: number, label: string) => liveScheduledRowsNow(geo, agencies, slug, routeShortName, { directionId, label }),
-    [geo, agencies, slug, routeShortName],
-  );
-  // CIV-5765: the card's no-trips line, as main Live's card reads it.
-  const noTripsAt = useCallback((ms: number) => liveNotRunningNow(geo ?? undefined, slug, routeShortName, new Date(ms)), [geo, slug, routeShortName]);
+  const { scheduledRowsFor, noTripsAt } = useLiveRouteSchedule(routeId, routeLayer, agencies);
   const rowLive = (feature: ShapeProperties) => {
     const key = rowDirectionKey(feature.headsign, routeShortName);
     const vs = key ? groups.get(key) : undefined;
@@ -119,11 +114,10 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
     const gap = [...gaps.values()].map(g => g.get(key)).find(t => t != null);
     return { key, subLabel: directionSummary(vs, modeWord), gap, onClick: () => toggleRow(key), below: openRow === key ? vehicleList : undefined };
   };
-  const feedDown = !!degradedBySlug[slug] || !!errorBySlug[slug];
   // CIV-6048 (#1750): once the feed has answered, a route with no vehicle out says so in main Live's words; "No live reading" only
   // while there is no answer, or with vehicles out whose gaps can't be read.
-  const emptyNote = vehicles.length === 0 && (vehiclesBySlug[slug] || errorBySlug[slug])
-    ? liveRouteEmptyNotice(agencyNameBySlug(agencies, slug), routeShortName, true, [], errorBySlug[slug] != null)
+  const emptyNote = vehicles.length === 0 && feed.answered
+    ? liveRouteEmptyNotice(agencyNameBySlug(agencies, slug), routeShortName, true, [], feed.error != null)
     : STUDIO_ROUTE_PANEL_PENDING.noReading;
   // CIV-5297: the route's card as main Live builds it (useLiveRouteCard), from this agency's route layer.
   const wantsCard = !!card;
@@ -135,7 +129,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       slug={slug}
       routeShortName={routeShortName}
       vehicles={vehicles}
-      feedDegraded={feedDown}
+      feedDegraded={feed.down}
       scheduledRowsFor={scheduledRowsFor}
       noTripsAt={noTripsAt}
       // With the card's rows to carry them, the reading only hands up each destination's gaps; while the route's shapes
