@@ -87,6 +87,25 @@ function ScheduleSparklines({ change, period, beforeDate, afterDate }: { change:
 }
 
 /**
+ * The open route's section in its Schedules card: its change table and charts where it has one, and otherwise (an unchanged
+ * route, which has no change entry) the one line saying so between the two dates, under the card's usual header.
+ */
+export function ScheduleRouteSection({ change, beforeDate, afterDate, period }: { change: StudioRouteChange | null; beforeDate: string; afterDate: string; period: PeriodKey }) {
+  return (
+    <SidebarCardSection label={PAGE_NAMES.studioSchedules}>
+      {change ? (
+        <>
+          <StudioRouteTable change={change} beforeDate={beforeDate} afterDate={afterDate} period={period} />
+          <ScheduleSparklines change={change} period={period} beforeDate={beforeDate} afterDate={afterDate} />
+        </>
+      ) : (
+        <CardBodyText>{C.noChanges(shortDate(beforeDate) ?? beforeDate, shortDate(afterDate) ?? afterDate)}</CardBodyText>
+      )}
+    </SidebarCardSection>
+  );
+}
+
+/**
  * Fleet's agency figures table: "In service" (Live's vehicles on the road now; the caller passes it only while the Time
  * choice is Now) and "Scheduled" at the shown time of day. A row with no figure is left out, never a dash.
  */
@@ -266,6 +285,8 @@ export interface FleetProps extends StudioTime {
   agency: string;
   route: string | null;
   setRoute: (r: string | null) => void;
+  /** Fleet only: where a search pick goes, since Fleet itself has no one-route view: the frame opens that route on Schedules, where it has something to show. */
+  onOpenSchedulesRoute?: (route: string) => void;
   /** The agency menu, the shell's, first in the top bar. */
   agencyMenu: StudioMenu | null;
   headerPortal: Element | null;
@@ -273,7 +294,7 @@ export interface FleetProps extends StudioTime {
   frameStyle: React.CSSProperties;
 }
 
-export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, agencyMenu, headerPortal, frameStyle, time, setTime, showTime }: FleetProps) {
+export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, onOpenSchedulesRoute, agencyMenu, headerPortal, frameStyle, time, setTime, showTime }: FleetProps) {
   const file = useDevFile<StudioBeforeAfterFile>(studioBeforeAfterDevUrl(slug));
   const vehicles = useDevFile<StudioVehiclesFile>(studioVehiclesDevUrl(slug));
   // CIV-3767 (#2084): Fleet opens on the agency's current time of day, as Studio Live does (the map's own clock), not always
@@ -303,17 +324,19 @@ export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, a
       {/* The map's own loading pill while the file comes in (CIV-4705), then the shared empty line if there is none (CIV-1925 phase 4). */}
       {file == null && <ViewLoadingPill what={agency} />}
       {file === 'missing' && <StudioPanel style={frameStyle}><PanelEmpty>{C.noData}</PanelEmpty></StudioPanel>}
-      {ready && <Body view={view} slug={slug} file={ready} vehicles={vehicles} agency={agency} period={period} setPeriod={setPeriod} isNow={periodSetting === NOW_PERIOD} route={route} setRoute={setRoute} frameStyle={frameStyle} />}
+      {ready && <Body view={view} slug={slug} file={ready} vehicles={vehicles} agency={agency} period={period} setPeriod={setPeriod} isNow={periodSetting === NOW_PERIOD} route={route} setRoute={setRoute} onOpenSchedulesRoute={onOpenSchedulesRoute} frameStyle={frameStyle} />}
     </>
   );
 }
 
-function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, route, setRoute, frameStyle }: {
-  view: FleetView; slug: string; file: StudioBeforeAfterFile; vehicles: StudioVehiclesFile | null | 'missing'; agency: string; period: PeriodKey; setPeriod: (p: PeriodKey) => void; /** The Time choice is Now (not a picked time of day): only then do live figures belong beside the scheduled ones. */ isNow: boolean; route: string | null; setRoute: (r: string | null) => void; frameStyle: React.CSSProperties;
+function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, route, setRoute, onOpenSchedulesRoute, frameStyle }: {
+  view: FleetView; slug: string; file: StudioBeforeAfterFile; vehicles: StudioVehiclesFile | null | 'missing'; agency: string; period: PeriodKey; setPeriod: (p: PeriodKey) => void; /** The Time choice is Now (not a picked time of day): only then do live figures belong beside the scheduled ones. */ isNow: boolean; route: string | null; setRoute: (r: string | null) => void; onOpenSchedulesRoute?: (route: string) => void; frameStyle: React.CSSProperties;
 }) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   // CIV-2001: the top bar's search finds the routes this page draws (the Route chip's list); results take the panel's place.
+  // On Fleet a pick opens the route on Schedules, the only one of the two pages that opens a route (CIV-3256 below).
   const searchOpen = useStudioSearchOpen();
+  const onSearchPick = view === 'schedules' ? setRoute : (onOpenSchedulesRoute ?? setRoute);
   const searchRoutes = useMemo(() => [...new Set([...Object.keys(file.lines?.after ?? {}), ...Object.keys(file.lines?.before ?? {}), ...file.changes.map(c => c.route)])]
     .map(r => ({ route: r, longName: file.changes.find(c => c.route === r)?.name ?? null })), [file]);
   const fleet = useMemo(() => (vehicles && vehicles !== 'missing' ? agencyFleet(vehicles, period) : null), [vehicles, period]);
@@ -384,8 +407,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
 
   return (
     <>
-      {searchOpen && view === 'schedules' ? (
-        <StudioRouteSearch agencySlug={slug} agencyName={agency} routes={searchRoutes} onPick={setRoute} frameStyle={frameStyle} />
+      {searchOpen ? (
+        <StudioRouteSearch agencySlug={slug} agencyName={agency} routes={searchRoutes} onPick={onSearchPick} frameStyle={frameStyle} />
       ) : openRoute && routeLabel ? (
         // CIV-1827: one card for the open route, as the main map's route card: the way back, the route's name, what
         // changed between the two dates, then what running it at other frequencies takes.
@@ -395,12 +418,7 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
               <SidebarCardHeaderBlock>
                 <SidebarCardHeader back={{ to: agency, onClick: () => setRoute(null) }} title={<RouteTitleName label={routeLabel} />} />
               </SidebarCardHeaderBlock>
-              {change && (
-                <SidebarCardSection label={PAGE_NAMES.studioSchedules}>
-                  <StudioRouteTable change={change} beforeDate={file.before.date} afterDate={file.after.date} period={period} />
-                  <ScheduleSparklines change={change} period={period} beforeDate={file.before.date} afterDate={file.after.date} />
-                </SidebarCardSection>
-              )}
+              <ScheduleRouteSection change={change} beforeDate={file.before.date} afterDate={file.after.date} period={period} />
             </SidebarCardShell>
           </PanelBody>
         </StudioPanel>

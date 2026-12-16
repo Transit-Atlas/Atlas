@@ -53,6 +53,8 @@ export const STUDIO_CHANGES_TEXT = {
   smallIntro: 'Frequency or trip time moved by less than 5 min, first or last trip by less than 15 min, or trips by 1 or 2.',
   // Ryan (CIV-1806): "25 other routes didn't change", the agency's own count.
   unchangedCount: (n: number) => `${n} other ${plural(n, 'route')} didn’t change`,
+  /** An opened route with no change entry between the two schedules: what the Schedules route card says in place of its figures. */
+  noChanges: (before: string, after: string) => `No changes to this route between ${before} and ${after}.`,
   before: 'Before',
   after: 'After',
   trips: 'Trips',
