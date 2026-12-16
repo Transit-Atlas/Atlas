@@ -31,7 +31,9 @@ import type { LiveAgencyState } from '../live/LiveAgencyPage';
 import { DataUpTo } from '../live/routeReport';
 import { routeLabels } from '../../../shared/format';
 import type { DashboardBand } from '../../../shared/liveDashboard';
-import { DIRECTION_LABEL } from '../../../shared/liveWording';
+import { DIRECTION_LABEL, type LiveRowGap } from '../../../shared/liveWording';
+import { slowerDirectionGap } from '../../../shared/liveGapsNow';
+import { buildRouteKey } from '../../../shared/routeKey';
 import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import { useStudioInfo } from './studioInfo';
 import LiveGlance from './LiveGlance';
@@ -141,7 +143,18 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const layers = useMemo(() => (geo ? { [slug]: geo } : {}), [geo, slug]);
   const m = useLiveBody({ agency: slug, agencyName, s, route, setRoute: pickRoute, dir, setDir, band, measure, pick, setPick, inStudio: true });
   const shownRows = rowLines.route === route ? rowLines.byDir.get(m.shown) : undefined;
-  const networkGaps = useLiveGapsNow(slug, frequencyOn && !route);
+  // CIV-6089: read on the agency panel too (not only for the Frequency view), so its route list shows each route's
+  // live spacing from this same answer; with a route open the list is gone and the Frequency view reads its card rows.
+  const networkGaps = useLiveGapsNow(slug, !route);
+  const routeListGaps = useMemo(() => {
+    const out = new Map<string, LiveRowGap>();
+    if (!networkGaps) return out;
+    for (const row of s.routes) {
+      const gap = slowerDirectionGap(networkGaps.routes[row.route]);
+      if (gap) out.set(buildRouteKey(slug, liveRouteNumber(row)), gap);
+    }
+    return out;
+  }, [networkGaps, s.routes, slug]);
   // CIV-5794 (Ryan: "why without live on do i see less routes with the same filters than with live on"): the network map
   // draws only the routes the map's filters keep (Frequency, Day, Time; MapRoutes); an open route draws whole, and the
   // card's network figures stay whole-network.
@@ -218,7 +231,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
       <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
     </PanelSectionsProvider>
   );
-  const running = (only: ReadonlySet<string> | null, none: string | null = null) => <StudioRunningRoutes running={listed} only={only} none={none} onPick={openNumber} />;
+  const running = (only: ReadonlySet<string> | null, none: string | null = null) => <StudioRunningRoutes running={listed} only={only} none={none} gaps={routeListGaps} onPick={openNumber} />;
 
   return (
     <>
