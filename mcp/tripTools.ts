@@ -112,6 +112,12 @@ export function unevenStretchEvery(here: string, range: { low: number; high: num
   return range && here === headwayEvery(range.low) ? frequencyText(range.low, range.high, 'every', { settledRule: UNEVEN_SHARED_RANGE_RULE }) : null;
 }
 const withStretchRange = <R extends { every: string }>(r: R, range: string | undefined): R => (range ? { ...r, every: range } : r);
+/** CIV-5368: the parts of the day a time window overlaps, so a windowed call reads the card stretch as the parts-of-the-day reading does (9:00 to 15:00 is Midday); an early-morning window also reads the night's parts, as periodsIn does. */
+export function periodKeysInWindow(start: number, end: number): Array<(typeof PERIOD_KEYS)[number]> {
+  const overlaps = (k: (typeof PERIOD_KEYS)[number], s: number, e: number) => PERIOD_MINUTES[k].start < e && PERIOD_MINUTES[k].end > s;
+  const shifted = start < PERIOD_MINUTES[PERIOD_KEYS[0]].start && end <= MINUTES_PER_DAY;
+  return PERIOD_KEYS.filter(k => overlaps(k, start, end) || (shifted && overlaps(k, start + MINUTES_PER_DAY, end + MINUTES_PER_DAY)));
+}
 
 async function routeCardDiffers(
   a: Awaited<ReturnType<typeof needAgency>>, dayType: ReturnType<typeof data.parseDay>, c: Awaited<ReturnType<typeof trips.tripTimes>>,
@@ -210,7 +216,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const listedRoutes = [...c.byRoute.entries()].filter(([, runs]) => !shown.length || shown.some(win => reading(runs, win).departures > 0)).map(([route]) => route);
     const pairs = pairsNote(listedRoutes, modes);
     const ranges = new Map<string, Map<string, string>>();
-    const cardDiffers = w ? new Map<string, CardDiffers[]>() : await routeCardDiffers(a, dayType, c, windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, ranges);
+    // CIV-5368: a windowed call reads the card stretch too, for each part of the day the window overlaps, so its range shows as it does with no window.
+    const cardDiffers = await routeCardDiffers(a, dayType, c, w ? periodKeysInWindow(w.start, w.end).map(key => ({ name: w.label, start: w.start, end: w.end, key })) : windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, ranges);
     const byWindow = windows.map(win => ({
       window: win.name,
       combined: trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))),
