@@ -4,6 +4,7 @@
  * the internal Build stats page. First pass: AI tokens, read on each load from the chats' own logs on this Mac (the atlas
  * Mac user only), by tool, by day and, for Claude, by chat. Counts only: no log text ever leaves local-api.
  */
+import type { ApiSpendFigure } from './apiSpend.js';
 import { usageDay } from './mcpTesters.js';
 import { countText } from './numberText.js';
 import { countOf } from './overflowText.js';
@@ -50,6 +51,8 @@ export interface BuildStatsResponse {
   work?: WorkDay[];
   /** CIV-5969: the chats the launcher starts (its ATLAS_CHATS list), the one source for chat families. */
   launcherChats?: string[];
+  /** What the AI jobs' Claude API runs cost, totalled from Atlas-Internal's records; absent or null until one is recorded. */
+  apiSpend?: ApiSpendFigure | null;
 }
 
 /** CIV-5969: the launcher's chat list, read from its `ATLAS_CHATS="manager | questions | data | data2 | …"` line. */
@@ -166,6 +169,7 @@ export const BUILD_STATS_COPY = {
   /** Ryan asked for emails sent and spend; both wait on keys he gives (CIV-5812). */
   emails: 'Emails sent',
   apiSpend: 'API spend',
+  apiSpendSince: (day: string) => `since ${day}`,
   waitsOnKey: 'Not tracked yet: waits on a key from Ryan',
   /** When the figures were read (the response's readAt). */
   asOf: (when: string) => `Updated ${when}.`,

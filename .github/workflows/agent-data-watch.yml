@@ -67,6 +67,7 @@ jobs:
           LINEAR_API_KEY_DATA_WATCH: ${{ secrets.LINEAR_API_KEY_DATA_WATCH }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           LIMIT: ${{ inputs.limit }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend.jsonl
         run: |
           if [ -z "$ANTHROPIC_API_KEY_DATA_WATCH" ] || [ -z "$LINEAR_API_KEY_DATA_WATCH" ]; then
             echo "Data watch keys not set; skipped." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
@@ -87,3 +88,11 @@ jobs:
           path: out/data-watch-state.json.gz
           retention-days: 90
           if-no-files-found: error
+
+      - name: Record API spend
+        if: ${{ !cancelled() && steps.watch.outputs.ran == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend.jsonl

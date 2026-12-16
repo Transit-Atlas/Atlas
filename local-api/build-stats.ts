@@ -16,6 +16,8 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { buildStatsDay, claudeChatName, launcherChats, joinedMinutes, mergeWork, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type WorkCounts } from '../shared/buildStats.js';
+import { apiSpendFigure, parseSpendLines, type ApiSpendFigure, type SpendRecord } from '../shared/apiSpend.js';
+import { atlasInternalDir } from '../scripts/lib/atlasInternal';
 
 /** One counted answer or step: an id to count it once (Claude), its day, its time (ms, for busy time) and its tokens. */
 interface Entry { id?: string; day: string; at: number; tokens: TokenCounts }
@@ -185,15 +187,40 @@ function writeJson(file: string, value: unknown) {
   renameSync(`${file}.tmp`, file);
 }
 
+/**
+ * What the AI jobs spent on the Claude API, from this Mac's Atlas-Internal copy: fetch first, then read
+ * records/api-spend/*.jsonl on origin/main (the working copy is never touched); when git can't answer,
+ * read the copy's files. Null when no run has been recorded.
+ */
+export function readApiSpend(home = homedir(), dir = atlasInternalDir(home)): ApiSpendFigure | null {
+  const fromGit = (): SpendRecord[] | null => {
+    try {
+      execFileSync('git', ['-C', dir, 'fetch', '--quiet'], { stdio: 'ignore', timeout: 60_000 });
+      const names = execFileSync('git', ['-C', dir, 'ls-tree', '-r', '--name-only', 'origin/main', '--', 'records/api-spend'], { encoding: 'utf8', timeout: 60_000 })
+        .split('\n').filter(n => n.endsWith('.jsonl'));
+      if (!names.length) return null;
+      const records = names.flatMap(n => parseSpendLines(execFileSync('git', ['-C', dir, 'show', `origin/main:${n}`], { encoding: 'utf8', timeout: 60_000 })));
+      return records.length ? records : null;
+    } catch { return null; }
+  };
+  const fromFiles = (): SpendRecord[] => {
+    const base = join(dir, 'records/api-spend');
+    if (!existsSync(base)) return [];
+    return readdirSync(base).filter(n => n.endsWith('.jsonl')).sort()
+      .flatMap(n => { try { return parseSpendLines(readFileSync(join(base, n), 'utf8')); } catch { return []; } });
+  };
+  return apiSpendFigure(fromGit() ?? fromFiles());
+}
+
 /** Reads the logs, saves the merged totals and returns them. */
-export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER, commits: () => string[] = commitDays): Promise<BuildStatsResponse> {
+export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER, commits: () => string[] = commitDays, spend: () => ApiSpendFigure | null = () => readApiSpend(home)): Promise<BuildStatsResponse> {
   const fresh = await readLogs(home);
   const saved = readLedger(ledger);
   const days = mergeLedger(saved.days, fresh.days);
   // A day's work once counted stays after its log is deleted.
   const work = mergeWork(saved.work, fresh.work);
   writeJson(ledger, { days, work });
-  return { readAt: new Date().toISOString(), days, work: workDays(work, commits()), launcherChats: readLauncherChats(home) };
+  return { readAt: new Date().toISOString(), days, work: workDays(work, commits()), launcherChats: readLauncherChats(home), apiSpend: spend() };
 }
 
 /** CIV-5968: the fresh logs' work counts by day: Ryan's joined messages, each chat's joined busy time summed, his message count. */
