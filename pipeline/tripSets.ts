@@ -168,9 +168,9 @@ export interface DirectionStretches {
   tailHandoverTimes?: (tailIndex: number) => { on: readonly number[]; off: readonly number[] };
   /**
    * #1888: how many trips run on the main stretch past an end (or before a start) read at its reference stop without ever
-   * reaching that stop: short trips that turn back before it, or start after it. Not serialized.
+   * serving that stop: short trips that turn back before it or start after it, and trips on another path that skip it. Not serialized.
    */
-  shortTripsPast?: (edge: { from?: number; until?: number }, start: number, end: number) => number;
+  tripsPastWithoutStop?: (edge: { from?: number; until?: number }, start: number, end: number) => number;
 }
 
 /**

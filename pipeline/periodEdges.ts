@@ -25,7 +25,7 @@ import type { StretchPeriod } from './stretchPeriods.js';
 export interface StretchPeriodEdge extends PeriodEdge {
   /** #1276: the stretch the edge is read on: 'main', or a tail's index (a row's stretchIndex when its stretchRole is 'tail'). */
   stretch?: 'main' | number;
-  /** #1888: read on the main stretch, but short trips that never reach its measuring stop run on past the time (NYC S44): it is for part of the route. */
+  /** #1888: read on the main stretch, but trips that never serve its measuring stop run on past the time (short trips, NYC S44; another path, Bridgeport 5): it is for part of the route. */
   partOfRoute?: true;
 }
 

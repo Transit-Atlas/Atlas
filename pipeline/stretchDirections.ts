@@ -573,8 +573,8 @@ export function directionStretches(
     return { on: [...on].sort((a, b) => a - b), off: [...off].sort((a, b) => a - b) };
   };
   // #1888 (NYC S44 weekday PM peak: "until 4:43 PM" at the middle stop, while nine later trips turn back at Post Av before
-  // it). Each short trip is compared, at the stop where it comes nearest the reference stop, with the trip that sets the time.
-  const shortTripsPast = (edge: { from?: number; until?: number }, start: number, end: number): number => {
+  // it). Each trip that never serves the reference stop is compared, at the stop where it comes nearest it, with the trip that sets the time.
+  const tripsPastWithoutStop = (edge: { from?: number; until?: number }, start: number, end: number): number => {
     const at = edge.until ?? edge.from;
     if (!main || at == null) return 0;
     const { refStop } = main;
@@ -587,13 +587,16 @@ export function directionStretches(
       if (trip.visits.some(v => v.stopId === refStop)) return false;
       const on = trip.visits.filter(v => index.has(v.stopId));
       if (on.length < 2) return false;
-      const before = on.every(v => index.get(v.stopId)! < refIndex);
-      if (!before && !on.every(v => index.get(v.stopId)! > refIndex)) return false;
-      const nearest = before ? on[on.length - 1] : on[0];
+      const before = on.filter(v => index.get(v.stopId)! < refIndex), after = on.filter(v => index.get(v.stopId)! > refIndex);
+      // Short of the stop, or starting past it: compared where the trip comes nearest. On both sides of it, by another path that
+      // skips it (Bridgeport 5 weekday evening, El Paso 02): at the nearest stop before it that the setting trip serves too.
+      const nearest = after.length === 0 ? before[before.length - 1] : before.length === 0 ? after[0]
+        : before.filter(v => setterAt.has(v.stopId)).pop() ?? after.find(v => setterAt.has(v.stopId));
+      if (!nearest) return false;
       const then = setterAt.get(nearest.stopId);
       if (then == null) return false;
       return edge.until != null ? nearest.minutes > then && nearest.minutes < end : nearest.minutes < then && nearest.minutes >= start;
     }).length;
   };
-  return { key, main, tails, regularPatternCount: regular.length, variantTripCount, disconnected: disconnected || undefined, ...(thinMiddleRuns > 0 ? { thinMiddleRuns } : {}), timesAtStop, throughTimesAlong, tailHandoverTimes, shortTripsPast };
+  return { key, main, tails, regularPatternCount: regular.length, variantTripCount, disconnected: disconnected || undefined, ...(thinMiddleRuns > 0 ? { thinMiddleRuns } : {}), timesAtStop, throughTimesAlong, tailHandoverTimes, tripsPastWithoutStop };
 }
