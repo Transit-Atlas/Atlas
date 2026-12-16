@@ -55,7 +55,7 @@ describe('one period edge type and copy (CIV-3186)', () => {
   });
 
   it('copyPeriodEdge keeps every edge field, drops absent ones and anything else', () => {
-    const full = { from: 400, until: 1200, every: 15, then: 30, thenGap: 37, before: 32, beforeBuses: 2 };
+    const full = { from: 400, until: 1200, every: 15, then: 30, thenGap: 37, before: 32, early: [370, 380] };
     expect(copyPeriodEdge({ ...full, stretch: 2, partOfRoute: true } as PeriodEdge)).toEqual(full);
     const plain = copyPeriodEdge({ every: 24, from: 760, until: undefined });
     expect(plain).toEqual({ from: 760, every: 24 });

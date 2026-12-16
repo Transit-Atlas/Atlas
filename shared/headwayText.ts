@@ -236,7 +236,7 @@ const CLOCK = '\\d{1,2}(?::\\d{2})? [AP]M';
 /** An end time routes' directions reach apart (timeRange: "1:25–1:37 AM", "11:50 PM–12:05 AM"). */
 const CLOCK_RANGE = `\\d{1,2}(?::\\d{2})?(?: [AP]M)?\u2060?–\u2060?${CLOCK}`;
 const ONE_CLOCK = new RegExp(`^${CLOCK}$`);
-const FIRST_BUS = new RegExp(`^At (${CLOCK}), then (.+)$`);
+const FIRST_BUS = new RegExp(`^At (${CLOCK}(?: and ${CLOCK})?), then (.+)$`);
 const SLOW_START = new RegExp(`^(every .+? min), then every (.+?)(?: min)? from (${CLOCK})(.*)$`);
 const UNTIMED_THEN = /^(every [\d–]+ min, then every [\d–]+ min)(, with .+|)$/;
 const SPACING = new RegExp(`^(every [\\d–]+ min)(?: from (${CLOCK}))?(?: until (${CLOCK_RANGE}|${CLOCK}))?(?:, then (every [\\d–]+ min))?(, with .+| (?!from |until )[^,]+)?$`);
@@ -262,10 +262,10 @@ export function headwayScheduleLine(text: string, start: string, end: string, fi
     : rest.replace(SPACING, (_all, every: string, from?: string, until?: string, then?: string, tail?: string) =>
       `${every} from ${from ?? start} ${until != null && !ONE_CLOCK.test(until) ? 'until' : 'to'} ${until ?? end}${then ? `, then ${then} to ${end}` : ''}${tail ?? ''}`);
   if (line === rest) return text;
-  return bus ? `${firstOfDay ? 'Starts at' : 'At'} ${bus[1]}, then ${line}` : `${line[0].toUpperCase()}${line.slice(1)}`;
+  return bus ? `${firstOfDay && ONE_CLOCK.test(bus[1]) ? 'Starts at' : 'At'} ${bus[1]}, then ${line}` : `${line[0].toUpperCase()}${line.slice(1)}`;
 }
 
-/** CIV-5967: the one earlier bus a part of the day's words name ("At 6 AM, then every 15 min from 6:38 AM" is "6 AM"), or null. */
+/** CIV-5967: the earlier bus, or two (CIV-6272: "9:05 AM and 1:20 PM"), a part of the day's words name ("At 6 AM, then every 15 min from 6:38 AM" is "6 AM"), or null. */
 export const firstBusNamed = (text: string): string | null => FIRST_BUS.exec(text)?.[1] ?? null;
 
 /**

@@ -13,7 +13,7 @@ import type { PeriodEdge } from './periodEdgeWords';
 
 // CIV-4109: the rules and the edge-words readers moved out; the names still imported from here are re-exported.
 export { rowIrregularInPeriod, routeCardDisplayHeadway, hasDirectionPeriodService } from './rowHeadwayRules';
-export { routeCardPeriodShapeText, rowReadsPeriodEdge, oneSlowWait, periodEdgeText, mainStretchEdge, partPeriodText, type PeriodEdge } from './periodEdgeWords';
+export { routeCardPeriodShapeText, rowReadsPeriodEdge, oneSlowWait, earlyBusesNamed, periodEdgeText, mainStretchEdge, partPeriodText, type PeriodEdge } from './periodEdgeWords';
 export { pairedTripPeriodFloor, pairedTripSafeHeadway } from './pairedTripFloor';
 
 /**

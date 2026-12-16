@@ -114,8 +114,12 @@ export function slowerPartGap(waits: readonly number[]): number {
   return between.length ? Math.ceil(Math.max(...between)) : 0;
 }
 
-/** CIV-6272: a slow start with more than one bus before its steady run says how many, so the words never time a bus from the longest wait. */
-const earlierBuses = (buses: number): { beforeBuses?: number } => (buses > 1 ? { beforeBuses: buses } : {});
+/**
+ * CIV-6272: the `k` buses before a slow start's steady run, where there are two or more and the longest of their waits (`slower`)
+ * reads as a single one (no second wait as long fits after the period's start): the words name these, never `from` less that wait.
+ */
+const earlyBuses = (t: readonly number[], k: number, start: number, slower: number): { early?: number[] } =>
+  (k > 1 && t[k] - slower - start < slower ? { early: t.slice(0, k) } : {});
 
 /**
  * CIV-4372 (Ryan, 2026-12-11, picked 1: "When a part of the day starts slowly and then settles, the card reads 'every N from
@@ -154,7 +158,7 @@ export function slowStartRagged(t: readonly number[], start: number, end: number
       const slower = slowerPartGap(before);
       if (Math.ceil(Math.max(...before)) !== value || n >= value) return null;
       // Only the wait to the first bus was slow: a late start at the first bus, at the longest gap from there (CIV-4372).
-      return slower > n ? { from: t[k], every: n, before: slower, ...earlierBuses(k) } : { from: t[0], every: Math.max(n, slower) };
+      return slower > n ? { from: t[k], every: n, before: slower, ...earlyBuses(t, k, start, slower) } : { from: t[0], every: Math.max(n, slower) };
     }
   }
   return null;
@@ -181,7 +185,7 @@ export function slowStartEdgeStrict(t: readonly number[], start: number, end: nu
     const slower = slowerPartGap(before);
     if (Math.ceil(Math.max(...before)) !== value) return null;
     // Only the wait to the first bus was slow: a late start at the first bus, at the longest gap from there (CIV-4372).
-    return slower > Math.ceil(longest) ? { from: t[k], every: Math.ceil(longest), before: slower, ...earlierBuses(k) } : { from: t[0], every: Math.max(Math.ceil(longest), slower) };
+    return slower > Math.ceil(longest) ? { from: t[k], every: Math.ceil(longest), before: slower, ...earlyBuses(t, k, start, slower) } : { from: t[0], every: Math.max(Math.ceil(longest), slower) };
   }
   return null;
 }

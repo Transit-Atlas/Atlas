@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { oneSlowWait, periodEdgeText } from '../periodEdgeWords';
+import { headwayScheduleLine } from '../headwayText';
 
 // CIV-5882 (Ryan, 2026-12-15, picked 1: "1 and next", "it's not every 38 minutes"): Spokane 25 weekday AM peak runs 6:00, 6:38, then
 // every 15. The one shared words source names the first bus and the steady spacing from when it starts, so the card, the route
@@ -21,9 +22,10 @@ describe('one slow first wait is not the spacing (CIV-5882)', () => {
   });
   // CIV-6272: the buses leave at 9:05 and 1:20, so 1:50 PM less the longest wait (255 min) is a 9:35 bus that doesn't run.
   it('two earlier buses with unequal waits never name a bus that does not run (RFTA BRT at Rubey Park, weekday midday)', () => {
-    const rfta = { from: 830, every: 15, before: 255, beforeBuses: 2 };
+    const rfta = { from: 830, every: 15, before: 255, early: [545, 800] };
     expect(oneSlowWait(rfta)).toBe(false);
-    expect(periodEdgeText(rfta)).toBe('every 255 min, then every 15 from 1:50 PM');
+    expect(headwayScheduleLine(periodEdgeText(rfta), '9 AM', '3 PM', true)).toBe('At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM to 3 PM');
+    expect(periodEdgeText(rfta)).toBe('At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM');
   });
   it('a plain start and an end that slows down are unchanged', () => {
     expect(periodEdgeText({ from: 12 * 60 + 40, every: 24 })).toBe('every 24 min from 12:40 PM');

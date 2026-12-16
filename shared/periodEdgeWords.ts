@@ -136,28 +136,37 @@ export type PeriodEdge = SharedPeriodEdge & { partOfRoute?: boolean };
  * less than one more such wait after the part of the day starts, no second slow wait fits before it. A longer slow part
  * (several buses about every 11 before 7:12 AM, TransLink 99) keeps CIV-3135's "every 11 min, then every 6 from 7:12 AM".
  */
-export function oneSlowWait(edge: { from?: number; before?: number; beforeBuses?: number }): boolean {
-  // CIV-6272: the waits before `from` can differ (255 min, then 30), so the time test below passes with two buses there; the pipeline's own count decides.
-  if (edge.from == null || edge.before == null || (edge.beforeBuses ?? 1) > 1) return false;
+export function oneSlowWait(edge: { from?: number; before?: number; early?: readonly number[] }): boolean {
+  // CIV-6272: waits that differ (255 min, then 30) pass the time test below with two buses before `from`; the pipeline lists them.
+  if (edge.from == null || edge.before == null || edge.early) return false;
   const period = (Object.keys(PERIOD_MINUTES) as PeriodKey[]).find(k => edge.from! > PERIOD_MINUTES[k].start && edge.from! < PERIOD_MINUTES[k].end);
   return period != null && edge.from - edge.before - PERIOD_MINUTES[period].start < edge.before;
 }
 
+/**
+ * The earlier buses an edge's words name, in minutes after midnight: the one before a single slow wait (CIV-5882), or two at unequal
+ * waits ("At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM", CIV-6272). Null where the words name none.
+ */
+export function earlyBusesNamed(edge: PeriodEdge): readonly number[] | null {
+  if (oneSlowWait(edge)) return [edge.from! - edge.before!];
+  return edge.from != null && edge.early?.length === 2 ? edge.early : null;
+}
+
 /** "every 30 min until 5:55 PM" / "every 9 min from 7:17 AM" for one edge. */
 export function periodEdgeText(edge: PeriodEdge): string {
-  const one = oneSlowWait(edge);
+  const early = earlyBusesNamed(edge);
   const shape = headwayPeriodShape({
     from: edge.from != null ? clockTime(edge.from) : undefined,
     until: edge.until != null ? clockTime(edge.until) : undefined,
     every: edge.every,
     then: edge.then,
     thenGap: edge.thenGap,
-    before: one ? undefined : edge.before,
+    before: early ? undefined : edge.before,
   });
   // CIV-5882 (Ryan: "But then it doesn't say there is a first trip before 6:38"): the one earlier bus is named, at the time it
   // leaves (`before` minutes before `from`): "At 6 AM, then every 15 min from 6:38 AM".
   // Never "Starts at": the bus is the first one in this part of the day, not always the day's (Spokane 25 runs from 5:20 AM).
-  const text = one ? `At ${clockTime(edge.from! - edge.before!)}, then ${shape}` : shape;
+  const text = early ? `At ${early.map(t => clockTime(t)).join(' and ')}, then ${shape}` : shape;
   return edge.partOfRoute ? `${text} ${ON_PART_OF_ROUTE}` : text;
 }
 
