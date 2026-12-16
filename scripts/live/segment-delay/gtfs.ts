@@ -5,6 +5,7 @@ import { buildShape, projectOntoShape, type Shape } from '../../../shared/shapeP
 import { bandForHour, median, segmentKey, type Pattern, type ScheduledRunTimes, type TimeBand } from '../../../shared/segmentDelay.js';
 import { fillMissingDirections } from '../live-trip-directions.js';
 import { canonicalShapeIds, feedForDate, prefixedId } from '../live-gtfs-feeds.js';
+import { stopTimesFileFor } from '../stopTimesByRoute.js';
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../../shared/rules/days.js';
 import { towardHeadsignLabel } from '../../../shared/cleanHeadsign.js';
 import { AGENCY, EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, gtfsSec, readCsvFile } from './setup.js';
@@ -15,7 +16,6 @@ import { mapStopIdOf } from '../../../shared/liveStopIds.js';
 import { splitTripChains } from '../../../shared/splitTripChains.js';
 
 export const MULTI = FEEDS.length > 1;
-const stopTimesFileOf = (dir: string) => (existsSync(join(dir, `${ROUTE}-stop_times.txt`)) ? join(dir, `${ROUTE}-stop_times.txt`) : join(dir, 'stop_times.txt'));
 const allRouteTrips: Record<string, string>[] = [];
 export const excludedTripIds = new Set<string>();
 for (const feed of FEEDS) {
@@ -24,7 +24,7 @@ for (const feed of FEEDS) {
   // A timetable without direction_id (Kingston): the pipeline's own direction fill, so directions match the map.
   if (feedTrips.some(t => (t.direction_id ?? '').trim() === '')) {
     const ids = new Set(feedTrips.map(t => t.trip_id));
-    const fill = fillMissingDirections(feedTrips, readCsvFile(stopTimesFileOf(feed.dir), r => ids.has(r.trip_id)) as { trip_id: string; stop_id: string; stop_sequence: string }[], readCsvFile(join(feed.dir, 'stops.txt')) as { stop_id: string }[]);
+    const fill = fillMissingDirections(feedTrips, readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => ids.has(r.trip_id)) as { trip_id: string; stop_id: string; stop_sequence: string }[], readCsvFile(join(feed.dir, 'stops.txt')) as { stop_id: string }[]);
     feedTrips = fill.trips;
     console.log(`directions: no direction_id in ${feed.dir}; ${fill.inferred ? 'read from stop order' : fill.synthesized ? 'guessed from shapes and headsigns' : 'left as given'} (pipeline synthesizeMissingDirections)`);
   }
@@ -37,7 +37,7 @@ for (const feed of FEEDS) {
     const named = feedTrips.filter(t => (t.trip_headsign ?? '').toLowerCase().split(/\s+/).includes(separate));
     const namedIds = new Set(named.map(t => t.trip_id));
     const routeTripIds = new Set(feedTrips.map(t => t.trip_id));
-    const ends = readCsvFile(stopTimesFileOf(feed.dir), r => routeTripIds.has(r.trip_id));
+    const ends = readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => routeTripIds.has(r.trip_id));
     const byTrip = new Map<string, { seq: number; stopId: string }[]>();
     for (const r of ends) { const l = byTrip.get(r.trip_id) ?? []; l.push({ seq: Number(r.stop_sequence), stopId: r.stop_id }); byTrip.set(r.trip_id, l); }
     const first = (id: string) => { const l = byTrip.get(id) ?? []; return l.reduce((a, b) => (b.seq < a.seq ? b : a), l[0])?.stopId; };
@@ -61,7 +61,7 @@ for (const feed of FEEDS) {
   // the schedule tools' stop; the renames match the feed's own stop_id or its stop_code, as before.
   const feedStops = readCsvFile(join(feed.dir, 'stops.txt'));
   const mapId = new Map(feedStops.map(s => [s.stop_id, mapStopIdOf(s, LIVE.timetableStopCodes)]));
-  for (const st of readCsvFile(stopTimesFileOf(feed.dir), r => tripById.has(pre(r.trip_id)))) {
+  for (const st of readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => tripById.has(pre(r.trip_id)))) {
     const list = timesByTrip.get(pre(st.trip_id)) ?? [];
     list.push({ stopId: mapId.get(st.stop_id) ?? st.stop_id, seq: Number(st.stop_sequence), arr: gtfsSec(st.arrival_time), dep: gtfsSec(st.departure_time), tp: st.timepoint === '1' });
     timesByTrip.set(pre(st.trip_id), list);

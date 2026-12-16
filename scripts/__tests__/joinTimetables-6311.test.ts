@@ -9,6 +9,7 @@ import { joinTimetable } from '../live/joinTimetables';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { readCsv, readCsvByLine } from '../live/live-agency-summary';
 import { tripsTxtIds } from '../live/live-gtfs-for-date';
+import { cutStopTimesByRoute, stopTimesFileFor } from '../live/stopTimesByRoute';
 import { splitSnapshot } from '../live/live-fetch-archive';
 import { mostDates } from '../live/live-gtfs-for-window';
 import { readFeedCoverage } from '../live/live-gtfs-feeds';
@@ -52,6 +53,9 @@ describe('joinTimetable', () => {
     expect([...tripsTxtIds(text)]).toEqual(['900', '263']);
     expect(readCsvByLine(text).map(r => r.trip_id)).toEqual(['900', '263']);
     expect(readCsv(text).map(r => r.trip_id)).toEqual(['900', '263']);
+    // Cut by route afterwards (CIV-6291), each timetable's route has its own stop times.
+    expect(cutStopTimesByRoute(main)).toBe(2);
+    for (const [route, trip] of [['201', '900'], ['301', '263']]) expect(readCsvByLine(readFileSync(stopTimesFileFor(main, route), 'utf8')).map(r => r.trip_id)).toEqual([trip]);
   });
   it('keeps the main row for a stop both list, and a name with a comma whole', () => {
     joinTimetable(main, ion, 'second1:', dates);

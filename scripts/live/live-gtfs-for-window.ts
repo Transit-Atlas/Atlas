@@ -8,7 +8,7 @@
  * 1. The window is the last --days Toronto service dates before today (the dates scripts/live/live-fetch-archive.ts --days fetches).
  * 2. For each date it picks the stored surface zip with the rule scripts/live/live-gtfs-for-date.ts uses (surfaceKeyForDate),
  *    and unzips each distinct zip into --feeds-dir/<feed start>/, the layout scripts/live/live-analyze.sh reads when a window
- *    spans a timetable change. The newest one also goes into --surface, which the agency summary reads route names from.
+ *    spans a timetable change, each with its stop times cut by route for the analysis (stopTimesByRoute.ts). The newest one also goes into --surface, which the agency summary reads route names from.
  * 3. For each date it takes the trip ids the vehicles reported during that SERVICE date (6 a.m. to 6 a.m. Toronto, so
  *    two UTC archive files) and counts how many are in the timetable the analysis will use for it (feedForDate, the
  *    analysis's own rule), and in every other unpacked timetable. A day with positions and no timetable, a match below
@@ -36,6 +36,7 @@ import { describeFeeds, feedForDate, readFeedCoverage, type FeedCoverage } from 
 import { matchShare, surfaceKeyForDate, tripsTxtIds, unzipTxt } from './live-gtfs-for-date.js';
 import { LIVE_SURFACE_PREFIX } from './live-store-surface-gtfs.js';
 import { joinTimetable } from './joinTimetables.js';
+import { cutStopTimesByRoute } from './stopTimesByRoute.js';
 
 /** Where an agency's service date ends (6 a.m. local, shared/serviceDay.ts). */
 /** `unscheduledTripId` (#1801): live trip ids with no scheduled trip by design, left out of the match. */
@@ -177,6 +178,7 @@ async function main() {
   // The agency summary reads route names from one folder: the newest timetable.
   const newest = [...feeds].sort((a, b) => (a.start < b.start ? -1 : 1)).at(-1)!;
   cpSync(newest.dir, surface, { recursive: true });
+  for (const f of feeds) cutStopTimesByRoute(f.dir);
 
   checkAndReport(archiveDir, dates, feeds, tripIds, minShare, args.report);
 }
@@ -257,6 +259,8 @@ async function otherAgency(agency: string, days: number, minShare: number, args:
     const newest = [...feeds].sort((a, b) => (a.start < b.start ? -1 : 1)).at(-1)!;
     cpSync(newest.dir, resolve(args.surface), { recursive: true });
   }
+  // After the join, so the second timetable's routes have files of their own too.
+  for (const f of feeds) cutStopTimesByRoute(f.dir);
   checkAndReport(archiveDir, dates, feeds, tripIds, minShare, args.report, clock);
 }
 
