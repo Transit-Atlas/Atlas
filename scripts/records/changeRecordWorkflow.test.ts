@@ -47,14 +47,14 @@ describe('the change record step after every publish path (CIV-5570)', () => {
   for (const [file] of [
     ['refresh-feeds.yml'], ['rebuild-release.yml'], ['publish-built-release.yml'], ['publish-pending-release.yml'],
   ] as const) {
-    it(`${file}: one last step fails the run when the record or the agency pages merge failed, after the publish completed`, () => {
+    it(`${file}: an end-of-publish step fails the run when the record or the agency pages merge failed, after the publish completed`, () => {
       const steps = Object.values(workflow(file).jobs).flatMap(j => j.steps);
       const record = steps.findIndex(s => s.id === 'change-record');
       const merge = steps.findIndex(s => s.id === 'agency-pages-merge');
       const end = steps.findIndex(s => s.name === 'Fail when the change record or agency pages merge failed');
       expect(record).toBeGreaterThan(-1);
       expect(merge).toBeGreaterThan(record);
-      // Neither soft step blocks what follows it; the last step is what turns the run red.
+      // Neither soft step blocks what follows it; the end step is what turns the run red.
       expect(steps[merge]['continue-on-error']).toBe(true);
       expect(end).toBeGreaterThan(merge);
       expect(steps[end]['continue-on-error']).toBeFalsy();

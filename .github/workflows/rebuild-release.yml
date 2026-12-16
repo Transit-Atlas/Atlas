@@ -1265,15 +1265,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Fail when the index rebuild failed
-        if: always() && steps.stamps.outputs.index_failed == 'true'
-        run: |
-          echo "The index/catalog rebuild failed after the reprocess (see the Save the stamped files step); its stamps were saved and the rest of the run went on."
-          exit 1
-
       # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
       # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
       # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
+      # This step sits before the index-rebuild fail step below, which CIV-4355 keeps as the job's last step; both
+      # run under always(), so neither one's failure stops the other.
       - name: Fail when the change record or agency pages merge failed
         if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
         env:
@@ -1291,3 +1287,9 @@ jobs:
             failed=1
           fi
           exit "$failed"
+
+      - name: Fail when the index rebuild failed
+        if: always() && steps.stamps.outputs.index_failed == 'true'
+        run: |
+          echo "The index/catalog rebuild failed after the reprocess (see the Save the stamped files step); its stamps were saved and the rest of the run went on."
+          exit 1
