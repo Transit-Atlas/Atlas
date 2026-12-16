@@ -52,7 +52,7 @@ export interface FigureSparkline {
 const H = SPARKLINE_CARD_HEIGHT;
 
 /**
- * One key figure: its name, its figure (never wrapping; a long word such as a source's name is cut with its full text on
+ * One key figure: its name, its figure (never wrapping; a figure cut at a narrow tile width has its full text on
  * hover, and `unit` sits smaller beside it on the same line), one short line under it, and optionally a sparkline. The
  * line anchors at the card's foot when there is no sparkline below it, so a plain tile stretched beside a sparkline
  * tile does not leave its box half empty at the bottom.
@@ -79,8 +79,8 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline, s
   const { active, clear, faded, partEvents } = useActivePart();
   const [hovered, setHovered] = useState<string | null>(null);
   const hoveredDay = days.find(d => d.date === hovered);
-  // A long figure word gets its full text on hover; a number never needs it.
-  const valueTitle = value.length > 12 ? (unit ? `${value} ${unit}` : value) : undefined;
+  // A narrow tile can cut a short figure too (a source name, or a count like "12,345" four across), so the full text is always on hover.
+  const valueTitle = unit ? `${value} ${unit}` : value;
   return (
     <Card as="figure" tone="surface" padding="tight" className={`m-0 flex h-full flex-col ${FIGURE_CARD.frame}`}>
       <figcaption className={FIGURE_CARD.name}>{hint ? <HintLabel hint={hint}>{name}</HintLabel> : name}</figcaption>
@@ -137,13 +137,14 @@ const FIGURE_GRID_WIDE_COLUMNS = [4, 3, 2] as const;
 /**
  * The tiles' one layout: even columns by count, so no last row holds a lone tile (stretched, or beside a gap) at phone
  * or wider widths. On a phone: two columns when the count is even, one (full-width tiles) when it is not. Wider: the
- * widest of 4/3/2 columns that divides the count, else the widest that leaves no lone tile. CSS grid stretches every
- * tile to its row's height.
+ * widest of 4/3/2 columns that divides the count, else the widest that leaves no lone tile. A count where 4, 3 and 2
+ * all leave one over (13, 25, ...: one more than a multiple of 12) falls back to 5 columns, which leaves none over
+ * until 61. CSS grid stretches every tile to its row's height.
  */
 export function figureGridColumns(n: number): { phone: number; wide: number } {
   if (n <= 1) return { phone: 1, wide: 1 };
   const phone = n % 2 === 0 ? 2 : 1;
-  const wide = FIGURE_GRID_WIDE_COLUMNS.find(c => n % c === 0) ?? FIGURE_GRID_WIDE_COLUMNS.find(c => n % c !== 1) ?? 4;
+  const wide = FIGURE_GRID_WIDE_COLUMNS.find(c => n % c === 0) ?? FIGURE_GRID_WIDE_COLUMNS.find(c => n % c !== 1) ?? 5;
   return { phone, wide: Math.min(wide, n) };
 }
 
@@ -155,6 +156,8 @@ const GRID_COLS: Readonly<Record<string, string>> = {
   '2/2': 'grid-cols-2 sm:grid-cols-2',
   '2/3': 'grid-cols-2 sm:grid-cols-3',
   '2/4': 'grid-cols-2 sm:grid-cols-4',
+  '1/5': 'grid-cols-1 sm:grid-cols-5',
+  '2/5': 'grid-cols-2 sm:grid-cols-5',
 };
 
 /** The one grid for figure tiles: takes the tiles in their reading order and decides the columns (see figureGridColumns). */

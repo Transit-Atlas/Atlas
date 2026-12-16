@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A figure cut off on a narrow internal tile can be read in full on hover**: a source name or a count such as 12,345 was clipped at four tiles across with no way to see the rest.
 - **The internal Analytics and MCP pages' figure tiles sit in even rows at one height**: each tile repeated its period and a second period's figure, rows broke three then two or four then two, and MCP Questions and Calls showed twice.
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
 - **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.
