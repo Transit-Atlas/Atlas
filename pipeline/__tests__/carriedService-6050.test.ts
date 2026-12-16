@@ -77,7 +77,7 @@ describe('a December file issued again during the holidays', () => {
   it('is not held for a line already out, which stays remembered until a file can say', () => {
     expect(reds(live, again)).toEqual([]);
     expect(gate(live, again).find(f => f.flag === 'line-lost')?.message).toContain('8 still out for a holiday or a break');
-    expect(Object.keys(publish(live, again).carriedService?.out ?? {})).toEqual(['10', '8', '9']);
+    expect(Object.keys(publish(live, again).carriedService?.out ?? {})).toEqual(['8', '9', '10']);
     expect(reds(publish(live, again), january(holiday))).toContain('line-lost');
   });
   it('is held for a line still on the live map', () => {
