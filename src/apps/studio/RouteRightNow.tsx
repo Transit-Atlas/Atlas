@@ -171,6 +171,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
         backTo={back.label}
         onStopClick={buses.onStopClick}
         mapStops={geo}
+        analysisStopsOnly
         onBack={back.keepRoute ? buses.closeVehicle : card.back.onClick}
       />
     );

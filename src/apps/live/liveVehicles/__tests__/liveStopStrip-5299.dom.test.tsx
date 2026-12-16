@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LiveStopStrip } from '../LiveStopStrip';
 import { LiveVehicleCard } from '../LiveVehicleCard';
-import { vehicleStopKeys, type VehicleCardStop } from '../../../../../shared/vehicleCardModel';
+import { stopPatternsByMapDirection, vehicleStopKeys, type VehicleCardStop } from '../../../../../shared/vehicleCardModel';
 import { LIVE_CARD_CHANGE_MS } from '../../../../../shared/rules/live';
 import type { LiveVehicle } from '../../../../context/LiveVehiclesMapOverlay';
 import type { RouteAnalysisPatterns } from '../../../../../shared/liveTypes';
@@ -117,5 +117,37 @@ describe('LiveVehicleCard stop buttons (CIV-6092)', () => {
       expect(onStopClick).toHaveBeenLastCalledWith(`ttc::${id}`, 1);
     }
     expect(screen.queryByRole('button', { name: 'King St West at Nowhere Ave' })).toBeNull();
+  });
+  it('reads the analysis in the map\'s direction numbers, so the stop across the street never opens; Studio keeps to the analysis', () => {
+    const at = (stopId: string, name: string) => ({ stopId, name });
+    const east = [{ stops: [at('e1', 'Yonge St'), at('e2', 'Church St'), at('e3', 'Jarvis St')] }];
+    const west = [{ stops: [at('w3', 'Jarvis St'), at('w2', 'Church St'), at('w1', 'Yonge St')] }];
+    // The map's 0 is east, the analysis's 0 is west (the TTC's 504).
+    const byDir = stopPatternsByMapDirection({ '0': west, '1': east }, { '0': [{ stops: [at('e1', 'Yonge St'), at('e2', 'Church St'), at('e9', 'Parliament St')] }], '1': west });
+    expect(byDir['0'].flatMap(p => p.stops.map(s => s.stopId))).toEqual(['e1', 'e2', 'e9', 'e1', 'e2', 'e3']);
+    expect(new Set(byDir['1'].flatMap(p => p.stops.map(s => s.stopId)))).toEqual(new Set(['w1', 'w2', 'w3']));
+    expect(stopPatternsByMapDirection({ '0': west }, {})).toEqual({ '0': west });
+    expect(stopPatternsByMapDirection({ '0': west }, { '0': east, '1': east })['0']).toEqual(east);
+    const vehicle = { id: '1', lat: 43.6, lon: -79.4, vehicleLabel: '1', headsign: 'Broadview', directionId: 0, speedKmh: null, delayMin: null, statusLabel: null, status: 'on_time', nextStop: 'Parliament St', atStop: false, tsEpoch: 1000 } as unknown as LiveVehicle;
+    const features = [
+      ...[[0, ['e1', 'e2', 'e9']], [1, ['w3', 'w2', 'w1']]].map(([directionId, stopOrder]) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: [] }, properties: { routeShortName: '504', directionId, stopOrder } })),
+      ...Object.entries({ e1: 'Yonge St', e2: 'Church St', e9: 'Parliament St', w1: 'Yonge St', w2: 'Church St', w3: 'Jarvis St' }).map(([stopId, stopName]) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [-79.4, 43.6] }, properties: { stopId, stopName } })),
+    ];
+    const onStopClick = vi.fn();
+    const card = (analysisStopsOnly: boolean) => (<LiveVehicleCard
+      selectedGroup={{ agencySlug: 'ttc', routeShortName: '504' }} cardVehicle={vehicle} routeCardTitle="504 King"
+      reportAgencyName="TTC" hasAgencies selectedAgencyName="TTC" allListed={[vehicle]} selectedRouteModeWord="Streetcar" selectedRouteModeLabel={null} cardDirectionLabel="Broadview"
+      cardAnalysis={{ patterns: {}, stopNames: [], stopPatterns: { '0': west, '1': east } } as unknown as RouteAnalysisPatterns}
+      cardAnalysisSettled cardDirectionsReady cardNowSec={1020}
+      measuredLateness={{ stopName: 'Church St', stopId: '77', delaySec: 0, status: 'on_time', stops: [{ stopId: '77', name: 'Church St', delaySec: 0, status: 'on_time' }] }}
+      mapStops={{ type: 'FeatureCollection', features }} analysisStopsOnly={analysisStopsOnly} colorMode="default" onBack={() => {}} onStopClick={onStopClick} />);
+    const { rerender } = render(card(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Church St' }));
+    expect(onStopClick).toHaveBeenLastCalledWith('ttc::e2', 0);
+    fireEvent.click(screen.getByRole('button', { name: 'Next stop: Parliament St' }));
+    expect(onStopClick).toHaveBeenLastCalledWith('ttc::e9', 0);
+    rerender(card(true));
+    expect(screen.getByRole('button', { name: 'Church St' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next stop: Parliament St' })).toBeNull();
   });
 });

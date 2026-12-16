@@ -173,6 +173,24 @@ export function mapStopPatterns(fc: GeoJSON.FeatureCollection | undefined, route
 }
 
 /**
+ * CIV-6092: the analysis's and the map lines' stops together, by the map's direction (the vehicle's own numbering). The two
+ * number directions differently (TTC: the map's 0 is east, the analysis's 0 is west), so each analysis direction joins the
+ * map direction it shares the most stops with; with no clear one it is keyed apart, so no vehicle's direction claims it.
+ * With no map lines the analysis's own numbers stand.
+ */
+export function stopPatternsByMapDirection(analysis: Readonly<Record<string, StopPattern[]>> | undefined, onMap: Readonly<Record<string, StopPattern[]>>): Record<string, StopPattern[]> {
+  const out: Record<string, StopPattern[]> = Object.fromEntries(Object.entries(onMap).map(([dir, ps]) => [dir, [...ps]]));
+  const idsByDir = Object.entries(onMap).map(([dir, ps]) => [dir, new Set(ps.flatMap(p => p.stops.map(s => s.stopId)))] as const);
+  for (const [dir, ps] of Object.entries(analysis ?? {})) {
+    const ids = [...new Set(ps.flatMap(p => p.stops.map(s => s.stopId)))];
+    const ranked = idsByDir.map(([d, set]) => [d, ids.filter(id => set.has(id)).length] as const).sort((a, b) => b[1] - a[1]);
+    const clear = ranked[0]?.[1] > (ranked[1]?.[1] ?? 0);
+    (out[!ranked.length ? dir : clear ? ranked[0][0] : `analysis ${dir}`] ??= []).push(...ps);
+  }
+  return out;
+}
+
+/**
  * CIV-6092: the id of the stop a card's Next stop names, as the pattern stop after the last stop the trip left.
  * Matching by name alone fails on a loop, where one direction serves a name twice under different ids (TTC's 511
  * serves "Exhibition Loop" twice): the stop after the last left one is the one the vehicle comes to, whichever
