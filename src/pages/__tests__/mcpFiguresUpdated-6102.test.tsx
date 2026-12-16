@@ -7,7 +7,7 @@ import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import McpPageLayout from '../McpPageLayout';
 import { Usage } from '../mcp/McpUsage';
-import { dateTimeText } from '../../../shared/dateText';
+import { recentDateTimeText } from '../../../shared/dateText';
 
 const READ_AT = '2026-12-15T14:05:00.000Z';
 
@@ -21,7 +21,7 @@ describe('the MCP menu says when the figures were read (CIV-6102)', () => {
       </McpPageLayout>,
     );
     const line = container.querySelector('[data-contents-updated]');
-    expect(line?.textContent).toBe(`Updated ${dateTimeText(READ_AT)}.`);
+    expect(line?.textContent).toBe(`Updated ${recentDateTimeText(READ_AT)}.`);
     expect(line?.className).toMatch(/hidden/);
     expect(line?.className).toMatch(/lg:block/);
 
