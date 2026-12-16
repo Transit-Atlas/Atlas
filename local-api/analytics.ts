@@ -271,7 +271,7 @@ export function resetAnalyticsState(): void {
 
 export default {
   async fetch(request: Request): Promise<Response> {
-    if (!isLocalRequest(request.headers)) return json({ error: 'Refused' }, 403);
+    if (!isLocalRequest(request.headers)) return json({ available: false }, 403);
     const sa = serviceAccount(), property = propertyId();
     if (!sa || !property) return json({ available: false });
     return json(await answer(sa, property));
