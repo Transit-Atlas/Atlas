@@ -45,6 +45,10 @@ describe('a Live card never draws scheduled service as live (guard, CIV-5473)', 
       expect(read(f), f).not.toMatch(/headwayByHour|byHourSchedule|scheduledRows|routeCardDirectionGroups|stop_times/i);
     }
   });
+  it('a row without live vehicles reads as scheduled, not as a live figure', () => {
+    expect(read('src/components/Interval/panels/RouteCardHeadway.tsx'))
+      .toContain('if (!live || claimedLive.has(live.key)) return { props: liveOrScheduleProps(null, schedule), below: null };');
+  });
   it("Studio's Live card keeps one recorded table", () => {
     const studio = read('src/apps/studio/Live.tsx');
     expect(studio).not.toMatch(/week-weekdays|week-late|'problems'|StudioWeekTrend/);

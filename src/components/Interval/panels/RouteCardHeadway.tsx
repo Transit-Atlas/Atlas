@@ -469,8 +469,10 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
     };
     // #1877: the first row naming a destination carries its live vehicles; `extra` lists the destinations none carry.
     const liveProps = (feature: ShapeProperties | undefined, schedule: RowSchedule): { props: Partial<React.ComponentProps<typeof CardDirectionRow>>; below: React.ReactNode } => {
-      const live = rowLive && feature ? rowLive(feature) : null;
-      if (!live || claimedLive.has(live.key)) return { props: {}, below: null };
+      if (!rowLive) return { props: {}, below: null };
+      const live = feature ? rowLive(feature) : null;
+      // CIV-5473: a row without vehicles of its own still says "scheduled", never a bold figure with a dot under "Live now".
+      if (!live || claimedLive.has(live.key)) return { props: liveOrScheduleProps(null, schedule), below: null };
       claimedLive.add(live.key);
       // Ryan, 2026-11-27: "Why is the number of vehicles on a third line instead of on the fist line like i asked": the
       // destination with its vehicles at the right on line 1. CIV-3158 (Ryan, 2026-11-28): then the live gaps, bold with
