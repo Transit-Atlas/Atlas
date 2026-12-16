@@ -29,7 +29,8 @@ describe('scheduledDirection (CIV-3044)', () => {
   it('carries a replacement bus branch through from the raw timetable headsign, which cleaning drops', () => {
     const carlton = { shortName: '506', displayName: 'Carlton' };
     const withBus = new Map<string, ScheduleTrip>([
-      ['bus1', { d: 1, h: '506B Carlton Replacement Bus towards Spadina' }],
+      // The TTC's own words: the direction stands first.
+      ['bus1', { d: 1, h: 'West - 506B Carlton Replacement Bus towards Spadina' }],
       ['car1', { d: 1, h: '506 Carlton towards Broadview' }],
       ['bus2', { d: 0, h: 'Carlton Replacement Bus towards Broadview' }],
     ]);

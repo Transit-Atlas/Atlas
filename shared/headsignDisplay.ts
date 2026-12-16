@@ -37,18 +37,18 @@ export function resolveDisplayHeadsign(
 /**
  * The branch a replacement bus runs under, from its raw timetable headsign ("506B Carlton Replacement Bus towards
  * Spadina" on route 506): cleaning that headsign keeps only "Spadina", so the branch and the replacement fact are read
- * from the raw words here, in the one place that cleans headsigns for display. The branch is the headsign's first word
- * only when it is the route's own number carrying a letter ("506B"); with no such word the fact is '' (a replacement
+ * from the raw words here, in the one place that cleans headsigns for display. The branch is the word before "Replacement
+ * Bus" that is the route's own number carrying a letter ("506B"), wherever it stands: the TTC's own headsigns put the
+ * direction first ("East - 506B Carlton Replacement Bus towards …"). With no such word the fact is '' (a replacement
  * bus with no named branch). Null when the headsign never says replacement bus. Never read from a vehicle or route id.
  */
 export function replacementBusBranch(headsign: string | null | undefined, shortName: string | null | undefined): string | null {
-  if (!headsign || !/replacement bus/i.test(headsign)) return null;
-  const token = headsign.trim().split(/\s+/)[0]?.match(/^[\p{L}\p{N}]+/u)?.[0] ?? '';
+  const before = headsign?.match(/^(.*?)replacement bus/i)?.[1];
+  if (before == null) return null;
   const short = shortName?.trim() ?? '';
-  const unpadded = /^\d+$/.test(short) ? short.replace(/^0+(?=\d)/, '') : short;
-  const isBranch = !!short && token.length > unpadded.length && token.toLowerCase().startsWith(unpadded.toLowerCase())
-    && /^[\p{L}\p{N}]+$/u.test(token.slice(unpadded.length));
-  return isBranch ? token : '';
+  const unpadded = (/^\d+$/.test(short) ? short.replace(/^0+(?=\d)/, '') : short).toLowerCase();
+  if (!unpadded) return '';
+  return before.match(/[\p{L}\p{N}]+/gu)?.find(w => w.toLowerCase().startsWith(unpadded) && /^\p{L}+$/u.test(w.slice(unpadded.length))) ?? '';
 }
 
 /** How a replacement bus is named on the hover box and the vehicle card title, in the same words ("506B replacement bus"). */

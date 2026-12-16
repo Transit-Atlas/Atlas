@@ -50,7 +50,9 @@ export function resolveLiveVehicles(
     if (cached && (known == null || cached.directionId === known)) return cached;
     const match = inferLiveDirection(known == null ? vehicle : { ...vehicle, directionId: known }, routeFeatures);
     const headsign = riderHeadsign(match.headsign, vehicle.routeShortName);
-    const out = { ...vehicle, directionId: match.directionId, headsign: headsign && streetJoin(headsign), shapeBearing: match.shapeBearing ?? null, shapePath: match.shapePath ?? null, movedBearing: movedSince(vehicle) };
+    // CIV-6095: a feed with no route names (the TTC's) takes the route's own name from its shapes, so every box and list names it.
+    const displayName = vehicle.displayName || ((routeFeatures[0]?.properties as { routeLongName?: string | null } | null)?.routeLongName ?? '');
+    const out = { ...vehicle, displayName, directionId: match.directionId, headsign: headsign && streetJoin(headsign), shapeBearing: match.shapeBearing ?? null, shapePath: match.shapePath ?? null, movedBearing: movedSince(vehicle) };
     if (routeFeatures.length > 0) resolvedDirections.set(vehicle, out);
     return out;
   });
