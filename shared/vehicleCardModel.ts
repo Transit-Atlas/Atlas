@@ -21,7 +21,7 @@ export function delayLabel(v: Pick<LiveVehicle, 'statusLabel' | 'delayMin'> & { 
 
 /** The cloud reader's measured lateness (local-api/live-lateness.ts), as the card reads it. */
 export interface MeasuredStatus {
-  /** The stop's name as Next stop names stops; null when the stops file has none (no Left row then). */
+  /** The stop's name as Next stop names it where the map and timetable agree, else the timetable's own; null when the timetable has none (no Left row then). */
   stopName: string | null;
   delaySec: number;
   status: 'early' | 'on_time' | 'late';

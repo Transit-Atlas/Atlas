@@ -18,7 +18,7 @@ import { liveFollowsRoute, liveRouteIdNames, LIVE_AGENCY_TIMEZONES } from '../sh
 import { recentFromSnapshots } from '../shared/liveCore.js';
 import { delayStatus } from '../shared/liveDelayStatus.js';
 import { LIVE_TRIP_STOPS_MAX_MIN, LIVE_TRIP_START_SLACK_SEC, onTimeWindow } from '../shared/rules/live.js';
-import { measureLateness, routeTripTimesFile, type RouteTripTimes } from '../shared/tripTimes.js';
+import { measureLateness, routeTripTimesFile, sameTimetableStopPlace, type RouteTripTimes } from '../shared/tripTimes.js';
 import { serviceDayStartEpoch } from '../shared/liveVehicleDelay.js';
 import type { PositionSample } from '../shared/segmentDelay.js';
 import { folderLiveFiles, liveFiles } from './liveFiles.js';
@@ -94,14 +94,15 @@ async function handler(req: Request): Promise<Response> {
     const samples = [...(byTrip.get(tripId)?.values() ?? [])];
     const measured = tripId ? measureLateness(file, tripId, samples, timeZone) : null;
     if (!measured) return json({ measured: null });
-    // The stop's name as the card's Next stop row names stops (the map's published stops file), else the timetable's.
-    // The stop's name exactly as the card's Next stop gets it (stopPlaces, local-api/live-vehicles.ts), so the two rows
-    // always read alike; a stop the stops file doesn't name gives no Left row, as Next stop does (CIV-2033).
+    // CIV-6091: these ids come from the trip-times file, so they are named from that same timetable. The map's name
+    // (stopPlaces, as the card's Next stop row reads it) is used only where the two files agree on the id, so the rows
+    // read alike there (CIV-2033); where they disagree or the map has no such stop, the timetable's own name is used.
+    // A stop the timetable does not name gives no Left row, as Next stop does (CIV-2033).
     const places = await stopPlaces(slug).catch(() => null);
-    const stopName = places?.get(measured.stopId)?.name ?? null;
+    const stopName = sameTimetableStopPlace(measured.stopId, file.stops, places).name;
     const window = onTimeWindow(slug);
-    // CIV-5300: each stop it left, named as Next stop names stops (else the timetable's name), with its status by the same rule.
-    const stops = measured.stops.map(st => ({ stopId: st.stopId, name: places?.get(st.stopId)?.name ?? file.stops[st.stopId] ?? st.stopId, delaySec: st.delaySec, status: delayStatus(st.delaySec / 60, window) }));
+    // CIV-5300: each stop it left, named the same way (else the timetable's name, else its id), with its status by the same rule.
+    const stops = measured.stops.map(st => ({ stopId: st.stopId, name: sameTimetableStopPlace(st.stopId, file.stops, places).name ?? st.stopId, delaySec: st.delaySec, status: delayStatus(st.delaySec / 60, window) }));
     return json({ now, measured: { ...measured, stopName, status: delayStatus(measured.delaySec / 60, window), stops } });
   } catch {
     return json({ error: 'archive unavailable' }, 503);
