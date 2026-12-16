@@ -468,6 +468,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     <>
     <div
       data-route-card-frame="true"
+      inert={!hasContent}
       className={sheetMode || promptSheet
         ? bottomSheetFrameClass(panelVisible)
         : sidebarCardFrame(panelVisible, { z: searchOverlayHidesPanel(searchFocused, query) ? Z_DROPDOWN : Z_PANEL, extra: phonePanelWidth })}
@@ -607,6 +608,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     </div>
     {showCardB && (
       <div
+        inert={!hasContent}
         className={sidebarCardFrame(panelVisible)}
         style={{
           ...sidebarFrameStyle(sidebarLeft, matchSearchBarWidth ? searchBarWidth : undefined),

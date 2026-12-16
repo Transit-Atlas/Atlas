@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router';
-import SiteHeader from '../SiteHeader';
+import SiteHeader, { MAIN_CONTENT_ID } from '../SiteHeader';
+import { SKIP_TO_CONTENT } from '../../../shared/noticeCopy';
 import ModeTag from '../ModeTag';
 import { INTERNAL_GROUPS, INTERNAL_HEADER_LINKS } from '../../../shared/internalPages';
 import { INTERNAL_PATH, LIVE_PATH } from '../../../shared/pagePaths';
@@ -21,6 +22,16 @@ describe('SiteHeader on phones (CIV-1301)', () => {
   it('has no Agencies link; Agencies is in the footer (CIV-1771)', () => {
     render(<SiteHeader />);
     expect(screen.queryByRole('link', { name: /Agencies/ })).toBeNull();
+  });
+});
+
+// CIV-6113: the skip link is the header's first link, hidden until focused, pointing at the page shell's main.
+describe('skip link (CIV-6113)', () => {
+  it('links past the header to the main content, shown only on focus', () => {
+    render(<SiteHeader />);
+    const skip = screen.getByRole('link', { name: SKIP_TO_CONTENT });
+    expect(skip).toHaveAttribute('href', `#${MAIN_CONTENT_ID}`);
+    expect(skip.className.split(/\s+/)).toEqual(expect.arrayContaining(['absolute', 'h-px', 'w-px', 'focus:h-auto', 'focus:w-auto']));
   });
 });
 

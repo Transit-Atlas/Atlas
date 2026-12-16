@@ -10,6 +10,8 @@ import { CLOSE_PLACES, closeLabel, WHATS_NEW_TITLE, SEE_ALL_CHANGES_LABEL } from
 import { panelItems, shortVersion, visibleWhatsNew, type WhatsNewFeature, type WhatsNewRelease } from '../../shared/whatsNew';
 import { CHANGELOG_PATH } from '../../shared/pagePaths';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useRef } from 'react';
 
 /** "Released Nov 9, 2026" from the release's own date; nothing when the date is unusable. */
 function releasedLabel(release: WhatsNewRelease): string | null {
@@ -30,11 +32,16 @@ export function WhatsNewPanel({ onClose, includeBeta, features, releases }: Prop
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
 
   useEscapeKey(onClose);
+  // CIV-6113: this dialog is modal, so focus moves in on open and Tab stays inside, as in every other dialog.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(panelRef, true);
 
   return (
     // CIV-5477 (Ryan picked 1): the card column's shared width on a computer, so it lines up with the cards; phones keep the full width.
     <div className={`fixed inset-0 ${Z_MODAL_TOP}`} onClick={onClose}>
       <Panel
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="whats-new-title"

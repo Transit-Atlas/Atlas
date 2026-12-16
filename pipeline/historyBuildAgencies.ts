@@ -146,7 +146,9 @@ export function buildHistoryData(inputs: HistoryBuildInputs) {
 
       // Add current Atlas data as the final point whenever it is newer than
       // the archive. Even an unchanged headway gets a current endpoint when
-      // the route has a meaningful historical series.
+      // the route has a meaningful historical series. In v2 its figures are the current grade
+      // (historyBuildCurrent's v2 loader), so the endpoint is marked currentReading: without a
+      // v2 body the reader would class it reread and no real change to today would ever compare.
       const manualRoute = BASE_HISTORY
         .find(a => a.slug === slug)?.routes
         .find(r => r.routeShortName === routeShortName);
@@ -162,6 +164,7 @@ export function buildHistoryData(inputs: HistoryBuildInputs) {
           deduped.push({
             label: String(currentYear),
             year: currentYear,
+            ...(v2 ? { currentReading: true as const } : {}),
             weekdayHeadwayMin: currentRoute.headway,
             headwayByPeriod: currentRoute.headwayByPeriod,
             ...(currentRoute.trunkHeadway != null ? { trunkHeadwayMin: currentRoute.trunkHeadway } : {}),

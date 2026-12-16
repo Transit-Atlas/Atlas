@@ -1,8 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Maximize2 } from 'lucide-react';
 import { EXPAND_DIALOG_TABBED_HEIGHT, EXPAND_DIALOG_WIDTH, HOVER_TRANSITION, CARD_NOTICE } from '../../styles';
 import { PanelCloseButton } from './PanelHeader';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 /**
  * The small icon that opens a chart's wide view, at the top right of the chart (the route card's hour chart, History's
@@ -26,7 +28,8 @@ export function ExpandButton({ label, onClick }: { label: string; onClick: () =>
 
 /**
  * A chart's wide view over the page: a title, an optional grey note, a close button, then the chart. Escape, the close
- * button or a click outside closes it, and the page behind does not scroll while it is open. Render it only while open.
+ * button or a click outside closes it, the page behind does not scroll while it is open, and keyboard focus moves in,
+ * stays inside and returns to the opener (CIV-6113). Render it only while open.
  */
 export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClose, width = EXPAND_DIALOG_WIDTH, fixedSize = false, children }: {
   title: ReactNode;
@@ -48,21 +51,24 @@ export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClo
   // per tab, so the panel changed size. A fixed-size dialog now has one set height and keeps the width it opened with.
   const [openWidth] = useState(width);
   const shownWidth = fixedSize ? openWidth : width;
+  // The shared Escape handler (CIV-6113): capture phase, stopped there, so the same press cannot also
+  // unmount the card holding the opener behind this dialog (and strand the focus returned to it).
+  useEscapeKey(onClose);
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose]);
+  }, []);
+  // Rendered only while open, so focus is trapped for its whole life and returns to the opener on unmount (CIV-6113).
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true);
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}

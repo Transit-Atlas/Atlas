@@ -28,6 +28,7 @@ ok: true
   "breaks": []
  },
  "todaysServiceNote": "todaysService is the current schedule's first and last trips on this day, as route_frequency gives them: give them with today's row.",
+ "partsOfDay": "AM peak (6–9 AM), Midday (9 AM–3 PM), PM peak (3–7 PM), Evening (7–11 PM), Late (11 PM–2 AM), Overnight (2–6 AM)",
  "scheduleValidThrough": "2027-08-16",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",
  "note": "Each schedule is one Atlas kept from that time; a part of the day with no figure is left out. Older schedules may lack weekend figures. A History figure for the current schedule can differ from route_frequency's for the same part of the day: give both and say they disagree, with no cause.",

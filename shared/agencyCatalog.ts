@@ -5,6 +5,7 @@ import type { AtlasMode } from './config';
 import type { SupplementalFeedMeta } from './feedAvailability';
 import type { HiddenAgencyReason } from './hiddenAgencyNote';
 import type { CorrectionNotice } from './correctionNotices';
+import type { OnDemandArea } from './onDemandAvailability';
 import { agencyCount } from './agencyGroups.js';
 
 /**
@@ -55,10 +56,7 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   lastFeedCheckAt?: string | null;
   expiredFeedCheckCount?: number;
   expiredFeedCheckSince?: string | null;
-  expiredFeedCheckExpiry?: string | null;
-  excludeRouteShortNames?: string[];
   rolloutNotice?: string;
-  rolloutIssueUrl?: string;
   pmtilesPending?: boolean;
   issueUrl?: string;
   issueUrls?: string[];
@@ -70,9 +68,6 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   hiddenReason?: HiddenAgencyReason;
   feedReviewStatus?: 'review' | 'verified';
   feedQuality?: unknown;
-  fare?: number;
-  gtfsFares?: boolean;
-  fareUrl?: string;
   websiteUrl?: string;
   dataLicense?: AgencyDataLicense;
   /** #1692: a credit the feed's publisher requires (shared/feedCredits.ts), set from the feed URL at build time. */
@@ -83,7 +78,34 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   /** CIV-251: wins over the feed's agency_timezone (see shared/agencyTimezone.ts). */
   timezoneOverride?: string;
   manualFeedSource?: boolean;
+  region?: string;
+  officialName?: string;
+  commonName?: string;
+  nameQualifier?: string;
+  /** Agency-published direction names keyed by route short name and GTFS direction_id. */
+  directionLabels?: Record<string, Record<string, string>>;
+  /** The agency's destination for a direction, keyed like directionLabels, where its trip headsign names the wrong end (RFTA HC). */
+  directionHeadsigns?: Record<string, Record<string, string>>;
+  /** Agency-level service represented by a boundary rather than route GeoJSON. */
+  onDemandOnly?: boolean;
+  onDemandServiceArea?: OnDemandArea;
 }
+
+/**
+ * CIV-6129: the registry fields the catalog carries: the ones the app, the MCP and the agency page build read from it. Every
+ * map visit downloads this file, so the pipeline's own settings and refresh records stay in the registry. Tied to
+ * AgencyCatalogEntry: a field added there must be listed here, or the build fails. `shows` is written below in its older words.
+ */
+const CATALOG_FIELDS: Record<Exclude<keyof AgencyCatalogEntry, 'shows' | 'feedCredit'>, true> = {
+  slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true,
+  region: true, cities: true, officialName: true, commonName: true, nameQualifier: true, searchAliases: true, websiteUrl: true,
+  lastFeedExpiry: true, noFeedEnd: true, noFeedEndRolling: true, timetableChangedAt: true, listingEndedOn: true,
+  lastSupplementalFeeds: true, lastRefreshedAt: true, lastFeedCheckAt: true, expiredFeedCheckCount: true, expiredFeedCheckSince: true,
+  rolloutNotice: true, pmtilesPending: true, issueUrl: true, issueUrls: true, overrideNote: true, overrideNoteRoutes: true,
+  correctionNotices: true, hiddenReason: true, staged: true, feedReviewStatus: true, feedQuality: true, dataLicense: true,
+  timezone: true, timezoneOverride: true, manualFeedSource: true, directionLabels: true, directionHeadsigns: true,
+  onDemandOnly: true, onDemandServiceArea: true,
+};
 
 export interface AgencyCatalogFile {
   mode: AtlasMode;
@@ -91,24 +113,20 @@ export interface AgencyCatalogFile {
   agencies: AgencyCatalogEntry[];
 }
 
-/**
- * Build the browser catalog from the full pipeline registry without leaking source fields.
- * `shortName` and `labelPlace` are read only by the agency page build, so it stays out of the catalog.
- * `internalNote` is engineering detail for maintainers (CIV-1060), never shown to users.
- * `exceptionNotes` (each fix setting's reason, issue and date, CIV-4176) is internal too.
- * `ntdId` / `ntdIdMissing` (the agency's National Transit Database id, or why it has none; CIV-5779) are for matching NTD files, internal too.
- */
+/** Build the browser catalog from the full pipeline registry: only CATALOG_FIELDS, so nothing internal ships by default. */
 export function buildAgencyCatalog(
   source: Array<Record<string, unknown>>,
   mode: AtlasMode,
 ): AgencyCatalogFile {
   const agencies = source
     .filter(agency => isAgencyVisibleInBrowser(agency, { mode }))
-    .map(({ feedUrl, mdbFeedUrl: _mdbFeedUrl, historyMdbFeedIds: _historyMdbFeedIds, historyZipUrls: _historyZipUrls, supplementalFeedUrls: _supplementalFeedUrls, nextServiceDatesFeedUrls: _nextServiceDatesFeedUrls, nextServiceDatesSkipWeekendEvents: _nextServiceDatesSkipWeekendEvents, supplementalIdPrefixes: _supplementalIdPrefixes, formerSlugs: _formerSlugs, shortName: _shortName, labelPlace: _labelPlace, internalNote: _internalNote, exceptionNotes: _exceptionNotes, ntdId: _ntdId, ntdIdMissing: _ntdIdMissing, shows, ...agency }) => {
-      const feedCredit = feedCreditFor(feedUrl);
+    .map(entry => {
+      const { shows } = entry;
+      const agency = Object.fromEntries(Object.entries(entry).filter(([field]) => field in CATALOG_FIELDS));
+      const feedCredit = feedCreditFor(entry.feedUrl as Parameters<typeof feedCreditFor>[0]);
       // The published files keep saying hidden / beta-only in their old words (derived from the setting), for a browser still
       // running an earlier build; this is the one place that writes them (CIV-4187).
-      const word = agencyShowsValueOf({ slug: String(agency.slug), shows: shows as ShowsSetting | undefined }, 'map');
+      const word = agencyShowsValueOf({ slug: String(entry.slug), shows: shows as ShowsSetting | undefined }, 'map');
       const legacy = word === 'public' ? {} : { hiddenInProduction: true, ...(word === 'preview' ? { betaOnly: true } : {}) };
       return { ...agency, ...legacy, ...(feedCredit ? { feedCredit } : {}) } as unknown as AgencyCatalogEntry;
     });
