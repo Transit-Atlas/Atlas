@@ -138,7 +138,7 @@ export const GAPPED_FACTOR = 2;
  * Live and Studio route cards and the MCP's route_reliability all read). Each limit guards that reading:
  * - scheduledGapMaxMin: scheduled every 15 min or better, so "as often as planned" only means something
  *   where a person at a stop expects the next vehicle in about that gap;
- * - minDepartures: 40 or more departures in that part of the day, so the shares rest on more than a handful;
+ * - minTrips: 40 or more departures in that part of the day, so the shares rest on more than a handful;
  * - lateShareMin: 40% or more count as late, high enough that it needs explaining beside near-normal spacing;
  * - recordedGapMaxFactor: the typical recorded gap is within 1.25 times the scheduled gap, so spacing really
  *   is near normal, not missing vehicles stretched out;
@@ -147,7 +147,7 @@ export const GAPPED_FACTOR = 2;
  */
 export const NEAR_NORMAL_SPACING_LATE = {
   scheduledGapMaxMin: 15,
-  minDepartures: 40,
+  minTrips: 40,
   lateShareMin: 0.4,
   recordedGapMaxFactor: 1.25,
   bunchedOrGappedShareMax: 0.15,

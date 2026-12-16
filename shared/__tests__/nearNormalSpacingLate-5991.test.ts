@@ -46,7 +46,7 @@ describe('near-normal spacing, high late share line (CIV-5991)', () => {
   });
   it('passes at each limit and fails just past it, one case per limit', () => {
     const atLimits = week({
-      late: { share: NEAR_NORMAL_SPACING_LATE.lateShareMin, n: NEAR_NORMAL_SPACING_LATE.minDepartures },
+      late: { share: NEAR_NORMAL_SPACING_LATE.lateShareMin, n: NEAR_NORMAL_SPACING_LATE.minTrips },
       bunching: { share: NEAR_NORMAL_SPACING_LATE.bunchedOrGappedShareMax, gaps: 400, typicalGapMin: 18.75, scheduledGapMin: NEAR_NORMAL_SPACING_LATE.scheduledGapMaxMin },
     });
     expect(nearNormalSpacingLateLine(v3With(atLimits), 'midday')).toContain('against 15 scheduled');

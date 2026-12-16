@@ -445,10 +445,10 @@ export function nearNormalSpacingLateLine(v3: LiveV3, band: DashboardBand): stri
   const w = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band)?.thisWeek;
   const b = w?.bunching;
   if (!w?.late || !b) return null;
-  const { scheduledGapMaxMin, minDepartures, lateShareMin, recordedGapMaxFactor, bunchedOrGappedShareMax } = NEAR_NORMAL_SPACING_LATE;
+  const { scheduledGapMaxMin, minTrips, lateShareMin, recordedGapMaxFactor, bunchedOrGappedShareMax } = NEAR_NORMAL_SPACING_LATE;
   const scheduled = b.scheduledGapMin, recorded = b.typicalGapMin;
   if (!scheduled || !recorded || scheduled > scheduledGapMaxMin || recorded > recordedGapMaxFactor * scheduled) return null;
-  if (w.late.n < minDepartures || w.late.share < lateShareMin || b.share > bunchedOrGappedShareMax) return null;
+  if (w.late.n < minTrips || w.late.share < lateShareMin || b.share > bunchedOrGappedShareMax) return null;
   return nearNormalSpacingLateText({ band, recordedGapMin: recorded, scheduledGapMin: scheduled, mostLate: w.late.share > 0.5, fallsBehind: laterThanEarlierHours(v3, band) });
 }
 
