@@ -20,7 +20,10 @@ describe('CIV-1199: the part-period notice reads the numbers the rows show (one 
     const m = card('late');
     const rows = m.groups.flatMap(g => g.rows);
     // CIV-2232 (Ryan, 2026-11-24): under 4 of its own trips in a late period whose wait is over an hour: no number.
-    expect(rows.map(r => `${r.label}: ${reportRowValueText(r)}`)).toEqual(['to Central / 53Ave-Target: Irregular']);
+    // CIV-6218: downtown runs too, one trip each way round from 11 PM, so it's on the card beside the Central row.
+    expect(rows.map(r => `${r.label}: ${reportRowValueText(r).replace(/\u2060/g, '').replace(/\s/g, ' ')}`)).toEqual([
+      'to Central / 53Ave-Target: Irregular', 'to Downtown Minneapolis / via Osborne: 1 trip from 11 PM–12 AM', 'to Downtown Minneapolis / via University: 1 trip from 11 PM–12 AM',
+    ]);
     expect(m.rowHeadways).toEqual([]);
   });
 });
