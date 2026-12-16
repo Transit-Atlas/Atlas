@@ -12,6 +12,7 @@ import { atlasBrandText } from '../components/AtlasBrand';
 import { DEFAULT_FREQUENT_GRADE } from '../../shared/frequentService';
 import { DEFAULT_NIGHT_GRADE } from '../../shared/nightService';
 import type { AppId } from '../../shared/appGate';
+import { BACK_PLACES } from '../../shared/backLinks';
 
 // The Studio pages are heavy; the top bar around them is what is on trial here (as in studioTabToggle.test.tsx).
 // The files are stable identities across renders, as the real hook's fetched data is: distinct objects per render
@@ -98,7 +99,9 @@ function renderRig(entry: string, mode: Mode) {
   );
 }
 
-const gear = () => screen.getByRole('button', { name: /settings/i, hidden: true });
+// The gear's name is BACK_PLACES.settings, anchored so the open menu's own "Close settings" button is not also matched.
+const settingsName = new RegExp(`^${BACK_PLACES.settings}$`, 'i');
+const gear = () => screen.getByRole('button', { name: settingsName, hidden: true });
 // The logo's spoken name is the brand words plus its purpose (AtlasLogo): "Atlas Internal by Civic Minds, home" on a
 // dev build, without the mode word on public, so it comes from the same source the logo reads, not a retyped string.
 const logo = () => screen.getByRole('button', { name: `${atlasBrandText()}, ${ATLAS_HOME_PURPOSE}` });
@@ -111,7 +114,7 @@ const frequencyChip = () => screen.getByRole('button', { name: new RegExp(FREQUE
 describe('top bar shared controls stay the same elements (Studio to map)', () => {
   it('Studio with no page open to the map by the logo keeps every shared control', async () => {
     renderRig('/studio', 'studioClosed');
-    const gearBefore = await screen.findByRole('button', { name: /settings/i });
+    const gearBefore = await screen.findByRole('button', { name: settingsName });
     const logoBefore = logo();
     const infoBefore = info();
     const inputBefore = searchInput();
@@ -147,7 +150,7 @@ describe('top bar shared controls stay the same elements (Studio to map)', () =>
 
   it('a Studio page to the map by the logo keeps every shared control, chips folded under the page', async () => {
     renderRig('/studio/fleet/kingston', 'studioPage');
-    const gearBefore = await screen.findByRole('button', { name: /settings/i });
+    const gearBefore = await screen.findByRole('button', { name: settingsName });
     const logoBefore = logo();
     const infoBefore = info();
     const inputBefore = searchInput();
@@ -167,7 +170,7 @@ describe('top bar shared controls stay the same elements (Studio to map)', () =>
 
   it('switching Studio pages (Fleet to Live) keeps the gear the same element', async () => {
     const { container } = renderRig('/studio/fleet/kingston', 'studioPage');
-    const gearBefore = await screen.findByRole('button', { name: /settings/i });
+    const gearBefore = await screen.findByRole('button', { name: settingsName });
     expect(await screen.findByText('fleet panel')).toBeTruthy();
     // Studio's tabs are the first buttons in the bar's tab slot (the logo is in the bar itself, outside the slot).
     const tabSlot = container.querySelector('[data-map-overlay="top-bar"]')!.querySelectorAll('button');
@@ -179,7 +182,7 @@ describe('top bar shared controls stay the same elements (Studio to map)', () =>
 
   it('a mode that hides the gear at rest folds the same element away and back (History)', async () => {
     renderRig('/', 'map');
-    const gearBefore = await screen.findByRole('button', { name: /settings/i });
+    const gearBefore = await screen.findByRole('button', { name: settingsName });
     expect(gearBefore.closest('[data-mode-collapse="open"]')).toBeTruthy();
 
     fireEvent.click(screen.getByText('history mode'));
