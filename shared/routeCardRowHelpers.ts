@@ -85,7 +85,8 @@ export function reportRowValueText(row: CardRow): string {
   if (row.night) return row.night.grade != null ? headwayAbout(row.night.grade) : noNumberRowLabel({ nightView: true });
   const { value, limitedLabel } = row.display(null);
   if (value.isLimited) return limitedLabel ?? LIMITED_SERVICE_LABEL;
-  if (value.headway == null) return 'no data for this period';
+  // CIV-6218: a row read from its stretch can have words and no figure of its own (CTA 21 Sunday late: "every 20 min until 11:41 PM").
+  if (value.headway == null) return value.edgeText ?? 'no data for this period';
   const range = frequencyShown(value.trunkHeadway, value.headway);
   if (range?.top != null) return frequencyText(range.value, range.top, 'about');
   return value.headwayLabel ?? headwayAbout(value.headway);

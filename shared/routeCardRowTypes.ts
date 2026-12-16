@@ -75,6 +75,8 @@ export interface CardGroup {
   /** Span-only branches not already a row: one row each when there is one, else one row naming them all. */
   spanRows: CardSpanRow[];
   hasVisibleRows: boolean;
+  /** CIV-6218: the direction runs but had nothing to show, so its rows were filled in from its stretch or its trips. */
+  filledIn?: true;
 }
 
 export interface RouteCardModelInput {

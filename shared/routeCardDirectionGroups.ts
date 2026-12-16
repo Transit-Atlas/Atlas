@@ -5,12 +5,14 @@ import { dedupeCrossDirectionHeadsigns } from './crossDirectionDedup';
 import { branchDisplayPeriodHeadway, buildRouteServiceSummary, metricValueForPeriod } from './routeFacts';
 import { hasStretchRoles, notThroughRowSaysWhen, stretchRowFeatures, tailNotThroughPeriod, variantOnlyRow } from './stretchCard';
 import { pooledMainStretch } from './routeCardTrunk';
-import { rowStretchValue } from './rowTrips';
+import { rowRuleWords, rowStretchValue, rowTrips } from './rowTrips';
 import { PUBLIC_TIER_MAXES } from './rules/frequency';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { directionPieceTreatments } from './branchReadings';
 import type { PeriodKey } from './config';
 import { firstMainStretch } from './routeReadingFields';
+import { directionStretch } from './measuringStop';
+import { departuresInPeriodClockHours } from './routeRuns';
 
 export interface RouteCardDirectionGroup {
   dirId: number;
@@ -230,4 +232,31 @@ function stretchRowsFor(directionFeatures: ShapeProperties[], period: TimePeriod
     rows = rows.map(d => (d.stretchRole === 'main' ? pooled.destinations[0] : d));
   }
   return { rows, notThrough: notThrough.length, pooledMain };
+}
+
+/**
+ * CIV-6218 (#1883): the direction's rows with trips in the period, for a card that would otherwise leave the direction out or say
+ * "No trips": the rows it has, else its stretches', else the pattern with the most trips. Empty where nothing runs.
+ */
+export function runningRowsOf(group: RouteCardDirectionGroup, directions: readonly ShapeProperties[], period: TimePeriod): ShapeProperties[] {
+  if (period === 'all') return [];
+  const trips = (d: ShapeProperties) => departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour }], period);
+  const own = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && !!d.headsign?.trim() && trips(d) > 0);
+  const listed = group.realTier.filter(d => own.includes(d));
+  if (listed.length > 0) return listed;
+  const stretches = stretchRowFeatures(own, period);
+  if (stretches.length > 0) return stretches;
+  return own.length > 0 ? [own.reduce((a, b) => (trips(b) > trips(a) ? b : a))] : [];
+}
+
+/**
+ * CIV-6218 (#1883): the direction's main row where its own trips have no figure in the period but its stretch reads one there, the figure the
+ * map draws (King County 62 northbound, weekday evening: every 15 until 9:34 PM, then every 30; it said "No trips"). Null where it reads none.
+ */
+export function stretchReadRowOf(group: RouteCardDirectionGroup, directions: readonly ShapeProperties[], period: TimePeriod): ShapeProperties | null {
+  if (period === 'all') return null;
+  const main = stretchRowFeatures(directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId)), period).find(d => d.stretchRole === 'main');
+  if (!main || directionStretch(main)?.period?.[period as PeriodKey] == null) return null;
+  const t = rowTrips(main, period, { stretch: true });
+  return t.value != null || rowRuleWords(t) != null ? main : null;
 }

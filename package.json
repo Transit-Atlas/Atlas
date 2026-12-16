@@ -95,6 +95,7 @@
     "check:generated": "bash scripts/ops/regenerate-generated.sh --check",
     "build:agency-exceptions": "npx tsx scripts/audit/build-agency-exceptions.ts",
     "check:agency-pages": "npx tsx scripts/audit/check-agency-pages.ts",
+    "check:map-unmoved": "npx tsx scripts/audit/map-unmoved.ts",
     "check:overlays": "node scripts/audit/check-overlay-overlap.mjs",
     "record-feed-review": "npx tsx scripts/feeds/record-feed-review.ts",
     "verify:live-contract": "npx tsx scripts/live/verify-live-contract.ts",
