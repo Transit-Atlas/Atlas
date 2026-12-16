@@ -26,6 +26,8 @@ export interface SelectionFramingInput {
    * that card is not in place yet: the fit then waits for it (CIV-1093).
    */
   framePadding?: ((map: maplibregl.Map) => maplibregl.PaddingOptions | null) | null;
+  /** CIV-6108: Live's card over the map, for what it covers when a route opens. */
+  frameCard?: { readonly current: Element | null } | null;
   /** A vehicle card is open over the selected route: the vehicle's frame wins, so the route fit stands down. */
   vehicleCardOpen?: boolean;
   /**
@@ -50,7 +52,7 @@ export function useSelectionFraming(
   mapLoaded: boolean,
   {
     agencies, layers, selectedAgencySlug, selectedRoute, selectedStop, initialOnDemandSlug,
-    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding, vehicleCardOpen = false, linkRouteKey = null, stopFromVehicleCard = null,
+    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding, frameCard, vehicleCardOpen = false, linkRouteKey = null, stopFromVehicleCard = null,
   }: SelectionFramingInput,
 ) {
   const fittedRouteRef = useRef<string | null>(null);
@@ -218,7 +220,7 @@ export function useSelectionFraming(
     // route is not already on screen, by the shared rule Studio's Live uses too; the main map keeps its fit.
     // A vehicle card open already held above, so opening a vehicle keeps its own frame.
     if (framePadding && lines.length) {
-      ensureRouteOnScreen(map, 'user-pick', lines, { maxZoom: 14, padding });
+      ensureRouteOnScreen(map, 'user-pick', lines, { maxZoom: 14, padding, card: frameCard?.current?.getBoundingClientRect() });
       fittedRouteRef.current = fitKey;
     } else if (target?.kind === 'bounds') {
       moveMapView(map, 'user-pick', { fit: target.bounds, options: { padding, maxZoom: 14 } });
@@ -232,7 +234,7 @@ export function useSelectionFraming(
         : { center: target.center, zoom, padding, duration: MAP_MOVE_MS, essential: true } });
       fittedRouteRef.current = fitKey;
     }
-  }, [selectedRoute, mapLoaded, layers, framePadding, vehicleCardOpen, cardWait, mapRef, initialMapCenter, linkRouteKey]);
+  }, [selectedRoute, mapLoaded, layers, framePadding, frameCard, vehicleCardOpen, cardWait, mapRef, initialMapCenter, linkRouteKey]);
 
   // Fly to selected stop when chosen. A stop a vehicle card picked needs no move when it is already in view; every
   // other pick flies as it always did. CIV-4911: once per pick; new layers (a pan, a mode opening) never fly back to it.

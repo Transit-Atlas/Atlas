@@ -10,7 +10,6 @@ import FigureTile, { changeLine, FigureGrid } from '../components/ui/FigureTile'
 import { type DataTableColumn } from '../components/ui/DataTable';
 import LineChart from '../components/charts/LineChart';
 import RankedBars from '../components/charts/RankedBars';
-import SplitBar from '../components/charts/SplitBar';
 import TileMap, { type MapTile } from '../components/charts/TileMap';
 import ChartTableDetails from '../components/charts/ChartTableDetails';
 import { CHART_PANEL_PADDED as PANEL } from './pageStyles';
@@ -22,8 +21,7 @@ import { minutesText } from '../../shared/liveFormat';
 import { dateRange, isoDate, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { HOME_PATH } from '../../shared/rules/paths';
-import { filterBreakdown } from '../../shared/analyticsFilters';
-import { BRANCH_STACK_COLORS, FALLBACK_GREY } from '../../shared/rules/colours';
+import { ANALYTICS_FILTER_MIN_CHANGES, filterRows, type AnalyticsFilterChoice } from '../../shared/analyticsFilters';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only, listed on /internal). Google Analytics figures read through the
@@ -130,28 +128,43 @@ function Bars({ heading, rows, nameHeader, valueHeader, nameOf = n => n }: { hea
   );
 }
 
+/** A filter's choices with their share of its changes; each stays whole when the line wraps (a choice can hold commas: "Bus, Ferry"). */
+function Choices({ of, choices }: { of: number; choices: readonly AnalyticsFilterChoice[] }) {
+  return (
+    <span className="flex flex-wrap gap-x-4 text-[var(--text-muted)]">
+      {choices.map(c => <span key={c.name} title={countText(c.value)}>{c.name} <span className="text-[var(--text-primary)]">{percentText(c.value / of)}</span></span>)}
+    </span>
+  );
+}
+
 /**
- * CIV-5784: which filters visitors changed and to what, under the actions chart. CIV-5808 (Ryan: "This isn't really much
- * better or more compact", picked 1): one stacked bar per filter, split by value, the exact numbers on hover, each filter's
- * default value left out; parts in the shared stacked palette, the rest grey.
+ * CIV-5784: which filters visitors changed and to what, under the actions chart. CIV-6119 (Ryan, of the stacked bars: "This is
+ * very messy too"): one plain bar per filter, most changed first, its top choices in words under it and the rest on opening.
  */
 function Filters({ w }: { w: AnalyticsWindow }) {
-  const filters = filterBreakdown(w.filters);
-  if (!filters.length) return null;
+  const { shown, few } = filterRows(w.filters);
+  if (!shown.length && !few.length) return null;
   return (
     <div className={`mt-4 ${PANEL}`}>
       <h3 className="mb-2 text-xs font-bold text-[var(--text-primary)]">{C.filters}</h3>
-      <dl className="divide-y divide-[var(--border-primary)]">
-        {filters.map(f => (
-          <div key={f.name} className="grid gap-x-4 gap-y-1 py-3 sm:grid-cols-[11rem_1fr]">
-            <dt className="text-xs text-[var(--text-primary)]">{f.name} <span className="text-[var(--text-muted)]">{countText(f.count)}</span></dt>
-            <dd>
-              <SplitBar titles className="" label={`${C.filters}: ${f.name}`}
-                segments={f.values.map((v, i) => ({ key: v.name, value: v.value, fill: v.other ? FALLBACK_GREY : BRANCH_STACK_COLORS[i % BRANCH_STACK_COLORS.length], sentence: `${v.name}: ${countText(v.value)}`, legend: v.name }))} />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {shown.length > 0 && (
+        <RankedBars label={C.filters} labelWidth={BAR_LABEL_WIDTH} max={shown[0].count}
+          bars={shown.map(f => ({
+            key: f.name, label: f.name, value: f.count, fill: 'var(--color-brand)', sentence: `${f.name}: ${countText(f.count)}`,
+            under: (
+              <>
+                <Choices of={f.count} choices={f.top} />
+                {f.rest.length > 0 && (
+                  <details>
+                    <summary className="w-fit cursor-pointer text-[var(--text-muted)]">{C.moreChoices(f.rest.length)}</summary>
+                    <Choices of={f.count} choices={f.rest} />
+                  </details>
+                )}
+              </>
+            ),
+          }))} />
+      )}
+      {few.length > 0 && <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.fewChanges(ANALYTICS_FILTER_MIN_CHANGES, few)}</p>}
     </div>
   );
 }

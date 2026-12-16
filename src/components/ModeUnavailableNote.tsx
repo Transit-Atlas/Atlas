@@ -1,3 +1,4 @@
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useEffect, useMemo, useRef } from 'react';
 import { FLOATING_CARD, Z_MODAL_TOP, CARD_NOTE, SIDEBAR_CARD_TOP, SIDEBAR_LEFT_EDGE, SIDEBAR_PANEL_WIDTH, sidebarFrameStyle } from '../styles';
 import { agencyNames } from '../../shared/agencyName';
@@ -29,16 +30,15 @@ export default function ModeUnavailableNote({ mode, slugs, agencies, onJump, onC
       .sort((a, b) => a.primary.localeCompare(b.primary));
   }, [slugs, agencies]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     const onDown = (e: PointerEvent) => {
       const target = e.target as Element | null;
       // The tabs toggle the note themselves.
       if (!ref.current?.contains(target) && !target?.closest('[data-mode-tab]')) onClose();
     };
-    document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onDown);
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); };
+    return () => document.removeEventListener('pointerdown', onDown);
   }, [onClose]);
+  useEscapeKey(onClose);
   return (
     <div
       ref={ref}

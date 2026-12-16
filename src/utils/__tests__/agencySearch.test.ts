@@ -30,6 +30,16 @@ describe('agencySearch', () => {
     ], 'ottawa', null);
     expect(groups.map(g => g.slug)).toEqual(['octranspo']);
   });
+
+  it('finds agencies by their folded name, leading space aside', () => {
+    const stm = { slug: 'stm', name: 'Société de transport de Montréal', region: 'Québec', center: [45.5, -73.57], url: '', cities: ['Montréal'] };
+    const rtl = { slug: 'rtl', name: 'Réseau de transport de Longueuil', region: 'Québec', center: [45.53, -73.51], url: '', cities: ['Longueuil'] };
+    const agencies = [stm, rtl] as any;
+    expect(searchAgencyGroups(agencies, 'societe', null).map(g => g.slug)).toEqual(['stm']);
+    expect(searchAgencyGroups(agencies, 'reseau', null).map(g => g.slug)).toEqual(['rtl']);
+    expect(searchAgencyGroups(agencies, ' société', null).map(g => g.slug)).toEqual(['stm']);
+    expect(searchAgencyGroups(agencies, 'longueuil', null).map(g => g.slug)).toEqual(['rtl']);
+  });
 });
 
 describe('a parent agency is one search result (CIV-1963)', () => {
@@ -53,6 +63,10 @@ describe('agencyMatchesQuery', () => {
     expect(agencyMatchesQuery(ttc, 'ttc')).toBe(true);
     expect(agencyMatchesQuery(ttc, 'toronto ')).toBe(true);
     expect(agencyMatchesQuery(ttc, '')).toBe(true);
+    expect(agencyMatchesQuery(ttc, ' ttc')).toBe(true);
     expect(agencyMatchesQuery(ttc, 'boston')).toBe(false);
+    const stm = { name: 'Société de transport de Montréal', slug: 'stm', cities: ['Montréal'] };
+    expect(agencyMatchesQuery(stm, 'societe')).toBe(true);
+    expect(agencyMatchesQuery(stm, 'montreal')).toBe(true);
   });
 });

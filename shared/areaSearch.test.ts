@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { searchAreas, searchFold } from './areaSearch';
+import { searchAreas } from './areaSearch';
+import { searchFold } from './searchFold';
 import type { AreaIndex } from './areaIndex';
 
 const bbox: [number, number, number, number] = [45, -74, 46, -73];
@@ -18,6 +19,9 @@ const find = (q: string, catalog = ALL) => searchAreas(q, catalog, 3, INDEX, PAG
 describe('searchAreas', () => {
   it('folds accents and case', () => {
     expect(searchFold('  MONTRÉAL ')).toBe('montreal');
+    expect(searchFold('50-U')).toBe('50 u');
+    expect(searchFold('50/U')).toBe('50 u');
+    expect(searchFold('  Saint   Pierre ')).toBe('saint pierre');
     expect(find('montreal')).toEqual(['montreal']);
     expect(find('MONTRÉAL')).toEqual(['montreal']);
   });

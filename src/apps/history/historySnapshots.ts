@@ -74,11 +74,12 @@ export function changeHeadline(label: typeof FREQUENCY_LABEL | typeof TRIP_TIME_
 /**
  * CIV-6036: the oldest and newest snapshots with a value in the period on the day, the two ends every History change compares
  * (the change box, the chart line's colour, the agency list's order), or null when there aren't two. `comparable` is false
- * when they were read in different ways: then no change is shown, never a guess.
+ * when they were read in different ways: then no change is shown, never a guess. `throughYear` ends the ends at that year
+ * (the agency list's order at the chosen scrubber year); absent means the whole history, as the route card compares.
  */
-export function historyEnds(entry: RouteHistoryEntry, period: TimePeriod, day: DayType = 'Weekday'): { first: RouteSnapshot; last: RouteSnapshot; firstMin: number; lastMin: number; comparable: boolean } | null {
+export function historyEnds(entry: RouteHistoryEntry, period: TimePeriod, day: DayType = 'Weekday', throughYear?: number): { first: RouteSnapshot; last: RouteSnapshot; firstMin: number; lastMin: number; comparable: boolean } | null {
   // Only snapshots with a value on the day in the period take part (CIV-389, CIV-1425).
-  const snaps = sortSnapshotsNewestFirst(withScheduleChanges(entry)).filter(s => periodMinutes(s, period, day) != null);
+  const snaps = sortSnapshotsNewestFirst(withScheduleChanges(entry)).filter(s => periodMinutes(s, period, day) != null && (throughYear == null || s.year <= throughYear));
   if (snaps.length < 2) return null;
   const first = snaps[snaps.length - 1];
   const last = snaps[0];

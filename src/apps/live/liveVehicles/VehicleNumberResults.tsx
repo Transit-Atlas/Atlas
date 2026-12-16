@@ -2,14 +2,15 @@ import { useMemo } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { PickVehicleList } from './PickVehicleList';
 import type { ColorMode } from './types';
+import { searchFold } from '../../../../shared/searchFold';
 
 /**
  * Whether the words typed are this vehicle's number ("4503"): the whole number only, so "50" doesn't pull in every 50xx car
  * (#1470). The one rule for main Live's search and Studio's (CIV-6001).
  */
 export const isVehicleNumber = (v: Pick<LiveVehicle, 'id' | 'vehicleLabel'>, query: string): boolean => {
-  const q = query.toLowerCase().trim();
-  return q !== '' && (v.id.toLowerCase() === q || v.vehicleLabel?.toLowerCase() === q);
+  const q = searchFold(query);
+  return q !== '' && (searchFold(v.id) === q || (v.vehicleLabel != null && searchFold(v.vehicleLabel) === q));
 };
 
 /** The vehicles whose whole number was typed. */

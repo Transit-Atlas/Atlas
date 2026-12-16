@@ -9,12 +9,18 @@ export interface FeedMetaFields {
   lastFeedExpiry?: string | null;
   /** CIV-1011 stage 4: the picked week's key at the last refresh (serviceWeekKey). */
   lastServiceWeek?: string | null;
+  /** CIV-6050: the last processing read a holiday or break week, so History still has the reading before it; gone once an ordinary week is saved. */
+  historyWaiting?: 'holiday' | 'break';
   /** When Atlas first obtained the current main feed file (YYYYMMDD); the listing-end safeguard reads it. */
   feedObtainedAt?: string | null;
   /** CIV-1011: the date most routes stopped being listed with nothing replacing them (YYYYMMDD); the agency shows Ryan's notice. Absent otherwise. */
   listingEndedOn?: string | null;
   /** CIV-5221: the earliest date (YYYYMMDD) a line paused in the read week runs again; the daily feed check refreshes the agency then. Absent when none is paused. */
   nextResumeDate?: string | null;
+  /** CIV-6069: most of its usual weekday lines are on a temporary schedule this week; the agency's note reads it. Absent otherwise. */
+  temporaryService?: boolean;
+  /** CIV-6069: that schedule's last day (YYYY-MM-DD); always there with `temporaryService`. */
+  temporaryUntil?: string;
   /** The feed's own latest service date, uncapped. lastFeedExpiry caps placeholder dates, so it can't detect an unchanged feed (#688). */
   lastPeekedExpiry?: string | null;
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
@@ -301,6 +307,8 @@ export function stampFeedMeta(
     listingEnd?: string | null;
     /** CIV-5221: the processed feed's earliest resume date (AgencyFeedResult.resumeDate); cleared when null. */
     resumeDate?: string | null;
+    /** CIV-6069: AgencyFeedResult.temporaryService; cleared when null. */
+    temporaryService?: { until: string } | null;
     /** The picked week's key (serviceWeekKey), for the next refresh's unchanged check. */
     serviceWeek?: string | null;
     /** When Atlas first obtained this file (YYYYMMDD), for the listing-end safeguard. */
@@ -344,6 +352,11 @@ export function stampFeedMeta(
   stampListingEnd(agency, opts.listingEnd);
   if (opts.resumeDate) agency.nextResumeDate = opts.resumeDate;
   else if (opts.resumeDate === null) delete agency.nextResumeDate;
+  if (opts.temporaryService !== undefined) {
+    delete agency.temporaryService;
+    delete agency.temporaryUntil;
+    if (opts.temporaryService) Object.assign(agency, { temporaryService: true, temporaryUntil: opts.temporaryService.until });
+  }
   if (opts.serviceWeek) agency.lastServiceWeek = opts.serviceWeek;
   else if (opts.serviceWeek === null) delete agency.lastServiceWeek;
   if (opts.feedObtainedAt) agency.feedObtainedAt = opts.feedObtainedAt;
@@ -596,6 +609,8 @@ export function decideRefreshSkipUnchanged(opts: {
   /** CIV-1011 stage 4: the picked week's key now (serviceWeekKey) and at the last refresh; a moved week reprocesses. */
   serviceWeek?: string | null;
   lastServiceWeek?: string | null;
+  /** CIV-6050: History was not saved at the last processing (a holiday or break week) and this week is an ordinary one, so it is now. */
+  historyDue?: boolean;
   /** #1423: the downloaded zip's content hash (rawFeedDigest). */
   zipDigest?: string | null;
   /** #1423: the archive key of the zip the live artifacts were built from; its hash suffix is compared with zipDigest. */
@@ -612,6 +627,7 @@ export function decideRefreshSkipUnchanged(opts: {
 }): RefreshSkipReason {
   if (opts.configKey && opts.lastConfigKey && opts.configKey !== opts.lastConfigKey) return { skip: false };
   if (opts.forceRefresh || opts.hasSupplementals || opts.feedExpired || (opts.referenceDateFromRunDate && !opts.serviceWeek)) return { skip: false };
+  if (opts.historyDue) return { skip: false };
   if (opts.serviceWeek && opts.serviceWeek !== (opts.lastServiceWeek ?? null)) return { skip: false };
   // The files inside the zip decide when both content keys are known, so a publisher that re-zips the
   // same files every download is not reprocessed weekly. Else, when the last ingested zip's hash is

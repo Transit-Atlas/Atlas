@@ -10,6 +10,7 @@ import { STUDIO_REDESIGN_TEXT, fleetNetworkText, fleetNetworkTitle, fleetPeriodC
 import type { StudioVehiclesFile } from '../../../shared/studioVehicles';
 import DataTable, { mutedCell } from '../../components/ui/DataTable';
 import { CountSparkline } from '../../components/Interval/HeadwaySparkline';
+import { CardSectionLabel } from '../../components/Interval/cardUi';
 import { CARD_NOTE } from '../../styles';
 import { CHANGE_COLOR } from './fleetModel';
 import { modeScheduledByPeriod, type ModeCount } from './fleetModes';
@@ -58,10 +59,12 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   };
   return (
     <>
+      {/* CIV-6205: with no table below (a picked time on a weekend), the chart's own title names the mode it follows and the day
+          it is for: the fleet file is the weekday schedule. */}
+      {!byMode && !scheduled && <CardSectionLabel>{FLEET_MODE_TEXT.chartTitle(modeLabel(shown))}</CardSectionLabel>}
       <CountSparkline countByHour={periodValuesByHour(counts)} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={R.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
-      {/* No line until an hour is hovered: at rest it would only repeat the shown mode's Scheduled figure below. With no table
-          below, it names the mode the chart follows. */}
-      <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{(hoverHour != null ? hourTitle(hoverHour) : undefined) ?? (byMode || scheduled ? ' ' : modeLabel(shown))}</p>
+      {/* No line until an hour is hovered: at rest it would only repeat the shown mode's Scheduled figure below. */}
+      <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{(hoverHour != null ? hourTitle(hoverHour) : undefined) ?? '\u00a0'}</p>
       {!byMode && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={null} />}
       {/* CIV-6205: with neither figure (a picked time on a weekend) the table steps aside too, never a list of mode names alone. */}
       {(byMode || scheduled) && <div onMouseOver={over} onMouseLeave={() => setHovered(null)}>

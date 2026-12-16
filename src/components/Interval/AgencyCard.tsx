@@ -59,7 +59,7 @@ interface Props {
    * the normal live card"): Studio Live's network card is this card, with Live's figures above its route list and the routes
    * running now as the list (`only`: the routes of the picked mode pill, null for all; `none`: what to say when none of them is out). The page draws the panel around it.
    */
-  live?: { figures: React.ReactNode; /** The short names in that list: the mode pills count these, so a pill never promises a route the list hasn't got. A mode with none of them keeps its pill, greyed (CIV-6094). */ listed: ReadonlySet<string>; /** Every short name Live has data for, in view or not: recorded this week, or with a vehicle out now. A greyed pill's reason reads it. */ sent: ReadonlySet<string>; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode };
+  live?: { figures: React.ReactNode; /** The short names in that list: the mode pills count these, so a pill never promises a route the list hasn't got. A mode with none of them keeps its pill, greyed (CIV-6094). */ listed: ReadonlySet<string>; /** Every short name Live has data for, in view or not: recorded this week, or with a vehicle out now. A greyed pill's reason reads it. */ sent: ReadonlySet<string>; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode; /** Told the routes of the picked mode pill, null for all (and when the card goes), so the map keeps to them too (CIV-6094). Keep it stable. */ onModeRoutes?: (only: ReadonlySet<string> | null) => void };
   /** The agency's route data failed to load (N27). */
   loadFailed?: boolean;
   /** #1899: a hidden agency whose route file was never published; its card shows the hidden-agency note. */
@@ -146,6 +146,13 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
     return routes.filter(r => routeMatchesAgencyFilter(r, activeFilter));
   }, [routes, activeFilter]);
 
+  // Keyed by the names themselves, so a redraw that leaves the same routes tells the map nothing.
+  const modeRoutesKey = activeFilter ? JSON.stringify([...new Set(filteredRoutes.map(r => r.shortName))].sort()) : null;
+  const modeRoutes = useMemo(() => (modeRoutesKey ? new Set(JSON.parse(modeRoutesKey) as string[]) : null), [modeRoutesKey]);
+  const onModeRoutes = live?.onModeRoutes;
+  useEffect(() => { onModeRoutes?.(modeRoutes); }, [onModeRoutes, modeRoutes]);
+  useEffect(() => () => onModeRoutes?.(null), [onModeRoutes]);
+
   const { matching: matchingRoutes, other: otherRoutes } = useMemo(
     () => buildAgencyRouteBuckets(filteredRoutes),
     [filteredRoutes],
@@ -204,7 +211,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
       <AgencyCardHeader
           agency={agency}
           back={onClose && { to: BACK_TO_MAP_LABEL, onClick: onClose }}
-          summary={agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(live ? routes : filteredRoutes)}
+          summary={agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(live && activeFilter ? filteredRoutes.filter(r => live.listed.has(r.shortName)) : filteredRoutes)}
           day={day}
           period={period}
         >
@@ -305,7 +312,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
             {live.figures}
             {onDemandChoice && onDemandOn
               ? <PanelEmpty>{ON_DEMAND_NOT_MAPPED_NOTE}</PanelEmpty>
-              : live.routes(activeFilter ? new Set(filteredRoutes.map(r => r.shortName)) : null, activeFilter ? noRoutesMatchText(activeFilterLabel) : null)}
+              : live.routes(modeRoutes, activeFilter ? noRoutesMatchText(activeFilterLabel) : null)}
           </div>
         ) : onDemandOn ? (
           <PanelEmpty>{ON_DEMAND_NOT_MAPPED_NOTE}</PanelEmpty>

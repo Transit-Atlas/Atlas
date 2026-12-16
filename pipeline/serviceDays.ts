@@ -17,13 +17,13 @@
  * Split by job (CIV-4132) into pipeline/service-days/: days (constants, date math), anchors, types, table,
  * periods, serviceWeek, listingEnd, riderWeek. Every importer keeps reading from here.
  */
-export { DAY_NAMES, WINDOW_DAYS_BEFORE, HISTORY_DAYS_BEFORE, SHORT_PERIOD_DAYS, WINDOW_WEEKS_AFTER, MIN_NEW_PERIOD_WEEKS, MIN_OLD_PERIOD_WEEKS, PERIOD_MAJORITY, MIN_VOTE_WEEKS, MIN_CYCLE_WEEKS_EACH, MIN_BLOCK_WEEKS, serviceAnchor } from './service-days/days.js';
+export { DAY_NAMES, WINDOW_DAYS_BEFORE, HISTORY_DAYS_BEFORE, SHORT_PERIOD_DAYS, WINDOW_WEEKS_AFTER, MIN_NEW_PERIOD_WEEKS, MIN_OLD_PERIOD_WEEKS, PERIOD_MAJORITY, MIN_VOTE_WEEKS, MIN_CYCLE_WEEKS_EACH, MIN_BLOCK_WEEKS, MAP_WEEK, mapAnchor, serviceAnchor } from './service-days/days.js';
 export { firstFullWeekAnchor, MIN_WEEK_TRIP_SHARE, monthAnchor } from './service-days/anchors.js';
 export type { ServiceDay, ServiceDayTable, ServiceDayTableInput } from './service-days/types.js';
 export { buildServiceDayTable } from './service-days/table.js';
 export { splitServicePeriods } from './service-days/periods.js';
 export type { ServicePeriodSplit } from './service-days/periods.js';
-export { isPublicHoliday, neverUsual } from './service-days/publicHolidays.js';
+export { isPublicHoliday, isHolidayWeekday } from './service-days/publicHolidays.js';
 export { pickServiceWeek } from './service-days/serviceWeek.js';
 export type { SkippedDate, DayVote, ServiceWeek } from './service-days/serviceWeek.js';
 export { LISTING_END_TRIP_SHARE, REPLACEMENT_TRIP_SHARE, KEPT_ROUTE_TRIP_SHARE, RETURN_GAP_DAYS, MIN_RETURN_DAYS, CONTINUING_DAYS, feedVersionDate, findListingEnd } from './service-days/listingEnd.js';
