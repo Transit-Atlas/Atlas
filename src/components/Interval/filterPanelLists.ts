@@ -7,19 +7,11 @@ import type { HiddenRoute } from './FilterPanel';
 import { feedQualityListItems, presentFeedQualityReason } from '../../../shared/feedQuality';
 import { OTHER_REGION_LABEL } from '../../../shared/noticeCopy';
 import { compareAgencyName, compareRegion, compareRouteNumber } from '../../utils/sortCompare';
-import { searchFold } from '../../../shared/searchFold';
+import { searchFinds } from '../../../shared/searchFold';
 
 /** The listed routes matching the search text (route names, agency, region) and the picked regions (none picked = all). */
 export function filterHiddenRoutes(listRoutes: readonly HiddenRoute[], query: string, regions: ReadonlySet<string>): HiddenRoute[] {
-  const q = searchFold(query);
-  return listRoutes.filter(route => (q !== ''
-    ? [
-      route.routeShortName,
-      route.routeLongName ?? '',
-      route.agencyName,
-      route.region ?? '',
-    ].some(value => searchFold(value).includes(q))
-    : !query.trim())
+  return listRoutes.filter(route => searchFinds(query, [route.routeShortName, route.routeLongName, route.agencyName, route.region])
     && (regions.size === 0 || regions.has(route.region ?? OTHER_REGION_LABEL)));
 }
 
@@ -51,14 +43,10 @@ export function groupHiddenRoutesByAgency(routes: readonly HiddenRoute[]) {
 
 /** The degraded-feed agencies matching the search text (name, cities, area, status, reasons), by name then slug. */
 export function filterDegradedFeeds(hiddenFeedAgencies: readonly Agency[], query: string): Agency[] {
-  const q = searchFold(query);
   return hiddenFeedAgencies
     .filter(agency => {
-      if (!query.trim()) return true;
-      if (!q) return false;
       const quality = agency.feedQuality!;
-      return [agency.name, ...(agency.cities ?? []), agency.displayArea ?? '', quality.status, ...quality.reasons.map(presentFeedQualityReason), ...feedQualityListItems(quality.reasons)]
-        .some(value => searchFold(value).includes(q));
+      return searchFinds(query, [agency.name, ...(agency.cities ?? []), agency.displayArea ?? '', quality.status, ...quality.reasons.map(presentFeedQualityReason), ...feedQualityListItems(quality.reasons)]);
     })
     .sort((a, b) => compareAgencyName(a.name, b.name) || a.slug.localeCompare(b.slug));
 }

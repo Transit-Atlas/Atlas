@@ -31,16 +31,15 @@ export function searchWords(text: string): string[] {
 }
 
 /**
- * Words a stop name is filed under: long enough and not common. A name made only of common or
- * short words ("North Station", "Bay St", "96 St") is filed under its whole folded name joined
- * as one word instead, so typing that name finds it without a split for every common word.
+ * Words a stop name is filed under, and a query looked up by: long enough and not common. A name of common words only
+ * ("North Station", "Bay St") is filed under each of them, so it's found from another city and while it is still being typed
+ * ("north stat"); one of short words only ("96 St") under all of them joined. A common word's split holds only such names,
+ * never every "... Station" (CIV-6193).
  */
 export function indexedWords(name: string): string[] {
-  const words = searchWords(name);
-  const indexed = [...new Set(words.filter(w => w.length >= SEARCH_MIN_WORD && !SEARCH_COMMON_WORDS.has(w)))];
-  if (indexed.length > 0) return indexed;
-  const folded = words.join('');
-  return folded.length >= SEARCH_MIN_WORD ? [folded] : [];
+  const words = searchWords(name), long = words.filter(w => w.length >= SEARCH_MIN_WORD);
+  const own = long.filter(w => !SEARCH_COMMON_WORDS.has(w)), joined = words.join('');
+  return [...new Set(own.length ? own : long.length ? long : joined.length >= SEARCH_MIN_WORD ? [joined] : [])];
 }
 
 /** Splits are divided by one more character while too large, up to keys this long. */

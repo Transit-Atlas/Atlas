@@ -6,7 +6,7 @@
  *   6 the name contains it (two letters or more), or "number name" starts with it ("38 Geary", CIV-1048)
  * The route ID counts only where riders see it (no number or name of its own, #1183); the caller passes it only then.
  */
-import { searchFold } from './searchFold';
+import { compactRouteNumber, searchFold } from './searchFold';
 
 export const stripLeadingZeros = (s: string) => s.replace(/^0+/, '') || '0';
 
@@ -21,8 +21,7 @@ export function routeTextMatchRank(r: RouteMatchFields, query: string): number {
   const routeId = searchFold(r.visibleId ?? '');
   const longName = searchFold(r.longName ?? '');
   // #1774: a number written with or without its spaces or hyphens is the same number ("50U" and "50-U" are Guelph's "50 U").
-  const compact = (t: string) => t.replace(/\s+/g, '');
-  const qCompact = compact(qNorm), shortCompact = compact(shortNorm);
+  const qCompact = stripLeadingZeros(compactRouteNumber(query)), shortCompact = stripLeadingZeros(compactRouteNumber(r.shortName ?? ''));
   if (shortName === q || shortNorm === qNorm || (qCompact !== '' && shortCompact === qCompact)) return 0;
   if (shortName.startsWith(q) || shortNorm.startsWith(qNorm) || (qCompact !== '' && shortCompact.startsWith(qCompact))) return 1;
   if (routeId === q) return 2;

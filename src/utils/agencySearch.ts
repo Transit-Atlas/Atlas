@@ -5,7 +5,7 @@ import { compareAgencyName, compareSearchRelevance } from './sortCompare';
 import { metresBetween } from '../../shared/geoDistance';
 import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
 import { bboxIntersects } from '../../shared/onDemandData';
-import { searchFold } from '../../shared/searchFold';
+import { searchFinds, searchFold } from '../../shared/searchFold';
 
 export function bboxInViewport(
   agency: { bbox?: [number, number, number, number]; center?: [number, number] },
@@ -122,8 +122,5 @@ export function agencySlugsToPrefetchForSearch(
  * cities, or in its folded slug.
  */
 export function agencyMatchesQuery(a: { name: string; slug: string; cities?: readonly string[] | null }, query: string): boolean {
-  const q = searchFold(query);
-  if (!query.trim()) return true;
-  if (!q) return false;
-  return searchFold(a.name).includes(q) || searchFold(a.slug).includes(q) || (a.cities ?? []).some(city => searchFold(city).includes(q));
+  return searchFinds(query, [a.name, a.slug, ...(a.cities ?? [])]);
 }

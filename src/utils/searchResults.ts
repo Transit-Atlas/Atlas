@@ -4,7 +4,7 @@ import { viewportCenter, type AgencySearchGroup } from './agencySearch';
 import { buildRouteFacts, labelShortNameOf, type RouteLabel } from '../../shared/routeFacts';
 import { ROUTE_TEXT_MATCH_MAX, routeTextMatchRank, stripLeadingZeros } from '../../shared/routeMatch';
 import { compareRouteNumber, compareSearchRelevance, compareText } from './sortCompare';
-import { searchFold } from '../../shared/searchFold';
+import { compactRouteNumber, searchFold } from '../../shared/searchFold';
 import type { SearchRoutesFile, SearchStopsFile } from '../../shared/searchIndex';
 import { metresBetween } from '../../shared/geoDistance';
 
@@ -157,7 +157,7 @@ export function collapseVariantFamilies(
   routes: RouteSearchResult[],
   query: string,
 ): RouteSearchResult[] {
-  const compactFolded = (t: string) => stripLeadingZeros(searchFold(t).replace(/\s+/g, ''));
+  const compactFolded = (t: string) => stripLeadingZeros(compactRouteNumber(t));
   const qNorm = compactFolded(query);
   const groups = new Map<string, RouteSearchResult[]>();
   const order: (RouteSearchResult | string)[] = [];
@@ -219,7 +219,7 @@ export function routeQueryMatchRank(p: ShapeProperties, query: string): number {
   // The route ID only counts where riders see it: as the route's number when it has no number or name (labelShortNameOf).
   // A hidden ID never matches: UTA 240's ID 34504 made it a result for "504" (#1183).
   const visibleId = labelShortNameOf(p) === p.routeId ? p.routeId ?? '' : '';
-  const rank = routeTextMatchRank({ shortName: p.routeShortName, longName: p.routeLongName, visibleId }, q);
+  const rank = routeTextMatchRank({ shortName: p.routeShortName, longName: p.routeLongName, visibleId }, query);
   if (rank <= ROUTE_TEXT_MATCH_MAX) return rank;
   const agencySlug = searchFold((p as { agencySlug?: string }).agencySlug ?? '');
   if (agencySlug.startsWith(q)) return 7;
@@ -230,7 +230,7 @@ export function matchesRouteQuery(p: ShapeProperties, query: string): boolean {
   const q = searchFold(query);
   if (!query.trim()) return true;
   if (!q) return false;
-  if (routeQueryMatchRank(p, q) <= ROUTE_TEXT_MATCH_MAX) return true;
+  if (routeQueryMatchRank(p, query) <= ROUTE_TEXT_MATCH_MAX) return true;
   const cIds = (p as { routeIds?: string[] }).routeIds;
   if (cIds?.some(r => searchFold(r).includes(q))) return true;
   const cNames = (p as { corridorShortNames?: string[] }).corridorShortNames;
@@ -260,12 +260,12 @@ export function searchRouteResults(
     if (!(f.properties as { routeId?: string }).routeId) continue;
     const p = f.properties as unknown as ShapeProperties;
     const facts = buildRouteFacts(p);
-    if (!matchesRouteQuery(p, q)) continue;
+    if (!matchesRouteQuery(p, query)) continue;
 
     const displayKey = `${facts.agencySlug}::${facts.shortName}::${facts.longName ?? ''}`;
     const inView = bounds ? featureInViewport(f, bounds) : false;
     const distanceM = featureDistanceM(f, bounds);
-    const matchRank = routeQueryMatchRank(p, q);
+    const matchRank = routeQueryMatchRank(p, query);
     const key = facts.key;
     const existing = byDisplay.get(displayKey);
 
@@ -539,7 +539,7 @@ export function searchIndexRouteResults(
       routeLongName: long || undefined,
       routeType: routeType ?? undefined,
     } as unknown as ShapeProperties;
-    const matchRank = routeQueryMatchRank(p, q);
+    const matchRank = routeQueryMatchRank(p, query);
     if (matchRank > 6) continue;
     const facts = buildRouteFacts(p);
     out.push({
