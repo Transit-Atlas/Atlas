@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio says when no route has the name asked for, on every route answer**: "Queen 504" in Live, service amounts and vehicle counts named the closest route without saying so, and Guelph's "50U" was wrongly called not a route name.
 - **Atlas Studio passes on caveats its answers left unsaid**: a holiday rule comes from the zone's own data, a standing vehicle may be at a terminal or out of service, and "Queen 504" was answered as the 504 King without saying no route has that name.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.

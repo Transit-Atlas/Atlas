@@ -283,6 +283,9 @@ const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
 /** Words people put around a route's number or name ("the 504 streetcar", "Route 29"), which name no other route. */
 const ROUTE_FILLER = new Set(['the', 'route', 'line', 'bus', 'streetcar', 'tram', 'train', 'subway', 'ferry']);
 
+/** #1580: the system names typed in front of a line that afterLinePrefix drops ("SkyTrain Expo Line", "O-Train Line 1"), as words. */
+const SYSTEM_PREFIXES: ReadonlyArray<readonly string[]> = [['skytrain'], ['ctrain'], ['o', 'train'], ['metro', 'rail'], ['link']];
+
 /**
  * Atlas-Internal#1783 (CIV-5353 b3): whether every word asked for is this route's own (its number, name or long name, in any
  * order, with filler words around them) or it is asked for by id. False where the words hold something more ("504 King.
@@ -293,9 +296,21 @@ export function routeAskedByOwnName<R extends Pick<RouteRows, 'shortName' | 'nam
   const r = route as { key?: string; routeIds?: string[] };
   const ids = [r.key ?? '', ...(r.routeIds ?? [])].map(n => n.toLowerCase());
   if (ids.includes(q) || ids.includes(`id:${q}`)) return true;
+  // #1774: a number written with or without its spaces is the same number ("50U" is Guelph's "50 U"), as findRoute's rank 0 reads it.
+  if (route.shortName.trim() && routeTextMatchRank({ shortName: route.shortName, longName: route.longName }, q) === 0) return true;
   const own = new Set([route.shortName, route.name, route.longName ?? ''].flatMap(n => nameWords(n).map(numberWord)));
   const asked = nameWords(q).map(numberWord).filter(w => !ROUTE_FILLER.has(w));
-  return asked.length > 0 ? asked.every(w => own.has(w)) : nameWords(q).some(w => own.has(w));
+  if (asked.length > 0 ? asked.every(w => own.has(w)) : nameWords(q).some(w => own.has(w))) return true;
+  // #1580: a system name in front that afterLinePrefix drops ("SkyTrain Expo Line" is the Expo Line): what follows it is this route's own.
+  const words = nameWords(q);
+  let start = 0;
+  while (start < words.length && ROUTE_FILLER.has(words[start])) start++;
+  const rest = words.slice(start);
+  return SYSTEM_PREFIXES.some(prefix => {
+    if (!prefix.every((w, i) => rest[i] === w)) return false;
+    const after = rest.slice(prefix.length).map(numberWord).filter(w => !ROUTE_FILLER.has(w));
+    return after.length > 0 && after.every(w => own.has(w));
+  });
 }
 
 /** CIV-4981: whether every word typed is one of a route's words (its number, name and long name), with two words at least. */

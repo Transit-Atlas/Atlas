@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { routeAskedByOwnName } from './atlasData/routes';
+import { findRoute, routeAskedByOwnName } from './atlasData/routes';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
 const route = (shortName: string, name: string, longName: string) => ({ shortName, name, longName, mode: 'Streetcar' });
@@ -28,8 +28,45 @@ describe('a route answered for a name it does not have is said to be the closest
     expect(routeAskedByOwnName(king, '504 Queen')).toBe(false);
     expect(routeAskedByOwnName(king, '505 King')).toBe(false);
   });
+  it('a number written without its spaces is its own name, as findRoute reads it (#1774)', () => {
+    expect(findRoute([route('50 U', '50 U', '')], '50U')?.name).toBe('50 U');
+    expect(routeAskedByOwnName(route('50 U', '50 U', ''), '50U')).toBe(true);
+    expect(findRoute([route('50U', '50U', '')], '50 U')?.name).toBe('50U');
+    expect(routeAskedByOwnName(route('50U', '50U', ''), '50 U')).toBe(true);
+    expect(routeAskedByOwnName(route('50 X', '50 X', ''), '50U')).toBe(false);
+  });
+  it('a system name in front that findRoute drops is its own name (#1580)', () => {
+    const expo = route('', 'Expo Line', 'Expo Line');
+    expect(findRoute([expo], 'SkyTrain Expo Line')?.name).toBe('Expo Line');
+    expect(routeAskedByOwnName(expo, 'SkyTrain Expo Line')).toBe(true);
+    const red = route('201', '201', 'Red Line');
+    expect(findRoute([red, route('202', '202', 'Blue Line')], 'CTrain Red Line')?.shortName).toBe('201');
+    expect(routeAskedByOwnName(red, 'CTrain Red Line')).toBe(true);
+    expect(routeAskedByOwnName(route('1', '1', "Blair Tunney's Pasture"), 'O-Train Line 1')).toBe(true);
+    expect(routeAskedByOwnName(route('', 'Metro E Line', 'Metro E Line'), 'Metro Rail E Line')).toBe(true);
+    expect(routeAskedByOwnName(route('1 Line', '1 Line', 'Lynnwood Federal Way'), 'Link 1 Line')).toBe(true);
+    expect(routeAskedByOwnName(expo, 'SkyTrain Evergreen Line')).toBe(false);
+  });
+  it('"Queen 504" is not the 504 King\'s own name, though findRoute picks it', () => {
+    expect(findRoute(routes, 'Queen 504')?.name).toBe('504 King');
+    expect(routeAskedByOwnName(king, 'Queen 504')).toBe(false);
+  });
   it('route_frequency sends the note only then', () => {
     const src = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8');
     expect(src).toMatch(/data\.routeAskedByOwnName\(found, String\(args\.route \?\? ''\)\) \? \{\} : \{ noExactRouteNameNote: MCP_ANSWER_NOTES\.routeAskedNoExactMatch/);
+  });
+  it('service_amounts, buses_needed and route_now send the note only then', () => {
+    const between = (src: string, from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
+    const tools = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8');
+    const amounts = between(tools, 'service_amounts:', 'buses_needed:');
+    expect(amounts).toMatch(/routeAskedByOwnName\(asked, String\(args\.route/);
+    expect(amounts).toContain('noExactRouteNameNote');
+    const buses = between(tools, 'buses_needed:', 'routes_near:');
+    expect(buses).toMatch(/routeAskedByOwnName\(named, route\)/);
+    expect(buses).toContain('noExactRouteNameNote');
+    const live = readFileSync(new URL('./liveNowTools.ts', import.meta.url), 'utf8');
+    const now = between(live, 'route_now: async', '\n};');
+    expect(now).toMatch(/routeAskedByOwnName\(s, String\(route/);
+    expect(now.match(/\.\.\.noExactName/g)?.length).toBe(4);
   });
 });

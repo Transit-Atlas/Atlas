@@ -432,6 +432,8 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const period = periodKeyForHour(clock.hour);
     const s = data.findRoute(await data.routeList(a, day), String(route ?? ''));
     if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route ?? ''), day))}`);
+    // Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered for named.
+    const noExactName = data.routeAskedByOwnName(s, String(route ?? '')) ? {} : { noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch(route, routeName(a, s.name, s.longName)) };
     const analysisRead = routeAnalysis(a.slug, s.shortName || s.name);
     const stopsRead = data.stopsOf(a).then(list => new Map(list.map(x => [x.id, x])));
     const namesRead = liveNames(a, s, stopsRead);
@@ -449,10 +451,10 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       const card = await data.stopCardGapsAt(a, day, period, [...new Set(directions.flatMap(d => d.patterns.flat().map(st => st.stopId)))], ids, names);
       for (const d of directions) for (const st of d.patterns.flat()) st.scheduledGapMin = card.get(st.stopId)?.get(s.name)?.get(d.directionId) ?? null;
     }
-    if (!directions.length) return { agency: a.name, route: s.name, live: null, note: MCP_ANSWER_NOTES.noStopList(s) };
+    if (!directions.length) return { agency: a.name, route: s.name, live: null, ...noExactName, note: MCP_ANSWER_NOTES.noStopList(s) };
     const routeIds = [...new Set(rows.map(x => String(x.routeId)))];
     // A route Atlas Live doesn't record has no readings at all, which is not the same as a recorded route with no vehicles on it.
-    if (!routeIsRecorded(a.slug, routeIds)) return { agency: a.name, route: routeName(a, s.name, s.longName), live: null, note: MCP_ANSWER_NOTES.routeNotRecorded };
+    if (!routeIsRecorded(a.slug, routeIds)) return { agency: a.name, route: routeName(a, s.name, s.longName), live: null, ...noExactName, note: MCP_ANSWER_NOTES.routeNotRecorded };
     const snapshots = await snapshotsRead;
     // CIV-3242: each vehicle's number and next stop as the Live map's vehicle card shows them, from the map's own reader.
     // CIV-4314, CIV-4350: read first, so each vehicle's last stop passed comes before the next stop the map gives it.
@@ -483,10 +485,11 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const asOf = r.asOf != null ?localStamp(r.asOf, timeZone) : null;
     const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: nowSourceText(a.slug) };
     if (r.stale) {
-      return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), ...notRunning, note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
+      return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), ...notRunning, ...noExactName, note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
     }
     return {
       ...base,
+      ...noExactName,
       asOf, dataAgeMin: sixtiethsToTenth(r.ageSec ?? 0), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       ...notRunning,
