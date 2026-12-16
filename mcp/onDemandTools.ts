@@ -187,9 +187,10 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     const r = await release();
     const allAgencies = await data.publicAgencies();
     let catalogAgency = await data.findAgency(query, allAgencies);
+    const foundAgency = catalogAgency;
     // An agency that runs only on-demand has no fixed-route entry; the release lists it with its own name.
-    let entry = catalogAgency
-      ? r.index.services.find(s => s.slug === catalogAgency.slug)
+    let entry = foundAgency
+      ? r.index.services.find(s => s.slug === foundAgency.slug)
       : r.index.services.find(s => s.agency && (s.slug === query.toLowerCase() || s.agency.name.toLowerCase().includes(query.toLowerCase())))
         ?? onDemandOnlyInPlace(r.index.services, query);
     if (!entry && !catalogAgency) {
