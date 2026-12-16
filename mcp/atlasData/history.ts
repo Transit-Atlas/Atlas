@@ -11,6 +11,7 @@ import type { HistoryNetwork } from '../../shared/historyNetwork';
 import { snapshotReadOlderWay } from '../../shared/historyV2Reader';
 import { withScheduleChanges } from '../../shared/historyScheduleChanges';
 import { headwayEvery } from '../../shared/headwayText';
+import { LIMITED_SERVICE_LABEL } from '../../shared/noticeCopy';
 import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { findRoute, routeList } from './routes';
 import { vehiclesWordForLabels } from '../../shared/modeVehicles';
@@ -232,7 +233,8 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
     schedules: [...snaps.map(s => ({ schedule: current && s === newest && olderWay(s) ? MCP_ANSWER_NOTES.historyOlderRow(s.label) : s.label, ...Object.fromEntries(PERIOD_KEYS.map(k => {
       const v = historyDayPeriodValue(s as never, day, k);
       if (v.kind === 'value' && suspect(s, k)) { flagged++; return [PERIOD_LABELS[k], `${historyText(s, k, v.min)} (doubtful: likely a data error, being checked)`]; }
-      return [PERIOD_LABELS[k], v.kind === 'value' ? historyText(s, k, v.min) : v.kind === 'none' ? 'no service' : null];
+      // CIV-5952: a limited reading says so with no figure, never left out as if unknown.
+      return [PERIOD_LABELS[k], v.kind === 'value' ? historyText(s, k, v.min) : v.kind === 'none' ? 'no service' : v.kind === 'limited' ? LIMITED_SERVICE_LABEL : null];
     }).filter(([, v]) => v != null)) })), ...(current ? [current] : [])],
     ...(snaps.some(olderWay) ? { olderReading: MCP_ANSWER_NOTES.historyOlderReading(snaps.filter(olderWay).map(s => s.label).join(', ')) } : {}),
     ...(flagged ? { warning: `${flagged} figure(s) marked doubtful: every 3 minutes or less in an old schedule, on a route that now runs every 30 minutes or more. These are most likely data errors, not real service; don't report them as fact.` } : {}),

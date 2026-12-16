@@ -4,7 +4,7 @@ import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import { headwayExactAmount, runTimeAmount } from '../../utils/headwayText';
 import { frequencyWithLowText } from '../../../shared/frequencyDisplay';
-import { FREQUENCY_LABEL, HISTORY_FREQUENCY_CHANGE_NOTE, historyWeekendFrequencyChangeNote } from '../../../shared/noticeCopy';
+import { FREQUENCY_LABEL, HISTORY_FREQUENCY_CHANGE_NOTE, HISTORY_NO_TRIPS_LABEL, historyWeekendFrequencyChangeNote, LIMITED_SERVICE_LABEL, noTripsInPeriodText } from '../../../shared/noticeCopy';
 import { TRIP_TIME_LABEL } from '../../../shared/liveWording';
 import { effectiveMode } from '../../../shared/modes';
 import { frequencyChange } from '../../../shared/frequencyChange';
@@ -16,6 +16,18 @@ import type { AgencyHistory, RouteHistoryEntry, RouteSnapshot } from './types';
 export function periodMinutes(snapshot: RouteSnapshot, period: TimePeriod, day: DayType = 'Weekday'): number | null {
   const value = historyDayPeriodValue(snapshot, day, period);
   return value.kind === 'value' ? value.min : null;
+}
+
+/**
+ * The badge a row shows in place of a figure, or null when it has one (or nothing to say): the no-trips words
+ * where the build recorded no trip in the period (CIV-471 weekday, CIV-1425 weekend), else the shared "limited"
+ * where the year's reading on that day is limited (CIV-5952). `routeMode` is the route's mode for the weekday
+ * no-trips words ("No midday buses"); null leaves that badge blank, as before.
+ */
+export function historyRowBadgeLabel(snapshot: RouteSnapshot, period: TimePeriod, day: DayType, routeMode: number | null): string | null {
+  const kind = historyDayPeriodValue(snapshot, day, period).kind;
+  if (kind === 'none') return day === 'Weekday' ? noTripsInPeriodText(period, routeMode) : HISTORY_NO_TRIPS_LABEL;
+  return kind === 'limited' ? LIMITED_SERVICE_LABEL : null;
 }
 
 /**
