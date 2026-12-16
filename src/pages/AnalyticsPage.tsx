@@ -22,7 +22,6 @@ import { minutesText } from '../../shared/liveFormat';
 import { dateRange, isoDate, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { HOME_PATH } from '../../shared/rules/paths';
-import { useTrafficGroup } from '../components/ui/TrafficTabs';
 import { filterBreakdown } from '../../shared/analyticsFilters';
 import { BRANCH_STACK_COLORS, FALLBACK_GREY } from '../../shared/rules/colours';
 
@@ -198,8 +197,9 @@ function Where({ w }: { w: AnalyticsWindow }) {
 function DailyCharts({ w }: { w: AnalyticsWindow }) {
   const points = w.daily.map((d, i) => {
     const iso = isoDate(d.date) ?? d.date;
-    return { x: i, y: d.visitors, label: dateRange(iso, iso), sentence: C.daySentence(countText(d.visitors)) };
+    return { x: i, y: d.visitors, label: dateRange(iso, iso), sentence: C.daySentence(countText(d.visitors), d.returning == null ? null : countText(d.returning)) };
   });
+  const stacked = points.map((p, i) => ({ ...p, sentence: C.dayStackSentence(countText(Math.max(0, p.y - (w.daily[i].returning ?? 0))), countText(w.daily[i].returning ?? 0)) }));
   const common = { yTitle: C.dailyAxis, yMin: 0, formatY: countText, height: 200, points, xTickLabels: (_p: unknown, i: number) => i % 7 === 0 };
   if (!w.daily.every(d => d.returning != null)) return <div className={`mt-4 ${PANEL}`}><LineChart label={C.dailyLabel(w.days)} {...common} /></div>;
   const returning = w.daily.map(d => d.returning ?? null);
@@ -211,7 +211,7 @@ function DailyCharts({ w }: { w: AnalyticsWindow }) {
       </div>
       <div className={PANEL}>
         <h3 className="mb-4 text-xs font-bold text-[var(--text-primary)]">{C.dailyOptionB}</h3>
-        <LineChart label={C.dailyStackLabel(w.days)} {...common} bars stack={{ name: C.totals.returning, restName: C.newVisitors, values: returning }} />
+        <LineChart label={C.dailyStackLabel(w.days)} {...common} points={stacked} bars stack={{ name: C.totals.returning, restName: C.newVisitors, values: returning }} />
       </div>
     </div>
   );
@@ -259,20 +259,17 @@ export default function AnalyticsPage() {
   const windows = data?.available ? data.windows : [];
   const w = windows.find(x => x.days === ANALYTICS_MAIN_DAYS);
   const shorter = windows.find(x => x.days < ANALYTICS_MAIN_DAYS);
-  // CIV-5774: the shared External / Internal switch; Google Analytics only ever holds External visits.
-  const { group, tabs } = useTrafficGroup();
-  const internal = group === 'internal';
+  // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens), said once.
+  const updatedLine = w && data?.available ? asOfLine(data.asOf, data.staleBecause) : undefined;
   return (
-    <DocsPageLayout contents={{ title: C.title, items: w && !internal ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [] }}>
+    <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [], updated: updatedLine }}>
       <PageTitle>{C.title}</PageTitle>
+      {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.intro(ANALYTICS_MAIN_DAYS)}</p>
-      <div className="mt-4">{tabs}</div>
-      {internal ? <p className={PAGE_LEAD}>{C.internalNone}</p>
-        : data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
+      {data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !w ? <p className={PAGE_LEAD}>{!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable}</p>
           : (
             <>
-              {data.available && data.asOf && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{asOfLine(data.asOf, data.staleBecause)}</p>}
               {overCounted(w) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}
               <Period w={w} shorter={shorter} />
             </>

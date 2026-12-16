@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { shortDate } from '../../../shared/dateText';
 import { MCP_TESTERS_API_URL, MCP_USAGE_DAY_CHOICES, MCP_USAGE_DAYS_DEFAULT, type McpUsageDayChoice, type McpUsageResponse } from '../../../shared/mcpTesters';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
@@ -6,6 +6,7 @@ import { MCP_INCLUDES, usageDaysFor, type McpInclude } from '../../../shared/mcp
 import SparkTile from '../../components/charts/SparkTile';
 import PillGroup from '../../components/ui/PillGroup';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { PARAGRAPH } from './mcpShared';
 
 const T = C.testers;
@@ -19,6 +20,10 @@ export const useUsageDays = () => useState<McpUsageDayChoice>(MCP_USAGE_DAYS_DEF
 
 export function Usage({ include = MCP_INCLUDES, who, days: givenDays, onDays }: { include?: readonly McpInclude[]; who?: string; days?: McpUsageDayChoice; onDays?: (days: McpUsageDayChoice) => void }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?usage=1`, d => d as McpUsageResponse);
+  // CIV-6102: tell the page when these figures were read, once they are usable.
+  const readAt = load.state === 'ready' && load.data?.available ? load.readAt : null;
+  const reportReadAt = useMcpFiguresReadReport();
+  useEffect(() => { if (readAt) reportReadAt(readAt); }, [readAt, reportReadAt]);
   const [ownDays, setOwnDays] = useUsageDays();
   const days = givenDays ?? ownDays;
   const setDays = onDays ?? setOwnDays;

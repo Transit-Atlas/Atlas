@@ -9,8 +9,8 @@
  * A link's kind gives External or Internal; its Automated tick adds Automation. A call counts when any of its tags is
  * picked, and once however many are. No link is named here: the kind and the tick are set on the page.
  */
-import { MCP_LINK_KIND_KEPT } from './mcpLinks.ts';
-import { trafficGroupOfLinkKind } from './trafficGroup.ts';
+import { MCP_LINK_KIND_KEPT } from './mcpLinks.js';
+import { trafficGroupOfLinkKind } from './trafficGroup.js';
 import type { McpTestTally } from './mcpTestTally';
 import type { McpUsageDay } from './mcpTesters';
 

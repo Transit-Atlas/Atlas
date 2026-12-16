@@ -59,7 +59,7 @@ const NOW_MEANING = {
   gappedNow: 'Stretches of stops where the time since the last vehicle seen there is longer than the gapped cut-off; minutes is the longest wait so far.',
   noneSeen: `Stops where the route is scheduled now but no vehicle was seen passing in the whole ${NOW_WINDOW_MIN} minutes: either none ran there, or vehicles ran another way (a diversion). Say both are possible; don't call it a gap.`,
   longestWait: 'The stop with the longest time since the last vehicle seen there.',
-  stopsInOrder: "Each direction's stops in order along its main pattern (the one most trips run), first to last: use it to say whether a stop is before or after a bunched or gapped stretch. otherPatterns counts its branches and short turns, which share most of these stops.",
+  stopsInOrder: "Each direction's stops in order along its main pattern (the one most trips run), first to the last listed stop: use it to say whether a stop is before or after a bunched or gapped stretch. Where a direction has continuesTo, its stopsInOrder list stops short there: the route continues to that stop, and the stops between the last listed stop and it are not listed. otherPatterns counts its branches and short turns, which share most of these stops.",
   otherPatternStops: "The stops the direction's other patterns (branches, short turns, a different street) serve that stopsInOrder doesn't, in order: after is the stopsInOrder stop just before them, then the one just after (null where the pattern ends there). A vehicle or stretch at one of these stops is on that other pattern, not off the route.",
   stopNames: "Each bunchedNow, gappedNow and noneSeen stretch lists every stop in it, in order (stopNames): a stop is inside the stretch when it is in that list. A stretch on a branch or short turn can hold stops that stopsInOrder doesn't.",
   vehicles: `vehiclesNow counts the vehicles on this direction now, as the Live map's route card counts them; standingNow, of the vehicles seen on it, those that haven't moved in ${NOW_RECENT_MIN} minutes (at a terminal, held, out of service).`,
@@ -363,7 +363,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       source: `The agency's live trip predictions, read by ${PRODUCT_NAMES.live}.`,
     };
   },
-  // CIV-3207: the agency's vehicles out right now across its whole network, Studio Fleet's "In service now" and "Not on a
+  // CIV-3207: the agency's vehicles out right now across its whole network, Studio Fleet's "In service" and "Not on a
   // trip" (CIV-2939), from the same recorder count Fleet reads (shared/liveNetworkCount.ts), by the same freshness rule.
   network_now: async ({ agency: q }) => {
     const { a, recording } = await liveToolAgency(q);
@@ -468,6 +468,9 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const { listed, directionCounts, vehiclesWhere } = vehicleLists(r, core, mapVehicles, now);
     const asOf = r.asOf != null ?localStamp(r.asOf, timeZone) : null;
     const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: nowSourceText(a.slug) };
+    // CIV-6046: where a direction's main pattern continues past its listed stops to its real end (endStopId), as route_frequency's stops name it.
+    const parentOf = new Map([...stops.values()].filter(s => s.parent).map(s => [s.id, s.parent!] as const));
+    const continuesToByDir = new Map(directions.map(d => [d.directionId, data.continuesToForPattern(rows.filter(row => Number(row.directionId ?? '0') === d.directionId), d.patterns[0]?.map(s => s.stopId) ?? [], id => stops.get(id)?.name ?? null, parentOf)] as const));
     if (r.stale) {
       return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), ...notRunning, note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
     }
@@ -476,7 +479,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       asOf, dataAgeMin: sixtiethsToTenth(r.ageSec ?? 0), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       ...notRunning,
-      directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), ...(own && directionOtherPatternStops(own).length ? { otherPatternStops: directionOtherPatternStops(own) } : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
+      directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), ...(own && continuesToByDir.get(d.directionId) ? { continuesTo: continuesToByDir.get(d.directionId) } : {}), ...(own && directionOtherPatternStops(own).length ? { otherPatternStops: directionOtherPatternStops(own) } : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
       definitions: {
         bunched: bunchedText(cutoffs.bunchedWithinMin),
         gapped: `${gappedText(cutoffs.gappedFactor)} Each stop's scheduled gap is Atlas's own for this period (branches that share a stop count together).`,

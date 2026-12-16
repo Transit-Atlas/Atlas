@@ -1,6 +1,6 @@
-import { NEARBY_ROUTES_METERS } from '../connections.ts';
-import { agencyPossessive } from '../agencyArticle.ts';
-import { metresText } from '../unitText.ts';
+import { NEARBY_ROUTES_METERS } from '../connections.js';
+import { agencyPossessive } from '../agencyArticle.js';
+import { metresText } from '../unitText.js';
 
 // ---- Loading, errors and empty lists ----
 // N65 loading, N67 loading-selection

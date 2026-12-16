@@ -134,6 +134,26 @@ export const BUNCHED_GAP_SEC = 120;
 export const GAP_RANGE_FROM_SEC = 60;
 /** A gap over this many times the scheduled gap is too long. */
 export const GAPPED_FACTOR = 2;
+/**
+ * CIV-5991: when spacing is near normal yet many trips count as late, the weekly figures lead with the gap a
+ * person at a stop found, then the late share (nearNormalSpacingLateLine in shared/liveDashboard.ts, which the
+ * Live and Studio route cards and the MCP's route_reliability all read). Each limit guards that reading:
+ * - scheduledGapMaxMin: scheduled every 15 min or better, so "as often as planned" only means something
+ *   where a person at a stop expects the next vehicle in about that gap;
+ * - minTrips: 40 or more departures in that part of the day, so the shares rest on more than a handful;
+ * - lateShareMin: 40% or more count as late, high enough that it needs explaining beside near-normal spacing;
+ * - recordedGapMaxFactor: the typical recorded gap is within 1.25 times the scheduled gap, so spacing really
+ *   is near normal, not missing vehicles stretched out;
+ * - bunchedOrGappedShareMax: 15% or less of gaps are bunched or too far apart, so the problem is lateness
+ *   against the timetable, not uneven spacing.
+ */
+export const NEAR_NORMAL_SPACING_LATE = {
+  scheduledGapMaxMin: 15,
+  minTrips: 40,
+  lateShareMin: 0.4,
+  recordedGapMaxFactor: 1.25,
+  bunchedOrGappedShareMax: 0.15,
+} as const;
 /** A stop is on a line's shared section when at least this share of the busiest stop's trips pass it (recorder and Live view). */
 export const SHARED_SECTION_SHARE = 0.75;
 /** CIV-3617 (CIV-3534 1E): the one bunched comparison every Live reader makes; both in the same unit. */
@@ -180,6 +200,14 @@ export const LIVE_NOW_WINDOW_MIN = 30;
 export const LIVE_MOVED_M = 200;
 /** ...within this long. */
 export const LIVE_MOVED_WITHIN_SEC = 10 * 60;
+/** CIV-5473, today's trips on the Live card: recorded positions are read this far apart (a trip takes far longer to run). */
+export const LIVE_TRIPS_TODAY_SAMPLE_SEC = 2 * 60;
+/** ...an hour with less than this share of those readings is marked as not recorded, not counted. */
+export const LIVE_TRIPS_TODAY_MIN_HOUR_SHARE = 0.5;
+/** ...at most this many hours are worked out from single positions (the current one and any not saved yet)... */
+export const LIVE_TRIPS_TODAY_READ_HOURS = 3;
+/** ...and a count is reused this long before it's worked out again. */
+export const LIVE_TRIPS_TODAY_REUSE_SEC = 60;
 /** A vehicle further than this from the route's drawn shape isn't placed on it (the card's line follows the street). */
 export const LIVE_PLACE_ON_SHAPE_MAX_M = 60;
 /**

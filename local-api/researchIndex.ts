@@ -5,8 +5,8 @@
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { atlasEditorialDir } from '../scripts/lib/atlasEditorial.ts';
-import { parseEditorialIndex, statusLine, type ResearchIndexResponse, type ResearchRow, type ResearchSource } from '../shared/internalResearch.ts';
+import { atlasEditorialDir } from '../scripts/lib/atlasEditorial.js';
+import { parseEditorialIndex, statusLine, type ResearchIndexResponse, type ResearchRow, type ResearchSource } from '../shared/internalResearch.js';
 
 /** The write-up file a row opens: the file itself, or a folder's README.md or INDEX.md. */
 function writeUpFile(indexDir: string, path: string): string | null {

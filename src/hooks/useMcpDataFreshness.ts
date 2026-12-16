@@ -37,15 +37,17 @@ async function newestAnalysedDay(slug: string): Promise<string | null> {
   } catch { return null; }
 }
 
-export function useMcpDataFreshness(): McpDataFreshness {
+export function useMcpDataFreshness(onReadAt?: (iso: string) => void): McpDataFreshness {
   const [state, setState] = useState<McpDataFreshness>({ schedules: null, liveNow: null, livePast: null });
   useEffect(() => {
     let live = true;
     const set = (patch: Partial<McpDataFreshness>) => { if (live) setState(s => ({ ...s, ...patch })); };
-    checkMcpRelease(R2_PUBLIC_URL).then(c => set({ schedules: schedulesFreshness(c.kind === 'ready') }), () => set({ schedules: schedulesFreshness(false) }));
-    Promise.all(LIVE_AGENCY_SLUGS.map(newestReadingSec)).then(feeds => set({ liveNow: liveNowFreshness(feeds, Date.now() / 1000) }));
-    Promise.all(ANALYSED_AGENCIES.map(newestAnalysedDay)).then(days => set({ livePast: livePastFreshness(days, Date.now()) }));
+    // CIV-6102: each read (answered or failed) is a reading the page shows; report when it lands.
+    const read = () => { if (live) onReadAt?.(new Date().toISOString()); };
+    checkMcpRelease(R2_PUBLIC_URL).then(c => { set({ schedules: schedulesFreshness(c.kind === 'ready') }); read(); }, () => { set({ schedules: schedulesFreshness(false) }); read(); });
+    Promise.all(LIVE_AGENCY_SLUGS.map(newestReadingSec)).then(feeds => { set({ liveNow: liveNowFreshness(feeds, Date.now() / 1000) }); read(); });
+    Promise.all(ANALYSED_AGENCIES.map(newestAnalysedDay)).then(days => { set({ livePast: livePastFreshness(days, Date.now()) }); read(); });
     return () => { live = false; };
-  }, []);
+  }, [onReadAt]);
   return state;
 }

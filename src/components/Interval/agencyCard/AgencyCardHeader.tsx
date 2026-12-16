@@ -4,7 +4,15 @@ import { AREA_LINK_MAX_CHARS, agencyRegionTitle, areaLinkFor, areaLinkName } fro
 import agencyPageSlugs from '../../../../shared/data/agency-page-slugs.json';
 import { agencyCardTitle } from '../../../../shared/agencyName';
 import type { Agency } from '../../../App';
-import { AgencyCardTop, AgencyDataSourceLink, CARD_HEADER_BLOCK } from '../cardUi';
+import { AGENCY_DETAILS_LABEL } from '../../../../shared/noticeCopy';
+import { agencyPagePath } from '../../../../shared/agencyPages';
+import { scheduleCoversUntilText } from '../../../../shared/agencyPages/dates';
+import { isoDate } from '../../../../shared/dateText';
+import type { DayType, TimePeriod } from '../../../hooks/useIntervalStats';
+import { useAgencyGeo } from '../../../hooks/useAgencyGeo';
+import { reportDetails, REPORT_DETAIL_LABELS } from '../../../utils/reportIssue';
+import { buildHeaderSummary, getRoutes, NO_LIST_FILTERS } from './agencyRoutes';
+import { AgencyCardTop, AgencyDataSourceLink, CARD_HEADER_BLOCK, CardReportButton, REPORT_REASON } from '../cardUi';
 import ArrowLink from '../../ui/ArrowLink';
 import { onDemandCardName } from '../../../utils/onDemandSelection';
 
@@ -43,12 +51,17 @@ export function useAgencyCardHead(agency: Agency) {
   return { agencyNamePrimary, agencyNameSecondary, agencyCardName, hasAboutPage, hasSource, agencyLinks };
 }
 
-/** The agency card's head block: its name, place, back link, facts line, report button and links, with anything under them. */
-export function AgencyCardHeader({ agency, back, facts, report, children }: {
+/**
+ * The agency card's head block: its name, place, back link, report flag and links, with anything under them. CIV-6087 (Ryan:
+ * "why does the top of these cards differ so much"): the facts line ("230 routes · Agency details") and the flag are built here,
+ * so every card and Studio page that opens on an agency has the whole of the same top. `summary`: its route count in words.
+ */
+export function AgencyCardHeader({ agency, back, summary, day, period, children }: {
   agency: Agency;
   back?: { to: string; onClick: () => void };
-  facts?: React.ReactNode;
-  report?: React.ReactNode;
+  summary: string | null;
+  day: DayType;
+  period: TimePeriod;
   children?: React.ReactNode;
 }) {
   const head = useAgencyCardHead(agency);
@@ -58,12 +71,39 @@ export function AgencyCardHeader({ agency, back, facts, report, children }: {
         name={head.agencyCardName}
         place={agency.onDemandOnly ? null : head.agencyNameSecondary}
         back={back}
-        facts={facts}
-        report={report}
+        facts={<>
+          {summary}
+          {/* CIV-1785 (Ryan): the agency page's link on the route count line, "15 routes · Details →". */}
+          {head.hasAboutPage && <>
+            {summary && <span className="mx-1 text-[var(--text-dim)] select-none" aria-hidden="true">·</span>}
+            <ArrowLink size="xs" tone="inline" href={agencyPagePath(agency.slug)} target="_blank" rel="noopener noreferrer">{AGENCY_DETAILS_LABEL}</ArrowLink>
+          </>}
+        </>}
+        report={(
+          <CardReportButton
+            title={`Agency issue: ${agency.name}`}
+            // The data dates the route card's report sends too (CIV-932), so an agency report says how fresh its data is.
+            details={reportDetails([
+              [REPORT_DETAIL_LABELS.agency, agency.name],
+              ['Day', day],
+              ['Period', period],
+              [REPORT_DETAIL_LABELS.scheduleAdded, isoDate(agency.lastRefreshedAt) ?? 'unknown'],
+              [REPORT_DETAIL_LABELS.scheduleCoversUntil, scheduleCoversUntilText(agency)],
+            ])}
+            excludeReasons={[REPORT_REASON.stop, REPORT_REASON.line]}
+          />
+        )}
         links={head.agencyLinks}
       >
         {children}
       </AgencyCardTop>
     </div>
   );
+}
+
+/** The same top on a Studio page with no route list of its own (Fleet, Schedules): its count is the agency card's, every route that day. */
+export function AgencyPageHeader({ agency, day, period }: { agency: Agency; day: DayType; period: TimePeriod }) {
+  const geo = useAgencyGeo(agency.slug);
+  const summary = useMemo(() => (geo ? buildHeaderSummary(getRoutes({ [agency.slug]: geo }, agency.slug, day, period, NO_LIST_FILTERS)) : null), [geo, agency.slug, day, period]);
+  return <AgencyCardHeader agency={agency} summary={summary} day={day} period={period} />;
 }

@@ -7,13 +7,13 @@ import { LOADING_LABEL, ALL_ROUTES_LABEL, LIVE_NOISE_CAPTION, LEARN_MORE_LABEL }
 import RouteRowName from '../../../../components/RouteRowName';
 import { routeLabels } from '../../../../../shared/format';
 import { liveRouteNumber, type AgencySummary } from '../../../../../shared/liveAgency';
-import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey, weekDailyValues, weekForBand, type UncertainStart, type DashboardBand, type DashboardBandData, type LiveV3 } from '../../../../../shared/liveDashboard';
+import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey, nearNormalSpacingLateLine, weekDailyValues, weekForBand, type UncertainStart, type DashboardBand, type DashboardBandData, type LiveV3 } from '../../../../../shared/liveDashboard';
 import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
 import { agencyKpiTiles } from '../../../../utils/liveAgencyKpi';
 import { stretchLabel } from '../../../../../shared/stopLabel';
-import { TYPICAL_ADDED, GROWS_LABEL, LATE_STOPS_TITLE, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, lateCardNote, weekScopeText, OPEN_SERVICE_CHANGE_EVENT, STUDIO_WEEK_EXTRA_TEXT } from '../../../../../shared/liveWording';
-import { PERIOD_LABELS, periodWithHours } from '../../../../../shared/config';
+import { TYPICAL_ADDED, GROWS_LABEL, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, lateCardNote, weekScopeText, OPEN_SERVICE_CHANGE_EVENT, LIVE_CARD_TEXT } from '../../../../../shared/liveWording';
+import { PERIOD_LABELS } from '../../../../../shared/config';
 import { measureLabel, routeMapModel, type MapMeasure, type MapSegment, type RouteMapModel } from '../routeMapModel';
 import { delayHeatPoints } from '../delayHeatModel';
 import { stopCardGroups, type CardGroup } from '../stopCardModel';
@@ -25,8 +25,6 @@ import { type PanelWidget } from './WidgetPanel';
 import OverviewList from './OverviewList';
 import { rankRoutes } from '../overviewListModel';
 import LateByHourSection, { routeLateDays, routeLeftOut, routeLateHours, routeLateOverall } from '../sections/LateByHourSection';
-import ProblemsWidget from './ProblemsWidget';
-import { worstStopRows } from '../sections/WorstStopsSection';
 import RunTimeWidget from './RunTimeWidget';
 import useNetworkData, { type ReadyRoute } from './useNetworkData';
 import { WeekTable } from '../WeekTable';
@@ -40,7 +38,7 @@ import type { SpeedFile } from '../../../../../shared/liveSpeed';
 import { useSpeedData } from './useSpeedData';
 import SlowestStretchesWidget from './SlowestStretchesWidget';
 import { rankRouteStretches } from '../../../../../shared/liveSpeedRank';
-import { SLOWEST_STRETCH_ROWS_PENDING, STUCK_VIEW_SHOWN, LIVE_MIN_SAMPLE } from '../../../../../shared/rules/live';
+import { SLOWEST_STRETCH_ROWS_PENDING, STUCK_VIEW_SHOWN } from '../../../../../shared/rules/live';
 import { SPEED_FILE_MEASURES } from '../routeMapModel';
 import FallsBehindWidget from './FallsBehindWidget';
 import { CardHelpNotice } from '../../../../components/Interval/cardUi';
@@ -120,27 +118,34 @@ export const studioScope = (band: DashboardBand): string | undefined => (band ==
  */
 // Run time is already the main pattern's (fetchLiveDashboard, #1149).
 // CIV-1459: the picked time of day's two weeks; none when the file has no figures for it (never the whole day's in their place).
-const weekly = (v3: LiveV3, band: DashboardBand, inStudio = false) => { const w = weekForBand(v3.weekly, band); return w ? kpiTiles(w, band === 'all' ? weekDailyValues(v3) : {}, undefined, { oneBunchingFigure: inStudio, window: v3.thresholds }) : []; };
+const weekly = (v3: LiveV3, band: DashboardBand, inStudio = false) => { const w = weekForBand(v3.weekly, band); return w ? kpiTiles(w, band === 'all' ? weekDailyValues(v3) : {}, undefined, { oneBunchingFigure: inStudio, typicalGap: inStudio, window: v3.thresholds }) : []; };
 
 /** The network's summary, on the left with no route picked: the week's figures as one-line rows, (late departures by hour show for a picked route only). */
 /** The week table's grey-colour line and the bunching note: the Live tool page shows both under the table; Studio has them in About. */
 const weekCaptions = (inStudio: boolean) => inStudio ? { aboutLive: true } : { caption: LIVE_NOISE_CAPTION, captionTitle: NOISE_RULE };
 
+/**
+ * CIV-5554 (Ryan: "4 different notices"): Studio's week tables, the network's and a route's (CIV-6048), have one note: the late
+ * limit, then the days left out, in their own words. Elsewhere the two keep their own places.
+ */
+export function weekNotes(left: { text: string | null; title?: string | null }, lateNote: string | null, inStudio: boolean): { excluding: string | null; excludingTitle?: string; lateNote: string | null } {
+  const days = left.title ?? left.text;
+  if (inStudio && lateNote && days) return { excluding: null, lateNote: `${lateNote} ${days}.` };
+  return { excluding: left.text, excludingTitle: left.title ?? undefined, lateNote };
+}
+
 function summaryWidgets(s: AgencySummary, band: DashboardBand, inStudio: boolean, lateNote: string | null): PanelWidget[] {
   const weekLeft = excludingDays(s.weekly);
   const tiles = agencyKpiTiles(s, band, { oneBunchingFigure: inStudio });
-  // CIV-5554 (Ryan: "4 different notices"): Studio's agency card has one note, the late limit and then the days left out, in their own words.
-  const left = weekLeft.title ?? weekLeft.text;
-  const oneNote = inStudio && !!lateNote && !!left;
   return [
-    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} {...weekCaptions(inStudio)} excluding={oneNote ? null : weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lateNote={oneNote ? `${lateNote} ${left}.` : lateNote} /> }] : []),
+    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} {...weekCaptions(inStudio)} {...weekNotes(weekLeft, lateNote, inStudio)} /> }] : []),
   ];
 }
 
 
 /** The figures for a route, in the one left panel: the week's figures in the same table as the network's, then the run time strip, late by hour and the worst stops. A picked stop or segment shows in the map popover only. */
-function routeWidgets({ data, v3, dir, band, setPick, route, inStudio, held, lateNote, agency }: {
-  data: { uncertainStart?: { directionId: number; stops: number }[] }; v3: LiveV3; dir: number; band: DashboardBand; setPick: (p: MapPick | null) => void; route: string; inStudio: boolean;
+function routeWidgets({ v3, dir, band, route, inStudio, held, lateNote, agency }: {
+  v3: LiveV3; dir: number; band: DashboardBand; route: string; inStudio: boolean;
   /** CIV-2021: a held route's line, read at the top of the week's figures (it says which of them are hidden). */
   held?: string | null;
   /** CIV-3478: the agency, to find the stored diversion behind a diversion-held line. */
@@ -148,34 +153,26 @@ function routeWidgets({ data, v3, dir, band, setPick, route, inStudio, held, lat
   /** CIV-2222 line B (N133), for an agency with no published on-time window. */
   lateNote: string | null;
 }): PanelWidget[] {
-  const bandData = v3.bands[band] as DashboardBandData;
-  const worst = worstStopRows(v3, bandData, dir, data.uncertainStart ?? [], 3, stopId => setPick({ kind: 'stop', stopId }));
   const hours = routeLateHours(v3);
   const hasRunTime = !!v3.runningTime?.bands[band]?.[String(dir)];
-  const tiles = weekly(v3, band, inStudio);
-  // CIV-5237: weekdays only, and Late, through the same tiles as the week table.
-  const wdPair = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band);
-  const weekdayTiles = inStudio && v3.weekly && wdPair ? kpiTiles({ ...v3.weekly, ...wdPair }, {}, undefined, { oneBunchingFigure: true, window: v3.thresholds }) : [];
-  const weekdaysThin = !!wdPair && ((wdPair.thisWeek.late?.n ?? 0) < LIVE_MIN_SAMPLE || (wdPair.thisWeek.bunching?.gaps ?? 0) < LIVE_MIN_SAMPLE);
-  const lateWeek = inStudio && band === 'all' ? weekForBand(v3.weekly, 'late') : null;
-  const lateTiles = lateWeek ? kpiTiles(lateWeek, {}, undefined, { oneBunchingFigure: true, window: v3.thresholds }) : [];
+  const weekTiles = weekly(v3, band, inStudio);
   // CIV-3478: the diversion line carries a Learn more that opens the Service change explainer, filled in from the stored diversion.
   const diversionKey = held === DIVERSION_LINE && LIVE_DIVERSIONS[liveRouteKey(agency, route)] ? liveRouteKey(agency, route) : null;
   const onHeldLearnMore = diversionKey ? () => window.dispatchEvent(new CustomEvent(OPEN_SERVICE_CHANGE_EVENT, { detail: diversionKey })) : undefined;
+  // CIV-5991: spacing near normal yet many trips count as late: the shared line leads the week's figures (the MCP's route_reliability carries the same line for this band).
+  const spacingLine = nearNormalSpacingLateLine(v3, band);
+  // CIV-5473: that line gives the typical gap itself (weekdays), so the table's Typical gap row (all seven days) steps aside: one spacing figure, said once.
+  const tiles = spacingLine ? weekTiles.filter(k => k.key !== 'typicalGap') : weekTiles;
   const weekLeft = excludingDays(v3.weekly);
   // #1490: the panel names the left-out days once; late by hour adds its own note only when its days differ from the week table's.
   const hourLeft = routeLeftOut(v3);
   const hourLeftShown = excludingText(hourLeft) === weekLeft.text ? undefined : hourLeft;
   return [
     // The week's figures cover the whole route (both directions), while Run time and the stops follow the direction pills.
-    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} period={inStudio ? studioScope(band) : undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lead={held} onLeadLearnMore={onHeldLearnMore} lateNote={lateNote} /> }] : []),
-    // CIV-5237 (Ryan, "1"): Studio adds the same week table over weekdays only, and Late's on the whole-day view.
-    ...(inStudio && weekdayTiles.length ? [{ key: 'week-weekdays', size: 'medium' as const, node: <WeekTable tiles={weekdayTiles} narrow period={studioScope(band)} label={STUDIO_WEEK_EXTRA_TEXT.weekdaysLabel} {...weekCaptions(inStudio)} lead={weekdaysThin ? STUDIO_WEEK_EXTRA_TEXT.thinNote : null} /> }] : []),
-    ...(inStudio && band === 'all' && lateTiles.length ? [{ key: 'week-late', size: 'medium' as const, node: <WeekTable tiles={lateTiles} narrow period={periodWithHours('late')} {...weekCaptions(inStudio)} /> }] : []),
+    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} period={inStudio ? LIVE_CARD_TEXT.recorded(studioScope(band)) : undefined} noteBehindLink={inStudio} label={spacingLine ?? undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} {...weekCaptions(inStudio)} {...weekNotes(weekLeft, lateNote, inStudio)} lead={held} onLeadLearnMore={onHeldLearnMore} /> }] : []),
     ...(!tiles.length && held ? [{ key: 'held', size: 'medium' as const, node: <CardHelpNotice message={held} actionLabel={onHeldLearnMore ? LEARN_MORE_LABEL : undefined} onLearnMore={onHeldLearnMore} /> }] : []),
     ...(hasRunTime ? [{ key: 'run-time', size: 'medium' as const, node: <RunTimeWidget v3={v3} dir={dir} band={band} /> }] : []),
-    ...(hours.length ? [{ key: 'late-hours', size: 'medium' as const, node: <LateByHourSection chart="mini" hours={hours} band={band} overall={routeLateOverall(v3)} days={routeLateDays(v3)} leftOut={hourLeftShown} scope={inStudio ? undefined : BOTH_DIRECTIONS} period={inStudio ? studioScope(band) : undefined} height={40} /> }] : []),
-    ...(worst.length ? [{ key: 'problems', size: 'medium' as const, node: <ProblemsWidget title={LATE_STOPS_TITLE} rows={worst} /> }] : []),
+    ...(hours.length ? [{ key: 'late-hours', size: 'medium' as const, node: <LateByHourSection chart="mini" hours={hours} band={band} overall={routeLateOverall(v3)} days={routeLateDays(v3)} leftOut={hourLeftShown} scope={inStudio ? undefined : BOTH_DIRECTIONS} period={inStudio ? LIVE_CARD_TEXT.recorded(studioScope(band)) : undefined} height={40} /> }] : []),
   ];
 }
 
@@ -340,7 +337,7 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   // CIV-1821: the main map's way back from a route (CardBackLink: small and muted, not a big link over the map).
   const back: PanelWidget = { key: 'back', size: 'medium', node: <CardBackLink onClick={backToNetwork}>{agencyName}</CardBackLink> };
   const routeBody: PanelWidget[] | null = !route ? null
-    : v3 && ready ? [...(routeLossWidget ? [routeLossWidget] : []), ...(slowestWidget ? [slowestWidget] : []), ...routeWidgets({ data: ready, v3, dir: shown, band, setPick, route: ready.route, inStudio, held: ready.held, lateNote, agency: ready.agency })]
+    : v3 && ready ? [...(routeLossWidget ? [routeLossWidget] : []), ...(slowestWidget ? [slowestWidget] : []), ...routeWidgets({ v3, dir: shown, band, route: ready.route, inStudio, held: ready.held, lateNote, agency: ready.agency })]
     : own.kind === 'loading' ? [{ key: 'loading', size: 'medium' as const, node: <LoadingWidget /> }] : [];
   const routePanel = routeBody && [back, ...routeBody];
 

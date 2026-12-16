@@ -4,10 +4,10 @@
  * MCP page (/internal/mcp) and Studio's AI page (CIV-4220).
  */
 import tally from './data/mcp-test-tally.json' with { type: 'json' };
-import { joinList } from './overflowText.ts';
-import { tagsKey, type McpTagsKey } from './mcpInclude.ts';
-import { MCP_APP_LABELS } from './mcpAppLabels.ts';
-import { LOCAL_LOG_GROUP } from './trafficGroup.ts';
+import { joinList } from './overflowText.js';
+import { tagsKey, type McpTagsKey } from './mcpInclude.js';
+import { MCP_APP_LABELS } from './mcpAppLabels.js';
+import { LOCAL_LOG_GROUP } from './trafficGroup.js';
 
 export type TallyApp = 'Claude' | 'Claude Code' | 'Gemini' | 'Codex' | 'Cursor' | 'Claude API';
 /**

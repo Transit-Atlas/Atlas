@@ -30,7 +30,7 @@ type Args = {
 export function useLiveRouteList({ allVehicles, query, layers, localLayers, bounds, visibleSlugs, agencies, statusFeeds, vehiclesBySlug, setFocusArea, setSelectedRoute, setFocusedVehicle }: Args) {
   const routeGroups = useLiveRouteGroups(allVehicles, query, layers, localLayers);
 
-  const { displayedRouteGroups, vehiclesInViewport, monitoredRoutes } = useLiveListModel(routeGroups, allVehicles, bounds, visibleSlugs, agencies);
+  const { displayedRouteGroups, sidebarRouteGroups, offScreenOnly, vehiclesInViewport, monitoredRoutes } = useLiveListModel(routeGroups, allVehicles, bounds, visibleSlugs, agencies);
 
   const handlePlaceClick = useCallback((slug: string) => {
     const bounds = agencyFrameBounds(agencies, slug, LIVE_AGENCY_BBOXES[slug]);
@@ -39,9 +39,6 @@ export function useLiveRouteList({ allVehicles, query, layers, localLayers, boun
     // Land safely above the tracking threshold so vehicles appear right away
     setFocusArea({ bounds, minZoom: MIN_LIVE_ZOOM + 0.2, ts: Date.now() });
   }, [agencies, setFocusArea]);
-
-  const offScreenOnly = displayedRouteGroups.length === 0 && routeGroups.length > 0;
-  const sidebarRouteGroups = offScreenOnly ? routeGroups : displayedRouteGroups;
 
   const multipleAgencies = useMemo(() => {
     const slugs = new Set(sidebarRouteGroups.map(g => g.agencySlug));

@@ -24,6 +24,8 @@ export function useLiveFollow(
   cardRef.current = overlay?.cardRef;
   const endRef = useRef(overlay?.onFollowEnd);
   endRef.current = overlay?.onFollowEnd;
+  // Set when a drag ends Follow, so the cleanup below leaves that drag alone instead of stopping the map (#1877).
+  const endedByDragRef = useRef(false);
 
   // One camera move per update, timed to the vehicle's glide, so the map moves with it but fires one moveend per poll
   // (a move each frame re-ran the map's moveend readers sixty times a second and overran React's update limit).
@@ -48,19 +50,24 @@ export function useLiveFollow(
     return () => { map.off('moveend', rest); };    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, mapLoaded]);
 
-  // Follow ending (card closed, button off, drag) stops its camera move at once, so the map never carries on to the
-  // vehicle's next report after Follow is off.
+  // Follow ending (card closed, button off) stops its camera move at once, so the map never carries on to the
+  // vehicle's next report after Follow is off. A drag ending it needs no stop: the drag has already stopped the
+  // camera, and map.stop() would reset the running drag and forget where the press started, so the release would
+  // read as a click and close the card (#1877).
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded || !key) return;
-    return () => { map.stop(); };
+    return () => {
+      if (endedByDragRef.current) { endedByDragRef.current = false; return; }
+      map.stop();
+    };
   }, [key, mapLoaded, mapRef]);
 
   // A drag by the person (not the map's own easing) ends Follow.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded || !key) return;
-    const onDrag = (e: { originalEvent?: unknown }) => { if (e.originalEvent) endRef.current?.(); };
+    const onDrag = (e: { originalEvent?: unknown }) => { if (e.originalEvent) { endedByDragRef.current = true; endRef.current?.(); } };
     map.on('dragstart', onDrag);
     return () => { map.off('dragstart', onDrag); };
   }, [key, mapLoaded, mapRef]);

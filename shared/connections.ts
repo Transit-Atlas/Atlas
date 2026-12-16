@@ -9,8 +9,8 @@
  * ranks from these functions only, so the list, the detail table and any summary agree.
  */
 import { metresBetween } from './geoDistance.js';
-import { compareRouteNumber } from './sortCompare.ts';
-import { CONNECTION_WINDOWS } from './rules/limits.ts';
+import { compareRouteNumber } from './sortCompare.js';
+import { CONNECTION_WINDOWS } from './rules/limits.js';
 
 /** "Nearby" (Ryan, 2026-11-03): within 400 m in a straight line by default. Labelled by distance, never "connects". */
 export const NEARBY_METERS = 400;

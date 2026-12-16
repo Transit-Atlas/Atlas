@@ -1,4 +1,4 @@
-import { CARD_NOTE } from '../../styles';
+import HoverReadout from '../charts/HoverReadout';
 import { type PeriodKey } from '../../hooks/useIntervalStats';
 import { periodWithHourText } from '../../../shared/noticeCopy';
 import { PERIOD_OVERVIEW_BANDS } from '../../../shared/sparklinePeriods';
@@ -10,9 +10,7 @@ import { PERIOD_OVERVIEW_BANDS } from '../../../shared/sparklinePeriods';
 export function HoveredPeriodName({ period, hour = null, className = '' }: { period: PeriodKey | null; /** #1819: the hovered hour, named beside the period on the card's chart. */ hour?: number | null; className?: string }) {
   if (!period) return null;
   return (
-    <span className={`${CARD_NOTE} pointer-events-none ${className}`} data-testid="hovered-period-name">
-      {periodWithHourText(period, hour)}
-    </span>
+    <HoverReadout className={className} testId="hovered-period-name">{periodWithHourText(period, hour)}</HoverReadout>
   );
 }
 

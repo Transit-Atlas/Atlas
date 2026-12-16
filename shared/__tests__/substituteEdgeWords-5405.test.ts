@@ -30,7 +30,7 @@ describe('substituteBesideFigure (CIV-5405)', () => {
 
 // CIV-5405, found on live data 2026-12-15: the check read the row's figure, not the buses at the stop, so a stop where 1 or 2 of them
 // come said "every 59 min until 12:59 AM", in another stop's clock time.
-describe('the stand-in until / from at a stop where few of the row\'s buses come', () => {
+describe('the stand-in until / from at a stop that counts the row\'s own buses', () => {
   const plain = (t: string | undefined) => t?.replace(/\u2060/g, '').replace(/[\u00a0\u202f]/g, ' ');
   const at = (stop: string, period: 'late' | 'midday' | 'amPeak', layer: unknown = go41) => buildStopRoutes({
     siblingIdsByAgency: { go: new Set([stop]) }, routesByAgency: { go: new Set([(go41.features[0].properties as { routeId: string }).routeId]) },
@@ -41,8 +41,20 @@ describe('the stand-in until / from at a stop where few of the row\'s buses come
     expect(row?.periodText).toBeUndefined();
     expect(plain(row?.tripsText)).toBe('2 trips from 11 PM–2 AM'); // without the stop-edges file, which narrows it to 1 AM
   });
-  it('legitimate: stop 00312, where 3 of its buses come, keeps the until', () => {
-    expect(plain(at('00312', 'late')?.periodText)).toMatch(/^every 59 min until/);
+  it('stop 00312, 3 of its buses, 11:03 PM, 12:03 and 1:00 AM: its own frequency, never 00634\'s 12:59 AM (CIV-6061)', () => {
+    const row = at('00312', 'late');
+    expect(row?.periodText).toBeUndefined();
+    expect(row?.rowHeadway).toBe(59);
+  });
+  it('legitimate: a stop whose own buses end early keeps its own until', () => {
+    const own = structuredClone(go41) as unknown as { features: { properties: Record<string, unknown> }[] };
+    for (const f of own.features) f.properties.stopPeriodEdges = { '00312': { late: [1383, 1500, 3], ownEdge: { late: { until: 1500, every: 59 } } } };
+    expect(plain(at('00312', 'late', own)?.periodText)).toBe('every 59 min until 1 AM');
+  });
+  it('legitimate: a stop with no counts of its own (older data) keeps the stand-in', () => {
+    const older = structuredClone(go41) as unknown as { features: { properties: Record<string, unknown> }[] };
+    for (const f of older.features) delete (f.properties.stopOwnDepartures as Record<string, unknown>)['00312'];
+    expect(plain(at('00312', 'late', older)?.periodText)).toMatch(/^every 59 min until 12:59/);
   });
   it('a stop with counts but none in the period never reads the trips the row makes elsewhere', () => {
     const none = structuredClone(go41) as unknown as { features: { properties: { stopOwnDepartures?: Record<string, Record<string, number>> } }[] };
@@ -50,5 +62,23 @@ describe('the stand-in until / from at a stop where few of the row\'s buses come
     const row = at('00144', 'late', none);
     expect(row?.periodText).toBeUndefined();
     expect(row?.tripsText ?? '').not.toMatch(/trip/);
+  });
+});
+
+import fcx from './fixtures/chapel-hill-fcx-weekday-5405.json';
+import type { TimePeriod } from '../cardTypes';
+
+// CIV-3861 (Ryan, 2026-12-03, "1. Drop them"): a destination with no trips at the stop in the period is left off. A row kept for its line
+// alone slipped past it and read "Irregular".
+describe('a row kept for its line, at a stop where none of its buses come in the period', () => {
+  const at = (stop: string, period: TimePeriod) => buildStopRoutes({
+    siblingIdsByAgency: { ch: new Set([stop]) }, routesByAgency: { ch: new Set([(fcx.features[0].properties as { routeId: string }).routeId]) },
+    layers: { ch: fcx as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period,
+  }).flatMap(r => r.branches).filter(b => b.headsign === 'Westbound');
+  it('Chapel Hill FCX westbound at 8552246, weekday AM peak: no row (was "Irregular")', () => {
+    expect(at('8552246', 'amPeak')).toEqual([]);
+  });
+  it('legitimate: the same stop at midday, 21 buses, keeps its row', () => {
+    expect(at('8552246', 'midday')).toHaveLength(1);
   });
 });
