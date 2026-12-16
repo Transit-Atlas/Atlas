@@ -54,13 +54,15 @@ export function HistoryAgencyPanel({
     [agencyHistory, selectedYear],
   );
 
-  // The header's range ends at the chosen year: years after it are not on screen yet.
-  const throughYears = useMemo(() => {
-    const through = selectedYear > 0 ? selectedYear : Number.POSITIVE_INFINITY;
-    return agencyHistory.routes.flatMap(r => r.snapshots.map(s => s.year).filter(y => y <= through));
-  }, [agencyHistory, selectedYear]);
-  const minYear = throughYears.length ? Math.min(...throughYears) : 0;
-  const maxYear = throughYears.length ? Math.max(...throughYears) : 0;
+  const minYear = useMemo(() => {
+    const all = agencyHistory.routes.flatMap(r => r.snapshots.map(s => s.year));
+    return all.length ? Math.min(...all) : 0;
+  }, [agencyHistory]);
+
+  const maxYear = useMemo(() => {
+    const all = agencyHistory.routes.flatMap(r => r.snapshots.map(s => s.year));
+    return all.length ? Math.max(...all) : 0;
+  }, [agencyHistory]);
 
   const routeRows = useMemo(() => {
     const q = routeQuery.trim().toLowerCase();
@@ -128,7 +130,7 @@ export function HistoryAgencyPanel({
           name={nameParts.primary}
           place={nameParts.secondary}
           back={{ to: HISTORY_BACK_TO_AGENCIES, onClick: onBack }}
-          facts={[countOf(selectedYear > 0 ? yearRoutes.length : agencyHistory.routes.length, 'route'), minYear === maxYear ? String(minYear) : `${minYear}–${maxYear}`].join(' · ')}
+          facts={[countOf(agencyHistory.routes.length, 'route'), minYear === maxYear ? String(minYear) : `${minYear}–${maxYear}`].join(' · ')}
           report={(
             <CardReportButton
               title={`History: ${agencyHistory.name}`}
