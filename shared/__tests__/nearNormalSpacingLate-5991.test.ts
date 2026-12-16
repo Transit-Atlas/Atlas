@@ -20,8 +20,10 @@ const v3With = (midday: WeekMetrics, byHour = hours([0.2, 0.3, 0.4, 0.5, 0.6, 0.
   weekly: {
     minHealthyDays: 4, health: [], comparable: true,
     thisWeek: week({ late: { share: 0.1, n: 500 } }), lastWeek: week(),
-    bands: { midday: { thisWeek: midday, lastWeek: week() } },
+    bands: { midday: { thisWeek: week({ late: { share: 0.1, n: 500 } }), lastWeek: week() } },
+    weekdays: { thisWeek: week({ late: { share: 0.1, n: 500 } }), lastWeek: week(), bands: { midday: { thisWeek: midday, lastWeek: week() } } },
   },
+  adherence: { timepoints: { weekday: { overall: counts(0.5, 500), byHour, byDate: [], byDirection: {} } } },
   bands: {
     all: { stops: [], buildup: [], adherence: { timepoints: { all: { overall: counts(0.5, 500), byHour, byDate: [], byDirection: {} } } } },
     midday: { stops: [], buildup: [], adherence: { timepoints: {} } },
@@ -29,16 +31,18 @@ const v3With = (midday: WeekMetrics, byHour = hours([0.2, 0.3, 0.4, 0.5, 0.6, 0.
 } as unknown as LiveV3);
 
 describe('near-normal spacing, high late share line (CIV-5991)', () => {
-  it('leads with the found gap, then the late share, with the falling-behind sentence where lateness grows', () => {
+  it('reads the weekday figures and leads with the found gap, then the late share', () => {
     expect(nearNormalSpacingLateLine(v3With(week()), 'midday'))
-      .toBe('At midday a vehicle came about every 11 min, against 10 scheduled. Buses fall behind the timetable as the day goes on, so 62% of trips count as late.');
+      .toBe('On weekday middays trips came about every 11 min, against 10 scheduled. They fall behind the timetable as the day goes on, so most count as late.');
+    expect(nearNormalSpacingLateLine(v3With(week({ late: { share: 0.41, n: 500 } })), 'midday')).toMatch(/so many count as late\.$/);
   });
-  it('leaves the falling-behind sentence out where lateness does not grow through the day', () => {
-    const flat = v3With(week(), hours([0.5, 0.5, 0.5, 0.5]));
-    expect(nearNormalSpacingLateLine(flat, 'midday'))
-      .toBe('At midday a vehicle came about every 11 min, against 10 scheduled.');
-    const tooFewHours = v3With(week(), hours([0.2, 0.9]));
-    expect(nearNormalSpacingLateLine(tooFewHours, 'midday')).not.toContain('fall behind');
+  it('a day that recovers by evening still fell behind by midday (Spokane 1)', () => {
+    expect(nearNormalSpacingLateLine(v3With(week(), hours([0, 0.2, 0.5, 0.6, 0.6, 0.6, 0.6, 0.5, 0.4, 0.3, 0.1, 0, 0])), 'midday')).toContain('fall behind');
+  });
+  it('keeps the late share but claims no falling behind where the hours before were as late, or unmeasured', () => {
+    for (const byHour of [hours([0.5, 0.5, 0.5, 0.5]), hours([0.2, 0.3])]) {
+      expect(nearNormalSpacingLateLine(v3With(week(), byHour), 'midday')).toBe('On weekday middays trips came about every 11 min, against 10 scheduled. Most still count as late.');
+    }
   });
   it('passes at each limit and fails just past it, one case per limit', () => {
     const atLimits = week({

@@ -3,7 +3,9 @@ import { LIVE_PATH } from '../pagePaths';
 import { METHOD_TITLE, updatedAgoText } from '../liveWording';
 import { countOf, joinList } from '../overflowText';
 import { headwayAmount, headwayOrBetter } from '../headwayText';
-import { countText, percentText } from '../numberText';
+import { countText } from '../numberText';
+import { PERIOD_IN_SENTENCE } from '../periodWords';
+import type { PeriodKey } from '../rules/periods';
 import { cutoffFactorText, cutoffMinutesText, type Cutoffs } from '../liveCutoffs';
 
 // ---- Live ----
@@ -128,15 +130,15 @@ export const LIVE_FEW_MEASUREMENTS = 'Few measurements. Treat with care.';
 export const LIVE_NO_DEPARTURES_IN_PERIOD = 'No departures in this part of the day.';
 
 /**
- * CIV-5991 (the owner's draft, generalized from "weekday middays" to the part of the day the figures are for):
- * spacing is near normal but many trips count as late, so the line leads with the gap a person at a stop
- * found, then the late share. The second sentence, that buses fall behind as the day goes on, is included
- * only where the day's hours show lateness growing; otherwise it is left out. The limits that decide when
- * it shows are NEAR_NORMAL_SPACING_LATE in shared/rules/live.ts.
+ * CIV-5991 (Ryan picked 1). The approved draft: "On weekday middays a bus came about every 11 min, against 10 scheduled. Buses fall
+ * behind the timetable as the day goes on, so most trips count as late." It says "trips" where the draft says "buses", since the
+ * same line reads for rail (San Francisco's J), and "most" or "many", never the percentage: the Late row under it has that.
  */
-export const nearNormalSpacingLateText = (o: { when: string; recordedGapMin: number; scheduledGapMin: number; lateShare: number; growsThroughDay: boolean }): string => {
-  const found = `${o.when.charAt(0).toUpperCase()}${o.when.slice(1)} a vehicle came about every ${headwayAmount(o.recordedGapMin)}, against ${countText(o.scheduledGapMin)} scheduled.`;
-  return o.growsThroughDay ? `${found} Buses fall behind the timetable as the day goes on, so ${percentText(o.lateShare)} of trips count as late.` : found;
+export const nearNormalSpacingLateText = (o: { band: PeriodKey | 'all'; recordedGapMin: number; scheduledGapMin: number; mostLate: boolean; fallsBehind: boolean }): string => {
+  const when = o.band === 'all' ? 'On weekdays' : o.band === 'midday' ? 'On weekday middays' : `On weekdays ${PERIOD_IN_SENTENCE[o.band]},`;
+  const late = o.mostLate ? 'most' : 'many';
+  return `${when} trips came about every ${headwayAmount(o.recordedGapMin)}, against ${countText(o.scheduledGapMin)} scheduled. ${
+    o.fallsBehind ? `They fall behind the schedule as the day goes on, so ${late} count as late.` : `${late[0].toUpperCase()}${late.slice(1)} still count as late.`}`;
 };
 
 /** A kind of day with no good recordings this week ("No weekends with good recordings this week."). */

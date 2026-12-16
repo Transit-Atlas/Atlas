@@ -18,7 +18,7 @@ import type { DeliveredHourDirection } from './routeMetrics.js';
 import { percentText, countText } from './numberText.js';
 import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS, NEAR_NORMAL_SPACING_LATE } from './rules/live.js';
 import { nearNormalSpacingLateText } from './noticeCopy/live.js';
-import { PERIOD_IN_SENTENCE } from './periodWords.js';
+import { isHourInPeriod, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
 import type { CutoffCounts } from './liveCutoffs.js';
 
 export interface AdherenceCounts {
@@ -421,42 +421,35 @@ export function bunchingSentence(label: string, b: DashboardBunchingBand): strin
 }
 
 /**
- * CIV-5991: lateness grows through the day when the later half of the day's measured hours (each with at
- * least LIVE_MIN_SAMPLE departures, good days only where the file keeps them, as the late-by-hour chart
- * reads them) has a higher weighted late share than the earlier half. Fewer than four such hours cannot
- * show it, so the claim is left out.
+ * CIV-5991: whether weekday trips are later in this part of the day than in the hours before it (over the whole day: later in
+ * its second half than its first), so the line may say trips fall behind as the day goes on. Hours past midnight end the service
+ * day; hours under LIVE_MIN_SAMPLE departures are left out, and with none on either side nothing is claimed.
  */
-function latenessGrowsThroughDay(v3: LiveV3): boolean {
-  const hours = (healthyLateByHour(v3, 'all') ?? v3.bands?.all?.adherence?.timepoints?.all?.byHour ?? [])
-    .filter(h => h.n >= LIVE_MIN_SAMPLE)
-    .sort((a, b) => a.hour - b.hour);
-  if (hours.length < 4) return false;
-  const half = Math.floor(hours.length / 2);
-  const share = (xs: typeof hours) => xs.reduce((a, h) => a + h.lateShare * h.n, 0) / xs.reduce((a, h) => a + h.n, 0);
-  return share(hours.slice(half)) > share(hours.slice(0, half));
+function laterThanEarlierHours(v3: LiveV3, band: DashboardBand): boolean {
+  const hours = (v3.adherence?.timepoints?.weekday?.byHour ?? v3.bands?.all?.adherence?.timepoints?.weekday?.byHour ?? [])
+    .filter(h => h.n >= LIVE_MIN_SAMPLE).map(h => ({ ...h, at: toGtfsHour(h.hour) })).sort((x, y) => x.at - y.at);
+  const start = TIME_PERIODS.find(p => p.key === band)?.startHour ?? hours[Math.floor(hours.length / 2)]?.at;
+  if (start == null) return false;
+  const share = (xs: typeof hours) => xs.reduce((n, h) => n + h.lateShare * h.n, 0) / xs.reduce((n, h) => n + h.n, 0);
+  const before = hours.filter(h => h.at < start), during = hours.filter(h => h.at >= start && (band === 'all' || isHourInPeriod(h.hour, band)));
+  return before.length > 0 && during.length > 0 && share(during) > share(before);
 }
 
 /**
- * CIV-5991: the one line for a part of the day whose spacing is near normal yet whose trips mostly count
- * as late (Spokane 1, San Francisco's J, TTC 941): what a person at a stop found, then the late share.
- * Built once here from this week's figures for the band, under NEAR_NORMAL_SPACING_LATE
- * (shared/rules/live.ts); Live's and Studio's route cards and the MCP's route_reliability read this same
- * function, so they never disagree. Null when any limit fails, or the file has no gap figures to judge by.
- * No figure changes: the line only reads the week's late, bunching and gap figures as they stand.
+ * CIV-5991 (Ryan picked 1: lead with what a person at the stop found, then the late share): the one line for a part of a weekday
+ * whose spacing is near normal while many trips count as late. Read from the week's weekday figures, as the approved words say
+ * ("On weekday middays"), under NEAR_NORMAL_SPACING_LATE. Live's and Studio's route cards and the MCP's route_reliability all
+ * read it here. Null when any limit fails or the file has no weekday or gap figures. No figure changes.
  */
 export function nearNormalSpacingLateLine(v3: LiveV3, band: DashboardBand): string | null {
-  const w = weekForBand(v3.weekly, band)?.thisWeek;
+  const w = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band)?.thisWeek;
   const b = w?.bunching;
   if (!w?.late || !b) return null;
   const { scheduledGapMaxMin, minDepartures, lateShareMin, recordedGapMaxFactor, bunchedOrGappedShareMax } = NEAR_NORMAL_SPACING_LATE;
   const scheduled = b.scheduledGapMin, recorded = b.typicalGapMin;
-  if (scheduled == null || recorded == null || !(scheduled > 0) || !(recorded > 0)) return null;
-  if (scheduled > scheduledGapMaxMin) return null;
-  if (w.late.n < minDepartures) return null;
-  if (w.late.share < lateShareMin) return null;
-  if (recorded > recordedGapMaxFactor * scheduled) return null;
-  if (b.share > bunchedOrGappedShareMax) return null;
-  return nearNormalSpacingLateText({ when: PERIOD_IN_SENTENCE[band], recordedGapMin: recorded, scheduledGapMin: scheduled, lateShare: w.late.share, growsThroughDay: latenessGrowsThroughDay(v3) });
+  if (!scheduled || !recorded || scheduled > scheduledGapMaxMin || recorded > recordedGapMaxFactor * scheduled) return null;
+  if (w.late.n < minDepartures || w.late.share < lateShareMin || b.share > bunchedOrGappedShareMax) return null;
+  return nearNormalSpacingLateText({ band, recordedGapMin: recorded, scheduledGapMin: scheduled, mostLate: w.late.share > 0.5, fallsBehind: laterThanEarlierHours(v3, band) });
 }
 
 export const LINK_LABELS: Record<BunchingLinkKind, string> = {
