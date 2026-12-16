@@ -35,10 +35,12 @@ export default function Pill({ as: Tag = 'button', submit = false, selected: sel
   const state = tone === 'outline' ? (selected ? CONTROL_ACTIVE : OUTLINE)
     : tone === 'glass' ? (selected ? APP_TAB_ACTIVE : APP_TAB_INACTIVE)
     : (selected ? CONTROL_ACTIVE : selectedProp === false ? CONTROL_INACTIVE_OUTLINED : CONTROL_INACTIVE);
+  // A pill that is not a button (and has no link or click of its own) is not clickable: the normal arrow, never a text cursor.
+  const interactive = Tag === 'button' || rest.href != null || rest.onClick != null;
   return (
     <Tag
       {...(Tag === 'button' ? { type: submit ? 'submit' : 'button', 'aria-pressed': tone === 'outline' && !selected ? undefined : selected } : {})}
-      className={`${size === 'segment' ? SEGMENT : FILTER_OPTION} ${state} ${className}`.trim()}
+      className={`${size === 'segment' ? SEGMENT : FILTER_OPTION} ${state}${interactive ? '' : ' cursor-default'} ${className}`.trim()}
       {...rest}
     />
   );

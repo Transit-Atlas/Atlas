@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
+- **Studio's Fleet and Schedules open with the agency card's own top**: the same name, place, links and route count as Live and the main map, with each page's figures below; a mode with no live vehicles now reads "No data", the counts read "In service" and "Scheduled" with the Time choice naming the time, and picking a time of day no longer shows today's live vehicles beside it.
 - **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.
 - **The Atlas MCP's stop lists say where a route continues past its last listed stop**: RTL 98's list ended mid-route with no sign it was partial, so answers now name its real end and say the stops in between are not listed.
 - **Atlas Studio's "what's running near me" now reads one service day**: asked at 4:42 AM on a Monday, it set Sunday's overnight figure beside weekday first and last trips; the first and last trips, the figure for now, and the day named in the answer now all read the day the service belongs to.
