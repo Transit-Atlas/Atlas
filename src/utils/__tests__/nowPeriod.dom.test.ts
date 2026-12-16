@@ -79,13 +79,13 @@ describe('the Time pickers\' Now (CIV-4422)', () => {
 
   it('a followed Now day rolls at the 6 AM service-day change; an unfollowed one stays put', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-11-14T10:59:50Z')); // Saturday 5:59:50 AM in Toronto
+    vi.setSystemTime(new Date('2026-11-14T10:59:50Z')); // Saturday 5:59:50 AM in Toronto: still Friday's service
     const followed = renderHook(() => useNowDay(true, 'America/Toronto'));
     const held = renderHook(() => useNowDay(false, 'America/Toronto'));
-    expect(followed.result.current).toBe('Saturday');
+    expect(followed.result.current).toBe('Weekday');
     act(() => { vi.advanceTimersByTime(NOW_PERIOD_CHECK_MS); });
-    expect(followed.result.current).toBe('Sunday');
-    expect(held.result.current).toBe('Saturday');
+    expect(followed.result.current).toBe('Saturday');
+    expect(held.result.current).toBe('Weekday');
   });
 
   it('a followed Now day re-reads at once when the zone changes', () => {
