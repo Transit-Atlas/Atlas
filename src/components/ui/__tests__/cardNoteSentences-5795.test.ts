@@ -33,7 +33,7 @@ describe('CARD_NOTE holds no sentence (CIV-5795)', () => {
     if (!contents.length) continue;
     it(relative(SRC, f), () => {
       for (const c of contents) {
-        for (const literal of c.split(/[{}]/).filter((_, i) => i % 2 === 0).map(t => t.replace(/<[^>]*>/g, '').replace(/^[^>]*>/, ''))) {
+        for (const literal of c.split(/[{}]/).filter((_, i) => i % 2 === 0).map(t => t.split(/<[^>]*>/).join('').replace(/^[^>]*>/, ''))) {
           expect(isSentence(literal), c).toBe(false);
         }
         for (const name of SENTENCE_NOTES) expect(c, name).not.toMatch(new RegExp(`\\b${name}\\b`));

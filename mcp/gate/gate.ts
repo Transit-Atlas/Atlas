@@ -111,7 +111,7 @@ function installFetch(recording: boolean): () => void {
   const real = globalThis.fetch;
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    if (url.startsWith(LIVE_BASE)) return new Response('', { status: 404 });
+    if (new URL(url).origin === LIVE_BASE) return new Response('', { status: 404 });
     if (!recording) {
       const hit = recorded[url];
       if (!hit) throw new Error(`The gate read ${url}, which isn't in its snapshot: roll the snapshot (--roll live) to record it.`);
