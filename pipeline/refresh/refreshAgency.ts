@@ -25,7 +25,7 @@ import { recordFeedCheck, type FeedCheckFields } from '../feedCheckTracking.js';
 import { buildFeedCandidates } from '../feedSourceCandidates.js';
 import { resolveFeedUrl } from '../feedUrl.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema.js';
-import { peekFeedDates, zipFileDate } from '../feedDates.js';
+import { peekFeedDates, zipFileDate, readFeedTables, weekdayServicesWithoutTrips } from '../feedDates.js';
 import { outputDropRefusal } from '../dropGuard.js';
 import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
@@ -320,7 +320,7 @@ export async function refreshAgency(
     candidates: [{
       slug: agency.slug,
       next,
-      service: { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact },
+      service: { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: weekdayServicesWithoutTrips(await readFeedTables(buf), expiryToday) },
       // CIV-3282: the feed must be this agency's (its stops around the configured center, its agency_name one of ours).
       home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>), feedAgencyNames: await peekAgencyNames(buf, agency.agencyId) },
     }],

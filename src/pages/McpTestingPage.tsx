@@ -10,7 +10,7 @@ import McpTestTallyTabs from './McpTestTallyTabs';
 import { TestQuestions } from './mcp/McpTestQuestions';
 import { PARAGRAPH, SECTIONS, Section, TT } from './mcp/mcpShared';
 import { Overview } from './mcp/McpOverview';
-import { Usage, useUsageDays } from './mcp/McpUsage';
+import { useUsageDays } from './mcp/McpUsage';
 import { Calls } from './mcp/McpCalls';
 
 /**
@@ -49,7 +49,7 @@ export default function McpTestingPage() {
       {/* CIV-5979 (Ryan picked 1): every test question here, with the rounds; the Questions page has only link questions. */}
       <Section id="mcp-questions"><TestQuestions tally={tally} /></Section>
       <Section id="mcp-calls"><Calls include={TESTING_INCLUDE} days={days} /></Section>
-      <Section id="mcp-usage"><Overview include={TESTING_INCLUDE} who={who} /><Usage include={TESTING_INCLUDE} who={who} days={days} onDays={setDays} /></Section>
+      <Section id="mcp-usage"><Overview include={TESTING_INCLUDE} who={who} days={days} onDays={setDays} /></Section>
     </McpPageLayout>
   );
 }

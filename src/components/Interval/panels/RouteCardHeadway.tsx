@@ -419,7 +419,10 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
             <CardHelpNotice message={FIRST_LAST_TRIP_ALLOWANCE_HINT} onLearnMore={onInfoOpen ? () => onInfoOpen('about', { helpTopic: explainerFor('N14') }) : undefined} />
           </div>
         )}
-        {notices.period && (
+        {notices.period?.wholePeriod && !model.groups.some(group => group.hasVisibleRows) && (
+          <CardFigureRow labelWeight="regular" label="" limited limitedLabel={notices.period.text} />
+        )}
+        {notices.period && !notices.period.wholePeriod && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
             <CardHelpNotice message={notices.period.text} />
           </div>
@@ -532,7 +535,8 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                 );
               }
               const shown = row.display(hoveredHour);
-              if (!row.label && !model.collapseGroups && shown.value.displayH == null) return null;
+              // CIV-6218: a filled-in direction keeps its row under the heading even with no name to add (TTC 99: "8 trips from 3–4 PM and 5–7 PM").
+              if (!row.label && !model.collapseGroups && !group.filledIn && shown.value.displayH == null) return null;
               const live = liveProps(d, { headway: shown.value.headway, trunkHeadway: shown.value.trunkHeadway, headwayLabel: shown.value.headwayLabel, limited: shown.value.isLimited, limitedLabel: shown.limitedLabel });
               return (
                 <React.Fragment key={`r${i}`}>

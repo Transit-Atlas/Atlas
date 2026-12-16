@@ -92,6 +92,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5764: a route asked with no agency.
   routeNumberAgencies: (route: string, n: number) => n === 0 ? `No agency in Atlas runs a weekday route named "${route}".` : n === 1 ? `One agency in Atlas runs a weekday route named "${route}".` : `${n} agencies in Atlas run a weekday route named "${route}" (the biggest networks first).`,
   routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. If the conversation already named a city or agency, call find_route again with it.',
+  // #1889: one agency runs it, so there is nothing to ask.
+  routeNumberOne: 'Only this agency runs a route of this name, so answer for it without asking which is meant: call the other tools with the agency and route exactly as listed here, and name the agency in the answer. If the conversation named a different city or agency, call find_route again with it.',
   // CIV-4987 (#1542): a route's name given as the agency ("E Line") matches no agency's name at all.
   findRouteNoAgency: 'No agency has a name like this. If it is a route\'s name, call find_route again with the agency that runs it (its city works too) as agency and this name as route; if the agency isn\'t known, ask which city or agency is meant.',
 
@@ -115,7 +117,9 @@ export const MCP_ANSWER_NOTES = {
   sameName: (agency: string) => `Other ${agency} routes with the same name, often a night or express version on the same street. They serve this street too; combined_frequency between two stops counts them together.`,
 
   // routes_at_frequency
-  shownSlower: (minutes: number) => `Not counted as ${headwayOrBetter(minutes)}: the map's every-${minutes} filter keeps these routes, but their schedule reads "Irregular" or nothing that often. If you name them, give their schedule.`,
+  shownSlower: (minutes: number, onMap: number) => `Not counted as ${headwayOrBetter(minutes)}: the map's every-${minutes} filter keeps these routes, but their schedule reads "Irregular" or nothing that often. If you name them, give their schedule. rank_agencies and compare_agencies count them, as the map does, so they give this agency ${onMap} (routesMeetingOnMap).`,
+  // #1891: rank_agencies gave TransLink 3 routes at 5 minutes where routes_at_frequency listed 1, and neither said why.
+  countedAsMap: 'routesMeeting counts the routes Atlas\'s map keeps at this frequency. routes_at_frequency can list fewer as meeting: it puts a route whose schedule reads slower under shownSlowerThanAsked. If the two differ, say so and that this is why.',
   noneMeeting: (minutes: number) => `No route meets ${headwayOrBetter(minutes)} in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).`,
   someTripsOnly: (more: boolean) => `routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency${more ? ' (someTripsOnly names the first of them)' : ' (someTripsOnly names them)'}: give them, and never say these routes have no service.`,
   leftOutByRule: (minutes: number) => `These routes' typical wait is ${headwayOrBetter(minutes)}, but some of their waits in this part of the day run longer, so the map's every-${minutes} filter leaves them out. Name them when you answer.`,

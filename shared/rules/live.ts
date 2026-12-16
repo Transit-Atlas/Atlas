@@ -450,8 +450,8 @@ export const LIVE_GLIDE_DETOUR_MAX = 3;
  * slides into its strip or a figure that fades to its new value. Reduced motion shows changes at once.
  */
 export const LIVE_CARD_CHANGE_MS = 300;
-/** The vehicle card's stop strip keeps this many rows' height once the trip has earlier stops, so the card doesn't grow on each update. */
-export const LIVE_CARD_STRIP_ROWS = 6;
+/** CIV-6092: how many stops the vehicle card's strip lists before its "Show all stops" switch (plus the next stop). */
+export const LIVE_CARD_FOLDED_STOPS = 3;
 
 /**
  * CIV-5237: the most service dates one Live report run reads, what the recorder keeps of archived positions: the trend

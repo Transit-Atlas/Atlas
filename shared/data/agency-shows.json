@@ -20,6 +20,7 @@
     "mbta": {
       "liveMap": "mac"
     },
+    "moose-jaw": "mac",
     "hocts": "mac",
     "hudsonlink": {
       "default": "public",

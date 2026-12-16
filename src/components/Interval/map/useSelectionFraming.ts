@@ -31,6 +31,11 @@ export interface SelectionFramingInput {
   /** A vehicle card is open over the selected route: the vehicle's frame wins, so the route fit stands down. */
   vehicleCardOpen?: boolean;
   /**
+   * CIV-6092: the stop picked on a Live vehicle card (its composite id), when that pick is the current selection.
+   * Only that pick leaves the map put when the stop is already in view; an ordinary pick flies as it always did.
+   */
+  stopFromVehicleCard?: string | null;
+  /**
    * CIV-6108: the open route arrived from a link hand-off (Live's mapRouteKey form), or null. On a positioned
    * link it keeps the link's position even when it arrives after mount, once the main map's form has been cleared.
    */
@@ -47,7 +52,7 @@ export function useSelectionFraming(
   mapLoaded: boolean,
   {
     agencies, layers, selectedAgencySlug, selectedRoute, selectedStop, initialOnDemandSlug,
-    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding, frameCard, vehicleCardOpen = false, linkRouteKey = null,
+    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding, frameCard, vehicleCardOpen = false, linkRouteKey = null, stopFromVehicleCard = null,
   }: SelectionFramingInput,
 ) {
   const fittedRouteRef = useRef<string | null>(null);
@@ -231,7 +236,8 @@ export function useSelectionFraming(
     }
   }, [selectedRoute, mapLoaded, layers, framePadding, frameCard, vehicleCardOpen, cardWait, mapRef, initialMapCenter, linkRouteKey]);
 
-  // Fly to selected stop when chosen. CIV-4911: once per pick; new layers (a pan, a mode opening) never fly back to it.
+  // Fly to selected stop when chosen. A stop a vehicle card picked needs no move when it is already in view; every
+  // other pick flies as it always did. CIV-4911: once per pick; new layers (a pan, a mode opening) never fly back to it.
   const flownStopRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
@@ -247,6 +253,7 @@ export function useSelectionFraming(
       if (stopFeature && stopFeature.geometry.type === 'Point') {
         const [lon, lat] = stopFeature.geometry.coordinates;
         flownStopRef.current = selectedStop;
+        if (stopFromVehicleCard === selectedStop && map.getBounds().contains([lon, lat])) return;
         moveMapView(map, 'user-pick', { fly: {
           center: [lon, lat],
           zoom: 16,
@@ -255,5 +262,5 @@ export function useSelectionFraming(
         } });
       }
     }
-  }, [selectedStop, mapLoaded, layers, mapRef]);
+  }, [selectedStop, mapLoaded, layers, mapRef, stopFromVehicleCard]);
 }

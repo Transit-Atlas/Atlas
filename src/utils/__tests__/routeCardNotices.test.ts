@@ -271,10 +271,30 @@ describe('#1343: a part-period notice that would name the whole period names the
     expect(plain(n.period?.text)).toBe('This route runs only from 8–10 PM.');
   });
 
-  it('data from before #1343 (no reference-stop hours) keeps the chart\'s hours', () => {
+  it('data from before #1343 (no reference-stop hours) reads Irregular, never "only from" the whole period (CIV-6220)', () => {
     const old = [toDenver, toSprings].map(({ stretchMeta: _m, ...d }) => d);
     const n = routeCardNotices({ ...base, directions: old, model: { ...evening, activeRangeDirections: old }, period: 'evening', maxHeadway: Infinity });
-    expect(plain(n.period?.text)).toBe('This route runs only from 7–11 PM.');
+    expect(plain(n.period?.text)).toBe('Irregular');
+  });
+});
+
+describe('CIV-6220 (#1885): the period line never says "only from" the whole part of the day', () => {
+  const plain = (t?: string | null) => (t ?? '').replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+  // New York's M, weekday: it runs from 5 AM, and its late trips fill 11 PM–2 AM.
+  const line = (hours: Record<number, number>, period: 'late' | 'midday') => {
+    const m = { headsign: 'Middle Village-Metropolitan Av', departuresByHour: hours } as any;
+    const none = { ...model, doesNotRun: true, hasPeriodService: true, hasPartialPeriodService: false, groups: [], activeRangeDirections: [m] } as unknown as RouteCardNoticeInput['model'];
+    return routeCardNotices({ ...base, directions: [m], model: none, period, maxHeadway: Infinity, selectedRouteOutOfFilter: true }).period;
+  };
+
+  it('reads Irregular where the trips fill it (New York M, Late)', () => {
+    const n = line({ 5: 2, 12: 7, 22: 5, 23: 5, 24: 5, 25: 3 }, 'late');
+    expect([n?.code, plain(n?.text), n?.wholePeriod]).toEqual(['N9', 'Irregular', true]);
+  });
+
+  it('keeps the sentence for hours inside it (SEPTA B2, midday)', () => {
+    const n = line({ 8: 8, 9: 7, 13: 2, 14: 4, 15: 5 }, 'midday');
+    expect([plain(n?.text), n?.wholePeriod]).toEqual(['This route runs only from 9–10 AM and 1–3 PM.', undefined]);
   });
 });
 

@@ -295,6 +295,21 @@ describe('when the figures were read, under the sections (CIV-6102)', () => {
     expect(container.querySelector('[data-contents-updated]')).toBeNull();
   });
 
+  it('a line sets "Updated …" apart from the links above it, and none is drawn with nothing above (CIV-6254)', () => {
+    const updated = 'Updated Dec 15, 2026, 9:05 AM.';
+    const links = [{ href: '/internal', label: 'Internal' }];
+    const classOf = (menu: React.ReactElement) => {
+      const { container, unmount } = render(menu);
+      const name = container.querySelector('[data-contents-updated]')!.className;
+      unmount();
+      return name;
+    };
+    for (const menu of [<PageContents items={ITEMS} links={links} updated={updated} />, <PageContents items={ITEMS} updated={updated} />, <PageContents items={[]} links={links} updated={updated} />]) {
+      expect(classOf(menu)).toMatch(/\bmt-3 border-t .*\bpt-3\b/);
+    }
+    expect(classOf(<PageContents items={[]} updated={updated} />)).not.toMatch(/border-t/);
+  });
+
   it('the shared words: "Updated <when>.", and plain words when the moment is missing', async () => {
     const { figuresUpdatedLine } = await import('../../../shared/dateText');
     expect(figuresUpdatedLine('Dec 15, 2026, 9:05 AM')).toBe('Updated Dec 15, 2026, 9:05 AM.');

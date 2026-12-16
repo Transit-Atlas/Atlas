@@ -18,7 +18,8 @@ import { branchRowValue, directionPieceTreatments, namedRowPiece, tailText } fro
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL } from './noticeCopy';
-import { type RouteCardDirectionGroup } from './routeCardDirectionGroups';
+import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
+import { keptRow } from './routeCardKeptRows';
 import { type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
 import { rowNightGrade } from './nightService';
 import { keepLastWordsTogether, type CardRow, type CardRowDisplay, type CardSpanRow, type CardSharedRow, type CardGroup, type RouteCardModelInput, type RouteCardModel } from './routeCardRowTypes';
@@ -75,12 +76,20 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
   // end ("every 30 min from 7:53 AM", rowReadsPeriodEdge): the card shows those rows, and only those (no "limited" beside
   // them), not "no scheduled trips".
   const noFilterValue = contract != null && contract.filterValue == null && !contract.runs;
-  const partPeriodGroups = noFilterValue && period !== 'all'
+  const wordedGroups = noFilterValue && period !== 'all'
     ? directionGroups
       // CIV-2232: a row whose start or end words gave way to "Runs irregularly" (too few or uneven trips) still runs part of the period.
       .map(group => ({ ...group, realTier: group.realTier.filter(direction => { const t = rowTrips(direction, period, { stretch: stretchValues, branchReadings, stretchRunByOthers: stretchRunByOthers.has(direction) }); return rowRuleWords(t) != null || t.irregularPastHour === true; }), span: [] }))
       .filter(group => group.realTier.length > 0 || sharedStretchEdge(group, period, stretchMode) != null)
     : [];
+  // CIV-6218 (#1883): beside a direction that reads its words, the other direction keeps its place where it runs too (CTA X9 weekday
+  // midday: 11 trips to Irving Park with a long break between them, so no figure and no start or end words). It reads its trips and their hours.
+  const tripsOnly = new Map<number, RouteCardDirectionGroup>(wordedGroups.length > 0 && !nightView ? directionGroups
+    .filter(group => !wordedGroups.some(w => w.dirId === group.dirId))
+    .map((group): RouteCardDirectionGroup => ({ ...group, realTier: runningRowsOf(group, directions, period), span: [] }))
+    .filter(group => group.realTier.length > 0)
+    .map(group => [group.dirId, group] as const) : []);
+  const partPeriodGroups = directionGroups.flatMap(group => tripsOnly.get(group.dirId) ?? wordedGroups.filter(w => w.dirId === group.dirId));
   const doesNotRun = noFilterValue && partPeriodGroups.length === 0;
   const displayGroups = doesNotRun ? [] : partPeriodGroups.length > 0 ? partPeriodGroups : collapseGroups ? [directionGroups[0]] : directionGroups;
   const needsNumbered = allLackHeadsigns && !collapseGroups && directionGroups.length > 1;
@@ -431,11 +440,29 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
   // CIV-5144 (Ryan, 2026-12-11, picked 1, "1"): a row with no trips of its own in the period, which would show an empty figure, is
   // hidden (Yakima 2 "to City Hall", a short trip from 6:00 to 6:45 AM on weekdays, at midday and PM peak). A direction left with
   // nothing to show reads as any direction with no rows in the period does.
-  const groups = shownGroups.map(g => {
+  const visibleGroups = shownGroups.map(g => {
     const hidden = g.rows.filter(row => !row.night && rowHasNoOwnTrips(row.feature, period) && rowShowsNothing(row.display(null).value));
     if (hidden.length === 0) return g;
     const rows = g.rows.filter(row => !hidden.includes(row));
     return { ...g, rows, hasVisibleRows: g.hasVisibleRows && (rows.length > 0 || g.shared != null || g.spanRows.length > 0) };
+  });
+  // CIV-6218 (#1883): a direction with a trip in the period never reads "No trips". Where it has nothing to show, it reads its stretch's
+  // figure, else its trips and the hours they run in ("11 trips from 9–10 AM and 1–3 PM"), the words a kept row has (CIV-3676).
+  const groups = nightView ? visibleGroups : visibleGroups.map((g, gi) => {
+    const tripsRow = tripsOnly.get(g.dirId);
+    if (!tripsRow && g.hasVisibleRows) return g;
+    const fillIn = (realTier: ShapeProperties[]) => buildGroup({ ...g.source, realTier, span: [] }, gi, false).rows;
+    const filled = (rows: CardRow[]): CardGroup => ({ ...g, shared: null, onlySharedPasses: false, rows, spanRows: [], hasVisibleRows: true, filledIn: true });
+    const main = tripsRow ? null : stretchReadRowOf(g.source, directions, period);
+    const read = main ? fillIn([main]).filter(row => !rowShowsNothing(row.display(null).value)) : [];
+    if (read.length > 0) return filled(read);
+    const kept = fillIn(tripsRow?.realTier ?? runningRowsOf(g.source, directions, period)).map(row => (rowHasNoOwnTrips(row.feature, period)
+      // Its trips run under another sign, so the direction's own hours count and no destination is named.
+      ? { ...keptRow(row, period, noRegularLabel), label: '', originOnly: undefined, unnamed: true as const }
+      : keptRow(row, period, noRegularLabel)));
+    // A row whose trips all miss the map's stop in the period has none to count; it stays only where no other row has any.
+    const counted = kept.filter(row => row.display(null).limitedLabel !== noRegularLabel);
+    return kept.length === 0 ? g : filled(counted.length > 0 ? counted : kept.slice(0, 1));
   });
 
   // #1230: the issue report states what the card shows, row by row, read from the same groups and rows (it used to

@@ -163,6 +163,17 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
     }
   }
 
+  // CIV-6258: the feed lists weekday service but no trip runs on a weekday. Judged from the feed alone, so it holds where
+  // day-lost has no baseline (a new agency, or a live timetable that ended long ago: how Moose Jaw's file went out). Live
+  // data with no weekdays either is already that way, so holding it would change nothing.
+  const weekdayServices = input.service?.weekdayWithoutTrips ?? [];
+  if (weekdayServices.length && next.counts.routes > 0 && !next.dayFeatures?.Weekday) {
+    const message = `the feed lists weekday service (${weekdayServices.slice(0, ROUTE_SHIFT_MAX_LISTED).join(', ')}) but no trip in it runs on a weekday`;
+    flags.push(live?.dayFeatures && !live.dayFeatures.Weekday
+      ? flag(slug, 'weekday-empty', 'yellow', `${message}; the live data is the same, so this does not block`)
+      : flag(slug, 'weekday-empty', 'red', message));
+  }
+
   for (const peer of peers) {
     if (peer.slug === slug || next.counts.routes === 0) continue;
     const level: GateLevel = peer.hidden ? 'yellow' : 'red';
@@ -227,7 +238,7 @@ const LOSS_FLAGS = new Set<GateFlagName>(['drop', 'empty', 'line-lost']);
 /**
  * CIV-3979 (Ryan picked "1" on CIV-3975): every red flag gets who it goes to and the gate's own cause. A lost line whose
  * calendar contradicts its own name ("Nov - May" ending Dec 1) holds for the publisher, and so do the losses it explains
- * (drop, empty, line-lost); everything else red goes to Ryan with its message as proof. Passes need nothing here: an
+ * (drop, empty, line-lost); so does a feed whose weekday calendar has no trips (CIV-6258); everything else red goes to Ryan with its message as proof. Passes need nothing here: an
  * ID-only change, a seasonal pause and a same-season match are already yellow.
  */
 export function sortHolds(flags: GateFlag[], gone: readonly LostLine[], contact: string | null): GateFlag[] {
@@ -237,6 +248,7 @@ export function sortHolds(flags: GateFlag[], gone: readonly LostLine[], contact:
     if (contradictions.length && LOSS_FLAGS.has(f.flag)) {
       return { ...f, sort: 'publisher' as const, cause: `broken feed: ${contradictions.map(g => g.contradiction).join('; ')}`, contact };
     }
+    if (f.flag === 'weekday-empty') return { ...f, sort: 'publisher' as const, cause: `broken feed: ${f.message}`, contact };
     return { ...f, sort: 'ryan' as const, cause: `needs Ryan: ${f.flag}: ${f.message}` };
   });
 }

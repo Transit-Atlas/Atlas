@@ -216,7 +216,8 @@ export default function LiveRoutePerformance({ slug, routeShortName, vehicles, f
   // the day says so in the card's own words; its Scheduled lines are empty then, so nothing is compared against them.
   const minuteMs = Math.floor(now / 60_000) * 60_000;
   const noTrips = useMemo(() => noTripsAt?.(minuteMs) ?? null, [noTripsAt, minuteMs]);
-  const notRunningNote = noTrips ? <CardHelpNotice message={noTrips} /> : null;
+  // CIV-6247: never with a live vehicle on the card, whatever the timetable reads: TTC 86 said it wasn't running above its own buses.
+  const notRunningNote = noTrips && vehicles.length === 0 ? <CardHelpNotice message={noTrips} /> : null;
   // CIV-3173 part 2: the card measures on the recordings' own clock where it reads them, so the map and Studio agree.
   const clockMs = clockSec != null ? clockSec * 1000 : now;
   // #1619: the directions that get a figures block below (the same test as the render), reported to the card.
