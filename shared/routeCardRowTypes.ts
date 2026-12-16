@@ -23,6 +23,8 @@ export interface CardRow {
   feature: ShapeProperties;
   /** The destination text on the row (with its origin when two rows share a destination). */
   label: string;
+  /** CIV-6218: its trips run under another sign than its destination, so nothing that lists the row names the destination. */
+  unnamed?: true;
   /** What hovering the row sends (none for a row without a destination). */
   hover: HoveredBranch | null;
   /** CIV-3805: the label naming only the origin, and the destination words it leaves out; used only under a row naming that destination. */

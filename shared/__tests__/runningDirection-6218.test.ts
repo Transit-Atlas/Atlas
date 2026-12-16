@@ -24,6 +24,12 @@ describe('a running direction stays on the route card', () => {
     expect(lines(rowsOf('ttc 99'), 'pmPeak').flat()).toEqual(['Arrow Rd: 8 trips from 3–4 PM and 5–7 PM', 'to Jane: every 14 min from 5:11 PM']);
   });
 
+  it('OC Transpo 24 Saturday late: trips under another sign count in their direction, with no destination named', () => {
+    const all = lines(rowsOf('octranspo 24 Saturday'), 'late').flat();
+    expect(all.filter(l => l.endsWith(': 2 trips from 11 PM–1 AM'))).toHaveLength(1);
+    expect(all.join()).not.toContain('St-Laurent');
+  });
+
   it.each(Object.keys(routes) as Array<keyof typeof routes>)('%s: every direction with a trip has a row, in every part of the day', route => {
     const rows = rowsOf(route);
     for (const { key } of TIME_PERIODS) {

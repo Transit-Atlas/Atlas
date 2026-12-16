@@ -456,7 +456,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     const main = tripsRow ? null : stretchReadRowOf(g.source, directions, period);
     const read = main ? fillIn([main]).filter(row => !rowShowsNothing(row.display(null).value)) : [];
     if (read.length > 0) return filled(read);
-    const kept = fillIn(tripsRow?.realTier ?? runningRowsOf(g.source, directions, period)).map(row => keptRow(row, period, noRegularLabel));
+    const kept = fillIn(tripsRow?.realTier ?? runningRowsOf(g.source, directions, period)).map(row => (rowHasNoOwnTrips(row.feature, period)
+      // Its trips run under another sign, so the direction's own hours count and no destination is named.
+      ? { ...keptRow(row, period, noRegularLabel), label: '', originOnly: undefined, unnamed: true as const }
+      : keptRow(row, period, noRegularLabel)));
     // A row whose trips all miss the map's stop in the period has none to count; it stays only where no other row has any.
     const counted = kept.filter(row => row.display(null).limitedLabel !== noRegularLabel);
     return kept.length === 0 ? g : filled(counted.length > 0 ? counted : kept.slice(0, 1));

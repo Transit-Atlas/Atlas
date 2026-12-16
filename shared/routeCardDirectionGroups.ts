@@ -248,7 +248,10 @@ export function runningRowsOf(group: RouteCardDirectionGroup, directions: readon
   if (listed.length > 0) return listed;
   const stretches = stretchRowFeatures(own, period);
   if (stretches.length > 0) return stretches;
-  return own.length > 0 ? [own.reduce((a, b) => (trips(b) > trips(a) ? b : a))] : [];
+  if (own.length > 0) return [own.reduce((a, b) => (trips(b) > trips(a) ? b : a))];
+  // Every trip runs under another sign (OC Transpo 24 Saturday late: 2 trips to Blair, none to St-Laurent): the direction's main row stands for
+  // them, and the card leaves its destination out. A short trip's row doesn't (Yakima 2 "to City Hall" counts the whole route's trips).
+  return directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && trips(d) > 0 && d.stretchRole === 'main').slice(0, 1);
 }
 
 /**

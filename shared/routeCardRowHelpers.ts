@@ -61,7 +61,7 @@ export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string
       : `; each branch ${frequencyWithLowText(branchHeadways[branchHeadways.length - 1], branchHeadways[0], 'about', { maxRatio: Infinity })}`}`, shared: true as const }]
     : [];
   // The report's whole job is completeness: a row whose label is empty (redundant with its section) still gets one (#300).
-  const branchLines = shown.map(({ row }) => ({ label: row.label || row.feature.headsign?.trim() || directionBranchFallback(row.feature.directionId ?? gi), value: reportRowValueText(row) }));
+  const branchLines = shown.map(({ row }) => ({ label: row.label || (row.unnamed ? group.boundLabel : row.feature.headsign?.trim()) || directionBranchFallback(row.feature.directionId ?? gi), value: reportRowValueText(row) }));
   const spanLines = group.spanRows.filter(span => span.label).map(span => ({ label: span.label, value: limitedWord }));
   return [...sharedLines, ...branchLines, ...spanLines];
 }
