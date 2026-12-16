@@ -24,6 +24,11 @@ on:
         type: string
 
 env:
+  # CIV-6037: the switches the release sets, so History reads routes as the map does.
+  ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+  ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+  ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+  ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
   TZ: America/Toronto
   OUT: tmp/history-backfill
   ATLAS_HISTORY_V2: '1'

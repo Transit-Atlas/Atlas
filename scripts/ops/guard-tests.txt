@@ -1,7 +1,10 @@
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files as text or walks the repo, so
 # `vitest related` never finds it. Worker checks (run-checks.sh, the cloud worker check) and merge checks run all of them.
 # scripts/ops/guardTests.test.ts fails when a test that looks like a guard is missing here: add its path, sorted.
+local-api/__tests__/buildStatsJob-6006.test.ts
+local-api/__tests__/devServerHandlers-6006.test.ts
 local-api/__tests__/liveReadKeyFile-5732.test.ts
+local-api/__tests__/localOnly-6079.test.ts
 local-api/__tests__/publishedFiles.test.ts
 mcp/agencyLookup-5340.test.ts
 mcp/agencyWithRouteWords-1806.test.ts
@@ -34,6 +37,7 @@ mcp/lateStopsVsRoute-5494.test.ts
 mcp/listAgenciesRouteNames-1656.test.ts
 mcp/liveGaps-1594.test.ts
 mcp/liveWeekdaysDays-5492.test.ts
+mcp/localCallLog.test.ts
 mcp/macAgencies.test.ts
 mcp/mcpCopies-5339.test.ts
 mcp/mcpToolRules-4972.test.ts
@@ -50,11 +54,13 @@ mcp/round3Tools-4418.test.ts
 mcp/routeLeadingZero-1816.test.ts
 mcp/routeSpanOneReader-1720.test.ts
 mcp/routesByHoursFirst-2284.test.ts
+mcp/scheduleFirst-5967.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
 mcp/spokaneDemoFindings-1849.test.ts
 mcp/spokaneLiveLink-5878.test.ts
 mcp/stampedVersion-5152.test.ts
+mcp/standardsMiss-1563.test.ts
 mcp/stationPlatforms-4982.test.ts
 mcp/stopEdgesStaged-5390.test.ts
 mcp/stopFrequencyRouteNotHere-2330.test.ts
@@ -81,12 +87,14 @@ pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyBackfillWeekendParity-5110.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
+pipeline/__tests__/historyMapCheck-6037.test.ts
 pipeline/__tests__/historyPastPeriodKeepsStreetcars-5858.test.ts
 pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
 pipeline/__tests__/historyRereadAlreadyRead-4374.test.ts
 pipeline/__tests__/historySameFeed-4374.test.ts
+pipeline/__tests__/historySwitchOff-6037.test.ts
 pipeline/__tests__/historyV1OverV2Guard.test.ts
 pipeline/__tests__/historyV1Reread-4851.test.ts
 pipeline/__tests__/historyV2Restore-6037.test.ts
@@ -105,6 +113,7 @@ pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
 pipeline/__tests__/rebuildKeepsNoTrip-5184.test.ts
 pipeline/__tests__/refreshDropGuard.test.ts
+pipeline/__tests__/refreshSafetyStop-6063.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
 pipeline/__tests__/refusedConfigKey-5960.test.ts
 pipeline/__tests__/releaseDiffAnchorWeekGuard-5563.test.ts
@@ -125,6 +134,7 @@ scripts/__tests__/agencyLinkCheck.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
+scripts/__tests__/botPrStub-6044.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
@@ -184,6 +194,7 @@ scripts/__tests__/prerenderLiveSummary.test.ts
 scripts/__tests__/publicDataUrl-5661.test.ts
 scripts/__tests__/publicTierGuard.test.ts
 scripts/__tests__/publishFlags.test.ts
+scripts/__tests__/r2Inventory-5833.test.ts
 scripts/__tests__/readingParity.test.ts
 scripts/__tests__/rebuildResumeCheck.test.ts
 scripts/__tests__/rebuildWorkflowFailures.test.ts
@@ -199,6 +210,7 @@ scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
 scripts/__tests__/studioLiveSkip-5681.test.ts
+scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
 scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workerMergeCheck-5075.test.ts
@@ -296,6 +308,8 @@ src/__tests__/thousandsCommaGuard.test.ts
 src/__tests__/viewLoadingPill.test.tsx
 src/apps/__tests__/failedAgenciesPill.test.ts
 src/apps/history/__tests__/historyScheduleChanges-5227.test.ts
+src/apps/intervalView/__tests__/filtersEmptyView-5801.test.ts
+src/apps/live/__tests__/liveCardTripsToday-5473.test.tsx
 src/apps/live/__tests__/liveDirectionOnceGuard-1619.test.ts
 src/apps/live/__tests__/liveRouteCardOneGuard-5297.test.ts
 src/apps/live/__tests__/vehicleCardBackGuard-5302.test.ts
@@ -304,6 +318,7 @@ src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts
 src/apps/live/components/__tests__/noReplacementBusesNotice.test.ts
 src/apps/studio/__tests__/agencyCardOnce-5554.test.ts
+src/apps/studio/__tests__/fleetNowPanel.test.tsx
 src/apps/studio/__tests__/liveVehiclesOnlyPanel.test.ts
 src/apps/studio/__tests__/studioBusSearch-6001.test.tsx
 src/apps/studio/__tests__/studioBuses-5994.test.tsx
@@ -320,6 +335,7 @@ src/apps/studio/__tests__/studioSharedGuard.test.ts
 src/components/Interval/__tests__/agencyCardLivePills.test.tsx
 src/components/Interval/__tests__/cardFigureRowGuard.test.tsx
 src/components/Interval/__tests__/civ987CardDump.test.tsx
+src/components/Interval/__tests__/hourBarColour-6065.test.tsx
 src/components/Interval/__tests__/liveRowTwoLines.test.tsx
 src/components/Interval/__tests__/rowNoticeRepeat.test.ts
 src/components/Interval/__tests__/searchHeadCounts.test.ts
@@ -349,9 +365,12 @@ src/components/__tests__/spokenNameMatchesText.test.tsx
 src/components/__tests__/topBarTransitionGuard.test.ts
 src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
+src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
+src/components/ui/__tests__/figureCard-6071.test.ts
+src/components/ui/__tests__/hintLabel-6074.test.tsx
 src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
@@ -406,6 +425,7 @@ src/pages/__tests__/mcpColumnWidths-5501.test.ts
 src/pages/__tests__/mcpQuestions-5500.test.tsx
 src/pages/__tests__/mcpQuestionsPage-5772.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
+src/pages/__tests__/mcpToolChart-5978.test.tsx
 src/pages/__tests__/mcpTwoPages-5775.test.ts
 src/pages/__tests__/pageShell-5347.test.tsx
 src/pages/__tests__/trafficSplit-5774.test.ts
@@ -459,4 +479,3 @@ shared/__tests__/externalQuestionPaging-5772.test.ts
 src/context/__tests__/mapRoutes-5794.test.ts
 src/utils/__tests__/centreTimezone-5794.test.ts
 src/utils/__tests__/studioFollowCentre-5797.test.ts
-src/apps/studio/__tests__/weekTrendGapFits-5888.test.tsx

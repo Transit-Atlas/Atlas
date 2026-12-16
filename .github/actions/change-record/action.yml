@@ -9,6 +9,18 @@ inputs:
     description: ATLAS_INTERNAL_RECORDS_TOKEN (fine-grained, contents write on Atlas-Internal only)
     required: false
     default: ''
+  r2-account-id:
+    description: The R2 account, and the bucket below, read with read-only keys. GitHub's machines get 403 from the public address.
+    required: true
+  r2-bucket-name:
+    description: The public bucket's name.
+    required: true
+  r2-read-key-id:
+    description: secrets.R2_RO_ACCESS_KEY_ID. Never a key that can write.
+    required: true
+  r2-read-secret:
+    description: secrets.R2_RO_SECRET_ACCESS_KEY
+    required: true
 runs:
   using: composite
   steps:
@@ -27,7 +39,12 @@ runs:
     - name: Write the change record
       if: steps.token.outputs.have == 'true'
       shell: bash
-      run: nice -n 10 npx tsx scripts/records/change-record.ts --out "$RUNNER_TEMP/change-record.json"
+      env:
+        R2_ACCOUNT_ID: ${{ inputs.r2-account-id }}
+        R2_BUCKET_NAME: ${{ inputs.r2-bucket-name }}
+        R2_ACCESS_KEY_ID: ${{ inputs.r2-read-key-id }}
+        R2_SECRET_ACCESS_KEY: ${{ inputs.r2-read-secret }}
+      run: nice -n 10 npx tsx scripts/records/change-record.ts --from-r2 --out "$RUNNER_TEMP/change-record.json"
     - uses: actions/checkout@v4
       if: steps.token.outputs.have == 'true'
       with:
@@ -61,6 +78,11 @@ runs:
         done
         echo "::warning::The change record for $id was written but could not be pushed to Atlas-Internal."
         exit 1
+    # The calling step is continue-on-error, so a failure here shows as a green step (release-mxp2f3yr, 2026-12-15).
+    - name: Say so when the record was not saved
+      if: failure() && steps.token.outputs.have == 'true'
+      shell: bash
+      run: echo "::error title=No change record::This release's change record was not saved to Atlas-Internal. Write it by hand before two more releases replace the files it compares."
     # The checkout sits inside the workspace; later steps of the calling job use git there, so it must not be left behind.
     - name: Remove the Atlas-Internal checkout
       if: always()

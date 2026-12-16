@@ -85,7 +85,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     return {
       agency: a.name, day: dayType, every: minutes, span: spanText, periodsTested: periods.map(periodWithHours),
       ...(split?.edge.length ? { periodsPartlyInSpan: split.edge.map(periodWithHours) } : {}),
-      figureNote: MCP_ANSWER_NOTES.figureTypical(FIGURE_LABELS.typical),
+      figureNote: MCP_ANSWER_NOTES.standardsFigures(FIGURE_LABELS.typical),
       tested: res.rows.length, pass: pass.length, fail: fail.length, routesOnDay: res.routesOnDay, notRunningInSpan: res.notRunning.length,
       // CIV-4902 (round 5 AG6): each tested part of the day's missing routes, counted here, so "6 of 8 miss the evening" is read, not
       // counted from the failing rows (HSR: the answer said 6 and left out the 52). Span-edge misses (first and last trips) aren't a part of the day's.

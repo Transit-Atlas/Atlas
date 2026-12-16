@@ -1,0 +1,79 @@
+name: "Agencies: weekly uncovered-feed list"
+
+# CIV-5834: once a week, list the MobilityDatabase GTFS feeds in Canada and the US that no Atlas agency covers yet
+# (pipeline/discover-gaps.ts, ranked by metro population) and commit the list to Atlas-Internal at
+# docs/data/gap-candidates.json, the list AGENCY_BACKLOG.md links to. Read only against Atlas: nothing is written to R2
+# and no agency is added. With no ATLAS_INTERNAL_RECORDS_TOKEN it prints a warning and skips.
+
+on:
+  schedule:
+    # Mondays 11:00 UTC, an hour before the weekly change roll-up.
+    - cron: '0 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agency-gaps-weekly
+  cancel-in-progress: false
+
+jobs:
+  gaps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RECORDS_TOKEN: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+    steps:
+      - name: Need the records token
+        id: token
+        run: |
+          if [ -z "$RECORDS_TOKEN" ]; then
+            echo "::warning::ATLAS_INTERNAL_RECORDS_TOKEN is not set, so the uncovered-feed list was not written."
+            echo "have=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.have == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.token.outputs.have == 'true'
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+        if: steps.token.outputs.have == 'true'
+      # The index isn't committed (CIV-2975).
+      - run: npm run build:agency-data
+        if: steps.token.outputs.have == 'true'
+      - name: List uncovered feeds
+        if: steps.token.outputs.have == 'true'
+        run: npx tsx pipeline/discover-gaps.ts --limit 100 --out "$RUNNER_TEMP/gap-candidates.json"
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.have == 'true'
+        with:
+          repository: Transit-Atlas/Atlas-Internal
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          path: _atlas-internal
+          persist-credentials: false
+      - name: Commit the list to Atlas-Internal
+        if: steps.token.outputs.have == 'true'
+        working-directory: _atlas-internal
+        run: |
+          set -euo pipefail
+          # CIV-5856: the token is given to git for this step only; the checkout leaves none in .git/config.
+          auth="$(printf 'x-access-token:%s' "$RECORDS_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          cp "$RUNNER_TEMP/gap-candidates.json" docs/data/gap-candidates.json
+          git config user.name "Ryan Hanna"
+          git config user.email "36575799+ryanphanna@users.noreply.github.com"
+          git add docs/data/gap-candidates.json
+          if git diff --cached --quiet; then echo "The uncovered-feed list is unchanged."; exit 0; fi
+          git commit -m "Weekly uncovered-feed list (discover-gaps, CIV-5834)"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase --quiet
+          done
+          echo "::warning::The uncovered-feed list was written but could not be pushed to Atlas-Internal."
+          exit 1

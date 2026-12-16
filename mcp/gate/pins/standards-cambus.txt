@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 6,
  "pass": 0,
  "fail": 6,
@@ -50,13 +50,13 @@ ok: true
   {
    "route": "31",
    "name": "31 — Red Route",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
-    "some trips (4), but no regular frequency"
+    "every 30 min until 8:50 PM"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min until 8:50 PM, then no regular service, not every 15 min or better"
    ],
    "first": "6:25 AM",
    "last": "8:40 PM",
@@ -65,13 +65,13 @@ ok: true
   {
    "route": "32",
    "name": "32 — Blue Route",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
-    "some trips (4), but no regular frequency"
+    "every 30 min until 8:56 PM"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min until 8:56 PM, then no regular service, not every 15 min or better"
    ],
    "first": "6:02 AM",
    "last": "8:40 PM",
@@ -80,13 +80,13 @@ ok: true
   {
    "route": "34",
    "name": "34 — Research Park",
-   "why": [
-    "Midday: every 50 min (every 50 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 50 min",
     "some trips (2), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 50 min (every 50 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "6 AM",
    "last": "7:22 PM",
@@ -95,13 +95,13 @@ ok: true
   {
    "route": "41",
    "name": "41 — Hawk Lot-Hospital",
-   "why": [
-    "Midday: every 20 min (every 20 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 20 min",
-    "some trips (5), but no regular frequency"
+    "every 20 min until 8:30 PM"
+   ],
+   "why": [
+    "Midday: every 20 min (every 20 min), not every 15 min or better",
+    "Evening: every 20 min until 8:30 PM, then no regular service, not every 15 min or better"
    ],
    "first": "4:40 AM",
    "last": "8:20 PM",
@@ -110,13 +110,13 @@ ok: true
   {
    "route": "42",
    "name": "42 — Hawkeye-Pentacrest",
-   "why": [
-    "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (7), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 40 min",
-    "some trips (7), but no regular frequency"
+    "every 40 min until 8:57 PM"
+   ],
+   "why": [
+    "Midday: every 40 min (every 40 min), not every 15 min or better",
+    "Evening: every 40 min until 8:57 PM, then no regular service, not every 15 min or better"
    ],
    "first": "6:06 AM",
    "last": "9:06 PM",
@@ -125,13 +125,13 @@ ok: true
   {
    "route": "52",
    "name": "52 — Finkbine-Pentacrest",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:01 PM"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min until 9:01 PM, then no regular service, not every 15 min or better"
    ],
    "first": "5:21 AM",
    "last": "9:03 PM",

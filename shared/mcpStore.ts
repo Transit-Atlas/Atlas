@@ -16,7 +16,7 @@ import type { HistoryNetwork } from './historyNetwork';
 import type { TimetableIndex } from './timetable';
 
 /** One public agency as the catalog lists it. */
-export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; noFeedEndRolling?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null;  center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
+export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; /** The agency's own time zone (its catalog meta), so end-date wording reads its local date. */ timezone?: string | null; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; noFeedEndRolling?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null;  center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
 
 /** A route line from an agency's published route file (GeoJSON LineString), before the map's own normalisation. */
 export interface McpFeature { geometry: { type: string } | null; properties: Record<string, unknown> }
@@ -46,7 +46,11 @@ export type RankWait = number | null | [number, number];
  * map filter's reading (shared/routeHeadwayFilter.ts routeFilterReading): what "every N or better" counts by (CIV-2014).
  * Summaries built before it have none; they count by waitMinutes.
  */
-export interface PeriodFigure { period: string; hours: string; waitMinutes: number | null; shown: string; meaning?: string; warning?: string; filter?: RouteFilterReading }
+export interface PeriodFigure {
+  period: string; hours: string; waitMinutes: number | null; shown: string; meaning?: string; warning?: string; filter?: RouteFilterReading;
+  /** CIV-5687: a list row's schedule where directions end at different times inside the period, with both ends (shown names one direction's). Absent otherwise, and in files built before it. */
+  schedule?: string;
+}
 
 /**
  * Everything the list-style tools need about one route on one day, so they never read its rows: its names and mode,

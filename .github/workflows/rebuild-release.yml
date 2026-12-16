@@ -55,6 +55,11 @@ on:
           - history
           - publish
           - promote
+      skip_history:
+        description: 'Publish only (CIV-6037). Leave the public History file as it is: skips "Rebuild history config". For a release while saved schedules are known to be wrong.'
+        required: false
+        default: false
+        type: boolean
       agencies:
         description: 'Dry run only. Space-separated agency slugs (e.g. "ttc translink") whose regenerated JSON (routes, stops, corridors, trips, stops-meta) is uploaded as an artifact.'
         required: false
@@ -192,6 +197,8 @@ jobs:
               *) echo "Unknown flag: $flag. Allowed:$allowed"; exit 1 ;;
             esac
           done
+          # CIV-6037: every switch is said, on or off: a build stops on one that isn't (pipeline/publishFlags.ts).
+          for flag in $allowed; do echo "$flag=0" >> "$GITHUB_ENV"; done
           for flag in $FLAGS_INPUT; do
             echo "$flag=1" >> "$GITHUB_ENV"
             echo "Flag on for this dry run: $flag"
@@ -735,6 +742,12 @@ jobs:
           node-version: '24'
           cache: npm
 
+      # CIV-6063: a rebuild reads each agency's week from today's date, like the refresh, so while the refresh safety stop
+      # is on it can publish what the stop is holding back. A warning only: whoever started this run decides.
+      - name: Warn while the refresh safety stop is on
+        continue-on-error: true
+        run: node pipeline/refreshSafetyStop.ts --warn-rebuild
+
       - run: npm ci
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
@@ -1049,7 +1062,7 @@ jobs:
       # Writes atlas/history-config.json to the LIVE bucket straight away; it is not gated by the
       # publish step below.
       - name: Rebuild history config
-        if: inputs.start_at != 'publish' && inputs.start_at != 'promote'
+        if: inputs.start_at != 'publish' && inputs.start_at != 'promote' && !inputs.skip_history
         run: npm run build-history
         env:
           ATLAS_HISTORY_V2: '1'
@@ -1119,6 +1132,8 @@ jobs:
           for pair in $ALLOW_INPUT; do allow_args+=(--allow "$pair"); done
           npm run publish-data-release -- "${allow_args[@]}"
         env:
+          # CIV-6066: asks GitHub how each old rebuild run ended, before its folder may go.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -1134,6 +1149,10 @@ jobs:
         uses: ./.github/actions/change-record
         with:
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
+          r2-bucket-name: ${{ secrets.R2_BUCKET_NAME }}
+          r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       # Only now, with the release public, do the top-level agency files (local dev and beta-only
       # agencies read them) take this run's copies (CIV-522). A failed promote is rerun alone with

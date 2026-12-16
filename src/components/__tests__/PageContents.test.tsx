@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { backLinkLabel } from '../../../shared/backLinks';
+import { backLinkLabel, pageTopLinkLabel } from '../../../shared/backLinks';
 import { PAGE_NAMES } from '../../../shared/pageNames';
 import PageContents, { activeSectionIndex, headingScrolledPast, listScrolls, LIST_SCROLL_SLACK_PX } from '../PageContents';
 
@@ -174,7 +174,7 @@ describe('the page title moves above the list at any scroll speed (CIV-4893)', (
 
   it('shows the title after a slow scroll, 2 px at a time', () => {
     renderPage();
-    const shown = screen.getAllByText('Analytics').find(el => el.tagName === 'P')!;
+    const shown = screen.getAllByText('Analytics').find(el => el.tagName === 'A')!;
     expect(shown.className).toMatch(/opacity-0/);
     scrollHeading(300, -200, -2);
     expect(shown.className).toMatch(/opacity-100/);
@@ -186,6 +186,68 @@ describe('the page title moves above the list at any scroll speed (CIV-4893)', (
     expect(headingScrolledPast({ isIntersecting: false, boundingClientRect: { top: HEADER - HEIGHT + 1 }, rootBounds: { top: HEADER } })).toBe(true);
     expect(headingScrolledPast({ isIntersecting: false, boundingClientRect: { top: 2000 }, rootBounds: { top: HEADER } })).toBe(false);
     expect(headingScrolledPast({ isIntersecting: true, boundingClientRect: { top: 100 }, rootBounds: { top: HEADER } })).toBe(false);
+  });
+});
+
+// The page name above the list (Build stats and every page with "On this page") goes back to the top of the page.
+describe('the page name in the side menu goes back to the top', () => {
+  let reduceMotion = false;
+  beforeEach(() => {
+    reduceMotion = false;
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { cb(0); return 0; });
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduced-motion') ? reduceMotion : false, media: query, addEventListener() {}, removeEventListener() {} }));
+    window.history.replaceState(null, '', '/analytics#two');
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    delete (document.documentElement as unknown as Record<string, unknown>).scrollTop;
+    delete (document.documentElement as unknown as Record<string, unknown>).scrollHeight;
+    window.history.replaceState(null, '', '/');
+  });
+  const renderPage = () => render(
+    <main>
+      <h1>Analytics</h1>
+      <PageContents title="Analytics" items={ITEMS} />
+      {ITEMS.map(item => <section key={item.id} id={item.id}>{item.label} text</section>)}
+    </main>,
+  );
+  const topLink = () => screen.getByRole('link', { name: pageTopLinkLabel('Analytics') });
+
+  it('is a real link with the menu hover and hand cursor, named for going to the top', () => {
+    renderPage();
+    const link = topLink();
+    expect(link.textContent).toBe('Analytics');
+    expect(link.getAttribute('href')).toBe('#');
+    expect(link.getAttribute('aria-hidden')).toBeNull();
+    expect(link.className).toMatch(/hover:underline/);
+    expect(link.className).toMatch(/cursor-pointer/);
+  });
+
+  it('scrolls smoothly to the top, drops the section from the address without a new history entry, clears the marked section and moves focus to the main heading', () => {
+    renderPage();
+    scrollTo({ one: -900, two: 100, three: 1000 });
+    expect(current()).toEqual(['Two']);
+    const pushState = vi.spyOn(window.history, 'pushState');
+    fireEvent.click(topLink());
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    expect(pushState).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+    expect(current()).toEqual([]);
+    scrollTo({ one: -900, two: 100, three: 1000 });
+    expect(current()).toEqual([]);
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it('scrolls at once when the reader prefers reduced motion', () => {
+    renderPage();
+    reduceMotion = true;
+    fireEvent.click(topLink());
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
   });
 });
 
@@ -206,6 +268,38 @@ describe('the back entry in the "On this page" list (CIV-4925)', () => {
     const files = execSync('git grep -l "DocsPageLayout" -- "src/**/*.tsx"', { encoding: 'utf8' }).split('\n').filter(f => f && !f.includes('__tests__') && !f.endsWith('DocsPageLayout.tsx'));
     expect(files.length).toBeGreaterThan(5);
     for (const f of files) expect([f, /backLinkLabel\(|BACK_ARROW|\.back\}/.test(readFileSync(f, 'utf8'))]).toEqual([f, false]);
+  });
+});
+
+// CIV-6102 (Ryan: "should this go underneath the on this page instead"): when the page's figures were read sits
+// under the menu's sections as one small quiet line, wide screens only; the page shows the same line under its
+// title where the side menu is not shown.
+describe('when the figures were read, under the sections (CIV-6102)', () => {
+  it('shows the one line under the section links, wide screens only', () => {
+    const { container } = render(<PageContents items={ITEMS} links={[{ href: '/internal/mcp', label: 'MCP' }]} updated="Updated Dec 15, 2026, 9:05 AM." />);
+    const line = container.querySelector('[data-contents-updated]');
+    expect(line?.textContent).toBe('Updated Dec 15, 2026, 9:05 AM.');
+    expect(line?.className).toMatch(/hidden/);
+    expect(line?.className).toMatch(/lg:block/);
+    expect(line?.className).toMatch(/text-xs/);
+    expect(line?.className).toMatch(/text-\[var\(--text-muted\)\]/);
+    const nav = container.querySelector('nav')!;
+    expect(nav.textContent!.indexOf('Updated Dec 15')).toBeGreaterThan(nav.textContent!.indexOf('Three'));
+    expect(nav.textContent!.indexOf('Updated Dec 15')).toBeGreaterThan(nav.textContent!.indexOf('MCP'));
+  });
+
+  it('shows it under a links-only menu too, and nothing when the page passes no line', () => {
+    const { container, rerender } = render(<PageContents items={[{ id: 'a', label: 'A' }]} links={[{ href: '/internal/mcp', label: 'MCP' }]} updated="Updated Dec 15, 2026, 9:05 AM." />);
+    expect(container.querySelector('[data-contents-updated]')?.textContent).toBe('Updated Dec 15, 2026, 9:05 AM.');
+    rerender(<PageContents items={ITEMS} />);
+    expect(container.querySelector('[data-contents-updated]')).toBeNull();
+  });
+
+  it('the shared words: "Updated <when>.", and plain words when the moment is missing', async () => {
+    const { figuresUpdatedLine } = await import('../../../shared/dateText');
+    expect(figuresUpdatedLine('Dec 15, 2026, 9:05 AM')).toBe('Updated Dec 15, 2026, 9:05 AM.');
+    expect(figuresUpdatedLine(null)).toBe('Updated time not recorded.');
+    expect(figuresUpdatedLine(undefined)).toBe('Updated time not recorded.');
   });
 });
 

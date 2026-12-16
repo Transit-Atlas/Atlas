@@ -39,4 +39,8 @@ describe('top bar transition (CIV-5733)', () => {
     expect(studio).toMatch(/<ModeFoldSlot container=\{headerPortal\}>/);
     expect(studio).not.toMatch(/<StudioChips container=\{headerPortal\}/);
   });
+  it("the top bar runs its folds by drawn frames, and CI opens and closes every app's tab in a real browser", () => {
+    expect(read('src/appView/AppHeaderBar.tsx')).toMatch(/steadyFolds\(barRef\.current\)/);
+    expect(read('.github/workflows/site-page-checks.yml')).toMatch(/scripts\/ci\/topBarFold\.ts/);
+  });
 });

@@ -76,6 +76,8 @@ import { zipSha256 } from './feedPeek.js';
 import { historyFeedConfig } from './historyFeedConfig.js';
 import type { HistoryV2SidecarRoute } from '../shared/historyV2.js';
 import { flagValue } from './cliFlags.js';
+import { headlineFromTrunkFromEnv } from './pieces.js';
+import { applyPublishFlags } from './publishFlags.js';
 
 function args(name: string): string[] {
   const out: string[] = [];
@@ -87,6 +89,9 @@ async function main(): Promise<void> {
   const slug = flagValue('--slug');
   const zipDir = flagValue('--zip-dir');
   if (!slug || !zipDir) throw new Error('Usage: backfill-history-v2.ts --slug <slug> --zip-dir <dir> [--out-dir <dir>] [--overwrite] [--bus-only]');
+  // CIV-6037: every file this writes says it was read by the route's main stretch, so stop where that reading is off.
+  applyPublishFlags();
+  if (!headlineFromTrunkFromEnv()) throw new Error('ATLAS_HEADLINE_FROM_TRUNK is not 1: routes would be read by their slowest branch, but saved as read by their main stretch. Set the release switches (pipeline/publishFlags.ts).');
   const outDir = resolve(flagValue('--out-dir') ?? 'tmp/history-v2');
   const index = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<Record<string, any>> };
   const listed = index.agencies.find(a => a.slug === slug);

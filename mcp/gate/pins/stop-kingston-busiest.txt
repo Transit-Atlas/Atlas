@@ -71,25 +71,25 @@ ok: true
      "towards": "Montreal Street",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 31 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "St. Lawrence College",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 31 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 30 min",
+    "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
     "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM",
     "Overnight (2–6 AM)": "Irregular"
    }
@@ -102,10 +102,10 @@ ok: true
      "towards": "Division Street",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min from 6:56 AM",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 59 min",
+      "AM peak (6–9 AM)": "Every 30 min from 6:56 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 59 min from 7 PM to 11 PM",
       "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
      }
     }
@@ -122,23 +122,23 @@ ok: true
      "towards": "Cataraqui Centre via Princess St",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 31 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 31 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 31 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Downtown via Princess St",
      "direction": 1,
      "periods": {
-      "PM peak (3–7 PM)": "every 27 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "PM peak (3–7 PM)": "Every 27 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 30 min"
+    "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM"
    }
   },
   {
@@ -149,17 +149,17 @@ ok: true
      "towards": "St. Lawrence College",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 31 min",
+      "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
       "Midday (9 AM–3 PM)": "12 trips from 9 AM⁠–⁠3 PM",
-      "PM peak (3–7 PM)": "every 30 min"
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "CFB Kingston",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 31 min",
-      "PM peak (3–7 PM)": "every 30 min; every 30 min until 6:02 PM"
+      "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM; Every 30 min from 3 PM to 6:02 PM"
      }
     },
     {
@@ -167,13 +167,13 @@ ok: true
      "loopsBackHere": true,
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min; every 30 min until 6:02 PM"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM; Every 30 min from 3 PM to 6:02 PM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 30 min"
+    "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM"
    }
   },
   {
@@ -184,26 +184,26 @@ ok: true
      "towards": "Express - Cataraqui Centre via Front/Bayridge",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 12 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 12 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 12 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 12 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Express - Downtown via Princess St",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 25 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 23 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 25 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 23 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
    "allDestinations": {
-    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM",
-    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM",
+    "Overnight (2–6 AM)": "1 trip from 5⁠–⁠6 AM"
    }
   },
   {
@@ -214,26 +214,25 @@ ok: true
      "towards": "Express - Downtown via Bayridge/Front",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 12 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 12 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 12 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 12 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Express - Cataraqui Centre via Princess",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 24 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 23 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 24 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 23 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
    "allDestinations": {
-    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM",
-    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
    }
   },
   {
@@ -244,16 +243,16 @@ ok: true
      "towards": "Express - Queen's/KGH via Highway 15",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
       "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
-      "PM peak (3–7 PM)": "every 15 min"
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Express - Downtown",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM"
      }
     },
     {
@@ -261,7 +260,7 @@ ok: true
      "direction": 0,
      "periods": {
       "PM peak (3–7 PM)": "1 trip from 6⁠–⁠7 PM",
-      "Evening (7–11 PM)": "every 30 min"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -277,21 +276,21 @@ ok: true
      "towards": "Express - Innovation / Highway 15",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Express - Innovation / Highway 15 via CFB",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
    "allDestinations": {
-    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
    }
   },
   {
@@ -302,26 +301,26 @@ ok: true
      "towards": "Express - Cataraqui Centre via Brock/Bath",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min; every 15 min from 6:27 AM",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min; every 15 min until 8:45 PM, then every 30 min",
-      "Late (11 PM–2 AM)": "every 25 min; every 25 min until 12:05 AM"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM; Every 15 min from 6:27 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM; Every 15 min from 7 PM to 8:45 PM, then every 30 min to 11 PM",
+      "Late (11 PM–2 AM)": "Every 25 min from 11 PM to 2 AM; Every 25 min from 11 PM to 12:05 AM"
      }
     },
     {
      "towards": "Express - Cataraqui Centre via Downtown",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 18 min; every 15 min from 6:27 AM",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 30 min; every 15 min until 8:45 PM, then every 30 min"
+      "AM peak (6–9 AM)": "Every 18 min from 6 AM to 9 AM; Every 15 min from 6:27 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM; Every 15 min from 7 PM to 8:45 PM, then every 30 min to 11 PM"
      }
     }
    ],
    "allDestinations": {
-    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+    "Overnight (2–6 AM)": "1 trip from 5⁠–⁠6 AM"
    }
   },
   {
@@ -332,29 +331,29 @@ ok: true
      "towards": "Express - King's Crossing via Division",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 22 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 22 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Express - King's Crossing via Downtown",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 17 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 21 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 17 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 21 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Express - Downtown",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 41 min",
-      "Evening (7–11 PM)": "every 30 min until 9:24 PM"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 41 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 9:24 PM"
      }
     }
    ],
@@ -370,18 +369,18 @@ ok: true
      "towards": "Express - Downtown",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 23 min",
-      "PM peak (3–7 PM)": "every 50 min",
-      "Evening (7–11 PM)": "every 30 min until 8:22 PM"
+      "AM peak (6–9 AM)": "Every 23 min from 6 AM to 9 AM",
+      "PM peak (3–7 PM)": "Every 50 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 8:22 PM"
      }
     },
     {
      "towards": "Express - Cataraqui Centre via Brock/Bath",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 39 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 39 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -394,10 +393,10 @@ ok: true
      "towards": "Express - Montreal Street Park & Ride",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -410,19 +409,19 @@ ok: true
      "towards": "Princess / Midland",
      "direction": 0,
      "periods": {
-      "Late (11 PM–2 AM)": "every 30 min"
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     },
     {
      "towards": "Bus Terminal",
      "direction": 1,
      "periods": {
-      "Late (11 PM–2 AM)": "every 30 min"
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     }
    ],
    "allDestinations": {
-    "Overnight (2–6 AM)": "1 trip from 2⁠–⁠3 AM"
+    "Overnight (2–6 AM)": "4 trips from 2⁠–⁠3 AM and 4⁠–⁠6 AM"
    }
   }
  ],

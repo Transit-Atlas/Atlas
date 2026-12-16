@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 10,
  "pass": 0,
  "fail": 10,
@@ -57,13 +57,13 @@ ok: true
   {
    "route": "Boreas Pass Loop",
    "name": "Boreas Pass Loop",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "7:05 AM",
    "last": "12:17 AM (after midnight)"
@@ -71,13 +71,13 @@ ok: true
   {
    "route": "Copper Mountain",
    "name": "Copper Mountain",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "12:30 AM (after midnight)"
@@ -85,13 +85,13 @@ ok: true
   {
    "route": "Frisco - Breckenridge",
    "name": "Frisco - Breckenridge",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "12:35 AM (after midnight)"
@@ -99,13 +99,13 @@ ok: true
   {
    "route": "Frisco - Silverthorne",
    "name": "Frisco - Silverthorne",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "6:15 AM",
    "last": "1 AM (after midnight)"
@@ -113,13 +113,13 @@ ok: true
   {
    "route": "Silverthorne - Dillon - Keystone",
    "name": "Silverthorne - Dillon - Keystone",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "5:32 AM",
    "last": "12:15 AM (after midnight)"
@@ -127,13 +127,13 @@ ok: true
   {
    "route": "Silverthorne Loop",
    "name": "Silverthorne Loop",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "5:58 AM",
    "last": "12:53 AM (after midnight)"
@@ -141,12 +141,12 @@ ok: true
   {
    "route": "Swan Meadow",
    "name": "Swan Meadow",
-   "why": [
-    "Evening: every 43 min (every 43 min), not every 15 min or better"
-   ],
    "figures": [
     "every 15 min",
     "every 43 min"
+   ],
+   "why": [
+    "Evening: every 43 min (every 43 min), not every 15 min or better"
    ],
    "first": "6:36 AM",
    "last": "12:36 AM (after midnight)"
@@ -154,13 +154,13 @@ ok: true
   {
    "route": "Swan Mountain Flyer",
    "name": "Swan Mountain Flyer",
-   "why": [
-    "Midday: every 120 min (every 120 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 120 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 120 min (every 120 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:39 AM",
    "last": "5:20 PM",
@@ -169,13 +169,13 @@ ok: true
   {
    "route": "Wildernest Loop",
    "name": "Wildernest Loop",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6:15 AM",
    "last": "12:22 AM (after midnight)"
@@ -183,13 +183,13 @@ ok: true
   {
    "route": "X Flyer",
    "name": "X Flyer",
-   "why": [
-    "Midday: every 101 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "Irregular",
     "no service"
+   ],
+   "why": [
+    "Midday: every 101 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:15 AM",
    "last": "4:50 PM",

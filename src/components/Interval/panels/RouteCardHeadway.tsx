@@ -6,7 +6,7 @@ import type { Agency } from '../../../App';
 import type { OpenInfoFn } from '../../InfoPanel';
 import { routeLabels, formatBranchLabel } from '../../../../shared/format';
 import { HeadwaySparkline } from '../HeadwaySparkline';
-import { branchHourStack, routeHourModel, stableBranchColors, stackBranches, stackHeadway } from '../../../../shared/hourChartModel';
+import { branchHourStack, directionHourTrips, routeHourModel, stableBranchColors, stackBranches, stackHeadway } from '../../../../shared/hourChartModel';
 import { getCachedAgencyGeo } from '../../../lib/agencyGeo';
 import { tripTimeSeriesFor, type PublishedRunningTimes } from '../../../utils/tripTime';
 import RouteCardTitle from '../../RouteCardTitle';
@@ -24,6 +24,7 @@ import {
   FlaggableValue,
   type CardReportButtonHandle,
   REPORT_REASON,
+  SidebarCardSection,
 } from '../cardUi';
 import { CARD_NOTE, CARD_NOTICE, CARD_NOTICE_FOOTER } from '../../../styles';
 import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
@@ -132,6 +133,10 @@ export interface RouteCardHeadwayProps {
   /** Live (#1877): a destination row's live vehicles, a count under its name that opens them. The first row naming a
    *  destination (its key) carries it. */
   rowLive?: (feature: ShapeProperties) => { key: string; subLabel: string; /** Live gaps: the row's bold live line over its timetable (CIV-3158). */ gap?: LiveRowGap; onClick?: () => void; /** The row's vehicles, listed right under it when opened (Ryan, 2026-11-27: never a separate list). */ below?: React.ReactNode } | null;
+  /** Live (CIV-5473): drawn in place of the schedule's chart, so a Live card never shows scheduled service as if it ran. Null draws no chart. */
+  chart?: React.ReactNode;
+  /** Live (CIV-5473): the heading over the direction rows, with its right end ("Buses on the route", "Live now"). */
+  rowsHeading?: { label: string; end: string };
   /** Live (CIV-5253): a line under the card's name ("Locations last updated at …" while the route's vehicles aren't reporting). */
   titleNote?: React.ReactNode;
   /** Live (#1877): rows after a direction's own rows, for live vehicles whose trips end at a stop no row goes to. */
@@ -166,6 +171,8 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   extra,
   rowLive,
   sharedLive,
+  chart,
+  rowsHeading,
   titleNote,
   directionExtra,
 }) => {
@@ -269,7 +276,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           {notices.variants.text}
         </p>
       )}
-      {!nightView && (() => {
+      {chart !== undefined ? chart : !nightView && (() => {
         const HOURS = SPARKLINE_HOURS;
         // CIV-3515, CIV-3890: each direction's bars come from its reading, which reads the card's own Shared stretch value for each hour's period.
         const readings = directionReadings({
@@ -284,7 +291,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         const hoveredSingleBranch = hoveredBranch?.headsign != null;
         // One hourly series per direction (the direction pills), the inline chart's series, its gap colours,
         // the default branch stack and the route's y-axis top, from the shared hour model (CIV-1118).
-        const { perDirection, defaultMerged, hasTrunkSparkline, mergedMaxGaps, defaultStackedByHour, scaleMaxFreq } =
+        const { perDirection, defaultMerged, hasTrunkSparkline, defaultStackedByHour, scaleMaxFreq } =
           routeHourModel({ groups: displayGroups, directions: currentRoute.directions, primaryMultiBranch, period, hours: HOURS, colorOf: branchColorOf, readingOf: g => readings.of(g, period) });
         // A selected branch row (CIV-512) keeps the chart and its scale: the bars become that direction's
         // trips each hour, split by branch (part-day branches too), each segment its own trips on the
@@ -356,7 +363,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         });
         // CIV-4882 (Strategy, 2026-12-09): an hour with trips but no gap figure draws a grey "n trips" bar. The trips are each
         // direction's at the stop the card reads (its rows read at the map's stop); where the directions differ, the fewer.
-        const tripsInHour = (group: DirectionGroup, h: number) => Math.max(0, ...stackBranches(group).map(row => Number((row.departuresByHour as Record<string, number> | undefined)?.[h] ?? 0)));
+        const tripsInHour = (group: DirectionGroup, h: number) => directionHourTrips(group.dirId, stackBranches(group), h, readings.headlineIn);
         const tripsByHour = Object.fromEntries(HOURS.filter(h => merged[h] == null).map(h => {
           const counts = perDirection.map(({ group }) => tripsInHour(group, h)).filter(n => n > 0);
           return [h, counts.length ? Math.min(...counts) : 0];
@@ -368,7 +375,6 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
             <HeadwaySparkline
               byHour={merged}
               tripsByHour={tripsByHour}
-              maxGapByHour={mergedMaxGaps}
               stackedByHour={stackedByHour}
               // The legend always names the default stack (none when there is none), so a selection never adds or swaps it.
               legendStackedByHour={defaultStackedByHour ?? {}}
@@ -386,6 +392,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           </>
         );
       })()}
+      {rowsHeading && <SidebarCardSection label={rowsHeading.label} end={rowsHeading.end}>{null}</SidebarCardSection>}
       <SidebarCardList>
         <RouteCardRows
           model={model}
@@ -462,8 +469,10 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
     };
     // #1877: the first row naming a destination carries its live vehicles; `extra` lists the destinations none carry.
     const liveProps = (feature: ShapeProperties | undefined, schedule: RowSchedule): { props: Partial<React.ComponentProps<typeof CardDirectionRow>>; below: React.ReactNode } => {
-      const live = rowLive && feature ? rowLive(feature) : null;
-      if (!live || claimedLive.has(live.key)) return { props: {}, below: null };
+      if (!rowLive) return { props: {}, below: null };
+      const live = feature ? rowLive(feature) : null;
+      // CIV-5473: a row without vehicles of its own still says "scheduled", never a bold figure with a dot under "Live now".
+      if (!live || claimedLive.has(live.key)) return { props: liveOrScheduleProps(null, schedule), below: null };
       claimedLive.add(live.key);
       // Ryan, 2026-11-27: "Why is the number of vehicles on a third line instead of on the fist line like i asked": the
       // destination with its vehicles at the right on line 1. CIV-3158 (Ryan, 2026-11-28): then the live gaps, bold with

@@ -12,6 +12,7 @@ import { useGroupsInView } from '../live/liveVehicles/useLiveListModel';
 import { useViewport } from '../../context/ViewportContext';
 import { useLiveRouteGroups } from '../live/liveVehicles/useLiveRouteGroups';
 import { splitRouteKey } from '../../../shared/routeKey';
+import type { LiveRowGap } from '../../../shared/liveWording';
 
 const NO_LAYERS: Record<string, GeoJSON.FeatureCollection> = {};
 
@@ -30,9 +31,9 @@ export function useStudioRunning(slug: string, vehicles: LiveVehicle[]) {
 
 /**
  * CIV-6000 (Ryan: "i literally asked for these both to be brought up to parity"): every route with a vehicle on screen now, each with
- * its count and how many are late, under the agency's weekly figures: main Live's own list (RouteGroupList), under its title.
+ * how far apart its vehicles are now (CIV-6089: its slower direction's reading, or its count with none) and how many are late, under the agency's weekly figures: main Live's own list (RouteGroupList), under its title.
  */
-export default function StudioRunningRoutes({ running: { groups: running, offScreenOnly }, only = null, none = null, onPick }: { running: ReturnType<typeof useStudioRunning>; /** The routes of the card's picked mode pill (CIV-5554); null for all. */ only?: ReadonlySet<string> | null; /** Said when none of those is out, so the list never just vanishes. */ none?: string | null; /** The route's number, as riders know it. */ onPick: (routeShortName: string) => void }) {
+export default function StudioRunningRoutes({ running: { groups: running, offScreenOnly }, only = null, none = null, gaps, onPick }: { running: ReturnType<typeof useStudioRunning>; /** The routes of the card's picked mode pill (CIV-5554); null for all. */ /** Each route's live spacing by its route key (CIV-6089); absent, every row shows its count. */ gaps?: ReadonlyMap<string, LiveRowGap>; only?: ReadonlySet<string> | null; /** Said when none of those is out, so the list never just vanishes. */ none?: string | null; /** The route's number, as riders know it. */ onPick: (routeShortName: string) => void }) {
   const { agencies } = useAgencies();
   const colorMode = useColorMode();
   const groups = useMemo(() => (only ? running.filter(g => only.has(g.routeShortName)) : running), [only, running]);
@@ -42,7 +43,7 @@ export default function StudioRunningRoutes({ running: { groups: running, offScr
       {/* The rows carry their own side spacing, as in main Live's panel. */}
       <div className="-mx-4">
         {offScreenOnly && <OutsideViewHead vehicles={groups.reduce((n, g) => n + g.vehicles.length, 0)} />}
-        <RouteGroupList groups={groups} selectedRoute={null} colorMode={colorMode} multipleAgencies={false} agencies={agencies} onRouteClick={key => onPick(splitRouteKey(key).routeId)} />
+        <RouteGroupList groups={groups} selectedRoute={null} colorMode={colorMode} multipleAgencies={false} agencies={agencies} gaps={gaps} onRouteClick={key => onPick(splitRouteKey(key).routeId)} />
       </div>
     </SidebarCardSection>
   );

@@ -38,7 +38,7 @@ export interface ArtifactSummary {
   resumingRoutes?: Record<string, string>;
   /** CIV-3974: routes with trips in the feed but none in the read week or later, and the calendar that served each last. */
   endedRoutes?: Record<string, EndedRoute>;
-  /** CIV-5563: route ids with trips in the anchor week (the week after the run date) that the week read has none of. A lost line with one is never passed as plain. */
+  /** CIV-5563: route ids with trips in the anchor week (the week after the run date), or (CIV-6064) in the ordinary weeks either side of a holiday week, that the week read has none of. A lost line with one is never passed as plain. */
   anchorWeekRoutes?: string[];
   /** CIV-4398: every route's last service date in the feed (YYYYMMDD); older artifacts lack it. */
   routeLastDates?: Record<string, string>;

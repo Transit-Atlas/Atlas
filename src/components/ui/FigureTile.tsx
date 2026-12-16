@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Card from './Card';
-import { KPI_TILE } from '../../apps/live/components/kpiTileStyle';
+import HintLabel from './HintLabel';
+import { FIGURE_CARD } from './figureCard';
 import { ANALYTICS_COPY as C } from '../../../shared/analyticsReport';
 import { signedPercentText } from '../../../shared/numberText';
 
@@ -16,28 +17,31 @@ export function changeLine(now: number, before: number, days: number): string {
 
 /**
  * One key figure: its name, the main period's figure, the shorter period's, and a line under them. CIV-5781: `period` names
- * the main figure's period under the name; `hint` is the figure's definition, shown on hover (the name is underlined dotted).
+ * the main figure's period under the name; `hint` is the figure's definition, shown on hover, focus or tap (HintLabel).
  */
-export default function FigureTile({ name, value, shorter, note, period, hint }: { name: string; value: string; shorter?: string; note: string; period?: string; hint?: string }) {
+export default function FigureTile({ name, value, shorter, note, period, hint }: { name: string; value: string; shorter?: string; note?: string; period?: string; hint?: string }) {
   return (
-    <Card tone="surface" padding="tight">
-      <dt className="text-xs font-bold leading-5 text-[var(--text-muted)]">
-        {hint ? <span title={hint} className="cursor-help underline decoration-dotted underline-offset-2">{name}</span> : name}
+    <Card tone="surface" padding="tight" className={FIGURE_CARD.frame}>
+      <dt className={FIGURE_CARD.name}>
+        {hint ? <HintLabel hint={hint}>{name}</HintLabel> : name}
         {period && <span className="block font-normal">{period}</span>}
       </dt>
-      <dd className={`${KPI_TILE.value} sm:text-4xl`}>{value}</dd>
+      <dd className={FIGURE_CARD.value}>{value}</dd>
       {shorter != null && <dd className="mt-1 text-xs leading-5 text-[var(--text-primary)]">{shorter}</dd>}
-      <dd className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{note}</dd>
+      {note && <dd className={FIGURE_CARD.line}>{note}</dd>}
     </Card>
   );
 }
 
-/** The tiles' layout: three counts across, then two (or, CIV-5781's site page, four) below. */
-export function FigureTiles({ top, bottom, bottomFour = false }: { top: ReactNode; bottom: ReactNode; bottomFour?: boolean }) {
+/**
+ * The tiles' layout: three counts across, then two (or, CIV-5781's site page, four) below. `topPairs` (CIV-6117, Build
+ * stats' six): rows of three on a computer, pairs below lg.
+ */
+export function FigureTiles({ top, bottom, bottomFour = false, topPairs = false }: { top: ReactNode; bottom?: ReactNode; bottomFour?: boolean; topPairs?: boolean; }) {
   return (
     <dl className="mt-4 space-y-3">
-      <div className="grid grid-cols-3 gap-3">{top}</div>
-      <div className={`grid grid-cols-2 gap-3${bottomFour ? ' lg:grid-cols-4' : ''}`}>{bottom}</div>
+      <div className={`grid gap-3 ${topPairs ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-3'}`}>{top}</div>
+      {bottom && <div className={`grid grid-cols-2 gap-3${bottomFour ? ' lg:grid-cols-4' : ''}`}>{bottom}</div>}
     </dl>
   );
 }

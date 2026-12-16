@@ -21,7 +21,7 @@ import { joinList } from '../../shared/overflowText';
 import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
 import { nameWords } from '../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
-import { periodFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shownMeets } from './figures';
+import { listFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shownMeets, startsOrEndsPartway } from './figures';
 import { allNightService, isNightRoute, nightGradeOf, runsThroughNight } from './night';
 import { daySummaries, loaded, store, summaries } from './state';
 
@@ -124,7 +124,7 @@ export function summarize(r: RouteRows): RouteSummary {
   return {
     key: r.key, name: r.name, shortName: r.shortName, longName: r.longName, mode: r.mode,
     routeIds: [...new Set(r.rows.map(row => String(row.routeId)))],
-    figures: Object.fromEntries(PERIOD_KEYS.map(k => [k, periodFigure(r, k)])) as Record<PeriodKey, PeriodFigure>,
+    figures: Object.fromEntries(PERIOD_KEYS.map(k => [k, listFigure(r, k)])) as Record<PeriodKey, PeriodFigure>,
     span: serviceSpan(r),
     bounds: runs ? { first: runs.first ?? (runs.hours.length ? runs.hours[0] * 60 : null), last: runs.last ?? (runs.hours.length ? runs.hours[runs.hours.length - 1] * 60 + 59 : null) } : null,
 
@@ -470,7 +470,9 @@ export function meetingFromRoutes(all: readonly RouteSummary[], period: PeriodKe
   // CIV-4325 (#2218): the most frequent running route(s), ties included, so an answer with none meeting can still name the best.
   const bestWait = running.length ? Math.min(...running.map(f => f.waitMinutes as number)) : null;
   const best = running.filter(f => f.waitMinutes === bestWait);
-  return { routesOnDay: all.length, routesRunningInPeriod: running.length, someTripsOnly: figures.filter(hasSomeTripsOnly).sort((x, y) => tripsIn(y.shown) - tripsIn(x.shown)), meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)) };
+  return { routesOnDay: all.length, routesRunningInPeriod: running.length, someTripsOnly: figures.filter(hasSomeTripsOnly).sort((x, y) => tripsIn(y.shown) - tripsIn(x.shown)), meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)),
+    // CIV-5687 (Atlas-Internal#1767): TTC 501 Saturday Late, every 8 min until after 1 AM, was in no list at all.
+    partOfPeriod: running.filter(f => !figurePasses(f, every) && !leftOutByRule(f, every) && shownMeets(f.shown, every) && startsOrEndsPartway(f)) };
 }
 
 /** The routes at or under `every` minutes in a period on a day, best first. */
@@ -576,7 +578,7 @@ export function failingStandardRow(r: { route: string; name: string; why?: strin
   // Atlas-Internal#1749 (CIV-5939): each tested period's figure, as route_frequency shows it, in periodsTested's order (a list, to
   // keep a big agency's answer under #1511's size bar), so a per-route table needs no other call.
   const figures = r.periods?.length ? { figures: r.periods.map(t => t.shown) } : {};
-  return { route: r.route, name: r.name, ...(r.why?.length ? { why: r.why } : {}), ...figures, first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
+  return { route: r.route, name: r.name, ...figures, ...(r.why?.length ? { why: r.why } : {}), first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
 }
 
 /**

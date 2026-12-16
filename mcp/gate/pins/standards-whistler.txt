@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 11,
  "pass": 1,
  "fail": 10,
@@ -56,12 +56,12 @@ ok: true
   {
    "route": "4",
    "name": "4 — Marketplace Shuttle Free Service",
-   "why": [
-    "Evening: every 111 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 12 min",
-    "Irregular"
+    "every 15 min until 9:09 PM"
+   ],
+   "why": [
+    "Evening: every 111 min (every 15 min until 9:09 PM), not every 15 min or better"
    ],
    "first": "6:28 AM",
    "last": "9:06 PM",
@@ -70,13 +70,13 @@ ok: true
   {
    "route": "6",
    "name": "6 — Tapley's/Blueberry",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "5:56 AM",
    "last": "1:38 AM (after midnight)"
@@ -84,12 +84,12 @@ ok: true
   {
    "route": "7",
    "name": "7 — Staff Housing",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 15 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "5:45 AM",
    "last": "2:18 AM (after midnight)"
@@ -97,13 +97,13 @@ ok: true
   {
    "route": "10",
    "name": "10 — Valley Express",
-   "why": [
-    "Midday: every 25 min (every 25 min), not every 15 min or better",
-    "Evening: every 29 min (every 29 min), not every 15 min or better"
-   ],
    "figures": [
     "every 25 min",
     "every 29 min"
+   ],
+   "why": [
+    "Midday: every 25 min (every 25 min), not every 15 min or better",
+    "Evening: every 29 min (every 29 min), not every 15 min or better"
    ],
    "first": "5:33 AM",
    "last": "10:39 PM",
@@ -112,13 +112,13 @@ ok: true
   {
    "route": "20",
    "name": "20 — Cheakamus",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "5:13 AM",
    "last": "3:15 AM (after midnight)"
@@ -126,13 +126,13 @@ ok: true
   {
    "route": "20X",
    "name": "20X — Cheakamus Express",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7:32 AM",
    "last": "6:04 PM",
@@ -141,13 +141,13 @@ ok: true
   {
    "route": "21",
    "name": "21 — Spring Creek",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "7:05 AM",
    "last": "1:05 AM (after midnight)"
@@ -155,13 +155,13 @@ ok: true
   {
    "route": "30",
    "name": "30 — Emerald",
-   "why": [
-    "Midday: no regular frequency (no service), so it does not meet every 15 min",
-    "Evening: every 97 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "no service",
-    "Irregular"
+    "every 30 min from 8:05 PM"
+   ],
+   "why": [
+    "Midday: no regular frequency (no service), so it does not meet every 15 min",
+    "Evening: every 97 min (every 30 min from 8:05 PM), not every 15 min or better"
    ],
    "first": "5:16 AM",
    "last": "3:10 AM (after midnight)"
@@ -169,13 +169,13 @@ ok: true
   {
    "route": "31",
    "name": "31 — Alpine",
-   "why": [
-    "Midday: every 41 min (every 41 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 41 min",
     "some trips (3), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 41 min (every 41 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "6:24 AM",
    "last": "7:56 PM",
@@ -184,13 +184,13 @@ ok: true
   {
    "route": "33",
    "name": "33 — Alpine/Village",
-   "why": [
-    "Midday: every 126 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
-    "Irregular",
+    "every 41 min from 10:49 AM",
     "some trips (3), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 126 min (every 41 min from 10:49 AM), not every 15 min or better",
+    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "10:42 AM",
    "last": "7:46 PM",

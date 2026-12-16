@@ -6,7 +6,7 @@ import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
 import { PRIVACY_PATH } from '../pagePaths';
 import { LIVE_MAP_TITLE } from '../liveWording';
-import { AI_EXAMPLE_EXCHANGE, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
+import { AI_EXAMPLE_EXCHANGE, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
  * Every marketing-style card's words, in one file (CIV-4304, Ryan 2026-12-06: "should we centralize the wording we use in
@@ -39,11 +39,11 @@ import type { FeatureCardCopy } from '../featureInventory';
 const LIVE_AGENCIES = `for the agencies ${PRODUCT_NAMES.live} records`;
 const LIVE_RAN = 'where vehicles ran late or close together';
 export const LIVE_RAN_CLAUSE = `${LIVE_AGENCIES}, ${LIVE_RAN}`;
-const SCHEDULES_HEADLINE = 'See how often every route is scheduled to run, across every agency.';
-// CIV-5753: Ryan vetoed the Live headline ("LMFAO OMFG "and for the agenvcies atlas live records"": it wrapped to 9 lines
-// on a phone). The headline is the one from before 5753 until he picks a short one (Waiting on Ryan); Live's scope stays in
-// the line under it (aboutIntro).
-export const aboutHeadline = (_live: boolean): string => SCHEDULES_HEADLINE;
+// CIV-5753: Ryan vetoed the long Live headline ("LMFAO OMFG "and for the agenvcies atlas live records""), then picked his own
+// line, word for word (2026-12-15): "There's the schedule. Then there's what happens on the street." It covers schedules and
+// Live's recordings without a qualifier; Live's scope stays in the line under it (aboutIntro).
+const ABOUT_HEADLINE_LINE = 'There’s the schedule. Then there’s what happens on the street.';
+export const aboutHeadline = (_live: boolean): string => ABOUT_HEADLINE_LINE;
 export const ABOUT_HEADLINE = aboutHeadline(FEATURES.live);
 /** The About hero's line under the headline (CIV-5753): the panel's top pick where Live shows, else ATLAS_MAP_SUMMARY. */
 export const aboutIntro = (live: boolean): string => live ? `Atlas puts every agency’s published schedules on one map, by frequency, time of day and place, and adds ${LIVE_RAN} ${LIVE_AGENCIES}.` : ATLAS_MAP_SUMMARY;
@@ -214,32 +214,4 @@ export const STUDIO_PRODUCT_COPY = {
   } satisfies Record<string, FeatureCardCopy>,
   demo: 'We’ll walk through your agency’s schedules with you and show how many vehicles each route needs and where they lose time.',
 };
-
-/**
- * CIV-5325 (Ryan, 2026-12-14): two lines on the AI assistant's product page he flagged, "could be better worded too", shown on
- * /internal/features with today's wording and Editorial's versions, the first recommended. Today's text is read from where the
- * page reads it, so the comparison can't drift.
- */
-export const PRODUCT_LINE_VERSIONS: readonly { key: string; where: string; today: string; versions: readonly string[] }[] = [
-  {
-    key: 'mcpAccess',
-    where: `${PAGE_NAMES.aiAssistant} product page, the line on how to get access`,
-    today: AI_ASSISTANT_COPY.access,
-    versions: [
-      'The tool is open by invitation while we test it. Ask for a link and we’ll set it up with you.',
-      'We’re testing it with a small group for now. Ask for an invitation and we’ll help you connect.',
-      'Open by invitation during testing. Ask for a link and we’ll set it up with you.',
-    ],
-  },
-  {
-    key: 'mcpAsk',
-    where: `${PAGE_NAMES.aiAssistant} product page, the “${W.mcp.mcpAsk.title}” card`,
-    today: W.mcp.mcpAsk.text,
-    versions: [
-      `Ask in plain words, such as “${AI_EXAMPLE_QUESTION}” The answer gives Atlas’s figures and says where each one comes from.`,
-      `Type the question as you’d say it, such as “${AI_EXAMPLE_QUESTION}” You get the figures and where they come from.`,
-      `No special commands. Ask something like “${AI_EXAMPLE_QUESTION}” and the answer names its figures and sources.`,
-    ],
-  },
-];
 

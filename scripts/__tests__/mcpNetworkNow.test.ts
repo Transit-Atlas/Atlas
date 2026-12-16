@@ -8,7 +8,7 @@ import { memoryStore } from '../../shared/mcpMemoryStore';
 import * as live from '../../mcp/liveNowData';
 import { liveNowHandlers } from '../../mcp/liveNowTools';
 
-// CIV-3207: network_now gives Studio Fleet's "In service now" and "Not on a trip" from the recorder's latest count.
+// CIV-3207: network_now gives Studio Fleet's "In service" and "Not on a trip" from the recorder's latest count.
 const NOW = 1_764_360_000;
 const snapshotStore = (ageSec: number, network: Record<string, number>) => async (key: string) => {
   const at = Number(key.split('/').at(-1)!.replace('.json', ''));

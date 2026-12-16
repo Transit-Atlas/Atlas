@@ -9,6 +9,7 @@ import { clientInfoOfSession, sessionClientSuffix } from '../../shared/mcpCallLo
 import { liveRecorderFeed, type LiveRecorderFeed } from '../../shared/liveRecorderFeeds';
 import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
 import { livePackKey } from '../../shared/liveArchivePack';
+import { hourTripsKey } from '../../shared/liveTripsToday';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { SITE_URL, MCP_ENDPOINT_PATH } from '../../shared/rules/paths';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_CHECK_HEADER } from '../../shared/mcpLinks';
@@ -219,8 +220,8 @@ describe('the hosted MCP call log and admin reads', () => {
   const TESTER_SQL = 'SELECT t.name, t.kind, t.daily_cap, t.expires_at, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0) AS used, (SELECT json_group_array(json_object(\'city\', r.city, \'kinds\', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL';
   const MORE_SQL = 'SELECT t.name, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0) AS used FROM testers t WHERE substr(t.token_hash, 1, ?) = ? AND t.revoked_at IS NULL';
   const FREEING_SQL = 'SELECT at FROM calls WHERE tester = ? AND at >= ? AND COALESCE(internal_check, 0) = 0 ORDER BY at LIMIT 1 OFFSET ?';
-  const INSERT_TOOL = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-  const INSERT_REQUEST = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  const INSERT_TOOL = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check, token_via) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  const INSERT_REQUEST = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check, token_via) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
   const tool = SERVER_TOOLS.map(t => t.name).find(n => !LIVE_TOOLS.includes(n))!;
 
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); });
@@ -287,7 +288,9 @@ describe('the hosted MCP call log and admin reads', () => {
       expect(res.status).toBe(200);
       expect(calls[0]).toEqual({ sql: TESTER_SQL, args: [SINCE, HASH] });
       const insert = calls.find(c => c.sql === INSERT_TOOL)!;
-      expect(insert.args).toHaveLength(18);
+      expect(insert.args).toHaveLength(19);
+      // CIV-5856: the way the token arrived, never the token.
+      expect(insert.args.at(-1)).toBe('path');
       const [at, tester, name, args, q, id, ok, badInput, result, ms, release, clientName, clientVersion, server] = insert.args;
       expect([at, tester, name, args, q, id, release, clientName, clientVersion, server]).toEqual([NOW.toISOString(), 'bob', tool, '{"agency":"x"}', wantQuestion, wantId, 'local', null, null, stampedVersion('abc1234')]);
       expect([typeof ok, typeof badInput, typeof result, ms]).toEqual(['number', 'number', 'string', 0]);
@@ -306,7 +309,7 @@ describe('the hosted MCP call log and admin reads', () => {
     const req = rpc(tool, { question: 'q', question_id: 'i', agency: 'x' });
     const res = await send(new Request(req, { headers: { ...Object.fromEntries(req.headers), [MCP_CHECK_HEADER]: '1' } }));
     expect(res.status).toBe(200);
-    expect(calls.find(c => c.sql === INSERT_TOOL)!.args.at(-1)).toBe(1);
+    expect(calls.find(c => c.sql === INSERT_TOOL)!.args.slice(-2)).toEqual([1, 'path']);
   });
 
   it('logs a request for more use the same way, without bad_input', async () => {
@@ -314,7 +317,8 @@ describe('the hosted MCP call log and admin reads', () => {
     const res = await send(rpc('request_more_use', { question: 'q'.repeat(2500), question_id: `  ${'i'.repeat(150)}  `, contact: 'a@b.test' }));
     expect(res.status).toBe(200);
     const insert = calls.find(c => c.sql === INSERT_REQUEST)!;
-    expect(insert.args).toHaveLength(17);
+    expect(insert.args).toHaveLength(18);
+    expect(insert.args.at(-1)).toBe('path');
     const [at, tester, name, args, q, id, ok, result, ms, release, clientName, clientVersion, server] = insert.args;
     expect([at, tester, name, args, q, id, ok, release, clientName, clientVersion, server]).toEqual([NOW.toISOString(), 'bob', 'request_more_use', '{"contact":"(given)"}', 'q'.repeat(2000), 'i'.repeat(100), 0, null, null, null, stampedVersion('abc1234')]);
     expect([typeof result, ms]).toEqual(['string', 0]);
@@ -403,8 +407,9 @@ describe('R2 key readers read the same bytes and text, and null for a missing ke
     expect(results.map(r => r.status)).toEqual(['fulfilled']);
     const value = (results[0] as PromiseFulfilledResult<string>).value;
     expect(value.startsWith(`${livePackKey('hamilton', hour)}: 1 snapshots (`)).toBe(true);
-    expect(puts.map(p => [p.key, p.type])).toEqual([[livePackKey('hamilton', hour), 'application/octet-stream']]);
-    expect(value).toBe(`${livePackKey('hamilton', hour)}: 1 snapshots (${puts[0].size} B)`);
+    // CIV-5473: then the hour's trip count, from the same reads.
+    expect(puts.map(p => [p.key, p.type])).toEqual([[livePackKey('hamilton', hour), 'application/octet-stream'], [hourTripsKey('hamilton', hour), 'application/json']]);
+    expect(value).toBe(`${livePackKey('hamilton', hour)}: 1 snapshots (${puts[0].size} B), trips counted`);
     expect(reads).toHaveLength(60);
     // Nothing recorded that hour: no pack written.
     puts.length = 0;

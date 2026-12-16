@@ -4,8 +4,8 @@
  * timetable (route_short_name in each folder's routes.txt) that the archive holds positions for (<route>-<date>.jsonl),
  * in route-number order, one per line. live-analyze.sh reads it.
  *   npx tsx scripts/live/live-analysis-routes.ts --archive <dir> --gtfs <folder>[,<folder>...]
- *   npx tsx scripts/live/live-analysis-routes.ts --followed   the TTC routes the map follows (LIVE_TTC_FOLLOWED_ROUTES), whose
- *     failure still fails the run
+ *   npx tsx scripts/live/live-analysis-routes.ts --followed   the core TTC routes (LIVE_TTC_FOLLOWED_ROUTES, kept for
+ *     this gate since CIV-6088; no longer the map's routes), whose failure still fails the run
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

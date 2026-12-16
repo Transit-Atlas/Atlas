@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addStopTime, buildRouteTripTimes, measureLateness, routeTripTimesFile, type TimesByTrip } from '../tripTimes';
+import { addStopTime, buildRouteTripTimes, measureLateness, routeTripTimesFile, sameTimetableStopPlace, type TimesByTrip } from '../tripTimes';
 import { lastStopDelay, type ScheduledStopTime } from '../stopDelay';
 import { serviceDayStartEpoch } from '../liveVehicleDelay';
 import { buildShape } from '../shapeProjection';
@@ -53,6 +53,29 @@ describe('trip-times files (CIV-2033)', () => {
     expect(m!.stops.length).toBeGreaterThanOrEqual(2);
     expect(m!.delaySec).toBeGreaterThanOrEqual(20);
     expect(m!.delaySec).toBeLessThanOrEqual(25);
+  });
+
+  it('names a stop from its own timetable when the map renumbered the id (CIV-6091)', () => {
+    // Real TTC example: id 161 in the trip-times file is Overlea Blvd at William Morgan Dr West Side,
+    // but the map's published stops carry Bathurst St at King St West under the same id.
+    const timetable = { '161': 'Overlea Blvd at William Morgan Dr West Side' };
+    const map = new Map([['161', { name: 'Bathurst St at King St West', lonLat: [-79.388, 43.648] as [number, number] }]]);
+    expect(sameTimetableStopPlace('161', timetable, map)).toEqual({ name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: null });
+    // No map stop at all still names the stop from the timetable, with no place.
+    expect(sameTimetableStopPlace('161', timetable, new Map())).toEqual({ name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: null });
+    expect(sameTimetableStopPlace('161', timetable, null)).toEqual({ name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: null });
+  });
+
+  it("uses the map's name and place only where the two files agree on the stop, read as the card reads it", () => {
+    const timetable = { '161': 'OVERLEA BLVD AT WILLIAM MORGAN DR WEST SIDE' };
+    const map = new Map([['161', { name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: [-79.32, 43.71] as [number, number] }]]);
+    expect(sameTimetableStopPlace('161', timetable, map)).toEqual({ name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: [-79.32, 43.71] });
+  });
+
+  it('gives no name the timetable does not have, never the map name alone', () => {
+    const map = new Map([['161', { name: 'Bathurst St at King St West', lonLat: [-79.388, 43.648] as [number, number] }]]);
+    expect(sameTimetableStopPlace('161', {}, map)).toEqual({ name: null, lonLat: null });
+    expect(sameTimetableStopPlace('161', { '161': '161' }, map)).toEqual({ name: null, lonLat: null });
   });
 
   it('gives nothing for a trip not in the timetable or with under two positions (never a guessed "on time")', () => {

@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 16,
  "pass": 0,
  "fail": 16,
@@ -68,13 +68,13 @@ ok: true
   {
    "route": "11",
    "name": "11 — Martin Luther King Drive - Meadowlark",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:26 AM",
    "last": "6:42 PM",
@@ -83,13 +83,13 @@ ok: true
   {
    "route": "12",
    "name": "12 — Airport - Walmart East",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:32 AM",
    "last": "6:45 PM",
@@ -98,13 +98,13 @@ ok: true
   {
    "route": "21",
    "name": "21 — Monroe - Aldi's - Walmart North",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:24 AM",
    "last": "6:44 PM",
@@ -113,13 +113,13 @@ ok: true
   {
    "route": "21C",
    "name": "21C — Monroe - W. Mound - Target - Walmart North",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:45 AM",
    "last": "6:45 PM",
@@ -128,13 +128,13 @@ ok: true
   {
    "route": "22",
    "name": "22 — St. Mary's Circulator",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:45 AM",
    "last": "6:59 PM",
@@ -143,13 +143,13 @@ ok: true
   {
    "route": "31",
    "name": "31 — W. Grand - Ravina Park",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:45 AM",
    "last": "6:57 PM",
@@ -158,13 +158,13 @@ ok: true
   {
    "route": "32",
    "name": "32 — South Shores",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:48 AM",
    "last": "6:29 PM",
@@ -173,13 +173,13 @@ ok: true
   {
    "route": "41",
    "name": "41 — E. Grand - Richland Community College",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:03 AM",
    "last": "6:49 PM",
@@ -188,13 +188,13 @@ ok: true
   {
    "route": "51",
    "name": "51 — Jasper - Park 101",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:55 AM",
    "last": "6:46 PM",
@@ -203,13 +203,13 @@ ok: true
   {
    "route": "52",
    "name": "52 — West Main - Wyckles Road",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:45 AM",
    "last": "6:47 PM",
@@ -218,13 +218,13 @@ ok: true
   {
    "route": "53",
    "name": "53 — Enterprise - Taylor Road",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:15 AM",
    "last": "6:28 PM",
@@ -233,13 +233,13 @@ ok: true
   {
    "route": "61",
    "name": "61 — Water - Hickory Point Mall",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:30 AM",
    "last": "6:48 PM",
@@ -248,13 +248,13 @@ ok: true
   {
    "route": "62",
    "name": "62 — Oakland",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:45 AM",
    "last": "6:59 PM",
@@ -263,13 +263,13 @@ ok: true
   {
    "route": "63",
    "name": "63 — Decatur - Fairview Plaza",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:45 AM",
    "last": "6:58 PM",
@@ -278,13 +278,13 @@ ok: true
   {
    "route": "71",
    "name": "71 — Lost Bridge - Walmart East",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "5:33 AM",
    "last": "6:14 PM",
@@ -293,12 +293,12 @@ ok: true
   {
    "route": "Trolley",
    "name": "Decatur Trolley",
-   "why": [
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 15 min",
     "no service"
+   ],
+   "why": [
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7 AM",
    "last": "6:04 PM",

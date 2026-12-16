@@ -50,7 +50,7 @@ export function applyPublishFlags(env: Env = process.env, read: () => Record<str
     throw new Error(`Could not read the repo variables with \`gh variable list\` (${(err as Error).message.split('\n')[0]}). Log in with gh, set the switches yourself, or run with ATLAS_PUBLISH_FLAGS=none for a flags-off build.`);
   }
   const on = publishFlagsToSet(vars, env);
-  for (const flag of on) env[flag] = '1';
+  for (const flag of PUBLISH_FLAGS) env[flag] ??= on.includes(flag) ? '1' : '0';
   console.log(`Publish flags (as the publish job): ${onNow(env)}`);
   return on;
 }
@@ -60,4 +60,15 @@ function onNow(env: Env): string {
   const on = PUBLISH_FLAGS.filter(flag => env[flag] === '1');
   const off = PUBLISH_FLAGS.filter(flag => env[flag] !== '1');
   return `on ${on.length ? on.join(' ') : 'none'}; off ${off.length ? off.join(' ') : 'none'}`;
+}
+
+/**
+ * CIV-6037: stops a build that nobody told how to read routes. Each switch must be exactly 1 or 0 (a workflow takes them from
+ * vars.*, where an unset one arrives empty), or ATLAS_PUBLISH_FLAGS=none says the shell's settings are meant. History's
+ * re-read jobs never set them, so they read 287 saved schedules by the slowest branch and nothing said so.
+ */
+export function assertPublishFlagsSet(env: Env = process.env): void {
+  if (env.ATLAS_PUBLISH_FLAGS === PUBLISH_FLAGS_OFF) return;
+  const unset = PUBLISH_FLAGS.filter(flag => env[flag] !== '1' && env[flag] !== '0');
+  if (unset.length) throw new Error(`Not set to 1 or 0: ${unset.join(', ')}. Routes would be read a different way from the published map. In a workflow, set all four from vars.*; on a Mac, call applyPublishFlags() first, or run with ATLAS_PUBLISH_FLAGS=none for a flags-off build.`);
 }

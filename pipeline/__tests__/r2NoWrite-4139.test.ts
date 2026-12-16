@@ -65,13 +65,15 @@ describe('refresh-feeds.yml no-write mode (CIV-4139)', () => {
   const ifOf = (step: string) => step.match(/\n        if: (.*)/)?.[1] ?? '';
 
   it('the Monday run is write and a dispatch defaults to no-write', () => {
-    expect(yml).toContain("MODE: ${{ github.event_name == 'schedule' && 'write' || inputs.mode }}");
+    expect(yml).toContain("REQUESTED_MODE: ${{ github.event_name == 'schedule' && 'write' || inputs.mode }}");
+    // CIV-6063: the safety stop can turn a write run into a no-write one, never the other way.
+    expect(yml).toContain('      MODE: ${{ needs.safety-stop.outputs.mode }}');
     expect(yml).toMatch(/mode:\n(?:        .*\n)*?        default: no-write/);
   });
 
   it('the refresh step reads with read-only keys in no-write', () => {
     const refresh = steps.find(s => s.startsWith('      - name: Refresh agency feeds'))!;
-    expect(refresh).toContain("&& secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID");
+    expect(refresh).toContain("env.MODE == 'write' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID");
     expect(refresh).toContain("ATLAS_NO_WRITE: ${{ env.MODE == 'no-write' && '1' || '' }}");
   });
 
