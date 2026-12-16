@@ -25,4 +25,4 @@ A, B = json.load(open(ca)), json.load(open(cb))
 keys = sorted(k for k in set(A) | set(B) if A.get(k) != B.get(k))
 kind = lambda k: f"{k[0]}:{re.sub('RUN', '*', k[1])}"
 print(f"RESULT {slug}: {label}: {len(x)} and {len(y)} files; different {len(diff)}, on one side only {len(only)}, size-only files {len(xn)}/{len(yn)}; settings that differ: {', '.join(keys) or 'none'}")
-for k in (diff + only)[:8]: print('   differs:', kind(k))
+for k in (diff + only)[:8]: print('   differs:', kind(k).replace(json.load(open(ca))['slug'], '*'))
