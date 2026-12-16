@@ -1,3 +1,4 @@
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import AppLink from '../ui/AppLink';
 import { MAP_FOOTER_PILLS_PHONE_SLOT, FLOATING_CARD, MAP_BADGE, MAP_PILL_HEIGHT, MAP_BADGE_LABEL, Z_PANEL } from '../../styles';
@@ -84,14 +85,10 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
     const onPointerDown = (e: PointerEvent) => {
       if (aboutRef.current && !aboutRef.current.contains(e.target as Node)) setAboutOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setAboutOpen(false); };
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [aboutOpen]);
+  useEscapeKey(() => setAboutOpen(false), aboutOpen);
   const feedbackHref = mailto('Atlas Feedback', `Feedback:\n\n\nPage: ${withoutMapPosition(window.location.href)}\n`);
 
   return (
