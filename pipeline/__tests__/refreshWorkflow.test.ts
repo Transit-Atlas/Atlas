@@ -81,8 +81,8 @@ describe('weekly refresh workflow contract', () => {
   it('never runs two releases at once and cannot hang forever', () => {
     const workflow = readFileSync(resolve('.github/workflows/refresh-feeds.yml'), 'utf8');
     // CIV-4139: the Monday run and a write dispatch queue on atlas-data-release; a no-write run publishes nothing, so it
-    // queues on its own group and never holds up a release.
-    expect(workflow).toContain("concurrency:\n  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}', github.ref) }}\n  cancel-in-progress: false\n");
+    // gets a group of its own run (ref and run id) and never holds up a release or replaces another no-write run.
+    expect(workflow).toContain("concurrency:\n  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}-{1}', github.ref, github.run_id) }}\n  cancel-in-progress: false\n");
     expect(workflow).toMatch(/^    timeout-minutes: \d+$/m);
   });
 
