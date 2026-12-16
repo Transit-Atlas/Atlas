@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **History's agency list now orders and counts by the year you picked, today's change shows again, and a parent agency no longer opens half loaded**: scrubbing to an early year put routes with later changes first and counted routes that had not run yet, the point added for today was read as an older saving so a real change to today vanished, and one unreadable feed quietly dropped out of a parent agency; the list now stops at the chosen year, today's point counts as today's reading, and a failed feed shows the error for the whole agency.
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
 - **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.
 - **The Atlas MCP's stop lists say where a route continues past its last listed stop**: RTL 98's list ended mid-route with no sign it was partial, so answers now name its real end and say the stops in between are not listed.

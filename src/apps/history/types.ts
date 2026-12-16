@@ -14,6 +14,8 @@ export interface RouteSnapshot {
   note?: string;
   /** CIV-4851: read the older way (build-history); the row carries a note saying so. */
   olderReading?: true;
+  /** The build-appended "today" endpoint (no `v2` body): read the current way, so it compares with current readings. */
+  currentReading?: true;
   /** CIV-1963: the feed this snapshot was read from, under a parent agency (historyGroups.ts). */
   memberSlug?: string;
 }

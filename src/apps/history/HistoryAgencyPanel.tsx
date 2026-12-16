@@ -54,26 +54,25 @@ export function HistoryAgencyPanel({
     [agencyHistory, selectedYear],
   );
 
-  const minYear = useMemo(() => {
-    const all = agencyHistory.routes.flatMap(r => r.snapshots.map(s => s.year));
-    return all.length ? Math.min(...all) : 0;
-  }, [agencyHistory]);
-
-  const maxYear = useMemo(() => {
-    const all = agencyHistory.routes.flatMap(r => r.snapshots.map(s => s.year));
-    return all.length ? Math.max(...all) : 0;
-  }, [agencyHistory]);
+  // The header's range ends at the chosen year: years after it are not on screen yet.
+  const throughYears = useMemo(() => {
+    const through = selectedYear > 0 ? selectedYear : Number.POSITIVE_INFINITY;
+    return agencyHistory.routes.flatMap(r => r.snapshots.map(s => s.year).filter(y => y <= through));
+  }, [agencyHistory, selectedYear]);
+  const minYear = throughYears.length ? Math.min(...throughYears) : 0;
+  const maxYear = throughYears.length ? Math.max(...throughYears) : 0;
 
   const routeRows = useMemo(() => {
     const q = routeQuery.trim().toLowerCase();
-    // "Biggest change" order as before, among the routes that ran in the selected year.
+    // "Biggest changes first", among the routes that ran in the selected year and by their change up to that year.
     return yearRoutes
       // Only routes within the Frequency limit in the chosen period, as on the map (CIV-392).
       .filter(({ snapshot }) => passesHistoryLimit(historyDayPeriodValue(snapshot, view.day, view.period), view.maxHeadway, view.period))
       .map(({ route, snapshot: yearSnapshot }) => {
         if (route.snapshots.length === 0) return null;
         // CIV-6036: a route whose two ends were read in different ways counts as unchanged in the order.
-        const ends = historyEnds(route, view.period, view.day);
+        // The ends stop at the chosen year, so a change still to come cannot put a route first at an earlier year.
+        const ends = historyEnds(route, view.period, view.day, selectedYear > 0 ? selectedYear : undefined);
         const ratio = ends?.comparable ? ends.lastMin / ends.firstMin : 1;
         const worse = ratio > 1.05;
         const better = ratio < 0.95;
@@ -89,7 +88,7 @@ export function HistoryAgencyPanel({
         if (a.better !== b.better) return a.better ? -1 : 1;
         return 0;
       });
-  }, [yearRoutes, routeQuery, view]);
+  }, [yearRoutes, routeQuery, view, selectedYear]);
 
   const filterRoutes = useMemo(() => yearRoutes.map(({ route }) => ({
     routeShortName: route.routeShortName,
@@ -129,7 +128,7 @@ export function HistoryAgencyPanel({
           name={nameParts.primary}
           place={nameParts.secondary}
           back={{ to: HISTORY_BACK_TO_AGENCIES, onClick: onBack }}
-          facts={[countOf(agencyHistory.routes.length, 'route'), minYear === maxYear ? String(minYear) : `${minYear}–${maxYear}`].join(' · ')}
+          facts={[countOf(selectedYear > 0 ? yearRoutes.length : agencyHistory.routes.length, 'route'), minYear === maxYear ? String(minYear) : `${minYear}–${maxYear}`].join(' · ')}
           report={(
             <CardReportButton
               title={`History: ${agencyHistory.name}`}
