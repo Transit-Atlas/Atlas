@@ -6,7 +6,7 @@
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import McpPageLayout from '../McpPageLayout';
-import { Usage } from '../mcp/McpUsage';
+import { Overview } from '../mcp/McpOverview';
 import { recentDateTimeText } from '../../../shared/dateText';
 
 const READ_AT = '2026-12-15T14:05:00.000Z';
@@ -36,15 +36,16 @@ describe('the MCP menu says when the figures were read (CIV-6102)', () => {
   it('a figures section reports when its read landed', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       available: true,
-      days: [{ date: '2026-12-14', calls: 3, questions: 2 }],
-      complete: true,
+      today: '2026-12-14',
+      rows: [{ hour: '2026-12-14T15', tester: 'A', q: 'q1', tags: 'external', calls: 3 }],
+      before: [],
     }))));
     const onReadAt = vi.fn();
     const before = Date.now();
     // CIV-6102: sections report through McpPageLayout, so pages pass them no reporting prop.
     render(
       <McpPageLayout page="/internal/mcp/analytics" items={[{ id: 'a', label: 'A' }]} onFiguresRead={onReadAt}>
-        <Usage />
+        <Overview />
       </McpPageLayout>,
     );
     await waitFor(() => expect(onReadAt).toHaveBeenCalled());

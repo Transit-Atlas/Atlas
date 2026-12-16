@@ -25,17 +25,17 @@ describe('FigureGrid columns', () => {
   });
   it('renders its tiles in one grid', () => {
     const html = renderToStaticMarkup(<FigureGrid tiles={[1, 2, 3, 4, 5].map(n => <FigureTile key={n} name={`Tile ${n}`} value={`${n}`} />)} />);
-    expect(html).toContain('grid-cols-1 sm:grid-cols-3');
+    expect(html).toContain('grid-cols-1 md:grid-cols-3');
     expect(html.match(/<figure/g)).toHaveLength(5);
   });
 });
 
 describe('FigureTile (the one tile)', () => {
   it('keeps its figure and one short line, with the unit smaller beside the figure on the same line', () => {
-    const html = renderToStaticMarkup(<FigureTile name="Time per visit" value="2.2" unit="min" note="-47% vs prior 28 days" />);
+    const html = renderToStaticMarkup(<FigureTile name="Time per visit" value="2.2" unit="min" note="-47%" />);
     expect(html).toContain('>2.2<');
     expect(html).toContain('>min<');
-    expect(html).toContain('-47% vs prior 28 days');
+    expect(html).toContain('-47%');
     expect(html).toContain('whitespace-nowrap');
   });
   it('a long figure word is cut with its full text on hover', () => {
