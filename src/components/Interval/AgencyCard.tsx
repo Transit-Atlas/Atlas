@@ -24,7 +24,7 @@ import { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAge
 import { otherZoneServices, OnDemandHoursText } from './agencyCard/onDemandHours';
 import { RouteListSection, agencyEmptyMessage } from './agencyCard/RouteListSection';
 import { AgencyCardHeader, useAgencyCardHead } from './agencyCard/AgencyCardHeader';
-import { LIVE_MODE_NO_LIVE_DATA, LIVE_MODE_NO_VEHICLES_OUT } from '../../../shared/noticeCopy';
+import { LIVE_MODE_NO_LIVE_DATA, LIVE_MODE_NO_VEHICLES_IN_VIEW } from '../../../shared/noticeCopy';
 import { liveFollowsHere } from '../../lib/liveFollowsHere';
 import { DAY_TYPES } from '../../../shared/rules/days';
 
@@ -97,7 +97,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   // CIV-6094 (Ryan picked greyed out over gone): on Live every mode the agency runs keeps its pill in the main map's order,
   // counting only the routes in the list under it; a mode with none of those is greyed, with why. That is every mode on any
   // day, not only today's, so a mode with no service today keeps its greyed pill too. Live follows a mode when it
-  // follows any of its routes here (liveFollowsHere, the one list): then it sends that mode live and none is out now;
+  // follows any of its routes here (liveFollowsHere, the one list): then it sends that mode live and none is in view now;
   // otherwise Live has no data for it at all.
   const routeFilters = useMemo(() => {
     if (!listed) return buildAgencyRouteFilters(routes);
@@ -115,7 +115,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
       const count = counts.get(f.key) ?? 0;
       if (count > 0) return { ...f, count };
       const followed = everyRoute.some(r => routeMatchesAgencyFilter(r, f.key) && liveFollowsHere(agency.slug, r.shortName));
-      return { ...f, count, disabled: true, reason: followed ? LIVE_MODE_NO_VEHICLES_OUT : LIVE_MODE_NO_LIVE_DATA };
+      return { ...f, count, disabled: true, reason: followed ? LIVE_MODE_NO_VEHICLES_IN_VIEW : LIVE_MODE_NO_LIVE_DATA };
     });
   }, [routes, listed, agency.slug, layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService]);
   // N26: the agency's data is in, with routes on other days but none on this one.
