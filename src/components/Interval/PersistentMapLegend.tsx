@@ -1,6 +1,7 @@
 import { MapLegendCard } from '../ui/MapLegendCard';
 import { useHeadwayTiers } from '../../hooks/useHeadwayTiers';
-import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_UNIT, MAP_KEY_PART_PERIOD, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
+import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_NOW, MAP_KEY_FREQUENCY_UNIT, MAP_KEY_PART_PERIOD, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
+import { NOT_MEASURED_LABEL } from '../../../shared/liveWording';
 import { FEATURES } from '../../../shared/config';
 import { PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY } from './map/routeStyle';
 import { headwayTierNumber } from '../../../shared/headwayText';
@@ -20,7 +21,7 @@ import type { ContextMetric } from '../../utils/contextLayer';
 /** CIV-4910: every number's place inside its colour, one way for all ("either left or right justified"). */
 const LEGEND_NUMBER_ALIGN = 'justify-start';
 
-export function PersistentMapLegend({ contextMetric = null }: { /** The population / income shading that is on, if any: its scale joins this card. */ contextMetric?: ContextMetric | null } = {}) {
+export function PersistentMapLegend({ contextMetric = null, live = false }: { /** The population / income shading that is on, if any: its scale joins this card. */ contextMetric?: ContextMetric | null; /** CIV-6107: Live is on, so the colours read the live gaps (Frequency now) and grey says not measured. */ live?: boolean } = {}) {
   const tiers = useHeadwayTiers();
   return (
     // CIV-4909: the card takes its content's width (w-max), so it always wraps the bar and the numbers; MapLegendCard's
@@ -29,8 +30,16 @@ export function PersistentMapLegend({ contextMetric = null }: { /** The populati
       label={MAP_LEGEND_LABEL}
       className="w-max"
       pill
-      above={(FEATURES.partPeriodLines || contextMetric) ? (
+      above={(FEATURES.partPeriodLines || contextMetric || live) ? (
         <div className="space-y-1.5">
+          {/* CIV-6107: in Live, grey is a line with no live reading (the paint's no-reading grey, as the faded line
+              below draws its own): the key says so, in the shared not-measured words. */}
+          {live && (
+            <div data-legend-not-measured className="flex items-center gap-2">
+              <span aria-hidden className="h-1 w-6 flex-none rounded-full" style={{ background: PART_PERIOD_LINE_COLOUR, opacity: PART_PERIOD_LINE_OPACITY }} />
+              <p className="text-xs whitespace-nowrap text-[var(--text-muted)]">{NOT_MEASURED_LABEL}</p>
+            </div>
+          )}
           {/* CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): the faded line's own entry,
               drawn in the map layer's colour and opacity. The dev server only (FEATURES.partPeriodLines). */}
           {FEATURES.partPeriodLines && (
@@ -39,7 +48,7 @@ export function PersistentMapLegend({ contextMetric = null }: { /** The populati
               <p className="text-xs whitespace-nowrap text-[var(--text-muted)]">{MAP_KEY_PART_PERIOD}</p>
             </div>
           )}
-          {contextMetric && <div className={FEATURES.partPeriodLines ? 'border-t border-[var(--border-primary)] pt-1.5' : ''}><ContextKey metric={contextMetric} /></div>}
+          {contextMetric && <div className={FEATURES.partPeriodLines || live ? 'border-t border-[var(--border-primary)] pt-1.5' : ''}><ContextKey metric={contextMetric} /></div>}
         </div>
       ) : null}
     >
@@ -51,7 +60,7 @@ export function PersistentMapLegend({ contextMetric = null }: { /** The populati
           (readableTextOn). CIV-4908: colour and number are one element. The number steps share one width (the widest
           number's); the last step (Infrequent) takes its word's width. */}
       <div data-legend-bar className="flex h-full items-center">
-        <p className="pr-2 text-xs whitespace-nowrap text-[var(--text-muted)]"><span className="font-bold">{MAP_KEY_FREQUENCY}</span> {MAP_KEY_FREQUENCY_UNIT}</p>
+        <p className="pr-2 text-xs whitespace-nowrap text-[var(--text-muted)]"><span className="font-bold">{live ? MAP_KEY_FREQUENCY_NOW : MAP_KEY_FREQUENCY}</span> {MAP_KEY_FREQUENCY_UNIT}</p>
         <div className="grid h-full flex-none overflow-hidden rounded-full" style={{ gridTemplateColumns: `repeat(${tiers.length - 1}, minmax(max-content, 1fr)) max-content` }}>
           {tiers.map((tier, i) => (
             <span key={tier.label} data-legend-step={i} className={`flex h-full items-center ${LEGEND_NUMBER_ALIGN} px-2 max-sm:px-1 text-xs font-bold whitespace-nowrap`} style={{ background: tier.color, color: readableTextOn(tier.color) }}>

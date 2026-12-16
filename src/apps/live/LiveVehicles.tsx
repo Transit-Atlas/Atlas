@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LIVE_SHARED_GAP_KEY, type LiveRowGap } from '../../../shared/liveWording';
 import { slowerDirectionGap } from '../../../shared/liveGapsNow';
 import { createPortal } from 'react-dom';
@@ -60,7 +60,7 @@ function SheetPortal({ on, children }: { on: boolean; children: React.ReactNode 
   return on ? createPortal(children, document.body) : <>{children}</>;
 }
 
-export default function LiveVehicles({ agencies, settings, active, onInfoOpen, query, onSearchDone, layers = {}, selectionActive = false, routeRequest = null, onAgencyClick, dismissKey }: Props) {
+export default function LiveVehicles({ agencies, settings, active, onInfoOpen, query, onSearchDone, layers = {}, selectionActive = false, routeRequest = null, onAgencyClick, dismissKey, onStopClick }: Props) {
   const { colorVisionFriendly } = useColorVision();
   const colorMode = colorVisionFriendly ? 'friendly' : 'default';
   const { setOverlay } = useLiveVehiclesMapOverlay();
@@ -72,11 +72,21 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     focusedVehicle, setFocusedVehicle, focusArea, setFocusArea, pendingRouteRef,
   } = useLiveSelectionState(layers);
 
+  // CIV-6108: the route that arrived from a link hand-off (useLiveRouteRequest), by Live's key. The marker ends
+  // when the route closes or another opens by hand, so only the link's own opening keeps a positioned link's view.
+  const [linkRoute, setLinkRoute] = useState<string | null>(null);
+  useEffect(() => { if (linkRoute && selectedRoute !== linkRoute) setLinkRoute(null); }, [linkRoute, selectedRoute]);
+  const linkRouteKey = useMemo(() => {
+    if (!linkRoute) return null;
+    const { agencySlug: slug, routeId: rsn } = splitRouteKey(linkRoute);
+    return liveRouteKeyNow(slug, slug ? routeLayer(slug) : undefined, rsn);
+  }, [linkRoute, routeLayer]);
+
   const { isZoomedIn, visibleSlugs, vehiclesBySlug, headwaysBySlug, loadingBySlug, errorBySlug, degradedBySlug, nextPollAt, statusFeeds } = useLiveFeedStatus(active, agencies, bounds, zoom);
 
   const { tripDirections, setTripDirections, allVehicles, isLoading, errors } = useLiveResolvedVehicles({
     active, agencies, routeRequest, visibleSlugs, vehiclesBySlug, loadingBySlug, errorBySlug, routeLayer, selectedRoute,
-    setSelectedRoute, setFocusedVehicle, setFocusArea, pendingRouteRef,
+    setSelectedRoute, setFocusedVehicle, setFocusArea, pendingRouteRef, onRequestOpen: setLinkRoute,
   });
 
   const { mapRouteKey, openVehicleCard } = useLiveMapActions({
@@ -88,6 +98,13 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     allVehicles, query, layers, localLayers, bounds, visibleSlugs, agencies, statusFeeds, vehiclesBySlug,
     setFocusArea, setSelectedRoute, setFocusedVehicle,
   });
+
+  // CIV-6107: the map lines' colours in Live come from the gaps between vehicles now (Studio's gaps-now reading and
+  // 30 s refresh, asked once per agency in the list, never per route): the same answer the route list's gap and the
+  // picked route read, carried to the map on the vehicles overlay. Its agencies are the list's, so an agency with no
+  // route listed has no reading asked and its lines stay grey. Read while Live is on, route card open or not, so an
+  // open route keeps its colours; off, the map's scheduled colours return at once.
+  const gapsByAgency = useLiveGapsNowMany([...new Set(sidebarRouteGroups.map(g => g.agencySlug))], active);
 
   const {
     selectedGroup, cardVehicle, cardNowSec, followVehicle, endFollow, toggleFollow, measuredLateness, cardDirectionsReady, selectedAgencyName,
@@ -108,8 +125,11 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   });
   const destination = selectedDirection;
 
+  // A vehicle card stop opens the stop's card (the main map flies to it there): Follow ends first, or it eases the map straight back to the vehicle.
+  const handleStopClick = (compositeId: string) => { endFollow(); onStopClick?.(compositeId); };
+
   const cardVehicleId = cardVehicle?.id ?? null;
-  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow });
+  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, linkRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
 
   const { selectedRouteHeadwayLine, requestedRouteNote, cardOpen, sheetMode, frameStyle, sheetExpanded, sheetHandle } = useLiveCardSheet({
     selectedRoute, selectedGroup, selectedDirection, cardVehicle, pickVehicles, headwaysBySlug, errorBySlug, isLoading, routeLayer, agencies,
@@ -128,11 +148,11 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const { destinationGaps, onDestinationGaps, shownDirs, onShownDirections, liveRowFor, sectionGroups } = useLiveRowModel({
     selectedRoute, selectedGroup, vehiclesByDirection, selectedRouteModeWord, routeCard, canGroupByDirection, directionLabels, setSelectedDirection,
   });
-  // CIV-6089: the route list's live spacing, from the gaps-now answer (the card reading and map line colours' one
-  // source), its slower direction per route; a route with no reading there is absent and keeps its vehicle count.
-  // The answer keys routes by their analysis key: the shape's own route id for the short name (liveRouteKeyNow), else
-  // the short name itself, which most agencies' analysis files are keyed by.
-  const gapsByAgency = useLiveGapsNowMany([...new Set(sidebarRouteGroups.map(g => g.agencySlug))], active && !cardOpen);
+  // CIV-6089: the route list's live spacing, from the gaps-now answer above (the card reading and map line
+  // colours' one source, asked once per agency for both), its slower direction per route; a route with no
+  // reading there is absent and keeps its vehicle count. The answer keys routes by their analysis key: the
+  // shape's own route id for the short name (liveRouteKeyNow), else the short name itself, which most
+  // agencies' analysis files are keyed by.
   const routeListGaps = React.useMemo(() => {
     const out = new Map<string, LiveRowGap>();
     for (const g of sidebarRouteGroups) {
@@ -270,6 +290,8 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       backTo={vehicleCardBack(vehicleCard?.from ?? 'map', selectedGroup.displayName).label}
       following={followVehicle != null}
       onFollow={toggleFollow}
+      onStopClick={handleStopClick}
+      mapStops={routeLayer(selectedGroup.agencySlug)}
       onBack={() => {
         // CIV-5302 (#1660, Ryan: "clicking back to live brings me to the wrong screen"): a card opened from the route card
         // goes back to that card as it was (its open direction and list kept); one opened from the map goes back to Live.

@@ -1,6 +1,11 @@
 // CIV-6050: an output remembers the lines a holiday or break week left out, so a later file without them is held. Invented
 // figures, in the shapes of Guelph (a December file that ends January 2) and LADOT (21 lines end December 31).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { weekdayServicesWithoutTrips } from '../feedDates.js';
+import { ordinaryServiceByLine } from '../ordinaryService.js';
+import { DAY_NAMES, pickRiderWeek } from '../serviceDays.js';
 import { acceptRecordedCalendarSwitch, carriedServiceOf, evaluateAgency, summarizeArtifact, withCarriedService, type ArtifactSummary } from '../releaseDiff.js';
 import type { DayTrips, LineService } from '../ordinaryService.js';
 
@@ -147,4 +152,27 @@ it('publish lets through the week change the refresh recorded, and only for that
   const match = { live: 'a', next: 'b', refreshedAt: '2026-12-21' };
   expect(acceptRecordedCalendarSwitch([red], [{ slug: 'x', lastRefreshedAt: '2026-12-21', calendarSwitchMatch: match }])[0].level).toBe('yellow');
   expect(acceptRecordedCalendarSwitch([red], [{ slug: 'x', lastRefreshedAt: '2026-12-28', calendarSwitchMatch: match }])[0].level).toBe('red');
+});
+
+// CIV-6258 holds a feed that lists weekday service and has no weekday trip (Moose Jaw). An agency closed for the week has none
+// this week either, with its weekday trips later in the same file.
+describe('a week with no weekday trips at all', () => {
+  it('NC State, December 28-31: closed, so neither weekday-empty nor a lost line holds it', () => {
+    const f = (JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/running-week-6050.json'), 'utf8')) as Record<string, { region: string; calendar: string[][]; dates: string[][]; routes: Record<string, string>; counts: [string, string, number][] }>)['ncsu-wolfline'];
+    const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    const tables = {
+      calendar: f.calendar.map(([service_id, start_date, end_date, on]) => ({ service_id, start_date, end_date, ...Object.fromEntries(DAYS.map((d, i) => [d, on[i]])) })),
+      calendarDates: f.dates.map(([service_id, date, exception_type]) => ({ service_id, date, exception_type })),
+      trips: f.counts.flatMap(([service_id, route_id, n]) => Array.from({ length: n }, () => ({ service_id, route_id }))),
+    } as never as Parameters<typeof weekdayServicesWithoutTrips>[0] & Pick<Parameters<typeof ordinaryServiceByLine>[0], 'calendar' | 'calendarDates' | 'trips'>;
+    const { week } = pickRiderWeek({ ...tables, anchor: '20261228', runningWeek: true, region: f.region } as never);
+    const lines = ordinaryServiceByLine({ ...tables, routes: Object.entries(f.routes).map(([route_id, route_short_name]) => ({ route_id, route_short_name })), weekDates: DAY_NAMES.map(d => week.dates[d]), region: f.region });
+    const of = (k: 'now' | 'ordinary') => Object.fromEntries(Object.entries(lines).map(([l, s]) => [l, s[k]]));
+    const live = summary(of('ordinary')), next = summary(of('now'), { ordinaryService: lines, unusualWeek: 'holiday' });
+    expect(live.dayFeatures!.Weekday).toBeGreaterThan(0);
+    expect(next.dayFeatures!.Weekday).toBe(0);
+    expect(weekdayServicesWithoutTrips(tables, '20261228')).toEqual([]);
+    const held = evaluateAgency({ slug: 'ncsu-wolfline', live, next, allowMissingLive: false, service: { weekdayWithoutTrips: weekdayServicesWithoutTrips(tables, '20261228') } }, [], '20261228').filter(x => x.level === 'red');
+    expect(held).toEqual([]);
+  });
 });

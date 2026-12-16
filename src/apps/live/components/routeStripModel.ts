@@ -76,6 +76,8 @@ export const NOT_MEASURED_CELL = NOT_MEASURED_VALUE;
 /** The phone list's switch between key stops and every stop. */
 export const SHOW_KEY_STOPS = 'Show key stops only';
 export const showAllStopsText = (n: number): string => `Show all ${countOf(n, 'stop')}`;
+/** CIV-6092: the vehicle card strip's fold-back words, paired with showAllStopsText; it folds to the last few stops left, not to key stops. */
+export const SHOW_FEWER_STOPS = 'Show fewer stops';
 /** What a screen reader calls the strip. */
 export const STRIP_ROLE = 'route strip';
 /** The legend's extra keys. */

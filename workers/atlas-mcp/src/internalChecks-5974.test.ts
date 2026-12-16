@@ -6,7 +6,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { countedCall, isInternalCheck, MCP_CHECK_HEADER } from '../../../shared/mcpLinks';
+import { countedCall, isInternalCheck, isInternalCheckFor, MCP_CHECK_HEADER, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT } from '../../../shared/mcpLinks';
 
 const files = execSync('git ls-files workers shared local-api src api mcp', { encoding: 'utf8' }).split('\n')
   .filter(f => /\.(ts|tsx|mts|mjs)$/.test(f) && !/\.test\.|__tests__\//.test(f));
@@ -16,6 +16,14 @@ describe('our own check calls are never counted (CIV-5974)', () => {
     expect(isInternalCheck(new Headers({ [MCP_CHECK_HEADER]: '1' }))).toBe(true);
     expect(isInternalCheck(new Headers({ [MCP_CHECK_HEADER]: '0' }))).toBe(false);
     expect(isInternalCheck(new Headers())).toBe(false);
+  });
+
+  it('only an Internal link\'s check is logged as a check; every other link\'s call counts as normal', () => {
+    const sent = new Headers({ [MCP_CHECK_HEADER]: '1' });
+    expect(isInternalCheckFor(sent, MCP_LINK_KIND_KEPT)).toBe(true);
+    for (const kind of [MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_AGENCY, null, undefined]) expect(isInternalCheckFor(sent, kind)).toBe(false);
+    expect(isInternalCheckFor(new Headers({ [MCP_CHECK_HEADER]: '0' }), MCP_LINK_KIND_KEPT)).toBe(false);
+    expect(isInternalCheckFor(new Headers(), MCP_LINK_KIND_KEPT)).toBe(false);
   });
 
   it('the condition leaves checks out, with or without the table alias', () => {
@@ -36,10 +44,12 @@ describe('our own check calls are never counted (CIV-5974)', () => {
     expect(missing).toEqual([]);
   });
 
-  it('the hosted MCP logs the flag from the request on every call it logs', () => {
+  it('the hosted MCP logs the flag from the request on every call it logs, only for an Internal link', () => {
     const src = readFileSync('workers/atlas-mcp/src/index.ts', 'utf8');
     expect(src).toMatch(/'internal_check', 'token_via'\]/);
-    expect(src).toMatch(/check: isInternalCheck\(request\.headers\)/);
+    expect(src).toMatch(/run\.check = isInternalCheckFor\(request\.headers, tester\.kind\) \? 1 : 0;/);
+    expect(src.indexOf('run.check = isInternalCheckFor')).toBeLessThan(src.indexOf('handleMcp(request, env, ctx, tester, run)'));
+    expect(src).not.toMatch(/check: isInternalCheck\(request\.headers\)/);
     expect(src.match(/run\.cold, run\.colo, run\.check, run\.via\)/g)).toHaveLength(2);
     expect(src).not.toMatch(/internal_check[^\n]*question/i);
   });

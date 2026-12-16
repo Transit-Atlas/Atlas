@@ -16,7 +16,14 @@
 # CIV-3490 (Ryan, 2026-11-30: "Should it not auto deploy at the same time as the pushes?", picked 1): the atlas-live-read
 # Worker (Studio's and the test site's Live reads) deploys in this run too, at the same commit, so it never needs a hand
 # redeploy. It runs even when the MCP deploy fails, and fails the run if it fails itself.
+#
+# CIV-5857 (Ryan, 2026-12-15, picked 1: at most every 6 hours, only when something new passed its checks): the same deploy
+# also runs between mornings, started by deploy-between-mornings.yml with `between` ticked. Those runs put the site, the MCP,
+# atlas-live-read and the cron Worker live at one commit. They publish no data (no on-demand beta release, no MCP files
+# rebuild, no pending data release) and replace the Live recorder only when its own files changed; the morning does the rest.
 name: "Site: daily deploy"
+# The titles are read by .github/scripts/between-deploys.mjs, publish-pending-release.yml and vercel-ignore-build.sh.
+run-name: "Site: ${{ inputs.check_only && 'recorder check only' || inputs.between && 'deploy between mornings' || 'daily deploy' }}"
 
 # CIV-3277: no `schedule:` here. GitHub ran this repo's crons 7-11 hours late, so the Cloudflare Worker
 # workers/daily-deploy-cron starts this workflow at 10:05 UTC through workflow_dispatch.
@@ -27,6 +34,10 @@ on:
     inputs:
       check_only:
         description: 'Only check the Live recorder (deploys nothing)'
+        type: boolean
+        default: false
+      between:
+        description: 'Set by deploy-between-mornings.yml: code only, no data publish'
         type: boolean
         default: false
 
@@ -79,6 +90,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "The site builds main at $sha."
       - name: Call the atlas-beta Deploy Hook (production, main; never fails the run)
+        id: beta
         if: ${{ always() && !inputs.check_only }}
         continue-on-error: true
         env:
@@ -89,7 +101,7 @@ jobs:
             echo "::warning::VERCEL_BETA_DEPLOY_HOOK_URL is not set: atlas-beta won't update. Create the Deploy Hook (atlas-beta project, branch main) and add it as a repository secret."
             exit 0
           fi
-          curl -fsS -X POST "$HOOK" | head -c 500 || echo "::warning::The atlas-beta Deploy Hook call failed; atlas-beta won't update today."
+          curl -fsS -X POST "$HOOK" | head -c 500 || { echo "::error::The atlas-beta Deploy Hook call failed; atlas-beta won't update today."; exit 1; }
           echo
 
       # The hosted MCP, at the site's commit (CIV-3258). Code only: the Worker reads the published release itself.
@@ -229,7 +241,8 @@ jobs:
         if: ${{ !cancelled() && !inputs.check_only && steps.cloudflare.outcome == 'success' }}
         run: npx tsc --noEmit -p tsconfig.workers.json
       - name: Deploy the Live recorder Worker
-        if: ${{ !cancelled() && steps.recorder_types.outcome == 'success' }}
+        # Between mornings the changed-files step below is enough: this one replaces the recorder every time.
+        if: ${{ !cancelled() && !inputs.between && steps.recorder_types.outcome == 'success' }}
         working-directory: workers/gtfs-rt-archiver
         run: npx --yes wrangler@4.164.0 deploy -c wrangler.recorder.toml
 
@@ -239,7 +252,8 @@ jobs:
       # step writes one from the same R2 write key the refresh uses. A red gate flag holds back only that service and the
       # script carries its live version; an unchanged release uploads nothing. A failure is reported and fails nothing else.
       - name: Publish the on-demand zones' beta release
-        if: ${{ !cancelled() && !inputs.check_only && steps.install.outcome == 'success' }}
+        id: ondemand
+        if: ${{ !cancelled() && !inputs.check_only && !inputs.between && steps.install.outcome == 'success' }}
         continue-on-error: true
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -296,7 +310,9 @@ jobs:
 
       # Ryan, 2026-12-11 ("then do it with no ai note"): any failed step in this deploy opens one issue in Atlas-Internal
       # naming the steps that failed, so a failed deploy is noticed without anyone watching; closed when a deploy passes.
-      # The MCP answer gate has its own issue above. No AI.
+      # The MCP answer gate has its own issue above. No AI. The beta hook and the on-demand publish are allowed to fail
+      # without failing the deploy (continue-on-error), so their own outcomes are judged here, as the MCP files reporter
+      # judges its step: a job status of success alone would close the issue over their failure.
       - name: Report a failed daily deploy
         if: ${{ !cancelled() && !inputs.check_only }}
         continue-on-error: true
@@ -304,17 +320,30 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
           JOB_STATUS: ${{ job.status }}
+          BETA_OUTCOME: ${{ steps.beta.outcome }}
+          ONDEMAND_OUTCOME: ${{ steps.ondemand.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUNS_TOKEN: ${{ github.token }}
         run: |
           title="Daily deploy failed"
           num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
-          if [ "$JOB_STATUS" = "success" ]; then
+          soft_failed=""
+          if [ "$BETA_OUTCOME" = "failure" ]; then soft_failed="${soft_failed}- Call the atlas-beta Deploy Hook (production, main; never fails the run)
+          "; fi
+          if [ "$ONDEMAND_OUTCOME" = "failure" ]; then soft_failed="${soft_failed}- Publish the on-demand zones' beta release
+          "; fi
+          if [ "$JOB_STATUS" = "success" ] && [ -z "$soft_failed" ]; then
             [ -z "$num" ] || gh issue close "$num" --comment "The daily deploy passed: $RUN_URL"
             exit 0
           fi
           failed=$(GH_TOKEN="$RUNS_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | .steps[] | select(.conclusion == "failure") | "- " + .name' 2>/dev/null)
-          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%%Y-%%m-%%d %%H:%%M')" "${failed:-(couldn't read the step list; see the run)}" "$RUN_URL")
+          if [ -n "$failed" ] && [ -n "$soft_failed" ]; then
+            failed="$failed
+          $soft_failed"
+          elif [ -n "$soft_failed" ]; then
+            failed="$soft_failed"
+          fi
+          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%Y-%m-%d %H:%M')" "${failed:-(couldn't read the step list; see the run)}" "$RUN_URL")
           if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
 
   # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in
@@ -323,7 +352,7 @@ jobs:
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.
-    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.mcpgate == 'success' }}
+    if: ${{ !cancelled() && !inputs.check_only && !inputs.between && needs.deploy.outputs.mcpgate == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:

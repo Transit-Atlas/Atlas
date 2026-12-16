@@ -6,6 +6,8 @@ import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
 import { calendarWithTrips, latestAdvertisedServiceDate, effectiveFeedStart, calendarBlanketYearEnd } from './feedFreshness.js';
 import { isYmd } from '../shared/feedAvailability.js';
+import { WEEKDAY_CALENDAR_FIELDS } from '../shared/rules/days.js';
+import { ymdToDate } from '../shared/ymdDates.js';
 
 export interface FeedDates {
   feedStart: string | null;
@@ -120,4 +122,20 @@ export async function peekFeedDates(buf: Buffer, excludeRouteShortNames?: readon
   } catch {
     return { feedStart: null, feedExpiry: null, feedVersion: null, feedInfoEnd: null };
   }
+}
+
+/**
+ * CIV-6258: the feed's weekday services (a calendar.txt row with a weekday set, still running on or after `todayYmd`) when
+ * not one trip in the whole file runs on a weekday from today on. The file says buses run on weekdays and lists none, so
+ * a map built from it says the agency has no weekday service (Moose Jaw: a Monday-Friday calendar with its holidays, and
+ * four Saturday trips). Empty when any trip runs on a coming weekday, or the calendar lists no weekdays at all (a
+ * weekend-only agency). Excluded routes are not left out: their trips still show the file has weekdays.
+ */
+export function weekdayServicesWithoutTrips(tables: Pick<FeedTables, 'calendar' | 'calendarDates' | 'trips'>, todayYmd: string): string[] {
+  const used = new Set(tables.trips.map(t => t.service_id));
+  const weekdayRows = tables.calendar.filter(row => row.end_date >= todayYmd && row.start_date <= row.end_date && WEEKDAY_CALENDAR_FIELDS.some(day => row[day] === '1'));
+  if (weekdayRows.some(row => used.has(row.service_id))) return [];
+  const isWeekday = (ymd: string) => { const day = ymdToDate(ymd).getDay(); return day >= 1 && day <= 5; };
+  if (tables.calendarDates.some(d => d.exception_type === '1' && isYmd(d.date) && d.date >= todayYmd && isWeekday(d.date) && used.has(d.service_id))) return [];
+  return [...new Set(weekdayRows.map(row => row.service_id))];
 }

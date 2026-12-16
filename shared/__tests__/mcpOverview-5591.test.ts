@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MCP_OVERVIEW_READ_DAYS, overviewFigures, overviewRowDay, type McpOverviewRow } from '../mcpOverview';
-import { MCP_OVERVIEW_DAYS, MCP_OVERVIEW_SHORTER_DAYS } from '../mcpTesters';
+import { MCP_OVERVIEW_READ_DAYS, overviewDaily, overviewFigures, overviewRowDay, type McpOverviewRow } from '../mcpOverview';
+import { MCP_OVERVIEW_DAYS } from '../mcpTesters';
 
 // CIV-5591: the MCP Analytics page's key figures from the server's hourly rows, for the Include tags picked.
 const row = (hour: string, tester: string, q: string | null, tags: string | null, calls: number): McpOverviewRow => ({ hour, tester, q, tags, calls });
@@ -16,9 +16,8 @@ const rows = [
 const data = { today: '2026-12-14', rows, before: ['A'] };
 
 describe('MCP overview figures', () => {
-  it('reads twice the main period, and the shorter one is inside it', () => {
+  it('reads twice the longest period, so any picked period and the one before it fit', () => {
     expect(MCP_OVERVIEW_READ_DAYS).toBe(MCP_OVERVIEW_DAYS * 2);
-    expect(MCP_OVERVIEW_SHORTER_DAYS).toBeLessThan(MCP_OVERVIEW_DAYS);
   });
   it('puts an hour on its Toronto day', () => {
     expect(overviewRowDay({ hour: '2026-12-11T04' })).toBe('2026-12-10');
@@ -27,16 +26,23 @@ describe('MCP overview figures', () => {
   it('counts links, questions, calls, calls per question and returning links for External', () => {
     const f = overviewFigures(data, ['external']);
     expect(f.days).toBe(MCP_OVERVIEW_DAYS);
-    expect(f.shorterDays).toBe(MCP_OVERVIEW_SHORTER_DAYS);
     // A came before the read; B had calls in the period before.
     expect(f.main).toEqual({ links: 2, questions: 3, calls: 9, perQuestion: 3, returning: 2 });
-    expect(f.shorter).toEqual({ links: 1, questions: 3, calls: 7, perQuestion: 7 / 3, returning: 1 });
     expect(f.previous).toEqual({ links: 1, questions: 1, calls: 4, perQuestion: 4, returning: 0 });
+  });
+  it('counts the picked period and the same length before it, whatever days are picked', () => {
+    const f = overviewFigures(data, ['external'], 7);
+    expect(f.days).toBe(7);
+    // The last 7 days (Dec 8-14): only A's calls, three questions on Dec 10 and 14; A came before the read.
+    expect(f.main).toEqual({ links: 1, questions: 3, calls: 7, perQuestion: 7 / 3, returning: 1 });
+    expect(f.previous).toEqual({ links: 0, questions: 0, calls: 0, perQuestion: 0, returning: 0 });
+    const fourteen = overviewFigures(data, ['external'], 14);
+    expect(fourteen.main).toEqual({ links: 1, questions: 3, calls: 7, perQuestion: 7 / 3, returning: 1 });
   });
   it('a link that came back inside the period counts as returning, so 28 days never shows fewer than 14', () => {
     const came = [row('2026-11-30T12', 'D', 'a', 'external', 1), row('2026-12-10T12', 'D', 'b', 'external', 1), row('2026-12-10T13', 'E', 'c', 'external', 2)];
     const f = overviewFigures({ today: '2026-12-14', rows: came, before: [] }, ['external']);
-    expect([f.main.returning, f.shorter.returning]).toEqual([1, 1]); // E only called on one day
+    expect([f.main.returning, overviewFigures({ today: '2026-12-14', rows: came, before: [] }, ['external'], 14).main.returning]).toEqual([1, 1]); // E only called on one day
   });
   it('joins the links and adds up the counts across the tags picked', () => {
     const f = overviewFigures(data, ['external', 'internal']);
@@ -51,5 +57,14 @@ describe('MCP overview figures', () => {
   it('counts rows without tags (a server before the split) whatever is picked', () => {
     const old = { today: '2026-12-14', before: [], rows: [row('2026-12-10T15', 'A', 'x', null, 2)] };
     expect(overviewFigures(old, ['automation']).main).toEqual({ links: 1, questions: 1, calls: 2, perQuestion: 2, returning: 0 });
+  });
+
+  it("a tile's bars are its own days, oldest first, and calls add up to its figure (CIV-6255)", () => {
+    for (const days of [7, 14, 28]) {
+      const daily = overviewDaily(data, ['external'], days);
+      expect([daily.length, daily.at(-1)!.date]).toEqual([days, data.today]);
+      const { main } = overviewFigures(data, ['external'], days);
+      expect([daily.reduce((n, d) => n + d.calls, 0), daily.reduce((n, d) => n + d.questions, 0)]).toEqual([main.calls, main.questions]);
+    }
   });
 });

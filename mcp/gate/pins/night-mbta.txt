@@ -85,7 +85,7 @@ ok: true
   {
    "route": "28",
    "name": "28 — Mattapan Station - Ruggles Station",
-   "overnight": "some trips (8), but no regular frequency"
+   "overnight": "some trips (11), but no regular frequency"
   },
   {
    "route": "30",
@@ -430,7 +430,7 @@ ok: true
   {
    "route": "441/442",
    "name": "441/442 — Marblehead - Wonderland Station",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency"
   },
   {
    "route": "442",

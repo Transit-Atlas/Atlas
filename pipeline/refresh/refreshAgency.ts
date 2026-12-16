@@ -25,7 +25,7 @@ import { recordFeedCheck, type FeedCheckFields } from '../feedCheckTracking.js';
 import { buildFeedCandidates } from '../feedSourceCandidates.js';
 import { resolveFeedUrl } from '../feedUrl.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema.js';
-import { peekFeedDates, zipFileDate } from '../feedDates.js';
+import { peekFeedDates, zipFileDate, readFeedTables, weekdayServicesWithoutTrips } from '../feedDates.js';
 import { outputDropRefusal } from '../dropGuard.js';
 import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
@@ -318,7 +318,7 @@ export async function refreshAgency(
   const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames);
   // The end this refresh records (#1304): an expired feed is refused here and keeps its live file.
   const serviceEnd = refreshedFeedExpiry({ feedExpiry, peekedExpiry, todayYmd: todayUtcIsoDate(), calendarExpiry: keptCalendarExpiry, calendarOnlyEnd });
-  const service: ServiceWindow = { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact };
+  const service: ServiceWindow = { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: weekdayServicesWithoutTrips(await readFeedTables(buf), expiryToday) };
   let agencyFlags = await evaluateRun({
     candidates: [{
       slug: agency.slug,

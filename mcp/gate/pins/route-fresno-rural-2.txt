@@ -57,9 +57,9 @@ ok: true
   {
    "period": "PM peak",
    "hours": "3–7 PM",
-   "schedule": "some trips (2), but no regular frequency",
+   "schedule": "some trips (3), but no regular frequency",
    "map": {
-    "shown": "some trips (2), but no regular frequency",
+    "shown": "some trips (3), but no regular frequency",
     "waitMinutes": null,
     "filter": {
      "wait": null,
@@ -129,7 +129,7 @@ ok: true
    "last": "3:30 PM",
    "breaks": [
     "9:42 AM–12:52 PM",
-    "3:30 PM–3:52 PM"
+    "1:14 PM–3:30 PM"
    ],
    "from": "Huron (West American Bank)",
    "lastAtLineStop": {

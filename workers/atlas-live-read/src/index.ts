@@ -13,6 +13,7 @@ import liveAgency from '../../../local-api/live-agency';
 import liveGaps from '../../../local-api/live-gaps';
 import liveStop from '../../../local-api/live-stop';
 import liveGapsNow from '../../../local-api/live-gaps-now';
+import liveNetwork from '../../../local-api/live-network';
 import liveTripsToday from '../../../local-api/live-trips-today';
 import { cloudLiveFiles, setLiveFilesSource } from '../../../local-api/liveFiles';
 import { setPublishedFileSource } from '../../../local-api/publishedFiles';
@@ -64,6 +65,8 @@ const ROUTE_HANDLERS: Record<string, { fetch: (req: Request) => Promise<Response
   [liveReadPath('stop')]: liveStop,
   // CIV-5476: every route's gaps between vehicles now, in one answer, for Studio Live's network Frequency view.
   [liveReadPath('gaps-now')]: liveGapsNow,
+  // CIV-6170: the network page's lines and figures for a whole agency, in place of every route's own file.
+  [liveReadPath('network')]: liveNetwork,
   // CIV-5473: a route's trips made today by hour, for the Live card's sparkline, from the recorder's saved positions.
   [liveReadPath('trips-today')]: liveTripsToday,
 };

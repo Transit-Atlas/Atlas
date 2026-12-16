@@ -10,6 +10,7 @@ import { type FrequentServiceFrequency, type FrequentServiceWindow } from '../..
 import { type NightServiceFrequency } from '../../../shared/nightService';
 import type { StopCardExtraInput } from '../../components/Interval/SidebarControls';
 import type { MapRoutes } from '../../context/MapRoutes';
+import type { SettingsSection } from '../../components/Interval/FilterPanel';
 
 /** The connections bar's choices, kept by the view so they survive a route change (CIV-1353). */
 export interface ConnectionsBarState {
@@ -47,6 +48,9 @@ export interface IntervalProps {
   externalPanelOpen?: boolean;
   pendingLiveRoute?: { slug: string; routeShortName: string } | null;
   onPendingLiveRouteHandled?: () => void;
+  /** CIV-6092: a stop Live's vehicle card opened, applied as a map stop click applies its stop (usePendingRouteHandoffs). */
+  pendingStop?: { compositeId: string } | null;
+  onPendingStopHandled?: () => void;
   pendingNightRoute?: { slug: string; routeId: string; frequency: NightServiceFrequency } | null;
   onPendingNightRouteHandled?: () => void;
   /** The Bustang connections view (CIV-101): a route its list opened, handled like the Night list's (#1326). */
@@ -77,6 +81,10 @@ export interface IntervalProps {
   onOnDemandZoneClick?: (selection: { slug: string; zoneId: string }) => void;
   day: DayType;
   setDay: (d: DayType) => void;
+  /** The day came from a link, the saved day, or a pick this visit: it wins over the shared Now clock's day (App holds this). */
+  dayHeld?: boolean;
+  /** Sets the day from the shared Now clock without claiming it; defaults to setDay where a caller passes none. */
+  setDayFromClock?: (d: DayType) => void;
   onLayersChange?: (layers: Record<string, GeoJSON.FeatureCollection>) => void;
   /** Agencies in view, known before their data loads (drives the Live/History controls). */
   onViewportAgencySlugsChange?: (slugs: string[]) => void;
@@ -95,6 +103,10 @@ export interface IntervalProps {
   /** Tells the top bar when compare is on, so the other mode tabs can shrink to icons. */
   onCompareActiveChange?: (active: boolean) => void;
   headerPortalContainer?: Element | null;
+  /** The shared bar's Settings slot (after the chips): the one gear renders there in the map and in Studio alike. */
+  settingsPortalContainer?: Element | null;
+  /** Studio's own Settings sections (its agency, Live's cut-offs), published by Studio while it is open for the shared gear. */
+  studioSettingsSections?: readonly SettingsSection[];
   /** Top-bar slot beside History and Live where the Compare app tab renders. */
   viewTabsPortalContainer?: Element | null;
   /**

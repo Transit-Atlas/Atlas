@@ -9,7 +9,8 @@ import { routeName } from './routeName';
 import { clockMinutesBetween, clockTime } from '../shared/timeText';
 import { weekdayDate } from '../shared/dateText';
 import { serviceDayOf } from '../shared/serviceDay';
-import { DAY_TYPES } from '../shared/rules/days';
+import { agencyNow } from './nowClock';
+import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY, periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
 import { liveArchiveSlugsNow, liveHeldBack, recordingSlugsNow } from '../shared/liveAccess';
@@ -33,7 +34,7 @@ import { routeKeyForShortName } from '../shared/routeKey';
 import { routeDirectionOverrides } from '../shared/routeCardDirectionGroups';
 import { liveScheduledRows, notRunningLine, scheduledAtMinute } from '../shared/liveScheduledHeadway';
 import { liveDirectionName, liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../shared/liveGrouping';
-import { needPublicAgency, type Args } from './toolHelpers';
+import { needPublicAgency, noExactRouteNameNote, type Args } from './toolHelpers';
 import { latestSnapshot } from '../shared/liveSource';
 import { liveRecorderFeed } from '../shared/liveRecorderFeeds';
 import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount';
@@ -248,6 +249,16 @@ function scheduledLines(a: Parameters<typeof data.routeList>[0], s: { name: stri
 type NowResult = ReturnType<typeof routeNow>;
 type PlacedVehicle = NowResult['directions'][number]['lastPassedNow'][number];
 
+/** CIV-6247: whether a fresh reading has a vehicle of the route in it: then no answer says the route isn't running. */
+export const routeHasVehicleOut = (newest: { vehicles: ReadonlyArray<{ r: string }> } | undefined, routeIds: ReadonlySet<string>, stale: boolean): boolean =>
+  !stale && (newest?.vehicles ?? []).some(v => routeIds.has(v.r));
+
+/** A route's rows on another day type (the day whose service has begun, before 6 AM); none where it doesn't run then. */
+async function rowsOfDay(a: Parameters<typeof data.routeList>[0], day: DayType, name: string): Promise<object[]> {
+  const same = data.findRoute(await data.routeList(a, day), name);
+  return same ? (await data.routeWithRows(a, day, same)).rows as object[] : [];
+}
+
 /**
  * route_now: the vehicles listed under each direction, with the counts and the where-they-are lines.
  */
@@ -288,6 +299,19 @@ function vehicleLists(r: NowResult, core: readonly DirectionNow[], mapVehicles: 
   });
   return { listed, directionCounts, vehiclesWhere };
 }
+
+/**
+ * Atlas-Internal#1812 and #1793 (CIV-5353 b3): sent only when the case is in the answer: a vehicle marked standing (it
+ * can mean a terminal, a hold or out of service), and a stop from the vehicle card beside the last stop passed (the two
+ * come from different places). A route with neither gets neither note.
+ */
+export const routeNowVehicleNotes = (directions: ReadonlyArray<ReadonlyArray<{ vehicle?: unknown; lastStopPassed?: unknown; standing?: unknown; nextStop?: unknown; atStop?: unknown }>>) => {
+  const vehicles = directions.flat();
+  return {
+    ...(vehicles.some(v => v.standing) ? { standingNote: MCP_ANSWER_NOTES.standingVehicle(NOW_RECENT_MIN) } : {}),
+    ...(vehicles.some(v => v.nextStop || v.atStop) ? { vehicleStopsNote: MCP_ANSWER_NOTES.vehicleStopSources } : {}),
+  };
+};
 
 export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   // CIV-3233: the next live arrivals at a stop, from the Live stop card's own reader (shared/computeLiveStop.ts through
@@ -379,7 +403,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     if (!source?.store || !timeZone) return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.vehiclesUnreadable(a) };
     const now = nowSec();
     const answer = networkCountAnswer(await latestSnapshot(source.store, a.slug, now, feed.paceSec), now);
-    const count = networkCountFrom(answer);
+    const count = networkCountFrom(answer, feed.paceSec);
     const asOf = answer ? localStamp(answer.at, timeZone) : null;
     if (!count) return { agency: a.name, live: null, ...(asOf ? { latestReading: asOf } : {}), note: MCP_ANSWER_NOTES.noVehicleCount(a, asOf) };
     const words = fleetNetworkText(undefined);
@@ -419,6 +443,8 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const period = periodKeyForHour(clock.hour);
     const s = data.findRoute(await data.routeList(a, day), String(route ?? ''));
     if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route ?? ''), day))}`);
+    // Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered for named.
+    const noExactName = noExactRouteNameNote(s, route, routeName(a, s.name, s.longName));
     const analysisRead = routeAnalysis(a.slug, s.shortName || s.name);
     const stopsRead = data.stopsOf(a).then(list => new Map(list.map(x => [x.id, x])));
     const namesRead = liveNames(a, s, stopsRead);
@@ -436,10 +462,10 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       const card = await data.stopCardGapsAt(a, day, period, [...new Set(directions.flatMap(d => d.patterns.flat().map(st => st.stopId)))], ids, names);
       for (const d of directions) for (const st of d.patterns.flat()) st.scheduledGapMin = card.get(st.stopId)?.get(s.name)?.get(d.directionId) ?? null;
     }
-    if (!directions.length) return { agency: a.name, route: s.name, live: null, note: MCP_ANSWER_NOTES.noStopList(s) };
+    if (!directions.length) return { agency: a.name, route: s.name, live: null, ...noExactName, note: MCP_ANSWER_NOTES.noStopList(s) };
     const routeIds = [...new Set(rows.map(x => String(x.routeId)))];
     // A route Atlas Live doesn't record has no readings at all, which is not the same as a recorded route with no vehicles on it.
-    if (!routeIsRecorded(a.slug, routeIds)) return { agency: a.name, route: routeName(a, s.name, s.longName), live: null, note: MCP_ANSWER_NOTES.routeNotRecorded };
+    if (!routeIsRecorded(a.slug, routeIds)) return { agency: a.name, route: routeName(a, s.name, s.longName), live: null, ...noExactName, note: MCP_ANSWER_NOTES.routeNotRecorded };
     const snapshots = await snapshotsRead;
     // CIV-3242: each vehicle's number and next stop as the Live map's vehicle card shows them, from the map's own reader.
     // CIV-4314, CIV-4350: read first, so each vehicle's last stop passed comes before the next stop the map gives it.
@@ -461,25 +487,32 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // trip under way then, or none in this part of the day, says so in Live's own words.
     const minute = (serviceDayOf(clock.dow, clock.hour).afterMidnight ? MINUTES_PER_DAY : 0) + clock.minutes;
     const scheduledFor = scheduledLines(a, s, rows, day, period, minute);
-    const noTrips = period ? notRunningLine(rows as object[], period, minute) : null;
+    // CIV-6247: never with a vehicle of the route in this reading, whatever the timetable reads; and before 6 AM the new day's own
+    // first trips count (notRunningLine), from that day's rows.
+    const outNow = routeHasVehicleOut(newest, ids, r.stale);
+    const { newDay } = agencyNow(a, timeZone, now * 1000);
+    const noTrips = period && !outNow ? notRunningLine(rows as object[], period, minute, newDay ? await rowsOfDay(a, newDay, s.name) : []) : null;
     const notRunning = noTrips ? { scheduleNow: MCP_ANSWER_NOTES.routeNoTripsNow(noTrips) } : {};
 
     // The reading's day and time in the agency's time zone ("Mon, Nov 16, 6:01 PM"), so an answer never reads as today's when it isn't.
     const { listed, directionCounts, vehiclesWhere } = vehicleLists(r, core, mapVehicles, now);
+    const wheres = r.directions.map(d => vehiclesWhere(d));
     const asOf = r.asOf != null ?localStamp(r.asOf, timeZone) : null;
     const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: nowSourceText(a.slug) };
     // CIV-6046: where a direction's main pattern continues past its listed stops to its real end (endStopId), as route_frequency's stops name it.
     const parentOf = new Map([...stops.values()].filter(s => s.parent).map(s => [s.id, s.parent!] as const));
     const continuesToByDir = new Map(directions.map(d => [d.directionId, data.continuesToForPattern(rows.filter(row => Number(row.directionId ?? '0') === d.directionId), d.patterns[0]?.map(s => s.stopId) ?? [], id => stops.get(id)?.name ?? null, parentOf)] as const));
     if (r.stale) {
-      return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), ...notRunning, note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
+      return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), ...notRunning, ...noExactName, note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
     }
     return {
       ...base,
+      ...noExactName,
       asOf, dataAgeMin: sixtiethsToTenth(r.ageSec ?? 0), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       ...notRunning,
-      directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), ...(own && continuesToByDir.get(d.directionId) ? { continuesTo: continuesToByDir.get(d.directionId) } : {}), ...(own && directionOtherPatternStops(own).length ? { otherPatternStops: directionOtherPatternStops(own) } : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
+      directions: r.directions.map((d, i) => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), ...(own && continuesToByDir.get(d.directionId) ? { continuesTo: continuesToByDir.get(d.directionId) } : {}), ...(own && directionOtherPatternStops(own).length ? { otherPatternStops: directionOtherPatternStops(own) } : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: wheres[i],...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
+      ...routeNowVehicleNotes(wheres),
       definitions: {
         bunched: bunchedText(cutoffs.bunchedWithinMin),
         gapped: `${gappedText(cutoffs.gappedFactor)} Each stop's scheduled gap is Atlas's own for this period (branches that share a stop count together).`,

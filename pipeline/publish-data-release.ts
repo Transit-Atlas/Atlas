@@ -265,8 +265,8 @@ try {
 } catch (err) {
   console.warn(`Release published, but pruning old releases failed: ${err instanceof Error ? err.message : err}`);
 }
-// Old rebuild folders, atlas/runs/<run id>/ (CIV-6066): listed after every release, deleted only once
-// DELETE_OLD_RUNS_AFTER_RELEASE is on. Imported here, not at the top: publish-built-release runs this file on an
+// Old rebuild folders, atlas/runs/<run id>/ (CIV-6066): listed, then deleted, after every release, within
+// the limits in runsPrune.ts. Imported here, not at the top: publish-built-release runs this file on an
 // older commit's tree, which may not have the module.
 try {
   const [{ pruneOldRuns }, { DELETE_OLD_RUNS_AFTER_RELEASE }] = await Promise.all([import('./pruneRuns.js'), import('./runsPrune.js')]);

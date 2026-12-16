@@ -85,12 +85,15 @@ export const MCP_ANSWER_NOTES = {
   // Atlas-Internal#1605: a part of the day the route's rows count no trip in, though its first trip, from the timetable, leaves in it.
   timetableOnlyTrips: 'some trips, from the timetable, but no regular frequency',
   timetableOnlyFirst: (time: string) => `The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at ${time}; Atlas has no frequency for it.`,
+  timetableOnlyBoarding: (time: string, trips: number) => `The route's figures count no trip in this part of the day, because they count trips partway along the route, but ${trips > 1 ? `${trips} trips leave in it, the first at ${time}; Atlas has no frequency for them` : `a trip leaves at ${time}; Atlas has no frequency for it`}.`,
 
   // find_route
   findRoute: 'Call the other tools with the agency and route exactly as listed here. When more than one could be meant, ask which.',
   // CIV-5764: a route asked with no agency.
   routeNumberAgencies: (route: string, n: number) => n === 0 ? `No agency in Atlas runs a weekday route named "${route}".` : n === 1 ? `One agency in Atlas runs a weekday route named "${route}".` : `${n} agencies in Atlas run a weekday route named "${route}" (the biggest networks first).`,
   routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. If the conversation already named a city or agency, call find_route again with it.',
+  // #1889: one agency runs it, so there is nothing to ask.
+  routeNumberOne: 'Only this agency runs a route of this name, so answer for it without asking which is meant: call the other tools with the agency and route exactly as listed here, and name the agency in the answer. If the conversation named a different city or agency, call find_route again with it.',
   // CIV-4987 (#1542): a route's name given as the agency ("E Line") matches no agency's name at all.
   findRouteNoAgency: 'No agency has a name like this. If it is a route\'s name, call find_route again with the agency that runs it (its city works too) as agency and this name as route; if the agency isn\'t known, ask which city or agency is meant.',
 
@@ -105,6 +108,8 @@ export const MCP_ANSWER_NOTES = {
   branchShared: "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
   // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
   routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.`,
+  // Atlas-Internal#1783 (CIV-5353 b3): a mistyped name loosely matched a route and the answer never said no route matches it.
+  routeAskedNoExactMatch: (asked: unknown, found: string) => `No route is named "${asked}"; these figures are for ${found}, the closest match. Say both when you give them.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
   // #1518 (round 5 AG3): asked about route 7 "in Ottawa", an answer never said STO (Gatineau) also serves the area.
   otherAgenciesAlong: (agency: string) => `Other agencies Atlas lists apart from ${agency}, with a stop within ${ALONG_ROUTE_METRES} m of one of this route's stops. Always name them in the answer, even when the question names ${agency}: say you gave ${agency}'s route and they also serve the area.`,
@@ -112,7 +117,9 @@ export const MCP_ANSWER_NOTES = {
   sameName: (agency: string) => `Other ${agency} routes with the same name, often a night or express version on the same street. They serve this street too; combined_frequency between two stops counts them together.`,
 
   // routes_at_frequency
-  shownSlower: (minutes: number) => `Not counted as ${headwayOrBetter(minutes)}: the map's every-${minutes} filter keeps these routes, but their schedule reads "Irregular" or nothing that often. If you name them, give their schedule.`,
+  shownSlower: (minutes: number, onMap: number) => `Not counted as ${headwayOrBetter(minutes)}: the map's every-${minutes} filter keeps these routes, but their schedule reads "Irregular" or nothing that often. If you name them, give their schedule. rank_agencies and compare_agencies count them, as the map does, so they give this agency ${onMap} (routesMeetingOnMap).`,
+  // #1891: rank_agencies gave TransLink 3 routes at 5 minutes where routes_at_frequency listed 1, and neither said why.
+  countedAsMap: 'routesMeeting counts the routes Atlas\'s map keeps at this frequency. routes_at_frequency can list fewer as meeting: it puts a route whose schedule reads slower under shownSlowerThanAsked. If the two differ, say so and that this is why.',
   noneMeeting: (minutes: number) => `No route meets ${headwayOrBetter(minutes)} in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).`,
   someTripsOnly: (more: boolean) => `routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency${more ? ' (someTripsOnly names the first of them)' : ' (someTripsOnly names them)'}: give them, and never say these routes have no service.`,
   leftOutByRule: (minutes: number) => `These routes' typical wait is ${headwayOrBetter(minutes)}, but some of their waits in this part of the day run longer, so the map's every-${minutes} filter leaves them out. Name them when you answer.`,
@@ -338,6 +345,10 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5765 (Ryan, 2026-12-14: "instead of justs aying its not running right now").
   routeNoTripsNow: (line: string) => `${line} (Live's own line: the route's schedule has no trip under way now, or none in this part of the day). Say it isn't running right now, with the next trip's time where the line gives it; give no scheduled figure from another time of day.`,
   routeNowReading: 'Give the time of the reading with every figure. These figures cover the last half hour only; for how the route usually runs, use route_reliability or route_bunching. route_now has no lateness figure (how far behind schedule): asked how late a route is, say Atlas has none for right now, then give route_reliability\'s late share for the latest week, naming that week\'s dates.',
+  // Atlas-Internal#1812 (CIV-5353 b3): a vehicle marked standing read as a stalled car; standing can mean a terminal, a hold or out of service.
+  standingVehicle: (minutes: number) => `A vehicle marked standing has not moved in ${minutes} minutes. Standing can mean a terminal, a hold, or out of service: say one of those may be why it stands, and never read it as a stalled vehicle.`,
+  // Atlas-Internal#1793 (CIV-5353 b3): every label read as the Live map's own; the last stop passed is from the recordings, the next stop is the vehicle card's own.
+  vehicleStopSources: `lastStopPassed comes from ${LIVE}'s recordings over the last half hour, while nextStop (or atStop) is the stop ${LIVE}'s vehicle card shows: the two do not come from the same place. Give each with its source, and never say every label is just as ${LIVE} shows it.`,
 
   // liveTools.ts
   // #2305 (CIV-4500): asked how late TTC 29 runs, an assistant gave only its schedule and never said Live doesn't record the 29.
@@ -436,6 +447,8 @@ export const MCP_ANSWER_NOTES = {
   // onDemandTools.ts
   // CIV-5353 b3 (Atlas-Internal#1837, OD7): "is that zone permanent?" gave its last day but not its hours.
   zoneLastDay: (lastDay: string) => `This zone runs until its last day, ${longDate(lastDay) ?? lastDay}, and not after it. Give that date and the zone's serviceHours together whenever you say whether or how long it runs.`,
+  // Atlas-Internal#1820 (CIV-5353 b3): a holiday rule in a zone's hoursNote read as Atlas's own finding; it is the zone data's own note, and Atlas models no holidays for fixed routes.
+  zoneHolidayNote: `hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.`,
   noZoneOutline: 'This service has no zone outline: the map draws it as its pickup stops, counted in pickup.',
   cantPlace: (place: unknown, name: string | undefined) => `Atlas can't place "${place}" for ${name} here (it places a corner or station by the agency's stops), so these are all its zones.`,
   // CIV-4539 (OD1): the answer gave the zone asked about and left out the agency's other zones the tool listed.

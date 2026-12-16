@@ -3,6 +3,8 @@ name: "Data: test rebuild (dry run)"
 # CIV-3949 (CIV-3948 a): push a dryrun/<name> tag and this builds, in one run, the tagged commit and its merge-base
 # with main, each through rebuild-release.yml's own dry-run job (read-only R2 keys, read-only token), with one pinned
 # run date so both sides read the same service day. Then it deletes its own tag. No gh workflow run needed.
+# History test runs use histdry/ tags in their own workflows, so they never start this rebuild (and this workflow,
+# which deletes its tag, never deletes theirs). A guard test keeps the tag prefixes apart between workflows.
 #
 #   git tag -a dryrun/civ-1234 -m "base=$(git merge-base <branch> main)" <branch> && git push origin dryrun/civ-1234
 #
@@ -42,6 +44,7 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -171,6 +174,7 @@ jobs:
           retention-days: 2
           if-no-files-found: error
 
+  # No timeout-minutes on this job: it calls rebuild-release.yml, whose dry-run job sets its own (345).
   build:
     needs: plan
     strategy:
@@ -206,6 +210,7 @@ jobs:
     needs: [plan, build]
     if: always() && needs.plan.outputs.sides == '["change","base"]'
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read
@@ -292,20 +297,26 @@ jobs:
     needs: [plan, build]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
+      # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
+      # run may have moved) is what checkout can always fetch.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Delete this run's dryrun/ tag
+        id: delete-tag
+        uses: ./.github/actions/delete-tag-if-unchanged
+        with:
+          tag: ${{ github.ref_name }}
+          tag-prefix: 'dryrun/'
+          sha: ${{ github.sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Note the deleted tag
+        if: steps.delete-tag.outputs.deleted == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
-        run: |
-          case "$TAG" in dryrun/*) ;; *) echo "Not a dryrun/ tag: $TAG"; exit 1 ;; esac
-          if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" 2>err.txt; then
-            echo "Deleted tag $TAG"
-          elif grep -q "Reference does not exist" err.txt; then
-            echo "Tag $TAG was already gone"
-          else
-            cat err.txt; exit 1
-          fi
-          echo "- Tag \`$TAG\` deleted; delete your local copy with \`git tag -d $TAG\`." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "- Tag \`$TAG\` deleted; delete your local copy with \`git tag -d $TAG\`." >> "$GITHUB_STEP_SUMMARY"

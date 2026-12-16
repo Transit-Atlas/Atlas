@@ -3,13 +3,12 @@
  * like the area pages (shared/areaPages.ts) with the place swapped. Every number is added up from the per-agency
  * summaries; nothing new is measured.
  */
-import { agencyPlaces, agencyStats, areaAgencySummaries, areaPageStatus, formatIso, regionMembers, regionRushHourOnly, type AgencyPageSummary } from './agencyPages';
+import { agencyPlaces, areaAgencySummaries, areaPageStatus, formatIso, regionMembers, regionRushHourOnly, type AgencyPageSummary } from './agencyPages';
 import { AREA_INDEX } from './areaIndex';
 import { areaRegionName } from './areaRegions';
 import { countryForRegion } from './regionCountry';
-import { agencyGroupData, groupIntroParts, groupPageDescription, groupPageTitle, type AgencyGroupData, type AreaAgencyRow } from './areaPages';
+import { agencyGroupData, groupIntroParts, groupPageDescription, groupPageTitle, withAllRoutes, type AgencyGroupData } from './areaPages';
 import { regionPagePath, regionSlug } from './pagePaths';
-import { parentMembers, parentRoutes } from './parentSummary';
 import { zoomForSpan } from './mapZoom';
 import { resolvePageSeo, type PageSeo, type SeoMode } from './seo';
 import { placePageJsonLd } from './placePageJsonLd';
@@ -133,23 +132,6 @@ export function regionAreasSentenceParts(d: Pick<RegionPageData, 'areas'>): { le
 export function regionAreasSentence(d: Pick<RegionPageData, 'areas'>): string {
   const p = regionAreasSentenceParts(d);
   return p ? `${p.lead}${p.named.map((a, i) => a.name + p.separators[i]).join('')}${p.tail}` : '';
-}
-
-/**
- * CIV-1786 (Ryan picked 1): an agency that only partly serves the state or province keeps its whole route count beside
- * the count here ("1 route in West Virginia · 68 total"). A parent agency's whole count is its members' routes counted once
- * (parentRoutes), as its own page counts them.
- */
-function withAllRoutes<T extends { agencies: AreaAgencyRow[] }>(group: T, all: readonly AgencyPageSummary[]): T {
-  const bySlug = new Map(all.map(a => [a.slug, a]));
-  return {
-    ...group,
-    agencies: group.agencies.map(row => {
-      const full = row.parent ? undefined : bySlug.get(row.slug);
-      const total = row.parent ? parentRoutes(parentMembers({ slug: row.slug }, all)).length : full ? agencyStats(full).totalRoutes : 0;
-      return total > row.totalRoutes ? { ...row, allRoutes: total } : row;
-    }),
-  };
 }
 
 export function buildRegionPageData(region: RegionRef, all: readonly AgencyPageSummary[], releaseDate: string | null): RegionPageData {

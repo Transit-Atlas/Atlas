@@ -23,6 +23,8 @@ export interface Props {
   onAgencyClick?: (slug: string) => void;
   /** Bumped by an empty-map click or Escape: the open route or vehicle card closes, as the regular map's does (CIV-3816). */
   dismissKey?: number;
+  /** CIV-6092: a vehicle card stop opens that stop's card, through the main map's own stop selection (App's pending stop). */
+  onStopClick?: (compositeId: string) => void;
 }
 
 export interface RouteGroup {

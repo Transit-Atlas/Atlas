@@ -26,6 +26,8 @@
  *   yellow headway-lost  a smaller share of route/directions lose their weekday headway
  *   red    day-lost      a day type (Weekday, Saturday, Sunday) with route lines live has none now
  *   yellow day-shrunk    a day type's route lines fall below DAY_SHRUNK_RATIO of live (live >= DAY_SHRUNK_MIN_LIVE)
+ *   red    weekday-empty the feed's calendar lists weekday service but no trip in it runs on a weekday, whatever is live
+ *                        (CIV-6258); yellow when the live data has no weekdays either
  *   red    future-start  service does not start until a future date while the live data's
  *                        feed still runs (service.liveFeedExpiry >= today, #1144)
  *   yellow future-start  the same with no running live feed, or no live expiry given

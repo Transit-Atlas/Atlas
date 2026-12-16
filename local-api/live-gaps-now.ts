@@ -8,10 +8,12 @@
 import { liveFiles } from './liveFiles.js';
 import { nowSource, nowSec } from '../mcp/liveNowData.js';
 import { NOW_WINDOW_MIN } from '../shared/liveNow.js';
-import { agencyHasLiveAnalysis, liveRouteIdNames } from '../shared/livePollingConfig.js';
+import { liveRouteIdNames } from '../shared/livePollingConfig.js';
 import { liveAgencyDayHour } from '../shared/liveScheduledHeadway.js';
 import { periodKeyForHour } from '../shared/config.js';
 import { routeGapsNow, type NetworkGapsNow } from '../shared/liveGapsNow.js';
+import { liveGapsFileName, unpackRouteGaps, type LiveGapsFile } from '../shared/liveGapsFile.js';
+import { LIVE_WHOLE_FILES_MAX } from '../shared/rules/live.js';
 import { liveRouteNumber, type AgencySummary } from '../shared/liveAgency.js';
 import { routeNames } from './routeNames.js';
 
@@ -24,11 +26,11 @@ function json(body: unknown, status = 200, cacheControl = 'no-store'): Response 
 
 async function handler(req: Request): Promise<Response> {
   const slug = new URL(req.url, 'http://localhost').searchParams.get('agency')?.trim().toLowerCase() ?? '';
-  // Whitelist, as live-agency: an agency with Live analysis, or one whose summary file is in the listing (Studio's agencies,
-  // YRT); only a checked name reaches the files.
+  // Whitelist, as live-agency: an agency whose summary file is in the listing (Studio's agencies, YRT); only a
+  // checked name reaches the files.
   if (!/^[a-z0-9-]+$/.test(slug)) return json({ error: 'unknown agency' }, 404);
   const files = liveFiles();
-  if (!agencyHasLiveAnalysis(slug) && !(await files.list()).includes(`${slug}-agency.json`)) return json({ error: 'unknown agency' }, 404);
+  if (!(await files.list()).includes(`${slug}-agency.json`)) return json({ error: 'unknown agency' }, 404);
   const source = nowSource();
   if (!source) return json({ noData: true });
   const hit = cache.get(slug);
@@ -43,17 +45,32 @@ async function handler(req: Request): Promise<Response> {
     const idNames = [...liveRouteIdNames(slug, names), ...names];
     const snapshots = await source.snapshots(slug, now - NOW_WINDOW_MIN * 60, now);
     const routes: NetworkGapsNow['routes'] = {};
-    await Promise.all(summary.routes.map(async row => {
-      // The route's analysis, named by the summary's route key (the file the card reads), and its route_ids as live-recent
-      // finds them: by the short name the card asks with.
-      const short = liveRouteNumber(row);
-      const file = await files.read(`${slug}-${row.route}-segments.json`).catch(() => null) ?? (short !== row.route ? await files.read(`${slug}-${short}-segments.json`).catch(() => null) : null);
-      if (!file) return;
-      const ids = new Set(idNames.filter(([, n]) => n.shortName === short).map(([id]) => id));
-      if (!ids.size) return;
-      const dirs = routeGapsNow(JSON.parse(file), snapshots, ids, now, period);
-      if (dirs.length) routes[row.route] = dirs;
-    }));
+    const idsOf = (short: string) => new Set(idNames.filter(([, n]) => n.shortName === short).map(([id]) => id));
+    // CIV-6170: the one small file the daily build writes for this part of the day. A build from before it has none, so its
+    // routes' own files are read, as before; never for more routes than the reader can hold (LIVE_WHOLE_FILES_MAX).
+    const packed = period ? await files.read(liveGapsFileName(slug, period)).catch(() => null) : null;
+    if (packed && period) {
+      const file = JSON.parse(packed) as LiveGapsFile;
+      for (const row of summary.routes) {
+        const route = file.routes[row.route];
+        const ids = idsOf(liveRouteNumber(row));
+        if (!route || !ids.size) continue;
+        const dirs = routeGapsNow(unpackRouteGaps(route, period), snapshots, ids, now, period);
+        if (dirs.length) routes[row.route] = dirs;
+      }
+    } else if (summary.routes.length <= LIVE_WHOLE_FILES_MAX) {
+      await Promise.all(summary.routes.map(async row => {
+        // The route's analysis, named by the summary's route key (the file the card reads), and its route_ids as live-recent
+        // finds them: by the short name the card asks with.
+        const short = liveRouteNumber(row);
+        const file = await files.read(`${slug}-${row.route}-segments.json`).catch(() => null) ?? (short !== row.route ? await files.read(`${slug}-${short}-segments.json`).catch(() => null) : null);
+        if (!file) return;
+        const ids = idsOf(short);
+        if (!ids.size) return;
+        const dirs = routeGapsNow(JSON.parse(file), snapshots, ids, now, period);
+        if (dirs.length) routes[row.route] = dirs;
+      }));
+    }
     const body = JSON.stringify({ agency: slug, now, routes } satisfies NetworkGapsNow);
     cache.set(slug, { at: Date.now(), body });
     return json(body, 200, 'public, max-age=0, s-maxage=30');

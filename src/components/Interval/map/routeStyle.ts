@@ -8,6 +8,7 @@ import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
 import { CONTEXT_LINE_COLOUR, FALLBACK_GREY } from '../../../../shared/rules/colours';
 import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
 import { LINE_TRIAL_EXTRA_WIDTH_PX, LINE_TRIAL_FULL_COLOUR_OPACITY, lineTrialFullColour, lineTrialThicker } from '../../../../shared/lineTrial';
+import type { LiveGapColourEntry } from '../../../utils/liveFrequencyColours';
 
 /** The zoom where the simplified overview routes hand over to the detailed ones (mapLayers.ts addRouteLayers, useOverviewHandoff). */
 export const ROUTE_DETAIL_MIN_ZOOM = 8;
@@ -388,6 +389,33 @@ export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: C
   }
   expression.push(tiers[tiers.length - 1].color);
   return ['let', 'colourHeadway', tileFilterColourHeadwayExpr(period), expression];
+}
+
+/**
+ * CIV-6107: main Live's line colours from the live gaps (liveNetworkColours, whose colours come from
+ * liveGapColour, the function Studio's Frequency view colours by). Each measured route matches on its agency and
+ * its route id first, then its short name (the analysis key is one or the other, as liveRouteColours reads), and
+ * on its direction where the entry carries one: tile directionIds arrive as numbers or strings by source. Every
+ * line with no entry takes `grey` (no reading): never a scheduled colour, so a Live page cannot show the schedule
+ * as if it were live. With no entries the expression is the grey alone.
+ */
+function liveGapClauses(entries: readonly LiveGapColourEntry[], values: (e: LiveGapColourEntry) => unknown): unknown[] {
+  const clause = (e: LiveGapColourEntry, prop: string) => {
+    const match: unknown[] = [['==', ['get', 'agencySlug'], e.agency], ['==', ['get', prop], e.route]];
+    if (e.directionId != null) match.push(['any', ['==', ['get', 'directionId'], e.directionId], ['==', ['get', 'directionId'], String(e.directionId)]]);
+    return [['all', ...match], values(e)];
+  };
+  return [...entries.flatMap(e => clause(e, 'routeId')), ...entries.flatMap(e => clause(e, 'routeShortName'))];
+}
+
+/** The live gaps' line colour expression (buildLiveGapColourExpression's doc); `grey` where there is no reading. */
+export function buildLiveGapColourExpression(entries: readonly LiveGapColourEntry[], grey: string): any {
+  return entries.length ? ['case', ...liveGapClauses(entries, e => e.color), grey] : grey;
+}
+
+/** The live gaps' draw-order ranks, as Studio's network ranks them (CIV-5735): the slower direction on top, no reading under every measured line. */
+export function buildLiveGapRankExpression(entries: readonly LiveGapColourEntry[]): any {
+  return entries.length ? ['case', ...liveGapClauses(entries, e => e.rank), -1] : -1;
 }
 
 export { localRouteHeadwayColor } from '../../../../shared/colors';

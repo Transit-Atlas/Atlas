@@ -48,42 +48,66 @@ export async function latestSnapshot(store: LiveStore, slug: string, nowSec: num
   return null;
 }
 
+/** route_now's and the card history's shape of a snapshot (shared/liveNow.ts NowSnapshot; not imported, so the Workers
+ *  that read this file don't take in the browser-side modules liveNow.ts imports). */
+interface PositionsSnapshot { capturedAt: number; vehicles: { id: string; r: string; tripId: string; d: number | null; lat: number; lon: number; t: number | null }[] }
+
 /**
- * CIV-5193: snapshots already read and parsed, by key, kept across calls in one process or Worker isolate (a stored
- * snapshot never changes). route_now read and parsed all 60 of the half hour's network-wide snapshots on every call.
- * Holds at most `max`, the oldest read dropped first.
+ * CIV-5193: snapshots already read, by key, kept across calls in one process or Worker isolate (a stored snapshot never
+ * changes). route_now read and parsed all 60 of the half hour's network-wide snapshots on every call. Holds at most `max`, the
+ * oldest read dropped first. CIV-6239: it keeps only what the half hour's readers use (PositionsSnapshot), and each vehicle,
+ * route and trip name once (`name`) though it is in every snapshot: the TTC's half hour took about 128 MB, all a Worker has.
  */
-export interface SnapshotMemo { get(key: string): LiveSnapshotV2 | undefined; set(key: string, snap: LiveSnapshotV2): void }
+export interface SnapshotMemo { get(key: string): PositionsSnapshot | undefined; set(key: string, snap: PositionsSnapshot): void; name(text: string): string }
 export function snapshotMemo(max: number): SnapshotMemo {
-  const kept = new Map<string, LiveSnapshotV2>();
+  const kept = new Map<string, PositionsSnapshot>();
+  let names = new Map<string, string>();
   return {
     get: key => kept.get(key),
     set(key, snap) {
       kept.set(key, snap);
       while (kept.size > max) kept.delete(kept.keys().next().value!);
     },
+    name(text) {
+      const known = names.get(text);
+      if (known != null) return known;
+      // A day's finished trips would pile up in a long-lived isolate: start again now and then (only the sharing is lost).
+      if (names.size >= NAMES_KEPT) names = new Map();
+      names.set(text, text);
+      return text;
+    },
   };
 }
-
-/** Every snapshot from `fromSec` to `toSec`, oldest first, read slot by slot (missing slots are skipped). */
-export async function snapshotsBetween(store: LiveStore, slug: string, fromSec: number, toSec: number, paceSec: number, memo?: SnapshotMemo): Promise<LiveSnapshotV2[]> {
-  const snaps = await Promise.all(slotsBack(toSec, fromSec, paceSec).map(async slot => {
-    const key = liveSlotKey(slug, slot);
-    const kept = memo?.get(key);
-    if (kept) return kept;
-    const snap = await read(store, key);
-    // A missing slot isn't kept: the recorder may still write it.
-    if (snap && memo) memo.set(key, snap);
-    return snap;
-  }));
-  return snaps.filter((s): s is LiveSnapshotV2 => s != null).sort((a, b) => a.capturedAt - b.capturedAt);
-}
-
-/** route_now's and the card history's shape of a snapshot (shared/liveNow.ts NowSnapshot; not imported, so the Workers
- *  that read this file don't take in the browser-side modules liveNow.ts imports). */
-interface PositionsSnapshot { capturedAt: number; vehicles: { id: string; r: string; tripId: string; d: number | null; lat: number; lon: number; t: number | null }[] }
+/** Vehicle, route and trip names shared at once: several times the TTC's busiest half hour. */
+const NAMES_KEPT = 20_000;
 
 /** A v2 snapshot as route_now and the card's history read positions (the v1 shape). */
-export function asNowSnapshot(snap: LiveSnapshotV2): PositionsSnapshot {
-  return { capturedAt: snap.capturedAt, vehicles: snap.records.map(r => ({ id: r.id, r: r.r, tripId: r.tripId, d: r.d, lat: r.lat, lon: r.lon, t: r.t })) };
+function asNowSnapshot(snap: LiveSnapshotV2, name: (text: string) => string = x => x): PositionsSnapshot {
+  const share = <T>(x: T): T => (typeof x === 'string' ? name(x) as T : x);
+  return { capturedAt: snap.capturedAt, vehicles: snap.records.map(r => ({ id: share(r.id), r: share(r.r), tripId: share(r.tripId), d: r.d, lat: r.lat, lon: r.lon, t: r.t })) };
+}
+
+/** CIV-6239: how many snapshots are opened together: each is the whole network with every field, before it is cut down. */
+const READ_TOGETHER = 6;
+
+/** Every snapshot's positions from `fromSec` to `toSec`, oldest first, read slot by slot (missing slots are skipped). */
+export async function snapshotsBetween(store: LiveStore, slug: string, fromSec: number, toSec: number, paceSec: number, memo?: SnapshotMemo): Promise<PositionsSnapshot[]> {
+  const slots = slotsBack(toSec, fromSec, paceSec);
+  const snaps: PositionsSnapshot[] = [];
+  let next = 0;
+  const readOn = async () => {
+    while (next < slots.length) {
+      const key = liveSlotKey(slug, slots[next++]);
+      const kept = memo?.get(key);
+      if (kept) { snaps.push(kept); continue; }
+      const full = await read(store, key);
+      // A missing slot isn't kept: the recorder may still write it.
+      if (!full) continue;
+      const snap = asNowSnapshot(full, memo?.name);
+      memo?.set(key, snap);
+      snaps.push(snap);
+    }
+  };
+  await Promise.all(Array.from({ length: READ_TOGETHER }, readOn));
+  return snaps.sort((a, b) => a.capturedAt - b.capturedAt);
 }

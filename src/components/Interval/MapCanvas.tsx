@@ -75,6 +75,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   setSelectedRoute,
   selectedStop,
   setSelectedStop,
+  vehicleCardStop = null,
   lightMode,
   setDisambiguationRoutes,
   onBoundsChange,
@@ -330,6 +331,9 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding,
     // A Live vehicle card frames its vehicle; the route it belongs to must not refit over that.
     vehicleCardOpen: !selectedRoute && !!liveOverlay?.vehicleCardId,
+    stopFromVehicleCard: vehicleCardStop,
+    // CIV-6108: a link hand-off arrival keeps a positioned link's view in normal Live (Studio's pageView route never frames here).
+    linkRouteKey: liveOverlay?.linkRouteKey ?? null,
   });
 
   // CIV-2925: with "hide irregular routes" on, lines whose card reads "Irregular" in the period leave the map too.
@@ -341,9 +345,12 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const focusAgencySlugsInView = useFocusAgencyInView(mapRef, mapLoaded, focusAgencySlugs, agencies);
   useRouteStyling(mapRef, mapLoaded, {
     agencies, layers, q, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
-    selectedStop, routesForStop, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
+    selectedStop, routesForStop, lightMode, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
     frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
+    // CIV-6107: Live's gaps-now answers (main Live's, Studio's), so its lines take the live gaps' colours; off outside Live,
+    // where the schedule's colours return at once.
+    liveGaps: liveRoutesOnly || pageView ? liveOverlay?.gapsByAgency : undefined,
   });
   // CIV-1567 (beta): entering History, the map keeps its old picture until it has redrawn for History's agencies.
   const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, true);
@@ -370,7 +377,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
       {PageMapOverlayLayer && pageView && (
         <React.Suspense fallback={null}>
-          <PageMapOverlayLayer map={mapLoaded ? mapRef.current : null} light={lightMode} vehicleAt={point => pickLiveVehicles(deckOverlayRef.current, point).length > 0} />
+          <PageMapOverlayLayer map={mapLoaded ? mapRef.current : null} light={lightMode} linkView={!!initialMapCenter} vehicleAt={point => pickLiveVehicles(deckOverlayRef.current, point).length > 0} />
         </React.Suspense>
       )}
 
