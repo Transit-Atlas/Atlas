@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A new timetable set aside until its start date is always kept**: Springfield, Missouri's was lost because it ended the same day as the old one, so when the agency's server refused the download, Atlas kept showing the old timetable.
 - **Zooming out now shows only the lines you can click**: zoomed out, lines with spacings up to 60 minutes drew even though only the most frequent ones showed a pointer and opened on a click.
 - **The stop you picked stands out on the map**: its dot now takes the accent colour, so your stop is marked among its neighbours instead of staying grey like every other dot.
 - **The MCP answers for the one agency that runs a route instead of asking which**: "Is the 504 King a 10-minute route?" came back as a question, though only the TTC runs one.

@@ -27,7 +27,7 @@ import { resolveFeedUrl } from '../feedUrl.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema.js';
 import { peekFeedDates, zipFileDate, readFeedTables, weekdayServicesWithoutTrips } from '../feedDates.js';
 import { outputDropRefusal } from '../dropGuard.js';
-import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
+import { tryArchiveHeldFeed, tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptCalendarSwitch, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
@@ -109,7 +109,7 @@ export async function refreshAgency(
   const heldUntil = futureFeedHoldUntil({ feedStart: peekedStart, todayYmd: expiryToday, liveFeedExpiry: agency.lastFeedExpiry });
   if (heldUntil) {
     agency.heldFeedStart = heldUntil;
-    await tryArchiveUnchangedFeed(agency.slug, buf, peekedExpiry, peekedVersion, writeLog);
+    await tryArchiveHeldFeed(agency.slug, buf, peekedExpiry, peekedVersion, writeLog);
     writeLog(`\n  [info] ${heldFeedSummary(heldUntil)}\n  `);
     return { summary: heldFeedSummary(heldUntil) };
   }
