@@ -19,5 +19,5 @@ it("a fresh reading with the route's own vehicle in it means it runs; another ro
 it('route_now asks both before it says a route is not running', () => {
   const src = readFileSync(join(import.meta.dirname, 'liveNowTools.ts'), 'utf8');
   expect(src).toMatch(/period && !outNow \? notRunningLine\(/);
-  expect(src).toMatch(/rowsOfDay\(a, dayTypeOfDow\(clock\.dow\), s\.name\)/);
+  expect(src).toMatch(/newDay \? await rowsOfDay\(a, newDay, s\.name\)/);
 });
