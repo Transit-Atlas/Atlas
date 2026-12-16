@@ -28,15 +28,28 @@
 # merge-ready.sh --cloud and worker-merge-check.sh (CIV-5075), so a worker's check is the merge's check. Sets CLOUD_URL
 # and CLOUD_RESULT (a file the caller removes). Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
 # MERGE_CLOUD_WAIT_MIN caps the wait (120); MERGE_CLOUD_POLL_SEC fixes the poll (else gh_poll_delay: 30 s, then 120 s). The tag deletes itself on GitHub.
+# CIV-6282: a run for the same main and the same branch commits is picked up again instead of checked twice: after a lost
+# result or a stopped script, or when a merge follows the branch's own check (earlier_run). A run that failed a branch is
+# never picked up, so asking again checks again.
 cloud_run_tag() {
-  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause
+  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause record said made="" earlier=""
   CLOUD_URL="" CLOUD_RESULT=""
-  git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name." >&2; return 2; }
-  if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
-  echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
+  record="$(run_record "$msg")" said="$(git hash-object --stdin <<<"$msg")"
+  if line="$(earlier_run "$record")"; then
+    read -r earlier run_id status CLOUD_URL <<<"$line"
+    echo "Picking up the cloud run already made for these commits ($CLOUD_URL)."
+    name="$earlier" made="$(cut -d' ' -f2 "$record")"
+  fi
+  if [ -z "$earlier" ]; then
+    git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name." >&2; return 2; }
+    if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
+    mkdir -p "$(dirname "$record")" && echo "$name $said $(gh_now)" > "$record"
+    find "$(dirname "$record")" -type f -mtime +2 -delete
+    echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
+  fi
   limit=$(( ${MERGE_CLOUD_WAIT_MIN:-120} * 60 ))
   # CIV-5567: paced polls (gh_poll_delay), and a spent API limit waits for its reset instead of reading as "no run yet".
-  while [ "$waited" -lt "$limit" ]; do
+  while [ "$status" != completed ] && [ "$waited" -lt "$limit" ]; do
     pause=${MERGE_CLOUD_POLL_SEC:-$(gh_poll_delay "$waited")}
     sleep "$pause"; waited=$((waited + pause + 1))
     line="$(gh_poll run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
@@ -48,13 +61,39 @@ cloud_run_tag() {
   if [ "$status" != completed ]; then
     echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${CLOUD_URL:+ ($CLOUD_URL)}." >&2
     git push --quiet origin --delete "refs/tags/$name" 2>/dev/null
+    rm -f "$record"
     return 5
   fi
   dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
   if ! gh_download "$dir" result.txt "$run_id" -n merge-check-result; then
-    rm -rf "$dir"; cloud_run_failure "$run_id" >&2; return 5
+    rm -rf "$dir"
+    # An earlier run that still gives no result is let go, and the checks run afresh.
+    if [ -n "$earlier" ]; then rm -f "$record"; cloud_run_tag "$1" "$msg" "$tip"; return; fi
+    cloud_run_failure "$run_id" >&2; return 5
   fi
   CLOUD_RESULT="$dir/result.txt"
+  if ! grep -q '^pass ' "$CLOUD_RESULT" || grep -qE '^(fail|stop) ' "$CLOUD_RESULT"; then rm -f "$record"; fi
+  # The merges it made carry the messages it was sent: with other messages, the caller makes them itself.
+  if [ -n "$earlier" ] && [ "$made" != "$said" ]; then
+    grep -v '^final ' "$CLOUD_RESULT" > "$dir/kept.txt"; mv "$dir/kept.txt" "$CLOUD_RESULT"; rm -f "$dir/merged.bundle"
+  fi
+}
+
+# run_record <tag message>: the file that remembers the run for this main and these branch commits, in this order.
+run_record() {
+  echo "$(git rev-parse --git-common-dir)/merge-check-runs/$(sed -nE 's/^(base|merge)=([0-9a-f]+).*/\1 \2/p' <<<"$1" | git hash-object --stdin)"
+}
+
+# earlier_run <record>: "<tag> <run id> <status> <url>" of the remembered run, or 1. Past MERGE_CLOUD_REUSE_MIN (360)
+# minutes it is checked again: some tests read today's date.
+earlier_run() {
+  local name at line
+  [ -s "$1" ] || return 1
+  read -r name _ at < "$1"
+  [ $(( $(gh_now) - at )) -lt $(( ${MERGE_CLOUD_REUSE_MIN:-360} * 60 )) ] || return 1
+  line="$(gh_poll_again run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
+    -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' | head -1)"
+  [ -n "$line" ] && echo "$name $line"
 }
 
 # cloud_run_failure <run id>: why a finished run left no result file. Names each job that failed with the lines that say
