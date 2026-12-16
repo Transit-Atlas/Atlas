@@ -65,7 +65,7 @@ describe('the cloud script (public repository)', () => {
   // only these counts; anything else (a slug, route, reason or error message) must go to the private log.
   const COUNTS = new Set(['++agenciesDone',
     // CIV-3866: the daily watch's totals (names only in the private log).
-    'staleCount', 'thinCount', 'collapsedCount', 'healthWritten', 'minutes()', 'fileCount', 'thin', 'failed', 'stale.length',
+    'staleCount', 'neverBuiltCount', 'thinCount', 'collapsedCount', 'healthWritten', 'minutes()', 'fileCount', 'thin', 'failed', 'stale.length',
     'Object.keys(built).length', 'Object.keys(pointer.agencies).length',
     // #1789 (CIV-2907): the partway-start totals; the per-agency lines go to the private log.
     'partwayTotal.runs', 'partwayTotal.starts', 'partway.size',
@@ -132,7 +132,7 @@ describe('the cloud script (public repository)', () => {
     const fn = watch.slice(watch.indexOf('export function watchReport'));
     const exprs = [...fn.matchAll(/\$\{([^}]*)\}/g)].map(m => m[1].trim());
     expect(exprs.length).toBeGreaterThan(4);
-    for (const e of exprs) expect(/^(r\.(stale|recording|thin|recorders|day|runUrl|namesKey)|collapsed|STUDIO_LIVE_STALE_DAYS|MATCH_BASELINE_DAYS)$/.test(e) || /^r\.namesKey \?/.test(e), e).toBe(true);
+    for (const e of exprs) expect(/^(r\.(stale|recording|thin|recorders|day|runUrl|namesKey)|collapsed|neverBuilt|STUDIO_LIVE_STALE_DAYS|MATCH_BASELINE_DAYS)$/.test(e) || /^r\.namesKey \?/.test(e), e).toBe(true);
     expect(src).toMatch(/Bucket: PRIVATE, Key: healthKey\(slug\)/);
     expect(src).toMatch(/if \(!dryRun\) for \(const \[slug, rows\] of healthBySlug\)/);
     expect(src).toMatch(/if \(!dryRun\) \{\n\s*writeFileSync\(join\(work, 'watch\.md'\)/);
