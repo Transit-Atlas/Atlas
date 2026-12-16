@@ -11,7 +11,11 @@ const view = vi.hoisted(() => ({ bounds: null as null | { s: number; n: number; 
 vi.mock('../../../context/ViewportContext', () => ({ useViewport: () => view }));
 vi.mock('../../../hooks/useAgencies', () => ({ useAgencies: () => ({ agencies: [] }) }));
 
-import StudioRunningRoutes from '../StudioRunningRoutes';
+import Routes, { useStudioRunning } from '../StudioRunningRoutes';
+
+function StudioRunningRoutes({ slug, vehicles, ...rest }: { slug: string; vehicles: LiveVehicle[] } & Omit<Parameters<typeof Routes>[0], 'running'>) {
+  return <Routes running={useStudioRunning(slug, vehicles)} {...rest} />;
+}
 
 const v = (id: string, routeShortName: string, status = 'on_time') => ({ id, routeShortName, agencySlug: 'yrt', status }) as unknown as LiveVehicle;
 
