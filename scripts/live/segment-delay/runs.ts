@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { haversineM } from '../../../shared/shapeProjection.js';
 import { SEGMENT_DEFAULTS, standingStillExcess, detectHolds, median, projectRun, segmentObservations, stopPassages, type HoldEvent, type TripPing, type PositionSample, type SegmentObservation } from '../../../shared/segmentDelay.js';
-import { DEPARTURE_OFFSET_M, firstDepartures, stopDepartureDelays, type RunDelays, type RunStopDelay } from '../../../shared/stopDelay.js';
+import { DEPARTURE_OFFSET_M, dueAt, firstDepartures, stopDepartureDelays, type RunDelays, type RunStopDelay } from '../../../shared/stopDelay.js';
 import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
@@ -302,7 +302,7 @@ for (const [key, samples] of runs) {
       const stopsOut: RunStopDelay[] = [];
       for (const r of rows) {
         if (Math.abs(r.delaySec) > MAX_DELAY_SEC) { delaysExcluded++; continue; }
-        const row: RunStopDelay = { stopId: r.p.stopId, t: r.p.t, hour: hourOf(r.p.t), delaySec: r.delaySec, timepoint: r.timepoint, tripStart: r.tripStart };
+        const row: RunStopDelay = { stopId: r.p.stopId, t: r.p.t, hour: hourOf(dueAt(r.p.t, r.delaySec)), delaySec: r.delaySec, timepoint: r.timepoint, tripStart: r.tripStart };
         if (startedPartway && r.tripStart && r.p.stopId !== (timesByTrip.get(assigned) ?? [])[0]?.stopId) partwayStarts.add(row);
         stopsOut.push(row);
       }
