@@ -5,6 +5,7 @@
  * (lastOrdinaryWeek); the new map carries no holiday or break mark, so it happens once.
  */
 import { mondayOf } from './ordinaryService.js';
+import { r2NoWrite } from './r2.js';
 
 export function restoresUsualWeek(opts: {
   /** The live map's `unusualWeek`. */
@@ -18,6 +19,11 @@ export function restoresUsualWeek(opts: {
   const last = opts.ends.filter((end): end is string => !!end && /^\d{8}$/.test(end)).sort().at(-1);
   // Until the week it ended in is over, the holiday or break week is still the right one to show.
   return !!opts.liveUnusual && opts.sameFile && !!last && mondayOf(opts.todayYmd) > mondayOf(last);
+}
+
+/** Whether a no-write run was asked to rehearse this agency's download failing (refresh-feeds.yml's fail_downloads). Never in a write run. */
+export function rehearsesFailedDownload(slug: string): boolean {
+  return r2NoWrite() && (process.env.ATLAS_REHEARSE_FAILED_DOWNLOADS ?? '').split(/\s+/).includes(slug);
 }
 
 /** The agencies that kept their map this run and whose map is a holiday or break week, each with why it was kept, by slug. */
