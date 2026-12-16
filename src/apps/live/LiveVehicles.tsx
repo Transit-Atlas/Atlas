@@ -293,6 +293,8 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     <LiveRouteCardView
       live={{ ...liveCard, routeCard }}
       slug={selectedGroup.agencySlug}
+      routeShortName={selectedGroup.routeShortName}
+      modeWord={selectedRouteModeWord}
       vehicles={selectedGroup.vehicles}
       onClose={() => { setSelectedRoute(null); setFocusedVehicle(null); }}
       // One back link, "Back to Live" (CIV-2041), however the card was opened: an open destination's vehicles sit under
