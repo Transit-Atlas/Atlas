@@ -294,7 +294,7 @@ function vehicleLists(r: NowResult, core: readonly DirectionNow[], mapVehicles: 
  * can mean a terminal, a hold or out of service), and a stop from the vehicle card beside the last stop passed (the two
  * come from different places). A route with neither gets neither note.
  */
-export const routeNowVehicleNotes = (directions: ReadonlyArray<ReadonlyArray<{ standing?: unknown; nextStop?: unknown; atStop?: unknown }>>) => {
+export const routeNowVehicleNotes = (directions: ReadonlyArray<ReadonlyArray<{ vehicle?: unknown; lastStopPassed?: unknown; standing?: unknown; nextStop?: unknown; atStop?: unknown }>>) => {
   const vehicles = directions.flat();
   return {
     ...(vehicles.some(v => v.standing) ? { standingNote: MCP_ANSWER_NOTES.standingVehicle(NOW_RECENT_MIN) } : {}),
