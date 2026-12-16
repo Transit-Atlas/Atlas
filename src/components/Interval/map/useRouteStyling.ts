@@ -1,3 +1,4 @@
+import { routeNumberSpellings, searchFold } from '../../../../shared/searchFold';
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, buildZoomHeadwayGateExpression, type ColorVisionMode } from '../../../../shared/colors';
@@ -145,11 +146,10 @@ function routeLayerPresence(map: maplibregl.Map) {
  * to sidebar stats): by slug prefix, or by name from MIN_NAME_QUERY_CHARS letters.
  */
 function matchSearchAgency(ql: string, agencies: Agency[]): string | null {
-  if (ql && agencies && agencies.length) {
+  const folded = searchFold(ql);
+  if (folded && agencies && agencies.length) {
     for (const a of agencies) {
-      const slug = (a.slug || '').toLowerCase();
-      const name = (a.name || '').toLowerCase();
-      if (slug.startsWith(ql) || (ql.length >= MIN_NAME_QUERY_CHARS && name.includes(ql))) return a.slug;
+      if (searchFold(a.slug || '').startsWith(folded) || (folded.length >= MIN_NAME_QUERY_CHARS && searchFold(a.name || '').includes(folded))) return a.slug;
     }
   }
   return null;
@@ -171,9 +171,9 @@ function buildRouteFilter({
 
   // Substring match as an unambiguous expression — legacy-style ['in', string, …]
   // makes MapLibre classify the whole combined filter as legacy syntax and reject it.
-  const contains = (prop: string): any =>
-    ['>=', ['index-of', ql, ['downcase', ['coalesce', ['get', prop], '']]], 0];
-  const searchAnyField: any = ['any', contains('routeShortName'), contains('routeId'), contains('agencySlug')];
+  const contains = (prop: string, text = ql): any =>
+    ['>=', ['index-of', text, ['downcase', ['coalesce', ['get', prop], '']]], 0];
+  const searchAnyField: any = ['any', ...routeNumberSpellings(ql).map(text => contains('routeShortName', text)), contains('routeId'), contains('agencySlug')];
 
   // See broadenFilterForPartialMatches' doc comment: pulls #317 partial-match routes back into
   // routes-layer's filter, which tileFilter's own headway clause otherwise excludes them from.

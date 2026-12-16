@@ -527,6 +527,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             filteredStopRoutes={filteredStopRoutes as StopRoute[]}
             stopRoutes={stopRoutes as StopRoute[]}
             period={period}
+            day={currentDay}
             nearbyConnections={nearbyConnections as NearbyConnection[]}
             liveStop={FEATURES.live && currentStop.agencySlug && currentStop.stopId
               ? { slug: currentStop.agencySlug as string, stopId: currentStop.stopId as string, lat: currentStop.lat as number, lon: currentStop.lon as number }

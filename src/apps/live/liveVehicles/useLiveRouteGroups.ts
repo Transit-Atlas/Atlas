@@ -4,6 +4,7 @@ import { cleanRouteDisplayName, nameCase, routeShortLabel } from '../../../../sh
 import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
 import { compareLiveRoutes } from '../../../../shared/liveGrouping';
 import type { RouteGroup } from './types';
+import { searchFold } from '../../../../shared/searchFold';
 
 /** The name Live gives a route in its list and on a vehicle card's back link ("City Line"), on main Live and Studio's Live (CIV-5994). */
 export const liveRouteDisplayName = (routeShortName: string, routeLongName: string | null | undefined, feedName?: string | null): string =>
@@ -18,12 +19,12 @@ export function useLiveRouteGroups(
 ): RouteGroup[] {
   // Filter + group by (agencySlug, routeShortName)
   return useMemo<RouteGroup[]>(() => {
-    const q = query.toLowerCase().trim();
+    const q = searchFold(query);
     const filtered = q
       ? allVehicles.filter(v =>
-          v.routeShortName.toLowerCase().includes(q) ||
-          (v.displayName && v.displayName.toLowerCase().includes(q)) ||
-          (v.headsign && v.headsign.toLowerCase().includes(q))
+          searchFold(v.routeShortName).includes(q) ||
+          (v.displayName && searchFold(v.displayName).includes(q)) ||
+          (v.headsign && searchFold(v.headsign).includes(q))
         )
       : allVehicles;
 

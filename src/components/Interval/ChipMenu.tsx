@@ -9,6 +9,7 @@ import { MAP_TOP_BAR_SELECTOR } from '../../mapOverlayLayout';
 import { topBarChipClass } from '../ui/topBarChip';
 import { chipRowClass } from '../ui/Pill';
 import SearchBox from '../ui/SearchBox';
+import { searchFinds } from '../../../shared/searchFold';
 
 /**
  * The top bar's chip with its dropdown, one for every map view (CIV-1828): the main map's Frequency, Day, Time and Mode
@@ -201,12 +202,11 @@ export function ChipOptions({ options, value, onPick, search }: {
     );
   });
   if (!search) return <>{rows(options)}</>;
-  const q = query.trim().toLowerCase();
   return (
     <>
       <SearchBox value={query} onChange={setQuery} placeholder={search.placeholder} autoFocus />
       <div className="max-h-64 overflow-y-auto custom-scrollbar flex flex-col gap-1">
-        {rows(q ? options.filter(o => search.text(o).toLowerCase().includes(q)) : options)}
+        {rows(options.filter(o => searchFinds(query, [search.text(o)])))}
       </div>
     </>
   );
