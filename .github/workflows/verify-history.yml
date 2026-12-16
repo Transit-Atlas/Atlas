@@ -14,7 +14,7 @@ on:
         default: false
         type: boolean
       publish:
-        description: 'WRITES TO LIVE R2 (needs Ryan''s go): back up atlas/history-config.json, then run the real History v2 build (runbook steps 3 and 5). Requires v2.'
+        description: 'WRITES TO LIVE R2 (needs Ryan''s go): back up atlas/history-config.json, then run the real History v2 build (runbook steps 3 and 5). Requires v2, and runs only from the tip of main.'
         required: false
         default: false
         type: boolean
@@ -30,8 +30,25 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    # A publish waits in the data-release queue, so it never writes atlas/history-config.json beside a release;
+    # any other run writes nothing, so it takes a group of its own and waits for nobody.
+    concurrency:
+      group: ${{ (inputs.publish && inputs.v2) && 'atlas-data-release' || format('verify-history-{0}', github.run_id) }}
+      cancel-in-progress: false
+    env:
+      PUBLISH: ${{ inputs.publish }}
+      V2: ${{ inputs.v2 }}
+      DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check the inputs
+        run: |
+          [ "$PUBLISH" != true ] || [ "$V2" = true ] || { echo "publish needs v2: tick v2 as well, or untick publish."; exit 1; }
+          [ "$PUBLISH" != true ] || [ "$DRY_RUN" != true ] || { echo "publish and dry_run cannot be combined; untick dry_run to publish."; exit 1; }
+          if [ "$PUBLISH" = true ]; then
+            git fetch --no-tags --depth=1 origin main
+            [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || { echo "Refusing to publish: HEAD is $(git rev-parse --short HEAD), main is $(git rev-parse --short FETCH_HEAD)."; exit 1; }
+          fi
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
