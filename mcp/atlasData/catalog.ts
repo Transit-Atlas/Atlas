@@ -22,10 +22,13 @@ type CatalogAgency = McpAgency;
 async function wholeCatalogWithParents(): Promise<CatalogAgency[]> {
   const meta = await store.meta();
   return (await store.catalog()).map(a => {
-    if (a.parentAgency) return a;
-    const name = meta.get(a.slug)?.parentAgency;
+    // The agency's own time zone rides along from its meta, so end-date wording can read its local date.
+    const zoned = a.timezone ?? meta.get(a.slug)?.timezone;
+    const based = zoned ? { ...a, timezone: zoned } : a;
+    if (based.parentAgency) return based;
+    const name = meta.get(based.slug)?.parentAgency;
     const parent = name ? PARENT_AGENCIES.find(p => p.name === name || p.slug === name) : undefined;
-    return parent ? { ...a, parentAgency: parent.slug } : a;
+    return parent ? { ...based, parentAgency: parent.slug } : based;
   });
 }
 
