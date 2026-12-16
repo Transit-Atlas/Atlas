@@ -253,7 +253,11 @@ describe('merge-check-cloud.sh check groups (CIV-4856 speed-up)', { timeout: 60_
   });
 
   it('checks one group on the whole batch without bisecting', () => {
-    expect(cloud({ CHECK_ONLY: '1', CHECK_GROUPS: 'tests' })).toEqual(['fail the related tests']);
+    const [verdict, ...why] = cloud({ CHECK_ONLY: '1', CHECK_GROUPS: 'tests' });
+    expect(verdict).toBe('fail the related tests');
+    // CIV-6282: the lines that say why come with it.
+    expect(why).toContain('log - AssertionError: expected 3 to be 2');
+    expect(why.every(line => line.startsWith('log - '))).toBe(true);
   });
 
   it('passes a group the batch does not break', () => {

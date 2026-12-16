@@ -109,8 +109,11 @@ describe("the merge check's run is red when its verdict isn't a pass", () => {
     const lib = readFileSync(join(ROOT, 'scripts/ops/merge-batch-lib.sh'), 'utf8');
     expect(lib).toContain('[ "$status" = completed ] && break');
     expect(lib).toContain('gh_download "$dir" result.txt "$run_id" -n merge-check-result');
+    // CIV-6282: cloud_run_failure runs only when there is no result file, to name the job that failed; it never gives a verdict.
+    const explains = /^cloud_run_failure\(\) \{\n[\s\S]*?^\}$/m;
+    expect(lib).toMatch(explains);
     for (const f of ['merge-batch-lib.sh', 'merge-ready.sh', 'worker-merge-check.sh', 'merge-check-cloud.sh']) {
-      expect(readFileSync(join(ROOT, 'scripts/ops', f), 'utf8'), f).not.toMatch(/--exit-status|\bconclusion\b/);
+      expect(readFileSync(join(ROOT, 'scripts/ops', f), 'utf8').replace(explains, ''), f).not.toMatch(/--exit-status|\bconclusion\b/);
     }
   });
 });
