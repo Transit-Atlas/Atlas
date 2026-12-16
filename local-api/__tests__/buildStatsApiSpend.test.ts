@@ -25,6 +25,21 @@ describe('Build stats API spend', () => {
     expect(stats.apiSpend).toEqual({ totalUsd: 0.06, firstDate: '2026-12-10' });
   });
 
+  it('reads the checkout ATLAS_INTERNAL_DIR names when no home is given', () => {
+    home = mkdtempSync(join(tmpdir(), 'build-stats-spend-'));
+    const base = join(home, 'internal/records/api-spend');
+    mkdirSync(base, { recursive: true });
+    writeFileSync(join(base, '2026-12.jsonl'), spendLine('2026-12-10', 'data-watch', 0.01) + '\n');
+    const saved = process.env.ATLAS_INTERNAL_DIR;
+    process.env.ATLAS_INTERNAL_DIR = join(home, 'internal');
+    try {
+      expect(readApiSpend()).toEqual({ totalUsd: 0.01, firstDate: '2026-12-10' });
+    } finally {
+      if (saved === undefined) delete process.env.ATLAS_INTERNAL_DIR;
+      else process.env.ATLAS_INTERNAL_DIR = saved;
+    }
+  });
+
   it('has no figure until a run is recorded, and the page shows the card only then', async () => {
     home = mkdtempSync(join(tmpdir(), 'build-stats-spend-'));
     expect(readApiSpend(home)).toBeNull();

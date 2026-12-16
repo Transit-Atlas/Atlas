@@ -192,7 +192,7 @@ function writeJson(file: string, value: unknown) {
  * records/api-spend/*.jsonl on origin/main (the working copy is never touched); when git can't answer,
  * read the copy's files. Null when no run has been recorded.
  */
-export function readApiSpend(home = homedir(), dir = atlasInternalDir(home)): ApiSpendFigure | null {
+export function readApiSpend(home = homedir(), dir = atlasInternalDir(home === homedir() ? undefined : home)): ApiSpendFigure | null {
   const fromGit = (): SpendRecord[] | null => {
     try {
       execFileSync('git', ['-C', dir, 'fetch', '--quiet'], { stdio: 'ignore', timeout: 60_000 });

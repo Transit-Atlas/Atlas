@@ -71,7 +71,7 @@ async function main() {
     });
     spent.push(r);
     const verdict = r.json ? parseVerdict(JSON.stringify(r.json)) : null;
-    return { verdict, costUsd: r.costUsd, stopReason: r.hitTurnCap ? 'turn_cap' : r.stopReason, usage: r.usage, model: r.servedBy };
+    return { verdict, costUsd: r.costUsd, stopReason: r.hitTurnCap ? 'turn_cap' : r.stopReason };
   };
 
   const fileTask = async (task: HitTask): Promise<string> => {

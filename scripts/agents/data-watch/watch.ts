@@ -34,9 +34,6 @@ export interface ClassifyResult {
   verdict: Verdict | null;
   costUsd: number;
   stopReason: string;
-  /** The call's tokens and serving model, for the spend record; absent in tests' fakes. */
-  usage?: { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number };
-  model?: string;
 }
 
 export interface WatchDeps {
