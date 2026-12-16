@@ -145,7 +145,9 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
     return routes.filter(r => routeMatchesAgencyFilter(r, activeFilter));
   }, [routes, activeFilter]);
 
-  const modeRoutes = useMemo(() => (activeFilter ? new Set(filteredRoutes.map(r => r.shortName)) : null), [activeFilter, filteredRoutes]);
+  // Keyed by the names themselves, so a redraw that leaves the same routes tells the map nothing.
+  const modeRoutesKey = activeFilter ? JSON.stringify([...new Set(filteredRoutes.map(r => r.shortName))].sort()) : null;
+  const modeRoutes = useMemo(() => (modeRoutesKey ? new Set(JSON.parse(modeRoutesKey) as string[]) : null), [modeRoutesKey]);
   const onModeRoutes = live?.onModeRoutes;
   useEffect(() => { onModeRoutes?.(modeRoutes); }, [onModeRoutes, modeRoutes]);
   useEffect(() => () => onModeRoutes?.(null), [onModeRoutes]);
