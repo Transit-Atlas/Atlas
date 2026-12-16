@@ -44,11 +44,13 @@ interface Props {
   onFollow?: () => void;
   /** CIV-6092: opens a strip stop's card through the host page's own stop-click path (its composite id, as a map click sends, and the vehicle's direction, for a page showing the other way); left out, stops stay plain text. */
   onStopClick?: (compositeId: string, directionId?: number | null) => void;
+  /** CIV-6092: the agency's map data, for a stop the route's analysis doesn't hold (a detour just ended: the 504 back on King St West). */
+  mapStops?: GeoJSON.FeatureCollection;
 }
 
 export function LiveVehicleCard({
   selectedGroup, cardVehicle, routeCardTitle, reportAgencyName, hasAgencies, selectedAgencyName, allListed, selectedRouteModeWord,
-  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow, onStopClick,
+  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow, onStopClick, mapStops,
 }: Props) {
   // CIV-5299 (Ryan picked 1): a header (vehicle, direction, status), the trip's stop strip and small print, from the
   // card's own rows (vehicleCardLayout), so every word is the rows' own.
@@ -63,7 +65,20 @@ export function LiveVehicleCard({
   // draws) hold it, by its timetable id or, for the next stop and a mismatched id, by its one matching name in the
   // vehicle's direction (else anywhere, when the name is one stop's alone). The next stop first takes the pattern
   // stop after the last left one (nextStopIdAfter), so a loop serving its name twice still opens the visit ahead.
+  // A stop the analysis doesn't hold goes by the agency's map stops: its id, or a name only one of them has.
   // No match, plain text.
+  const onMap = useMemo(() => {
+    const ids = new Set<string>();
+    const byName = new Map<string, string | null>();
+    for (const f of mapStops?.features ?? []) {
+      if (f.geometry.type !== 'Point' || f.properties?.stopId == null) continue;
+      const id = String(f.properties.stopId);
+      const name = tidyStopName(String(f.properties.stopName ?? ''));
+      ids.add(id);
+      byName.set(name, byName.has(name) && byName.get(name) !== id ? null : id);
+    }
+    return { ids, byName };
+  }, [mapStops]);
   const stopTarget = useMemo(() => {
     if (!onStopClick) return undefined;
     const slug = selectedGroup.agencySlug;
@@ -81,11 +96,13 @@ export function LiveVehicleCard({
     const followingId = nextName ? nextStopIdAfter(patterns ?? Object.values(cardAnalysis?.stopPatterns ?? {}).flat(), lastLeftName ? [{ name: lastLeftName, stopId: lastLeftId ?? undefined }] : [], nextName) : null;
     return (stop: VehicleCardStop): string | null => {
       if (stop.next && followingId) return `${slug}::${followingId}`;
-      if (stop.stopId && ids.has(stop.stopId)) return `${slug}::${stop.stopId}`;
+      if (stop.stopId && (ids.has(stop.stopId) || onMap.ids.has(stop.stopId))) return `${slug}::${stop.stopId}`;
       const found = byNameDir.get(tidyStopName(stop.name)) ?? byName.get(tidyStopName(stop.name));
-      return found?.size === 1 ? `${slug}::${[...found][0]}` : null;
+      if (found?.size === 1) return `${slug}::${[...found][0]}`;
+      const mapId = found ? null : onMap.byName.get(tidyStopName(stop.name));
+      return mapId ? `${slug}::${mapId}` : null;
     };
-  }, [onStopClick, cardAnalysis, cardVehicle.directionId, selectedGroup.agencySlug, lastLeftId, lastLeftName, nextName]);
+  }, [onStopClick, cardAnalysis, cardVehicle.directionId, selectedGroup.agencySlug, lastLeftId, lastLeftName, nextName, onMap]);
   // A replacement bus says so under the title, in the hover box's own words (replacementBusText).
   const replacement = replacementBusText(cardVehicle.replacementBus);
   return (

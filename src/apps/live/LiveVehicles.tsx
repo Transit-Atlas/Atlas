@@ -291,6 +291,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       following={followVehicle != null}
       onFollow={toggleFollow}
       onStopClick={handleStopClick}
+      mapStops={routeLayer(selectedGroup.agencySlug)}
       onBack={() => {
         // CIV-5302 (#1660, Ryan: "clicking back to live brings me to the wrong screen"): a card opened from the route card
         // goes back to that card as it was (its open direction and list kept); one opened from the map goes back to Live.

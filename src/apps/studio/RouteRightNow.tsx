@@ -170,6 +170,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
         colorMode={colorMode}
         backTo={back.label}
         onStopClick={buses.onStopClick}
+        mapStops={geo}
         onBack={back.keepRoute ? buses.closeVehicle : card.back.onClick}
       />
     );
