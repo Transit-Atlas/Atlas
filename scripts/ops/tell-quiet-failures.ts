@@ -44,7 +44,7 @@ export function failingNow(steps: readonly StepOutcome[], before: readonly strin
   return steps.filter(s => s.outcome === 'failure' || s.outcome === 'cancelled' || (s.outcome === 'skipped' && before.includes(s.name))).map(s => s.name);
 }
 
-export function issueBody(workflow: string, failed: readonly string[], runUrl: string): string {
+export function quietFailuresBody(workflow: string, failed: readonly string[], runUrl: string): string {
   return [
     `Part of "${workflow}" failed. The run itself can still look green, because these steps must not stop the rest of it.`,
     '',
@@ -69,7 +69,7 @@ async function main(): Promise<void> {
   const failed = failingNow(steps, before ?? []);
   console.log(failed.length ? `Failed: ${failed.join('; ')}` : 'None of these steps failed.');
   await applyIssueAction(oneIssueAction(failed, before), {
-    title, open, body: issueBody(workflow, failed, runUrl),
+    title, open, body: quietFailuresBody(workflow, failed, runUrl),
     updateNote: `Failing now: ${failed.join('; ')}. Run: ${runUrl}`,
     closeNote: `Every step passed: ${runUrl}`,
   });

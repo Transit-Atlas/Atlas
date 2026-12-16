@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
-import { failedInBody, failingNow, issueBody, parseSteps } from '../ops/tell-quiet-failures.ts';
+import { failedInBody, failingNow, quietFailuresBody, parseSteps } from '../ops/tell-quiet-failures.ts';
 import { oneIssueAction } from '../ops/oneIssue.ts';
 
 /** CIV-6236: a step that may fail without failing its run opens one issue, which updates and closes itself. */
@@ -27,7 +27,7 @@ describe('which steps are failing', () => {
     expect(() => parseSteps('\n')).toThrow();
   });
   it('one issue: opened once, left alone while the same steps fail, updated on a change, closed when all pass', () => {
-    const before = failedInBody(issueBody('Daily feed check', ['B', 'A'], 'https://x/1'));
+    const before = failedInBody(quietFailuresBody('Daily feed check', ['B', 'A'], 'https://x/1'));
     expect(before).toEqual(['A', 'B']);
     expect([oneIssueAction(['A', 'B'], null), oneIssueAction(['B', 'A'], before), oneIssueAction(['A'], before), oneIssueAction([], before)]).toEqual(['open', 'none', 'update', 'close']);
   });
