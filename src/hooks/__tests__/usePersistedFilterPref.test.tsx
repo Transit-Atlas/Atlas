@@ -20,7 +20,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const wrapper = ({ children }: { children: ReactNode }) => <StrictMode>{children}</StrictMode>;
 
 function renderPref(value: string, fromUrl: boolean, save: boolean = true) {
-  return renderHook(({ v, s }: { v: string; s?: boolean }) => usePersistedFilterPref(KEY, v, fromUrl, s), { initialProps: { v: value, s: save }, wrapper });
+  return renderHook(({ v, s }: { v: string; s?: boolean }) => usePersistedFilterPref(KEY, v, fromUrl, s), { initialProps: { v: value, s: save } as { v: string; s?: boolean }, wrapper });
 }
 
 describe('usePersistedFilterPref', () => {
