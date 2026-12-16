@@ -7,6 +7,7 @@
     "Fetch last week's copy": { "hides": 2, "why": "The first run has no earlier copy." }
   },
   "batch-check.yml": {
+    "actions/checkout": { "hides": 1, "why": "Clean-up only: fetches the tag clean-up step. The result is already recorded on the commit." },
     "Delete the batch/ tag": { "hides": 1, "why": "Clean-up only: the result is already recorded on the commit." }
   },
   "change-record-weekly.yml": {
