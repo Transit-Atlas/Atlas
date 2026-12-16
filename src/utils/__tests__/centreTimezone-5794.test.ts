@@ -27,9 +27,9 @@ describe('Now reads one shared agency clock (CIV-5794)', () => {
     expect(getNowPeriodForTimezone('America/Toronto', at)).toBe('pmPeak');
   });
 
-  it('a Toronto viewer looking at Vancouver at 9:30 PM Eastern reads Vancouver PM peak', () => {
-    // 2026-12-15T02:30Z is 9:30 PM Monday in Toronto (EST) and 6:30 PM in Vancouver (PST).
-    const at = new Date('2026-12-15T02:30:00Z');
+  it('a Toronto viewer looking at Vancouver at 8:30 PM Eastern reads Vancouver PM peak', () => {
+    // 2026-12-15T01:30Z is 8:30 PM Monday in Toronto (EST, Evening) and 6:30 PM in Vancouver (PM peak).
+    const at = new Date('2026-12-15T01:30:00Z');
     const zone = nowTimezone(agencies, { centreSlugs: ['translink'], inViewSlugs: ['translink'], centre: vancouver });
     expect(zone).toBe('America/Vancouver');
     expect(getNowPeriodForTimezone(zone, at)).toBe('pmPeak');
