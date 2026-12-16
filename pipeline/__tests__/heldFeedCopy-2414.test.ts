@@ -64,6 +64,16 @@ describe('a set-aside timetable whose download is refused (#2414)', () => {
     expect((await pick('20261211', { fallback: true, download: backup(await timetable('20261211')) })).picked.selectedCandidate?.kind).toBe('fallback');
   });
 
+  it('uses the copy when the file served has ended, not while it still runs (SacRT put its old file back)', async () => {
+    const ended = await timetable('20260809', '20261210');
+    const running = await timetable('20260809', '20261211');
+    const { picked, next, logs } = await pick('20261211', { download: async () => ended });
+    expect(picked.buf).toBe(next);
+    expect(logs).toContain('the file served ended 20261210; using the copy kept');
+    expect((await pick('20261210', { download: async () => ended })).picked.buf).toBe(ended);
+    expect((await pick('20261211', { download: async () => running })).picked.buf).toBe(running);
+  });
+
   it('the run report names the agency', () => {
     expect(keptCopyReport(['springfield-mo: timetable that started 20261211 (ok)'])).toContain('- springfield-mo: timetable that started 20261211 (ok)');
   });

@@ -1,7 +1,8 @@
 /**
  * #2414: refresh's source choice, with the copy kept of a set-aside timetable behind it. When an agency's server refuses
- * the download once that timetable has started, the copy kept the day it was first seen (tryArchiveHeldFeed) is used.
- * Never before its start date, and never when every source answered: an agency may have withdrawn the timetable.
+ * the download once that timetable has started, or still serves one that has ended (SacRT put its old file back), the copy
+ * kept the day it was first seen (tryArchiveHeldFeed) is used. Never before its start date, and never while the agency
+ * serves a timetable that still runs: it may have withdrawn the new one.
  */
 import { isYmd } from '../../shared/feedAvailability.js';
 import { peekFeedDates } from '../feedDates.js';
@@ -28,7 +29,9 @@ export async function pickFeedOrHeldCopy(
 ): Promise<PickedFeedSource> {
   const picked = await pickFeedSource(candidates, opts);
   const start = agency.heldFeedStart;
-  if (!picked.firstCandidateError || !isYmd(start) || start > opts.expiryToday) return picked;
+  const servedEnded = picked.buf != null && isFeedExpired(picked.peekedExpiry, opts.expiryToday);
+  if (!(picked.firstCandidateError || servedEnded) || !isYmd(start) || start > opts.expiryToday) return picked;
+  const why = picked.firstCandidateError ? `download refused (${picked.firstCandidateError.message})` : `the file served ended ${picked.peekedExpiry}`;
   const startOf = async (buf: Buffer) => (await peekFeedDates(buf, agency.excludeRouteShortNames)).feedStart;
   try {
     // A backup source that already serves the new timetable, or a later one, is as good as the copy.
@@ -42,7 +45,7 @@ export async function pickFeedOrHeldCopy(
       if (!buf || await feedZipProblem(buf) || await startOf(buf) !== start) continue;
       const { feedExpiry, feedVersion } = await peekFeedInfo(buf);
       if (isFeedExpired(feedExpiry, opts.expiryToday)) continue;
-      opts.log(`\n  [warn] download refused (${picked.firstCandidateError.message}); using the copy kept of the timetable that started ${start} (${key})\n`);
+      opts.log(`\n  [warn] ${why}; using the copy kept of the timetable that started ${start} (${key})\n`);
       return { ...picked, buf, peekedExpiry: feedExpiry, peekedVersion: feedVersion, selectedCandidate: { kind: 'kept-copy', url: agency.feedUrl ?? key } };
     }
     opts.log(`\n  [warn] no copy was kept of the timetable that started ${start}\n`);
@@ -54,5 +57,5 @@ export async function pickFeedOrHeldCopy(
 
 /** The run report's lines for the agencies read from a kept copy. */
 export function keptCopyReport(lines: readonly string[]): string {
-  return `\n### Used the copy Atlas kept (${lines.length})\n\nThe agency refused the download after its new timetable had started, so the copy kept when it was first seen was used.\n\n${[...lines].sort().map(l => `- ${l}`).join('\n')}\n`;
+  return `\n### Used the copy Atlas kept (${lines.length})\n\nThe agency refused the download, or served a timetable that had ended, after its new one had started. The copy kept when the new one was first seen was used.\n\n${[...lines].sort().map(l => `- ${l}`).join('\n')}\n`;
 }
