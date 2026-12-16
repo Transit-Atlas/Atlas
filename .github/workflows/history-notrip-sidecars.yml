@@ -133,11 +133,12 @@ jobs:
           # CIV-1862: read-only Mobility Database API token (public datasets), for periods the archive has no zip for.
           MDB_REFRESH_TOKEN: ${{ secrets.MDB_REFRESH_TOKEN }}
         run: scripts/history/history-notrip-civ1862-plan.sh "$SLUG" "$OUT"
+      # CIV-6236: a plan the write would refuse fails this dry run; the summary and the report still upload.
       - name: Upload plan with the add-only check (dry run, read-only)
         run: |
           set -o pipefail
           [ -d "$OUT/full-rebuild" ] || { echo "nothing planned"; exit 0; }
-          npx tsx pipeline/history-v2-upload.ts --slug "$SLUG" --dir "$OUT/full-rebuild" --replace-approved "$TICKET" 2>&1 | tee "$OUT/$SLUG-upload-plan.txt" || true
+          npx tsx pipeline/history-v2-upload.ts --slug "$SLUG" --dir "$OUT/full-rebuild" --replace-approved "$TICKET" 2>&1 | tee "$OUT/$SLUG-upload-plan.txt"
       - name: Summary
         if: always()
         run: cat "$OUT/$SLUG-summary.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true

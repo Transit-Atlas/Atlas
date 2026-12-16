@@ -185,6 +185,7 @@ jobs:
       # its own name says) gets one "Email <agency>: ..." issue with the draft, recipient and proof; Linear's sync imports
       # it and the manager sets Lead Instinct. An open one closes when a later refresh no longer holds the agency.
       - name: File publisher emails for feeds the gate held
+        id: publisher-emails
         if: ${{ !cancelled() && env.MODE == 'write' }}
         continue-on-error: true
         env:
@@ -200,6 +201,7 @@ jobs:
       # publisher error becomes an Instinct email task in Linear, anything else one item for Ryan. It never allows a
       # hold. Capped at 5 agencies, one call each and $1 a run; the job summary logs each run's cost.
       - name: Feed watch (explain dropped routes)
+        id: feed-watch
         if: ${{ !cancelled() && env.MODE == 'write' }}
         continue-on-error: true
         timeout-minutes: 15
@@ -315,6 +317,7 @@ jobs:
       # only marks it stale. Keep one open issue listing those agencies so each gets a newer
       # feed (#612). Never blocks the release.
       - name: Report agencies on expired timetables
+        id: expired-report
         if: env.MODE == 'write'
         continue-on-error: true
         env:
@@ -342,6 +345,7 @@ jobs:
       # (CIV-1360). Suggestions only: it changes no config or data. Skips itself when the
       # ANTHROPIC_API_KEY_LINK_FINDER secret is not set. Never blocks the release.
       - name: Suggest newer links for agencies on expired timetables
+        id: link-suggestions
         if: env.MODE == 'write'
         continue-on-error: true
         timeout-minutes: 30
@@ -723,6 +727,20 @@ jobs:
           name: refresh-no-write-${{ github.run_id }}
           path: ${{ runner.temp }}/no-write
           retention-days: 30
+
+      # CIV-6236: these four may fail without stopping the release, and only the run page showed it. One issue, which closes
+      # itself when they work again. This step may not fail quietly.
+      - name: Say which side reports of this refresh failed
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEPS: |
+            ${{ steps.publisher-emails.outcome }} File publisher emails for feeds the gate held
+            ${{ steps.feed-watch.outcome }} Feed watch (explain dropped routes)
+            ${{ steps.expired-report.outcome }} Report agencies on expired timetables
+            ${{ steps.link-suggestions.outcome }} Suggest newer links for agencies on expired timetables
+        run: npx tsx scripts/ops/tell-quiet-failures.ts "Feed refresh"
 
       # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
       # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
