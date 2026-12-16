@@ -293,6 +293,7 @@ src/__tests__/liveRecordingNotice-5810.test.ts
 src/__tests__/liveStates.test.tsx
 src/__tests__/mapPillHeight-4910.test.ts
 src/__tests__/mcpSetupApps.test.ts
+src/__tests__/noLivePositionsWording-6082.test.ts
 src/__tests__/noSteadyWording-4688.test.ts
 src/__tests__/numberFirstGuard.test.ts
 src/__tests__/oneFrame.test.ts

@@ -5,8 +5,6 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **Studio's Schedules only says a route did not change when the comparison found it unchanged**: a route changed only on Saturday, or renamed since, has lines in both schedules but no change entry on the day the page shows, and previously got a confident "no changes" line.
-- **Studio's Fleet says "No live positions" for a mode with none out, and Schedules only says a route did not change when it is in one of its schedules**: the mode cell had drifted to "No data", which is wrong for a mode whose feed works but has no vehicle out right now, and a route from another page that is in neither schedule no longer gets a confident "no changes" line.
 - **Studio's Schedules says when a route didn't change, and Fleet's search box works**: opening an unchanged route showed a blank card; it now says there were no changes between the two schedules, and typing in Fleet's top search box lists the agency's routes, a pick opening that route on Schedules.
 - **The internal pages say when their figures were read in the "On this page" menu**: Analytics, Build stats and the MCP pages now show their "Updated ..." line quietly under the menu's sections instead of at the top of the page, and under the title on a narrow screen.
 - **MCP Analytics counts every link that came back**: Returning links read 0 over 28 days but 1 over the last 14, because a link first used inside the period never counted.

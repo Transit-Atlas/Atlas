@@ -50,9 +50,8 @@ describe('Fleet by mode (CIV-4421)', () => {
     expect(container.textContent).not.toMatch(/1,301|1,100/);
     // The chart follows the first mode; at rest its line stays blank, as the table already says the figure.
     expect(container.textContent).not.toContain('79 trains at midday');
-    // A mode with no positions reads "No live positions" on one line in quiet grey: the CIV-4304 settlement
-    // (2026-12-12), true whether the feed never sends the mode or has none on a trip now.
-    expect(FLEET_MODE_TEXT.noPositions).toBe('No live positions');
+    // A mode with no positions reads "No data" on one line in quiet grey (CIV-6082; Ryan on "No live positions": "not good wording lol").
+    expect(FLEET_MODE_TEXT.noPositions).toBe('No data');
     const noData = screen.getByText(FLEET_MODE_TEXT.noPositions);
     expect(noData.className).toContain('text-[var(--text-muted)]');
     expect(noData.parentElement?.className).toContain('whitespace-nowrap');
