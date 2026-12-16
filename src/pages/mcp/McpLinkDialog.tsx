@@ -128,7 +128,7 @@ function LinkUsage({ name }: { name: string }) {
     const total = days.reduce((n, d) => n + d.value, 0);
     const latest = days.length ? days[days.length - 1].value : 0;
     return (
-      <FigureTile key={label} name={label} value={countText(total)} note={`${L.total(total)} · ${L.latest(latest)}`}
+      <FigureTile key={label} name={label} value={countText(total)} note={`${L.total()} · ${L.latest(latest)}`}
         sparkline={{ days, dayText: d => L.day(shortDate(d.date) ?? d.date, d.value) }} />
     );
   };

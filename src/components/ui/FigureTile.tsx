@@ -131,6 +131,9 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline, s
   );
 }
 
+/** The wide column counts the one grid tries, widest first. */
+const FIGURE_GRID_WIDE_COLUMNS = [4, 3, 2] as const;
+
 /**
  * The tiles' one layout: even columns by count, so no last row holds a lone tile (stretched, or beside a gap) at phone
  * or wider widths. On a phone: two columns when the count is even, one (full-width tiles) when it is not. Wider: the
@@ -140,7 +143,7 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline, s
 export function figureGridColumns(n: number): { phone: number; wide: number } {
   if (n <= 1) return { phone: 1, wide: 1 };
   const phone = n % 2 === 0 ? 2 : 1;
-  const wide = [4, 3, 2].find(c => n % c === 0) ?? [4, 3, 2].find(c => n % c !== 1) ?? 4;
+  const wide = FIGURE_GRID_WIDE_COLUMNS.find(c => n % c === 0) ?? FIGURE_GRID_WIDE_COLUMNS.find(c => n % c !== 1) ?? 4;
   return { phone, wide: Math.min(wide, n) };
 }
 
