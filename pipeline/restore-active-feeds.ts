@@ -34,6 +34,7 @@ import { resolveAgencyTimezone } from '../shared/agencyTimezone.js';
 import { configFromIndexEntry } from '../shared/agencyRegistryName.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { agencyUploadList } from './runArtifacts.js';
+import { releaseBaselineReader, withCarriedFromLive } from './releaseDiffBaseline.js';
 import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 import { HIDDEN_ROUTES_KEY } from './hiddenRoutesWrite.js';
 
@@ -105,7 +106,7 @@ async function restoreAgency(agency: Agency, candidate: Candidate): Promise<{ ag
   // CIV-5599: the one upload list (runArtifacts.ts), shared with process-gtfs and refreshAgency (CIV-3205, CIV-5095: the
   // timetable unless ATLAS_TIMETABLE_UPLOAD=0).
   await Promise.all(agencyUploadList(agency.slug, {
-    '': result.geojson, '-stops': result.stopsJson, '-corridors': result.corridorsGeojson, '-trips': result.tripsJson,
+    '': await withCarriedFromLive(releaseBaselineReader(r2Get), agency.slug, result.geojson, result.stopsJson), '-stops': result.stopsJson, '-corridors': result.corridorsGeojson, '-trips': result.tripsJson,
     '-stops-meta': result.stopsMetaJson, '-sections': result.sectionsJson, '-stop-edges': result.stopEdgesJson,
     '-timetable': result.timetableJson, [STRETCHES_SUFFIX]: result.stretchesJson,
   }).map(([key, body]) => r2Put(key, body)));

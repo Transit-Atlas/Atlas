@@ -70,6 +70,35 @@ describe('lines out for a holiday week', () => {
   });
 });
 
+describe('a December file issued again during the holidays', () => {
+  const live = publish(summary(usual, { builtFeed: 'december' }), summary(holiday, { ordinaryService: service(holiday, {}), builtFeed: 'december' }));
+  const again = summary(holiday, { ordinaryService: service(holiday, {}), builtFeed: 'december 24' });
+
+  it('is not held for a line already out, which stays remembered until a file can say', () => {
+    expect(reds(live, again)).toEqual([]);
+    expect(gate(live, again).find(f => f.flag === 'line-lost')?.message).toContain('8 still out for a holiday or a break');
+    expect(Object.keys(publish(live, again).carriedService?.out ?? {})).toEqual(['10', '8', '9']);
+    expect(reds(publish(live, again), january(holiday))).toContain('line-lost');
+  });
+  it('is held for a line still on the live map', () => {
+    const fewer = without(holiday, '7');
+    expect(reds(live, summary(fewer, { ordinaryService: service(fewer, {}), builtFeed: 'december 24' }))).toContain('line-lost');
+  });
+  it('a line the January file itself ends passes, listed, and is no longer looked for', () => {
+    const ended = { ...january(without(usual, '8')), endedRoutes: { r8: { service: 'w', end: '20270115' } } };
+    const dates = { start: '20261201', end: '20270430', liveFeedExpiry: '20270102' };
+    const flags = evaluateAgency({ slug: 'x', live, next: ended, service: dates, allowMissingLive: false }, [], '20270118');
+    expect(flags.filter(f => f.level === 'red')).toEqual([]);
+    expect(flags.find(f => f.flag === 'line-lost')?.message).toContain('before the feed ends 20270430');
+    expect(carriedServiceOf(live, ended, dates)).toBeNull();
+  });
+  it('a hold says when the live map still shows a holiday or a break, and not otherwise', () => {
+    const note = 'the live map still shows a holiday or break week';
+    expect(gate(live, january(holiday)).filter(f => f.level === 'red').every(f => f.message.includes(note))).toBe(true);
+    expect(gate(summary(usual), january(holiday)).some(f => f.message.includes(note))).toBe(false);
+  });
+});
+
 describe('a December file that ends before its next ordinary week', () => {
   const december = summary(usual, { builtFeed: 'december' });
   const read = (shown: Lines, filed = shown) => summary(shown, { ordinaryService: service(filed, {}), builtFeed: 'december' });

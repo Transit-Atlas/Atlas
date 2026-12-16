@@ -236,7 +236,11 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
     flags.push(flag(slug, 'placeholder-expiry', 'yellow',
       `calendar runs to ${calendarEnd}, more than ${PLACEHOLDER_EXPIRY_YEARS} years out; likely a placeholder, recorded expiry is capped`));
   }
-  return sortHolds(flags, gone, input.service?.contact ?? null);
+  // CIV-6050: a hold keeps the live map up, so one that keeps a whole network on its holiday timetable is cleared first.
+  const marked = week?.liveUnusual
+    ? flags.map(f => (f.level === 'red' ? { ...f, message: `${f.message}; CLEAR FIRST: the live map still shows a holiday or break week` } : f))
+    : flags;
+  return sortHolds(marked, gone, input.service?.contact ?? null);
 }
 
 /** The red flags a lost line explains: the losses themselves. */

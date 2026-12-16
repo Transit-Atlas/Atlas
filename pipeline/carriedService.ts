@@ -23,7 +23,7 @@ export function carriedServiceOf(live: ArtifactSummary | null, next: ArtifactSum
   const out: NonNullable<CarriedService['out']> = {};
   for (const { line, pass } of lostLines(live, next, service)) {
     // A line the same file ends while its other service runs on ended on its own date (CIV-4398): nothing to look for.
-    if (pass !== 'later' && !(pass === 'same-file' && (week.endsFirst || next.ordinaryService?.[line]?.back))) continue;
+    if (pass !== 'later' && pass !== 'still-out' && !(pass === 'same-file' && (week.endsFirst || next.ordinaryService?.[line]?.back))) continue;
     const name = before.lineLongNames?.[line];
     out[line] = {
       trips: week.before(line) ?? [0, 0, 0],

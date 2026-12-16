@@ -356,7 +356,8 @@ export interface LostLine {
    * CIV-4307: why the gate passes this line (renamed, or its live feed ended before this one starts); CIV-4398: or its own
    * calendar ends before the feed does ('own-end'), or its own live service ended before its live feed did ('seasonal');
    * CIV-6064: or it runs again later in this feed ('later'; CIV-6050: in an ordinary week, about as live has it); CIV-6050: or
-   * the live file itself has none of its trips this week ('same-file').
+   * the live file itself has none of its trips this week ('same-file'), or it was out already and this file ends too soon to
+   * say ('still-out').
    * Listed, not held.
    */
   pass?: string;
@@ -458,8 +459,9 @@ export function lostLines(liveOutput: ArtifactSummary, next: ArtifactSummary, se
   const out: LostLine[] = [];
   /** CIV-5563: a line with trips in the anchor week is listed without any pass, whatever else would let it through. */
   const add = (line: string, entry: LostLine) => {
-    // A remembered line had service to come back to, so its last date passing is no end of its own.
-    if (remembered[line] && entry.pass) { out.push({ line: entry.line, text: `${entry.text}; it was out for a holiday or a break and has not come back` }); return; }
+    // A remembered line was out when the old file stopped, so 'ended' and 'seasonal', both read from the old file's dates, say
+    // nothing of it. One the new file itself ends ('own-end') did end (CIV-4398).
+    if (remembered[line] && (entry.pass === 'ended' || entry.pass === 'seasonal')) { out.push({ line: entry.line, text: `${entry.text}; it was out for a holiday or a break and has not come back` }); return; }
     out.push(anchored.has(line) && entry.pass ? { line: entry.line, text: `${entry.text}; but it has trips in the anchor week or the ordinary weeks around it`, ...(entry.contradiction ? { contradiction: entry.contradiction } : {}) } : entry);
   };
   for (const line of missing) {
@@ -473,6 +475,8 @@ export function lostLines(liveOutput: ArtifactSummary, next: ArtifactSummary, se
       if (week.runsNow(line)) { out.push({ line, text: `${line} runs this week in the feed, but the new output lacks it` }); continue; }
       const back = week.backOn(line);
       if (back) { out.push({ line, text: `${line} not running this week; back on ${back} in this feed, about as live has it`, later: back, pass: 'later' }); continue; }
+      // A new file that ends before its next ordinary week can't say; the line isn't on the live map, so nothing more is lost.
+      if (week.endsFirst && remembered[line]) { out.push({ line, text: `${line} still out for a holiday or a break; this feed ends before its next ordinary week`, pass: 'still-out' }); continue; }
       if (week.sameFile) { out.push({ line, text: `${line} not running this week in the same feed file live was built from`, pass: 'same-file' }); continue; }
     }
     // CIV-5675 (Atlas-Internal#1736): a line kept here only by CIV-5563's anchor-week rule runs again later in this feed
