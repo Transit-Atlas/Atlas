@@ -58,6 +58,8 @@ export interface StudioLiveVehicles {
   closeLists: () => boolean;
   /** CIV-6107: colours every route's line by this live answer, as main Live does; null: the schedule's colours. */
   setLineGaps: (gaps: NetworkGapsNow | null) => void;
+  /** CIV-6094: the routes the agency card's picked mode pill leaves: the map keeps only their vehicles and lines; null: every route. */
+  setModeRoutes: (names: ReadonlySet<string> | null) => void;
   /** CIV-5999: main Live's feed status: the list its bottom-bar button opens. */
   status: ReturnType<typeof useLiveStatusList>;
   /** The page's panel, which the map keeps a picked vehicle clear of. */
@@ -157,10 +159,14 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   // CIV-6107: the page's gaps-now answer while its Frequency view shows Now, for the lines under its own (Live.tsx sets it).
   const [lineGaps, setLineGaps] = useState<NetworkGapsNow | null>(null);
   const gapsByAgency = useMemo(() => (lineGaps ? { [slug]: lineGaps } : undefined), [lineGaps, slug]);
-  useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, stopFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
+  // CIV-6094: with a mode picked the map shows what the list under the pill shows. `vehicles` itself stays whole: the pills count from it.
+  const [modeRoutes, setModeRoutes] = useState<ReadonlySet<string> | null>(null);
+  const onlyRoutes = useMemo(() => (modeRoutes && !shortName ? { agencySlug: slug, names: [...modeRoutes].sort() } : null), [modeRoutes, shortName, slug]);
+  const mapVehicles = useMemo(() => (onlyRoutes ? vehicles.filter(v => onlyRoutes.names.includes(v.routeShortName)) : vehicles), [vehicles, onlyRoutes]);
+  useLiveMapOverlay({ active: true, onlyRoutes, allVehicles: mapVehicles, focusedVehicle, vehicleFly, stopFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return {
-    vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status, setLineGaps,
+    vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status, setLineGaps, setModeRoutes,
     buses: { card, following: followVehicle != null, toggleFollow, openVehicle, flyToStop, endFollow, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
   };
 }

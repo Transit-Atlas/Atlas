@@ -42,6 +42,8 @@ export interface LiveVehiclesMapOverlay {
   /** CIV-6107: each agency's gaps-now answer, for the map lines' live colours: main Live while it is on, Studio's Live
    * while it shows Frequency now (its own lines draw over these). In main Live, absent means no reading yet: every line grey. */
   gapsByAgency?: Record<string, NetworkGapsNow>;
+  /** CIV-6094: the routes a picked mode pill leaves on the map's lines (Studio's Live); null for every route. Kept by identity. */
+  onlyRoutes?: { agencySlug: string; names: readonly string[] } | null;
 }
 
 interface ContextValue {
