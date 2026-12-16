@@ -93,6 +93,12 @@ describe("the merge check's run is red when its verdict isn't a pass", () => {
     expect(r.out).not.toContain('fix/one');
   });
 
+  it('passes over the lines that say why a check failed (CIV-6282)', () => {
+    const r = run('pass 0\nfail 1 lint\nlog 1 src/a.ts:3 unused\ntree abc\n');
+    expect(r.code).toBe(1);
+    expect(r.out).not.toContain('Unknown line');
+  });
+
   it('red when the run stopped, gave no verdict, or wrote a line nobody knows', () => {
     expect(run('stop setup failed (install)\n')).toMatchObject({ code: 1, out: expect.stringContaining('setup failed (install)') });
     for (const nothing of [null, '', 'tree abc\n']) expect(run(nothing)).toMatchObject({ code: 1, out: expect.stringContaining('no verdict') });
@@ -102,9 +108,12 @@ describe("the merge check's run is red when its verdict isn't a pass", () => {
   it('merge-ready.sh and worker-merge-check.sh wait for "completed" and read the artifact, never the colour', () => {
     const lib = readFileSync(join(ROOT, 'scripts/ops/merge-batch-lib.sh'), 'utf8');
     expect(lib).toContain('[ "$status" = completed ] && break');
-    expect(lib).toContain('gh run download "$run_id" -n merge-check-result');
+    expect(lib).toContain('gh_download "$dir" result.txt "$run_id" -n merge-check-result');
+    // CIV-6282: cloud_run_failure runs only when there is no result file, to name the job that failed; it never gives a verdict.
+    const explains = /^cloud_run_failure\(\) \{\n[\s\S]*?^\}$/m;
+    expect(lib).toMatch(explains);
     for (const f of ['merge-batch-lib.sh', 'merge-ready.sh', 'worker-merge-check.sh', 'merge-check-cloud.sh']) {
-      expect(readFileSync(join(ROOT, 'scripts/ops', f), 'utf8'), f).not.toMatch(/--exit-status|\bconclusion\b/);
+      expect(readFileSync(join(ROOT, 'scripts/ops', f), 'utf8').replace(explains, ''), f).not.toMatch(/--exit-status|\bconclusion\b/);
     }
   });
 });

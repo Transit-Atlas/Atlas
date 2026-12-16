@@ -68,4 +68,57 @@ describe('gh-wait.sh: paced, rate-limit-aware GitHub polls (CIV-5567)', () => {
     expect(lib).toMatch(/gh_poll_delay/);
     expect(lib).not.toMatch(/\$\(gh run list/);
   });
+
+  it('a finished result is downloaded through it too, never asked for once (CIV-6282)', () => {
+    const lib = readFileSync(join(ROOT, 'scripts/ops/merge-batch-lib.sh'), 'utf8');
+    expect(lib).toMatch(/gh_download "\$dir" result\.txt/);
+    expect(lib).not.toMatch(/(^|[^_])gh run download/m);
+  });
+});
+
+describe('gh_download: a finished run\'s result (CIV-6282)', () => {
+  /** A fake gh whose download answers are, in order: "limit" (refused, limit spent), "fail" (refused), "empty" (nothing saved), "ok". */
+  function download(answers: string[]) {
+    const dir = mkdtempSync(join(tmpdir(), 'ghdownload-'));
+    dirs.push(dir);
+    writeFileSync(join(dir, 'answers'), `${answers.join('\n')}\n`);
+    const fakeGh = join(dir, 'gh');
+    writeFileSync(fakeGh, `#!/bin/bash
+last=$(cat "${dir}/last" 2>/dev/null)
+if [ "$1" = api ]; then [ "$last" = limit ] && echo "0 1000600" || echo "4000 1000600"; exit 0; fi
+last=$(head -1 "${dir}/answers"); sed '1d' "${dir}/answers" > "${dir}/rest"; mv "${dir}/rest" "${dir}/answers"; echo "$last" > "${dir}/last"
+echo "$*" >> "${dir}/calls"
+case "$last" in ok) echo PASS > "${dir}/out/result.txt";; empty) ;; *) exit 1;; esac
+`);
+    chmodSync(fakeGh, 0o755);
+    const fakeSleep = join(dir, 'sleep');
+    writeFileSync(fakeSleep, `#!/bin/bash\necho "$1" >> "${dir}/slept"\n`);
+    chmodSync(fakeSleep, 0o755);
+    const r = spawnSync('bash', ['-c', `mkdir "${dir}/out"; . "${HELPER}"; gh_download "${dir}/out" result.txt 77 -n merge-check-result; echo "rc=$?"`], {
+      encoding: 'utf8', env: { ...process.env, GH_BIN: fakeGh, GH_WAIT_SLEEP: fakeSleep, GH_WAIT_NOW: 'echo 1000000' },
+    });
+    const lines = (f: string) => { try { return readFileSync(join(dir, f), 'utf8').trim().split('\n'); } catch { return []; } };
+    return { rc: r.stdout.trim(), slept: lines('slept'), calls: lines('calls') };
+  }
+
+  it('takes the result the first time when it can', () => {
+    const r = download(['ok']);
+    expect(r).toMatchObject({ rc: 'rc=0', slept: [] });
+    expect(r.calls[0]).toMatch(/^run download 77 -n merge-check-result -D /);
+  });
+
+  it('waits for the reset when the limit is spent, then takes the result', () => {
+    expect(download(['limit', 'ok'])).toMatchObject({ rc: 'rc=0', slept: ['605'] });
+  });
+
+  it('tries again after another failure or an empty download, and gives up after three', () => {
+    expect(download(['fail', 'empty', 'ok'])).toMatchObject({ rc: 'rc=0', slept: ['10', '10'] });
+    const none = download(['fail', 'fail', 'fail', 'ok']);
+    expect(none.rc).toBe('rc=1');
+    expect(none.calls).toHaveLength(3);
+  });
+
+  it('gives up after two resets rather than waiting for ever', () => {
+    expect(download(['limit', 'limit', 'limit', 'limit', 'limit', 'limit']).rc).toBe('rc=1');
+  });
 });

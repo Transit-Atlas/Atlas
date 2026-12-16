@@ -9,6 +9,18 @@
 #                                   (free: it counts against no limit) and, if the core limit is spent, sleeps until
 #                                   its reset, then returns 1 so the caller polls again without counting the wait
 #                                   against its own time limit (GH_WAIT_SLEPT holds the seconds slept). Never exits.
+#   gh_poll_again <gh args...>      gh_poll for a call made once: after a wait for the reset, it is asked again.
+#   gh_download <dir> <file> <gh run download args...>
+#                                   downloads a run's artifact into <dir> and returns 0 once <file> is there and not
+#                                   empty. A spent limit waits for its reset and tries again; any other failure is tried
+#                                   GH_DOWNLOAD_TRIES (3) times, 10 seconds apart. CIV-6282: a finished merge check was
+#                                   thrown away on 2026-12-16 because its result was asked for once, at the limit.
+#   gh_read <gh args...>            runs gh for a read, on Atlas's own GitHub app when this Mac has its key, so another
+#                                   project using up the account's limit can't stop Atlas's checks (CIV-6288). Without a
+#                                   key, or when the app's call fails, it runs on the normal sign-in. The app can only
+#                                   read, so pushes, issues and tag deletes never come through here.
+# The key is one keychain item, GH_APP_ITEM (atlas-github-app): "<app id> <installation id> <the .pem file in base64>".
+# No value is ever printed or put on a command line.
 # GH_BIN (gh), GH_WAIT_SLEEP (sleep) and GH_WAIT_NOW (date +%s) can be swapped for tests.
 
 gh_poll_delay() {
@@ -18,10 +30,39 @@ gh_poll_delay() {
 
 gh_now() { if [ -n "${GH_WAIT_NOW:-}" ]; then $GH_WAIT_NOW; else date +%s; fi; }
 
+gh_b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+
+# Prints the app's one-hour token, or nothing. It is kept in the keychain until five minutes before it ends.
+gh_app_token() {
+  local item="${GH_APP_ITEM:-atlas-github-app}" sec="${GH_SECURITY_BIN:-security}" now saved app install pem unsigned sig token
+  [ -z "${GITHUB_ACTIONS:-}" ] && command -v "$sec" >/dev/null 2>&1 || return 0
+  now=$(gh_now)
+  saved=$("$sec" find-generic-password -s "$item-token" -w 2>/dev/null)
+  if [ -n "$saved" ] && [ "${saved%% *}" -gt "$now" ] 2>/dev/null; then printf '%s' "${saved#* }"; return 0; fi
+  read -r app install pem <<<"$("$sec" find-generic-password -s "$item" -w 2>/dev/null)"
+  [ -n "${pem:-}" ] || return 0
+  unsigned="$(printf '{"alg":"RS256","typ":"JWT"}' | gh_b64url).$(printf '{"iat":%s,"exp":%s,"iss":"%s"}' $((now - 60)) $((now + 540)) "$app" | gh_b64url)"
+  sig=$(printf '%s' "$unsigned" | openssl dgst -sha256 -sign <(printf '%s' "$pem" | openssl base64 -d -A) 2>/dev/null | gh_b64url)
+  [ -n "$sig" ] || return 0
+  token=$(printf 'header = "Authorization: Bearer %s"\n' "$unsigned.$sig" | "${GH_CURL_BIN:-curl}" -s --max-time 20 -X POST -H 'Accept: application/vnd.github+json' -K - \
+    "https://api.github.com/app/installations/$install/access_tokens" | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p' | head -1)
+  [ -n "$token" ] || return 0
+  printf 'add-generic-password -U -a atlas -s %s -w "%s"\n' "$item-token" "$((now + 3300)) $token" | "$sec" -i >/dev/null 2>&1
+  printf '%s' "$token"
+}
+
+gh_read() {
+  local token out
+  token=$(gh_app_token)
+  # Held until it has worked, so a call that fails halfway leaves nothing in front of the second one's output.
+  if [ -n "$token" ] && out=$(GH_TOKEN="$token" "${GH_BIN:-gh}" "$@" 2>/dev/null); then printf '%s\n' "$out"; return 0; fi
+  "${GH_BIN:-gh}" "$@"
+}
+
 gh_poll() {
   local out rc remaining reset now pause
   GH_WAIT_SLEPT=0
-  out=$("${GH_BIN:-gh}" "$@" 2>/dev/null); rc=$?
+  out=$(gh_read "$@" 2>/dev/null); rc=$?
   if [ "$rc" -eq 0 ]; then printf '%s\n' "$out"; return 0; fi
   read -r remaining reset <<<"$("${GH_BIN:-gh}" api rate_limit -q '"\(.resources.core.remaining) \(.resources.core.reset)"' 2>/dev/null)"
   if [ "${remaining:-1}" = 0 ] && [ -n "${reset:-}" ]; then
@@ -34,4 +75,22 @@ gh_poll() {
     GH_WAIT_SLEPT=$pause
   fi
   return 1
+}
+
+gh_poll_again() {
+  gh_poll "$@" && return 0
+  [ "${GH_WAIT_SLEPT:-0}" -gt 0 ] && gh_poll "$@"
+}
+
+gh_download() {
+  local dir="$1" file="$2" tries=0 resets=0
+  shift 2
+  while :; do
+    if gh_poll run download "$@" -D "$dir" >/dev/null && [ -s "$dir/$file" ]; then return 0; fi
+    # Two resets are two hours: past that the caller is told there is no result.
+    if [ "${GH_WAIT_SLEPT:-0}" -gt 0 ] && [ "$resets" -lt 2 ]; then resets=$((resets + 1)); continue; fi
+    tries=$((tries + 1))
+    [ "$tries" -ge "${GH_DOWNLOAD_TRIES:-3}" ] && return 1
+    ${GH_WAIT_SLEEP:-sleep} 10
+  done
 }
