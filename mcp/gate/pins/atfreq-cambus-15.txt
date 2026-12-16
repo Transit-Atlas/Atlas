@@ -12,7 +12,7 @@ ok: true
   {
    "route": "51",
    "name": "51 — Hospital-Finkbine/Arena",
-   "schedule": "Every 12 min from 9 AM to 12 PM"
+   "schedule": "Irregular"
   }
  ],
  "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",

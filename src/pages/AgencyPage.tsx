@@ -191,13 +191,14 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
           </div>
           <Intro data={data!} figuresHidden={figuresHidden} />
 
+          {/* CIV-6154: with no weekday routes the intro says so, and there is no weekday section to show. */}
           {figuresHidden ? (
             // CIV-4443 (Ryan picked 1): a schedule over 90 days ended shows no frequencies, only that it ended; the agency stays listed.
             <section className="mt-14" aria-labelledby="routes-heading">
               <SectionTitle id="routes-heading">{ROUTES_FREQUENCY_HEADING}</SectionTitle>
               <p className="mt-3 text-base leading-7 text-[var(--text-muted)]" data-testid="agency-schedule-ended">{scheduleEndedNoFiguresNotice(agency.name, shortDate(agency.validThrough) ?? undefined)}</p>
             </section>
-          ) : (
+          ) : agency.routes.length > 0 ? (
           <section className="mt-14" aria-labelledby="routes-heading">
             <SectionTitle id="routes-heading">{ROUTES_FREQUENCY_HEADING}</SectionTitle>
             <p className="mt-3 text-base font-bold">Weekday midday frequency, by route</p>
@@ -225,7 +226,7 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
               </div>
             ))}
           </section>
-          )}
+          ) : null}
 
           {'services' in data! && (
             // CIV-1277 (Ryan, 2026-11-02): a parent agency lists its members under "Services".

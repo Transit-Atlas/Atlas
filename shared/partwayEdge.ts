@@ -13,7 +13,9 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { tierOfHeadway } from './colors';
 import { copyPeriodEdge, type PeriodEdge } from './periodEdge';
+import { periodEdgeText } from './periodEdgeWords';
 import { directionStretch } from './measuringStop';
+import { MINUTES_PER_DAY, PERIOD_MINUTES } from './rules/periods';
 
 /** A direction's main-stretch edge for the period when it is a plain end or start (no slower part after or before it). */
 function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PeriodEdge | undefined {
@@ -22,6 +24,83 @@ function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PeriodEdge | unde
   if (e.until != null && e.then == null) return { until: e.until, every: e.every };
   if (e.from != null && e.before == null) return { from: e.from, every: e.every };
   return undefined;
+}
+
+/** One row per direction: its main stretch row (the study's pick), else the first row carrying the main stretch. */
+function mainRowByDirection(features: readonly ShapeProperties[]): Map<string, ShapeProperties> {
+  const byDirection = new Map<string, ShapeProperties>();
+  for (const p of features) {
+    if (!directionStretch(p)?.period) continue;
+    const dir = String(p.directionId ?? '0');
+    if (!byDirection.has(dir) || p.stretchRole === 'main') byDirection.set(dir, p);
+  }
+  return byDirection;
+}
+
+/** A clock hour or minute after midnight on the service day's own scale (2 AM is 26:00, as the periods count it). */
+const onServiceDay = (minute: number) => (minute < PERIOD_MINUTES.amPeak.start ? minute + MINUTES_PER_DAY : minute);
+
+/** The minutes of the period a direction runs outside a route's stated time: after an end, or before a start. */
+function minutesPast(p: ShapeProperties, period: PeriodKey, edge: PeriodEdge): number {
+  const main = directionStretch(p);
+  const { start, end } = PERIOD_MINUTES[period];
+  const own = partwayEdgeOf(p, period);
+  const first = own?.from ?? main?.span?.first, last = own?.until ?? main?.span?.last;
+  let past = 0;
+  for (const [hour, trips] of Object.entries(main?.departuresByHour ?? {})) {
+    const hourStart = onServiceDay(Number(hour) * 60);
+    if (!trips || hourStart < start || hourStart >= end) continue;
+    const from = Math.max(hourStart, first != null ? onServiceDay(first) : hourStart, edge.until != null ? onServiceDay(edge.until) : hourStart);
+    const to = Math.min(hourStart + 60, last != null ? onServiceDay(last) : Infinity, edge.from != null ? onServiceDay(edge.from) : Infinity);
+    past += Math.max(0, to - from);
+  }
+  return past;
+}
+
+/**
+ * A direction's last (or first) trip where it falls inside the period and the direction runs at `every` or better until (or from) then, though
+ * not early (or late) enough to be marked as an edge: Halifax 1 weekday Late ends at 12:42 AM one way and 1:07 AM the other.
+ */
+const runsAt = (p: ShapeProperties, period: PeriodKey, every: number) => (p.directionFilterHeadwayByPeriod?.[period] ?? Infinity) <= every;
+function lastInside(p: ShapeProperties, period: PeriodKey, every: number): number | undefined {
+  const last = directionStretch(p)?.span?.last;
+  return last != null && onServiceDay(last) < PERIOD_MINUTES[period].end - every && runsAt(p, period, every) ? last : undefined;
+}
+function firstInside(p: ShapeProperties, period: PeriodKey, every: number): number | undefined {
+  const first = directionStretch(p)?.span?.first;
+  return first != null && onServiceDay(first) > PERIOD_MINUTES[period].start + every && runsAt(p, period, every) ? first : undefined;
+}
+
+/**
+ * #1887: a list's time is when the route stops or starts running, so it is the latest end (or earliest start) of its directions, and
+ * there is none where another direction runs on past it for more than one more wait: straight through (New York 5 Saturday AM peak) or
+ * starting as this one ends (New York 6 express weekday midday, to 12:47 PM one way and from 12:52 PM the other, read "until 12:47 PM").
+ * An edge that slows down rather than ends ("until X, then every N"), or that says it is for part of the route, says nothing false and stays.
+ */
+export function routeWideEdge<E extends PeriodEdge & { partOfRoute?: boolean }>(features: readonly ShapeProperties[], period: TimePeriod, edge: E | undefined): E | undefined {
+  if (!edge || period === 'all' || edge.partOfRoute || edge.then != null || edge.before != null || (edge.until == null) === (edge.from == null)) return edge;
+  const k = period as PeriodKey;
+  const rows = [...mainRowByDirection(features).values()];
+  const route: E = { ...edge };
+  for (const p of rows) {
+    const own = partwayEdgeOf(p, k);
+    const until = own?.until ?? lastInside(p, k, route.every), from = own?.from ?? firstInside(p, k, route.every);
+    if (route.until != null && until != null && onServiceDay(until) > onServiceDay(route.until)) route.until = until;
+    if (route.from != null && from != null && onServiceDay(from) < onServiceDay(route.from)) route.from = from;
+  }
+  return rows.some(p => minutesPast(p, k, route) > route.every) ? undefined : route;
+}
+
+/** #1887: a card row's own words ("every 30 min until 5:53 PM") as the whole route's: the same, with the route's time, or none. */
+export function routeWideWords(features: readonly ShapeProperties[], period: TimePeriod, words: string | undefined): string | undefined {
+  if (!words || period === 'all') return words;
+  for (const p of features) {
+    const edge = p.stretchPeriodEdge?.[period as PeriodKey];
+    if (!edge?.every || periodEdgeText(copyPeriodEdge(edge)) !== words) continue;
+    const route = routeWideEdge(features, period, copyPeriodEdge(edge));
+    return route && periodEdgeText(route);
+  }
+  return words;
 }
 
 /**
@@ -34,13 +113,7 @@ function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PeriodEdge | unde
 export function routePartwayEdge(features: readonly ShapeProperties[], period: TimePeriod): PeriodEdge | undefined {
   if (period === 'all') return undefined;
   const k = period as PeriodKey;
-  // One row per direction: its main stretch row (the study's pick), else the first row carrying the main stretch.
-  const byDirection = new Map<string, ShapeProperties>();
-  for (const p of features) {
-    if (!directionStretch(p)?.period) continue;
-    const dir = String(p.directionId ?? '0');
-    if (!byDirection.has(dir) || p.stretchRole === 'main') byDirection.set(dir, p);
-  }
+  const byDirection = mainRowByDirection(features);
   let worstNow = -Infinity, worstRunning = -Infinity;
   let pick: PeriodEdge | undefined;
   for (const p of byDirection.values()) {
@@ -56,7 +129,7 @@ export function routePartwayEdge(features: readonly ShapeProperties[], period: T
   // The time is the edged direction's: where another direction runs slower all along, in another tier (TransLink 250 Saturday AM
   // peak: every 16 from 7:08 AM one way, every 30 the other), "every 30 min from 7:08 AM" would be wrong, so the row keeps its words.
   if (tierOfHeadway(pick.every) !== tierOfHeadway(worstRunning)) return undefined;
-  return copyPeriodEdge({ ...pick, every: worstRunning });
+  return routeWideEdge(features, period, copyPeriodEdge({ ...pick, every: worstRunning }));
 }
 
 /** An end later than the other's (or, for starts, an earlier start); an end wins over a start. */

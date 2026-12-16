@@ -743,7 +743,7 @@
     "shared/publicTierIndex.ts": 11,
     "shared/rateLimit.ts": 57,
     "shared/regionCountry.ts": 119,
-    "shared/regionPages.ts": 213,
+    "shared/regionPages.ts": 195,
     "shared/regionTileGrid.ts": 70,
     "shared/regularService.ts": 53,
     "shared/releaseHistory.ts": 29,

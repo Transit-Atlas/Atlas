@@ -4,17 +4,18 @@ import { AgencyRegionSection } from '../ui/AgencyList';
 import Pill from '../ui/Pill';
 import PillGroup from '../ui/PillGroup';
 import type { Agency } from '../../App';
-import { PERIOD_KEYS } from '../../hooks/useIntervalStats';
+import { PERIOD_KEYS, PERIOD_LABELS } from '../../hooks/useIntervalStats';
 import type { TimePeriod, ViewportBounds } from '../../hooks/useIntervalStats';
 import { FEATURES } from '../../../shared/config';
 import { COMPACT_TOP_BAR_QUERY } from '../ModeTabLabel';
 import { FOLD_OUTLINE_OPEN, FOLD_OUTLINE_SHUT, ModeCollapse } from '../ModeTransition';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useMediaQuery, PHONE_MEDIA_QUERY } from '../../hooks/useMediaQuery';
 import { agencyNames } from '../../../shared/agencyName';
+import { countOf } from '../../../shared/overflowText';
 import { agencyGroupName, groupAgencies, groupHome } from '../../../shared/agencyGroups';
 import { bboxInViewport } from '../../utils/agencySearch';
 import { searchFinds } from '../../../shared/searchFold';
-import { filterModeOptions, ON_DEMAND_MODE } from '../../../shared/modes';
+import { filterModeOptions, modeLabel, ON_DEMAND_MODE } from '../../../shared/modes';
 import { modesForView } from '../../../shared/viewLayers';
 import { DAY_TYPES, type DayType } from '../../../shared/dayTypes';
 import { CONNECTION_WINDOWS } from '../../../shared/connections';
@@ -23,21 +24,23 @@ import { DEFAULT_NIGHT_GRADE, NIGHT_GRADES, type NightServiceFrequency } from '.
 import { useColorMode } from '../../hooks/useColorMode';
 import ArrowLink from '../ui/ArrowLink';
 import LegendItem from '../ui/LegendItem';
-import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipContent, useFrequencyOptions } from './pickers';
+import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipContent, timeChipValue, useFrequencyOptions } from './pickers';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import type { MapFilterControls } from './mapFilterControls';
 import { SideBadge } from '../ui/SideBadge';
 import PanelEmpty from '../ui/PanelEmpty';
 import AgencyName from '../ui/AgencyName';
 import { capitalizeFirst, headwayAmount, headwayOrBetter } from '../../utils/headwayText';
-import { SHOW_ALL_ROUTES, SEARCH_ANY_PLACEHOLDER, DAY_LABEL, MORE_FILTERS_LABEL, FREQUENCY_LABEL, MODE_LABEL, NO_AGENCIES_IN_VIEW, TIME_LABEL, ON_DEMAND_PARTIAL_COVERAGE, OTHER_REGION_LABEL, AGENCIES_FILTER_LABEL, FILTERS_BOTH_MAPS_LABEL, OVERNIGHT_FREQUENCY_LABEL, SELECT_ALL_LABEL, SELECT_NONE_LABEL, SIDE_LABEL, CONNECTION_ARRIVING_LABEL, CONNECTION_LEAVING_LABEL, TIME_WINDOW_LABEL, WAIT_LABEL, WALK_LABEL } from '../../../shared/noticeCopy';
+import { SHOW_ALL_ROUTES, SEARCH_ANY_PLACEHOLDER, DAY_LABEL, MORE_FILTERS_LABEL, FREQUENCY_LABEL, MODE_LABEL, NO_AGENCIES_IN_VIEW, TIME_LABEL, nowPeriodChipLabel, ON_DEMAND_PARTIAL_COVERAGE, OTHER_REGION_LABEL, AGENCIES_FILTER_LABEL, FILTERS_BOTH_MAPS_LABEL, OVERNIGHT_FREQUENCY_LABEL, SELECT_ALL_LABEL, SELECT_NONE_LABEL, SIDE_LABEL, CONNECTION_ARRIVING_LABEL, CONNECTION_LEAVING_LABEL, TIME_WINDOW_LABEL, WAIT_LABEL, WALK_LABEL } from '../../../shared/noticeCopy';
 import { metresText } from '../../../shared/unitText';
 import SearchBox from '../ui/SearchBox';
 import { topBarChipClass } from '../ui/topBarChip';
-import { CHIP_PANEL, ChipDot, ChipMenu, ChipOptions, chipRowClass, useChipRow } from './ChipMenu';
+import { CHIP_PANEL, ChipDot, ChipMenu, ChipOptions, ChipValues, chipRowClass, useChipRow } from './ChipMenu';
 
 
 interface FilterChipsProps extends MapFilterControls {
+  /** The agencies the map can draw (AgenciesChip). */
+  mapAgencies?: Agency[];
   researchMode?: boolean;
   researchDays?: DayType[];
   setResearchDays?: (days: DayType[]) => void;
@@ -159,7 +162,7 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
   const allOff = allSlugs.length > 0 && allSlugs.every(s => !selectedAgencies.has(s));
 
   return (
-    <div className={`${PANEL} w-56`}>
+    <>
       <SearchBox inputRef={agencySearchRef} value={agencyQuery} onChange={setAgencyQuery} placeholder={SEARCH_ANY_PLACEHOLDER} />
       {!single && <div className="flex gap-1 px-1 pt-1">
         <Pill
@@ -217,15 +220,19 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
           </ArrowLink>
         )}
       </div>
-    </div>
+    </>
   );
 }
 
 /**
  * The main map's Agencies chip and its list (CIV-5718: one piece, so Studio Live's agency filter is the main map's own).
- * `single` picks one agency at a time: the chip always has a value, so it stays filled.
+ * `single` picks one agency at a time: the chip always has a value, so it stays filled, and shows no count. Elsewhere the
+ * pill shows how many are picked, one included, never an agency's name (CIV-6136; Ryan: "Feel like the Agency pill should
+ * not show the name of the agency beside because then it could get big right"). One agency's full name is its hover text.
  */
-export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, bounds, open, onToggle, single = false }: Omit<AgenciesPanelProps, 'agencyQuery' | 'setAgencyQuery' | 'agencySearchRef'> & {
+export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, bounds, open, onToggle, single = false, mapAgencies = agencies }: Omit<AgenciesPanelProps, 'agencyQuery' | 'setAgencyQuery' | 'agencySearchRef'> & {
+  /** The agencies the map can draw, all on until someone picks: the list can hold more (an agency whose schedule ended). */
+  mapAgencies?: Agency[];
   open: boolean;
   onToggle: () => void;
 }) {
@@ -236,25 +243,26 @@ export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, 
     setTimeout(() => agencySearchRef.current?.focus(), 50);
   }, [open]);
   const filtered = single || selectedAgencies.size < agencies.length;
+  const picked = !single && mapAgencies.some(a => !selectedAgencies.has(a.slug));
+  const only = selectedAgencies.size === 1 ? agencies.find(a => a.slug === [...selectedAgencies][0]) : undefined;
+  // The list picks a parent agency (MTA New York, exo) as one row, so its feeds count as one here too.
+  const entries = groupAgencies(mapAgencies.filter(a => selectedAgencies.has(a.slug)));
+  const onlyName = !picked ? undefined : only ? agencyNames(only).full : entries.length === 1 ? agencyGroupName(entries[0], a => a.name) : undefined;
+  const count = only ? 1 : entries.length;
+  const ariaLabel = !picked ? undefined : `${AGENCIES_FILTER_LABEL}: ${onlyName ?? countOf(count, 'agency', 'agencies')}`;
   return (
-    <div className="relative">
-      <button onClick={onToggle} className={topBarChipClass(filtered)}>
-        {AGENCIES_FILTER_LABEL}
-        <Dot show={filtered} />
-      </button>
-      {open && (
-        <AgenciesPanel
-          agencies={agencies}
-          selectedAgencies={selectedAgencies}
-          setSelectedAgencies={setSelectedAgencies}
-          bounds={bounds}
-          agencyQuery={agencyQuery}
-          setAgencyQuery={setAgencyQuery}
-          agencySearchRef={agencySearchRef}
-          single={single}
-        />
-      )}
-    </div>
+    <ChipMenu label={AGENCIES_FILTER_LABEL} value={picked ? String(count) : undefined} ariaLabel={ariaLabel} title={onlyName} active={filtered} open={open} onToggle={onToggle} panelClassName="w-56">
+      <AgenciesPanel
+        agencies={agencies}
+        selectedAgencies={selectedAgencies}
+        setSelectedAgencies={setSelectedAgencies}
+        bounds={bounds}
+        agencyQuery={agencyQuery}
+        setAgencyQuery={setAgencyQuery}
+        agencySearchRef={agencySearchRef}
+        single={single}
+      />
+    </ChipMenu>
   );
 }
 
@@ -269,6 +277,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   setPeriod,
   periodNow,
   agencies,
+  mapAgencies,
   selectedAgencies,
   setSelectedAgencies,
   bounds,
@@ -287,8 +296,11 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   connectionsBar = null,
 }) => {
   const compactTopBar = useMediaQuery(COMPACT_TOP_BAR_QUERY);
+  // The phone layout keeps the short pills exactly as they are; wider rows show a picked value while they fit.
+  const phoneWidth = useMediaQuery(PHONE_MEDIA_QUERY);
   useColorMode();
   const { openChip, setOpenChip, toggle, rowRef } = useChipRow<ChipId>();
+  const chipValues = { fitRef: rowRef, enabled: !phoneWidth, frozen: openChip != null };
   const toggleMode = (id: number) => {
     const next = new Set(selectedModes);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -396,34 +408,44 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     </span>
   );
   const frequencyChip = (className: string) => (
-    <ChipMenu className={className} label={FREQUENCY_LABEL} active={maxHeadway !== Infinity} open={openChip === 'frequency'} onToggle={() => toggle('frequency')} panelClassName="w-36">
+    <ChipMenu className={className} label={FREQUENCY_LABEL} value={maxHeadway !== Infinity ? headwayAmount(maxHeadway) : undefined} ariaLabel={maxHeadway !== Infinity ? `${FREQUENCY_LABEL}: ${capitalizeFirst(headwayOrBetter(maxHeadway))}` : undefined} active={maxHeadway !== Infinity} open={openChip === 'frequency'} onToggle={() => toggle('frequency')} panelClassName="w-36">
           <ChipOptions value={String(maxHeadway)} onPick={k => { setMaxHeadway(Number(k)); setOpenChip(null); }}
             options={frequencyOptions.map(o => ({ key: String(o.max), label: <LegendItem color={o.color}>{o.label}</LegendItem>, ariaLabel: o.max === Infinity ? SHOW_ALL_ROUTES : capitalizeFirst(headwayOrBetter(o.max)) }))} />
     </ChipMenu>
   );
 
   const dayChip = (className: string) => (
-    <ChipMenu className={className} label={DAY_LABEL} active open={openChip === 'day'} onToggle={() => toggle('day')} panelClassName="w-36">
+    <ChipMenu className={className} label={DAY_LABEL} value={day} ariaLabel={`${DAY_LABEL}: ${day}`} active open={openChip === 'day'} onToggle={() => toggle('day')} panelClassName="w-36">
           <ChipOptions value={day} onPick={d => { setDay(d as DayType); setOpenChip(null); }} options={DAY_TYPES.map(d => ({ key: d, label: d }))} />
     </ChipMenu>
   );
 
-  const periodChip = (className: string) => (
+  const periodChip = (className: string) => {
     // CIV-4422: with Now picked the chip reads "Now · Midday", and the menu leads with Now. CIV-4570: Now's hint sits directly
-    // under it, only while Now is hovered or picked.
-    <ChipMenu className={className} label={timeChipContent(!!periodNow?.active, period)} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
+    // under it, only while Now is hovered or picked. The period stays in the label (timeChipContent, as on main), not the
+    // toggleable value, so a tight row drops the other pills' values but Now always reads its period.
+    const nowPeriod = !!periodNow?.active && period !== 'all' ? PERIOD_LABELS[period] : undefined;
+    const pickedPeriod = timeChipValue(!!periodNow?.active, period);
+    return (
+    <ChipMenu className={className} label={timeChipContent(!!periodNow?.active, period)} labelHasValue={!!nowPeriod} value={pickedPeriod} ariaLabel={nowPeriod ? nowPeriodChipLabel(nowPeriod) : pickedPeriod ? `${TIME_LABEL}: ${pickedPeriod}` : undefined} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
           <ChipOptions value={periodNow?.active ? NOW_PERIOD : period} onPick={p => { if (p === NOW_PERIOD) periodNow?.pick(); else setPeriod(p as TimePeriod); setOpenChip(null); }}
             options={periodChoices(PERIOD_KEYS, periodNow ? period : undefined).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint className="px-3 pb-1" /> , disabled: periodNow?.disabled } : {}) }))} />
     </ChipMenu>
-  );
+    );
+  };
 
   const agenciesChip = (
-    <AgenciesChip agencies={agencies} selectedAgencies={selectedAgencies} setSelectedAgencies={setSelectedAgencies} bounds={bounds}
+    <AgenciesChip agencies={agencies} mapAgencies={mapAgencies} selectedAgencies={selectedAgencies} setSelectedAgencies={setSelectedAgencies} bounds={bounds}
       open={openChip === 'agencies'} onToggle={() => toggle('agencies')} />
   );
 
-  const modeChip = (className: string) => (
-    <ChipMenu className={className} label={MODE_LABEL} active={selectedModes.size > 0} open={openChip === 'mode'} onToggle={() => toggle('mode')} panelClassName="w-48">
+  const modeChip = (className: string) => {
+    const pickedModeNames = selectedModes.size === 0 ? [] : [
+      ...MODES.filter(m => selectedModes.has(m.id)).map(m => m.label),
+      ...[...selectedModes].filter(id => !MODES.some(m => m.id === id)).sort((a, b) => a - b).map(id => modeLabel(id)),
+    ];
+    return (
+    <ChipMenu className={className} label={MODE_LABEL} value={selectedModes.size === 0 ? undefined : selectedModes.size === 1 ? pickedModeNames[0] : String(selectedModes.size)} ariaLabel={selectedModes.size === 0 ? undefined : `${MODE_LABEL}: ${pickedModeNames.join(', ')}`} active={selectedModes.size > 0} open={openChip === 'mode'} onToggle={() => toggle('mode')} panelClassName="w-48">
           {MODES.map((m) => (
             <button
               key={m.id}
@@ -438,7 +460,8 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
             <p className="px-2 pt-1 text-xs leading-snug text-[var(--text-muted)]">{ON_DEMAND_PARTIAL_COVERAGE}</p>
           )}
     </ChipMenu>
-  );
+    );
+  };
 
   const compactFiltersPanel = (
     <div className={`absolute top-10 right-0 ${FLOATING_CARD} p-3 w-72 ${PANEL_ENTER_TOP} flex flex-col gap-3`}>
@@ -469,7 +492,8 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   const chipRow = (chips: React.ReactNode) => <div ref={rowRef} className="flex items-center gap-2">{chips}</div>;
 
   if (variant === 'side') {
-    return chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>);
+    // The side's own heading, right beside these, already spells out its day, time and frequency.
+    return <ChipValues {...chipValues} enabled={false}>{chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>)}</ChipValues>;
   }
 
   // CIV-1567 (beta): the full row, Compare's shared group, History's row, Studio's map row and a Studio page's empty row
@@ -485,6 +509,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     // The full row tucks Frequency, Day and Time into "More filters" below lg; History and Studio's map always show their own.
     const coreClass = history || studio ? '' : 'hidden lg:block';
     return (
+      <ChipValues {...chipValues}>
       <div ref={rowRef} className="flex items-center">
         <ModeCollapse open={full}>
           {/* Compact "More filters" panel — only below lg */}
@@ -506,20 +531,24 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
           <ModeCollapse open={!history && !studio && !page}>{agenciesChip}</ModeCollapse>
         </div>
       </div>
+      </ChipValues>
     );
   }
 
   if (variant === 'shared') {
     return (
+      <ChipValues {...chipValues}>
       <div ref={rowRef} className={COMPARE_GROUP} role="group" aria-label={FILTERS_BOTH_MAPS_LABEL}>
         {bothMapsLabel('pr-0.5')}
         {modeChip('')}
         {agenciesChip}
       </div>
+      </ChipValues>
     );
   }
 
   return (
+    <ChipValues {...chipValues}>
     <div ref={rowRef} className="flex items-center gap-2">
 
       {/* Compact "More filters" panel — only below lg */}
@@ -536,5 +565,6 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
       {agenciesChip}
 
     </div>
+    </ChipValues>
   );
 };
