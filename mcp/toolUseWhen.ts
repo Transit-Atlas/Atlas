@@ -24,7 +24,9 @@ export const USE_WHEN: Readonly<Record<string, string>> = {
   route_speed: 'Use this when someone asks how fast a route moves or how slow it is ("how fast does route 12 go"), not how often it runs.',
   routes_near: 'Use this when someone asks which routes serve a corner, street, station or place ("which routes serve Bathurst and Bloor"): it lists every route there, then give each one\'s frequency.',
   route_standards: `Use this when someone asks how an agency's routes do against a frequency over the day, or for an average or overall figure across all its routes ("average midday frequency across all TTC routes"): call it at each of the map's bars (${headwayEveryList(PUBLIC_TIER_MAXES, 'comma')}) and give the count at each.`,
-  on_demand_zones: 'Use this when someone asks about on-demand, flex, microtransit or dial-a-ride service (Metro Flex, "Flex"): when and where it runs, including holidays.',
+  on_demand_zones: 'Use this when someone asks about an on-demand zone or bus, flex, microtransit or dial-a-ride service (Metro Flex, "Flex"): when and where it runs, including holidays.',
+  // CIV-6250: an assistant that searches for tools never found this one for "night bus" questions (Muse round, CIV-6093).
+  night_service: 'Use this when someone asks about night buses, overnight, all-night or 24-hour service ("which routes run all night", "is there a night bus").',
   network_now: 'Use this when someone asks how many of an agency\'s vehicles are out right now. For whether anything is running on an agency right now, also call routes_at_frequency with period "now" and give what is scheduled then, with the day and time used.',
 };
 
