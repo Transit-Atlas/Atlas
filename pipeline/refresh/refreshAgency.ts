@@ -5,7 +5,7 @@ import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, rawFeedArch
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
 import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
-import { serviceWeekRead } from '../serviceWeekKey.js';
+import { lastOrdinaryWeek, serviceWeekRead } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
 import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, timetableContentKey, zipContentKey } from '../feedPeek.js';
@@ -143,14 +143,15 @@ export async function refreshAgency(
 
   const allExpired = shouldSkipAllExpiredFeeds([peekedExpiry, ...supplementalFeeds.map(feed => feed.feedExpiry)], expiryToday);
   // CIV-6242: a holiday or break map whose file has ended is built once more, from that same file, with its usual week.
-  const usualAfterEnd = allExpired && restoresUsualWeek({
+  const ordinaryWeek = allExpired && peekedExpiry && restoresUsualWeek({
     // A live map that can't be read leaves the agency as any other ended one; the run's closing list names it.
     liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
     ends: [peekedExpiry, ...supplementalFeeds.map(feed => feed.feedExpiry)],
     todayYmd: expiryToday,
     sameFile: rawFeedDigest(buf) === rawArchiveKeyDigest(agency.lastRawArchiveKey) || (!!agency.lastFeedContentKey && zipContentKey(buf) === agency.lastFeedContentKey),
-  });
-  if (usualAfterEnd) writeLog(`\n  [info] the timetable ended ${peekedExpiry} on a holiday or break week: built again with its usual week\n`);
+  }) ? await lastOrdinaryWeek(buf, peekedExpiry, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents }).catch(() => null) : null;
+  const usualAfterEnd = ordinaryWeek != null;
+  if (usualAfterEnd) writeLog(`\n  [info] the timetable ended ${peekedExpiry} on a holiday or break week: built again from its last ordinary week, ${ordinaryWeek}\n`);
 
   if (!forceRefresh && !usualAfterEnd && allExpired) {
     const reason = `all available feeds expired (latest ${peekedExpiry ?? 'unknown'})`;
@@ -194,11 +195,10 @@ export async function refreshAgency(
   // CIV-1011 stage 4: the week the map reads moves with the run date, so an unchanged zip whose
   // picked week moved is reprocessed.
   // #2127: an agency named in a watched-speed entry also reprocesses when its entries changed, so the warning marks reach it.
-  const weekRead = await serviceWeekRead(buf, undefined, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents });
+  const weekRead = await serviceWeekRead(buf, ordinaryWeek ?? undefined, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents });
   const baseWeek = weekRead?.key ?? null;
   const watchKey = watchKeyForSlug(agency.slug);
-  const runningKey = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
-  const serviceWeek = runningKey && usualAfterEnd ? `${runningKey}+usual` : runningKey;
+  const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
   // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
   const configKey = processConfigKey(agency);
   const skipDecision = decideRefreshSkipUnchanged({
@@ -285,7 +285,7 @@ export async function refreshAgency(
     primary = await processAgencyFeeds(buf, supplementalFeeds, agency, {
       manualBaseFare: manualBaseFareOverride,
       fileDate: feedObtainedAt,
-      ...(usualAfterEnd ? { usualWeek: true } : {}),
+      ...(ordinaryWeek ? { serviceAnchor: ordinaryWeek } : {}),
       // Soft: skip this agency rather than aborting the whole weekly refresh.
       // process CLI fails hard unless --force.
       force: false,

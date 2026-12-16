@@ -1,8 +1,8 @@
 /**
  * CIV-6242: an ended file is refused before it is read, so its agency keeps the last map built. Where that map is a holiday
  * or break week (CIV-6050), it would stay after the break until a new file comes: the University of Michigan at 204 weekday
- * trips instead of its usual 1,676. The refresh builds such an agency once more from the same file, with its usual week; the
- * new map carries no holiday or break mark, so it happens once.
+ * trips instead of its usual 1,676. The refresh builds such an agency once more from the same file's last ordinary week
+ * (lastOrdinaryWeek); the new map carries no holiday or break mark, so it happens once.
  */
 import { mondayOf } from './ordinaryService.js';
 
