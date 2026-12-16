@@ -115,8 +115,6 @@ export const STUDIO_REDESIGN_TEXT = {
   scheduledNow: 'Scheduled',
   /** Fleet "now" design: the sparkline of the vehicles the schedule needs in each time of day. */
   scheduledByPeriod: 'Scheduled, by time of day',
-  /** Fleet's short caption in place of its intro sentence, "194 routes" (no date: Ryan, 2026-11-25, CIV-2182). */
-  fleetCaption: (routes: number) => `${countText(routes)} ${plural(routes, 'route')}`,
   /** The way back from one kind's routes to the summary. */
   allChanges: 'All changes',
 } as const;

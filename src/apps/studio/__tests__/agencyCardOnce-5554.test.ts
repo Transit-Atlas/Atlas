@@ -48,18 +48,18 @@ describe('every Studio page opens on the shared agency card top', () => {
   it('Live draws the main map\'s AgencyCard', () => {
     expect(src('src/apps/studio/Live.tsx')).toMatch(/<AgencyCard agency=\{agencyEntry\}[^\n]*live=\{/);
   });
-  it('Fleet and Schedules draw AgencyCardHeader, with no heading of their own', () => {
+  it('Fleet and Schedules draw AgencyPageHeader, with no heading of their own', () => {
     const fleet = src('src/apps/studio/Fleet.tsx');
-    expect(fleet).toMatch(/<AgencyCardHeader agency=\{agencyEntry\}/);
+    expect(fleet).toMatch(/<AgencyPageHeader agency=\{agencyEntry\}/);
     expect(fleet).not.toMatch(/\bfleetHeading\(/);
     expect(fleet).not.toMatch(/<Widget\b/);
   });
-  it('the vehicles-only Live panel draws AgencyCardHeader', () => {
-    expect(src('src/apps/studio/LiveVehiclesOnly.tsx')).toMatch(/<AgencyCardHeader agency=\{agencyEntry\}/);
+  it('the vehicles-only Live panel draws AgencyPageHeader', () => {
+    expect(src('src/apps/studio/LiveVehiclesOnly.tsx')).toMatch(/<AgencyPageHeader agency=\{agencyEntry\}/);
   });
   it('no Studio page copies the card\'s internals, and the no-data note draws no agency top', () => {
     for (const f of ['src/apps/studio/Live.tsx', 'src/apps/studio/Fleet.tsx', 'src/apps/studio/LiveVehiclesOnly.tsx'])
       expect(src(f), f).not.toMatch(/\b(AgencyCardTop|useAgencyCardHead|agencyCardTitle|buildHeaderSummary)\b/);
-    expect(src('src/apps/studio/StudioNoData.tsx')).not.toMatch(/\b(AgencyCard|AgencyCardHeader)\b/);
+    expect(src('src/apps/studio/StudioNoData.tsx')).not.toMatch(/\b(AgencyCard|AgencyCardHeader|AgencyPageHeader)\b/);
   });
 });
