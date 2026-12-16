@@ -78,6 +78,10 @@ export interface IntervalProps {
   onOnDemandZoneClick?: (selection: { slug: string; zoneId: string }) => void;
   day: DayType;
   setDay: (d: DayType) => void;
+  /** The day came from a link, the saved day, or a pick this visit: it wins over the shared Now clock's day (App holds this). */
+  dayHeld?: boolean;
+  /** Sets the day from the shared Now clock without claiming it; defaults to setDay where a caller passes none. */
+  setDayFromClock?: (d: DayType) => void;
   onLayersChange?: (layers: Record<string, GeoJSON.FeatureCollection>) => void;
   /** Agencies in view, known before their data loads (drives the Live/History controls). */
   onViewportAgencySlugsChange?: (slugs: string[]) => void;
