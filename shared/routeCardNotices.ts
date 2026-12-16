@@ -179,11 +179,14 @@ export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices 
   const fillsPeriod = periodRange != null && rowChartRanges.map(([start, end]) => formatPeriodRangeLong(start, end)).join(', ') === periodRange;
   const refDirections = fillsPeriod ? refStopHourDirections(model.activeRangeDirections) : null;
   const chartRanges = refDirections ? tripRangesOf(refDirections) : rowChartRanges;
-  const periodRanges = chartRanges.length > 0 ? chartRanges : allDirectionRanges;
+  // CIV-6218: a direction filled in with its own trips and hours is on the card, so the route's hours read every direction, or the line
+  // contradicts it (OC Transpo 24 Saturday late: "2 trips from 11 PM–1 AM" beside "runs only from 11 PM–12 AM").
+  const filledIn = model.groups.some(group => group.filledIn);
+  const periodRanges = chartRanges.length > 0 && !filledIn ? chartRanges : allDirectionRanges;
   // CIV-4063: the trips are counted on the directions the hours came from. Hours named from every direction (the chart's
   // direction has none in the period) were counted on the chart's direction alone, found 0, and read "Runs only from 9–10 AM"
   // (Foothill 490 weekday midday, whose 9 AM trip runs the other way) instead of "1 trip from 9–10 AM".
-  const periodRangeDirections = chartRanges.length > 0 ? (refDirections ?? model.activeRangeDirections) : directions;
+  const periodRangeDirections = chartRanges.length > 0 && !filledIn ? (refDirections ?? model.activeRangeDirections) : directions;
   // #1277: a route the filter says doesn't run (no rows) can still have trips inside the period: TTC 110 Sunday AM, first
   // trip 7:52: its directions carry AM values, but the route reads as not running. It has trips there, so it never reads "no scheduled trips".
   const runsInPeriod = (hasPartialPeriodService || (selectedPeriod != null && model.doesNotRun)) && allDirectionRanges.length > 0;

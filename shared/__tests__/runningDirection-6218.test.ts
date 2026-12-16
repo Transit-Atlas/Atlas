@@ -28,6 +28,10 @@ describe('a running direction stays on the route card', () => {
     const all = lines(rowsOf('octranspo 24 Saturday'), 'late').flat();
     expect(all.filter(l => l.endsWith(': 2 trips from 11 PM–1 AM'))).toHaveLength(1);
     expect(all.join()).not.toContain('St-Laurent');
+    const rows = rowsOf('octranspo 24 Saturday');
+    const model = cardModelFor({ rows } as never, 'late')!;
+    const line = routeCardNotices({ directions: rows, model, period: 'late', maxHeadway: Infinity, selectedRouteOutOfFilter: false, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false } as never).period;
+    expect(plain(line?.text ?? '')).toBe('This route runs only from 11 PM–1 AM.');
   });
 
   it.each(Object.keys(routes) as Array<keyof typeof routes>)('%s: every direction with a trip has a row, in every part of the day', route => {
