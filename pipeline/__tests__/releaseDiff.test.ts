@@ -564,7 +564,7 @@ describe('release diff gate: overrides', () => {
     const report = buildGateReport('release-test', 'publish-data-release', ['sct', 'amarillo', 'barrie'], { allowDrop: false, allow: ['sct:drop'] }, result);
     const paths = writeGateReport(report, mkdtempSync(join(tmpdir(), 'release-diff-')));
     expect(readFileSync(paths.md, 'utf8')).toMatch(/\*\*Blocked \(1\):\*\* amarillo/);
-    expect(readFileSync(paths.md, 'utf8')).toMatch(/\| sct \| red \(allowed\) \| drop \|/);
+    expect(readFileSync(paths.md, 'utf8')).toMatch(/\| sct \| held \(allowed\) \| drop \|/);
     expect(JSON.parse(readFileSync(paths.json, 'utf8')).blocked).toEqual(['amarillo']);
   });
 });

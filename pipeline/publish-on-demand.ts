@@ -41,6 +41,7 @@ async function main() {
   const { isProductionPublicR2Bucket, LOADED_ENV_FILE } = await import('./loadEnv.js');
   const { r2Get, r2Put } = await import('./r2.js');
   const { evaluateOnDemandRelease, heldBack } = await import('./onDemandGate.js');
+  const { gateLevelLabel } = await import('./releaseDiffRules.js');
   const { ON_DEMAND_PREFIX } = await import('../shared/onDemandData.js');
   const { buildOnDemandRelease, releaseFiles, releaseWithHeldServices } = await import('../shared/onDemand/onDemandExport.js');
   const { PROMOTED_ON_DEMAND_SLUGS } = await import('../shared/onDemand/onDemandRegistry.js');
@@ -95,7 +96,7 @@ async function main() {
     live,
     { audience, promoted: PROMOTED_ON_DEMAND_SLUGS },
   );
-  for (const f of findings) console.log(`  ${f.severity === 'red' ? 'RED   ' : 'yellow'} ${f.slug} ${f.flag}: ${f.detail}`);
+  for (const f of findings) console.log(`  ${gateLevelLabel(f.severity)} ${f.slug} ${f.flag}: ${f.detail}`);
   const held = heldBack(findings, allow);
 
   // Held services keep their live version; services the gate passed take the new one.
