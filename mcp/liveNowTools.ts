@@ -379,7 +379,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     if (!source?.store || !timeZone) return { agency: a.name, live: null, note: MCP_ANSWER_NOTES.vehiclesUnreadable(a) };
     const now = nowSec();
     const answer = networkCountAnswer(await latestSnapshot(source.store, a.slug, now, feed.paceSec), now);
-    const count = networkCountFrom(answer);
+    const count = networkCountFrom(answer, feed.paceSec);
     const asOf = answer ? localStamp(answer.at, timeZone) : null;
     if (!count) return { agency: a.name, live: null, ...(asOf ? { latestReading: asOf } : {}), note: MCP_ANSWER_NOTES.noVehicleCount(a, asOf) };
     const words = fleetNetworkText(undefined);
