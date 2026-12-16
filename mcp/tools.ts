@@ -718,9 +718,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
   },
   routes_near: async ({ agency: q, place, metres, when }) => {
     const a = await needAgency(q);
-    // #1750: with "now", one service day throughout, the day the shared clock gives (serviceDayOf via nowAt): the
-    // first and last trips, each route's now figure below, and the day named in the answer all read that day, so
-    // 4:42 AM Monday no longer sets Sunday's overnight figure beside Weekday first and last trips. No "now": Weekday.
+    // #1750: with "now", the first and last trips and each route's now figure read one service day, the one now falls in
+    // (4:42 AM Monday is Sunday's service); without it, Weekday.
     const now = isNow(when) ? await nowAt(a) : null;
     const res = now
       ? await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS, w => routeServiceSpan(a.slug, w, now.day), now.day)
@@ -736,8 +735,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // Atlas-Internal#1823, #1826 (round b3): answers named one or a few of the routes listed here, as if they were all.
     const everyRowNote = res.routes.length > 1 ? { everyRowNote: MCP_ANSWER_NOTES.giveEveryRow(res.routes.length, 'routes') } : {};
     if (!now) return { agency: a.name, place, ...res, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
-    // when "now" (#1627, #1750): each route's service in the current part of the day, on the same service day as
-    // the first and last trips above, named in day (now.used says the same in words).
+    // when "now" (#1627): each route's service in the current part of the day, on that same service day.
     const today = new Map((await data.routeList(a, now.day)).map(r => [r.name, r.figures[now.period]?.shown ?? 'no service']));
     const routes = res.routes.map(r => ({ ...r, now: today.get(r.route) ?? 'no service' }));
     return { agency: a.name, place, ...nowBlock(now, routes.every(r => r.now === 'no service')), day: now.day, ...res, routes, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
