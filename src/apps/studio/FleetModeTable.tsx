@@ -66,8 +66,9 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
         <DataTable caption={fleetNetworkTitle(modes)} layout="fill" rows={rows} rowKey={r => r.key} rowMuted={r => quiet.has(r.key)} columns={[
           { key: 'label', header: MODE_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => r.label },
           ...(byMode ? [{ key: 'live', header: <span className="block text-right">{N.inServiceNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.live }] : []),
-          // No scheduled figure to show (a non-weekday service day): the column is left out, never shown blank.
-          ...(scheduled ? [{ key: 'sched', header: <span className="block text-right" title={scheduledAtText(period)}>{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
+          // No scheduled figure to show (a non-weekday service day): the column is left out beside live counts. With no live counts
+          // either (a picked time on a weekend) it stays and reads "No data", so the table is never mode names alone (CIV-6205).
+          ...(scheduled || !byMode ? [{ key: 'sched', header: <span className="block text-right" title={scheduledAtText(period)}>{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => (scheduled ? r.sched : <span className="whitespace-nowrap">{mutedCell(FLEET_MODE_TEXT.noPositions)}</span>) }] : []),
         ]} />
       </div>
     </>

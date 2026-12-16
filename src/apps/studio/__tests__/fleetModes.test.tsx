@@ -34,6 +34,11 @@ describe('Fleet by mode (CIV-4421)', () => {
 
   const props = { vehicles: ttc, period: 'midday' as const, setPeriod: () => {}, modes: [1, 100, 0, 3], scheduled: fleetByMode(ttc, 'midday') };
 
+  it('with neither live counts nor a figure for the day, Scheduled reads "No data", never mode names alone (CIV-6205)', () => {
+    const { container } = render(<FleetModePanel {...props} scheduled={null} runningNow={null} />);
+    expect([...container.querySelectorAll('tbody tr')].map(tr => tr.lastElementChild?.textContent)).toEqual([1, 100, 0, 3].map(() => FLEET_MODE_TEXT.noPositions));
+  });
+
   it('shows each mode its own in-service and scheduled counts, and a mode with no positions says so', () => {
     const { container } = render(<FleetModePanel {...props} runningNow={{ onTrip: 1100, noTrip: 40, byMode: { 0: 150, 3: 900, 100: 20 } }} />);
     const cells = [...container.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('th, td')].map(c => c.textContent));
