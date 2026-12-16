@@ -65,8 +65,9 @@ export function stripEscapes(text) {
 }
 
 /**
- * CIV-5020: the release gate's hold, read from the publish job's log: the agencies it blocked and each one's red flags
+ * CIV-5020: the release gate's hold, read from the publish job's log: the agencies it blocked and each one's held flags
  * (not the ones a reviewed allow covered). Null when the log shows no gate hold. Exported for the test.
+ * Older logs say RED where the report now says held, so both spellings read here.
  */
 export function gateHold(logText) {
   const text = stripEscapes(logText);
@@ -74,7 +75,7 @@ export function gateHold(logText) {
   if (!blocked.length) return null;
   const flags = new Map(blocked.map(slug => [slug, []]));
   // The gate report can print twice in one log (the refresh's own gate, then publish's): each flag is named once.
-  for (const m of text.matchAll(/RED ([a-z0-9-]+): ([a-z-]+) - ([^\n]*)/g)) {
+  for (const m of text.matchAll(/(?:RED|held) ([a-z0-9-]+): ([a-z-]+) - ([^\n]*)/g)) {
     const list = flags.get(m[1]);
     const flag = `${m[2]}: ${m[3].trim()}`;
     if (list && !list.includes(flag)) list.push(flag);
@@ -82,9 +83,9 @@ export function gateHold(logText) {
   return { blocked, flags };
 }
 
-/** How a gate hold reads in the alert: each held agency with its red flags, said as a decision waiting, not a failure. */
+/** How a gate hold reads in the alert: each held agency with its held flags, said as a decision waiting, not a failure. */
 export function holdText(hold) {
-  return hold.blocked.map(slug => `${slug} (${(hold.flags.get(slug) ?? []).join('; ') || 'red flags'})`).join(', ');
+  return hold.blocked.map(slug => `${slug} (${(hold.flags.get(slug) ?? []).join('; ') || 'held flags'})`).join(', ');
 }
 
 export function runProblem(workflow, run, steps, liveSince = null, hold = null) {
@@ -94,8 +95,8 @@ export function runProblem(workflow, run, steps, liveSince = null, hold = null) 
   if (!publish) return null;
   const noWrite = workflow.noWrite ? steps.find(s => s.name === workflow.noWrite) : null;
   if (noWrite && noWrite.conclusion === 'success') return null; // a no-write run publishes nothing by design
-  // CIV-5020: a release gate hold isn't a failed publish: it waits on a review of the held agencies' red flags.
-  if (publish.conclusion === 'failure' && hold) return `${workflow.file} run ${run.id} (${run.created_at}): held by the release gate, not failed: ${holdText(hold)}. Its data isn't live until each held agency's feed is fixed or its red flags are reviewed. ${run.html_url}`;
+  // CIV-5020: a release gate hold isn't a failed publish: it waits on a review of the held agencies' held flags.
+  if (publish.conclusion === 'failure' && hold) return `${workflow.file} run ${run.id} (${run.created_at}): held by the release gate, not failed: ${holdText(hold)}. Its data isn't live until each held agency's feed is fixed or its held flags are reviewed. ${run.html_url}`;
   if (publish.conclusion === 'failure') return `${workflow.file} run ${run.id} (${run.created_at}): the publish step failed, so its data isn't live (a refresh refused only for the live code publishes after the next daily deploy). ${run.html_url}`;
   if (publish.conclusion === 'skipped' && run.conclusion === 'failure') return `${workflow.file} run ${run.id} (${run.created_at}): the run failed before its publish step, so its data isn't live. ${run.html_url}`;
   return null;

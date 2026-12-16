@@ -461,11 +461,11 @@ jobs:
                       pass
               red = [x for x in flags if x.get('level') == 'red']
               yellow = [x for x in flags if x.get('level') == 'yellow']
-              lines += ['', f'### Release gate: {len(red)} red, {len(yellow)} yellow flags', '']
+              lines += ['', f'### Release gate: {len(red)} held, {len(yellow)} publishes, look at it', '']
               if red:
                   lines += ['| Agency | Flag | Detail | Allowed |', '|---|---|---|---|']
                   lines += [f"| {x['slug']} | {x['flag']} | {str(x.get('message', '')).replace('|', '/')} | {'yes' if x.get('allowed') else 'no'} |" for x in red]
-              lines += ['', 'Yellow flags and the full diff are in the uploaded release-diff report.']
+              lines += ['', 'Flags that publish but want a look, and the full diff, are in the uploaded release-diff report.']
           open(md, 'a').write('\n'.join(lines) + '\n')
           open(out, 'a').write(f'fatal={fatal}\n')
           PY

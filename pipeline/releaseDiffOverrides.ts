@@ -1,7 +1,7 @@
 /** Release diff gate: --allow overrides, the gate report and its writers (CIV-4129, split out of releaseDiff.ts). */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { GATE_FLAGS, type GateFlag, type HoldSort } from './releaseDiffRules.js';
+import { GATE_FLAGS, gateLevelLabel, type GateFlag, type GateLevel, type HoldSort } from './releaseDiffRules.js';
 import { agencySort } from './releaseDiffEvaluate.js';
 import { pipelineRunDateYmd } from './pipelineTimeZone.js';
 
@@ -155,7 +155,8 @@ export function buildGateReport(runId: string, command: string, checked: string[
 }
 
 export function formatGateMarkdown(report: GateReport): string {
-  const row = (f: GateFlag) => `| ${f.slug} | ${f.level}${f.allowed ? ' (allowed)' : ''}${f.sort && !f.allowed ? `, ${f.sort}` : ''} | ${f.flag} | ${f.message.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} |`;
+  const row = (f: GateFlag) => `| ${f.slug} | ${gateLevelLabel(f.level)}${f.allowed ? ' (allowed)' : ''}${f.sort && !f.allowed ? `, ${f.sort}` : ''} | ${f.flag} | ${f.message.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} |`;
+  const labelTitle = (level: GateLevel): string => { const label = gateLevelLabel(level); return label.charAt(0).toUpperCase() + label.slice(1); };
   const section = (title: string, flags: GateFlag[]) => (flags.length
     ? [`## ${title}`, '', '| agency | level | flag | detail |', '|---|---|---|---|', ...flags.map(row), '']
     : [`## ${title}`, '', 'None.', '']);
@@ -171,7 +172,7 @@ export function formatGateMarkdown(report: GateReport): string {
     `Overrides: ${overrideArgs(report.overrides).join(' ') || 'none'}.`,
     '',
     report.blocked.length
-      ? `**Blocked (${report.blocked.length}):** ${report.blocked.join(', ')}. Nothing is published for these agencies until each red flag is fixed or accepted with \`${ALLOW_FLAG} <slug>:<flag>\` after review.`
+      ? `**Blocked (${report.blocked.length}):** ${report.blocked.join(', ')}. Nothing is published for these agencies until each held flag is fixed or accepted with \`${ALLOW_FLAG} <slug>:<flag>\` after review.`
       : '**No agency is blocked.**',
     '',
     ...(held.length ? [
@@ -180,8 +181,8 @@ export function formatGateMarkdown(report: GateReport): string {
       ...(ryan.length ? [`- Ryan: ${ryan.join(', ')}`] : []),
       '',
     ] : []),
-    ...section('Red', reds),
-    ...section('Yellow (informational)', report.flags.filter(f => f.level === 'yellow')),
+    ...section(labelTitle('red'), reds),
+    ...section(labelTitle('yellow'), report.flags.filter(f => f.level === 'yellow')),
   ].join('\n');
 }
 
@@ -189,9 +190,9 @@ export function formatGateSummary(report: GateReport, paths: { md: string; json:
   const reds = report.flags.filter(f => f.level === 'red');
   const yellows = report.flags.filter(f => f.level === 'yellow');
   const lines = [
-    `Release diff gate (${report.command}): ${report.checked.length} agencies checked, ${reds.filter(f => !f.allowed).length} red, ${reds.filter(f => f.allowed).length} red allowed, ${yellows.length} yellow.`,
-    ...reds.map(f => `  RED${f.allowed ? ' (allowed)' : ''} ${f.slug}: ${f.flag} - ${f.message}`),
-    ...yellows.map(f => `  yellow ${f.slug}: ${f.flag} - ${f.message}`),
+    `Release diff gate (${report.command}): ${report.checked.length} agencies checked, ${reds.filter(f => !f.allowed).length} held, ${reds.filter(f => f.allowed).length} held allowed, ${yellows.length} publishes, look at it.`,
+    ...reds.map(f => `  ${gateLevelLabel(f.level)}${f.allowed ? ' (allowed)' : ''} ${f.slug}: ${f.flag} - ${f.message}`),
+    ...yellows.map(f => `  ${gateLevelLabel(f.level)} ${f.slug}: ${f.flag} - ${f.message}`),
     report.blocked.length ? `  Blocked: ${report.blocked.join(', ')}` : '  Nothing blocked.',
     `  Report: ${paths.md}`,
   ];
