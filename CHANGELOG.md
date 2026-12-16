@@ -6,6 +6,15 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Every search box finds a name however it's typed**: "societe" missed Société de transport de Montréal, "50-U" missed Guelph's 50 U, and North Station couldn't be found from another city.
+- **Zooming out now shows only the lines you can click**: zoomed out, lines with spacings up to 60 minutes drew even though only the most frequent ones showed a pointer and opened on a click.
+- **The stop you picked stands out on the map**: its dot now takes the accent colour, so your stop is marked among its neighbours instead of staying grey like every other dot.
+- **The MCP answers for the one agency that runs a route instead of asking which**: "Is the 504 King a 10-minute route?" came back as a question, though only the TTC runs one.
+- **A new timetable file with no weekday trips no longer goes live when its own calendar says buses run on weekdays**: the check for a lost day was skipped once the old timetable had long ended, so an agency could read as having no weekday service.
+- **Clicking from one agency's page to another, or to its area or region, opens the page you clicked**: it kept showing the first agency, or said the page didn't exist, until you reloaded.
+- **A break in a route's day ends when the next trip leaves**: Roam's 8X was said to stop from 10:40 to 10:47 PM, after its last trip had left, and its real 8:51 to 9:40 PM break was missing.
+- **The MCP says why two of its route counts differ**: its ranking counts the routes the map keeps at a frequency, while an agency's own list sets aside the ones whose schedule reads slower, so Vancouver had 3 in one and 1 in the other.
+- **Live never says a route isn't running while its vehicles are out**: early in the morning, route 86's card read "Not running right now." above its own buses, because only last night's timetable was read.
+- **The internal Analytics and MCP pages say their period once, above the figures**: every tile repeated it up to three times, and the tiles were different sizes.
 - **The Settings button stays put when you leave Studio for the map**: it used to blink out and back because each screen drew its own copy; now one button stays while the chips around it fold.
 - **The map's Day reads the agency's day while Time is on Now**: it took your own day, so a viewer ahead of the agency saw the wrong day's service beside the agency's time of day, a page left open kept yesterday's day past 6 AM, and a first visit on a Saturday kept opening on Saturday service.
 - **Opening a route in Live leaves the map where you left it when you can already see the route**: normal Live recentered on every route pick and Studio's Live never moved to an off-screen route; both now move only when the route is off screen, and closing a route never moves the map.
@@ -20,6 +29,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live's trip time stops when the vehicle reaches its last stop**: it counted the wait there too, so the 504 to Dundas West read about 7 minutes too long at midday.
 - **Atlas Studio passes on caveats its answers left unsaid**: a holiday rule comes from the zone's own data, a standing vehicle may be at a terminal or out of service, and "Queen 504" was answered as the 504 King without saying no route has that name, on every route answer. Guelph's "50U" is no longer wrongly called not a route name.
 - **Every Toronto route now has its live gaps and week figures in Studio**: the daily build analysed only 33 routes, so the others showed no "min apart now", gap colours or week figures; a route with too few vehicles out still shows no gap figure.
+- **A route card no longer says an all-day route runs only at night**: New York's M read "runs only from 11 PM–2 AM" because the line named the whole part of the day you had picked.
+- **A direction that runs is always on the route card**: King County 62 read "No trips from 7–11 PM" northbound with 12 buses leaving, and other cards showed one direction as if the route ran one way.
 - **The internal pages say when their figures were read in the "On this page" menu**: Analytics, Build stats and the MCP pages now show their "Updated ..." line quietly under the menu's sections instead of at the top of the page, and under the title on a narrow screen.
 - **MCP Analytics counts every link that came back**: Returning links read 0 over 28 days but 1 over the last 14, because a link first used inside the period never counted.
 - **Build stats shows each figure once, on one card style**: hours, AI hours and commits appeared twice, in cards that looked different.

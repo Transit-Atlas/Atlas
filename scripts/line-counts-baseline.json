@@ -1050,7 +1050,7 @@
     "src/components/Interval/map/routeFraming.ts": 178,
     "src/components/Interval/map/routeStyle.ts": 360,
     "src/components/Interval/map/selectedRouteFadeMatch.ts": 43,
-    "src/components/Interval/map/stopStyle.ts": 47,
+    "src/components/Interval/map/stopStyle.ts": 45,
     "src/components/Interval/map/transferPointStop.ts": 35,
     "src/components/Interval/map/useContextLayer.ts": 125,
     "src/components/Interval/map/useHistoryLayer.ts": 142,

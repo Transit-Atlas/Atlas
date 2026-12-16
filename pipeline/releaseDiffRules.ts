@@ -8,9 +8,16 @@ import { DAY_TYPES } from '../shared/rules/days.js';
  * changes nothing riders see and raises no flag; 8 -> 20 (10 -> 20 publicly) does. Only 'span' is left out: it is no service, not a tier.
  */
 export const GATE_TIERS = new Set([...TIER_MAXES.map(String), 'infrequent']);
-export const GATE_FLAGS = ['drop', 'empty', 'mode-lost', 'duplicate', 'headway-shift', 'route-shift', 'span-shift', 'headway-lost', 'line-lost', 'day-lost', 'day-shrunk', 'expired', 'future-start', 'placeholder-expiry', 'added', 'wrong-place', 'name-mismatch'] as const;
+export const GATE_FLAGS = ['drop', 'empty', 'mode-lost', 'duplicate', 'headway-shift', 'route-shift', 'span-shift', 'headway-lost', 'line-lost', 'day-lost', 'day-shrunk', 'weekday-empty', 'expired', 'future-start', 'placeholder-expiry', 'added', 'wrong-place', 'name-mismatch'] as const;
 export type GateFlagName = typeof GATE_FLAGS[number];
 export type GateLevel = 'red' | 'yellow';
+/**
+ * How a gate level reads in a printed report: red holds its agency back, yellow publishes but
+ * wants a look. Yellow read as a stop, so the words say the outcome instead. The stored level
+ * stays 'red'/'yellow'; only these printed words change.
+ */
+const GATE_LEVEL_LABELS: Record<GateLevel, string> = { red: 'held', yellow: 'publishes, look at it' };
+export const gateLevelLabel = (level: GateLevel): string => GATE_LEVEL_LABELS[level];
 
 export interface GateFlag {
   slug: string;

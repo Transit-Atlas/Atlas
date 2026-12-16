@@ -44,6 +44,15 @@ fi
 DAILY_WINDOW_START_UTC=10
 DAILY_WINDOW_HOURS=2
 DEPLOY_WORKFLOW_RUNS_URL="https://api.github.com/repos/Transit-Atlas/Atlas/actions/workflows/vercel-daily-deploy.yml/runs?status=in_progress&per_page=1"
+# CIV-5857: a deploy between mornings runs in the working day, when pushes land. While one runs, only the commit it
+# deploys builds here, so a later push can't put the site ahead of the MCP. Any other deploy run lets main build, as before.
+deploy_run_active() {
+  local runs
+  runs="${ATLAS_DEPLOY_RUNS_JSON:-$(curl -fsS --max-time 10 "$DEPLOY_WORKFLOW_RUNS_URL" 2>/dev/null)}"
+  printf '%s' "$runs" | grep -Eq '"total_count": *[1-9]' || return 1
+  printf '%s' "$runs" | grep -Eq '"display_title": *"Site: deploy between mornings"' || return 0
+  printf '%s' "$runs" | grep -Eq "\"head_sha\": *\"${VERCEL_GIT_COMMIT_SHA:-none}\""
+}
 case "${VERCEL_PROJECT_PRODUCTION_URL:-}" in
   transitatlas.fyi|www.transitatlas.fyi|beta.transitatlas.fyi|preview.transitatlas.fyi) daily_project=1 ;;
   *) daily_project=0 ;;
@@ -55,7 +64,7 @@ if [ -n "$ref" ] && [ "$daily_project" -eq 1 ]; then
     echo "vercel-ignore-build: daily deploy window (${hour}:00 UTC), checking paths"
   elif printf '%s' "${VERCEL_GIT_COMMIT_MESSAGE:-}" | grep -qF '[deploy]'; then
     echo "vercel-ignore-build: commit asks for a deploy ([deploy]), checking paths"
-  elif [ "${ATLAS_DEPLOY_RUN_ACTIVE:-$(curl -fsS --max-time 10 "$DEPLOY_WORKFLOW_RUNS_URL" 2>/dev/null | grep -Eq '"total_count": *[1-9]' && echo 1 || echo 0)}" = 1 ]; then
+  elif [ "${ATLAS_DEPLOY_RUN_ACTIVE:-$(deploy_run_active && echo 1 || echo 0)}" = 1 ]; then
     echo "vercel-ignore-build: a deploy-now run is in progress, checking paths"
   else
     echo "vercel-ignore-build: ${VERCEL_PROJECT_PRODUCTION_URL} deploys once a day (${DAILY_WINDOW_START_UTC}:00 UTC) or on deploy-now, skipping"

@@ -97,10 +97,8 @@ function buildSplit(): string {
     if (a.timetable) writeFileSync(join(routes, `${a.slug}-timetable.json`), ungz(`${a.slug}-timetable.json`));
   }
   const env = { ...process.env, ATLAS_ROOT: root, ATLAS_MCP_DATA_DIR: routes, ATLAS_MCP_HISTORY_FILE: join(WORK, 'history-config.json'), ATLAS_MCP_RELEASE: snapshot.releaseId, ATLAS_MCP_FEEDS_DIR: join(WORK, 'no-feeds') };
-  for (const [script, extra] of [['mcp/buildIndex.ts', []], ['mcp/splitRelease.ts', [out]]] as const) {
-    const run = spawnSync(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(ROOT, script), ...extra], { env, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
-    if (run.status !== 0) throw new Error(`${script} failed (exit ${run.status}):\n${run.stderr.slice(-2000)}`);
-  }
+  const run = spawnSync(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(ROOT, 'mcp/splitRelease.ts'), out], { env, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
+  if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.status}):\n${run.stderr.slice(-2000)}`);
   return out;
 }
 
@@ -111,7 +109,7 @@ function installFetch(recording: boolean): () => void {
   const real = globalThis.fetch;
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    if (url.startsWith(LIVE_BASE)) return new Response('', { status: 404 });
+    if (new URL(url).origin === LIVE_BASE) return new Response('', { status: 404 });
     if (!recording) {
       const hit = recorded[url];
       if (!hit) throw new Error(`The gate read ${url}, which isn't in its snapshot: roll the snapshot (--roll live) to record it.`);

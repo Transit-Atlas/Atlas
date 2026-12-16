@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { escapeRegExp } from '../../shared/escapeRegExp.js';
 import type { PutResult } from '../historyV2.js';
 import { runUpload, type Remote } from '../history-v2-upload.js';
 import { checkRereadReplacement, readFeedPath, replacementBackupKey, sameFeedAsRead, sameFeedReason, type ReadFeed } from '../historyV2Replace.js';
@@ -62,7 +63,7 @@ describe('an already re-read period read from the same feed takes the rebuild (C
     it(`${name}: REPLACE "same feed, later rules", backed up`, async () => {
       const dry = await upload(hashes, READ, false);
       expect(dry.code).toBe(0);
-      expect(dry.out).toMatch(new RegExp(`${KEY}  \\d+ bytes  REPLACE \\(CIV-4374: ${sameFeedReason(1).replace(/[()]/g, '\\$&')}; backup `));
+      expect(dry.out).toMatch(new RegExp(`${KEY}  \\d+ bytes  REPLACE \\(CIV-4374: ${escapeRegExp(sameFeedReason(1))}; backup `));
       expect(dry.out).not.toContain('KEPT PUBLISHED');
       const { code, out, r, published, rebuilt } = await upload(hashes, READ, true);
       expect(code).toBe(0);

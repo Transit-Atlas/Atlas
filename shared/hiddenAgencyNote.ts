@@ -12,6 +12,8 @@ export const HIDDEN_AGENCY_NOTE = 'Schedules for this agency aren’t available 
 export const HIDDEN_AGENCY_REASONS = [
   /** HOCTS: no trip's service days match the calendar, so no trip has a day it runs. */
   'no-service-days',
+  /** Moose Jaw: the feed lists weekday service and has no weekday trips, so its frequencies would be wrong (CIV-6258). */
+  'no-weekday-trips',
   /** Roswell, Tangipahoa: the feed has no route shapes to draw. */
   'no-route-lines',
 ] as const;
