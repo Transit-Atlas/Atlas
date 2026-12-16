@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio's Fleet says "No live positions" for a mode with none out, and Schedules only says a route did not change when it is in one of its schedules**: the mode cell had drifted to "No data", which is wrong for a mode whose feed works but has no vehicle out right now, and a route from another page that is in neither schedule no longer gets a confident "no changes" line.
 - **Studio's Schedules says when a route didn't change, and Fleet's search box works**: opening an unchanged route showed a blank card; it now says there were no changes between the two schedules, and typing in Fleet's top search box lists the agency's routes, a pick opening that route on Schedules.
 - **Studio's Fleet and Schedules open with the agency card's own top**: the same name, place, links and route count as Live and the main map, with each page's figures below; a mode with no live vehicles now reads "No data", the counts read "In service" and "Scheduled" with the Time choice naming the time, and picking a time of day no longer shows today's live vehicles beside it.
 - **Live's vehicle list opens at the same height as every other left panel**: it started lower under the search bar than the route, stop and agency cards.

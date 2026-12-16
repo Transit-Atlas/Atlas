@@ -20,7 +20,7 @@ import { FleetNowTable } from './Fleet';
  * CIV-4421: Fleet for an agency running more than one mode: one row per mode (the shared mode labels, shared/modes.ts), each
  * with its own in-service and scheduled counts, and no combined total (Ryan picked 1: a train is several cars, a bus one).
  * In service comes from the recorder's per-mode count (NetworkCount.byMode), passed only while the Time choice is Now;
- * a mode with no positions in the feed (the TTC subway) keeps its scheduled count and its in-service cell reads "No data".
+ * a mode with no positions in the feed (the TTC subway) keeps its scheduled count and its in-service cell reads "No live positions".
  * A count recorded before the per-mode split keeps the old whole-network row above the table, so the panel still shows
  * what is on the road. The chart above follows one mode at a time: the first row's, or the hovered row's.
  */

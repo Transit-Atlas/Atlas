@@ -88,9 +88,12 @@ function ScheduleSparklines({ change, period, beforeDate, afterDate }: { change:
 
 /**
  * The open route's section in its Schedules card: its change table and charts where it has one, and otherwise (an unchanged
- * route, which has no change entry) the one line saying so between the two dates, under the card's usual header.
+ * route in either schedule, which has no change entry) the one line saying so between the two dates, under the card's usual
+ * header. A route in neither schedule (carried over from Live on a day these two do not cover) gets no section: the line
+ * would claim a comparison that never happened, so the card keeps its header only.
  */
-export function ScheduleRouteSection({ change, beforeDate, afterDate, period }: { change: StudioRouteChange | null; beforeDate: string; afterDate: string; period: PeriodKey }) {
+export function ScheduleRouteSection({ change, routeInSchedules, beforeDate, afterDate, period }: { change: StudioRouteChange | null; routeInSchedules: boolean; beforeDate: string; afterDate: string; period: PeriodKey }) {
+  if (!change && !routeInSchedules) return null;
   return (
     <SidebarCardSection label={PAGE_NAMES.studioSchedules}>
       {change ? (
@@ -404,6 +407,9 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
     return days.length ? C.leftOut(joinList(days), side === 'after') : null;
   }).filter((n): n is string => !!n);
   const routeLabel = openRoute ? routeTitle({ route: openRoute, name: change?.name ?? null }) : null;
+  // Whether the open route is in either schedule at all (unchanged, or drawn on either side): a route carried over from
+  // another page may be in neither, where the no-changes line must not claim it was compared.
+  const routeInSchedules = openRoute ? (file.unchanged.includes(openRoute) || openRoute in (file.lines?.before ?? {}) || openRoute in (file.lines?.after ?? {})) : false;
 
   return (
     <>
@@ -418,7 +424,7 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
               <SidebarCardHeaderBlock>
                 <SidebarCardHeader back={{ to: agency, onClick: () => setRoute(null) }} title={<RouteTitleName label={routeLabel} />} />
               </SidebarCardHeaderBlock>
-              <ScheduleRouteSection change={change} beforeDate={file.before.date} afterDate={file.after.date} period={period} />
+              <ScheduleRouteSection change={change} routeInSchedules={routeInSchedules} beforeDate={file.before.date} afterDate={file.after.date} period={period} />
             </SidebarCardShell>
           </PanelBody>
         </StudioPanel>

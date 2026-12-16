@@ -20,13 +20,27 @@ const change: StudioRouteChange = { route: '504', name: null, before: day(15), a
 describe("Schedules' unchanged route card", () => {
   it('says there were no changes between the two dates, in the shared words', () => {
     expect(STUDIO_CHANGES_TEXT.noChanges('Oct 12, 2026', 'Nov 3, 2026')).toBe('No changes to this route between Oct 12, 2026 and Nov 3, 2026.');
-    render(<ScheduleRouteSection change={null} beforeDate={beforeDate} afterDate={afterDate} period="midday" />);
+    render(<ScheduleRouteSection change={null} routeInSchedules beforeDate={beforeDate} afterDate={afterDate} period="midday" />);
     expect(screen.getByText(noChanges)).toBeTruthy();
     expect(screen.getByText(PAGE_NAMES.studioSchedules)).toBeTruthy();
   });
 
+  it('a route in neither schedule gets no section at all, never a claim it was compared', () => {
+    const { container } = render(<ScheduleRouteSection change={null} routeInSchedules={false} beforeDate={beforeDate} afterDate={afterDate} period="midday" />);
+    expect(container.textContent).toBe('');
+    expect(container.textContent).not.toContain('No changes to this route');
+  });
+
+  it('the card works out whether the route is in either schedule (unchanged, or drawn on either side)', () => {
+    const fleet = src('src/apps/studio/Fleet.tsx');
+    expect(fleet).toContain('file.unchanged.includes(openRoute)');
+    expect(fleet).toMatch(/openRoute in \(file\.lines\?\.before \?\? \{\}\)/);
+    expect(fleet).toMatch(/openRoute in \(file\.lines\?\.after \?\? \{\}\)/);
+    expect(fleet).toMatch(/<ScheduleRouteSection change=\{change\} routeInSchedules=\{routeInSchedules\}/);
+  });
+
   it('a changed route still shows its figures, not the no-changes line', () => {
-    const { container } = render(<ScheduleRouteSection change={change} beforeDate={beforeDate} afterDate={afterDate} period="midday" />);
+    const { container } = render(<ScheduleRouteSection change={change} routeInSchedules beforeDate={beforeDate} afterDate={afterDate} period="midday" />);
     expect(container.textContent).not.toContain('No changes to this route');
     expect(container.textContent).toContain(STUDIO_CHANGES_TEXT.trips);
   });
