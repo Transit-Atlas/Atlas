@@ -572,7 +572,8 @@ function wholeMainStretch(result: SharedStretchPassResult, period: TimePeriod, m
   const p = result.feature.properties as unknown as StretchProps;
   const bit = edgeWaitBit(maxHeadway);
   if (period === 'all' || bit == null) return result;
-  if (!((p.routeEdgeWaitFailByPeriod?.[period as PeriodKey] ?? 0) & bit)) return result;
+  // As the filter reads it (CIV-3685): a looser filter's broken wait fails every tighter one too.
+  if ((p.routeEdgeWaitFailByPeriod?.[period as PeriodKey] ?? 0) < bit) return result;
   const figure = filterHeadway(p, period);
   if (figure == null || figure > maxHeadway) return result;
   const onMain = decodeStopRuns(p.trunkStopMask).map(v => v === 1);

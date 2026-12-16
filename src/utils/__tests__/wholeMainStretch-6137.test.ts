@@ -62,4 +62,13 @@ describe('CIV-6137: a shared stretch is drawn whole at the filter its own figure
     expect(failingRouteSharedRanges(lines(fc), fc.features, 'evening', 15).map(r => r.ranges))
       .toEqual(sharedStretchStopPass(lines(fc), fc.features, 'evening', 15).map(r => r.ranges));
   });
+
+  it("a looser filter's broken wait hides the route at 15 too, so the stretch is drawn whole there as well (CIV-3685)", () => {
+    const fc = load();
+    for (const f of lines(fc)) propsOf(f).routeEdgeWaitFailByPeriod = { evening: 4 }; // only the every-20 wait is marked
+    for (const r of failingRouteSharedRanges(lines(fc), fc.features, 'evening', 15)) {
+      const main = mainStops(r.feature);
+      expect(r.ranges).toEqual([[main[0], main.at(-1)]]);
+    }
+  });
 });
