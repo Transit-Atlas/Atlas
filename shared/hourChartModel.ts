@@ -284,8 +284,8 @@ export function branchHourStack(
 ): HourStackSegment[] {
   // CIV-6260: the chart's key names each bus as the card's rows do ("54M · Maplewood Mall", then "54 · Downtown").
   const base = branchBase(branches.find(b => b.routeShortName)?.routeShortName ?? '');
-  const codes = branches.map(b => rowBranchCode(b, base));
-  const lettered = codes.some(c => c != null);
+  const lettered = branches.some(b => b.branchLetter);
+  const codes = branches.map(b => (lettered ? rowBranchCode(b, base) : null));
   return branches
     .map((branch, i) => ({
       label: withBranchCode(branch.headsign?.trim() ? feedPlaceName(branch.headsign) : `Branch ${i + 1}`, codes[i] ?? (lettered ? base : null)),

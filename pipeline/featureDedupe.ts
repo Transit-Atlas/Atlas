@@ -655,6 +655,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     const codes = slotBranchCodes.get(dedupeKey);
     const only = codes && codes.size === 1 ? [...codes][0] : null;
     if (only) feature.properties.branchCode = only;
+    if (only && lettersOf.size > 0) feature.properties.branchLetter = true;
   }
   // CIV-321 S4: a kept row whose slot has a rated pattern serving every stop it draws and more (GO KI
   // Union-bound: the Kitchener trains past the Mount Pleasant short turns) carries that longer shape as

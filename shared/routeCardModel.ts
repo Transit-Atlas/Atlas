@@ -406,9 +406,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         ? [{ label: exclusiveSpans.map(d => branchLabel(group, d, gi)).filter(Boolean).join(' · '), hover: null }]
         : [];
 
-    // CIV-6260: the line names the buses it counts, from the branch IDs its own rows lead with.
-    const sharedCodes = [...new Set([...finalRows.map(r => r.feature), ...group.span].map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
-      .sort((a, b) => (a === base ? -1 : b === base ? 1 : a.localeCompare(b)));
+    // CIV-6260: the line names the buses it counts, from the branch IDs its own rows lead with, where the agency gives the letters itself.
+    const lineRows = [...finalRows.map(r => r.feature), ...group.span];
+    const sharedCodes = !lineRows.some(d => d.branchLetter) ? [] : [...new Set(lineRows.map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
+      .sort((x, y) => (x === base ? -1 : y === base ? 1 : x.localeCompare(y)));
     return {
       source: group,
       dirId: group.dirId,

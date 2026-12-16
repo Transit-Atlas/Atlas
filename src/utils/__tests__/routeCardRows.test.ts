@@ -160,8 +160,10 @@ describe('plain route number beside a lettered row (CIV-3036)', () => {
   });
 
   it("names each bus in the hour chart's key as its row does (CIV-6260)", () => {
-    const row = (headsign: string, branchCode?: string) => ({ ...king(1, headsign, 30, branchCode), headwayByHour: { 19: 30 } }) as unknown as ShapeProperties;
-    expect(branchHourStack([row('Mplwd Mall', '504M'), row('Dwtn St Paul')], 19).map(s => s.label)).toEqual(['504M · Mplwd Mall', '504 · Dwtn St Paul']);
+    const row = (headsign: string, branchCode?: string, branchLetter?: true) => ({ ...king(1, headsign, 30, branchCode), headwayByHour: { 19: 30 }, ...(branchLetter ? { branchLetter } : {}) }) as unknown as ShapeProperties;
+    // A code read from a headsign (TTC) keeps the key's words as they are.
+    expect(branchHourStack([row('Roncesvalles', '504C'), row('Dundas West')], 19).map(s => s.label)).toEqual(['Roncesvalles', 'Dundas West']);
+    expect(branchHourStack([row('Mplwd Mall', '504M', true), row('Dwtn St Paul')], 19).map(s => s.label)).toEqual(['504M · Mplwd Mall', '504 · Dwtn St Paul']);
     expect(branchHourStack([row('Broadview'), row('Distillery')], 19).map(s => s.label)).toEqual(['Broadview', 'Distillery']);
   });
 

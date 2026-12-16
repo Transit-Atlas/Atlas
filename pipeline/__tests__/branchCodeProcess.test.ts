@@ -58,5 +58,6 @@ describe('branch IDs from raw headsigns (CIV-1456)', () => {
     expect(codeOf('Pearson')).toBe('52N');
     expect(codeOf('Lawrence Station')).toBe('52M');
     expect(codeOf('Martin Grove')).toBeUndefined();
+    expect(rows.filter(p => p.branchLetter === true)).toHaveLength(2);
   });
 });
