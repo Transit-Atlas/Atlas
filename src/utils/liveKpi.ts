@@ -6,7 +6,7 @@
 import { runTimeDiffMin, dailyNoise, healthyCounts, weekChangeTone, type CompareKey, type DailyValues, type DayKind, type LiveV3, type WeekMetrics } from '../../shared/liveDashboard';
 import { dateRange } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
-import { BUNCHING_LABEL, DELIVERED_SHARE_WORDS, EXTRA_WAIT_LABEL, LATE_LABEL, lateTileCaption, SERVICE_DELIVERED_TITLE, TRIP_TIME_LABEL, bunchPartsText, excludingWeeksText, leftOutReason, runTimeDiffText } from '../../shared/liveWording';
+import { LIVE_CARD_TEXT, BUNCHING_LABEL, DELIVERED_SHARE_WORDS, EXTRA_WAIT_LABEL, LATE_LABEL, lateTileCaption, SERVICE_DELIVERED_TITLE, TRIP_TIME_LABEL, bunchPartsText, excludingWeeksText, leftOutReason, runTimeDiffText } from '../../shared/liveWording';
 import type { OnTimeWords } from '../../shared/liveWording';
 import { minutesText, tenth as clean } from '../../shared/liveFormat';
 import { runTimeAmount } from '../../shared/headwayText';
@@ -16,7 +16,7 @@ import { plural } from '../../shared/overflowText';
 export type KpiTone = 'better' | 'worse' | 'same';
 
 export interface Kpi {
-  key: CompareKey;
+  key: CompareKey | 'typicalGap';
   label: string;
   value: string;
   sub: string;
@@ -77,11 +77,11 @@ function runTimeCaption(typicalMin: number, scheduledMin: number): string {
 
 /** The tiles that have a figure this week (a measure with nothing behind it is left out, not shown as a dash). `runTimeScope` is the Run time tile's second caption line. */
 /** oneBunchingFigure: Bunching as its one total share, never its two parts (CIV-2021, Studio: "0% · 0%" read as two unlabelled numbers). */
-export function kpiTiles(w: NonNullable<LiveV3['weekly']>, daily: DailyValues = {}, runTimeScope?: string, { oneBunchingFigure = false, window }: { oneBunchingFigure?: boolean; /** CIV-2222: the page's on-time window (v3.thresholds), for the Late caption. */ window?: OnTimeWords | null } = {}): Kpi[] {
+export function kpiTiles(w: NonNullable<LiveV3['weekly']>, daily: DailyValues = {}, runTimeScope?: string, { oneBunchingFigure = false, typicalGap = false, window }: { oneBunchingFigure?: boolean; /** CIV-5473: the recorded gap between vehicles as its own row, after Bunching (the Live route card). */ typicalGap?: boolean; /** CIV-2222: the page's on-time window (v3.thresholds), for the Late caption. */ window?: OnTimeWords | null } = {}): Kpi[] {
   const bunchSplit = (b: { bunched?: number; gapped?: number }) => !oneBunchingFigure && bunchSplitOf(b);
   const t = w.thisWeek, l = w.lastWeek;
   const nThis = t.healthyDates.length, nLast = l.healthyDates.length;
-  const mk = (key: CompareKey, label: string, value: string, sub: string, n: number, unit: string, nLast: number | null, delta: Kpi['delta'], last: string | null): Kpi => ({ key, label, value, sub, n, unit, nLastWeek: nLast, delta, lastWeekText: last });
+  const mk = (key: Kpi['key'], label: string, value: string, sub: string, n: number, unit: string, nLast: number | null, delta: Kpi['delta'], last: string | null): Kpi => ({ key, label, value, sub, n, unit, nLastWeek: nLast, delta, lastWeekText: last });
   const compare = w.comparable;
   /** The one noise for every tile: that measure's own day-to-day spread (null leaves the fixed stand-in). */
   const noise = (key: CompareKey) => dailyNoise(daily[key] ?? [], nThis, nLast);
@@ -101,6 +101,13 @@ export function kpiTiles(w: NonNullable<LiveV3['weekly']>, daily: DailyValues = 
     mk('delivered', SERVICE_DELIVERED_TITLE, t.delivered?.share != null ? percentTenthText(t.delivered.share) : MISSING_VALUE, DELIVERED_SHARE_WORDS, t.delivered ? t.delivered.seen + t.delivered.notSeen : 0, 'trips', l.delivered ? l.delivered.seen + l.delivered.notSeen : null,
       compare ? kpiDelta('delivered', t.delivered?.share ?? null, l.delivered?.share ?? null, false, true, noise('delivered'), l.delivered?.share != null ? percentTenthText(l.delivered.share) : null, delT) : null, l.delivered?.share != null ? percentTenthText(l.delivered.share) : null),
   ];
+  // CIV-5473 (from Week by week): neither way is better by itself, so it never takes a colour or an arrow; its timetable gap is not shown.
+  const gapT = t.bunching?.typicalGapMin, gapL = l.bunching?.typicalGapMin;
+  if (typicalGap && gapT != null) {
+    const last = gapL != null ? minutesText(gapL) : null;
+    tiles.splice(tiles.findIndex(k => k.key === 'bunching') + 1, 0, mk('typicalGap', LIVE_CARD_TEXT.typicalGap, minutesText(gapT), 'the middle gap between vehicles', t.bunching?.gaps ?? 0, 'gaps', l.bunching?.gaps ?? null,
+      compare && last ? { arrow: 'none', text: `last week ${last}`, tone: 'same', spoken: `last week ${last}` } : null, last));
+  }
   return tiles.filter(k => k.value !== MISSING_VALUE).map(k => (k.key === 'tripTime' && runTimeScope ? { ...k, scope: runTimeScope } : k));
 }
 

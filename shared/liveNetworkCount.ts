@@ -1,6 +1,6 @@
 /**
  * CIV-2939 (Ryan, 2026-11-25, "1": "save the whole-network vehicle count each minute for every recorded agency, TTC
- * included, and Fleet shows it as 'In service now'"; then a second Fleet row, "Not on a trip"). The cloud recorder counts
+ * included, and Fleet shows it as 'In service'"; then a second Fleet row, "Not on a trip"). The cloud recorder counts
  * the vehicles in an agency's whole positions feed, before any route filter, and stores the two numbers in the snapshot
  * it already writes (LiveSnapshotV2.network): no separate file and no extra write. A vehicle is "on a trip" when its
  * position names a trip (trip_id or route_id); the TTC sends about 13% of its vehicles with none (Studio 2, 2026-11-25).
@@ -68,7 +68,7 @@ export function networkCountAnswer(snap: LiveSnapshotV2 | null, nowSec: number):
 // CIV-3207: moved here from Studio's useNetworkInService.ts, so Fleet and the MCP's network_now read the count one way.
 export interface NetworkCountBody { vehicles?: number; noTrip?: number; atGarage?: number; byMode?: Record<string, number>; ageSec?: number }
 
-/** Fleet's two live figures: vehicles on a trip ("In service now") and, where the feed reports any, those with none. */
+/** Fleet's two live figures: vehicles on a trip ("In service") and, where the feed reports any, those with none. */
 export interface NetworkCount { onTrip: number; noTrip: number | null; /** CIV-2990: of noTrip, those at a garage, where the count has it and any are. */ atGarage?: number; /** CIV-4421: on-trip vehicles by mode, where the recorder split them (a mode with none on the road is absent). */ byMode?: Partial<Record<number, number>> }
 
 /**

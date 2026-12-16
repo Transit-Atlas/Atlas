@@ -1,4 +1,4 @@
-import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from './rules/periods';
+import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from './rules/periods.js';
 
 /**
  * A time of day's bare name inside a sentence ("Saturday midday", "Weekday AM peak"): its label with every word but AM/PM

@@ -259,15 +259,17 @@ export default function AnalyticsPage() {
   const windows = data?.available ? data.windows : [];
   const w = windows.find(x => x.days === ANALYTICS_MAIN_DAYS);
   const shorter = windows.find(x => x.days < ANALYTICS_MAIN_DAYS);
+  // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens), said once.
+  const updatedLine = w && data?.available ? asOfLine(data.asOf, data.staleBecause) : undefined;
   return (
-    <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [] }}>
+    <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [], updated: updatedLine }}>
       <PageTitle>{C.title}</PageTitle>
+      {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.intro(ANALYTICS_MAIN_DAYS)}</p>
       {data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !w ? <p className={PAGE_LEAD}>{!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable}</p>
           : (
             <>
-              {data.available && data.asOf && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{asOfLine(data.asOf, data.staleBecause)}</p>}
               {overCounted(w) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}
               <Period w={w} shorter={shorter} />
             </>

@@ -25,6 +25,8 @@ const readPage = (d: unknown): McpExternalQuestionPage | null => {
 export function useExternalQuestions() {
   const [pages, setPages] = useState<McpExternalQuestionPage[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  // CIV-6102: when the newest page landed, for the page's "Updated …" line.
+  const [readAt, setReadAt] = useState<string | null>(null);
   const busy = useRef(false);
   const readFrom = useCallback(async (offset: number) => {
     if (busy.current) return;
@@ -35,6 +37,7 @@ export function useExternalQuestions() {
       const page = readPage(await res.json());
       if (!page) throw new Error('unreadable');
       setPages(now => (now.reduce((n, p) => n + p.questions.length, 0) === offset ? [...now, page] : now));
+      setReadAt(new Date().toISOString());
       setState('ready');
     } catch {
       setState('error');
@@ -51,6 +54,7 @@ export function useExternalQuestions() {
     more: held && state !== 'loading' && !!pages[pages.length - 1].more,
     reading: held && state === 'loading',
     moreFailed: held && state === 'error',
+    readAt: held ? readAt : null,
     showMore: () => { void readFrom(rows.length); },
   };
 }
