@@ -197,7 +197,10 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
       // Asked by the service's own name ("ETS On Demand", "StAT On-Demand"), as list_agencies finds it through the
       // same names. A service of an agency with fixed routes has no agency object in the release, so its catalog
       // agency is the one with its slug, as when the agency itself is named.
-      const hits = r.index.services.filter(s => onDemandNames(s).some(n => data.hasWordsAt(n, query)));
+      // A hyphen, slash or space reads the same here ("ETS On-Demand" for "ETS On Demand"), as the service name is
+      // paraphrased either way; beta-only services stay hidden on a server that does not serve beta.
+      const foldSeparators = (t: string) => t.replace(/[-/\s]+/g, ' ');
+      const hits = r.index.services.filter(s => (s.public || BETA) && onDemandNames(s).some(n => data.hasWordsAt(foldSeparators(n), foldSeparators(query))));
       if (hits.length > 1) throw severalAgencies(query, hits.map(s => s.agency?.name ?? s.area?.serviceName ?? s.slug));
       const hit = hits[0];
       entry = hit;

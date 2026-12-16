@@ -191,6 +191,41 @@ describe('on_demand_zones', () => {
       index.services.pop();
     }
   });
+
+  // A hyphen typed for a space, or the other way round, is still the service's own name: the release spells
+  // Edmonton's "ETS On Demand" with a space and St. Albert's "StAT On-Demand" with a hyphen, and either flips.
+  it('finds a service by its own name with a space for its hyphen ("Trans Cab" for "Trans-Cab")', async () => {
+    const r = await call({ agency: 'Trans Cab' });
+    expect(r.agency).toBe('Hamilton Street Railway');
+    expect(r.zones[0]).toMatchObject({ zone: 'East', service: 'Trans-Cab' });
+  });
+
+  it('finds a service by its own name with a space for its hyphen ("StAT On Demand" for "StAT On-Demand")', async () => {
+    const index = files['v/v1/index.json'] as { services: unknown[] };
+    index.services.push({
+      slug: 'stat', public: true, bbox: [0, 0, 1, 1], geometryKey: 'agencies/stat.json',
+      area: { sourceUrl: 'https://example.test', sourceLabel: 'x', serviceName: 'StAT On-Demand', zoneMetadata: { East: { availability: { Weekday: [{ startHour: 6, endHour: 22 }], Saturday: [], Sunday: [] } } } },
+      agency: { slug: 'stat', name: 'St. Albert Transit (StAT)', cities: ['St. Albert, Alberta'] },
+    });
+    files['v/v1/agencies/stat.json'] = { slug: 'stat', features: [
+      { type: 'Feature', properties: { areaName: 'East' }, geometry: { type: 'Polygon', coordinates: square(0) } },
+    ] };
+    try {
+      const r = await call({ agency: 'StAT On Demand' });
+      expect(r.agency).toBe('St. Albert Transit (StAT)');
+      expect(r.zones).toHaveLength(1);
+      expect(r.zones[0]).toMatchObject({ zone: 'East', service: 'StAT On-Demand' });
+    } finally {
+      index.services.pop();
+      delete files['v/v1/agencies/stat.json'];
+    }
+  });
+
+  it('does not name a beta-only service by its own name on a server that does not serve beta', async () => {
+    const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
+    useOnDemandBase('https://od.test', false);
+    await expect(onDemandHandlers.on_demand_zones({ agency: 'Trans-Cab' })).rejects.toThrow('No agency matching "Trans-Cab"');
+  });
 });
 
 describe('on_demand_zones finds an on-demand-only agency by the city it serves (#2073)', () => {
