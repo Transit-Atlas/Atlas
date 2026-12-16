@@ -30,3 +30,12 @@ export function headsignBranchCode(headsign: string | null | undefined, shortNam
   const m = /^(?:[A-Za-z]+\s+-\s+)?(\S+)\s/.exec(headsign?.trim() ?? '');
   return m ? branchCodeOf(m[1], shortName) : null;
 }
+
+/**
+ * CIV-6260: the branch ID a trip's own branch_letter column gives (Metro Transit: route 54, letter M, "54M"), or null. The
+ * agency says the letter is a branch, so any letter counts here, N, S, E, W, X, L and R included.
+ */
+export function letterBranchCode(letter: string | null | undefined, shortName: string | null | undefined): string | null {
+  const l = letter?.trim() ?? '', b = shortName?.trim() ?? '';
+  return b && /^[A-Z]$/.test(l) ? `${b}${l}` : null;
+}

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A route card says which lettered buses it covers**: Metro Transit's 54M had no name on the 54's card; its line now leads with "54M", and the Shared stretch line lists the buses it counts.
 - **The Settings button stays put when you leave Studio for the map**: it used to blink out and back because each screen drew its own copy; now one button stays while the chips around it fold.
 - **The map's Day reads the agency's day while Time is on Now**: it took your own day, so a viewer ahead of the agency saw the wrong day's service beside the agency's time of day, a page left open kept yesterday's day past 6 AM, and a first visit on a Saturday kept opening on Saturday service.
 - **Opening a route in Live leaves the map where you left it when you can already see the route**: normal Live recentered on every route pick and Studio's Live never moved to an off-screen route; both now move only when the route is off screen, and closing a route never moves the map.

@@ -17,7 +17,7 @@ import { hasStretchRoles, routeFilterAllDayContract, routeFilterContract, rowStr
 import { branchRowValue, directionPieceTreatments, namedRowPiece, tailText } from './branchReadings';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
-import { noNumberRowLabel, SHARED_STRETCH_LABEL } from './noticeCopy';
+import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
 import { type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
 import { rowNightGrade } from './nightService';
@@ -406,11 +406,14 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         ? [{ label: exclusiveSpans.map(d => branchLabel(group, d, gi)).filter(Boolean).join(' · '), hover: null }]
         : [];
 
+    // CIV-6260: the line names the buses it counts, from the branch IDs its own rows lead with.
+    const sharedCodes = [...new Set([...finalRows.map(r => r.feature), ...group.span].map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
+      .sort((a, b) => (a === base ? -1 : b === base ? 1 : a.localeCompare(b)));
     return {
       source: group,
       dirId: group.dirId,
       boundLabel: group.boundLabel,
-      shared,
+      shared: shared && { ...shared, label: sharedStretchLabel(sharedCodes) },
       onlySharedPasses,
       rows: shortenUnderSameDestination(finalRows),
       spanRows,

@@ -43,6 +43,9 @@ export const OTHER_REGION_LABEL = 'Other';
 
 // The row for the shared main stretch above a direction's branch rows (route card, stop card).
 export const SHARED_STRETCH_LABEL = 'Shared stretch';
+/** CIV-6260 (Ryan, 2026-12-16: "the card doesn't say it includes the 54 and 54M"): the buses the line counts, where its branch lines carry two or more of the agency's own branch IDs. */
+export const sharedStretchLabel = (codes: readonly string[]) => (codes.length < 2 ? SHARED_STRETCH_LABEL
+  : `${SHARED_STRETCH_LABEL} of ${codes.slice(0, -1).join(', ')} and ${codes[codes.length - 1]}`);
 
 // CIV-4392 (#2233): a stop card row whose trips loop back to the stop being read (RFTA BG at Rubey Park), where no
 // direction word is shown. Wording pending Editorial and Ryan (CIV-4304).
