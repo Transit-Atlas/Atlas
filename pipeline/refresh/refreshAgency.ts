@@ -184,7 +184,7 @@ export async function refreshAgency(
   // CIV-1011 stage 4: the week the map reads moves with the run date, so an unchanged zip whose
   // picked week moved is reprocessed.
   // #2127: an agency named in a watched-speed entry also reprocesses when its entries changed, so the warning marks reach it.
-  const baseWeek = await serviceWeekKey(buf, undefined, { anchorWeekWhenRoutesDrop: agency.anchorWeekWhenRoutesDrop });
+  const baseWeek = await serviceWeekKey(buf, undefined, { region: agency.region });
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
   // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
@@ -456,17 +456,23 @@ export async function refreshAgency(
   // Write a compact headway snapshot for history tracking (all agencies with a feedUrl).
   // CIV-5450: routes the map leaves out only so they aren't drawn twice (KCM's streetcars) get their own pass, at the map's
   // reference date, and join History's features only; the map's files above are already built without them.
-  const historyOnly = historyOnlyExcludedConfig(agency);
-  const extra = historyOnly ? await processAgencyFeeds(buf, [], historyOnly, { referenceDate: primary.referenceDate, fileDate: feedObtainedAt, force: false }) : null;
-  const historyFeatures = extra
-    ? withHistoryOnlyFeatures((JSON.parse(geojson) as GeoJsonFc).features, primary.featureSources, (JSON.parse(extra.geojson) as GeoJsonFc).features)
-    : null;
-  if (extra) writeLog(`  history: +${historyFeatures!.features.length - primary.featureSources.reduce((n, f) => n + f.count, 0)} features from the routes the map leaves out (CIV-5450)\n`);
-  const historyGeojson = historyFeatures ? JSON.stringify({ type: 'FeatureCollection', features: historyFeatures.features }) : geojson;
-  const historyPrimary = historyFeatures ? { ...primary, featureSources: historyFeatures.featureSources } : primary;
-  const historyNoTrip = extra ? { ...(primary.noTripPeriodsByRoute ?? {}), ...(extra.noTripPeriodsByRoute ?? {}) } : primary.noTripPeriodsByRoute;
-  const histResult = await writeHistorySnapshot(agency.slug, historyGeojson, feedExpiry, feedVersion, historyV2Enabled(process.env.ATLAS_HISTORY_V2) ? historyV2InputFor(historyPrimary, buf, supplementalFeeds, agency) : undefined, historyNoTrip);
-  writeLog(`  history: ${histResult}\n`);
+  // CIV-6050: nothing is saved from a holiday or break week: the last ordinary reading stays, and the week key moves when the week
+  // does (serviceWeekKey), so the next ordinary week is processed and saved.
+  if (primary.unusualWeek) {
+    writeLog(`  history: not saved, a ${primary.unusualWeek} week (${serviceWeek ?? primary.serviceWeekStart}); the last ordinary reading stays\n`);
+  } else {
+    const historyOnly = historyOnlyExcludedConfig(agency);
+    const extra = historyOnly ? await processAgencyFeeds(buf, [], historyOnly, { referenceDate: primary.referenceDate, fileDate: feedObtainedAt, force: false }) : null;
+    const historyFeatures = extra
+      ? withHistoryOnlyFeatures((JSON.parse(geojson) as GeoJsonFc).features, primary.featureSources, (JSON.parse(extra.geojson) as GeoJsonFc).features)
+      : null;
+    if (extra) writeLog(`  history: +${historyFeatures!.features.length - primary.featureSources.reduce((n, f) => n + f.count, 0)} features from the routes the map leaves out (CIV-5450)\n`);
+    const historyGeojson = historyFeatures ? JSON.stringify({ type: 'FeatureCollection', features: historyFeatures.features }) : geojson;
+    const historyPrimary = historyFeatures ? { ...primary, featureSources: historyFeatures.featureSources } : primary;
+    const historyNoTrip = extra ? { ...(primary.noTripPeriodsByRoute ?? {}), ...(extra.noTripPeriodsByRoute ?? {}) } : primary.noTripPeriodsByRoute;
+    const histResult = await writeHistorySnapshot(agency.slug, historyGeojson, feedExpiry, feedVersion, historyV2Enabled(process.env.ATLAS_HISTORY_V2) ? historyV2InputFor(historyPrimary, buf, supplementalFeeds, agency) : undefined, historyNoTrip);
+    writeLog(`  history: ${histResult}\n`);
+  }
 
   if (nightServiceCollector) {
     const parsedFeatures = (JSON.parse(geojson) as GeoJsonFc).features as

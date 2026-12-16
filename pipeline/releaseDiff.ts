@@ -48,6 +48,7 @@
 export * from './releaseDiffRules.js';
 export * from './releaseDiffSummary.js';
 export * from './releaseDiffChecks.js';
+export * from './releaseDiffWeek.js';
 export * from './releaseDiffEvaluate.js';
 export * from './releaseDiffBaseline.js';
 export * from './releaseDiffOverrides.js';

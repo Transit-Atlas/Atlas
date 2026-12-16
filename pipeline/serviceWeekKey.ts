@@ -13,10 +13,10 @@
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
-import { DAY_NAMES, pickRiderWeek, serviceAnchor } from './serviceDays.js';
+import { DAY_NAMES, MAP_WEEK, pickRiderWeek, serviceAnchor } from './serviceDays.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 
-export async function serviceWeekKey(buf: Buffer, anchor: string = serviceAnchor(), opts: { anchorWeekWhenRoutesDrop?: boolean } = {}): Promise<string | null> {
+export async function serviceWeekKey(buf: Buffer, anchor: string = serviceAnchor(), opts: { region?: string | null } = {}): Promise<string | null> {
   try {
     const zip = await JSZip.loadAsync(buf);
     const file = (name: string) => zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`)) ?? '');
@@ -30,9 +30,12 @@ export async function serviceWeekKey(buf: Buffer, anchor: string = serviceAnchor
       trips: await rows<{ service_id: string; route_id: string }>('trips.txt'),
       routes: await rows<{ route_id: string; route_short_name?: string; route_long_name?: string }>('routes.txt'),
       anchor,
-      anchorWeekWhenRoutesDrop: opts.anchorWeekWhenRoutesDrop,
+      runningWeek: MAP_WEEK === 'running',
+      region: opts.region,
     });
-    const text = DAY_NAMES.map(day => `${day}:${week.week.services[day].join(',')}`).join('|') + `|end:${week.listingEnd?.date ?? ''}`;
+    const text = DAY_NAMES.map(day => `${day}:${week.week.services[day].join(',')}`).join('|') + `|end:${week.listingEnd?.date ?? ''}`
+      // CIV-6050: History saves nothing from a holiday or break week, so the week after one is read again even where nothing else moved.
+      + (week.unusual ? `|${week.unusual}` : '');
     const hash = createHash('sha1').update(text);
     for (const name of ['trips.txt', 'stop_times.txt']) {
       const entry = file(name);

@@ -83,6 +83,25 @@ export interface ServicePeriodSplit {
   straddling: string[];
 }
 
+/** The weeks (grid rows) at which one day of the week (Monday 0) switches to a new pattern and keeps it: the split's own test, per day. */
+export function changeWeeks(grid: WeekGrid, d: number): Set<number> {
+  const n = grid.mondays.length;
+  const changes = new Set<number>();
+  const sig = grid.cells.map(week => week[d]?.signature ?? null);
+  for (let b = 1; b < n; b++) {
+    if (sig[b] == null || sig[b - 1] == null) continue;
+    const before = sig.slice(Math.max(0, b - PERIOD_LOOK_WEEKS), b).filter((s): s is string => s != null);
+    const after = sig.slice(b, b + PERIOD_LOOK_WEEKS).filter((s): s is string => s != null);
+    if (before.length < MIN_OLD_PERIOD_WEEKS || after.length < MIN_NEW_PERIOD_WEEKS) continue;
+    const oldMode = mode(before)!;
+    const newMode = mode(after)!;
+    if (oldMode.value === newMode.value || sig[b] !== newMode.value || sig[b - 1] === newMode.value) continue;
+    if (oldMode.count < before.length * PERIOD_MAJORITY || newMode.count < after.length * PERIOD_MAJORITY) continue;
+    changes.add(b);
+  }
+  return changes;
+}
+
 /**
  * Splits the table into service periods (plan 3b rule 1). A period changes at a week when some day
  * of the week switches to a new pattern and keeps it: the weeks before mostly carry the old pattern
@@ -95,21 +114,7 @@ export interface ServicePeriodSplit {
  */
 function splitPeriods(grid: WeekGrid): { periods: number[][]; straddling: number[] } {
   const n = grid.mondays.length;
-  const changes = new Set<number>();
-  for (let d = 0; d < 7; d++) {
-    const sig = grid.cells.map(week => week[d]?.signature ?? null);
-    for (let b = 1; b < n; b++) {
-      if (sig[b] == null || sig[b - 1] == null) continue;
-      const before = sig.slice(Math.max(0, b - PERIOD_LOOK_WEEKS), b).filter((s): s is string => s != null);
-      const after = sig.slice(b, b + PERIOD_LOOK_WEEKS).filter((s): s is string => s != null);
-      if (before.length < MIN_OLD_PERIOD_WEEKS || after.length < MIN_NEW_PERIOD_WEEKS) continue;
-      const oldMode = mode(before)!;
-      const newMode = mode(after)!;
-      if (oldMode.value === newMode.value || sig[b] !== newMode.value || sig[b - 1] === newMode.value) continue;
-      if (oldMode.count < before.length * PERIOD_MAJORITY || newMode.count < after.length * PERIOD_MAJORITY) continue;
-      changes.add(b);
-    }
-  }
+  const changes = new Set<number>(DAY_NAMES.flatMap((_, d) => [...changeWeeks(grid, d)]));
   // Neighbouring change weeks are one change; the weeks between the first and last straddle it.
   const sorted = [...changes].sort((a, b) => a - b);
   const straddling: number[] = [];

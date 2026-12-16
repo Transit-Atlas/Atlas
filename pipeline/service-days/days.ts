@@ -38,6 +38,12 @@ export const MIN_BLOCK_WEEKS = 2;
  * move (transit-calendar.ts) and the anchor-week holiday skip (CIV-5981, anchorWeek.ts) both read it.
  */
 export const HOLIDAY_WEEK_TRIP_SHARE = 0.5;
+/**
+ * CIV-6050: the one switch for the week the live map reads (Ryan, 2026-12-15, "Show what's running that week"). 'running':
+ * the week running on the anchor, as it runs (runningWeekOf). 'usual': the voted week (pickServiceWeek), as before and as
+ * History always reads.
+ */
+export const MAP_WEEK: 'running' | 'usual' = 'running';
 /** Weeks looked at on each side of the week checked for holidays. */
 export const HOLIDAY_WEEK_WINDOW = 4;
 

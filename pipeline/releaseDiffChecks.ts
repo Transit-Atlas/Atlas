@@ -1,6 +1,7 @@
 /** Release diff gate: the individual comparisons between live and new summaries (CIV-4129, split out of releaseDiff.ts). */
 import { calendarNameOutlivesEnd, type EndedRoute } from './seasonalPause.js';
 import { TIER_RANK } from './headway-utils.js';
+import { weekEvidence } from './releaseDiffWeek.js';
 import { type GateFlag, halvesOrDoubles, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, publicTier, ROUTE_SHIFT_MAX_LISTED, routeIdOfSignature, RENAME_END_METERS, RENAME_GENERIC_WORDS, LIVE_END_GAP_DAYS, GATE_DAYS, DAY_SHRUNK_RATIO, DAY_SHRUNK_MIN_LIVE } from './releaseDiffRules.js';
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
@@ -340,7 +341,8 @@ export interface LostLine {
   /**
    * CIV-4307: why the gate passes this line (renamed, or its live feed ended before this one starts); CIV-4398: or its own
    * calendar ends before the feed does ('own-end'), or its own live service ended before its live feed did ('seasonal');
-   * CIV-6064: or it runs again later in this feed ('later').
+   * CIV-6064: or it runs again later in this feed ('later'; CIV-6050: in an ordinary week, about as live has it); CIV-6050: or
+   * the live file itself has none of its trips this week ('same-file').
    * Listed, not held.
    */
   pass?: string;
@@ -435,6 +437,7 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
   // "Purple Line", held 5 days as lost). Matched by route id first; the name and ends test (renameOf) only where no id carries over.
   const newLineByRouteId = new Map<string, string>();
   for (const candidate of newLines) for (const id of next.lineRouteIds?.[candidate] ?? []) if (!newLineByRouteId.has(id)) newLineByRouteId.set(id, candidate);
+  const week = weekEvidence(live, next);
   const out: LostLine[] = [];
   /** CIV-5563: a line with trips in the anchor week is listed without any pass, whatever else would let it through. */
   const add = (line: string, entry: LostLine) => {
@@ -446,11 +449,18 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
     if (sameId) { out.push({ line, text: `${line} renamed ${newLineByRouteId.get(sameId)} (same route id ${sameId})`, pass: 'renamed' }); continue; }
     const renamed = renameOf(live, next, line, newLines);
     if (renamed) { out.push({ line, text: `${line} renamed ${renamed.line} (${renamed.how === 'same' ? 'same name' : 'similar name'}, same ends)`, pass: 'renamed' }); continue; }
+    if (week) {
+      // CIV-6050: the file itself says whether the line is out for the week or gone.
+      if (week.runsNow(line)) { out.push({ line, text: `${line} runs this week in the feed, but the new output lacks it` }); continue; }
+      const back = week.backOn(line);
+      if (back) { out.push({ line, text: `${line} not running this week; back on ${back} in this feed, about as live has it`, later: back, pass: 'later' }); continue; }
+      if (week.sameFile) { out.push({ line, text: `${line} not running this week in the same feed file live was built from`, pass: 'same-file' }); continue; }
+    }
     // CIV-5675 (Atlas-Internal#1736): a line kept here only by CIV-5563's anchor-week rule runs again later in this feed
     // (Intercity NL, Madison 81 and 82 after a campus break): it is in the feed, with no trips in the week read.
     const resumes = ids.map(id => resumingIds[id]).filter((d): d is string => !!d).sort()[0];
     // CIV-6064: one with no trips in the anchor week either is paused, so it passes, but it is always listed.
-    if (resumes) { out.push({ line, text: `${line} has no trips in the week read; runs again later in this feed, first on ${resumes}`, later: resumes, ...(anchored.has(line) ? {} : { pass: 'later' }) }); continue; }
+    if (resumes) { out.push({ line, text: `${line} has no trips in the week read; runs again later in this feed, first on ${resumes}${week ? ', but not in an ordinary week with about the service live has' : ''}`, later: resumes, ...(anchored.has(line) || week ? {} : { pass: 'later' }) }); continue; }
     const last = ids.map(id => ended[id]).filter((e): e is EndedRoute => !!e).sort((a, b) => b.end.localeCompare(a.end))[0];
     if (!last) {
       // CIV-4398: a seasonal line: its own service in the live feed ended before that feed did, and before this one starts

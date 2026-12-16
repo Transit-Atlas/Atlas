@@ -1,6 +1,8 @@
 /** Release diff gate: the per-agency artifact summary the checks compare (CIV-4129, split out of releaseDiff.ts). */
 import { type EndedRoute } from './seasonalPause.js';
+import { type DayTrips, type LineService } from './ordinaryService.js';
 import { createHash } from 'node:crypto';
+import { tallyDepartures } from '../shared/combinedService.js';
 import { findModeOverride, getGtfsModeName, VIRTUAL_LRT_MODE } from '../shared/modes.js';
 import { countArtifacts, lineKeyOf, type ArtifactCounts } from './dropGuard.js';
 import { TIER_RANK } from './headway-utils.js';
@@ -40,6 +42,12 @@ export interface ArtifactSummary {
   endedRoutes?: Record<string, EndedRoute>;
   /** CIV-5563: route ids with trips in the anchor week (the week after the run date), or (CIV-6064) in the ordinary weeks either side of a holiday week, that the week read has none of. A lost line with one is never passed as plain. */
   anchorWeekRoutes?: string[];
+  /** CIV-6050: each line's trips in the week read and in the feed's ordinary weeks (ordinaryServiceByLine); older artifacts lack it. */
+  ordinaryService?: Record<string, LineService>;
+  /** CIV-6050: each line's trips per day type as the output has them (departuresInDay), the baseline where ordinaryService is missing. */
+  lineTrips?: Record<string, DayTrips>;
+  /** CIV-6050: the content key of the zip the output was built from (builtFrom.feed), so a move within one file is known. */
+  builtFeed?: string;
   /** CIV-4398: every route's last service date in the feed (YYYYMMDD); older artifacts lack it. */
   routeLastDates?: Record<string, string>;
   /** Median weekday headway per route, from the route lines' `headway`. Names a route-shift's minutes. */
@@ -135,7 +143,7 @@ function gateModeName(p: Record<string, unknown>, slug: string | undefined): str
 /** Summarize a route artifact (and its stops index) for the gate. Pass the slug to apply its mode overrides. */
 export function summarizeArtifact(geojson: string, stopsJson: string | null, slug?: string): ArtifactSummary {
   const counts = countArtifacts(geojson, stopsJson);
-  const parsed = JSON.parse(geojson) as { features?: LineFeature[]; atlasSchemaVersion?: unknown; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; anchorWeekRoutes?: string[]; routeLastDates?: Record<string, string> };
+  const parsed = JSON.parse(geojson) as { features?: LineFeature[]; atlasSchemaVersion?: unknown; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; anchorWeekRoutes?: string[]; routeLastDates?: Record<string, string>; ordinaryService?: Record<string, LineService>; builtFrom?: { feed?: string } };
   const features = (parsed.features ?? [])
     .filter(f => f.geometry?.type === 'LineString' || f.geometry?.type === 'MultiLineString');
   const modes = new Set<string>();
@@ -149,6 +157,7 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
   const spans: Record<string, [number, number]> = {};
   const lineRouteIds: Record<string, Set<string>> = {};
   const lineLongNames: Record<string, string> = {};
+  const lineTrips: Record<string, DayTrips> = {};
   let lonSum = 0;
   let latSum = 0;
   let points = 0;
@@ -159,7 +168,11 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
     const routeId = lineKeyOf(p);
     (lineRouteIds[routeId] ??= new Set()).add(String(p.routeId));
     if (typeof p.routeLongName === 'string' && p.routeLongName.trim() && !lineLongNames[routeId]) lineLongNames[routeId] = p.routeLongName.trim();
-    if (typeof p.day === 'string' && p.day in dayFeatures) dayFeatures[p.day]++;
+    if (typeof p.day === 'string' && p.day in dayFeatures) {
+      dayFeatures[p.day]++;
+      const trips = (lineTrips[routeId] ??= [0, 0, 0]);
+      if (typeof p.departuresInDay === 'number') tallyDepartures(trips, GATE_DAYS.indexOf(p.day as (typeof GATE_DAYS)[number]), p.departuresInDay);
+    }
     modes.add(gateModeName(p, slug));
     const ends = lineEndpoints(feature.geometry);
     if (ends) {
@@ -217,6 +230,9 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
     ...(parsed.endedRoutes && Object.keys(parsed.endedRoutes).length ? { endedRoutes: parsed.endedRoutes } : {}),
     ...(parsed.anchorWeekRoutes?.length ? { anchorWeekRoutes: parsed.anchorWeekRoutes } : {}),
     ...(parsed.routeLastDates && Object.keys(parsed.routeLastDates).length ? { routeLastDates: parsed.routeLastDates } : {}),
+    ...(parsed.ordinaryService ? { ordinaryService: parsed.ordinaryService } : {}),
+    lineTrips,
+    ...(parsed.builtFrom?.feed ? { builtFeed: parsed.builtFrom.feed } : {}),
     weekdayHeadways: Object.fromEntries(Object.entries(headways).map(([id, values]) => [id, median(values) ?? NaN])),
     weekdayTiers: tiers,
     weekdayDirectionHeadway: directionHeadway,

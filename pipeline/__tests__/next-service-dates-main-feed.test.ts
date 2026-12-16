@@ -202,20 +202,28 @@ describe('nextServiceDatesSkipWeekendEvents (Sound Transit Sounder game days, CI
   });
 });
 
-// CIV-1101: the live map reads Sound Transit on the one service-day model, where a one-day game
-// Sunday loses the week-by-week vote, so no opt-in is needed. The weekend shuttle here runs on 2
-// of its 5 weekends, so it loses the vote too and is not drawn (the old opt-in drew it).
-describe('Sound Transit game days on the one service-day model (CIV-1101)', () => {
+// CIV-6050 (Ryan, 2026-12-15: "Show what's running that week"): the live map reads each day as it runs, so a game-day Sunday has
+// its Sounder trains that week and the weekend shuttle is drawn on the weekends it runs. History's usual week has neither: each
+// loses the week-by-week vote (CIV-1101).
+describe('Sound Transit game days on the one service-day model (CIV-1101, CIV-6050)', () => {
   afterEach(() => { vi.useRealTimers(); });
   const st = { slug: 'st', feedUrl: MAIN_URL, nextServiceDatesFeedUrls: [MAIN_URL], nextServiceDatesSkipWeekendEvents: true };
+  const daysOn = async (run: string, overrides = {}) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(run) });
+    return daysByRoute(lineFeatures((await processAgencyFeeds(await soundTransitZip({ sounder: true }), [], st, overrides)).geojson));
+  };
+  const every = ['Saturday', 'Sunday', 'Weekday'];
 
+  it('the week of a game (November 8) has S on Sunday', async () => {
+    expect(await daysOn('2026-11-02T08:00:00')).toMatchObject({ S: ['Sunday', 'Weekday'], L: every, T: every });
+  });
+  it('the week after has S on weekdays only, and the shuttle on its weekend', async () => {
+    expect(await daysOn('2026-11-09T08:00:00')).toMatchObject({ S: ['Weekday'], L: every, T: every, X: ['Saturday', 'Sunday'] });
+  });
   for (const run of ['2026-11-02T08:00:00', '2026-11-09T08:00:00']) {
-    it(`S keeps Weekday only, L and T keep every day (run ${run.slice(0, 10)})`, async () => {
-      vi.useFakeTimers({ toFake: ['Date'], now: new Date(run) });
-      const days = daysByRoute(lineFeatures((await processAgencyFeeds(await soundTransitZip({ sounder: true }), [], st)).geojson));
-      expect(days.S).toEqual(['Weekday']);
-      expect(days.L).toEqual(['Saturday', 'Sunday', 'Weekday']);
-      expect(days.T).toEqual(['Saturday', 'Sunday', 'Weekday']);
+    it(`the usual week has S on weekdays only and no shuttle (run ${run.slice(0, 10)})`, async () => {
+      const days = await daysOn(run, { usualWeek: true });
+      expect(days).toMatchObject({ S: ['Weekday'], L: every, T: every });
       expect(days.X).toBeUndefined();
     });
   }

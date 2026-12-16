@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The map shows the service that is running this week, holidays and breaks included**: it read an agency's usual week, so a school route out for Christmas still showed, and a holiday timetable never did.
 - **The internal pages say when their figures were read in the "On this page" menu**: Analytics, Build stats and the MCP pages now show their "Updated ..." line quietly under the menu's sections instead of at the top of the page, and under the title on a narrow screen.
 - **MCP Analytics counts every link that came back**: Returning links read 0 over 28 days but 1 over the last 14, because a link first used inside the period never counted.
 - **Build stats shows each figure once, on one card style**: hours, AI hours and commits appeared twice, in cards that looked different.

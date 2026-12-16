@@ -5,6 +5,7 @@ import { configCenter, feedNameMismatch, homeCheck, wrongPlace } from './agencyI
 import { type GateFlagName, type GateLevel, type GateFlag, type HoldSort, HEADWAY_SHIFT_RED_SHARE, HEADWAY_SHIFT_YELLOW_SHARE, HEADWAY_SHIFT_MIN_ROUTES, HEADWAY_SHIFT_MIN_SHIFTED, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, ROUTE_SHIFT_MAX_LISTED, HEADWAY_LOST_RED_SHARE, HEADWAY_LOST_RED_MIN, DAY_SHRUNK_RATIO, DUPLICATE_SIMILARITY, DUPLICATE_MIN_ROUTES } from './releaseDiffRules.js';
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { routeSimilarity, headwayShift, routeShifts, dayChanges, dayCounts, seasonalPause, type LostLine, lostLines, spanShifts } from './releaseDiffChecks.js';
+import { weekEvidence } from './releaseDiffWeek.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 import { endedScheduleHidden } from '../shared/feedAvailability.js';
 
@@ -64,7 +65,15 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   // CIV-1076: every route live has that the new output lacks runs again later in the same current feed
   // (Telluride's Goose between seasons). The drop is reviewed, not blocked; an expired feed stays red below.
   const pause = live ? seasonalPause(live, next, input.service?.end ?? null, todayYmd) : null;
-  if (drop) flags.push(pause ? flag(slug, 'drop', 'yellow', `${drop}; ${pause}`) : flag(slug, 'drop', 'red', drop));
+  // CIV-6050: what the new file says of its own ordinary weeks. A loss it explains (a holiday, a break) is listed, not held.
+  const week = live ? weekEvidence(live, next) : null;
+  const weekNote = 'the week read is a holiday or a break; the file\'s ordinary weeks keep the service';
+  const lost = live ? lostLines(live, next, input.service) : [];
+  const gone = lost.filter(g => !g.pass);
+  const passed = lost.filter(g => g.pass);
+  const onlyPaused = !!week && gone.length === 0 && passed.some(g => g.pass === 'later' || g.pass === 'same-file');
+  if (drop && !pause && gone.length === 0 && week?.dropExplained) flags.push(flag(slug, 'drop', 'yellow', `${drop}; ${weekNote}`));
+  else if (drop) flags.push(pause ? flag(slug, 'drop', 'yellow', `${drop}; ${pause}`) : flag(slug, 'drop', 'red', drop));
   // CIV-3961: route ids are not a drop measure; a sharp fall in them with lines, stops and departures holding is a note.
   const idNote = live && !drop ? routeIdDropNote(live.counts, next.counts) : null;
   if (idNote) flags.push(flag(slug, 'drop', 'yellow', idNote));
@@ -75,9 +84,6 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   // CIV-4307: a renamed line (40 to 40x) and a line whose live feed ended before this one starts pass, listed in yellow.
   // CIV-6064 (Atlas-Internal#1874): a line that runs again later is listed too, in a pause as well, so no line ever leaves the
   // map unmentioned (MiWay 126 and 135 over a holiday week).
-  const lost = live ? lostLines(live, next, input.service) : [];
-  const gone = lost.filter(g => !g.pass);
-  const passed = lost.filter(g => g.pass);
   if (gone.length) {
     flags.push(flag(slug, 'line-lost', 'red',
       `${gone.length} line${gone.length === 1 ? '' : 's'} ${gone.some(g => g.later) ? `in the live release ${gone.length === 1 ? 'is' : 'are'} missing from the new output` : `live has ${gone.length === 1 ? 'is' : 'are'} gone, with no later service in this feed`} (${everyLine(gone)})`));
@@ -89,26 +95,29 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
 
   if (live && live.counts.routes > 0 && next.counts.routes === 0) {
     const message = `live has ${live.counts.routes} routes, the new output has none`;
-    flags.push(pause ? flag(slug, 'empty', 'yellow', `${message}; ${pause}`) : flag(slug, 'empty', 'red', message));
+    flags.push(pause || onlyPaused ? flag(slug, 'empty', 'yellow', `${message}; ${pause ?? weekNote}`) : flag(slug, 'empty', 'red', message));
   }
 
   if (live) {
     const lost = live.modes.filter(mode => !next.modes.includes(mode));
     if (lost.length && next.counts.routes > 0) {
       const message = `loses ${lost.join(', ')} (live ${live.modes.join(', ')}; new ${next.modes.join(', ') || 'none'})`;
-      flags.push(pause ? flag(slug, 'mode-lost', 'yellow', `${message}; ${pause}`) : flag(slug, 'mode-lost', 'red', message));
+      flags.push(pause || onlyPaused ? flag(slug, 'mode-lost', 'yellow', `${message}; ${pause ?? weekNote}`) : flag(slug, 'mode-lost', 'red', message));
     }
 
     const shift = headwayShift(live, next);
     let agencyShift = false;
     if (shift.compared >= HEADWAY_SHIFT_MIN_ROUTES && shift.shifted.length >= HEADWAY_SHIFT_MIN_SHIFTED) {
       const share = shift.shifted.length / shift.compared;
-      const level: GateLevel | null = share >= HEADWAY_SHIFT_RED_SHARE ? 'red' : share >= HEADWAY_SHIFT_YELLOW_SHARE ? 'yellow' : null;
+      // CIV-6050: lines whose ordinary service is about the same on both sides moved with the week, not the timetable.
+      const byWeek = week ? shift.shifted.filter(week.movedByWeek).length : 0;
+      const heldShare = (shift.shifted.length - byWeek) / shift.compared;
+      const level: GateLevel | null = heldShare >= HEADWAY_SHIFT_RED_SHARE ? 'red' : share >= HEADWAY_SHIFT_YELLOW_SHARE ? 'yellow' : null;
       if (level) {
         agencyShift = true;
         const examples = shift.shifted.slice(0, 6).map(id => `${id} ${shift.examples[id]}`).join(', ');
         flags.push(flag(slug, 'headway-shift', level,
-          `${shift.shifted.length} of ${shift.compared} lines' filter headway halves or doubles in some day and period (${Math.round(share * 100)}%; ${examples}${shift.shifted.length > 6 ? ', ...' : ''})`));
+          `${shift.shifted.length} of ${shift.compared} lines' filter headway halves or doubles in some day and period (${Math.round(share * 100)}%; ${examples}${shift.shifted.length > 6 ? ', ...' : ''})${byWeek ? `; ${byWeek} of them only because the week is a holiday or a break` : ''}`));
       }
     }
 
@@ -142,7 +151,8 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
     // #710 failure (whole systems shown as limited), so that is red.
     if (lostDirections.length) {
       const share = lostDirections.length / liveDirections;
-      const level: GateLevel = share >= HEADWAY_LOST_RED_SHARE && lostDirections.length >= HEADWAY_LOST_RED_MIN ? 'red' : 'yellow';
+      const held = week ? lostDirections.filter(d => !week.movedByWeek(d.replace(/ d\d+$/, ''))) : lostDirections;
+      const level: GateLevel = held.length / liveDirections >= HEADWAY_LOST_RED_SHARE && held.length >= HEADWAY_LOST_RED_MIN ? 'red' : 'yellow';
       flags.push(flag(slug, 'headway-lost', level,
         `${lostDirections.length} of ${liveDirections} weekday route/directions with a headway live have none now (${Math.round(share * 100)}%; ${lostDirections.slice(0, ROUTE_SHIFT_MAX_LISTED).join(', ')}${lostDirections.length > ROUTE_SHIFT_MAX_LISTED ? ', ...' : ''})`));
     }
@@ -155,7 +165,10 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
       // (endedScheduleHidden, the map's own test) is no baseline for a lost day type: METS's new feed drops Sundays
       // against a timetable that ended 2025-01-15. The day-shrunk check still runs.
       const liveLongEnded = endedScheduleHidden(input.service?.liveFeedExpiry ?? null, todayYmd);
-      if (lost.length && !liveLongEnded) flags.push(flag(slug, 'day-lost', 'red', `no route lines on ${lost.join(', ')} now (${dayCounts(live, next, lost)})`));
+      if (lost.length && !liveLongEnded) {
+        const explained = !!week && lost.every(week.dayExplained);
+        flags.push(flag(slug, 'day-lost', explained ? 'yellow' : 'red', `no route lines on ${lost.join(', ')} now (${dayCounts(live, next, lost)})${explained ? `; ${weekNote}` : ''}`));
+      }
       if (shrunk.length) {
         flags.push(flag(slug, 'day-shrunk', 'yellow',
           `route lines on ${shrunk.join(', ')} fall below ${Math.round(DAY_SHRUNK_RATIO * 100)}% of live (${dayCounts(live, next, shrunk)})`));
