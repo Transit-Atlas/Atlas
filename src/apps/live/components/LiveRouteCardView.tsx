@@ -4,6 +4,10 @@ import { NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import type { useLiveRouteCard } from '../liveVehicles/useLiveRouteCard';
 import LiveStaleNote from './LiveStaleNote';
+import LiveTripsTodayChart from './LiveTripsTodayChart';
+import { useLiveTripsToday } from '../../../hooks/useLiveTripsToday';
+import { LIVE_CARD_TEXT } from '../../../../shared/liveWording';
+import { vehicleModePlural } from '../../../../shared/format';
 
 type CardProps = ComponentProps<typeof RouteCardHeadway>;
 type LiveRouteCard = ReturnType<typeof useLiveRouteCard>;
@@ -14,9 +18,13 @@ type LiveRouteCard = ReturnType<typeof useLiveRouteCard>;
  * vehicles and gaps on its row. Main Live and Studio's Live pages both draw this one component; only what the card's
  * links do and what sits in its section slot differ.
  */
-export default function LiveRouteCardView({ live, slug, vehicles, back, onClose, onInfoOpen, extra, rowLive, sharedLive, directionExtra }: {
+export default function LiveRouteCardView({ live, slug, vehicles, back, onClose, onInfoOpen, extra, rowLive, sharedLive, directionExtra, routeShortName, modeWord }: {
   live: LiveRouteCard & { routeCard: NonNullable<LiveRouteCard['routeCard']> };
   slug: string;
+  /** The route as Live names it, for its trips made today. */
+  routeShortName: string;
+  /** The route's vehicle word ("Bus"), for the heading over its live rows. */
+  modeWord: string;
   /** The route's vehicles: the grey "Locations last updated" line shows while none of them has reported recently. */
   vehicles: ReadonlyArray<Pick<LiveVehicle, 'tsEpoch'>>;
   back: NonNullable<CardProps['back']>;
@@ -29,6 +37,7 @@ export default function LiveRouteCardView({ live, slug, vehicles, back, onClose,
   directionExtra?: CardProps['directionExtra'];
 }): ReactNode {
   const { routeCard, cardPeriod, setCardPeriod, hoveredBranch, setHoveredBranch } = live;
+  const day = useLiveTripsToday(slug, routeShortName);
   return (
     <RouteCardHeadway
       currentRoute={routeCard.currentRoute}
@@ -54,6 +63,9 @@ export default function LiveRouteCardView({ live, slug, vehicles, back, onClose,
       onInfoOpen={onInfoOpen}
       extra={extra}
       rowLive={rowLive}
+      // CIV-5473: a Live card's chart is the trips made today; the schedule's chart is never drawn here, with or without them.
+      chart={<LiveTripsTodayChart day={day} />}
+      rowsHeading={{ label: LIVE_CARD_TEXT.onRoute(vehicleModePlural(modeWord)), end: LIVE_CARD_TEXT.now }}
       titleNote={<LiveStaleNote slug={slug} vehicles={vehicles} />}
       sharedLive={sharedLive}
       directionExtra={directionExtra}

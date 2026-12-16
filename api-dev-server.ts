@@ -25,6 +25,8 @@ async function loadHandlers() {
   const { privacyRegionResponse } = await import('./shared/privacyRegionResponse.js');
   const { default: liveSegments } = await import('./local-api/live-segments.js');
   const { default: liveRecent } = await import('./local-api/live-recent.js');
+  const { default: liveTripsToday } = await import('./local-api/live-trips-today.js');
+  handlers['/api/live-trips-today'] = liveTripsToday.fetch;
   const { default: liveGapsNow } = await import('./local-api/live-gaps-now.js');
   const { default: liveDashboard } = await import('./local-api/live-dashboard.js');
   handlers['/api/live-segments'] = liveSegments.fetch;

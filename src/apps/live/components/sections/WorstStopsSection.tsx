@@ -1,7 +1,6 @@
 import { useMemo, type MouseEvent, type ReactNode } from 'react';
 import { rankStops, type DashboardBandData, type LiveV3, type UncertainStart } from '../../../../../shared/liveDashboard';
 import { DELAY_LEGEND_TITLE, DIRECTION_LABEL, LATE_LABEL, lateStopsIntro, stopsRankedLateText } from '../../../../../shared/liveWording';
-import { liveStopName } from '../../../../../shared/stopLabel';
 import ErrorBoundary from '../../../../components/ErrorBoundary';
 import ArrowLink from '../../../../components/ui/ArrowLink';
 import { SectionTitle } from '../../../../components/ui/PageTitle';
@@ -29,11 +28,6 @@ export function worstStopsModel(v3: LiveV3, data: DashboardBandData, dir: number
 const EMPTY = LIVE_NO_STOP_TO_RANK;
 /** A figure column's width, the data pages' one (rem). */
 const FIGURE = PAGE_FIGURE_COLUMN_REM;
-
-/** The tool panel's short clickable list, built from the same model: a stop name and its late share. */
-export function worstStopRows(v3: LiveV3, data: DashboardBandData, dir: number | null, uncertain: readonly UncertainStart[], limit: number, onPick: (stopId: string) => void) {
-  return worstStopsModel(v3, data, dir, uncertain, limit).top.map(x => ({ key: x.stopId, label: liveStopName(x.name), value: percentText(x.lateShare), onPick: () => onPick(x.stopId) }));
-}
 
 /**
  * The stops most often late. `columns` 'compact' is the dashboard's three columns; 'full' adds the late-share bar, the
