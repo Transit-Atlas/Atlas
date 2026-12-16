@@ -1,3 +1,4 @@
+import { FULL_REFRESH_TITLE, WEEK_LEAD_MS, isFullRefresh } from '../../.github/scripts/start-weekly-refresh.mjs';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -74,6 +75,7 @@ describe('release change records (CIV-6026)', () => {
 });
 
 describe('scheduled starts that never happened', () => {
+  const byDispatch = (r: { event: string }) => r.event === 'workflow_dispatch';
   // Monday 2026-12-14 06:00 UTC is the refresh slot; Tuesday 11:20 UTC is when this daily check runs.
   const mondayDue = Date.UTC(2026, 11, 14, 6, 0);
   const deployDue = Date.UTC(2026, 11, 15, 10, 5);
@@ -88,26 +90,34 @@ describe('scheduled starts that never happened', () => {
   });
   it('flags the daily deploy when its run never started, once the grace passes', () => {
     const yesterdayOnly = [{ createdAt: '2026-12-14T10:05:31Z', event: 'workflow_dispatch' }];
-    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, yesterdayOnly, 'workflow_dispatch', tueCheck)).toMatch(/never started for its 2026-12-15 10:05 UTC slot/);
-    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, [{ createdAt: '2026-12-15T10:05:04Z', event: 'workflow_dispatch' }], 'workflow_dispatch', tueCheck)).toBeNull();
-    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, [], 'workflow_dispatch', Date.UTC(2026, 11, 15, 10, 20))).toBeNull(); // still in grace
+    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, yesterdayOnly, byDispatch, tueCheck)).toMatch(/never started for its 2026-12-15 10:05 UTC slot/);
+    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, [{ createdAt: '2026-12-15T10:05:04Z', event: 'workflow_dispatch' }], byDispatch, tueCheck)).toBeNull();
+    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, [], byDispatch, Date.UTC(2026, 11, 15, 10, 20))).toBeNull(); // still in grace
   });
   it('flags the Monday refresh on Tuesday, allows GitHub its late Monday, and ignores scoped dispatches', () => {
-    const scoped = [{ createdAt: '2026-12-15T14:00:00Z', event: 'workflow_dispatch' }];
-    expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, scoped, 'schedule', tueCheck)).toMatch(/never started for its 2026-12-14 06:00 UTC slot/);
-    expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, [{ createdAt: '2026-12-15T02:00:00Z', event: 'schedule' }], 'schedule', tueCheck)).toBeNull();
-    expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, [], 'schedule', Date.UTC(2026, 11, 14, 11, 20))).toBeNull(); // Monday noon: grace
+    const scoped = [{ createdAt: '2026-12-15T14:00:00Z', event: 'workflow_dispatch', title: 'Feeds: some agencies' }, { createdAt: '2026-12-15T09:00:00Z', event: 'workflow_dispatch', title: 'Feeds: no-write check' }];
+    expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, scoped, isFullRefresh, tueCheck)).toMatch(/never started for its 2026-12-14 06:00 UTC slot/);
+    expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, [{ createdAt: '2026-12-15T02:00:00Z', event: 'schedule' }], isFullRefresh, tueCheck)).toBeNull();
+    // CIV-6237: Cloudflare's start and GitHub's backup both go through refresh-monday.yml, which dispatches the full refresh.
+    expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, [{ createdAt: '2026-12-14T06:05:40Z', event: 'workflow_dispatch', title: FULL_REFRESH_TITLE }], isFullRefresh, tueCheck)).toBeNull();
+    expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, [], isFullRefresh, Date.UTC(2026, 11, 14, 11, 20))).toBeNull(); // Monday noon: grace
+  });
+  it('a full refresh started by hand on Sunday evening is that week\'s, so the starter skips Monday and nothing is missed', () => {
+    const sunday = [{ createdAt: '2026-12-14T01:30:00Z', event: 'workflow_dispatch', title: FULL_REFRESH_TITLE }];
+    expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, sunday, isFullRefresh, tueCheck, false, WEEK_LEAD_MS)).toBeNull();
+    const lastWeek = [{ createdAt: '2026-12-13T20:00:00Z', event: 'workflow_dispatch', title: FULL_REFRESH_TITLE }];
+    expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, lastWeek, isFullRefresh, tueCheck, false, WEEK_LEAD_MS)).toMatch(/never started/);
   });
   it('a deploy started by hand hours later does not hide a cron that never fired', () => {
     const byHand = [{ createdAt: '2026-12-15T21:30:39Z', event: 'workflow_dispatch' }];
     const later = Date.UTC(2026, 11, 16, 5, 0);
-    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, byHand, 'workflow_dispatch', later, true)).toMatch(/never started/);
-    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, [{ createdAt: '2026-12-15T10:05:59Z', event: 'workflow_dispatch' }], 'workflow_dispatch', later, true)).toBeNull();
+    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, byHand, byDispatch, later, true)).toMatch(/never started/);
+    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, [{ createdAt: '2026-12-15T10:05:59Z', event: 'workflow_dispatch' }], byDispatch, later, true)).toBeNull();
   });
-  it('asks GitHub only for the kind of run that counts, and keeps the last miss while a new slot is in its grace', () => {
+  it('reads every page of runs, counts only the full refresh, and keeps the last miss while a new slot is in its grace', () => {
     const src = readFileSync('scripts/ops/health-check.ts', 'utf8');
-    expect(src).toContain('&event=${event}&created=>=');
-    expect(src).toContain("readStartedRuns(WEEKLY_REFRESH_FILE, refreshDue, 'schedule')");
+    expect(src).toContain('&per_page=100&page=${page}');
+    expect(src).toContain('refreshRuns, isFullRefresh, now, false, WEEK_LEAD_MS)');
     const cron = (JSON.parse(readFileSync('public/data/feed-refresh.json', 'utf8')) as { scheduleCron: string }).scheduleCron;
     expect(weeklyDueAt(cron, Date.UTC(2026, 11, 14, 11, 20) - REFRESH_START_GRACE_MS)).toBe(Date.UTC(2026, 11, 7, 6, 0));
     expect(dailyDueAt(DAILY_DEPLOY_UTC.hour, DAILY_DEPLOY_UTC.minute, Date.UTC(2026, 11, 15, 10, 30) - START_GRACE_MS)).toBe(Date.UTC(2026, 11, 14, 10, 5));

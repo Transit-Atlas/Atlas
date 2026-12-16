@@ -99,7 +99,13 @@ export function runProblem(workflow, run, steps, liveSince = null, hold = null, 
   // GitHub keeps one waiting run per concurrency group: a publish-pending run waiting in atlas-data-release is cancelled
   // unstarted when another data-release run replaces it, so it never publishes.
   if (workflow.pending && run.conclusion === 'cancelled') return `${workflow.file} run ${run.id} (${run.created_at}): cancelled before it published, so the pending release it was to publish has not gone live from this run. A waiting run in the shared atlas-data-release queue is cancelled unstarted when another data-release run replaces it; check for a pending release still waiting. ${run.html_url}`;
+  // CIV-6237: a refresh's title says what it was (refresh-feeds.yml's run-name), so one that stopped before its first real
+  // step, or ran into its time limit (GitHub calls that cancelled), is named as well.
+  const writeRefresh = workflow.file === 'refresh-feeds.yml' && /^Feeds: (full refresh|some agencies)$/.test(run.display_title ?? '');
   const publish = steps.find(s => s.name === workflow.publish);
+  if (writeRefresh && run.conclusion !== 'success' && (!publish || publish.conclusion === 'cancelled' || (publish.conclusion === 'skipped' && run.conclusion !== 'failure'))) {
+    return `${workflow.file} run ${run.id} (${run.created_at}): ${run.display_title === 'Feeds: full refresh' ? 'the full refresh' : 'the refresh'} ended (${run.conclusion}) before it published, so its data isn't live. A refresh that failed isn't started again by itself: start one by hand if it's needed. ${run.html_url}`;
+  }
   if (!publish) return null;
   const noWrite = workflow.noWrite ? steps.find(s => s.name === workflow.noWrite) : null;
   if (noWrite && noWrite.conclusion === 'success') return null; // a no-write run publishes nothing by design

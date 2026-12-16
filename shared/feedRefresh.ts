@@ -1,6 +1,6 @@
 import { countOf } from './overflowText';
 export type FeedRefreshMeta = {
-  /** GitHub Actions schedule cron — synced from refresh-feeds.yml (git) */
+  /** GitHub Actions schedule cron — synced from refresh-monday.yml (git) */
   scheduleCron: string;
   /** ISO timestamp of last full refresh run — on R2, not git */
   lastCompletedAt?: string | null;
