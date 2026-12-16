@@ -59,6 +59,8 @@ export interface AppHeaderBarProps {
   setAppLinksOpen: React.Dispatch<React.SetStateAction<boolean>>;
   moreMenuPortalRef: PortalRef;
   headerPortalRef: PortalRef;
+  /** Slot after the chips portal where the one shared Settings gear renders (HeaderControls portals it there). */
+  settingsPortalRef?: PortalRef;
   toggleInfo: () => void;
 }
 
@@ -68,7 +70,7 @@ export function AppHeaderBar({
   navigate, inResearch, searchBarRef, isPhone, phoneSearchCollapsed, compareActive, sidebarLeft, searchInputRef, query, setQuery,
   searchPlaceholder, searchBlurTimer, setSearchFocused, searchEnterRef, handleSearchClear, showLiveControl, liveAgencyCount,
   liveTabOn, liveHere, noteFor, showHistoryControl, historyExploreAgencyCount, historyHere, compareOn, showCompareControl,
-  viewTabsPortalRef, appLinksRef, appLinksOpen, setAppLinksOpen, moreMenuPortalRef, headerPortalRef, toggleInfo,
+  viewTabsPortalRef, appLinksRef, appLinksOpen, setAppLinksOpen, moreMenuPortalRef, headerPortalRef, settingsPortalRef, toggleInfo,
 }: AppHeaderBarProps) {
   // CIV-5733: the one place every app's and mode's chips and tabs fold, so a page held by a closing view can't skip the fold.
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -228,6 +230,10 @@ export function AppHeaderBar({
         {/* This group and the portal slot are click-through; only their buttons and what Interval portals in take clicks,
             so the empty space and the invisible filters in Live don't cover Live's own buttons under this bar (#1467). */}
         <div ref={headerPortalRef} className="flex items-center gap-2 min-w-0 sm:flex-wrap sm:justify-end pointer-events-none" />
+        {/* The one Settings gear for the map and Studio alike: HeaderControls portals it here, after both chip rows,
+            so the same button stays put while the chips around it fold. The negative margin cancels the row gap
+            while it is folded away, as SettingsFold did inside the row. */}
+        <div ref={settingsPortalRef} className="flex items-center -ml-2" />
         <button
           type="button"
           onClick={toggleInfo}
