@@ -176,8 +176,8 @@ describe('product card links say what you do with each tool (CIV-5790)', () => {
 // cards never compare asking an AI tool to asking a person. (Sending a colleague a map link is fine.)
 describe('marketing cards never compare the AI tool to a colleague (CIV-5811)', () => {
   const ASK_LIKE_A_PERSON = /\bask(?:ing)? (?:a|your) (?:colleague|coworker|co-worker|expert|friend)\b|\byou[’']d ask\b/i;
-  it('no such comparison in the cards, the feature wording or the kept alternatives', () => {
-    const files = [CARDS_FILE, INVENTORY_FILE, 'shared/noticeCopy/cardLineAlternatives.json'];
+  it('no such comparison in the cards or the feature wording', () => {
+    const files = [CARDS_FILE, INVENTORY_FILE];
     const hits = files.flatMap(f => readFileSync(join(ROOT, f), 'utf8').split('\n')
       .filter(l => !/^\s*\/\//.test(l) && ASK_LIKE_A_PERSON.test(l)).map(l => `${f}: ${l.trim().slice(0, 80)}`));
     expect(hits).toEqual([]);

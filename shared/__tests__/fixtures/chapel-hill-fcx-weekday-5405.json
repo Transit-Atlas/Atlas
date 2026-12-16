@@ -1,0 +1,1601 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "routeId": "6051",
+    "directionId": 1,
+    "noRouteShape": false,
+    "tier": "30",
+    "serviceClass": "regular",
+    "headway": 15,
+    "headwayByPeriod": {
+     "amPeak": 5,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 20,
+     "late": null,
+     "overnight": null
+    },
+    "periodCoverageHeadway": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 33,
+     "late": null,
+     "overnight": null
+    },
+    "headwayRangeByPeriod": {
+     "amPeak": {
+      "min": 5,
+      "max": 5
+     },
+     "midday": {
+      "min": 5,
+      "max": 15
+     },
+     "pmPeak": {
+      "min": 10,
+      "max": 10
+     },
+     "evening": {
+      "min": 10,
+      "max": 30
+     },
+     "late": null,
+     "overnight": null
+    },
+    "maxGapByPeriod": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 30,
+     "late": 180,
+     "overnight": 222
+    },
+    "headwayByPeriodSustained": {
+     "amPeak": false,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true
+    },
+    "headwayByPeriodSustainedMid": {
+     "amPeak": false,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true
+    },
+    "headwayByHour": {
+     "5": null,
+     "6": 23,
+     "7": 5,
+     "8": 5,
+     "9": 7,
+     "10": 15,
+     "11": 15,
+     "12": 15,
+     "13": 15,
+     "14": 15,
+     "15": 10,
+     "16": 10,
+     "17": 10,
+     "18": 10,
+     "19": 20,
+     "20": 25,
+     "21": 30,
+     "22": null,
+     "23": null,
+     "24": null,
+     "25": null,
+     "26": null,
+     "27": null,
+     "28": null
+    },
+    "maxGapByHour": {
+     "5": 30,
+     "6": 30,
+     "7": 5,
+     "8": 5,
+     "9": 15,
+     "10": 15,
+     "11": 15,
+     "12": 15,
+     "13": 15,
+     "14": 15,
+     "15": 10,
+     "16": 10,
+     "17": 10,
+     "18": 10,
+     "19": 20,
+     "20": 30,
+     "21": 30,
+     "22": null,
+     "23": null,
+     "24": null,
+     "25": null,
+     "26": null,
+     "27": null,
+     "28": null
+    },
+    "departuresByHour": {
+     "5": 1,
+     "6": 3,
+     "7": 10,
+     "8": 12,
+     "9": 9,
+     "10": 4,
+     "11": 4,
+     "12": 4,
+     "13": 4,
+     "14": 4,
+     "15": 6,
+     "16": 6,
+     "17": 6,
+     "18": 6,
+     "19": 4,
+     "20": 3,
+     "21": 2,
+     "22": 1
+    },
+    "departuresInDay": 89,
+    "departureSpan": {
+     "first": 342,
+     "last": 1347
+    },
+    "routeShortName": "FCX",
+    "routeVariant": null,
+    "routeLongName": "FCX - Friday Center Express",
+    "routeBranch": null,
+    "routeColor": "A8DBEA",
+    "routeType": 3,
+    "busSubType": "express",
+    "baseFare": null,
+    "day": "Weekday",
+    "headsign": "Friday Center Park and Ride Lot",
+    "tripStartFirst": 328,
+    "tripStartLast": 1333,
+    "researchFrequentService": {
+     "daytime15": false,
+     "daytime30": false,
+     "extended15": false,
+     "extended30": false
+    },
+    "nightService30": false,
+    "nightService60": false,
+    "nightService90": false,
+    "directionMiddayWait": 15,
+    "nightService": false,
+    "stopPeriodCoverageHeadways": {
+     "8508184": {
+      "amPeak": 30,
+      "midday": 15,
+      "pmPeak": 10,
+      "evening": 45,
+      "late": null,
+      "overnight": null
+     },
+     "8547244": {
+      "amPeak": 30,
+      "midday": 15,
+      "pmPeak": 10,
+      "evening": 42,
+      "late": null,
+      "overnight": null
+     }
+    },
+    "stopOrder": [
+     "8514178",
+     "8508184",
+     "8552229",
+     "8547244",
+     "8552230",
+     "8552231",
+     "8552232",
+     "8552233",
+     "8554313",
+     "8554314",
+     "8554315",
+     "8547136"
+    ],
+    "stopPositions": [
+     0.0001,
+     0.0803,
+     0.1577,
+     0.233,
+     0.2754,
+     0.3231,
+     0.5115,
+     0.5484,
+     0.6778,
+     0.7429,
+     0.9452,
+     1
+    ],
+    "arriveOnlyStops": [
+     "8547136"
+    ],
+    "stopHeadways": {
+     "8508184": 15,
+     "8547244": 15
+    },
+    "stopPeriodHeadways": {
+     "8508184": {
+      "amPeak": 5,
+      "midday": 15,
+      "pmPeak": 10,
+      "evening": 25
+     },
+     "8547244": {
+      "amPeak": 5,
+      "midday": 15,
+      "pmPeak": 10,
+      "evening": 25
+     }
+    },
+    "stopOwnDepartures": {
+     "8508184": {
+      "amPeak": 28,
+      "midday": 28,
+      "pmPeak": 24,
+      "evening": 9,
+      "overnight": 1
+     },
+     "8547244": {
+      "amPeak": 27,
+      "midday": 29,
+      "pmPeak": 24,
+      "evening": 9,
+      "overnight": 1
+     }
+    },
+    "stopOwnPeriodHeadways": {
+     "8508184": {
+      "amPeak": 5,
+      "midday": 15,
+      "pmPeak": 10,
+      "evening": 25
+     },
+     "8547244": {
+      "amPeak": 5,
+      "midday": 15,
+      "pmPeak": 10,
+      "evening": 25
+     }
+    },
+    "stopTiers": {
+     "8508184": "30",
+     "8547244": "30"
+    },
+    "minStopHeadway": 15,
+    "rowPeriodEdge": {
+     "amPeak": {
+      "from": 432,
+      "every": 5,
+      "before": 30
+     },
+     "midday": {
+      "until": 562,
+      "every": 10,
+      "then": 15
+     }
+    },
+    "rowPeriodEdgeStop": "8547136",
+    "periodGapSpread": {
+     "amPeak": {
+      "low": 5,
+      "typical": 5,
+      "high": 30,
+      "buses": 25
+     },
+     "midday": {
+      "low": 5,
+      "typical": 15,
+      "high": 15,
+      "buses": 29
+     },
+     "pmPeak": {
+      "low": 10,
+      "typical": 10,
+      "high": 10,
+      "buses": 24
+     },
+     "evening": {
+      "low": 10,
+      "typical": 20,
+      "high": 30,
+      "buses": 10
+     }
+    },
+    "periodTopGaps": {
+     "amPeak": [
+      30,
+      15,
+      15
+     ],
+     "midday": [
+      15,
+      15,
+      15
+     ],
+     "pmPeak": [
+      10,
+      10,
+      10
+     ],
+     "evening": [
+      30,
+      30,
+      30
+     ],
+     "late": [
+      180,
+      0,
+      0
+     ],
+     "overnight": [
+      222,
+      18,
+      0
+     ]
+    },
+    "minStopHeadwayByPeriod": {
+     "amPeak": 5,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 20
+    },
+    "rowOwnArrivalsByPeriod": {
+     "amPeak": 25,
+     "midday": 29,
+     "pmPeak": 24,
+     "evening": 10
+    },
+    "headsignMinStopHeadwayByPeriod": {
+     "amPeak": 5,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 20
+    },
+    "fullTripFirst": 328,
+    "fullTripLast": 1333,
+    "worstDirectionPeriodCoverageHeadway": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 47,
+     "late": null,
+     "overnight": null
+    },
+    "worstDirectionHeadway": 15,
+    "worstDirectionHeadwayByPeriod": {
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "amPeak": 5
+    },
+    "stretchPeriodHeadway": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodCoverage": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 42,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodSustained": {
+     "amPeak": false,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodSustainedMid": {
+     "amPeak": false,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodOneGap": {
+     "amPeak": false,
+     "midday": false,
+     "pmPeak": false,
+     "evening": false,
+     "late": false,
+     "overnight": false
+    },
+    "stretchPeriodTypical": {
+     "amPeak": null,
+     "midday": null,
+     "pmPeak": null,
+     "evening": null,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodEdge": {
+     "amPeak": {
+      "from": 423,
+      "every": 5,
+      "before": 30,
+      "stretch": "main"
+     },
+     "midday": {
+      "until": 568,
+      "every": 7,
+      "then": 15,
+      "stretch": "main"
+     },
+     "evening": {
+      "until": 1218,
+      "every": 20,
+      "then": 30,
+      "stretch": "main"
+     }
+    },
+    "stretchRoutePeriodHeadway": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 30,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodRange": {
+     "amPeak": null,
+     "midday": null,
+     "pmPeak": null,
+     "evening": [
+      25,
+      30
+     ],
+     "late": null,
+     "overnight": null
+    },
+    "stretchNight30": false,
+    "stretchNight60": false,
+    "stretchNight90": false,
+    "stretchNightPartial30": false,
+    "stretchNightPartial60": false,
+    "stretchNightPartial90": false,
+    "stretchAllDayHeadway": 15,
+    "stretchRouteLimited": false,
+    "routeAllDayHeadway": 15,
+    "routeMiddayCap": 0,
+    "stretchMiddayWait": 15,
+    "stretchFrequentService": false,
+    "stretchResearchFrequentService": {
+     "daytime15": false,
+     "daytime30": false,
+     "extended15": false,
+     "extended30": false
+    },
+    "routeFilterHeadwayByPeriod": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "late": null,
+     "overnight": null
+    },
+    "directionFilterHeadwayByPeriod": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "late": null,
+     "overnight": null
+    },
+    "routeEdgeWaitFailByPeriod": {
+     "amPeak": 7,
+     "evening": 8
+    },
+    "routeChartWindowHeadway": {
+     "frequentServiceWindow": 10,
+     "gradingWindow": 30
+    },
+    "routeChartWindowTrunkHeadway": {
+     "frequentServiceWindow": 10,
+     "gradingWindow": 30
+    },
+    "routeChartWindowEdgeWaitFail": {
+     "frequentServiceWindow": 0,
+     "gradingWindow": 0
+    },
+    "routeTrunkHeadwayByPeriod": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "late": null,
+     "overnight": null
+    },
+    "trunkStopMask": "1*5,*5,1*2",
+    "routeRunsByPeriod": {
+     "amPeak": true,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true,
+     "late": false,
+     "overnight": false
+    },
+    "stretchRole": "tail",
+    "stretchIndex": 0,
+    "stretchCovers": [
+     "main",
+     0
+    ],
+    "stretchMeta": {
+     "main": {
+      "stops": 7,
+      "refStop": "8547244",
+      "trips": 90,
+      "period": {
+       "amPeak": 30,
+       "midday": 15,
+       "pmPeak": 10,
+       "evening": 25,
+       "late": null,
+       "overnight": null
+      },
+      "noRegular": [],
+      "maxGap": {
+       "amPeak": 30,
+       "midday": 15,
+       "pmPeak": 10,
+       "evening": 30,
+       "late": null,
+       "overnight": null
+      },
+      "edge": {
+       "amPeak": {
+        "from": 423,
+        "every": 5,
+        "before": 30
+       },
+       "midday": {
+        "until": 568,
+        "every": 7,
+        "then": 15
+       },
+       "evening": {
+        "until": 1218,
+        "every": 20,
+        "then": 30
+       }
+      },
+      "pooled": {
+       "midday": 15,
+       "pmPeak": 10,
+       "evening": 25
+      },
+      "departuresByHour": {
+       "5": 1,
+       "6": 3,
+       "7": 12,
+       "8": 12,
+       "9": 8,
+       "10": 4,
+       "11": 4,
+       "12": 4,
+       "13": 4,
+       "14": 5,
+       "15": 6,
+       "16": 6,
+       "17": 6,
+       "18": 6,
+       "19": 4,
+       "20": 2,
+       "21": 2,
+       "22": 1
+      },
+      "span": {
+       "first": 333,
+       "last": 1338
+      },
+      "hourly": {
+       "6": 23,
+       "7": 5,
+       "8": 5,
+       "9": 7,
+       "10": 15,
+       "11": 15,
+       "12": 15,
+       "13": 15,
+       "14": 15,
+       "15": 10,
+       "16": 10,
+       "17": 10,
+       "18": 10,
+       "19": 13,
+       "20": 30,
+       "21": 30
+      }
+     },
+     "tails": [
+      {
+       "refStop": "8552233",
+       "stops": 5,
+       "km": 2.12,
+       "trips": 26,
+       "maxGap": {
+        "amPeak": null,
+        "midday": 15,
+        "pmPeak": 228,
+        "evening": 82,
+        "late": null,
+        "overnight": null
+       },
+       "edge": {
+        "midday": {
+         "from": 622,
+         "every": 15
+        },
+        "evening": {
+         "from": 1222,
+         "every": 30
+        }
+       },
+       "pooled": {
+        "midday": 15,
+        "evening": 30
+       },
+       "departuresByHour": {
+        "10": 3,
+        "11": 4,
+        "12": 4,
+        "13": 4,
+        "14": 4,
+        "15": 2,
+        "20": 2,
+        "21": 2,
+        "22": 1
+       },
+       "span": {
+        "first": 622,
+        "last": 1342,
+        "gaps": [
+         [
+          912,
+          1222
+         ]
+        ]
+       },
+       "notThrough": [
+        "amPeak",
+        "pmPeak",
+        "late",
+        "overnight"
+       ],
+       "rows": {
+        "cadence": {},
+        "longestGap": {
+         "midday": 15,
+         "pmPeak": 10,
+         "evening": 30
+        },
+        "consistent": [
+         "midday",
+         "evening"
+        ],
+        "hourly": {
+         "10": 15,
+         "11": 15,
+         "12": 15,
+         "13": 15,
+         "14": 15,
+         "20": 30,
+         "21": 30
+        },
+        "gapSpread": {
+         "midday": {
+          "low": 15,
+          "typical": 15,
+          "high": 15,
+          "buses": 19
+         },
+         "pmPeak": {
+          "low": 10,
+          "typical": 10,
+          "high": 10,
+          "buses": 2
+         },
+         "evening": {
+          "low": 30,
+          "typical": 30,
+          "high": 30,
+          "buses": 5
+         }
+        },
+        "topGaps": {
+         "midday": [
+          15,
+          15,
+          15
+         ],
+         "pmPeak": [
+          10,
+          0,
+          0
+         ],
+         "evening": [
+          30,
+          30,
+          30
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "mainStretchHourly": {
+     "6": 23,
+     "7": 5,
+     "8": 5,
+     "9": 7,
+     "10": 15,
+     "11": 15,
+     "12": 15,
+     "13": 15,
+     "14": 15,
+     "15": 10,
+     "16": 10,
+     "17": 10,
+     "18": 10,
+     "19": 13,
+     "20": 30,
+     "21": 30
+    },
+    "mainStretchFirst": 333,
+    "mainStretchLast": 1338,
+    "rowSteadyByPeriod": {
+     "amPeak": true,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true
+    },
+    "rowMeasuringStopEdge": {
+     "midday": {
+      "from": 622,
+      "every": 15
+     },
+     "evening": {
+      "from": 1222,
+      "every": 30
+     }
+    },
+    "rowSubstituteEdge": {
+     "amPeak": {
+      "from": 420,
+      "every": 5,
+      "before": 30,
+      "stop": "8508184"
+     }
+    },
+    "frequentService": false,
+    "directionReading": {
+     "amPeak": null,
+     "midday": {
+      "headway": 15,
+      "edge": {
+       "until": 568,
+       "every": 7,
+       "then": 15
+      }
+     },
+     "pmPeak": {
+      "headway": 10
+     },
+     "evening": {
+      "headway": 25
+     },
+     "late": null,
+     "overnight": null
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "routeId": "6051",
+    "directionId": 0,
+    "noRouteShape": false,
+    "tier": "30",
+    "serviceClass": "regular",
+    "headway": 15,
+    "headwayByPeriod": {
+     "amPeak": 5,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "late": null,
+     "overnight": null
+    },
+    "periodCoverageHeadway": {
+     "amPeak": 28,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 47,
+     "late": null,
+     "overnight": null
+    },
+    "headwayRangeByPeriod": {
+     "amPeak": {
+      "min": 5,
+      "max": 5
+     },
+     "midday": {
+      "min": 5,
+      "max": 15
+     },
+     "pmPeak": {
+      "min": 10,
+      "max": 10
+     },
+     "evening": {
+      "min": 10,
+      "max": 30
+     },
+     "late": null,
+     "overnight": null
+    },
+    "maxGapByPeriod": {
+     "amPeak": 28,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 30,
+     "late": 180,
+     "overnight": 208
+    },
+    "headwayByPeriodSustained": {
+     "amPeak": false,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true
+    },
+    "headwayByPeriodSustainedMid": {
+     "amPeak": false,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true
+    },
+    "headwayByHour": {
+     "5": 30,
+     "6": 15,
+     "7": 5,
+     "8": 5,
+     "9": 8,
+     "10": 15,
+     "11": 15,
+     "12": 15,
+     "13": 15,
+     "14": 15,
+     "15": 10,
+     "16": 10,
+     "17": 10,
+     "18": 10,
+     "19": 13,
+     "20": 30,
+     "21": 30,
+     "22": null,
+     "23": null,
+     "24": null,
+     "25": null,
+     "26": null,
+     "27": null,
+     "28": null
+    },
+    "maxGapByHour": {
+     "5": 30,
+     "6": 15,
+     "7": 5,
+     "8": 5,
+     "9": 15,
+     "10": 15,
+     "11": 15,
+     "12": 15,
+     "13": 15,
+     "14": 15,
+     "15": 10,
+     "16": 10,
+     "17": 10,
+     "18": 20,
+     "19": 20,
+     "20": 30,
+     "21": 30,
+     "22": null,
+     "23": null,
+     "24": null,
+     "25": null,
+     "26": null,
+     "27": null,
+     "28": null
+    },
+    "departuresByHour": {
+     "5": 2,
+     "6": 3,
+     "7": 12,
+     "8": 12,
+     "9": 8,
+     "10": 4,
+     "11": 4,
+     "12": 4,
+     "13": 4,
+     "14": 4,
+     "15": 6,
+     "16": 6,
+     "17": 6,
+     "18": 6,
+     "19": 4,
+     "20": 2,
+     "21": 2,
+     "22": 1
+    },
+    "departuresInDay": 90,
+    "departureSpan": {
+     "first": 328,
+     "last": 1333
+    },
+    "routeShortName": "FCX",
+    "routeVariant": null,
+    "routeLongName": "FCX - Friday Center Express",
+    "routeBranch": null,
+    "routeColor": "A8DBEA",
+    "routeType": 3,
+    "busSubType": "express",
+    "baseFare": null,
+    "day": "Weekday",
+    "headsign": "Westbound",
+    "tripStartFirst": 315,
+    "tripStartLast": 1320,
+    "researchFrequentService": {
+     "daytime15": false,
+     "daytime30": false,
+     "extended15": false,
+     "extended30": false
+    },
+    "nightService30": false,
+    "nightService60": false,
+    "nightService90": false,
+    "directionMiddayWait": 15,
+    "nightService": false,
+    "stopPeriodCoverageHeadways": {
+     "8552246": {
+      "amPeak": null,
+      "midday": 64,
+      "pmPeak": null,
+      "evening": 64,
+      "late": null,
+      "overnight": null
+     },
+     "8553494": {
+      "amPeak": 27,
+      "midday": 15,
+      "pmPeak": 10,
+      "evening": 48,
+      "late": null,
+      "overnight": null
+     },
+     "8554307": {
+      "amPeak": null,
+      "midday": 60,
+      "pmPeak": null,
+      "evening": 60,
+      "late": null,
+      "overnight": null
+     }
+    },
+    "stopOrder": [
+     "8547136",
+     "8554307",
+     "8554308",
+     "8554309",
+     "8554310",
+     "8552246",
+     "8554554",
+     "8553493",
+     "8553494",
+     "8553495",
+     "8514178"
+    ],
+    "stopPositions": [
+     0,
+     0.026,
+     0.0426,
+     0.2406,
+     0.2996,
+     0.3442,
+     0.6263,
+     0.9037,
+     0.9393,
+     0.9664,
+     1
+    ],
+    "arriveOnlyStops": [
+     "8514178"
+    ],
+    "stopHeadways": {
+     "8552246": 15,
+     "8553494": 15,
+     "8554307": 15
+    },
+    "stopPeriodHeadways": {
+     "8552246": {
+      "midday": 15,
+      "evening": 30
+     },
+     "8553494": {
+      "amPeak": 5,
+      "midday": 15,
+      "pmPeak": 10,
+      "evening": 25
+     },
+     "8554307": {
+      "midday": 15,
+      "evening": 30
+     }
+    },
+    "stopOwnDepartures": {
+     "8552246": {
+      "midday": 21,
+      "evening": 5
+     },
+     "8553494": {
+      "amPeak": 27,
+      "midday": 28,
+      "pmPeak": 24,
+      "evening": 9,
+      "overnight": 2
+     },
+     "8554307": {
+      "midday": 21,
+      "evening": 5
+     }
+    },
+    "stopOwnPeriodHeadways": {
+     "8552246": {
+      "midday": 15,
+      "evening": 30
+     },
+     "8553494": {
+      "amPeak": 5,
+      "midday": 15,
+      "pmPeak": 10,
+      "evening": 25
+     },
+     "8554307": {
+      "midday": 15,
+      "evening": 30
+     }
+    },
+    "stopTiers": {
+     "8553494": "30"
+    },
+    "minStopHeadway": 15,
+    "rowPeriodEdge": {
+     "amPeak": {
+      "from": 388,
+      "every": 5
+     },
+     "midday": {
+      "until": 563,
+      "every": 5,
+      "then": 15
+     }
+    },
+    "rowPeriodEdgeStop": "8514178",
+    "periodGapSpread": {
+     "amPeak": {
+      "low": 5,
+      "typical": 5,
+      "high": 15,
+      "buses": 27
+     },
+     "midday": {
+      "low": 5,
+      "typical": 15,
+      "high": 15,
+      "buses": 28
+     },
+     "pmPeak": {
+      "low": 10,
+      "typical": 10,
+      "high": 10,
+      "buses": 24
+     },
+     "evening": {
+      "low": 10,
+      "typical": 25,
+      "high": 30,
+      "buses": 9
+     }
+    },
+    "periodTopGaps": {
+     "amPeak": [
+      28,
+      15,
+      15
+     ],
+     "midday": [
+      15,
+      15,
+      15
+     ],
+     "pmPeak": [
+      10,
+      10,
+      10
+     ],
+     "evening": [
+      30,
+      30,
+      30
+     ],
+     "late": [
+      180,
+      0,
+      0
+     ],
+     "overnight": [
+      208,
+      30,
+      2
+     ]
+    },
+    "minStopHeadwayByPeriod": {
+     "amPeak": 5,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25
+    },
+    "rowOwnArrivalsByPeriod": {
+     "amPeak": 27,
+     "midday": 28,
+     "pmPeak": 24,
+     "evening": 9
+    },
+    "headsignMinStopHeadwayByPeriod": {
+     "amPeak": 5,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25
+    },
+    "fullTripFirst": 315,
+    "fullTripLast": 1320,
+    "worstDirectionPeriodCoverageHeadway": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 47,
+     "late": null,
+     "overnight": null
+    },
+    "worstDirectionHeadway": 15,
+    "worstDirectionHeadwayByPeriod": {
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "amPeak": 5
+    },
+    "stretchPeriodHeadway": {
+     "amPeak": 5,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 30,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodCoverage": {
+     "amPeak": 27,
+     "midday": 64,
+     "pmPeak": 10,
+     "evening": 64,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodSustained": {
+     "amPeak": true,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodSustainedMid": {
+     "amPeak": true,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodOneGap": {
+     "amPeak": false,
+     "midday": false,
+     "pmPeak": false,
+     "evening": false,
+     "late": false,
+     "overnight": false
+    },
+    "stretchPeriodTypical": {
+     "amPeak": null,
+     "midday": null,
+     "pmPeak": null,
+     "evening": null,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodEdge": {
+     "amPeak": {
+      "from": 387,
+      "every": 5,
+      "stretch": "main"
+     },
+     "midday": {
+      "until": 562,
+      "every": 5,
+      "then": 15,
+      "stretch": "main"
+     },
+     "evening": {
+      "until": 1212,
+      "every": 20,
+      "then": 30,
+      "stretch": "main"
+     }
+    },
+    "stretchRoutePeriodHeadway": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 30,
+     "late": null,
+     "overnight": null
+    },
+    "stretchPeriodRange": {
+     "amPeak": null,
+     "midday": null,
+     "pmPeak": null,
+     "evening": [
+      25,
+      30
+     ],
+     "late": null,
+     "overnight": null
+    },
+    "stretchNight30": false,
+    "stretchNight60": false,
+    "stretchNight90": false,
+    "stretchNightPartial30": false,
+    "stretchNightPartial60": false,
+    "stretchNightPartial90": false,
+    "stretchAllDayHeadway": 15,
+    "stretchRouteLimited": false,
+    "routeAllDayHeadway": 15,
+    "routeMiddayCap": 0,
+    "stretchMiddayWait": 15,
+    "stretchFrequentService": false,
+    "stretchResearchFrequentService": {
+     "daytime15": false,
+     "daytime30": false,
+     "extended15": false,
+     "extended30": false
+    },
+    "routeFilterHeadwayByPeriod": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "late": null,
+     "overnight": null
+    },
+    "directionFilterHeadwayByPeriod": {
+     "amPeak": 5,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "late": null,
+     "overnight": null
+    },
+    "routeEdgeWaitFailByPeriod": {
+     "amPeak": 7,
+     "evening": 8
+    },
+    "routeChartWindowHeadway": {
+     "frequentServiceWindow": 10,
+     "gradingWindow": 30
+    },
+    "routeChartWindowTrunkHeadway": {
+     "frequentServiceWindow": 10,
+     "gradingWindow": 30
+    },
+    "routeChartWindowEdgeWaitFail": {
+     "frequentServiceWindow": 0,
+     "gradingWindow": 0
+    },
+    "routeTrunkHeadwayByPeriod": {
+     "amPeak": 30,
+     "midday": 15,
+     "pmPeak": 10,
+     "evening": 25,
+     "late": null,
+     "overnight": null
+    },
+    "trunkStopMask": "1,*6,1*4",
+    "routeRunsByPeriod": {
+     "amPeak": true,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true,
+     "late": false,
+     "overnight": false
+    },
+    "stretchRole": "tail",
+    "stretchIndex": 0,
+    "stretchCovers": [
+     "main",
+     0
+    ],
+    "stretchMeta": {
+     "main": {
+      "stops": 5,
+      "refStop": "8553494",
+      "trips": 90,
+      "period": {
+       "amPeak": 5,
+       "midday": 15,
+       "pmPeak": 10,
+       "evening": 25,
+       "late": null,
+       "overnight": null
+      },
+      "noRegular": [],
+      "maxGap": {
+       "amPeak": 27,
+       "midday": 15,
+       "pmPeak": 10,
+       "evening": 30,
+       "late": null,
+       "overnight": null
+      },
+      "edge": {
+       "amPeak": {
+        "from": 387,
+        "every": 5
+       },
+       "midday": {
+        "until": 562,
+        "every": 5,
+        "then": 15
+       },
+       "evening": {
+        "until": 1212,
+        "every": 20,
+        "then": 30
+       }
+      },
+      "pooled": {
+       "midday": 15,
+       "evening": 25
+      },
+      "departuresByHour": {
+       "5": 2,
+       "6": 3,
+       "7": 12,
+       "8": 12,
+       "9": 8,
+       "10": 4,
+       "11": 4,
+       "12": 4,
+       "13": 4,
+       "14": 4,
+       "15": 6,
+       "16": 6,
+       "17": 6,
+       "18": 6,
+       "19": 4,
+       "20": 2,
+       "21": 2,
+       "22": 1
+      },
+      "span": {
+       "first": 327,
+       "last": 1332
+      },
+      "hourly": {
+       "5": 30,
+       "6": 15,
+       "7": 5,
+       "8": 5,
+       "9": 8,
+       "10": 15,
+       "11": 15,
+       "12": 15,
+       "13": 15,
+       "14": 15,
+       "15": 10,
+       "16": 10,
+       "17": 10,
+       "18": 10,
+       "19": 13,
+       "20": 30,
+       "21": 30
+      }
+     },
+     "tails": [
+      {
+       "refStop": "8554310",
+       "stops": 6,
+       "km": 2.71,
+       "trips": 26,
+       "maxGap": {
+        "amPeak": null,
+        "midday": 15,
+        "pmPeak": null,
+        "evening": 64,
+        "late": null,
+        "overnight": null
+       },
+       "edge": {
+        "midday": {
+         "from": 604,
+         "every": 15
+        },
+        "evening": {
+         "from": 1204,
+         "every": 30
+        }
+       },
+       "pooled": {
+        "midday": 15,
+        "evening": 30
+       },
+       "departuresByHour": {
+        "10": 4,
+        "11": 4,
+        "12": 4,
+        "13": 4,
+        "14": 5,
+        "20": 2,
+        "21": 2,
+        "22": 1
+       },
+       "span": {
+        "first": 604,
+        "last": 1324,
+        "gaps": [
+         [
+          894,
+          1204
+         ]
+        ]
+       },
+       "notThrough": [
+        "amPeak",
+        "pmPeak",
+        "late",
+        "overnight"
+       ],
+       "rows": {
+        "cadence": {},
+        "longestGap": {
+         "midday": 15,
+         "evening": 30
+        },
+        "consistent": [
+         "midday",
+         "evening"
+        ],
+        "hourly": {
+         "10": 15,
+         "11": 15,
+         "12": 15,
+         "13": 15,
+         "14": 13,
+         "20": 30,
+         "21": 30
+        },
+        "gapSpread": {
+         "midday": {
+          "low": 10,
+          "typical": 15,
+          "high": 15,
+          "buses": 21
+         },
+         "evening": {
+          "low": 30,
+          "typical": 30,
+          "high": 30,
+          "buses": 5
+         }
+        },
+        "topGaps": {
+         "midday": [
+          15,
+          15,
+          15
+         ],
+         "evening": [
+          30,
+          30,
+          30
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "mainStretchHourly": {
+     "5": 30,
+     "6": 15,
+     "7": 5,
+     "8": 5,
+     "9": 8,
+     "10": 15,
+     "11": 15,
+     "12": 15,
+     "13": 15,
+     "14": 15,
+     "15": 10,
+     "16": 10,
+     "17": 10,
+     "18": 10,
+     "19": 13,
+     "20": 30,
+     "21": 30
+    },
+    "mainStretchFirst": 327,
+    "mainStretchLast": 1332,
+    "rowSteadyByPeriod": {
+     "amPeak": true,
+     "midday": true,
+     "pmPeak": true,
+     "evening": true
+    },
+    "rowMeasuringStopEdge": {
+     "midday": {
+      "from": 604,
+      "every": 15
+     },
+     "evening": {
+      "from": 1204,
+      "every": 30
+     }
+    },
+    "frequentService": false,
+    "directionReading": {
+     "amPeak": null,
+     "midday": {
+      "headway": 15,
+      "edge": {
+       "until": 562,
+       "every": 5,
+       "then": 15
+      }
+     },
+     "pmPeak": null,
+     "evening": {
+      "headway": 48,
+      "edge": {
+       "until": 1332,
+       "every": 25
+      }
+     },
+     "late": null,
+     "overnight": null
+    }
+   }
+  }
+ ]
+}

@@ -8,7 +8,7 @@ import { publicTierOf } from '../shared/rules/frequency';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { todayIso } from './nowClock';
+import { agencyTodayIso } from './nowClock';
 import { gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
 
 export const COMPARISON_STALE_DAYS = 45;
@@ -97,7 +97,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
             : m.kind === 'unchanged' ? MCP_ANSWER_NOTES.changesRouteUnchanged : stepRows.length ? MCP_ANSWER_NOTES.changesRouteChanged(stepRows.length, day) : own.length ? MCP_ANSWER_NOTES.changesRouteSameOnMap(day) : MCP_ANSWER_NOTES.changesRouteNoStep(day);
           return { route: m.route, ...(m.name ? { name: m.name } : {}), result, ...(otherDays ? { runsOtherDays: otherDays, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(file.day ?? 'one day') } : {}), ...(own.length ? { frequencyChanges: own } : {}) };
         })),
-        ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
+        ...staleComparisonNote(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone))),
         howToRead: MCP_ANSWER_NOTES.changesHowToRead,
       };
     }
@@ -121,7 +121,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       } : {}),
       frequencyChanges: page.map(changeRow),
       frequencyChangeCount: stepChanges.length, ...(stepChanges.length < changes.length ? { sameOnTheMapNote: MCP_ANSWER_NOTES.changesSameOnMapCount(changes.length - stepChanges.length) } : {}), shown,
-      ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
+      ...staleComparisonNote(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone))),
       howToRead: MCP_ANSWER_NOTES.changesHowToRead,
       ...(changes.slice(from, from + size).some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),
       ...(from + size < changes.length ? { more: `Call again with offset ${from + size} for the next ${Math.min(size, changes.length - from - size)}.` } : {}),

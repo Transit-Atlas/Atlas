@@ -1,5 +1,6 @@
 import { STATUS_COLORS, getVehicleColors, type ColorVisionMode } from '../../shared/colors';
-import { routeShortLabel } from '../../shared/format';
+import { routeLabels, withToPrefix } from '../../shared/format';
+import { replacementBusText } from '../../shared/headsignDisplay';
 import { delayLabel } from '../../shared/vehicleCardModel';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 import { escapeHtml } from './escapeHtml';
@@ -38,8 +39,13 @@ export function vehicleTooltipHtml(v: LiveVehicle, colorMode: ColorVisionMode = 
   // The same schedule text and colour as the Live cards (vehicleCardModel delayLabel, colors getVehicleColors).
   const label = delayLabel(v);
   const color = v.status === 'no_data' ? 'var(--text-muted)' : getVehicleColors(v.status, colorMode).border;
-  const routeLabel = escapeHtml(routeShortLabel(v.routeShortName));
-  const headsign = v.headsign ? escapeHtml(v.headsign) : '';
+  // The route named as the route list names it (number and name, no "Route" word): routeLabels is the shared naming.
+  const parts = routeLabels({ shortName: v.routeShortName, longName: v.displayName || null, agencySlug: v.agencySlug });
+  const routeLabel = escapeHtml([parts.primary, parts.secondary].filter(Boolean).join(' '));
+  // Where it is going, in the vehicle card's own words (withToPrefix): "to Spadina", never a bare place name.
+  const destination = v.headsign?.trim() ? withToPrefix(v.headsign.trim()) : '';
+  const replacement = replacementBusText(v.replacementBus) ?? '';
+  const headsign = escapeHtml([destination, replacement].filter(Boolean).join(' · '));
   const speed = v.speedKmh != null ? escapeHtml(speedText(v.speedKmh)) : null;
   return `
     <div style="font-family:'Inter',ui-sans-serif,sans-serif;padding:8px 10px;min-width:130px;line-height:1.4;">

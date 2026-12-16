@@ -4,7 +4,9 @@ import LegendItem from '../ui/LegendItem';
 import { niceAxis } from './ProfileBars';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { AXIS_W } from './sparkParts';
-import { CHART_LABEL, CHART_COUNT, CHART_TEXT } from './useActivePart';
+import { CHART_LABEL, CHART_TEXT } from './useActivePart';
+import HoverReadout from './HoverReadout';
+import { SPARK_BAR_OPACITY } from './SparkBar';
 
 /** One dot on the line: a value at a place along the x axis. */
 export interface LinePoint {
@@ -120,8 +122,9 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
           {second && <LegendItem kind="line" color={SECOND_LINE_COLOR}>{second.name}</LegendItem>}
         </div>
       )}
-      <div className={`h-5 truncate ${CHART_TEXT}`} aria-hidden="true">
-        {shown && <><span className={CHART_COUNT}>{shown.label}</span> {shown.sentence}</>}
+      {/* CIV-6073: the route card's hover read-out, above the chart at its right edge. */}
+      <div className="h-5 truncate text-right" aria-hidden="true">
+        {shown && <HoverReadout>{shown.label}: {shown.sentence}</HoverReadout>}
       </div>
       <div ref={ref} role="img" aria-label={label} aria-describedby={tableId} tabIndex={0} className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">
         {width > 0 && (
@@ -142,7 +145,7 @@ export default function LineChart({ points, label, yTitle, formatY, height = 240
             {bars && real.map((p, i) => {
               const w = Math.max(2, Math.min(colW * BAR_SHARE, BAR_MAX_W)), lower = stackOf.get(p) ?? 0;
               return (
-                <g key={`b${i}`} data-bar>
+                <g key={`b${i}`} data-bar className={i === hover ? 'opacity-100' : SPARK_BAR_OPACITY.active}>
                   <rect x={px(p.x) - w / 2} y={py(p.y)} width={w} height={Math.max(0, py(lower) - py(p.y))} fill={LINE_COLOR} />
                   {lower > 0 && <rect data-bar-lower x={px(p.x) - w / 2} y={py(lower)} width={w} height={Math.max(0, py(0) - py(lower))} fill={SECOND_LINE_COLOR} />}
                 </g>

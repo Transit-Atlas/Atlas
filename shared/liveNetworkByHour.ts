@@ -1,6 +1,6 @@
 /**
  * CIV-3763 (CIV-3319 step 2; Ryan, 2026-12-01, round 4 "1": one chart at the top that switches on hover): Studio Fleet's
- * whole-network counts through the day, one reading each hour, for the chart to show when a row ("In service now", "not on
+ * whole-network counts through the day, one reading each hour, for the chart to show when a row ("In service", "not on
  * a trip", "at garages") is hovered. Read from the recorder's own snapshots, which carry the three counts every minute
  * (LiveSnapshotV2.network, CIV-2939): no new file and no write.
  *
@@ -10,7 +10,7 @@
  */
 import { dayTypeOfDow, type DayType } from './rules/days';
 import { SPARKLINE_HOURS, toGtfsHour } from './rules/periods';
-import { serviceDayStartEpoch } from './liveVehicleDelay';
+import { epochSecOfLocalWallTime } from './liveVehicleDelay';
 import type { LiveSnapshotV2 } from './liveContract';
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -40,10 +40,15 @@ export function networkHourPlan(nowSec: number, timeZone: string, hours: readonl
   const todayType = dayTypeOfDow(new Date(noonOf(0) * 1000).getUTCDay());
   let k = 1;
   while (k < 7 && dayTypeOfDow(new Date(noonOf(k) * 1000).getUTCDay()) !== todayType) k++;
-  const noon = new Date(noonOf(k) * 1000);
-  const midnight = serviceDayStartEpoch(noonOf(k), timeZone);
-  const date = noon.toISOString().slice(0, 10);
-  return { date, day: todayType, slots: hours.map(hour => ({ hour, atSec: midnight + hour * 3600 + 1800 })) };
+  const noonDate = new Date(noonOf(k) * 1000);
+  const date = noonDate.toISOString().slice(0, 10);
+  // Each slot is half past its chart hour on the wall clock (hour 25 is 1:30 AM the next morning), read in the
+  // agency's zone: elapsed hours from a start read an hour out whenever the clocks change in between.
+  const slots = hours.map(hour => {
+    const wallDate = new Date(Date.UTC(noonDate.getUTCFullYear(), noonDate.getUTCMonth(), noonDate.getUTCDate() + Math.floor(hour / 24)));
+    return { hour, atSec: epochSecOfLocalWallTime({ year: wallDate.getUTCFullYear(), month: wallDate.getUTCMonth() + 1, day: wallDate.getUTCDate(), hour: hour % 24, minute: 30 }, timeZone) };
+  });
+  return { date, day: todayType, slots };
 }
 
 /** A reading counts for its hour when it was taken within half an hour before the slot (the recorder writes every minute). */

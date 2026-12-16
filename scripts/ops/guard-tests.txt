@@ -5,6 +5,7 @@ local-api/__tests__/buildStatsApiSpend.test.ts
 local-api/__tests__/buildStatsJob-6006.test.ts
 local-api/__tests__/devServerHandlers-6006.test.ts
 local-api/__tests__/liveReadKeyFile-5732.test.ts
+local-api/__tests__/localOnly-6079.test.ts
 local-api/__tests__/publishedFiles.test.ts
 mcp/agencyLookup-5340.test.ts
 mcp/agencyWithRouteWords-1806.test.ts
@@ -319,6 +320,7 @@ src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts
 src/apps/live/components/__tests__/noReplacementBusesNotice.test.ts
 src/apps/studio/__tests__/agencyCardOnce-5554.test.ts
+src/apps/studio/__tests__/fleetNowPanel.test.tsx
 src/apps/studio/__tests__/liveVehiclesOnlyPanel.test.ts
 src/apps/studio/__tests__/studioBusSearch-6001.test.tsx
 src/apps/studio/__tests__/studioBuses-5994.test.tsx
@@ -332,6 +334,7 @@ src/apps/studio/__tests__/studioNoDataLiveList.test.tsx
 src/apps/studio/__tests__/studioRouteNotes-6048.test.ts
 src/apps/studio/__tests__/studioRunningRoutes-6000.test.tsx
 src/apps/studio/__tests__/studioSharedGuard.test.ts
+src/components/Interval/__tests__/agencyCardLivePills.test.tsx
 src/components/Interval/__tests__/cardFigureRowGuard.test.tsx
 src/components/Interval/__tests__/civ987CardDump.test.tsx
 src/components/Interval/__tests__/hourBarColour-6065.test.tsx
@@ -368,6 +371,8 @@ src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
+src/components/ui/__tests__/figureCard-6071.test.ts
+src/components/ui/__tests__/hintLabel-6074.test.tsx
 src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx

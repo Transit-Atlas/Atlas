@@ -125,7 +125,8 @@ export const ANALYTICS_COPY = {
   /** The top source's line and its 14-day line. */
   sourceShare: (percent: string) => `${percent} of visits`,
   sourceShorter: (days: number, source: string, percent: string) => `Last ${days} days: ${source}, ${percent}`,
-  ownVisits: 'May include the Atlas team’s own visits. Open the site with ?atlas_internal=1 to leave yours out.',
+  /** CIV-6072 (Ryan, of the Internal tab: "it never showed anything in the first place"): the tab is gone; this one line stays. */
+  ownVisits: 'Atlas’s own visits aren’t counted when the site is opened with ?atlas_internal=1.',
   /** "On this page" labels, one or two words each (Ryan, 2026-11-22: "On this page stuff is supposed to be 1-2 words max"). */
   nav: { overview: 'Overview', daily: 'Visitors', actions: 'Actions', sources: 'Sources', pages: 'Pages', where: 'Locations' },
   actions: 'What Visitors Did',
@@ -152,9 +153,6 @@ export const ANALYTICS_COPY = {
     unreachable: 'Google Analytics couldn’t be reached',
   },
   loading: LOADING_LABEL,
-  // CIV-5774 (Ryan: "split up ... all the analytics page(s) into internal and external"): Atlas's own visits never reach Google
-  // Analytics (shared/internalTest.ts), so the Internal tab has no figures. Not asked for: this wording.
-  internalNone: 'Atlas’s own visits aren’t counted: Google Analytics never loads on this machine, the local network or a browser opened with ?atlas_internal=1, so there are no Internal figures. Everything on the External tab is outside visitors.',
   totals: { visits: 'Visits', visitors: 'Visitors', pageViews: 'Page views', visitSeconds: 'Time per visit', returning: 'Returning visitors' },
   pages: 'Top Pages',
   where: 'Where Visitors Are',
@@ -173,7 +171,8 @@ export const ANALYTICS_COPY = {
   daily: 'Visitors per Day',
   dailyAxis: 'Visitors',
   /** The line's hover sentence and screen-reader text for one day. */
-  daySentence: (visitors: string) => `${visitors} visitors`,
+  daySentence: (visitors: string, returning: string | null = null) => `${visitors} visitors${returning == null ? '' : `, ${returning} returning`}`,
+  dayStackSentence: (fresh: string, returning: string) => `${fresh} new, ${returning} returning`,
   dailyLabel: (days: number) => `Line chart of visitors per day over the last ${days} days`,
   // CIV-5783 test (Ryan, 2026-12-14): both charts side by side until he picks one.
   dailyOptionA: 'A: Bar and line',

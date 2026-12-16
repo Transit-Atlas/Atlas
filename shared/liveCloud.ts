@@ -8,7 +8,7 @@ import { LIVE_READ_ORIGIN, liveReadPath } from './rules/paths.js';
 /** The Worker's address (workers.dev). */
 export const LIVE_CLOUD_ORIGIN = LIVE_READ_ORIGIN;
 
-/** CIV-2939: the cloud reader's path for an agency's latest whole-network vehicle count (Fleet's "In service now"). */
+/** CIV-2939: the cloud reader's path for an agency's latest whole-network vehicle count (Fleet's "In service"). */
 export const LIVE_NETWORK_COUNT_PATH = liveReadPath('network-count');
 /** Its URL for an agency. */
 export const liveCloudNetworkCountUrl = (slug: string) => `${LIVE_CLOUD_ORIGIN}${LIVE_NETWORK_COUNT_PATH}?agency=${encodeURIComponent(slug)}`;
