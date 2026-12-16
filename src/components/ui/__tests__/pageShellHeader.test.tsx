@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import PageShell, { HEADER_COLUMN } from '../PageShell';
+import { MAIN_CONTENT_ID } from '../../SiteHeader';
 
 const SRC = join(__dirname, '../../..');
 
@@ -37,5 +38,15 @@ describe('the site header is the same width on every page (CIV-4614)', () => {
     const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(f => /\.tsx$/.test(f) && !f.includes('__tests__'));
     const users = files.filter(f => /<SiteHeader\b/.test(readFileSync(join(SRC, f), 'utf8')));
     expect(users.map(f => f.split(sep).join('/'))).toEqual(['components/ui/PageShell.tsx']);
+  });
+});
+
+// CIV-6113: the shell's main is the skip link's target, focusable without joining the Tab order.
+describe('skip link target (CIV-6113)', () => {
+  it('gives main the shared id and a programmatic tab stop', () => {
+    const { container } = render(<PageShell><p>Body</p></PageShell>);
+    const main = container.querySelector('main');
+    expect(main).toHaveAttribute('id', MAIN_CONTENT_ID);
+    expect(main).toHaveAttribute('tabindex', '-1');
   });
 });

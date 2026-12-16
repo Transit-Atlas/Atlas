@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import SiteHeader from '../SiteHeader';
+import SiteHeader, { MAIN_CONTENT_ID } from '../SiteHeader';
 import SiteFooter from '../SiteFooter';
 
 /**
@@ -33,7 +33,7 @@ export default function PageShell({ variant = 'docs', footer = true, maxWidth = 
     return () => ro.disconnect();
   }, []);
   return (
-    <main ref={mainRef} className="flex min-h-screen flex-col overflow-x-clip bg-[var(--bg-app)] py-8 text-[var(--text-primary)]">
+    <main ref={mainRef} id={MAIN_CONTENT_ID} tabIndex={-1} className="flex min-h-screen flex-col overflow-x-clip bg-[var(--bg-app)] py-8 text-[var(--text-primary)]">
       <div ref={headerRef} data-page-header className="sticky top-0 z-30 -my-3 bg-[var(--bg-app)] py-3">
         <div className={HEADER_COLUMN}><SiteHeader /></div>
       </div>

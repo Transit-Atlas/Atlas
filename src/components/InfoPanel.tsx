@@ -1,5 +1,5 @@
 import { BACK_PLACES, backLinkLabel } from '../../shared/backLinks';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useId } from 'react';
 import { DROPDOWN_PANEL, dropdownAnim, Z_MODAL_BG, TRANSITION_SLOW } from '../styles';
 import { FEATURES as BASE_FEATURES } from '../../shared/config';
 import { PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from '../hooks/useMediaQuery';
@@ -26,6 +26,7 @@ export type InfoFeatureFilter = 'all' | 'live' | 'history';
 import { ABOUT_PANEL_TOGGLE } from '../utils/cardLayer';
 import { useCloseOnOutsideClick } from '../hooks/useCloseOnOutsideClick';
 import { usePanelOpen } from '../hooks/usePanelOpen';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 export type { HelpTopic };
 /** What the help and agency views read about the agency they were opened from (HelpContext and OpenInfoOptions share it). */
 type HelpDetails = {
@@ -91,6 +92,10 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
   const visible = usePanelOpen(open, onClose);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  // CIV-6113: this panel is a modal dialog like FilterPanel's, so it carries the role and name and traps focus;
+  // the name is whichever header title is showing (home's line or the current page's heading).
+  const titleId = useId();
+  useDialogFocus(panelRef, open);
 
   // Close on click outside the panel (allows background elements to receive hover/clicks); not on the header's (i) (CIV-5553).
   useCloseOnOutsideClick(open, panelRef, onClose, ABOUT_PANEL_TOGGLE);
@@ -159,6 +164,10 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
     <div className={`fixed inset-0 ${Z_MODAL_BG} pointer-events-none`}>
       <div
         ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className={`${DROPDOWN_PANEL} ${dropdownAnim(visible)} pointer-events-auto`}
         onClick={e => e.stopPropagation()}
       >
@@ -171,11 +180,12 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
             }`}
           >
             {/* The panel's one name, the same words as the buttons that open it and the back links to it (page-names refactor). */}
-            <p className="text-sm font-black text-[var(--text-primary)]">{PAGE_NAMES.aboutPage}</p>
+            <p id={view === 'home' ? titleId : undefined} className="text-sm font-black text-[var(--text-primary)]">{PAGE_NAMES.aboutPage}</p>
           </div>
 
-          {/* Back (arrow only) + current page title */}
-          <div 
+          {/* Back (arrow only) + current page title. Inert while hidden, so its button can't be tabbed to (CIV-6113). */}
+          <div
+            inert={view === 'home'}
             className={`absolute inset-y-0 left-5 right-12 flex items-center gap-1.5 transition-all ${TRANSITION_SLOW} ${
               view !== 'home' ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'
             }`}
@@ -189,7 +199,7 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
               }}
               label={backLinkLabel(view === 'agency-detail' ? BACK_PLACES.agencies : view === 'measure-bunching' || view === 'measure-late' ? MEASUREMENTS_TITLE : view === 'source-credit' ? BACK_PLACES.sources : BACK_PLACES.aboutAtlas)}
             />
-            <h2 className={`${PANEL_HEADER_TITLE} truncate min-w-0`}>
+            <h2 id={view !== 'home' ? titleId : undefined} className={`${PANEL_HEADER_TITLE} truncate min-w-0`}>
               {headerTitle}
             </h2>
           </div>

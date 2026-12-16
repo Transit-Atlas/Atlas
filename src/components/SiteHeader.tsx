@@ -3,7 +3,7 @@ import AppLink from './ui/AppLink';
 import { FEATURE_ROUTES, FEATURES } from '../../shared/config';
 import { showResearchLinks } from '../data/research';
 import AtlasLogo from './AtlasLogo';
-import { ATLAS_BYLINE, DOCS_PAGE_TITLE, GO_TO_ATLAS_LABEL, INTERNAL_NAV_LABEL, SITE_NAV_LABEL } from '../../shared/noticeCopy';
+import { ATLAS_BYLINE, DOCS_PAGE_TITLE, GO_TO_ATLAS_LABEL, INTERNAL_NAV_LABEL, SKIP_TO_CONTENT, SITE_NAV_LABEL } from '../../shared/noticeCopy';
 import { ABOUT_PATH, DOCS_PATH } from '../../shared/pagePaths';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { HEADER_TAG_INTERNAL } from '../../shared/siteMode';
@@ -13,6 +13,9 @@ import { HOME_PATH } from '../../shared/rules/paths';
 /** Where the shared header's and footer's logo goes: the About home page (#1509). */
 export const ABOUT_HOME_PATH = ABOUT_PATH;
 
+/** The id of the shared page shell's main element, the skip link's target (CIV-6113). */
+export const MAIN_CONTENT_ID = 'main-content';
+
 /**
  * The shared page header. Its logo always opens the About home page and "Go to Atlas" opens the map (#1509; Ryan,
  * 2026-11-14: "like we already have the go to atlas button so confusing"), so the two never lead to the same place.
@@ -20,7 +23,9 @@ export const ABOUT_HOME_PATH = ABOUT_PATH;
  */
 export default function SiteHeader({ showWordmark = true }: { showWordmark?: boolean }) {
   return (
-    <header className="flex flex-col gap-y-3">
+    <header className="relative flex flex-col gap-y-3">
+      {/* CIV-6113: hidden until keyboard focus reaches it, then the way past the header to the page's main content. */}
+      <a href={`#${MAIN_CONTENT_ID}`} className="absolute left-0 top-0 z-50 h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)] focus:h-auto focus:w-auto focus:overflow-visible focus:[clip-path:none] focus:rounded-full focus:border focus:border-[var(--border-primary)] focus:bg-[var(--bg-panel)] focus:px-3 focus:py-1.5 focus:text-sm focus:font-bold focus:text-[var(--text-primary)]">{SKIP_TO_CONTENT}</a>
       {/* CIV-1872 : the local-only links, in the same text style, on their
           own row above the public ones; dev server only. */}
       {FEATURES.internal && (

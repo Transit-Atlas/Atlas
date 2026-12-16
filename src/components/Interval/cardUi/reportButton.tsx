@@ -7,6 +7,8 @@ import { openAtlasProblemEmail } from '../../../utils/reportIssue';
 import { trackEvent } from '../../../lib/analytics';
 import { FEATURES } from '../../../../shared/config';
 import { PHONE_MEDIA_QUERY } from '../../../hooks/useMediaQuery';
+import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useDialogFocus } from '../../../hooks/useDialogFocus';
 import Pill from '../../ui/Pill';
 import { PanelCloseButton } from '../../ui/PanelHeader';
 import { CLOSE_PLACES, closeLabel, REPORT_A_PROBLEM, reportFormHint, REPORT_NEEDS_FREQUENCY_DETAIL, REPORT_NEEDS_REASON, CHANGE_LABEL, REPORT_MAP_SPOT_QUESTION, REPORT_CATEGORY_QUESTION, REPORT_DETAILS_REQUIRED, REPORT_DETAILS_PLACEHOLDER } from '../../../../shared/noticeCopy';
@@ -147,6 +149,8 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
   const [selectedCategory, setSelectedCategory] = React.useState<ReportCategoryKey | null>(null);
   const reportButtonRef = React.useRef<HTMLButtonElement>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
+  // CIV-6113: like the other dialogs, focus moves in, stays inside and returns on close.
+  useDialogFocus(formRef, isOpen);
   const [reportCardPosition, setReportCardPosition] = React.useState<{ top: number; left: number; width: number } | null>(null);
 
   const updateReportCardPosition = React.useCallback(() => {
@@ -249,6 +253,9 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
     onClose?.();
   };
 
+  // CIV-6113: Escape closes the form the same way its close button does.
+  useEscapeKey(reset, isOpen);
+
   const toggleReason = (reason: string, setter: React.Dispatch<React.SetStateAction<string[]>>) => {
     setter(current => current.includes(reason) ? current.filter(item => item !== reason) : [...current, reason]);
   };
@@ -308,6 +315,7 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
         >
           <form
             ref={formRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={dialogTitleId}

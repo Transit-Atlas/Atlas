@@ -96,7 +96,7 @@ export function RouteHistoryCard({
     // The regular route card's frame, title and rows (RouteCardTitle, direction rows): the agency name
     // above the title goes back to the agency, as on the map's route card.
     // On phones it opens in the map route card's bottom sheet (#1028 item 23).
-    <div className={sheetMode ? bottomSheetFrameClass(sheetVisible && sheetEntered) : sidebarCardFrame(sheetVisible && sheetEntered)} style={sheetMode ? undefined : frameStyle}>
+    <div inert={!sheetVisible} className={sheetMode ? bottomSheetFrameClass(sheetVisible && sheetEntered) : sidebarCardFrame(sheetVisible && sheetEntered)} style={sheetMode ? undefined : frameStyle}>
     {/* The report form takes the card's width, as on the map's route card. */}
     <div data-report-anchor="true" className={sheetMode ? bottomSheetBodyClass(sheetExpanded) : SIDEBAR_CARD_BODY}>
     {sheetMode && <BottomSheetHandle expanded={sheetExpanded} handle={sheetHandle} />}

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { FLOATING_CARD, PANEL_ENTER_TOP, TRANSITION_SLOW } from '../../styles';
 import Reveal from '../ui/Reveal';
@@ -62,14 +62,26 @@ export function ChipMenu({ label, active, open, onToggle, panelClassName, classN
   up?: boolean;
   children: ReactNode;
 }) {
+  // CIV-6113: the popup state and Escape match the shared MenuButton, so a screen reader hears whether the menu is
+  // open and Escape closes it with focus back on the chip. The panel is a plain popup (its rows are toggle buttons and
+  // some hold a search box), not a menu, so `aria-haspopup` is generic rather than "menu".
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      onToggle();
+      buttonRef.current?.focus();
+    }
+  };
   return (
-    <div className={`relative ${width ?? ''} ${className}`}>
-      <button onClick={onToggle} className={`${topBarChipClass(active)} ${width ? 'w-full' : ''}`} aria-label={ariaLabel}>
+    <div className={`relative ${width ?? ''} ${className}`} onKeyDown={onKeyDown}>
+      <button ref={buttonRef} onClick={onToggle} className={`${topBarChipClass(active)} ${width ? 'w-full' : ''}`} aria-label={ariaLabel} aria-haspopup="true" aria-expanded={open} aria-controls={open ? panelId : undefined}>
         {label}
         {arrow && <ChevronDown className={`ml-1 w-3.5 h-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}
         <ChipDot show={active} />
       </button>
-      {open && <div className={`${up ? CHIP_PANEL.replace('top-10', 'bottom-full mb-2') : CHIP_PANEL} ${panelClassName} ${width ? 'left-0 w-full' : ''}`}>{children}</div>}
+      {open && <div id={panelId} className={`${up ? CHIP_PANEL.replace('top-10', 'bottom-full mb-2') : CHIP_PANEL} ${panelClassName} ${width ? 'left-0 w-full' : ''}`}>{children}</div>}
     </div>
   );
 }

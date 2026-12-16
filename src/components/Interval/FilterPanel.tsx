@@ -1,6 +1,6 @@
 import { BACK_PLACES, backLinkLabel } from '../../../shared/backLinks';
 import { shortDate } from '../../../shared/dateText';
-import React, { Fragment, useState, useEffect, useMemo } from 'react';
+import React, { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import { Settings, SlidersHorizontal } from 'lucide-react';
 import { CompareSidePicker, SideBadge, type CompareSide } from './CompareControl';
 import { TOP_BAR_ICON_BTN, DROPDOWN_PANEL, dropdownAnim, TRANSITION_BASE, Z_MODAL_TOP, CARD_NOTE, CARD_NOTICE } from '../../styles';
@@ -37,6 +37,7 @@ import { countText } from '../../../shared/numberText';
 import SearchBox from '../ui/SearchBox';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { usePanelOpen } from '../../hooks/usePanelOpen';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { HIDDEN_ROUTES_KEY } from '../../../shared/rules/paths';
 import { filterDegradedFeeds, filterHiddenRoutes, groupHiddenRoutesByAgency, hiddenRouteRegionList } from './filterPanelLists';
 
@@ -208,6 +209,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     setDegradedFeedsQuery('');
   };
   const visible = usePanelOpen(open, close);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open);
 
   const selectHiddenRouteRegion = (region: string) => {
     if (region === '') {
@@ -333,6 +336,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           onClick={close}
         >
           <div
+            ref={dialogRef}
+            tabIndex={-1}
             className={`${DROPDOWN_PANEL} ${dropdownAnim(visible)}`}
             onClick={e => e.stopPropagation()}
             role="dialog"
