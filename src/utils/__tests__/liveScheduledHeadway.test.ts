@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { liveNotRunningNow, liveScheduledHeadway, liveScheduledRows, liveScheduledRowsNow, noTripsInPeriodLine } from '../../../shared/liveScheduledHeadway';
+import { liveNotRunningNow, liveScheduledHeadway, liveScheduledRows, liveScheduledRowsNow, noTripsInPeriodLine, notRunningLine } from '../../../shared/liveScheduledHeadway';
 import { branchDisplayPeriodHeadway } from '../../../shared/routeFacts';
 import { liveNotRunningText } from '../../../shared/noticeCopy';
 import ttc96json from './fixtures/ttc-96-weekday.json';
@@ -74,6 +74,17 @@ describe('not running right now (CIV-5765, CIV-5788)', () => {
   it('MiWay 108 late at night: not running, no next trip that day, no Scheduled line', () => {
     expect(liveNotRunningNow(miway108, 'miway', '108', at('23:30'))).toBe(liveNotRunningText(null));
     expect(rowsAt('23:30')).toEqual([]);
+  });
+  // CIV-6247 (TTC 86 on 2026-12-16 at 5:34 AM: "Not running right now." above its own buses): before 6 AM the clock is still on the
+  // day before, but the morning's first trips may be out, or be the next ones.
+  it('before 6 AM the new day\'s first trips count: the next one is named, and once one is under way nothing says it isn\'t running', () => {
+    const tuesday = (hhmm: string) => new Date(`2026-12-15T${hhmm}:00-05:00`);
+    expect(liveNotRunningNow(miway108, 'miway', '108', tuesday('03:00'))).toBe(liveNotRunningText('5:12 AM'));
+    expect(liveNotRunningNow(miway108, 'miway', '108', tuesday('05:13'))).toBeNull();
+    // The night's timetable alone says otherwise at 5:13: the fault itself.
+    const rows = miway108.features.map(f => f.properties as object);
+    expect(notRunningLine(rows, 'overnight', 24 * 60 + 5 * 60 + 13)).toBe(liveNotRunningText(null));
+    expect(notRunningLine(rows, 'overnight', 24 * 60 + 5 * 60 + 13, rows)).toBeNull();
   });
   it('guard: no minute of the weekday gives a Scheduled line while the route is not running', () => {
     for (let m = 6 * 60; m < 24 * 60; m += 5) {

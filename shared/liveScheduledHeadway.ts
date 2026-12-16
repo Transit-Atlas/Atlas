@@ -1,5 +1,6 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
-import type { DayType } from './rules/days';
+import { dayTypeOfDow, type DayType } from './rules/days';
+import { MINUTES_PER_DAY } from './rules/periods';
 import { buildCurrentRoute } from './routeCardRoute';
 import { buildDirectionGroups, routeDirectionOverrides, type RouteDirectionOverrides } from './routeCardDirectionGroups';
 import { routeKeyForShortName } from './routeKey';
@@ -208,19 +209,34 @@ export function liveNotRunningNow(
 ): string | null {
   const route = liveRouteNow(fc, slug, routeShortName, now);
   if (!route) return null;
-  return notRunningLine(route.rows, route.period, liveServiceMinute(slug, now));
+  const line = notRunningLine(route.rows, route.period, liveServiceMinute(slug, now));
+  if (line == null || liveServiceMinute(slug, now) < MINUTES_PER_DAY) return line;
+  // CIV-6247: before 6 AM the new day's own first trips may be out already (notRunningLine's `newDay`).
+  const newDay = liveRouteNow(fc, slug, routeShortName, now, null, dayTypeOfDow(localDow(now.getTime(), LIVE_AGENCY_TIMEZONES[slug])));
+  return notRunningLine(route.rows, route.period, liveServiceMinute(slug, now), newDay?.rows ?? []);
 }
 
-/** The line for a route's rows at a period and minute of its service day (liveNotRunningNow), shared with route_now. */
-export function notRunningLine(rows: ReadonlyArray<object>, period: TimePeriod, minute: number): string | null {
+/**
+ * The line for a route's rows at a period and minute of its service day (liveNotRunningNow), shared with route_now. Before 6 AM
+ * that day is the previous one (serviceDayOf), so its minute is past 24:00. CIV-6247: `newDay`, the rows of the day whose own
+ * service has begun, then count too: TTC 86 at 5:34 AM read "Not running right now." on the night's timetable alone, with the
+ * morning's first buses out. One of its trips under way means it runs; else its first trip can be the next one.
+ */
+export function notRunningLine(rows: ReadonlyArray<object>, period: TimePeriod, minute: number, newDay: ReadonlyArray<object> = []): string | null {
   const at = scheduledAtMinute(rows as Parameters<typeof routeRuns>[0], minute);
-  if (at && !at.running) return liveNotRunningText(at.next != null ? clockTime(at.next) : null);
+  const morning = minute >= MINUTES_PER_DAY ? scheduledAtMinute(newDay as Parameters<typeof routeRuns>[0], minute - MINUTES_PER_DAY) : null;
+  if (morning?.running) return null;
+  if (at && !at.running) {
+    const next = [at.next, morning?.next != null ? morning.next + MINUTES_PER_DAY : null].filter((t): t is number => t != null);
+    return liveNotRunningText(next.length ? clockTime(Math.min(...next)) : null);
+  }
   return noTripsInPeriodLine(rows as Array<{ departuresByHour?: Record<string, number> | null }>, period);
 }
 
-/** The route's rows now (the agency's day and clock hour's period), or one card direction's. */
-function liveRouteNow(fc: GeoJSON.FeatureCollection | undefined, slug: string, routeShortName: string, now: Date, dirId: number | null = null) {
-  const { day, hour } = liveAgencyDayHour(slug, now);
+/** The route's rows now (the agency's day, or `ofDay`, and clock hour's period), or one card direction's. */
+function liveRouteNow(fc: GeoJSON.FeatureCollection | undefined, slug: string, routeShortName: string, now: Date, dirId: number | null = null, ofDay: DayType | null = null) {
+  const { day: serviceDay, hour } = liveAgencyDayHour(slug, now);
+  const day = ofDay ?? serviceDay;
   const period = periodKeyForHour(hour);
   const routeKey = fc ? routeKeyForShortName(slug, fc.features, routeShortName, day) : null;
   const route = fc && routeKey && period ? buildCurrentRoute(routeKey, { [slug]: fc }, day, period) : null;
