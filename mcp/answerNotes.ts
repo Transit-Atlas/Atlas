@@ -104,6 +104,8 @@ export const MCP_ANSWER_NOTES = {
   branchShared: "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
   // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
   routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.`,
+  // Atlas-Internal#1783 (CIV-5353 b3): a mistyped name loosely matched a route and the answer never said no route matches it.
+  routeAskedNoExactMatch: (asked: unknown, found: string) => `No route matches "${asked}" exactly; these figures are for ${found}. Say so when you give them: no route matches the name asked for, and the figures that follow are ${found}'s.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
   // #1518 (round 5 AG3): asked about route 7 "in Ottawa", an answer never said STO (Gatineau) also serves the area.
   otherAgenciesAlong: (agency: string) => `Other agencies Atlas lists apart from ${agency}, with a stop within ${ALONG_ROUTE_METRES} m of one of this route's stops. Always name them in the answer, even when the question names ${agency}: say you gave ${agency}'s route and they also serve the area.`,
@@ -337,6 +339,10 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5765 (Ryan, 2026-12-14: "instead of justs aying its not running right now").
   routeNoTripsNow: (line: string) => `${line} (Live's own line: the route's schedule has no trip under way now, or none in this part of the day). Say it isn't running right now, with the next trip's time where the line gives it; give no scheduled figure from another time of day.`,
   routeNowReading: 'Give the time of the reading with every figure. These figures cover the last half hour only; for how the route usually runs, use route_reliability or route_bunching. route_now has no lateness figure (how far behind schedule): asked how late a route is, say Atlas has none for right now, then give route_reliability\'s late share for the latest week, naming that week\'s dates.',
+  // Atlas-Internal#1812 (CIV-5353 b3): a vehicle marked standing read as a stalled car; standing can mean a terminal, a hold or out of service.
+  standingVehicle: (minutes: number) => `A vehicle marked standing has not moved in ${minutes} minutes. Standing can mean a terminal, a hold, or out of service: say one of those may be why it stands, and never read it as a stalled vehicle.`,
+  // Atlas-Internal#1793 (CIV-5353 b3): every label read as the Live map's own; the last stop passed is from the recordings, the next stop is the vehicle card's own.
+  vehicleStopSources: `lastStopPassed comes from ${LIVE}'s recordings over the last half hour, while nextStop (or atStop) is the stop ${LIVE}'s vehicle card shows: the two do not come from the same place. Give each with its source, and never say every label is just as ${LIVE} shows it.`,
 
   // liveTools.ts
   // #2305 (CIV-4500): asked how late TTC 29 runs, an assistant gave only its schedule and never said Live doesn't record the 29.
@@ -434,6 +440,8 @@ export const MCP_ANSWER_NOTES = {
   // onDemandTools.ts
   // CIV-5353 b3 (Atlas-Internal#1837, OD7): "is that zone permanent?" gave its last day but not its hours.
   zoneLastDay: (lastDay: string) => `This zone runs until its last day, ${longDate(lastDay) ?? lastDay}, and not after it. Give that date and the zone's serviceHours together whenever you say whether or how long it runs.`,
+  // Atlas-Internal#1820 (CIV-5353 b3): a holiday rule in a zone's hoursNote read as Atlas's own finding; it is the zone data's own note, and Atlas models no holidays for fixed routes.
+  zoneHolidayNote: `hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.`,
   noZoneOutline: 'This service has no zone outline: the map draws it as its pickup stops, counted in pickup.',
   cantPlace: (place: unknown, name: string | undefined) => `Atlas can't place "${place}" for ${name} here (it places a corner or station by the agency's stops), so these are all its zones.`,
   // CIV-4539 (OD1): the answer gave the zone asked about and left out the agency's other zones the tool listed.

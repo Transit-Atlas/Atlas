@@ -85,6 +85,13 @@ function metresBetweenZones(a: GeoJSON.Geometry | null, b: GeoJSON.Geometry | nu
 /** #2247 (CIV-4385): a zone the agency publishes no hours for says so, rather than leaving the hours out. */
 const NO_HOURS = "Atlas has no hours for this zone: the agency's zone map and page give none. Say so; don't guess them.";
 
+/**
+ * Atlas-Internal#1820 (CIV-5353 b3): a zone note naming a holiday rule is the zone data's own note; sent only where the
+ * note names one, so an answer passes it on as that note and carries no holiday rule to a fixed route.
+ */
+export const holidayHoursNote = (note: string | null | undefined) =>
+  note && /holiday|christmas|thanksgiving|easter|statutory|\bday\b/i.test(note) ? { hoursNoteNote: MCP_ANSWER_NOTES.zoneHolidayNote } : {};
+
 /** One zone as the map's zone card words it. */
 function zoneText(service: OnDemandServiceDetails, areaName: string | undefined) {
   const z = resolveOnDemandZone(service, areaName);
@@ -93,7 +100,7 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
     zone: areaName ?? z.serviceName ?? null,
     service: z.serviceName ?? null,
     serviceHours: hours.length ? hours : z.serviceHours ?? null,
-    ...(z.hoursNote ? { hoursNote: z.hoursNote } : {}),
+    ...(z.hoursNote ? { hoursNote: z.hoursNote, ...holidayHoursNote(z.hoursNote) } : {}),
     // #2344 (CIV-4973): a zone with a known last day says the date, not just that it ends "after its last day".
     ...(z.validUntil ? { lastDay: z.validUntil, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.validUntil) } : {}),
     ...(!hours.length && !z.serviceHours && !z.hoursNote ? { noHours: NO_HOURS } : {}),

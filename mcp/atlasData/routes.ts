@@ -280,6 +280,23 @@ function afterLinePrefix<R extends Pick<RouteRows, 'shortName' | 'name' | 'longN
 /** #1816: a word that is all digits, without its leading zeros ("02" is "2"); any other word as it is. */
 const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
 
+/**
+ * Atlas-Internal#1783 (CIV-5353 b3): whether a name asked for is this route's own name exactly (its number, name or long
+ * name as plain words, a "Line" dropped either way, or its id), as opposed to a route findRoute matched loosely.
+ */
+export function routeMatchesExactly<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName'>>(route: R, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return false;
+  const words = (s: string) => nameWords(s).map(numberWord).join(' ');
+  const asked = words(q);
+  if (!asked) return false;
+  const names = [route.shortName, route.name, route.longName ?? ''];
+  if (names.some(n => words(n) === asked || words(withoutLine(n.toLowerCase())) === words(withoutLine(q)))) return true;
+  const r = route as { key?: string; routeIds?: string[] };
+  const ids = [r.key ?? '', ...(r.routeIds ?? [])].map(n => n.toLowerCase());
+  return ids.includes(q) || ids.includes(`id:${q}`);
+}
+
 /** CIV-4981: whether every word typed is one of a route's words (its number, name and long name), with two words at least. */
 function holdsEveryWord(r: Pick<RouteRows, 'shortName' | 'name' | 'longName'>, query: string): boolean {
   return nameWords(query).length >= 2 && routesHoldingWords([r], query).length > 0;

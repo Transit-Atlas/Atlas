@@ -289,6 +289,19 @@ function vehicleLists(r: NowResult, core: readonly DirectionNow[], mapVehicles: 
   return { listed, directionCounts, vehiclesWhere };
 }
 
+/**
+ * Atlas-Internal#1812 and #1793 (CIV-5353 b3): sent only when the case is in the answer: a vehicle marked standing (it
+ * can mean a terminal, a hold or out of service), and a stop from the vehicle card beside the last stop passed (the two
+ * come from different places). A route with neither gets neither note.
+ */
+export const routeNowVehicleNotes = (directions: ReadonlyArray<ReadonlyArray<{ standing?: unknown; nextStop?: unknown; atStop?: unknown }>>) => {
+  const vehicles = directions.flat();
+  return {
+    ...(vehicles.some(v => v.standing) ? { standingNote: MCP_ANSWER_NOTES.standingVehicle(NOW_RECENT_MIN) } : {}),
+    ...(vehicles.some(v => v.nextStop || v.atStop) ? { vehicleStopsNote: MCP_ANSWER_NOTES.vehicleStopSources } : {}),
+  };
+};
+
 export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   // CIV-3233: the next live arrivals at a stop, from the Live stop card's own reader (shared/computeLiveStop.ts through
   // atlas-live-read /live/stop), with each gap between them judged by route_now's bunched and gapped rule at that stop.
@@ -466,6 +479,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
 
     // The reading's day and time in the agency's time zone ("Mon, Nov 16, 6:01 PM"), so an answer never reads as today's when it isn't.
     const { listed, directionCounts, vehiclesWhere } = vehicleLists(r, core, mapVehicles, now);
+    const wheres = r.directions.map(d => vehiclesWhere(d));
     const asOf = r.asOf != null ?localStamp(r.asOf, timeZone) : null;
     const base = { agency: a.name, route: routeName(a, s.name, s.longName), source: nowSourceText(a.slug) };
     if (r.stale) {
@@ -476,7 +490,8 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       asOf, dataAgeMin: sixtiethsToTenth(r.ageSec ?? 0), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       ...notRunning,
-      directions: r.directions.map(d => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), ...(own && directionOtherPatternStops(own).length ? { otherPatternStops: directionOtherPatternStops(own) } : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: vehiclesWhere(d),...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
+      directions: r.directions.map((d, i) => { const c = pairedCore(core, d.vehicleIdsNow); const own = directions.find(x => x.directionId === d.directionId); return { direction: d.direction, ...(own ? directionStopsInOrder(own) : {}), ...(own && directionOtherPatternStops(own).length ? { otherPatternStops: directionOtherPatternStops(own) } : {}), scheduled: scheduledFor(d.directionId, d.direction), ...directionCounts(listed(d)), vehiclesWhere: wheres[i],...(c?.gaps ? { gapsNow: liveLineText({ from: c.gaps.rangeFrom, longest: c.gaps.longest.min } as Pick<LiveRowGap, 'from' | 'longest'> as LiveRowGap) } : {}), bunchedNow: d.bunchedNow, gappedNow: d.gappedNow, noneSeen: d.noneSeen, ...(d.wentPastNow.length ? { wentPastNow: d.wentPastNow } : {}), longestWait: d.longestWait, lastHalfHour: d.lastHalfHour }; }),
+      ...routeNowVehicleNotes(wheres),
       definitions: {
         bunched: bunchedText(cutoffs.bunchedWithinMin),
         gapped: `${gappedText(cutoffs.gappedFactor)} Each stop's scheduled gap is Atlas's own for this period (branches that share a stop count together).`,
