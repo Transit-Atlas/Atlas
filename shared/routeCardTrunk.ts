@@ -195,7 +195,7 @@ export function stretchSharedGap(
   group: { directionFeatures?: ShapeProperties[] },
   period: TimePeriod,
   headway: number | null,
-): { every: number; gap: number; gaps?: readonly number[] } | undefined {
+): { every: number; gap: number; gaps?: readonly number[]; acrossEnd?: true } | undefined {
   if (period === 'all' || headway == null || !group.directionFeatures) return undefined;
   const meta = stretchMetaFeature(group.directionFeatures);
   const gap = meta?.stretchPeriodGap?.[period];

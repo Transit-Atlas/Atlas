@@ -276,6 +276,8 @@ export interface StretchPeriodGap {
   gap: number;
   /** CIV-6261: both long waits, shorter first, where a second one starts in the period and ends after it. Words only. */
   gaps?: number[];
+  /** CIV-6261: the only long wait is the one across the period's end, so the card shows the same lines as it did without it. */
+  acrossEnd?: true;
 }
 
 /** CIV-5029: a row's D6 reading, with both long waits where there are two (`gap` is the longer). */
@@ -294,7 +296,7 @@ export function periodOneGap(stretchTimes: readonly number[], start: number, end
   if (across == null) return inside;
   // The wait inside the period still decides every number; `gaps` only adds the second wait to the words.
   if (inside) return { ...inside, gaps: [inside.gap, across].sort((x, y) => x - y) };
-  return namedLongWaits(steady.gaps, steady.every)?.length === 0 ? { every: steady.every, gap: across } : null;
+  return namedLongWaits(steady.gaps, steady.every)?.length === 0 ? { every: steady.every, gap: across, acrossEnd: true } : null;
 }
 
 /**

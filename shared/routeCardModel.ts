@@ -227,9 +227,12 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     // often repeats its number. It is left out when it shows exactly the same number as a main row of the group, and kept
     // whenever they differ (or it words a late start or early end). Only on the card (stretchValues): the stop card's
     // no-number words and the lists read the model as before.
-    const repeats = sharedRow != null && stretchValues && !sharedRow.edgeText && sharedRow.unevenLow == null && rows.some(row => {
+    // CIV-6261: a row and a line that both name only the wait across the period's end repeat each other, as they did without the words.
+    const acrossEndWords = sharedGap?.acrossEnd ? headwayPeriodShape(sharedGap) : undefined;
+    const repeats = sharedRow != null && stretchValues && (!sharedRow.edgeText || sharedRow.edgeText === acrossEndWords) && sharedRow.unevenLow == null && rows.some(row => {
       if (row.feature.stretchRole !== 'main' || row.night) return false;
       const v = row.display(null).value;
+      if (acrossEndWords != null && v.edgeText === acrossEndWords) return !v.isLimited;
       // A main row reading the range from that number to its short end (#1502) repeats it too.
       return !v.isLimited && !v.headwayLabel && (v.trunkHeadway ?? v.headway) === sharedRow.headway;
     });
@@ -251,6 +254,8 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       const mainRowIsTrunk = pieces.trunk.t === 'reading' && rows.some(row => {
         if (row.feature.stretchRole !== 'main' || row.night) return false;
         const v = row.display(null).value;
+        const gap = trunkValue != null ? trunkGap(trunkValue) : undefined;
+        if (gap?.acrossEnd && v.edgeText === headwayPeriodShape(gap)) return !v.isLimited;
         return !v.isLimited && !v.headwayLabel && (v.trunkHeadway ?? v.headway) === trunkValue;
       });
       shared = trunkValue == null ? shared : mainRowIsTrunk ? null : {

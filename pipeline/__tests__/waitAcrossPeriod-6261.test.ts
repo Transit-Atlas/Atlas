@@ -20,7 +20,7 @@ const AIRPORT = at('18:54', '19:09', '19:24', '19:39', '19:53', '20:08', '20:23'
 
 describe('CIV-6261: the wait across the end of a part of the day', () => {
   it('the 54 toward the airport: every 15, with one 30 min gap, not "until 10:38 PM"', () => {
-    expect(periodOneGap(AIRPORT, ...EVENING)).toEqual({ every: 15, gap: 30 });
+    expect(periodOneGap(AIRPORT, ...EVENING)).toEqual({ every: 15, gap: 30, acrossEnd: true });
     expect(periodEdgeWithEdgeWaits(AIRPORT, ...EVENING, 15)).toBeNull();
     // Words only: the number the map reads is untouched.
     const evening = stretchPeriods({ kind: 'main', stops: ['a'], refStop: 'a', lengthKm: 8, times: AIRPORT, nightTimes: [], tripCount: AIRPORT.length } as never).evening;
