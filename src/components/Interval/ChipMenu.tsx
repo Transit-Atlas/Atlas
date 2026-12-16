@@ -1,4 +1,4 @@
-import { useCallback, createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, useMemo } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { PillLabelValue } from '../ui/PillCount';
 import { ChevronDown } from 'lucide-react';
@@ -81,6 +81,21 @@ export function chipRowRoom(el: HTMLElement, shortWidth = 0): number {
   return room;
 }
 
+const ChipRowsTogetherContext = createContext<{ allFit: boolean; report: (id: string, fits: boolean) => void } | null>(null);
+
+/** Chip rows that always look alike (Compare's two sides, CIV-6136): every row shows its values, or none does. */
+export function ChipRowsTogether({ children }: { children: ReactNode }) {
+  const [tight, setTight] = useState<ReadonlySet<string>>(() => new Set());
+  const report = useCallback((id: string, fits: boolean) => setTight(was => {
+    if (was.has(id) !== fits) return was;
+    const next = new Set(was);
+    if (fits) next.delete(id); else next.add(id);
+    return next;
+  }), []);
+  const value = useMemo(() => ({ allFit: tight.size === 0, report }), [tight, report]);
+  return <ChipRowsTogetherContext.Provider value={value}>{children}</ChipRowsTogetherContext.Provider>;
+}
+
 /**
  * One measured answer for a chip row: true while every pill's value fits the room the row has, false (every pill
  * back to its short name, dot as usual) when the whole row would not fit. Never measured while a menu is open
@@ -88,14 +103,18 @@ export function chipRowRoom(el: HTMLElement, shortWidth = 0): number {
  * changed its width. Each answer is settled before the browser paints. Off (`enabled` false) is always the short form.
  */
 export function useChipValuesFit(ref: RefObject<HTMLElement | null>, { enabled, frozen }: { enabled: boolean; frozen: boolean }): boolean {
+  const together = useContext(ChipRowsTogetherContext);
+  const id = useId();
   const [showValues, setShowValues] = useState(true);
   /** The long row's width, kept while short so the values come back only when the room does. */
   const needed = useRef(0);
   /** The short row's width, once it has been short: tells a Compare side whether the row has its own line. */
   const short = useRef(0);
-  const showRef = useRef(showValues);
+  /** What the row really shows: its own answer, unless another row it goes with doesn't fit. */
+  const shown = enabled && showValues && (together?.allFit ?? true);
+  const showRef = useRef(shown);
   const frozenRef = useRef(frozen);
-  useLayoutEffect(() => { showRef.current = showValues; frozenRef.current = frozen; });
+  useLayoutEffect(() => { showRef.current = shown; frozenRef.current = frozen; });
   const check = useCallback(() => {
     const el = ref.current;
     if (!el || frozenRef.current) return;
@@ -106,7 +125,12 @@ export function useChipValuesFit(ref: RefObject<HTMLElement | null>, { enabled, 
     if (!enabled || frozen) return;
     if (showRef.current) check(); else setShowValues(true);
   }, [enabled, frozen, check]);
-  useLayoutEffect(() => { if (enabled) check(); }, [enabled, showValues, check]);
+  useLayoutEffect(() => { if (enabled) check(); }, [enabled, shown, check]);
+  const report = together?.report;
+  useLayoutEffect(() => {
+    report?.(id, !enabled || showValues);
+    return () => report?.(id, true);
+  }, [report, id, enabled, showValues]);
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el || typeof ResizeObserver === 'undefined') return;
@@ -117,7 +141,7 @@ export function useChipValuesFit(ref: RefObject<HTMLElement | null>, { enabled, 
     for (const box of new Set([el, bar, side?.parentElement, ...Array.from(beside ?? [])])) if (box) ro.observe(box);
     return () => ro.disconnect();
   }, [ref, enabled, check]);
-  return enabled && showValues;
+  return shown;
 }
 
 /** Gives every chip inside one row the row's one measured answer (the row's own box is `fitRef`, its open menu freezes it). */
