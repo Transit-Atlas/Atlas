@@ -9,6 +9,10 @@
  *
  * CIV-3199: the weekly MCP question bank (.github/workflows/mcp-bank-weekly.yml) starts here too, Mondays at 12:05 UTC.
  *
+ * CIV-6237: the Monday feed refresh's starter (.github/workflows/refresh-monday.yml) starts here too, every night at 06:05
+ * UTC (1:05 AM Toronto in winter). That workflow starts a refresh only on Mondays and only once a week; the other nights
+ * show the chain still works.
+ *
  * Secret (wrangler secret put GITHUB_DISPATCH_TOKEN): a fine-grained token for Transit-Atlas/Atlas with Actions: read and
  * write, nothing else. No HTTP route: only the cron starts a run.
  */
@@ -24,6 +28,9 @@ const UPTIME_CHECK = 'uptime-check.yml';
 /** CIV-3199: the weekly AI question bank, Mondays after that morning's deploy. */
 const MCP_BANK_WEEKLY = 'mcp-bank-weekly.yml';
 export const MCP_BANK_UTC = { weekday: 1, hour: 12, minute: 5 };
+/** CIV-6237: decides itself whether this week's refresh is due. Just after GitHub's own Monday 06:00 UTC backup timer. */
+const REFRESH_MONDAY = 'refresh-monday.yml';
+export const REFRESH_MONDAY_UTC = { hour: 6, minute: 5 };
 /** The daily deploy's start, inside the Vercel ignored-build step's daily window (scripts/vercel-ignore-build.sh). */
 export const DAILY_DEPLOY_UTC = { hour: 10, minute: 5 };
 
@@ -54,18 +61,22 @@ export const dispatchDailyDeploy = (env: Env, fetcher: typeof fetch = fetch) => 
 /** A real check (dry_run false): a dispatched run defaults to a dry run, which posts nothing. */
 export const dispatchUptimeCheck = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, UPTIME_CHECK, { dry_run: 'false' }, fetcher);
 
+/** For real (dry_run false): a dispatched run defaults to a dry run, which starts nothing. */
+export const dispatchRefreshMonday = (env: Env, fetcher: typeof fetch = fetch) => dispatch(env, REFRESH_MONDAY, { dry_run: 'false' }, fetcher);
+
 /** Which workflows a cron firing at this time starts. */
 export function workflowsFor(scheduledTime: number): string[] {
   const at = new Date(scheduledTime);
   const daily = at.getUTCHours() === DAILY_DEPLOY_UTC.hour && at.getUTCMinutes() === DAILY_DEPLOY_UTC.minute;
   const bank = at.getUTCDay() === MCP_BANK_UTC.weekday && at.getUTCHours() === MCP_BANK_UTC.hour && at.getUTCMinutes() === MCP_BANK_UTC.minute;
-  return [UPTIME_CHECK, ...(daily ? [DAILY_DEPLOY] : []), ...(bank ? [MCP_BANK_WEEKLY] : [])];
+  const refresh = at.getUTCHours() === REFRESH_MONDAY_UTC.hour && at.getUTCMinutes() === REFRESH_MONDAY_UTC.minute;
+  return [UPTIME_CHECK, ...(refresh ? [REFRESH_MONDAY] : []), ...(daily ? [DAILY_DEPLOY] : []), ...(bank ? [MCP_BANK_WEEKLY] : [])];
 }
 
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
     const results = await Promise.allSettled(workflowsFor(controller.scheduledTime).map(async workflow => {
-      await (workflow === DAILY_DEPLOY ? dispatchDailyDeploy(env) : workflow === MCP_BANK_WEEKLY ? dispatch(env, MCP_BANK_WEEKLY, undefined, fetch) : dispatchUptimeCheck(env));
+      await (workflow === DAILY_DEPLOY ? dispatchDailyDeploy(env) : workflow === REFRESH_MONDAY ? dispatchRefreshMonday(env) : workflow === MCP_BANK_WEEKLY ? dispatch(env, MCP_BANK_WEEKLY, undefined, fetch) : dispatchUptimeCheck(env));
       console.log(`started ${workflow} on main`);
     }));
     const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');

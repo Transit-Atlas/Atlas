@@ -37,10 +37,11 @@ describe('Live draws only its own routes (CIV-1090)', () => {
     expect(map.setFilter).not.toHaveBeenCalled();
   });
 
-  it('matches a Live route and nothing else', () => {
+  it('matches every route of an analyse-all agency and nothing else (CIV-6170)', () => {
     expect(matches({ agencySlug: 'ttc', routeShortName: '504' })).toBe(true);
-    // TTC buses, GO and MiWay sections stayed drawn in Live before (Ryan's 2026-10-28 screenshot).
-    expect(matches({ agencySlug: 'ttc', routeShortName: '96' })).toBe(false);
+    // Outside the old hand lists (the 10 checked streetcars and the 33): Live follows every TTC route since CIV-6088.
+    expect(matches({ agencySlug: 'ttc', routeShortName: '96' })).toBe(true);
+    expect(matches({ agencySlug: 'ttc', routeShortName: '86' })).toBe(true);
     expect(matches({ agencySlug: 'go', routeShortName: '41' })).toBe(false);
     expect(matches({ agencySlug: 'miway', routeShortName: '30' })).toBe(false);
   });

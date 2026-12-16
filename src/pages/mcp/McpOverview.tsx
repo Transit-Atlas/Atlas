@@ -7,7 +7,9 @@ import { countText, decimalText, percentText } from '../../../shared/numberText'
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import FigureTile, { changeLine, FigureTiles } from '../../components/ui/FigureTile';
 import { PARAGRAPH } from './mcpShared';
+import { useEffect } from 'react';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { useMcpFiguresReadReport } from '../McpPageLayout';
 
 const O = C.overview;
 /** Calls per question to one decimal ("3.4"); none without a question. */
@@ -26,6 +28,10 @@ export const OVERVIEW_ORDER_ANALYTICS: { top: readonly TileKey[]; bottom: readon
 
 export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_COMBINED }: { include?: readonly McpInclude[]; who?: string; order?: typeof OVERVIEW_ORDER_COMBINED }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?overview=1`, d => d as McpOverviewResponse);
+  // CIV-6102: tell the page when these figures were read, once they are usable.
+  const readAt = load.state === 'ready' && load.data?.available && Array.isArray(load.data.rows) ? load.readAt : null;
+  const reportReadAt = useMcpFiguresReadReport();
+  useEffect(() => { if (readAt) reportReadAt(readAt); }, [readAt, reportReadAt]);
   if (load.state === 'loading') return null; // Usage, below, says it's loading
   const data = load.data;
   if (!data?.available || !Array.isArray(data.rows)) return <p className={PARAGRAPH}>{O.unavailable}</p>;

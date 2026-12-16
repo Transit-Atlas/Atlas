@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MCP_TESTERS_API_URL, MCP_TOOL_CHART_MIN_CALLS, usageWindowStartIso } from '../../../shared/mcpTesters';
 import { countText, percentText } from '../../../shared/numberText';
 import { MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientKey } from '../../../shared/mcpTestTally';
@@ -18,6 +18,7 @@ import ExpandDialog from '../../components/ui/ExpandDialog';
 import ArrowLink from '../../components/ui/ArrowLink';
 import { CARD_NOTE, EXPAND_DIALOG_WIDTH } from '../../styles';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { CHART_PANEL_PADDED } from '../pageStyles';
 import { PARAGRAPH, TT, clientName } from './mcpShared';
 
@@ -83,6 +84,13 @@ function ToolScatter({ tools, columns, days }: { tools: McpCallTotal[]; columns:
 export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days }: { include?: readonly McpInclude[]; hostedOnly?: boolean; days?: number }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?calls=1`, d => d as McpCallsResponse);
   const windowed = useFetchJson(days ? `${MCP_TESTERS_API_URL}?calls=1&since=${encodeURIComponent(usageWindowStartIso(days))}` : null, d => d as McpCallsResponse);
+  // CIV-6102: tell the page when these figures were read, once they are usable (the windowed chart read counts too).
+  const readAts = [
+    load.state === 'ready' && load.data && (load.data.hosted || load.data.local) ? load.readAt : null,
+    windowed.state === 'ready' && windowed.data?.since ? windowed.readAt : null,
+  ];
+  const reportReadAt = useMcpFiguresReadReport();
+  useEffect(() => { readAts.forEach(r => { if (r) reportReadAt(r); }); }, [readAts.join(','), reportReadAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const [view, setView] = useState<'app' | 'version'>('app');
   const [allVersions, setAllVersions] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);

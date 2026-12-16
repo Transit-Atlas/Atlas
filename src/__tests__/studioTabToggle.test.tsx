@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Studio from '../apps/studio/Studio';
 import { MODE_EASE_MS } from '../components/ModeTransition';
+import type { SettingsSection } from '../components/Interval/FilterPanel';
+import { AGENCY_COLUMN } from '../../shared/noticeCopy';
 
 import { PageMapOverlayProvider } from '../context/PageMapOverlay';
 // CIV-3188 (b): YRT has vehicles on the Live map and no weekly figures yet; the MBTA has neither here.
@@ -27,16 +29,21 @@ function setup(url: string) {
   return tabs;
 }
 
-// #1747: with no page open, Studio's top bar still holds the Settings gear.
+// #1747: with no page open, the shared Settings gear still shows in Studio's top bar, alone (the general
+// settings only). The gear itself now lives in the shared bar (HeaderControls, see topBarSharedControls.test.tsx);
+// Studio publishes the sections it adds to it, and with no page open there are none.
 describe('Studio with no page open (#1747)', () => {
-  it('shows the Settings gear in the top bar, alone', async () => {
-    const tabs = document.createElement('div');
-    const header = document.createElement('div');
-    document.body.append(tabs, header);
-    render(<MemoryRouter initialEntries={['/studio']}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={tabs} headerPortal={header} settings={{ lightMode: true, setLightMode: () => {}, showMapLegend: true, setShowMapLegend: () => {}, dataSaver: false, setDataSaver: () => {} }} /></PageMapOverlayProvider></MemoryRouter>);
+  it('publishes no Settings sections, so the shared gear shows the general settings alone', () => {
+    const captured: { sections: readonly SettingsSection[] | null } = { sections: null };
+    render(<MemoryRouter initialEntries={['/studio']}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={null} headerPortal={null} onSettingsSections={s => { captured.sections = s; }} /></PageMapOverlayProvider></MemoryRouter>);
     expect(screen.queryByText('live panel')).toBeNull();
-    // CIV-5733: it folds in (ModeFoldSlot), so it is named once the fold has opened.
-    expect((await within(header).findAllByRole('button', { name: /settings/i })).length).toBe(1);
+    expect(captured.sections?.map(s => s.title)).toEqual([]);
+  });
+
+  it('publishes the agency section on a Fleet page, for the shared gear to show in Studio', () => {
+    const captured: { sections: readonly SettingsSection[] | null } = { sections: null };
+    render(<MemoryRouter initialEntries={['/studio/fleet/ttc']}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={null} headerPortal={null} onSettingsSections={s => { captured.sections = s; }} /></PageMapOverlayProvider></MemoryRouter>);
+    expect(captured.sections?.map(s => s.title)).toEqual([AGENCY_COLUMN]);
   });
 });
 

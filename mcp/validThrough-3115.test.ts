@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { staleNote, validThrough } from './toolHelpers';
+import { validThrough } from './toolHelpers';
+import * as toolHelpers from './toolHelpers';
 
 // CIV-3115 (Ryan's exact text, 2026-11-27): the MCP's "schedule valid through" never shows the placeholder cap.
 describe('MCP schedule valid through, feed with no end date (CIV-3115)', () => {
@@ -12,7 +13,7 @@ describe('MCP schedule valid through, feed with no end date (CIV-3115)', () => {
   it('a feed with a real end keeps its date', () => {
     expect(validThrough({ lastFeedExpiry: '20270601' }, '2026-11-27')).toBe('2027-06-01');
   });
-  it('no older-file note against the placeholder cap', () => {
-    expect(staleNote({ lastFeedExpiry: '20281126', noFeedEnd: true }, '20271231')).toEqual({});
+  it('the older-file warning stays deleted: its zip reads retired in CIV-3633 and trip times read the published timetable', () => {
+    expect('staleNote' in toolHelpers).toBe(false);
   });
 });

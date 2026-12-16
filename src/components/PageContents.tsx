@@ -115,7 +115,7 @@ export function headingScrolledPast(entry: { isIntersecting: boolean; boundingCl
 /** CIV-5503: the one top offset of the side menu on wide screens, with or without its "On this page" title. */
 export const MENU_TOP = 'lg:pt-14';
 
-export default function PageContents({ items, title, links, back }: { items: readonly PageContentsItem[]; title?: string; links?: readonly PageContentsLink[]; back?: PageContentsBack }) {
+export default function PageContents({ items, title, links, back, updated }: { items: readonly PageContentsItem[]; title?: string; links?: readonly PageContentsLink[]; back?: PageContentsBack; updated?: string }) {
   // Show the page title above the list once the real heading has scrolled up out of view.
   const [titleVisible, setTitleVisible] = useState(false);
   useEffect(() => {
@@ -212,9 +212,15 @@ export default function PageContents({ items, title, links, back }: { items: rea
             ))}
           </div>
   ) : null;
+  // CIV-6102 (Ryan: "should this go underneath the on this page instead"): when the page's figures were read, as one
+  // small quiet line under the menu's sections. On narrow screens the side menu is not shown, so the page shows the
+  // same line under its title instead (the page renders that copy); this copy is wide screens only.
+  const updatedBox = updated ? (
+          <p data-contents-updated className={`${linksBox ? 'mt-4 ' : ''}hidden text-xs leading-5 text-[var(--text-muted)] lg:block`}>{updated}</p>
+  ) : null;
   if (single) {
-    return linksBox ? (
-      <nav aria-label={ON_THIS_PAGE_LABEL} className={`mb-8 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0 ${MENU_TOP}`}>{linksBox}</nav>
+    return linksBox || updatedBox ? (
+      <nav aria-label={ON_THIS_PAGE_LABEL} className={`mb-8 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0 ${MENU_TOP}`}>{linksBox}{updatedBox}</nav>
     ) : null;
   }
   return (
@@ -260,6 +266,7 @@ export default function PageContents({ items, title, links, back }: { items: rea
         </div>
         {linksBox}
       </details>
+      {updatedBox}
     </nav>
   );
 }

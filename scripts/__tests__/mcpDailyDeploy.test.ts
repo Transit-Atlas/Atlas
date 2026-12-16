@@ -40,6 +40,16 @@ describe('the hosted MCP deploys with the site (CIV-3258)', () => {
     expect(wf).toMatch(/- name: Check the hosted MCP, atlas-live-read and the site run the same commit/);
   });
 
+  it('the failure reporter judges the beta hook by its own outcome, without failing the deploy', () => {
+    expect(wf).toContain('id: beta');
+    // The step must fail when the hook does: a swallowed failure would leave its outcome "success".
+    expect(wf).toMatch(/curl -fsS -X POST "\$HOOK" .*\|\| \{ echo "::error::.*; exit 1; \}/);
+    expect(wf).toContain("BETA_OUTCOME: ${{ steps.beta.outcome }}");
+    const reporter = wf.slice(at('Report a failed daily deploy'));
+    expect(reporter).toContain('[ "$BETA_OUTCOME" = "failure" ]');
+    expect(reporter).toContain('[ "$JOB_STATUS" = "success" ] && [ -z "$soft_failed" ]');
+  });
+
   it("the MCP steps don't run after a failed atlas hook (no always() on them)", () => {
     const mcp = wf.slice(at('Checkout the site\'s commit'), at('Say the MCP deploy failed'));
     expect(mcp).not.toMatch(/always\(\)/);

@@ -7,7 +7,7 @@ describe('reader-facing Live text', () => {
   const v3 = (dates: string[]) => ({ window: { dates } }) as unknown as LiveV3;
   const noon = (d: string) => Date.parse(`${d}T12:00:00Z`);
   const texts: string[] = [
-    dashboardUnavailable('burlington', '1')!.reason,
+    dashboardUnavailable('burlington', '1', false)!.reason,
     freshness(v3(['2026-10-14']), '505', noon('2026-10-15')).text,
     freshness(v3(['2026-10-01']), '505', noon('2026-10-15')).text,
     freshness(v3([]), '505', noon('2026-10-15')).text,
