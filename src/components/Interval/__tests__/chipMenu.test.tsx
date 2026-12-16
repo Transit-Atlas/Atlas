@@ -1,7 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AGENCIES_FILTER_LABEL } from '../../../../shared/noticeCopy';
+import type { Agency } from '../../../App';
 import { ChipMenu, ChipOptions } from '../ChipMenu';
+import { AgenciesChip } from '../FilterChips';
 
 afterEach(cleanup);
 
@@ -17,6 +20,13 @@ function Harness() {
       />
     </ChipMenu>
   );
+}
+
+const AGENCIES = [{ slug: 'ttc', name: 'Toronto Transit Commission', region: 'Ontario' }, { slug: 'halifax', name: 'Halifax Transit', region: 'Nova Scotia' }] as unknown as Agency[];
+
+function AgenciesHarness() {
+  const [open, setOpen] = useState(false);
+  return <AgenciesChip agencies={AGENCIES} selectedAgencies={new Set(AGENCIES.map(a => a.slug))} setSelectedAgencies={() => {}} bounds={null} open={open} onToggle={() => setOpen(v => !v)} />;
 }
 
 // CIV-6113: a chip menu carries its popup state like the shared MenuButton, and Escape closes it with focus
@@ -62,6 +72,24 @@ describe('ChipMenu popup (CIV-6113)', () => {
       expect(document.activeElement).toBe(chip);
     } finally {
       window.removeEventListener('keydown', onKeyDown);
+    }
+  });
+
+  it('closes the Agencies menu from its search box, and leaves the card behind it alone', () => {
+    const dismiss = vi.fn();
+    window.addEventListener('keydown', dismiss);
+    try {
+      render(<AgenciesHarness />);
+      const chip = screen.getByRole('button', { name: AGENCIES_FILTER_LABEL });
+      fireEvent.click(chip);
+      const search = document.querySelector('input')!;
+      search.focus();
+      fireEvent.keyDown(search, { key: 'Escape' });
+      expect(chip).toHaveAttribute('aria-expanded', 'false');
+      expect(dismiss).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(chip);
+    } finally {
+      window.removeEventListener('keydown', dismiss);
     }
   });
 });
