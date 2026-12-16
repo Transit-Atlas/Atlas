@@ -103,6 +103,7 @@ const CATALOG_FIELDS: Record<Exclude<keyof AgencyCatalogEntry, 'shows' | 'feedCr
   slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true,
   region: true, cities: true, officialName: true, commonName: true, nameQualifier: true, searchAliases: true, websiteUrl: true,
   lastFeedExpiry: true, noFeedEnd: true, noFeedEndRolling: true, timetableChangedAt: true, listingEndedOn: true,
+  temporaryService: true, temporaryUntil: true,
   lastSupplementalFeeds: true, lastRefreshedAt: true, lastFeedCheckAt: true, expiredFeedCheckCount: true, expiredFeedCheckSince: true,
   rolloutNotice: true, pmtilesPending: true, issueUrl: true, issueUrls: true, overrideNote: true, overrideNoteRoutes: true,
   correctionNotices: true, hiddenReason: true, staged: true, feedReviewStatus: true, feedQuality: true, dataLicense: true,
