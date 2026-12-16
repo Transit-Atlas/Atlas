@@ -66,3 +66,19 @@ it('a greyed pill has no number, cannot be picked, and says why: not followed, o
     fireEvent.click(pill);
   }
 });
+
+it('a mode with no service today keeps its greyed pill, in its place (CIV-6094)', () => {
+  // The ferry runs on Saturdays only, so today's (Weekday) routes have no ferry at all.
+  const ferry = { type: 'Feature', geometry: null, properties: { routeId: '999', routeShortName: '999', routeLongName: '999', routeType: 4, day: 'Saturday' } };
+  const layersWithFerry = { ttc: { type: 'FeatureCollection', features: [...(layers as never as { ttc: { features: unknown[] } }).ttc.features, ferry] } } as never;
+  render(
+    <AgencyCard agency={agency} layers={layersWithFerry} day="Weekday" period="midday" maxHeadway={Infinity} selectedModes={new Set()} hideSpan={false} hideLimitedService={false} onRouteSelect={() => {}}
+      live={{ figures: null, listed: new Set(['7']), routes: only => <p data-testid="list">{['7'].filter(r => !only || only.has(r)).join(',')}</p> }} />
+  );
+  const ferryPill = screen.getByRole('button', { name: /Ferry/ });
+  expect(ferryPill).toHaveAttribute('aria-disabled', 'true');
+  expect(ferryPill).toHaveAttribute('title', LIVE_MODE_NO_LIVE_DATA);
+  expect(ferryPill.textContent).not.toMatch(/\d/);
+  fireEvent.click(ferryPill);
+  expect(screen.getByTestId('list').textContent).toBe('7');
+});

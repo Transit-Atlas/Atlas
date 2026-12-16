@@ -2,7 +2,6 @@ import { useMemo, useState, useEffect, forwardRef } from 'react';
 import { BETA_SITE_URL } from '../../../shared/seo';
 import { liveEligibleRoutes } from '../../../shared/livePollingConfig';
 import { ATLAS_MODE, FEATURES } from '../../../shared/config';
-import { agencyPagePath } from '../../../shared/agencyPages';
 import { ON_DEMAND_PILL_LABEL, onDemandPillSelected } from '../../utils/onDemandPill';
 import type { Agency } from '../../App';
 import type { OpenInfoFn } from '../InfoPanel';
@@ -14,22 +13,20 @@ import Pill from '../ui/Pill';
 import ModeFilterPillRow from '../ui/ModeFilterPillRow';
 import { HIDDEN_AGENCY_NOTE, hiddenAgencyNoteFor } from '../../../shared/hiddenAgencyNote';
 import type { DayType, TimePeriod, ShapeProperties } from '../../hooks/useIntervalStats';
-import { CARD_SUMMARY, CardHelpNotice, CardSectionLabel, CardReportButton, CorrectedDataNotice, NewScheduleDataNotice, REPORT_REASON } from './cardUi';
-import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
-import { isoDate } from '../../../shared/dateText';
-import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, LIVE_MODE_NO_LIVE_DATA, LIVE_MODE_NO_VEHICLES_OUT, noRoutesMatchText, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL, AGENCY_DETAILS_LABEL } from '../../../shared/noticeCopy';
-import { liveFollowsHere } from '../../lib/liveFollowsHere';
+import { CARD_SUMMARY, CardHelpNotice, CardSectionLabel, CorrectedDataNotice, NewScheduleDataNotice } from './cardUi';
+import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, noRoutesMatchText, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL } from '../../../shared/noticeCopy';
 import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
-import ArrowLink from '../ui/ArrowLink';
 import PanelEmpty from '../ui/PanelEmpty';
-import { scheduleCoversUntilText } from '../../../shared/agencyPages/dates';
 
 import { OnDemandServiceCard } from './agencyCard/OnDemandServiceCard';
 import { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets, type AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
 import { otherZoneServices, OnDemandHoursText } from './agencyCard/onDemandHours';
 import { RouteListSection, agencyEmptyMessage } from './agencyCard/RouteListSection';
 import { AgencyCardHeader, useAgencyCardHead } from './agencyCard/AgencyCardHeader';
+import { LIVE_MODE_NO_LIVE_DATA, LIVE_MODE_NO_VEHICLES_OUT } from '../../../shared/noticeCopy';
+import { liveFollowsHere } from '../../lib/liveFollowsHere';
+import { DAY_TYPES } from '../../../shared/rules/days';
 
 export { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets } from './agencyCard/agencyRoutes';
 export type { AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
@@ -98,20 +95,29 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   );
   const listed = live?.listed;
   // CIV-6094 (Ryan picked greyed out over gone): on Live every mode the agency runs keeps its pill in the main map's order,
-  // counting only the routes in the list under it; a mode with none of those is greyed, with why. Live follows a mode when it
+  // counting only the routes in the list under it; a mode with none of those is greyed, with why. That is every mode on any
+  // day, not only today's, so a mode with no service today keeps its greyed pill too. Live follows a mode when it
   // follows any of its routes here (liveFollowsHere, the one list): then it sends that mode live and none is out now;
   // otherwise Live has no data for it at all.
   const routeFilters = useMemo(() => {
-    const all = buildAgencyRouteFilters(routes);
-    if (!listed) return all;
+    if (!listed) return buildAgencyRouteFilters(routes);
+    const everyRoute = [...routes];
+    const seen = new Set(routes.map(r => r.shortName));
+    for (const otherDay of DAY_TYPES) {
+      if (otherDay === day) continue;
+      for (const r of getRoutes(layers, agency.slug, otherDay, period, { maxHeadway, selectedModes, hideSpan, hideLimitedService })) {
+        if (!seen.has(r.shortName)) { seen.add(r.shortName); everyRoute.push(r); }
+      }
+    }
+    const all = buildAgencyRouteFilters(everyRoute);
     const counts = new Map(buildAgencyRouteFilters(routes.filter(r => listed.has(r.shortName))).map(f => [f.key, f.count] as const));
     return all.map(f => {
       const count = counts.get(f.key) ?? 0;
       if (count > 0) return { ...f, count };
-      const followed = routes.some(r => routeMatchesAgencyFilter(r, f.key) && liveFollowsHere(agency.slug, r.shortName));
+      const followed = everyRoute.some(r => routeMatchesAgencyFilter(r, f.key) && liveFollowsHere(agency.slug, r.shortName));
       return { ...f, count, disabled: true, reason: followed ? LIVE_MODE_NO_VEHICLES_OUT : LIVE_MODE_NO_LIVE_DATA };
     });
-  }, [routes, listed, agency.slug]);
+  }, [routes, listed, agency.slug, layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService]);
   // N26: the agency's data is in, with routes on other days but none on this one.
   const noServiceToday = useMemo(() => routes.length === 0 && (layers[agency.slug]?.features ?? []).some(f => {
     const p = f.properties as ShapeProperties;
@@ -157,7 +163,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   );
   const liveShortNames = useMemo(() => new Set(liveRoutes.map(r => r.displayRouteShortName)), [liveRoutes]);
   // CIV-5554: the card's head (name, place, links) is read once for every agency card (useAgencyCardHead).
-  const { agencyNamePrimary, agencyCardName, hasAboutPage, hasSource } = useAgencyCardHead(agency);
+  const { agencyNamePrimary, agencyCardName, hasSource } = useAgencyCardHead(agency);
   const rolloutNotice = getRolloutNotice(agency);
   // CIV-1060: a hidden agency's note says why nothing shows, in the one approved pattern; no Learn more.
   const hiddenNote = hiddenAgencyNoteFor(agency.hiddenReason) ?? (unpublished ? HIDDEN_AGENCY_NOTE : null);
@@ -165,20 +171,6 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   // Zone not on the map yet: an "On-Demand" pill beside the mode pills instead of a notice block.
   const hasOnDemandPill = !agency.onDemandOnly && coverageNote?.kind === 'not-mapped';
   const onDemandOn = onDemandPillSelected({ hasPill: hasOnDemandPill, choice: onDemandChoice, routeCount: routes.length });
-  const reportButton = (
-    <CardReportButton
-      title={`Agency issue: ${agency.name}`}
-      // The data dates the route card's report sends too (CIV-932), so an agency report says how fresh its data is.
-      details={reportDetails([
-        [REPORT_DETAIL_LABELS.agency, agency.name],
-        ['Day', day],
-        ['Period', period],
-        [REPORT_DETAIL_LABELS.scheduleAdded, isoDate(agency.lastRefreshedAt) ?? 'unknown'],
-        [REPORT_DETAIL_LABELS.scheduleCoversUntil, scheduleCoversUntilText(agency)],
-      ])}
-      excludeReasons={[REPORT_REASON.stop, REPORT_REASON.line]}
-    />
-  );
 
   // A link's on-demand card waits for the service's zones instead of flashing the routes card (CIV-929).
   if (onDemandFocus && agency.onDemandServiceArea) {
@@ -210,15 +202,9 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
       <AgencyCardHeader
           agency={agency}
           back={onClose && { to: BACK_TO_MAP_LABEL, onClick: onClose }}
-          facts={<>
-            {agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(live ? routes : filteredRoutes)}
-            {/* CIV-1785 (Ryan): the agency page's link on the route count line, "15 routes · Details →". */}
-            {hasAboutPage && <>
-              <span className="mx-1 text-[var(--text-dim)] select-none" aria-hidden="true">·</span>
-              <ArrowLink size="xs" tone="inline" href={agencyPagePath(agency.slug)} target="_blank" rel="noopener noreferrer">{AGENCY_DETAILS_LABEL}</ArrowLink>
-            </>}
-          </>}
-          report={reportButton}
+          summary={agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(live ? routes : filteredRoutes)}
+          day={day}
+          period={period}
         >
           {!agency.onDemandOnly && agency.onDemandServiceArea?.serviceName && (() => {
             const service = agency.onDemandServiceArea;
