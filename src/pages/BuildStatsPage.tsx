@@ -102,7 +102,6 @@ export default function BuildStatsPage() {
       <PageTitle>{C.title}</PageTitle>
       <p className={PAGE_LEAD}>{C.lead(first)}</p>
       {data && buildStatsStale(data.readAt) && <p role="status" className={`${PAGE_LEAD} font-bold`}>{C.stale(recentDateTimeText(data.readAt) ?? MISSING_VALUE)}</p>}
-      {data && data.apiSpend && <dl className="m-0 grid"><FigureTile name={C.apiSpend} value={usdText(data.apiSpend.totalUsd)} note={C.apiSpendSince(dayName(data.apiSpend.firstDate))} /></dl>}
       {data === null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !data ? <p className={PAGE_LEAD}>{C.unavailable}</p>
           : (
@@ -110,12 +109,15 @@ export default function BuildStatsPage() {
               <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
                 <FigureTiles
                   topFour
-                  top={tools.map(tool => {
-                    const t: TokenCounts = byTool.get(tool) ?? NO_TOKENS;
-                    const total = tokenTotal(t);
-                    return <FigureTile key={tool} name={tool} value={compactCountShort(total)} shorter={C.tokens}
-                      hint={total ? C.toolHint(C.toolWhere[tool], rereadShare(t), compactCountText(t.output)) : undefined} />;
-                  })}
+                  top={<>
+                    {tools.map(tool => {
+                      const t: TokenCounts = byTool.get(tool) ?? NO_TOKENS;
+                      const total = tokenTotal(t);
+                      return <FigureTile key={tool} name={tool} value={compactCountShort(total)} shorter={C.tokens}
+                        hint={total ? C.toolHint(C.toolWhere[tool], rereadShare(t), compactCountText(t.output)) : undefined} />;
+                    })}
+                    {data.apiSpend && <FigureTile name={C.apiSpend} value={usdText(data.apiSpend.totalUsd)} note={C.apiSpendSince(dayName(data.apiSpend.firstDate))} />}
+                  </>}
                 />
                 <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">
                   {[tokenTotal(allTokens) > 0 && C.rereadNote(rereadShare(allTokens)), recentDateTimeText(data.readAt) && C.asOf(recentDateTimeText(data.readAt)!)].filter(Boolean).join(' ')}

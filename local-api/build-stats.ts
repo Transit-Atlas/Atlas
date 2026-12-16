@@ -188,11 +188,12 @@ function writeJson(file: string, value: unknown) {
 }
 
 /**
- * What the AI jobs spent on the Claude API, from this Mac's Atlas-Internal copy: fetch first, then read
- * records/api-spend/*.jsonl on origin/main (the working copy is never touched); when git can't answer,
- * read the copy's files. Null when no run has been recorded.
+ * What the AI jobs spent on the Claude API, from this Mac's Atlas-Internal copy's files
+ * (records/api-spend/*.jsonl). Null when no run has been recorded. With fetchOrigin (the daily counted
+ * job only, via saveBuildStats below), fetch first and read origin/main instead (the working copy is
+ * never touched); when git can't answer, read the copy's files. The default read never touches the network.
  */
-export function readApiSpend(home = homedir(), dir = atlasInternalDir(home === homedir() ? undefined : home)): ApiSpendFigure | null {
+export function readApiSpend(home = homedir(), dir = atlasInternalDir(home === homedir() ? undefined : home), fetchOrigin = false): ApiSpendFigure | null {
   const fromGit = (): SpendRecord[] | null => {
     try {
       execFileSync('git', ['-C', dir, 'fetch', '--quiet'], { stdio: 'ignore', timeout: 60_000 });
@@ -209,7 +210,7 @@ export function readApiSpend(home = homedir(), dir = atlasInternalDir(home === h
     return readdirSync(base).filter(n => n.endsWith('.jsonl')).sort()
       .flatMap(n => { try { return parseSpendLines(readFileSync(join(base, n), 'utf8')); } catch { return []; } });
   };
-  return apiSpendFigure(fromGit() ?? fromFiles());
+  return apiSpendFigure(fetchOrigin ? fromGit() ?? fromFiles() : fromFiles());
 }
 
 /** Reads the logs, saves the merged totals and returns them. */
@@ -285,8 +286,13 @@ export function commitDays(cwd = process.cwd()): string[] {
 /** CIV-6006: the saved figures the page reads, written by the scheduled job (scripts/ops/save-build-stats.ts). */
 export const BUILD_STATS_SAVED = join(homedir(), '.atlas/build-stats.json');
 
+/** The daily job's read: the one place that fetches, so the saved figures carry the latest recorded spend. */
+async function countedBuildStats(): Promise<BuildStatsResponse> {
+  return readBuildStats(homedir(), BUILD_STATS_LEDGER, commitDays, () => readApiSpend(homedir(), atlasInternalDir(), true));
+}
+
 /** Counts the logs and saves the answer whole, so the page never reads a half-written file. */
-export async function saveBuildStats(file = BUILD_STATS_SAVED, read: () => Promise<BuildStatsResponse> = readBuildStats): Promise<BuildStatsResponse> {
+export async function saveBuildStats(file = BUILD_STATS_SAVED, read: () => Promise<BuildStatsResponse> = countedBuildStats): Promise<BuildStatsResponse> {
   const stats = await read();
   writeJson(file, stats);
   return stats;

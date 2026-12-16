@@ -2,7 +2,8 @@ name: "Monitor: test the expired-link finder"
 
 # A small test of the expired-timetable link finder (CIV-1362), started only by hand. It asks
 # Claude about a few agencies and, by default, prints the comment in the log without posting it.
-# It writes no data and changes no config. The weekly run stays in refresh-feeds.yml.
+# It writes no transit data and changes no config; like the weekly run, it records its API spend.
+# The weekly run stays in refresh-feeds.yml.
 on:
   workflow_dispatch:
     inputs:
@@ -42,11 +43,18 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_LINK_FINDER }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend-link-finder.jsonl
           LIMIT: ${{ inputs.limit }}
           POST: ${{ inputs.post }}
         run: |
           args=(--limit "$LIMIT")
           if [ "$POST" != "true" ]; then args+=(--dry-run); fi
           npx tsx scripts/audit/find-expired-feed-links.ts "${args[@]}"
-          # No spend record from this hand-run test: its guard (find-expired-feed-links.test.ts) holds it to two
-          # secrets and no expressions after the run step. The weekly refresh-feeds run records this job's spend.
+
+      - name: Record link finder API spend
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend-link-finder.jsonl

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,6 +26,32 @@ describe('Build stats API spend', () => {
     expect(stats.apiSpend).toEqual({ totalUsd: 0.06, firstDate: '2026-12-10' });
   });
 
+  it('reads local files by default and origin/main only when fetching (the daily job)', () => {
+    home = mkdtempSync(join(tmpdir(), 'build-stats-spend-'));
+    const git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
+    const origin = join(home, 'origin.git');
+    execFileSync('git', ['init', '--bare', '-b', 'main', origin], { stdio: 'ignore' });
+    const seed = join(home, 'seed');
+    execFileSync('git', ['clone', '--quiet', origin, seed], { stdio: 'ignore' });
+    git(seed, 'config', 'user.email', 'test@example.com');
+    git(seed, 'config', 'user.name', 'Test');
+    git(seed, 'config', 'commit.gpgsign', 'false');
+    mkdirSync(join(seed, 'records/api-spend'), { recursive: true });
+    writeFileSync(join(seed, 'records/api-spend/2026-12.jsonl'), spendLine('2026-12-10', 'data-watch', 0.99) + '\n');
+    git(seed, 'add', 'records/api-spend');
+    git(seed, 'commit', '--quiet', '-m', 'spend');
+    git(seed, 'push', '--quiet', 'origin', 'main');
+
+    const base = join(home, 'Developer/Code/Platforms/Atlas-Internal');
+    mkdirSync(join(home, 'Developer/Code/Platforms'), { recursive: true });
+    execFileSync('git', ['clone', '--quiet', origin, base], { stdio: 'ignore' });
+    // The working copy differs from origin/main: a local read sees the working file, a fetching read sees origin.
+    writeFileSync(join(base, 'records/api-spend/2026-12.jsonl'), spendLine('2026-12-10', 'data-watch', 0.01) + '\n');
+
+    expect(readApiSpend(home)).toEqual({ totalUsd: 0.01, firstDate: '2026-12-10' });
+    expect(readApiSpend(home, base, true)).toEqual({ totalUsd: 0.99, firstDate: '2026-12-10' });
+  });
+
   it('reads the checkout ATLAS_INTERNAL_DIR names when no home is given', () => {
     home = mkdtempSync(join(tmpdir(), 'build-stats-spend-'));
     const base = join(home, 'internal/records/api-spend');
@@ -47,8 +74,11 @@ describe('Build stats API spend', () => {
     expect(stats.apiSpend).toBeNull();
 
     const page = readFileSync(join(import.meta.dirname, '../../src/pages/BuildStatsPage.tsx'), 'utf8');
-    expect(page).toContain('data && data.apiSpend');
+    expect(page).toContain('data.apiSpend && <FigureTile name={C.apiSpend}');
     expect(page).toContain('usdText(data.apiSpend.totalUsd)');
     expect(page).toContain('C.apiSpendSince');
+    // Inside the FigureTiles top group with the other figures, not its own tile above Overview (CIV-6117 on main).
+    expect(page).not.toContain('<dl className="m-0 grid"><FigureTile name={C.apiSpend}');
+    expect(page.indexOf('name={C.apiSpend}')).toBeGreaterThan(page.indexOf('top={'));
   });
 });
