@@ -195,9 +195,8 @@ describe('routeFitStep', () => {
 });
 
 describe('isRouteOnScreen (CIV-6108)', () => {
-  // Screen x is lon*100, y is -lat*100 on a 1200x800 map. This padding leaves x 320..1120, y 80..720 uncovered:
-  // lon 3.2..11.2, lat -7.2..-0.8.
-  const padding = { top: 80, bottom: 80, left: 320, right: 80 };
+  // Screen x is lon*100, y is -lat*100 on a 1200x800 map. The card covers x 120..320 from y 50 down past the bottom.
+  const card = { top: 50, bottom: 820, left: 120, right: 320 };
   function screenMap(zoom = 10) {
     const base = fakeMap(1200, 800, zoom) as unknown as { project: (p: [number, number]) => { x: number; y: number } };
     base.project = ([lon, lat]) => ({ x: lon * 100, y: -lat * 100 });
@@ -206,37 +205,47 @@ describe('isRouteOnScreen (CIV-6108)', () => {
   const lonForInsidePx = (px: number) => (320 + px) / 100;
 
   it('is on screen when a noticeable part of the line is in the uncovered part', () => {
-    expect(isRouteOnScreen(screenMap(), [[[5, -4], [8, -4]]], padding)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[5, -4], [8, -4]]], card)).toBe(true);
   });
 
   it('is not on screen when only the part behind a panel shows', () => {
-    expect(isRouteOnScreen(screenMap(), [[[0, -4], [2, -4]]], padding)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), [[[1.2, -4], [3, -4]]], card)).toBe(false);
   });
 
   it('does not count a speck at the very edge, and counts the least noticeable length', () => {
-    expect(isRouteOnScreen(screenMap(), [[[3, -4], [lonForInsidePx(ROUTE_ON_SCREEN_MIN_PX / 4), -4]]], padding)).toBe(false);
-    expect(isRouteOnScreen(screenMap(), [[[3, -4], [lonForInsidePx(ROUTE_ON_SCREEN_MIN_PX + 1), -4]]], padding)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[3, -4], [lonForInsidePx(ROUTE_ON_SCREEN_MIN_PX / 4), -4]]], card)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), [[[3, -4], [lonForInsidePx(ROUTE_ON_SCREEN_MIN_PX + 1), -4]]], card)).toBe(true);
   });
 
   it('counts pieces across the route together, and a stretch passing through with both ends outside', () => {
     const pieces = [[[3, -2], [3.45, -2]], [[3, -5], [3.45, -5]]] as const;
-    expect(isRouteOnScreen(screenMap(), [pieces[0]] as unknown as [number, number][][], padding)).toBe(false);
-    expect(isRouteOnScreen(screenMap(), pieces as unknown as [number, number][][], padding)).toBe(true);
-    expect(isRouteOnScreen(screenMap(), [[[5, 0], [5, -9]]], padding)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [pieces[0]] as unknown as [number, number][][], card)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), pieces as unknown as [number, number][][], card)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[5, 1], [5, -9]]], card)).toBe(true);
   });
 
   it('judges a route with no line by its points, and no lines is never on screen', () => {
-    expect(isRouteOnScreen(screenMap(), [[[5, -4]]], padding)).toBe(true);
-    expect(isRouteOnScreen(screenMap(), [[[1, -4]]], padding)).toBe(false);
-    expect(isRouteOnScreen(screenMap(), [], padding)).toBe(false);
-    expect(isRouteOnScreen(screenMap(), [[]], padding)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), [[[5, -4]]], card)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[2, -4]]], card)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), [], card)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), [[]], card)).toBe(false);
   });
 
   it('a lone stop inside does not count for a route with a line: only the line px counts', () => {
     const speck = [[[3, -4], [lonForInsidePx(10), -4]], [[5, -4]]] as unknown as [number, number][][];
-    expect(isRouteOnScreen(screenMap(), speck, padding)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), speck, card)).toBe(false);
     const seen = [[[3, -4], [8, -4]], [[1, -4]]] as unknown as [number, number][][];
-    expect(isRouteOnScreen(screenMap(), seen, padding)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), seen, card)).toBe(true);
+  });
+
+  it('a route in plain view beside the card, at the map\'s edge or under a short card is on screen (the TTC\'s 7)', () => {
+    // 13 px right of the card, inside the 24 px a framed route is kept clear by: this moved the map.
+    expect(isRouteOnScreen(screenMap(), [[[3.33, 3], [3.33, -1.9]]], card)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[4, -0.4], [9, -0.4]]], card)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[11.6, -2], [11.6, -5]]], card)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[1.5, -5], [2.8, -5]]], { ...card, bottom: 300 })).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[13, -2], [13, -5]]], card)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), [[[2, -4], [3, -4]]])).toBe(true);
   });
 });
 
@@ -251,6 +260,8 @@ describe('ensureRouteOnScreen (CIV-6108)', () => {
   it('leaves the map where it is when the route is already on screen', () => {
     const map = screenMap(9);
     expect(ensureRouteOnScreen(map, 'user-pick', [[[5, -4], [8, -5]]], { maxZoom: 15, padding, duration: 0 })).toBe(false);
+    // Beside the card but inside the framing's clear space: still on screen, so the map stays.
+    expect(ensureRouteOnScreen(map, 'user-pick', [[[3.05, 3], [3.05, -5]]], { maxZoom: 15, padding, card: { top: 50, bottom: 600, left: 120, right: 296 }, duration: 0 })).toBe(false);
     expect(map.fitBounds).not.toHaveBeenCalled();
     expect(map.flyTo).not.toHaveBeenCalled();
   });

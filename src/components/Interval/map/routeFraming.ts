@@ -213,19 +213,31 @@ function clippedSegmentPx(ax: number, ay: number, bx: number, by: number, left: 
 
 /**
  * CIV-6108, the one on-screen rule for opening a route in Live (normal Live and Studio's Live alike): the route
- * is on screen when at least ROUTE_ON_SCREEN_MIN_PX of its line, all pieces summed, lies inside the part of the
- * map the padding leaves uncovered; a part hidden behind a panel (inside the padding) or a speck at the very edge
- * does not count. A route with no line (single points: its stops, or its own point) is on screen when any point
- * lies in that uncovered part; a route with a line counts only its line's px, so a lone stop at the edge (a speck)
- * does not make it on screen. No lines at all is never on screen.
+ * is on screen when at least ROUTE_ON_SCREEN_MIN_PX of its line, all pieces summed, lies on the map outside the card;
+ * a part under the card or a speck at the very edge does not count. The clear space a framed route gets (the padding)
+ * is for framing only: measured by it, the TTC's 7 in plain view beside the card counted as off screen and the map moved.
+ * A route with no line (single points: its stops, or its own point) is on screen when any point shows; a route with a
+ * line counts only its line's px, so a lone stop does not make it on screen. No lines at all is never on screen.
  */
-export function isRouteOnScreen(map: maplibregl.Map, lines: ReadonlyArray<ReadonlyArray<LonLat>>, padding: maplibregl.PaddingOptions): boolean {
-  const { clientWidth, clientHeight } = map.getContainer();
-  const left = padding.left ?? 0;
-  const top = padding.top ?? 0;
-  const right = clientWidth - (padding.right ?? 0);
-  const bottom = clientHeight - (padding.bottom ?? 0);
-  if (right <= left || bottom <= top) return false;
+export function isRouteOnScreen(map: maplibregl.Map, lines: ReadonlyArray<ReadonlyArray<LonLat>>, card?: CardRect | null): boolean {
+  return openAreas(map.getContainer(), card).some(area => routeShowsIn(map, lines, area));
+}
+
+/** The map's areas a card leaves open, in map px: beside it, above it and below it; the whole map with no card. */
+function openAreas(container: HTMLElement, card: CardRect | null | undefined): CardRect[] {
+  const { clientWidth: right, clientHeight: bottom } = container;
+  if (!card || card.right <= card.left || card.bottom <= card.top) return [{ left: 0, top: 0, right, bottom }];
+  const box = typeof container.getBoundingClientRect === 'function' ? container.getBoundingClientRect() : { top: 0, left: 0 };
+  return [
+    { left: 0, top: 0, right: card.left - box.left, bottom },
+    { left: card.right - box.left, top: 0, right, bottom },
+    { left: 0, top: 0, right, bottom: card.top - box.top },
+    { left: 0, top: card.bottom - box.top, right, bottom },
+  ].filter(a => a.right > a.left && a.bottom > a.top);
+}
+
+/** isRouteOnScreen's test for one open area. */
+function routeShowsIn(map: maplibregl.Map, lines: ReadonlyArray<ReadonlyArray<LonLat>>, { left, top, right, bottom }: CardRect): boolean {
   const hasLine = lines.some(line => line.length > 1);
   let visiblePx = 0;
   for (const line of lines) {
@@ -256,16 +268,18 @@ export function ensureRouteOnScreen(
   map: maplibregl.Map,
   reason: MapViewReason,
   lines: ReadonlyArray<ReadonlyArray<LonLat>>,
-  { side = 'left', maxZoom = 14, phoneSheet = false, padding: customPadding, duration }: {
+  { side = 'left', maxZoom = 14, phoneSheet = false, padding: customPadding, card, duration }: {
     side?: CardSide; maxZoom?: number; phoneSheet?: boolean;
     padding?: maplibregl.PaddingOptions;
+    /** The open card's on-screen box: the part of the map it covers doesn't count as on screen. */
+    card?: CardRect | null;
     duration?: number;
   } = {},
 ): boolean {
   const points = lines.flatMap(line => line);
   if (!points.length) return false;
   const padding = customPadding ?? routeFramePadding(map, side, { phoneSheet });
-  if (isRouteOnScreen(map, lines, padding)) return false;
+  if (isRouteOnScreen(map, lines, card)) return false;
   return frameRoute(map, reason, points, { side, maxZoom: Math.min(maxZoom, map.getZoom()), phoneSheet, padding, duration });
 }
 

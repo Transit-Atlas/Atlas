@@ -6,6 +6,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The map shows the service that is running this week, holidays and breaks included**: it read an agency's usual week, so a school route out for Christmas still showed, and a holiday timetable never did.
+- **Search results come up sooner on a slow connection**: a search now downloads only the routes it could match, not every route in Canada and the United States.
+- **Every search box finds a name however it's typed**: "societe" missed Société de transport de Montréal, "50-U" missed Guelph's 50 U, and North Station couldn't be found from another city.
 - **Zooming out now shows only the lines you can click**: zoomed out, lines with spacings up to 60 minutes drew even though only the most frequent ones showed a pointer and opened on a click.
 - **The stop you picked stands out on the map**: its dot now takes the accent colour, so your stop is marked among its neighbours instead of staying grey like every other dot.
 - **The MCP answers for the one agency that runs a route instead of asking which**: "Is the 504 King a 10-minute route?" came back as a question, though only the TTC runs one.

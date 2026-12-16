@@ -128,7 +128,8 @@ export { featureBbox, featureInViewport as inViewport };
 
 export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters) {
   const { query, maxHeadway, agencies, modes, day, period, selectedStop, selectedRoute, bounds, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand, hoveredBranch } = filters;
-  const q = query.trim().toLowerCase();
+  // As typed: the search functions fold it themselves (searchFold), and a route number needs its hyphens ("1-2" is not 12).
+  const q = query.trim();
   // Bounds update on every map moveend — defer stats/search so pan/zoom stays smooth.
   // Tile filters and layer filtering do not depend on bounds.
   const deferredBounds = useDeferredValue(bounds);
