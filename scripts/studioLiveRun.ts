@@ -24,7 +24,7 @@ export interface StudioLiveAgency {
 }
 
 /**
- * CIV-5681: how many of a run's failed agencies had built before (are in the previous pointer). The "Every agency built" step
+ * CIV-5681: how many of a run's failed agencies had built before (are in the previous pointer). The "Today's refresh is done" step
  * goes red on these only: an agency that never built (GRT, Atlas-Internal#1804: its live trips match no stored timetable)
  * doesn't make the day's later scheduled runs rebuild everything, while TTC, built before, failing still does.
  */

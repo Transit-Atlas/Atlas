@@ -77,6 +77,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   manualFeedSource: 'Feed kept by hand',
   liveDeliveredNeedsTimedStop: 'Live: a trip counts as run only after a timed stop',
   liveTimetableStopCodes: "Live: stops keyed by the timetable's stop_code",
+  liveRecordedFrom: 'Live: recordings before this date left out',
 };
 
 /** Config keys that describe or run an agency rather than fix it; listed so an unknown key fails the check. */

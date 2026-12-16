@@ -248,10 +248,11 @@ console.log(`Studio Live: of those kept, ${keptNoRoutes} had no route analysed, 
 console.log(keptCountsLine(keptGoodDays, failedStages));
 console.log(`Studio Live: ${Object.keys(built).length} agencies rebuilt (${fileCount} files), ${thin} kept their last files (thin week or no routes), ${failed} could not be built (see the private log); ${Object.keys(pointer.agencies).length} agencies in the new pointer.`);
 
-// CIV-5681: a run that could not build every agency says so in a file the workflow reads (count only, #1811), so the day's
-// later scheduled runs try again instead of skipping as "already refreshed today" (TTC stale from Dec 13 while the 06:24 UTC
+// CIV-5681: a run that could not build every agency says so in files the workflow reads (counts only, #1811): how many failed
+// (CIV-6311: all of them), and how many of those built before, for which the day's later scheduled runs try again instead of skipping as "already refreshed today" (TTC stale from Dec 13 while the 06:24 UTC
 // run succeeded and the 08:46 one skipped).
-writeFileSync(join(work, 'not-built'), String(failedBuiltBefore(failedSlugs, previous)));
+writeFileSync(join(work, 'not-built'), String(failedSlugs.length));
+writeFileSync(join(work, 'retry-today'), String(failedBuiltBefore(failedSlugs, previous)));
 
 // #1811: agency names stay in the private log; the public log gets only the totals.
 for (const [slug, c] of [...partway].sort((a, b) => b[1].runs - a[1].runs)) appendFileSync(log, `\n#1789 ${slug}: ${c.runs} runs started partway, of ${c.starts} rated trip starts\n`);

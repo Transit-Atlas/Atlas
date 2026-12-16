@@ -154,7 +154,7 @@ describe('the cloud script (public repository)', () => {
     const wf = readFileSync(resolve(__dirname, '../../.github/workflows/studio-live-refresh.yml'), 'utf8');
     expect([...wf.matchAll(/^\s+- cron: '([^']+)'/gm)].map(m => m[1])).toEqual(['47 11 * * *', '47 14 * * *', '47 19 * * *']);
     // #1807: a dry run runs the same job, so only a run titled as a publish counts.
-    expect(wf).toContain("scripts/ci/refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' 'Every agency built' || true");
+    expect(wf).toContain("scripts/ci/refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' \"Today's refresh is done\" || true");
     expect(wf).toContain("run-name: Studio Live refresh (${{ github.event_name == 'schedule' && 'publish' || inputs.mode }})");
     expect(wf).toMatch(/  studio-live:\n    needs: gate\n    if: needs\.gate\.outputs\.run == 'true' && /);
   });

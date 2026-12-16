@@ -35,6 +35,7 @@ import { loadLiveAgencyConfig } from './live-agency-config.js';
 import { describeFeeds, feedForDate, readFeedCoverage, type FeedCoverage } from './live-gtfs-feeds.js';
 import { matchShare, surfaceKeyForDate, tripsTxtIds, unzipTxt } from './live-gtfs-for-date.js';
 import { LIVE_SURFACE_PREFIX } from './live-store-surface-gtfs.js';
+import { joinTimetable } from './joinTimetables.js';
 
 /** Where an agency's service date ends (6 a.m. local, shared/serviceDay.ts). */
 /** `unscheduledTripId` (#1801): live trip ids with no scheduled trip by design, left out of the match. */
@@ -123,6 +124,12 @@ export async function agencyFeedsForWindow(
   return { feeds, read, uncovered };
 }
 
+/** The timetable that covers the most of `dates`, the latest-starting on a tie: one timetable joins one (their trip ids repeat). */
+export function mostDates(feeds: readonly FeedCoverage[], dates: readonly string[]): FeedCoverage | null {
+  const covers = (f: FeedCoverage) => dates.filter(d => feedForDate([f], d)).length;
+  return [...feeds].sort((a, b) => covers(b) - covers(a) || (a.start < b.start ? 1 : -1))[0] ?? null;
+}
+
 /** The longest window this script reads, in days (a command-line limit, not a sample minimum): what the recorder keeps, as the trend backfill reads (CIV-5237). */
 const MAX_WINDOW_DAYS = LIVE_ARCHIVE_KEPT_DAYS;
 
@@ -209,27 +216,42 @@ async function otherAgency(agency: string, days: number, minShare: number, args:
   const maxZips = Number(args['max-zips'] ?? 10);
   if (!existsSync(archiveDir)) { console.error(`live-gtfs-window: no archive folder at ${archiveDir}`); process.exit(1); }
 
-  const dates = windowServiceDates(days, Date.now(), clock);
+  const dates = windowServiceDates(days, Date.now(), clock).filter(d => !live.recordedFrom || d >= live.recordedFrom);
+  if (!dates.length) { console.error(`live-gtfs-window: no date of the window is on or after ${live.recordedFrom}, when ${agency}'s recordings start to count`); process.exit(1); }
   const { r2GetArchiveBuffer, r2ListArchiveObjects } = await import('../../pipeline/r2.js');
   const prefix = `gtfs/archive/${agency}/`;
   const zips = await r2ListArchiveObjects(prefix);
   if (!zips.length) { console.error(`live-gtfs-window: no archived GTFS in ${prefix}`); process.exit(1); }
   mkdirSync(cache, { recursive: true });
-  const { feeds, read, uncovered } = await agencyFeedsForWindow(zips, dates, async key => {
-    const local = join(cache, basename(key));
+  const unpackTo = (root: string) => async (key: string): Promise<FeedCoverage> => {
+    const local = join(cache, key.slice('gtfs/archive/'.length).replace(/\//g, '__'));
     if (!existsSync(local)) {
       const body = await r2GetArchiveBuffer(key);
       if (!body) throw new Error(`could not read ${key}`);
       writeFileSync(local, body);
     }
-    const dir = join(feedsDir, basename(key, '.zip'));
+    const dir = join(root, basename(key, '.zip'));
     const files = await unzipTxt(readFileSync(local), dir);
     if (!files.includes('trips.txt')) throw new Error(`${key} has no trips.txt`);
     return readFeedCoverage(dir, p => readCsv(readFileSync(p, 'utf8')));
-  }, feed => rmSync(feed.dir, { recursive: true, force: true }), maxZips);
+  };
+  const discard = (feed: FeedCoverage) => rmSync(feed.dir, { recursive: true, force: true });
+  const { feeds, read, uncovered } = await agencyFeedsForWindow(zips, dates, unpackTo(feedsDir), discard, maxZips);
   for (const f of feeds) console.log(`live-gtfs-window: ${agency} ${basename(f.dir)} (${f.key}, ${f.start}-${f.end})`);
   console.log(`live-gtfs-window: read ${read} of ${zips.length} archived zips; ${uncovered.length ? `no timetable for ${uncovered.join(', ')}` : 'every date covered'}`);
   if (!feeds.length) { console.error(`live-gtfs-window: no archived ${agency} timetable covers ${dates[0]}..${dates.at(-1)}`); process.exit(1); }
+  // CIV-6311: the agency's other timetables (GRT's ION light rail) join the main one each day uses, so their trips are found too.
+  const { supplementalArchiveStem } = await import('../../pipeline/agencyFeeds.js');
+  for (let n = 0; n < live.secondTimetables; n++) {
+    const others = await r2ListArchiveObjects(`gtfs/archive/${supplementalArchiveStem(agency, n)}/`);
+    for (const feed of feeds) {
+      const own = dates.filter(d => feedForDate(feeds, d) === feed);
+      const found = await agencyFeedsForWindow(others, own, unpackTo(join(cache, `second-${n + 1}`, feed.key)), discard, maxZips);
+      const best = mostDates(found.feeds, own);
+      if (best) joinTimetable(feed.dir, best.dir, `second${n + 1}:`, feed);
+      console.log(`live-gtfs-window: ${agency} second timetable ${n + 1} for ${feed.key}: ${best ? `${best.key} (${best.start}-${best.end})` : `none of ${others.length} covers its ${own.length} days`}`);
+    }
+  }
   const tripIds = new Map(feeds.map(f => [f.key, tripsTxtIds(readFileSync(join(f.dir, 'trips.txt'), 'utf8'))] as const));
   if (args.surface) {
     const newest = [...feeds].sort((a, b) => (a.start < b.start ? -1 : 1)).at(-1)!;
