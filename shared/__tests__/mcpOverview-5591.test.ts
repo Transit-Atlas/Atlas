@@ -33,6 +33,11 @@ describe('MCP overview figures', () => {
     expect(f.shorter).toEqual({ links: 1, questions: 3, calls: 7, perQuestion: 7 / 3, returning: 1 });
     expect(f.previous).toEqual({ links: 1, questions: 1, calls: 4, perQuestion: 4, returning: 0 });
   });
+  it('a link that came back inside the period counts as returning, so 28 days never shows fewer than 14', () => {
+    const came = [row('2026-11-30T12', 'D', 'a', 'external', 1), row('2026-12-10T12', 'D', 'b', 'external', 1), row('2026-12-10T13', 'E', 'c', 'external', 2)];
+    const f = overviewFigures({ today: '2026-12-14', rows: came, before: [] }, ['external']);
+    expect([f.main.returning, f.shorter.returning]).toEqual([1, 1]); // E only called on one day
+  });
   it('joins the links and adds up the counts across the tags picked', () => {
     const f = overviewFigures(data, ['external', 'internal']);
     expect(f.main).toEqual({ links: 3, questions: 4, calls: 14, perQuestion: 14 / 4, returning: 2 });

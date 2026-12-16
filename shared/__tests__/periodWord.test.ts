@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PERIOD_IN_SENTENCE, PERIOD_WORD } from '../periodWords';
-import { FEATURES_INVENTORY, FEATURE_OTHER_VERSIONS } from '../featureInventory';
+import { FEATURES_INVENTORY } from '../featureInventory';
 import { PERIOD_KEYS } from '../rules/periods';
 import { describeDayAndPeriod } from '../../src/utils/mapExportDetails';
 
@@ -24,10 +24,7 @@ describe('PERIOD_WORD, a time of day\'s bare name in a sentence (CIV-3947)', () 
   });
 
   it('keeps morning rush and rush hour out of the feature inventory copy', () => {
-    const copy = [
-      ...FEATURES_INVENTORY.flatMap(f => [f.short, f.long]),
-      ...Object.values(FEATURE_OTHER_VERSIONS).flatMap(vs => (vs ?? []).flatMap(v => [v.short, v.long])),
-    ].join('\n');
+    const copy = FEATURES_INVENTORY.flatMap(f => [f.short, f.long]).join('\n');
     expect(copy).not.toMatch(/morning rush|rush hour/i);
   });
 

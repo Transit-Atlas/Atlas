@@ -317,6 +317,7 @@ src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts
 src/apps/live/components/__tests__/noReplacementBusesNotice.test.ts
 src/apps/studio/__tests__/agencyCardOnce-5554.test.ts
+src/apps/studio/__tests__/fleetNowPanel.test.tsx
 src/apps/studio/__tests__/liveVehiclesOnlyPanel.test.ts
 src/apps/studio/__tests__/studioBusSearch-6001.test.tsx
 src/apps/studio/__tests__/studioBuses-5994.test.tsx
@@ -367,6 +368,8 @@ src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
+src/components/ui/__tests__/figureCard-6071.test.ts
+src/components/ui/__tests__/hintLabel-6074.test.tsx
 src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx

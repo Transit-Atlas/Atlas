@@ -7,7 +7,7 @@ import { MCP_LINK_KIND_KEPT } from '../../../shared/mcpLinks';
 /**
  * CIV-5774 (Ryan, 2026-12-14: "we need to split up not only the MCP but all the analytics page(s) into internal and external
  * somehow"): External and Internal are never added into one figure, and only shared/trafficGroup decides what is Internal
- * (Atlas-Internal docs/product/ANALYTICS_PAGES.md). Site usage shows them through the shared switch (useTrafficGroup).
+ * (Atlas-Internal docs/product/ANALYTICS_PAGES.md).
  */
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const read = (f: string) => readFileSync(join(ROOT, f), 'utf8');
@@ -19,9 +19,12 @@ const walk = (dir: string): string[] => readdirSync(join(ROOT, dir)).flatMap(n =
 const SOURCES = [...walk('src'), ...walk('shared'), ...walk('workers'), ...walk('local-api')];
 
 describe('External and Internal apart (CIV-5774)', () => {
-  // ANALYTICS_PAGES.md (settled 2026-12-14): the switch is on site usage; the MCP splits into two pages (CIV-5775) instead.
-  it('site usage takes the shared switch', () => {
-    expect(read('src/pages/AnalyticsPage.tsx')).toMatch(/useTrafficGroup\(\)/);
+  // CIV-6072 (Ryan, of site usage's Internal tab: "it never showed anything in the first place"): site usage is External only,
+  // with one line that Atlas's own visits aren't counted; the MCP splits into two pages (CIV-5775).
+  it('site usage has no Internal tab, and says whose visits it leaves out', () => {
+    const page = read('src/pages/AnalyticsPage.tsx');
+    expect(page).not.toMatch(/TrafficGroup|internalNone|<Tabs/);
+    expect(page.match(/C\.ownVisits/g)).toHaveLength(1);
   });
   it('only shared/trafficGroup sorts traffic into Internal and External', () => {
     const own = ['shared/trafficGroup.ts', 'shared/mcpInclude.ts'];

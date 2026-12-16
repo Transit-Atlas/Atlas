@@ -1,6 +1,6 @@
 /**
  * CIV-5774 (Ryan, 2026-12-14: "we need to split up not only the MCP but all the analytics page(s) into internal and external
- * somehow"): every analytics page shows External and Internal apart, one at a time, never added together. This is the one
+ * somehow"): External and Internal are never added together (site usage is External only, CIV-6072; the MCP has a page for each). This is the one
  * rule for what is Internal:
  * - an MCP call from a link of kind Internal (MCP_LINK_KIND_KEPT, set on /internal/mcp);
  * - every call in the local server's log, and every test round;
@@ -13,8 +13,6 @@ import { MCP_LINK_KIND_KEPT } from './mcpLinks';
 
 export const TRAFFIC_GROUPS = ['external', 'internal'] as const;
 export type TrafficGroup = typeof TRAFFIC_GROUPS[number];
-/** External to start (CIV-5502's default). */
-export const TRAFFIC_GROUP_DEFAULT: TrafficGroup = 'external';
 /** CIV-4927 (Ryan: "rename Outside tester to External"); Internal is the site's own Internal tag. */
 export const TRAFFIC_GROUP_LABELS: Record<TrafficGroup, string> = { external: 'External', internal: HEADER_TAG_INTERNAL };
 

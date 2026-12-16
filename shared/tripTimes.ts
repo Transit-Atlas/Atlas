@@ -10,7 +10,7 @@
  */
 import { buildShape, projectOntoShape } from './shapeProjection.js';
 import { tripStopDelays, type ScheduledStopTime } from './stopDelay.js';
-import { serviceDayStartEpoch, gtfsTimeToSec } from './liveVehicleDelay.js';
+import { previousServiceDayStartEpoch, serviceDayStartEpoch, gtfsTimeToSec } from './liveVehicleDelay.js';
 import { tidyStopName } from './liveStopName.js';
 import type { Pattern, PositionSample } from './segmentDelay.js';
 
@@ -178,7 +178,7 @@ export function measureLateness(file: RouteTripTimes, tripId: string, samples: r
   const times: ScheduledStopTime[] = trip.t.map(([stopId, dep, tp]) => ({ stopId, dep, tp: tp === 1 }));
   const latest = Math.max(...samples.map(s => s.t));
   const today = serviceDayStartEpoch(latest, timeZone);
-  const best = [today, serviceDayStartEpoch(today - 3600, timeZone)]
+  const best = [today, previousServiceDayStartEpoch(today, timeZone)]
     .map(start => tripStopDelays(samples, pattern, times, start))
     .filter(rows => rows.length > 0)
     .sort((a, b) => Math.abs(a[a.length - 1].delaySec) - Math.abs(b[b.length - 1].delaySec))[0];

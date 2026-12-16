@@ -64,3 +64,21 @@ describe('the stand-in until / from at a stop that counts the row\'s own buses',
     expect(row?.tripsText ?? '').not.toMatch(/trip/);
   });
 });
+
+import fcx from './fixtures/chapel-hill-fcx-weekday-5405.json';
+import type { TimePeriod } from '../cardTypes';
+
+// CIV-3861 (Ryan, 2026-12-03, "1. Drop them"): a destination with no trips at the stop in the period is left off. A row kept for its line
+// alone slipped past it and read "Irregular".
+describe('a row kept for its line, at a stop where none of its buses come in the period', () => {
+  const at = (stop: string, period: TimePeriod) => buildStopRoutes({
+    siblingIdsByAgency: { ch: new Set([stop]) }, routesByAgency: { ch: new Set([(fcx.features[0].properties as { routeId: string }).routeId]) },
+    layers: { ch: fcx as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period,
+  }).flatMap(r => r.branches).filter(b => b.headsign === 'Westbound');
+  it('Chapel Hill FCX westbound at 8552246, weekday AM peak: no row (was "Irregular")', () => {
+    expect(at('8552246', 'amPeak')).toEqual([]);
+  });
+  it('legitimate: the same stop at midday, 21 buses, keeps its row', () => {
+    expect(at('8552246', 'midday')).toHaveLength(1);
+  });
+});
