@@ -13,11 +13,11 @@
     -86.78
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-360/latest.zip",
-  "lastFeedExpiry": "20270102",
+  "lastFeedExpiry": "20270703",
   "lastFeedVersion": null,
   "region": "Tennessee",
   "ntdId": "40004",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-16",
   "cities": [
     "Nashville, Tennessee",
     "Hendersonville, Tennessee",
@@ -25,14 +25,14 @@
     "Franklin, Tennessee",
     "Clarksville, Tennessee"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261216",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270703",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-360/latest.zip",
-  "lastPeekedExpiry": "20270102",
+  "lastPeekedExpiry": "20270703",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -43,28 +43,26 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 194,
-      "feedExpiry": "20270102",
+      "feedExpiry": "20270703",
       "routeCount": 37,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-16"
   },
-  "feedRefreshStatus": "held",
+  "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "d7207b800b73fe44",
-  "feedObtainedAt": "20260930",
+  "lastServiceWeek": "65d6e56454716117",
+  "feedObtainedAt": "20261216",
   "lastFeedStart": "20261004",
-  "lastRawArchiveKey": "20270102-7e6c57f7f20b6608",
-  "lastFeedContentKey": "b3fe0255437bbac6",
-  "lastTimetableKey": "152535dce27497e1",
-  "timetableChangedAt": "20260930",
-  "refusedFeedSha256": "613dfbcd749d0ac3fc4cd579bfc55b7d4118dde6abbeb27af56d7427f810e6fc",
-  "refusedSince": "20261214",
+  "lastRawArchiveKey": "20270703-80b67b1b52a26dc9",
+  "lastFeedContentKey": "0d3fb2c2eb7717d2",
+  "lastTimetableKey": "e984051272f9238f",
+  "timetableChangedAt": "20261216",
   "modeOverrides": [
     {
       "routeType": 3,
@@ -76,5 +74,6 @@
       "date": "2026-12-15"
     }
   ],
-  "lastProcessConfigKey": "d5b000393252f6be"
+  "lastProcessConfigKey": "d5b000393252f6be",
+  "nextResumeDate": "20270103"
 }
