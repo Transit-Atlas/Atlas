@@ -232,8 +232,8 @@ export function AppHeaderBar({
         <div ref={headerPortalRef} className="flex items-center gap-2 min-w-0 sm:flex-wrap sm:justify-end pointer-events-none" />
         {/* The one Settings gear for the map and Studio alike: HeaderControls portals it here, after both chip rows,
             so the same button stays put while the chips around it fold. The negative margin cancels the row gap
-            while it is folded away, as SettingsFold did inside the row. */}
-        <div ref={settingsPortalRef} className="flex items-center -ml-2" />
+            while it is folded away, as SettingsFold did inside the row. It takes clicks, which the group around it lets through. */}
+        <div ref={settingsPortalRef} className="flex items-center -ml-2 pointer-events-auto" />
         <button
           type="button"
           onClick={toggleInfo}

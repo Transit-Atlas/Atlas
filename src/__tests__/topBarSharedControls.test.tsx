@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useRef, useState } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import Studio from '../apps/studio/Studio';
 import { AppHeaderBar } from '../appView/AppHeaderBar';
 import { HeaderControls } from '../apps/intervalView/HeaderControls';
@@ -192,5 +192,28 @@ describe('top bar shared controls stay the same elements (Studio to map)', () =>
     fireEvent.click(screen.getByText('history mode'));
     expect(gear()).toBe(gearBefore);
     expect(gearBefore.closest('[data-mode-collapse="open"]')).toBeTruthy();
+  });
+});
+
+/**
+ * CIV-6135: the bar's groups are click-through (#1467), so a button in them takes a mouse click only where something turns clicks back
+ * on. fireEvent ignores that and clicked a dead gear, so this clicks as a mouse does: only where the styles let it. The rules are the
+ * Tailwind classes the bar uses; jsdom passes pointer-events down to children as a browser does.
+ */
+describe('a mouse click reaches the Settings gear', () => {
+  const mouseClick = (el: Element) => {
+    expect(getComputedStyle(el).pointerEvents, 'the click goes through to the map').not.toBe('none');
+    fireEvent.click(el);
+  };
+  const style = document.createElement('style');
+  style.textContent = `.pointer-events-none { pointer-events: none } .pointer-events-auto { pointer-events: auto }
+    [class*="[&>button]:pointer-events-auto"] > button { pointer-events: auto }`;
+  beforeAll(() => { document.head.append(style); });
+  afterAll(() => { style.remove(); });
+
+  it.each([['the map', '/', 'map'], ['Studio', '/studio', 'studioClosed'], ['a Studio page', '/studio/schedules/kingston', 'studioPage']] as const)('on %s', async (_, entry, mode) => {
+    renderRig(entry, mode);
+    mouseClick(await screen.findByRole('button', { name: settingsName }));
+    expect(await screen.findByText(SETTINGS_SECTION_APPEARANCE)).toBeTruthy();
   });
 });
