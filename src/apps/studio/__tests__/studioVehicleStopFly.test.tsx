@@ -54,9 +54,9 @@ describe("a stop opened from Studio's vehicle card (off screen)", () => {
     expect(open).toContain('bounds.n');
     expect(open).toContain('flyToStop?.(stop.lonLat)');
     expect(open).toContain('endFollow?.()');
-    const layer = readFileSync(join(import.meta.dirname, '../../components/Interval/map/useLiveVehiclesLayer.ts'), 'utf8');
+    const layer = readFileSync(join(import.meta.dirname, '../../../components/Interval/map/useLiveVehiclesLayer.ts'), 'utf8');
     const fly = layer.slice(layer.indexOf('liveOverlay?.stopFly'));
-    expect(fly.slice(0, fly.indexOf('}, [')).toContain('frameRoute('));
+    expect(fly.slice(0, fly.indexOf('}, ['))).toContain('frameRoute(');
     const main = read('live/LiveVehicles.tsx');
     expect(main).toMatch(/const handleStopClick = \(compositeId: string\) => \{ endFollow\(\); onStopClick\?\.\(compositeId\); \};/);
     expect(main).toContain('onStopClick={handleStopClick}');
