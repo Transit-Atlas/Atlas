@@ -546,11 +546,11 @@ ok: true
    "name": "ST — Stouffville",
    "figures": [
     "every 60 min",
-    "some trips (5), but no regular frequency"
+    "some trips (6), but no regular frequency"
    ],
    "why": [
     "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
+    "Evening: no regular frequency (some trips (6), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:03 AM",
    "last": "10:30 PM",

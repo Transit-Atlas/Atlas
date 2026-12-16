@@ -32,4 +32,13 @@ describe('a part of the day with a departure is never "no service" (CIV-6219)', 
     expect(late.meaning).toContain('1:40 AM');
     expect(periodFigure(route(rows), 'evening').shown).toBe('no service');
   });
+  it('trips in the middle of the day, from the timetable (Guelph ZehCha weekday PM peak)', () => {
+    const r = route([row(0, 8 * 60, 20 * 60, { '8': 4 }, [480, 530])]);
+    const starts = [480, 16 * 60, 16 * 60 + 30];
+    expect(periodFigure(r, 'pmPeak').shown).toBe('no service');
+    const figure = periodFigure(r, 'pmPeak', null, undefined, starts);
+    expect(figure.shown).toBe(MCP_ANSWER_NOTES.timetableOnlyTrips);
+    expect(figure.meaning).toContain('2 trips leave in it, the first at 4 PM');
+    expect(periodFigure(r, 'midday', null, undefined, starts).shown).toBe('no service');
+  });
 });
