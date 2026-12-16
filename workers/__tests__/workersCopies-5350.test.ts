@@ -12,7 +12,7 @@ import { livePackKey } from '../../shared/liveArchivePack';
 import { hourTripsKey } from '../../shared/liveTripsToday';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { SITE_URL, MCP_ENDPOINT_PATH } from '../../shared/rules/paths';
-import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_CHECK_HEADER } from '../../shared/mcpLinks';
+import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_KEPT, MCP_CHECK_HEADER } from '../../shared/mcpLinks';
 import { MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../shared/mcpTesters';
 
 // The hosted MCP and the Live reader are typed by their own tsconfigs (workers/*/tsconfig.json), which tsconfig.workers.json
@@ -302,14 +302,19 @@ describe('the hosted MCP call log and admin reads', () => {
     }
   });
 
-  // CIV-5974: our own check sends the header, and its call is logged as a check.
-  it('logs a call that sends the check header as a check', async () => {
+  // CIV-5974, CIV-6083: our own check sends the header, and on an Internal link its call is logged as a check; on any
+  // other link the same header is a normal call, so it counts like every other call on that link.
+  it('logs a call that sends the check header as a check only on an Internal link', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}', { status: 404 }));
-    const { calls, send } = setup({ tester: row });
-    const req = rpc(tool, { question: 'q', question_id: 'i', agency: 'x' });
-    const res = await send(new Request(req, { headers: { ...Object.fromEntries(req.headers), [MCP_CHECK_HEADER]: '1' } }));
-    expect(res.status).toBe(200);
-    expect(calls.find(c => c.sql === INSERT_TOOL)!.args.slice(-2)).toEqual([1, 'path']);
+    const sendCheck = async (tester: unknown) => {
+      const { calls, send } = setup({ tester });
+      const req = rpc(tool, { question: 'q', question_id: 'i', agency: 'x' });
+      const res = await send(new Request(req, { headers: { ...Object.fromEntries(req.headers), [MCP_CHECK_HEADER]: '1' } }));
+      expect(res.status).toBe(200);
+      return calls.find(c => c.sql === INSERT_TOOL)!.args.slice(-2);
+    };
+    expect(await sendCheck({ ...row, kind: MCP_LINK_KIND_KEPT })).toEqual([1, 'path']);
+    expect(await sendCheck(row)).toEqual([0, 'path']);
   });
 
   it('logs a request for more use the same way, without bad_input', async () => {

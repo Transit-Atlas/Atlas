@@ -24,6 +24,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live's route list shows how far apart the vehicles are now**: each row reads "5–8 min apart" in the route card's colour instead of a vehicle count, so the live frequency reads at a glance; a route with no live reading still shows its count.
 - **Live’s hover box names the full route and where the vehicle is going**: it read “Route 506” over a bare “Spadina”, which looked like a place, and a replacement bus now says so with its branch.
 - **Live and Studio's Live show every Toronto route's vehicles**: only 33 routes appeared even though the weekly figures already covered them all, and a route with no figures yet still shows its buses.
+- **Atlas Studio limits repeated tries with a link that doesn't work**: working links are answered as before, and the log stays readable.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.
 - **Atlas Studio counts a route once at a station platform that has two stop IDs**: Ottawa's 19 at Hurdman D was listed twice, because an old ID with no buses was read as the whole station.

@@ -461,6 +461,7 @@ src/utils/__tests__/thenEveryFrom.test.ts
 src/utils/__tests__/urlSchema.test.ts
 workers/__tests__/workersCopies-5350.test.ts
 workers/atlas-live-read/src/index.test.ts
+workers/atlas-mcp/src/addressLimit.test.ts
 workers/atlas-mcp/src/blockedCalls.test.ts
 workers/atlas-mcp/src/callRun.test.ts
 workers/atlas-mcp/src/dailyCap.test.ts

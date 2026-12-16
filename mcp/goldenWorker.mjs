@@ -1,5 +1,5 @@
 // Runs a golden file's calls through the local hosted Worker and compares each answer (CIV-1840). Usage: node mcp/goldenWorker.mjs <tester link> <golden.json>; steps in workers/atlas-mcp/README.md.
-// CIV-5974: sends the check header (shared/mcpLinks.ts MCP_CHECK_HEADER; this plain-node script can't import it, so internalChecks-5974.test.ts checks the copy), so its calls are never counted.
+// CIV-5974: sends the check header (shared/mcpLinks.ts MCP_CHECK_HEADER; this plain-node script can't import it, so internalChecks-5974.test.ts checks the copy), so calls on an Internal link are logged as checks.
 import { readFileSync } from 'node:fs';
 const [,, link, golden] = process.argv;
 const g = JSON.parse(readFileSync(golden, 'utf8'));
