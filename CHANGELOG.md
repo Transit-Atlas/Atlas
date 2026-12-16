@@ -17,6 +17,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live measures bunching on both sides of a long scheduled gap**: one gap of over 30 minutes used to throw away the steady service around it, which left some figures blank.
 - **A late trip in Live counts in the part of the day it was due**: one due at 8:50 AM that left at 9:10 counted against midday, so the AM peak read better than it was.
 - **Live's trip time stops when the vehicle reaches its last stop**: it counted the wait there too, so the 504 to Dundas West read about 7 minutes too long at midday.
+- **Atlas Studio passes on caveats its answers left unsaid**: a holiday rule comes from the zone's own data, a standing vehicle may be at a terminal or out of service, and "Queen 504" was answered as the 504 King without saying no route has that name, on every route answer. Guelph's "50U" is no longer wrongly called not a route name.
 - **The internal pages say when their figures were read in the "On this page" menu**: Analytics, Build stats and the MCP pages now show their "Updated ..." line quietly under the menu's sections instead of at the top of the page, and under the title on a narrow screen.
 - **MCP Analytics counts every link that came back**: Returning links read 0 over 28 days but 1 over the last 14, because a link first used inside the period never counted.
 - **Build stats shows each figure once, on one card style**: hours, AI hours and commits appeared twice, in cards that looked different.

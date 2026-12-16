@@ -66,6 +66,12 @@ export const pageOf = (args: Args): { from: number; size: number } => ({
   size: args.limit != null ? Math.max(1, Math.min(LIST_PAGE_MAX, Number(args.limit))) : LIST_PAGE_DEFAULT,
 });
 /**
+ * Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered
+ * for named. A route asked for by its own name (routeAskedByOwnName) carries no such note.
+ */
+export const noExactRouteNameNote = <R extends Pick<data.RouteRows, 'shortName' | 'name' | 'longName'>>(found: R | null | undefined, asked: unknown, foundLabel: string) =>
+  found && !data.routeAskedByOwnName(found, String(asked ?? '')) ? { noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch(asked, foundLabel) } : {};
+/**
  * CIV-5280 (Atlas-Internal#1639): a schedule that has ended, but under ENDED_SCHEDULE_HIDE_DAYS days ago, still has its
  * figures; every tool says it has ended, in these words. NFTA (ended 2026-12-05) read as current in compare_agencies and
  * list_agencies.

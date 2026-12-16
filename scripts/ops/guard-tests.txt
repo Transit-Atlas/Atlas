@@ -43,6 +43,7 @@ mcp/mcpCopies-5339.test.ts
 mcp/mcpToolRules-4972.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
+mcp/onDemandHolidayNote-1820.test.ts
 mcp/onDemandNoRiderRules-1836.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
@@ -51,7 +52,9 @@ mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
 mcp/rankingWeek-5688.test.ts
 mcp/round3Tools-4418.test.ts
+mcp/routeAskedExactMatch-1783.test.ts
 mcp/routeLeadingZero-1816.test.ts
+mcp/routeNowPassOnNotes-1812-1793.test.ts
 mcp/routeSpanOneReader-1720.test.ts
 mcp/routesByHoursFirst-2284.test.ts
 mcp/scheduleFirst-5967.test.ts
