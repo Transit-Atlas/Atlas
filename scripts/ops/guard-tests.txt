@@ -440,6 +440,7 @@ src/utils/__tests__/destinationCase.test.ts
 src/utils/__tests__/hourWaitGuard.test.ts
 src/utils/__tests__/lightDarkInSettings.test.ts
 src/utils/__tests__/liveFollowsOneList.test.ts
+src/utils/__tests__/liveFrequencyColours-6107.test.ts
 src/utils/__tests__/livePerformance.test.ts
 src/utils/__tests__/liveScheduledAgencyClock.test.ts
 src/utils/__tests__/mapOverlayLayout.test.ts
