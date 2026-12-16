@@ -19,6 +19,12 @@ describe('one slow first wait is not the spacing (CIV-5882)', () => {
     expect(oneSlowWait(tl99)).toBe(false);
     expect(periodEdgeText(tl99)).toBe('every 11 min, then every 6 from 7:12 AM');
   });
+  // CIV-6272: the buses leave at 9:05 and 1:20, so 1:50 PM less the longest wait (255 min) is a 9:35 bus that doesn't run.
+  it('two earlier buses with unequal waits never name a bus that does not run (RFTA BRT at Rubey Park, weekday midday)', () => {
+    const rfta = { from: 830, every: 15, before: 255, beforeBuses: 2 };
+    expect(oneSlowWait(rfta)).toBe(false);
+    expect(periodEdgeText(rfta)).toBe('every 255 min, then every 15 from 1:50 PM');
+  });
   it('a plain start and an end that slows down are unchanged', () => {
     expect(periodEdgeText({ from: 12 * 60 + 40, every: 24 })).toBe('every 24 min from 12:40 PM');
     expect(periodEdgeText({ until: 20 * 60 + 57, every: 15, then: 30 })).toBe('every 15 min until 8:57 PM, then every 30 min');

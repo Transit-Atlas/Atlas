@@ -114,6 +114,9 @@ export function slowerPartGap(waits: readonly number[]): number {
   return between.length ? Math.ceil(Math.max(...between)) : 0;
 }
 
+/** CIV-6272: a slow start with more than one bus before its steady run says how many, so the words never time a bus from the longest wait. */
+const earlierBuses = (buses: number): { beforeBuses?: number } => (buses > 1 ? { beforeBuses: buses } : {});
+
 /**
  * CIV-4372 (Ryan, 2026-12-11, picked 1: "When a part of the day starts slowly and then settles, the card reads 'every N from
  * [time]': [time] is when buses start coming steadily, and N is the longest gap after it. The wait before the first bus or
@@ -151,7 +154,7 @@ export function slowStartRagged(t: readonly number[], start: number, end: number
       const slower = slowerPartGap(before);
       if (Math.ceil(Math.max(...before)) !== value || n >= value) return null;
       // Only the wait to the first bus was slow: a late start at the first bus, at the longest gap from there (CIV-4372).
-      return slower > n ? { from: t[k], every: n, before: slower } : { from: t[0], every: Math.max(n, slower) };
+      return slower > n ? { from: t[k], every: n, before: slower, ...earlierBuses(k) } : { from: t[0], every: Math.max(n, slower) };
     }
   }
   return null;
@@ -178,7 +181,7 @@ export function slowStartEdgeStrict(t: readonly number[], start: number, end: nu
     const slower = slowerPartGap(before);
     if (Math.ceil(Math.max(...before)) !== value) return null;
     // Only the wait to the first bus was slow: a late start at the first bus, at the longest gap from there (CIV-4372).
-    return slower > Math.ceil(longest) ? { from: t[k], every: Math.ceil(longest), before: slower } : { from: t[0], every: Math.max(Math.ceil(longest), slower) };
+    return slower > Math.ceil(longest) ? { from: t[k], every: Math.ceil(longest), before: slower, ...earlierBuses(k) } : { from: t[0], every: Math.max(Math.ceil(longest), slower) };
   }
   return null;
 }

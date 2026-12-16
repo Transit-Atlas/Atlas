@@ -136,8 +136,9 @@ export type PeriodEdge = SharedPeriodEdge & { partOfRoute?: boolean };
  * less than one more such wait after the part of the day starts, no second slow wait fits before it. A longer slow part
  * (several buses about every 11 before 7:12 AM, TransLink 99) keeps CIV-3135's "every 11 min, then every 6 from 7:12 AM".
  */
-export function oneSlowWait(edge: { from?: number; before?: number }): boolean {
-  if (edge.from == null || edge.before == null) return false;
+export function oneSlowWait(edge: { from?: number; before?: number; beforeBuses?: number }): boolean {
+  // CIV-6272: the waits before `from` can differ (255 min, then 30), so the time test below passes with two buses there; the pipeline's own count decides.
+  if (edge.from == null || edge.before == null || (edge.beforeBuses ?? 1) > 1) return false;
   const period = (Object.keys(PERIOD_MINUTES) as PeriodKey[]).find(k => edge.from! > PERIOD_MINUTES[k].start && edge.from! < PERIOD_MINUTES[k].end);
   return period != null && edge.from - edge.before - PERIOD_MINUTES[period].start < edge.before;
 }

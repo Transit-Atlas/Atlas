@@ -180,7 +180,7 @@ function routeValueEdge(features: readonly ShapeProperties[], period: TimePeriod
     if (!edgeHasTimes(edge) || edge.every >= value) continue;
     // #1510: an edge read on a tail (a numbered stretch) is a time for part of the route only, and says so.
     const partOfRoute = typeof edge.stretch === 'number';
-    edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });
+    edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, edge.beforeBuses ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });
   }
   // #1887: one direction's end or start isn't the route's where another runs on past it.
   return edges.size === 1 ? routeWideEdge(features, period, [...edges.values()][0]) : undefined;

@@ -29,12 +29,18 @@ describe('slow start: "every N from <time>" (CIV-1411)', () => {
   it('reads the whole-minute stop times the pipeline keeps (Line 5: 7:19 to 7:27 is 8, a slow gap against 4)', () => {
     const minutes = [366, 386, 406, 413, 422, 430, 439, 447, 452, 456, ...every(3.6, 459.9, 539).map(Math.floor)];
     // The longest wait from 7:27 is 7:27 to 7:32: every 5, not the typical 4.
-    expect(slowStartEdge(minutes, AM.start, AM.end, 20)).toEqual({ from: 447, every: 5, before: 20 });
+    expect(slowStartEdge(minutes, AM.start, AM.end, 20)).toEqual({ from: 447, every: 5, before: 20, beforeBuses: 7 });
   });
 
   it('names the longest wait from that time on, not the typical gap (Halifax 1: every 10-15 from 6:30)', () => {
     const halifax1 = [360, 390, ...every(15, 390 + 15, 435), ...every(10, 443, 539)];
     expect(slowStartEdge(halifax1, AM.start, AM.end, 30)).toEqual({ from: 390, every: 15, before: 30 });
+  });
+
+  it('says how many buses come before the steady run, only when it is more than one (CIV-6272)', () => {
+    // RFTA BRT toward West Glenwood at Rubey Park, weekday midday, 2026-12-16: 9:05, 1:20, then every 15 from 1:50 PM.
+    expect(slowStartEdge([545, 800, 830, 845, 860, 875, 890], 540, 900, 255)).toEqual({ from: 830, every: 15, before: 255, beforeBuses: 2 });
+    expect(slowStartEdge([360, 398, ...every(15, 413, 539)], AM.start, AM.end, 38)).toEqual({ from: 398, every: 15, before: 38 });
   });
 
   it('is on unless switched off, and periodEdge reads it', () => {
