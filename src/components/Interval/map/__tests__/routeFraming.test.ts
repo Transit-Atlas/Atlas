@@ -230,6 +230,13 @@ describe('isRouteOnScreen (CIV-6108)', () => {
     expect(isRouteOnScreen(screenMap(), [], padding)).toBe(false);
     expect(isRouteOnScreen(screenMap(), [[]], padding)).toBe(false);
   });
+
+  it('a lone stop inside does not count for a route with a line: only the line px counts', () => {
+    const speck = [[[3, -4], [lonForInsidePx(10), -4]], [[5, -4]]] as unknown as [number, number][][];
+    expect(isRouteOnScreen(screenMap(), speck, padding)).toBe(false);
+    const seen = [[[3, -4], [8, -4]], [[1, -4]]] as unknown as [number, number][][];
+    expect(isRouteOnScreen(screenMap(), seen, padding)).toBe(true);
+  });
 });
 
 describe('ensureRouteOnScreen (CIV-6108)', () => {

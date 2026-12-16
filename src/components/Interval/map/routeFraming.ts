@@ -216,7 +216,8 @@ function clippedSegmentPx(ax: number, ay: number, bx: number, by: number, left: 
  * is on screen when at least ROUTE_ON_SCREEN_MIN_PX of its line, all pieces summed, lies inside the part of the
  * map the padding leaves uncovered; a part hidden behind a panel (inside the padding) or a speck at the very edge
  * does not count. A route with no line (single points: its stops, or its own point) is on screen when any point
- * lies in that uncovered part. No lines at all is never on screen.
+ * lies in that uncovered part; a route with a line counts only its line's px, so a lone stop at the edge (a speck)
+ * does not make it on screen. No lines at all is never on screen.
  */
 export function isRouteOnScreen(map: maplibregl.Map, lines: ReadonlyArray<ReadonlyArray<LonLat>>, padding: maplibregl.PaddingOptions): boolean {
   const { clientWidth, clientHeight } = map.getContainer();
@@ -225,9 +226,11 @@ export function isRouteOnScreen(map: maplibregl.Map, lines: ReadonlyArray<Readon
   const right = clientWidth - (padding.right ?? 0);
   const bottom = clientHeight - (padding.bottom ?? 0);
   if (right <= left || bottom <= top) return false;
+  const hasLine = lines.some(line => line.length > 1);
   let visiblePx = 0;
   for (const line of lines) {
     if (line.length === 1) {
+      if (hasLine) continue;
       const p = map.project(line[0]);
       if (p.x >= left && p.x <= right && p.y >= top && p.y <= bottom) return true;
       continue;

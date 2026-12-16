@@ -4,7 +4,7 @@ import type { Agency } from '../../../App';
 import { routeKey } from '../../../hooks/useIntervalStats';
 import { getAgencyBounds, type getRegionalView } from '../../../utils/regionView';
 import { splitRouteKey } from '../../../../shared/routeKey';
-import { fitTargetForPoints, routeLinesForFit } from '../../../utils/routeFitTarget';
+import { fitTargetForPoints, routeFitTarget, routeLinesForFit } from '../../../utils/routeFitTarget';
 import { lineCoordinates, type LonLat } from '../../../../shared/routeGeometry';
 import { MAP_MOVE_MS, ROUTE_CARD_FRAME_ATTR, cardBesideMap, ensureRouteOnScreen, paddedCenter, routeFitStep, sameRouteKey, selectionFramePadding } from './routeFraming';
 import { shouldApplyResetView } from './resetView';
@@ -168,13 +168,12 @@ export function useSelectionFraming(
     // so match by slug (from selectedRoute key) + routeId separately.
     const { agencySlug: routeSlug, routeId, routeBranch } = splitRouteKey(selectedRoute);
     const fc = layers?.[routeSlug];
+    const matchesRoute = (properties: Record<string, unknown>) =>
+      properties.routeId === routeId && (!routeBranch || properties.routeBranch === routeBranch);
     // routeLinesForFit handles routes with no drawn line (noRouteShape Point features):
     // they zoom to their stops, or to the route's point, instead of throwing.
-    let lines: LonLat[][] = fc
-      ? routeLinesForFit(fc.features, properties =>
-        properties.routeId === routeId && (!routeBranch || properties.routeBranch === routeBranch))
-      : [];
-    let target = lines.length ? fitTargetForPoints(lines.flat()) : null;
+    let lines: LonLat[][] = fc ? routeLinesForFit(fc.features, matchesRoute) : [];
+    let target = fc ? routeFitTarget(fc.features, matchesRoute) : null;
 
     if (!target && map.getLayer('routes-layer')) {
       const rendered = map.queryRenderedFeatures(undefined, { layers: ['routes-layer'] })
