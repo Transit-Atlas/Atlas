@@ -493,8 +493,8 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   const chipRow = (chips: React.ReactNode) => <div ref={rowRef} className="flex items-center gap-2">{chips}</div>;
 
   if (variant === 'side') {
-    // The side's own heading, right beside these, already spells out its day, time and frequency.
-    return <ChipValues {...chipValues} enabled={false}>{chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>)}</ChipValues>;
+    // CIV-6136 (Ryan: every pill shows its pick where the row fits): here too, though the heading beside them names the same picks.
+    return <ChipValues {...chipValues}>{chipRow(<>{frequencyChip('')}{dayChip('')}{periodChip('')}</>)}</ChipValues>;
   }
 
   // CIV-1567 (beta): the full row, Compare's shared group, History's row, Studio's map row and a Studio page's empty row
