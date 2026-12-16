@@ -547,9 +547,9 @@ export function applyStopVisibility(
 ) {
   if (hasStops) {
     // The picked stop's dot takes the accent colour: the paint case on its agencySlug::stopId key (stopStyle).
-    const paint = stopDotPaint(lightMode, selectedStop);
-    map.setPaintProperty('stops-layer', 'circle-color', paint['circle-color'] as any);
-    map.setPaintProperty('stops-layer', 'circle-stroke-color', paint['circle-stroke-color'] as any);
+    const dot = stopDotPaint(lightMode, selectedStop);
+    map.setPaintProperty('stops-layer', 'circle-color', dot['circle-color'] as any);
+    map.setPaintProperty('stops-layer', 'circle-stroke-color', dot['circle-stroke-color'] as any);
     if (!showRouteLayers) {
       map.setFilter('stops-layer', ['==', ['get', 'agencySlug'], ''] as any);
     } else {
