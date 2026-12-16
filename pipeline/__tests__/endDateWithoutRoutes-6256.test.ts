@@ -2,7 +2,7 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { peekFeedDates } from '../feedDates';
 import { isPlaceholderFeedEnd, recordedFeedExpiry } from '../refreshMeta';
-import { scheduleCoversUntilText } from '../../shared/agencyPages';
+import { scheduleCoversUntilText } from '../../shared/agencyPages/dates';
 
 /** Athens, Ohio (CIV-6256): every route ends on `most` but Line 5 Plains, which has no short name and runs to the end of 2027. */
 async function athens(most: string): Promise<Buffer> {
