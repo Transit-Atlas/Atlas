@@ -97,6 +97,8 @@ export interface ServiceWindow {
   pinnedExpiry?: string | null;
   /** CIV-3979: the new feed's feed_info contact (email or url), for a publisher hold's email. */
   contact?: string | null;
+  /** CIV-6258: the feed's weekday services when no trip in it runs on a weekday (weekdayServicesWithoutTrips); refresh only. */
+  weekdayWithoutTrips?: string[];
 }
 
 interface LineFeature {
