@@ -99,7 +99,7 @@ describe('a stop list that stops short names where the route continues to (CIV-6
 
   it('matches a pattern that lists a station beside its own platform (route_now)', () => {
     const rows = [rtlRow(0, ['A', 'S', 'S1', 'C'], { endStopId: 'Z' })] as unknown as ShapeProperties[];
-    expect(data.continuesToForPattern(rows, ['A', 'S', 'S1', 'C'], () => 'Parent', new Map([['S1', 'S']]))).toBe('Parent');
+    expect(data.continuesToForPattern(rows, ['A', 'S', 'S1', 'C'], id => (id === 'Z' ? 'Parent' : id), new Map([['S1', 'S']]))).toBe('Parent');
   });
 
   it('the note says the list stops short there and the stops in between are not listed', () => {
