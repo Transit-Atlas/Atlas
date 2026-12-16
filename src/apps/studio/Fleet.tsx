@@ -327,13 +327,14 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   const now = useMemo(() => { try { return agencyNow({ slug, name: agency }, agencies.find(a => a.slug === slug)?.timezone); } catch { return null; } }, [slug, agency, agencies]);
   const nowPeriod = (now?.period ?? getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone)) as PeriodKey;
   // The fleet file is Weekday only (scripts/studio/vehicles-needed.ts): on a Saturday or Sunday its counts are not today's, so
-  // while the Time choice is Now the scheduled figure is left out rather than shown as today's. A picked time of day
-  // shows that time's scheduled count from the same file, as the chart already does.
-  const nowFleet = useMemo(() => (now?.day === 'Weekday' && vehicles && vehicles !== 'missing' && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehicles, nowPeriod) : null), [now, vehicles, nowPeriod]);
-  const scheduledOne = isNow ? (nowFleet?.scheduled ?? null) : (fleet?.scheduled ?? null);
+  // the scheduled figure is left out rather than shown as today's, whether Now or a picked time of day. The chart above
+  // already draws the weekday file through the day, as it does while Time is Now on a weekend.
+  const weekdayToday = now?.day === 'Weekday';
+  const nowFleet = useMemo(() => (weekdayToday && vehicles && vehicles !== 'missing' && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehicles, nowPeriod) : null), [weekdayToday, vehicles, nowPeriod]);
+  const scheduledOne = isNow ? (nowFleet?.scheduled ?? null) : weekdayToday ? (fleet?.scheduled ?? null) : null;
   const scheduledModes = isNow
     ? (nowFleet && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, nowPeriod) : null)
-    : (vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, period) : null);
+    : (weekdayToday && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, period) : null);
   // CIV-4421: an agency running more than one mode gets a row per mode, with no combined total (FleetModeTable.tsx).
   const splitModes = useMemo(() => (vehicles && vehicles !== 'missing' ? fleetModes(vehicles) : []), [vehicles]);
   // CIV-2939: every vehicle on the road now, the recorder's whole-network count; read only while Time is Now, so a
