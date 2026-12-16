@@ -1,6 +1,6 @@
 /**
  * CIV-3763 (CIV-3319 step 2; Ryan, 2026-12-01, round 4 "1": one chart at the top that switches on hover): Studio Fleet's
- * whole-network counts through the day, one reading each hour, for the chart to show when a row ("In service now", "not on
+ * whole-network counts through the day, one reading each hour, for the chart to show when a row ("In service", "not on
  * a trip", "at garages") is hovered. Read from the recorder's own snapshots, which carry the three counts every minute
  * (LiveSnapshotV2.network, CIV-2939): no new file and no write.
  *

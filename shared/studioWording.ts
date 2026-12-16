@@ -8,9 +8,8 @@ import { noDataText } from './noDataText';
 import { plural } from './overflowText';
 import { countText } from './numberText';
 import { PERIOD_IN_SENTENCE } from './periodWords';
-import type { PeriodKey } from './rules/periods';
+import { TIME_PERIODS, type PeriodKey } from './rules/periods';
 import { PAGE_NAMES } from './pageNames';
-import { agencyNames, fitAgencyName, type AgencyNameInput } from './agencyName';
 import { vehiclesWord } from './modeVehicles';
 import { agencyInSentence } from './agencyArticle';
 
@@ -75,16 +74,16 @@ export const STUDIO_CHANGES_TEXT = {
 /**
  * Fleet's vehicles with no trip, and how many of them are parked at a garage (CIV-2990's count; CIV-3317, #2001: Ryan,
  * 2026-11-29, "right aligned"): two quiet rows, "not on a trip" and "at garages", each figure in the count column beside
- * "In service now"; the second only where some are at a garage.
+ * "In service"; the second only where some are at a garage.
  */
 /**
  * CIV-4421: Fleet's per-mode table for an agency running more than one mode (rows are the shared mode labels, modeLabel). Its
- * in-service cell where the feed sends no positions for the mode (the TTC subway). Settled by Editorial under CIV-4304
- * (2026-12-12): "No live positions" is a label-like cell, so no full stop, and it stays true whether the feed never sends
- * the mode or has none on a trip now; the chart line keeps its colon as a label before its value (TEXT.md's exception).
+ * in-service cell where the feed sends no positions for the mode (the TTC subway): "No data", on one line in quiet grey
+ * (the cell's own rendering), true whether the feed never sends the mode or has none on a trip now; the chart line keeps
+ * its colon as a label before its value (TEXT.md's exception).
  */
 export const FLEET_MODE_TEXT = {
-  noPositions: 'No live positions',
+  noPositions: 'No data',
   /** The chart's line names the mode it follows (the first row, or the hovered one): "Subway/Metro: 79 trains at midday". */
   chartLine: (mode: string, line: string) => `${mode}: ${line}`,
 } as const;
@@ -112,30 +111,13 @@ export const STUDIO_REDESIGN_TEXT = {
   summary: { improved: (n: number) => `${n} improved`, reduced: (n: number) => `${n} reduced`, added: (n: number) => `${n} added`, removed: (n: number) => `${n} removed` },
   /** The bar's accessible name. */
   summaryLabel: 'Routes by change',
-  /** Fleet "now" design (Ryan: "how many vehcles operating right now how many needed for scheduled service at now or x hour"). */
-  scheduledNow: 'Scheduled now',
+  /** Fleet's scheduled column: the Time choice names the time ("Now" or the picked time of day), so no "now" here. */
+  scheduledNow: 'Scheduled',
   /** Fleet "now" design: the sparkline of the vehicles the schedule needs in each time of day. */
   scheduledByPeriod: 'Scheduled, by time of day',
-  /** Fleet's short caption in place of its intro sentence, "194 routes" (no date: Ryan, 2026-11-25, CIV-2182). */
-  fleetCaption: (routes: number) => `${countText(routes)} ${plural(routes, 'route')}`,
   /** The way back from one kind's routes to the summary. */
   allChanges: 'All changes',
 } as const;
-
-/**
- * Fleet's one heading line (CIV-3319: Ryan, 2026-12-01, picked 1, "Vehicles — 194 routes"): the mode word, then the live
- * route count. It replaces the route-count caption, "Vehicles needed" and the chart's own heading. CIV-4420 (Editorial):
- * it names the agency it shows, "York Region Transit buses — 86 routes": the agency's name (fleetAgencyName), the mode
- * word in lower case, then the route count.
- */
-export const fleetHeading = (agency: string, modes: readonly number[] | undefined, routes: number) =>
-  `${agency} ${vehiclesWord(modes)} — ${STUDIO_REDESIGN_TEXT.fleetCaption(routes)}`;
-
-/** CIV-4420: the name Fleet's heading gives: the agency's full name, or its short name where the full one runs past the one length rule. */
-export const fleetAgencyName = (agency: AgencyNameInput): string => {
-  const names = agencyNames(agency);
-  return fitAgencyName(names.full, names.name).text;
-};
 
 /**
  * CIV-2016 (Ryan asked whether Fleet's vehicles needed is Atlas's figure or the agency's, since the TTC keeps spare trains):
@@ -153,10 +135,20 @@ export const fleetNetworkTitle = (modes: readonly number[] | undefined) => `${ve
  */
 export const fleetNetworkText = (modes: readonly number[] | undefined) => {
   const word = vehiclesWord(modes);
-  // CIV-2056 (Ryan, 2026-11-21: "1" to adding "In service now" next to "As scheduled", Live cities only).
+  // CIV-2056 (Ryan, 2026-11-21: "1" to adding the in-service figure next to "As scheduled", Live cities only).
   // CIV-2939 (Ryan, 2026-11-25: "1", a quieter row for vehicles reporting a position with no trip; no note).
-  return { asScheduled: 'As scheduled', inServiceNow: 'In service now', notOnTrip: 'Not on a trip', count: word.charAt(0).toUpperCase() + word.slice(1) };
+  // No "now": the Time choice at the top names the time.
+  return { asScheduled: 'As scheduled', inServiceNow: 'In service', notOnTrip: 'Not on a trip', count: word.charAt(0).toUpperCase() + word.slice(1) };
 };
 
 /** A route's two end stops, "Downtown – Cambrai" (the Route row of the open route's table). Ryan's OK as is (CIV-1834, 2026-11-21: "1"). */
 export const routeEndsText = (ends: readonly [string, string]) => `${ends[0]} – ${ends[1]}`;
+
+/**
+ * CIV-6082: hovering "Scheduled" says which moment the figure is. The vehicles file holds one count per part of the day, taken at
+ * its middle (pipeline/vehiclePatterns.ts, periodPatterns' mid), so at 7:17 PM the figure is 9 PM's, not now's (hourly counts: CIV-6116).
+ */
+export const scheduledAtText = (period: PeriodKey): string | undefined => {
+  const p = TIME_PERIODS.find(t => t.key === period);
+  return p && `Scheduled at ${clockTime(((p.startHour + p.endHour) / 2) * 60)}, the middle of this part of the day.`;
+};

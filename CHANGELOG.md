@@ -6,18 +6,31 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The top bar's filter pills show the picked value when there is room**: Frequency, Day, Mode and Agencies now read like Time does, so a picked filter no longer hides behind a dot alone; when the row is too tight they go back to their short names together, while Time always reads its period as before.
+- **The internal pages say when their figures were read in the "On this page" menu**: Analytics, Build stats and the MCP pages now show their "Updated ..." line quietly under the menu's sections instead of at the top of the page, and under the title on a narrow screen.
+- **MCP Analytics counts every link that came back**: Returning links read 0 over 28 days but 1 over the last 14, because a link first used inside the period never counted.
+- **Build stats shows each figure once, on one card style**: hours, AI hours and commits appeared twice, in cards that looked different.
+- **The arrow in links such as "Go to Atlas →" is as bold as it was**: on a computer its line had thinned when everything got smaller, so it looked faint beside the words.
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
+- **Studio's Fleet and Schedules open with the agency card's own top**: the same name, place, links and route count as Live and the main map, with each page's figures below; a mode with no live vehicles now reads "No data", the counts read "In service" and "Scheduled" with the Time choice naming the time, and picking a time of day no longer shows today's live vehicles beside it.
+- **Live's route card charts the trips made today, hour by hour**: its chart showed the schedule, which read as if it were live.
+- **Studio's Live route card has one table of recorded figures**: the weekdays-only table, earlier weeks and the three late stops are gone, and each part says whether it is live or recorded.
+- **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
+- **Studio and the MCP say how often buses really came where they ran as often as planned but late**: Spokane's 1 and San Francisco's J read as terrible service on their late share alone.
 - **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.
 - **The Atlas MCP's stop lists say where a route continues past its last listed stop**: RTL 98's list ended mid-route with no sign it was partial, so answers now name its real end and say the stops in between are not listed.
 - **Atlas Studio's "what's running near me" now reads one service day**: asked at 4:42 AM on a Monday, it set Sunday's overnight figure beside weekday first and last trips; the first and last trips, the figure for now, and the day named in the answer now all read the day the service belongs to.
 - **History now says "limited" for a year whose reading is limited**: Spokane 124 in 2025 read blank on the route card and was missing from the MCP answer, though the route had no steady frequency that year.
 - **Time's "Now" reads the clock of the agency you are looking at**: it could read your own clock, so a Toronto viewer looking at Vancouver at 8:30 PM Eastern read Evening instead of PM peak; with no agency in view it is greyed out.
 - **The page name in a page's "On this page" menu now takes you back to the top**: clicking it on Build stats and the other pages with that menu scrolls to the top, drops the section from the address and lands you on the page heading.
+- **Live's route list shows how far apart the vehicles are now**: each row reads "5–8 min apart" in the route card's colour instead of a vehicle count, so the live frequency reads at a glance; a route with no live reading still shows its count.
+- **Live’s hover box names the full route and where the vehicle is going**: it read “Route 506” over a bare “Spadina”, which looked like a place, and a replacement bus now says so with its branch.
+- **Live and Studio's Live show every Toronto route's vehicles**: only 33 routes appeared even though the weekly figures already covered them all, and a route with no figures yet still shows its buses.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.
 - **Atlas Studio counts a route once at a station platform that has two stop IDs**: Ottawa's 19 at Hurdman D was listed twice, because an old ID with no buses was read as the whole station.
 - **MCP Analytics counts every link that came back**: Returning links read 0 over 28 days but 1 over the last 14, because a link first used inside the period never counted.
 - **Build stats shows each figure once, on one card style**: hours, AI hours and commits appeared twice, in cards that looked different.
+- **Build stats keeps every figure together in Overview, and total tokens has its own card**: the total sat on the Tokens by day chart, where it read as a day's count.
 - **The arrow in links such as "Go to Atlas →" is as bold as it was**: on a computer its line had thinned when everything got smaller, so it looked faint beside the words.
 - **History no longer shows a change where only the way a schedule was read changed**: STM 64's AM peak read "30 → 8 min" though its service hadn't improved; two schedules read in different ways now show no change between them.
 - **The Atlas MCP page no longer compares asking it to asking a colleague**: the tool answers from Atlas’s figures, which a colleague can’t, so the comparison undersold it.
@@ -44,6 +57,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The MCP analytics Questions and Calls tiles draw the route card's own sparkline row**: each day now takes a card hour's width, where 14 days had spread across the tile and stopped looking like the card's chart.
 - **Every MCP test question is on the Testing page, and the Questions page has only what people asked through links**: the two kinds sat together on one page, and Analytics repeated the latest few.
 - **The MCP tools chart shows every tool with 3+ calls in the days picked, at half the height**: it showed the most-used tools of all time, whatever days the page showed.
+- **A route whose steady service starts or stops partway through a period is drawn in its line's own colour**: Spokane 1 read every 8 to 9 min on its card but was drawn amber, from a wait the frequency filter doesn't count.
 - **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "Starts at 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
 - **Studio's Live route card shows its schedule notes**: a route whose weekday schedules vary by day said so in Live but not in Studio.
 - **Live names the bus when you search its number**: it listed only the bus's route, and could say an open route had no vehicles running while you typed. Live and Studio's Live now share one bus search.

@@ -23,6 +23,9 @@ export interface LiveVehicle {
   tsEpoch: number | null;
   delayMin: number | null;
   headsign: string | null;
+  /** The branch ("506B") when the timetable headsign names this trip a replacement bus ('' when it names one with no
+   * branch; see replacementBusBranch); absent otherwise. */
+  replacementBus?: string;
   directionId: number | null;
   vehicleLabel: string | null;
   /** CIV-2024: the stop it is heading to or arriving at, by name (the stop it stands at when atStop); null when the feed gives none. */

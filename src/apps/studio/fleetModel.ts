@@ -157,12 +157,7 @@ export function rowFigure(c: StudioRouteChange, period: PeriodKey): RowFigure {
   return pick ? { key: pick.key, label: pick.key === period ? null : pick.label, before: pick.before, after: pick.after } : { key: period, label: null, ...here };
 }
 
-/** How many routes the agency's figures cover at the time of day (CIV-2002: "is this network-wide?"). */
-export function agencyRouteCount(vehicles: StudioVehiclesFile, period: PeriodKey): number {
-  return agencyRoutes(vehicles, period).length;
-}
-
-/** Every route the agency runs at the time of day (CIV-2056: the network's "In service now" counts their vehicles). */
+/** Every route the agency runs at the time of day (CIV-2056: the network's in-service count covers their vehicles). */
 export function agencyRoutes(vehicles: StudioVehiclesFile, period: PeriodKey): string[] {
   return (vehicles.periods[period] ?? []).flatMap(g => g.routes);
 }

@@ -8,7 +8,7 @@ import { LIVE_READ_ORIGIN, liveReadPath } from './rules/paths.js';
 /** The Worker's address (workers.dev). */
 export const LIVE_CLOUD_ORIGIN = LIVE_READ_ORIGIN;
 
-/** CIV-2939: the cloud reader's path for an agency's latest whole-network vehicle count (Fleet's "In service now"). */
+/** CIV-2939: the cloud reader's path for an agency's latest whole-network vehicle count (Fleet's "In service"). */
 export const LIVE_NETWORK_COUNT_PATH = liveReadPath('network-count');
 /** Its URL for an agency. */
 export const liveCloudNetworkCountUrl = (slug: string) => `${LIVE_CLOUD_ORIGIN}${LIVE_NETWORK_COUNT_PATH}?agency=${encodeURIComponent(slug)}`;
@@ -31,6 +31,6 @@ export const liveVehiclesCorsOrigin = (origin: string | null): string | null => 
 /** The Live analysis reads atlas-live-read serves besides vehicles (CIV-2914). */
 /** 'speed' (CIV-4074): Studio's Speed files; the cloud reader never serves them (a 404), so only a dev build's local API answers. */
 /** 'gaps-now' (CIV-5476): every route's gaps between vehicles now, for one agency. */
-export type LiveCloudRead = 'segments' | 'dashboard' | 'recent' | 'agency' | 'gaps' | 'stop' | 'lateness' | 'speed' | 'gaps-now';
+export type LiveCloudRead = 'segments' | 'dashboard' | 'recent' | 'agency' | 'gaps' | 'stop' | 'lateness' | 'speed' | 'gaps-now' | 'trips-today';
 export const liveCloudUrl = (what: LiveCloudRead, params: Record<string, string>) =>
   `${LIVE_CLOUD_ORIGIN}${liveReadPath(what)}?${new URLSearchParams(params).toString()}`;
