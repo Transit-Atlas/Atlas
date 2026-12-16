@@ -141,7 +141,7 @@ export default function History({ active, view = HISTORY_VIEW_ALL, initialAgency
 
   const { recentSearches, saveRecentSearch, clearRecentSearches } = useRecentSearches(searchFocused);
 
-  const { historyRegions, agenciesByRegion } = useHistoryChooserLists({ query, historyAgencies, regionFilter, setRegionFilter, historyData, openInView });
+  const { historyRegions, agenciesByRegion } = useHistoryChooserLists({ query, historyAgencies, catalogBySlug, regionFilter, setRegionFilter, historyData, openInView });
 
   const availableYears = useHistoryYearUrl({ active, historyData, openAgency, openAgencyHistory, selectedSlug, selectedRouteShortName, selectedYear, setSelectedYear, pendingUrlYearRef, regionFilter, routeQuery, activeFilter });
   const historyCompareOn = useHistoryCompare({ active, pickedRef, openAgencyHistory, openAgencyShapes, selectedRouteShortName, selectedYear, setSelectedYear, availableYears, view, membersOf });

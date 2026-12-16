@@ -237,6 +237,7 @@ jobs:
             f="$RUNNER_TEMP/alone/alone-$i.txt"
             if [ -n "$FAILED_GROUPS" ] && { [ ! -s "$f" ] || ! grep -q '^ok' "$f"; }; then
               left="${left}fail $i $(sed -n 's/^fail //p' "$f" 2>/dev/null | head -1)"$'\n'
+              left="${left}$(sed -n "s/^log - /log $i /p" "$f" 2>/dev/null)"$'\n'
             else
               rest="$rest $i"
             fi
@@ -270,7 +271,7 @@ jobs:
           red=0
           while read -r kind a rest; do
             case "$kind" in
-              pass|tree|final|'') ;;
+              pass|tree|final|log|'') ;;
               fail)
                 branch="$(grep '^merge=' "$RUNNER_TEMP/tag-message.txt" | sed -n "$((a + 1))p" | cut -d' ' -f2)"
                 echo "::error::${branch:-Branch $a} fails ${rest:-a check}"; red=1 ;;

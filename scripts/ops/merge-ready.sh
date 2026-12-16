@@ -268,11 +268,12 @@ cloud_checks() {
   cloud_run_tag "$name" "$msg" "$tip" || { rc=$?; echo "main is unchanged." >&2; return "$rc"; }
   cloud_wait=$((SECONDS - waited_from))
   url="$CLOUD_URL" dir="$(dirname "$CLOUD_RESULT")"
-  todo=() bad=() WHY=()
+  todo=() bad=() WHY=() WHY_LOG=()
   while read -r kind i rest; do
     case "$kind" in
       pass) todo+=("$i") ;;
       fail) bad+=("$i"); WHY[$i]="$rest" ;;
+      log) WHY_LOG[$i]="${WHY_LOG[$i]:-}  $rest"$'\n' ;;
       tree) tree="$i" ;;
       final) final="$i" ;;
       stop) echo "The cloud run stopped: $i $rest ($url). main is unchanged." >&2; rm -rf "$dir"; return 4 ;;
@@ -354,7 +355,7 @@ fi
 
 if [ ${#todo[@]} -eq 0 ]; then
   for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
-  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}." >&2; done
+  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}." >&2; why_lines "$i"; done
   echo "Undoing the merge: main stays at $(git rev-parse --short "$before"), where it was." >&2
   exit 5
 fi
@@ -452,7 +453,7 @@ echo "Time: ${SECONDS}s in all${cloud_wait:+, ${cloud_wait}s waiting on the clou
 for i in "${todo[@]}"; do echo "Linear (${C[$i]}): Ready to Ship, merged ${SHA[$i]}."; done
 for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
 if [ ${#bad[@]} -gt 0 ]; then
-  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; done
+  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; why_lines "$i"; done
   exit 5
 fi
 [ ${#dropped[@]} -eq 0 ] || exit 5
