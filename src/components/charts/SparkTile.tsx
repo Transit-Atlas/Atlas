@@ -6,10 +6,11 @@ import { CARD_BAR_SHAPE } from '../Interval/TripTimeStrip';
 import { FALLBACK_GREY } from '../../../shared/rules/colours';
 import { SPARKLINE_CARD_HEIGHT } from '../Interval/HeadwaySparkline';
 import { sparklineFloorHeight } from '../../../shared/hourChartModel';
+import Card from '../ui/Card';
 import HintLabel from '../ui/HintLabel';
+import { FIGURE_CARD } from '../ui/figureCard';
 import HoverReadout from './HoverReadout';
-import { ACTIVE_BG, CHART_LABEL, FADED_OPACITY, useActivePart } from './useActivePart';
-import { CARD_NOTE } from '../../styles';
+import { ACTIVE_BG, FADED_OPACITY, useActivePart } from './useActivePart';
 import LegendItem from '../ui/LegendItem';
 
 export interface SparkDay {
@@ -31,7 +32,7 @@ const H = SPARKLINE_CARD_HEIGHT;
  * shown, the latest day's figure and a bar per day in the route card's sparkline shape (SPARK_BAR). The one tile for a daily count,
  * used two side by side (Questions, Calls) in the MCP link dialog and on the MCP analytics page.
  */
-export default function SparkTile({ label, days, totalLabel, latestLabel, dayText, color = 'var(--accent)', valueText = countText, parts, hint }: {
+export default function SparkTile({ label, days, totalLabel, latestLabel, dayText, color = 'var(--color-brand)', valueText = countText, parts, hint }: {
   label: string;
   days: readonly SparkDay[];
   /** "12 in 7 days": the total's words, given the total. */
@@ -61,10 +62,10 @@ export default function SparkTile({ label, days, totalLabel, latestLabel, dayTex
   const hoveredDay = days.find(d => d.date === hovered);
   const lines = [totalLabel?.(total), latestLabel?.(latest)].filter(Boolean).join(' · ');
   return (
-    <figure className="relative m-0 min-w-0 rounded-lg border border-[var(--border-primary)] px-3 py-2 has-[[role=tooltip]]:z-20">
-      <figcaption className={`${CHART_LABEL} text-[var(--text-muted)]`}>{hint ? <HintLabel hint={hint}>{label}</HintLabel> : label}</figcaption>
-      <p className="m-0 mt-0.5 text-lg font-black leading-tight text-[var(--text-primary)]">{valueText(total)}</p>
-      {lines && <p className={`m-0 ${CARD_NOTE}`}>{lines}</p>}
+    <Card as="figure" tone="surface" padding="tight" className={`m-0 ${FIGURE_CARD.frame}`}>
+      <figcaption className={FIGURE_CARD.name}>{hint ? <HintLabel hint={hint}>{label}</HintLabel> : label}</figcaption>
+      <p className={`m-0 ${FIGURE_CARD.value}`}>{valueText(total)}</p>
+      {lines && <p className={`m-0 ${FIGURE_CARD.line}`}>{lines}</p>}
       {/* The route card's bar row (SparkColumns), a column per day across the whole card (CIV-5976; Ryan: "so they look less
           empty"). The day under the pointer lights its column and is named above the bars, as an hour is on the card (CIV-6073);
           a day with none keeps a short grey mark, so the row reads as days. */}
@@ -98,6 +99,6 @@ export default function SparkTile({ label, days, totalLabel, latestLabel, dayTex
           ))}
         </div>
       )}
-    </figure>
+    </Card>
   );
 }

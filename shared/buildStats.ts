@@ -6,7 +6,6 @@
  */
 import { usageDay } from './mcpTesters.js';
 import { countText } from './numberText.js';
-import { countOf } from './overflowText.js';
 
 /** CIV-6006: the saved figures, served by the dev server from this Mac (a scheduled job writes them; no local API). */
 export const BUILD_STATS_DEV_URL = '/dev-build-stats.json';
@@ -136,6 +135,10 @@ export function sumBy<K extends string>(days: readonly TokenDay[], key: (d: Toke
   return out;
 }
 
+/** The tools from most to least used (Ryan: "what if these dynamcially reorder based on most to least use"); a tie keeps the listed order. */
+export const toolsByUse = (totalOf: (tool: BuildStatsTool) => number): BuildStatsTool[] =>
+  [...BUILD_STATS_TOOLS].sort((x, y) => totalOf(y) - totalOf(x));
+
 /** The page's words (new UI text: internal page, marketing round before it ships wider). */
 export const BUILD_STATS_COPY = {
   title: 'Build stats',
@@ -156,9 +159,6 @@ export const BUILD_STATS_COPY = {
   messages: 'Your messages',
   messagesHint: 'Messages you typed to the Claude chats. Codex, Gemini and Muse only do jobs for those chats.',
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
-  overDays: (days: number) => `over ${countOf(days, 'day')}`,
-  latestText: (figure: string) => `${figure} on the latest day`,
-  latestCount: (n: number) => `${countText(n)} on the latest day`,
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
   tokensByDay: 'Tokens by day',
@@ -167,17 +167,13 @@ export const BUILD_STATS_COPY = {
   toolTokens: (tool: string, total: string) => `${tool} ${total}`,
   /** CIV-5971 "Not asked for": Claude's cache reads dwarf the other tools, so every tool with any tokens keeps a visible sliver. */
   smallToolsNote: 'A tool with any tokens that day still shows as a thin slice.',
-  /** Ryan asked for emails sent and spend; both wait on keys he gives (CIV-5812). */
-  emails: 'Emails sent',
-  apiSpend: 'API spend',
-  waitsOnKey: 'Not tracked yet: waits on a key from Ryan',
   /** CIV-6102: over a day old (buildStatsStale); the fresh line is the shared figuresUpdatedLine. */
   stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
   loading: 'Loading the saved figures.',
   commits: 'Commits',
   commitsHint: 'Commits on Atlas’s main branch, not counting merges.',
-  /** The unit under a tool's figure ("billion tokens"). */
-  tileUnit: (word: string) => `${word ? `${word} ` : ''}tokens`,
+  /** The line under a tool's figure, whose own unit is beside it ("63.2B"). */
+  tokens: 'tokens',
   /** Ryan, of "98% are cache reads (context sent again each turn)": "could be concise lol like also what does this mean anwyway". */
   rereadNote: (share: string) => `${share} of the tokens are chats re-reading their own history.`,
   toolHint: (where: string, share: string, output: string) => `Everything it read and wrote ${where}. Each step, a chat reads its whole conversation again: that is ${share} of the total. It wrote ${output}.`,
