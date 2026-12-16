@@ -10,6 +10,12 @@ on:
   workflow_run:
     workflows: ["Site: daily deploy"]
     types: [completed]
+  # Same-day retry: a run waiting in atlas-data-release can be replaced and cancelled unstarted by a later
+  # data-release dispatch, which would leave the pending release until the next day's deploy. Late in the day
+  # it tries again; the publish step's own live-code and gate checks still decide, and a pending release that
+  # was published or is stale is never published again.
+  schedule:
+    - cron: '17 21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -28,7 +34,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:

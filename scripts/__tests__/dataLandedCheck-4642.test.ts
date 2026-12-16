@@ -145,3 +145,29 @@ describe('superseded agency pages pull requests (CIV-5557)', () => {
     expect(prProblem({ ...pr2375, headRefName: 'automation/weekly-gtfs-refresh' }, at, { pr: prPages, main: mainPages })).toMatch(/closed without merging/);
   });
 });
+
+// A publish-pending run waiting in atlas-data-release is cancelled unstarted when another data-release run replaces
+// it, and the check never looked at publish-pending runs, so the pending release waited an extra day unnamed.
+describe('a pending release replaced while waiting', () => {
+  const pending = DATA_WORKFLOWS.find(w => w.file === 'publish-pending-release.yml');
+  const cancelled = { id: 48280000001, status: 'completed', conclusion: 'cancelled', created_at: '2026-12-08T11:05:00Z', html_url: 'https://x/run' };
+  it('is one of the data workflows, with the pending publish step name', () => {
+    expect(pending).toMatchObject({ publish: 'Publish the pending release', pending: true });
+  });
+  it('flags a cancelled pending run while a pending release is still waiting, naming the shared queue', () => {
+    expect(runProblem(pending, cancelled, [], null, null, true)).toMatch(/cancelled before it published/);
+    expect(runProblem(pending, cancelled, [], null, null, true)).toMatch(/atlas-data-release/);
+  });
+  it('leaves a cancelled pending run alone once nothing is waiting (a later run published or dropped it)', () => {
+    expect(runProblem(pending, cancelled, [], null, null, false)).toBeNull();
+  });
+  it('flags a pending publish failure only while a pending release is still waiting', () => {
+    const steps = [{ name: 'Publish the pending release', conclusion: 'failure' }];
+    expect(runProblem(pending, { ...cancelled, conclusion: 'failure' }, steps, null, null, true)).toMatch(/publish step failed/);
+    expect(runProblem(pending, { ...cancelled, conclusion: 'failure' }, steps, null, null, false)).toBeNull();
+  });
+  it('leaves a no-pending-release run and a cancelled refresh alone', () => {
+    expect(runProblem(pending, { ...cancelled, conclusion: 'success' }, [{ name: 'Publish the pending release', conclusion: 'skipped' }], null, null, true)).toBeNull();
+    expect(runProblem(refresh, cancelled, [])).toBeNull();
+  });
+});
