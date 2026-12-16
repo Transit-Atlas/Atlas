@@ -265,10 +265,13 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
               )}
             </ModeFilterPillRow>
           )}
-          {/* N148 (CIV-6069): a sentence with no Learn more, so it shows even where the card has no info panel. */}
+          {/* N148 (CIV-6069): shows without its Learn more where the card has no info panel. */}
           {temporaryUntil && (
             <div className={CARD_NOTICE_FOOTER}>
-              <CardHelpNotice message={temporaryScheduleNotice('agency', temporaryUntil)} />
+              <CardHelpNotice
+                message={temporaryScheduleNotice('agency', temporaryUntil)}
+                onLearnMore={onInfoOpen && (() => onInfoOpen('about', { helpTopic: explainerFor('N148'), agencyName: agency.name }))}
+              />
             </div>
           )}
           {/* CIV-1060: the hidden-agency note has no Learn more, so it shows even where the card has no info panel. */}

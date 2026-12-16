@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_NOTICE, CARD_NOTICE_FOOTER } from '../styles';
-import { temporaryScheduleNotice, listingEndedPanelLead, DATA_QUALITY_AGENCIES_TITLE, HIDE_DEGRADED_FEEDS_SETTING, HIDE_ONE_OFF_SETTING, HIDE_PART_TIME_SETTING, LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL, HIDDEN_ROUTES_UNAVAILABLE, NO_DEGRADED_FEEDS, NO_FEED_MATCHES, NO_LIMITED_ROUTES_IN_VIEW, NO_MATCHING_AGENCIES, NO_MATCHING_ROUTES, noSearchMatchText, storyMapFailedText, storyMapLoadingText, NEW_SCHEDULE_DATA_NOTICE, expiredFeedCheckHistory, expiredFeedNotice, nightNoRoutesNotice, noServiceOnDayNotice, selectedRouteFilterNotice, selectedRouteOutsideFilterNotice, stopNoRoutesNotice, liveUnreachableText, clearAgencyFiltersTitle, liveRouteEmptyNotice, liveReportFlagTitle, frequentNoRoutesNotice, filtersEmptyViewNotice, filteredViewEmptyNotice, SHOW_ALL_ROUTES, NO_SEARCH_MATCHES_NEAR_MAP, officialDataOnlyNotice } from '../../shared/noticeCopy';
+import { EXPLAINER_LAYOUT, pieceText, explainerFor, temporaryScheduleNotice, listingEndedPanelLead, DATA_QUALITY_AGENCIES_TITLE, HIDE_DEGRADED_FEEDS_SETTING, HIDE_ONE_OFF_SETTING, HIDE_PART_TIME_SETTING, LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL, HIDDEN_ROUTES_UNAVAILABLE, NO_DEGRADED_FEEDS, NO_FEED_MATCHES, NO_LIMITED_ROUTES_IN_VIEW, NO_MATCHING_AGENCIES, NO_MATCHING_ROUTES, noSearchMatchText, storyMapFailedText, storyMapLoadingText, NEW_SCHEDULE_DATA_NOTICE, expiredFeedCheckHistory, expiredFeedNotice, nightNoRoutesNotice, noServiceOnDayNotice, selectedRouteFilterNotice, selectedRouteOutsideFilterNotice, stopNoRoutesNotice, liveUnreachableText, clearAgencyFiltersTitle, liveRouteEmptyNotice, liveReportFlagTitle, frequentNoRoutesNotice, filtersEmptyViewNotice, filteredViewEmptyNotice, SHOW_ALL_ROUTES, NO_SEARCH_MATCHES_NEAR_MAP, officialDataOnlyNotice } from '../../shared/noticeCopy';
 import { timeLostLine } from '../../shared/liveWording';
 
 describe('expiredFeedNotice', () => {
@@ -138,6 +138,14 @@ describe('Live feed notices (CIV-941 #55, #57)', () => {
   it('reads as approved', () => {
     expect(liveUnreachableText(['TTC', 'YRT'])).toBe("Live vehicles from TTC and YRT can’t be shown right now.");
     expect(liveUnreachableText(['TTC', 'YRT', 'MiWay'])).toBe("Live vehicles from TTC, YRT and MiWay can’t be shown right now.");
+  });
+});
+
+describe('E13, temporary schedule (CIV-6069)', () => {
+  it('opens from the note, and its one check is the return to usual service', () => {
+    expect(explainerFor('N148')).toBe('temporary-schedule');
+    expect(EXPLAINER_LAYOUT['temporary-schedule']).toEqual({ p2: ['TEMPORARY_SCHEDULE_KNOWN'] });
+    expect(pieceText('TEMPORARY_SCHEDULE_KNOWN')).toContain('goes back to its usual service after this date');
   });
 });
 
