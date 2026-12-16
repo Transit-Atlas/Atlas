@@ -45,7 +45,7 @@ import { StudioRouteTable, periodCell, routeTitle } from './StudioRouteTable';
 import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, modesFor, impactGroups, rowChange, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { useDevFile } from './useDevFile';
-import { agencyNow } from '../../../mcp/nowClock';
+import { useAgencyNow } from './useAgencyNow';
 import { useNetworkInService, type NetworkCount } from './useNetworkInService';
 import FleetModePanel from './FleetModeTable';
 import { fleetByMode, fleetModes } from './fleetModes';
@@ -350,24 +350,25 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   const { agencies } = useAgencies();
   // CIV-6087: the whole of the agency card's top, as on Live and the main map (AgencyPageHeader).
   const agencyEntry = agencies.find(x => x.slug === slug) ?? null;
-  // The agency's own "now", as the MCP reads it (mcp/nowClock.ts): its service day and time of day.
-  const now = useMemo(() => { try { return agencyNow({ slug, name: agency }, agencies.find(a => a.slug === slug)?.timezone); } catch { return null; } }, [slug, agency, agencies]);
+  // The agency's own "now", by the rules the MCP's clock reads: its service day and time of day, kept current (CIV-6205).
+  const now = useAgencyNow(slug, agencies.find(a => a.slug === slug)?.timezone);
   const nowPeriod = (now?.period ?? getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone)) as PeriodKey;
   // The fleet file is Weekday only (scripts/studio/vehicles-needed.ts): on a Saturday or Sunday its counts are not today's, so
-  // while the Time choice is Now the scheduled figure is left out rather than shown as today's. A picked time of day
-  // shows that time's scheduled count from the same file, as the chart already does.
-  const nowFleet = useMemo(() => (now?.day === 'Weekday' && vehicles && vehicles !== 'missing' && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehicles, nowPeriod) : null), [now, vehicles, nowPeriod]);
-  const scheduledOne = isNow ? (nowFleet?.scheduled ?? null) : (fleet?.scheduled ?? null);
+  // the scheduled figure is left out rather than shown as today's, whether Now or a picked time of day. The chart above
+  // already draws the weekday file through the day, as it does while Time is Now on a weekend.
+  const weekdayToday = now?.day === 'Weekday';
+  const nowFleet = useMemo(() => (weekdayToday && vehicles && vehicles !== 'missing' && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehicles, nowPeriod) : null), [weekdayToday, vehicles, nowPeriod]);
+  const scheduledOne = isNow ? (nowFleet?.scheduled ?? null) : weekdayToday ? (fleet?.scheduled ?? null) : null;
   const scheduledModes = isNow
     ? (nowFleet && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, nowPeriod) : null)
-    : (vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, period) : null);
+    : (weekdayToday && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, period) : null);
   // CIV-4421: an agency running more than one mode gets a row per mode, with no combined total (FleetModeTable.tsx).
   const splitModes = useMemo(() => (vehicles && vehicles !== 'missing' ? fleetModes(vehicles) : []), [vehicles]);
   // CIV-2939: every vehicle on the road now, the recorder's whole-network count; read only while Time is Now, so a
   // picked time of day never shows today's live vehicles as if they belonged to it.
   const runningNow = useNetworkInService(slug, view === 'fleet' && isNow);
   // CIV-3763: the counts through the agency's last complete service day of today's day type, for the chart's row hover.
-  const networkByHour = useNetworkByHour(slug, view === 'fleet' && isNow);
+  const networkByHour = useNetworkByHour(slug, view === 'fleet' && isNow, now?.serviceDate ?? null);
   // The words follow the modes even at a time of day with no service (CIV-2002).
   const agencyModes = fleet?.modes ?? (vehicles && vehicles !== 'missing' ? modesFor(vehicles, null) : undefined);
   // Fleet's map has no change story: the newer schedule's lines in one colour (its route list is Schedules').
