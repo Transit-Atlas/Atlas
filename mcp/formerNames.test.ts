@@ -34,9 +34,9 @@ describe('an agency found by a name it went by before (#2049)', () => {
     expect((await data.findAgency('Pittsburgh', [PATH, PRT]))?.slug).toBe('port-authority-pa');
   });
 
-  it('gives each agency\'s former names', async () => {
+  it('gives each agency\'s former names among its other names', async () => {
     const data = await load();
-    expect((await data.formerNames()).get('port-authority-pa')).toEqual(['Port Authority', 'Port Authority of Allegheny County']);
-    expect((await data.formerNames()).has('path')).toBe(false);
+    expect((await data.otherNames()).get('port-authority-pa')).toEqual(['PRT', 'Port Authority', 'Port Authority of Allegheny County']);
+    expect((await data.otherNames()).get('path')).toEqual(['PATH']);
   });
 });

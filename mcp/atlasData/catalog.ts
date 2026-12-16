@@ -52,24 +52,11 @@ export async function availableAgencies(): Promise<CatalogAgency[]> {
   return (await catalogWithParents()).filter(a => have.has(a.slug));
 }
 
-/** An agency by slug or name (case-insensitive), among those available. */
-/** The short names riders use for an agency (config shortName, such as "HSR" or "TTC"), lower case. */
-export async function shortNames(): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  for (const [slug, m] of await store.meta()) if (m.shortName) out.set(slug, m.shortName.toLowerCase());
-  return out;
-}
-/** #2049: names agencies went by before (config formerNames, such as Pittsburgh Regional Transit's "Port Authority"), by slug. */
-export async function formerNames(): Promise<Map<string, string[]>> {
-  const out = new Map<string, string[]>();
-  for (const [slug, m] of await store.meta()) if (m.formerNames?.length) out.set(slug, m.formerNames);
-  return out;
-}
-/** CIV-6268: the official full names behind agencies named by their letters (STM), by slug. */
-export async function fullNames(): Promise<Map<string, string[]>> {
-  const out = new Map<string, string[]>();
-  for (const [slug, m] of await store.meta()) if (m.fullNames?.length) out.set(slug, m.fullNames);
-  return out;
+/** Every other name each agency is listed by, by slug: its short name (HSR, #1705), names it went by before (#2049), the full
+ * name behind its letters (CIV-6268) and its search aliases (CIV-5279). */
+export async function otherNames(): Promise<Map<string, string[]>> {
+  return new Map([...await store.meta()].map(([slug, m]) =>
+    [slug, [m.shortName ?? '', ...(m.formerNames ?? []), ...(m.fullNames ?? []), ...(m.searchAliases ?? [])].filter(Boolean)]));
 }
 /** The text without its accents, so "societe" is in "Société" (CIV-6268). */
 export const withoutAccents = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
