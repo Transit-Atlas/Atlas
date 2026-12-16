@@ -293,6 +293,10 @@ function keptByOwnTripsAtStop(p: ShapeProperties, period: PeriodKey, siblingIds:
  * (with `match`). The reasons keep their references: the part-period words of #934 and the kept-line of CIV-3745 (periodText,
  * keepLine) rescue a row from the service reasons only.
  */
+/** CIV-6243 study only: told why each row is left off. */
+let studySkip: ((p: ShapeProperties, why: string) => void) | undefined;
+export const onStudySkip = (f: typeof studySkip): void => { studySkip = f; };
+
 function stopRowSkipReason(
   p: ShapeProperties,
   period: TimePeriod,
@@ -576,7 +580,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // 00019, weekday AM, reads its 3 buses there, every 24 (was the stop's 15).
       const keepLine = !periodText && branchReadings && keepsLineWithoutWords(p, period);
       const skip = stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, siblingIds });
-      if (skip != null) continue;
+      if (skip != null) { studySkip?.(p, skip); continue; }
       const ownAtStop = stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips }) === 'ownless-row';
       if (ownAtStop && !late.has(f)) { late.add(f); queue.push(f); continue; }
 
@@ -599,7 +603,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           matchingStopId = sId;
         }
       }
-      if (stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, siblingIds, match: { stopHw, matchingStopId } }) != null || !matchingStopId) continue;
+      if (stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, siblingIds, match: { stopHw, matchingStopId } }) != null || !matchingStopId) { studySkip?.(p, 'no figure read at the stop'); continue; }
       // CIV-3861: whether this pattern has trips at the stop in the period; a row none of whose patterns do is left off below.
       // Overnight on night-verdict data reads the route card's row instead (CIV-1764).
       // A row kept for its line alone (keepLine) that can name no trips either goes by the same rule: at a stop none of its buses come

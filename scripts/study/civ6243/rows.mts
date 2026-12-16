@@ -8,10 +8,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize.js';
-import { buildStopRoutes, stopOwnTripsFigure } from '../../../shared/stopRoutes.js';
-import { hasRegularServiceInPeriod } from '../../../shared/regularService.js';
+import { buildStopRoutes, onStudySkip, stopOwnTripsFigure } from '../../../shared/stopRoutes.js';
 import { pooledListIsEven } from '../../../shared/combinedService.js';
-import { PERIOD_KEYS, PERIOD_MINUTES } from '../../../shared/rules/periods.js';
+import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES } from '../../../shared/rules/periods.js';
 import { DAY_TYPES } from '../../../shared/rules/days.js';
 import { DAY_BIT } from '../../../shared/timetable.js';
 import { cleanHeadsign } from '../../../shared/cleanHeadsign.js';
@@ -38,8 +37,8 @@ async function get(key: string): Promise<any> {
   return r.json();
 }
 
-/** The stored timetable's departures by "stop|route|direction|day", each [minute, headsign]. */
-async function departures(root: string): Promise<Map<string, Array<[number, string]>> | null> {
+/** The stored timetable's visits by "stop|route|direction|day", each [minute, headsign, whether the trip ends there]. */
+async function departures(root: string): Promise<Map<string, Array<[number, string, boolean]>> | null> {
   const ix = await get(`${root}timetable/index.json`);
   if (!ix) return null;
   const last = new Map<number, number>();
@@ -56,15 +55,14 @@ async function departures(root: string): Promise<Map<string, Array<[number, stri
     for (const [stop, v] of Object.entries<number[]>(shard?.childStops ?? {})) for (let i = 0; i < v.length; i += 2) visits.push([stop, v[i], v[i + 1], -1]);
   }
   for (const [stop, v] of Object.entries<number[]>(ix.childStops ?? {})) for (let i = 0; i < v.length; i += 2) visits.push([stop, v[i], v[i + 1], -1]);
-  const out = new Map<string, Array<[number, string]>>();
+  const out = new Map<string, Array<[number, string, boolean]>>();
   for (const [place, trip, pos, at] of visits) {
-    if (pos === last.get(trip)) continue;
     const t = ix.trips[trip];
     const minute = at >= 0 ? at : minuteAt.get(`${trip}:${pos}`);
     if (minute === undefined) continue;
     for (const day of DAY_TYPES) if (t[2] & DAY_BIT[day]) {
       const k = `${place}|${ix.routes[t[0]][0]}|${ix.tripDirections?.[trip] ?? 0}|${day}`;
-      (out.get(k) ?? out.set(k, []).get(k)!).push([minute, ix.headsigns[t[1]] ?? '']);
+      (out.get(k) ?? out.set(k, []).get(k)!).push([minute, ix.headsigns[t[1]] ?? '', pos === last.get(trip)]);
     }
   }
   return out;
@@ -107,27 +105,35 @@ async function one(slug: string, rel: string): Promise<void> {
         if (!was || (was.stopOwnDepartures[stop][period] ?? 0) < n) want.set(k, p);
       }
       if (!want.size) continue;
+      const why = new Map<string, string>();
+      onStudySkip((p, reason) => why.set(`${p.directionId ?? 0}|${p.headsign ?? ''}`, reason));
       const shown = buildStopRoutes({ siblingIdsByAgency: { [slug]: new Set([stop]) }, routesByAgency: { [slug]: new Set([routeId]) }, layers: { [slug]: layer }, day, period }).flatMap(r => r.branches);
       let added = 0;
       for (const [k, p] of want) {
         if (shown.some(b => `${b.directionId}|${b.headsign ?? ''}` === k)) continue;
-        added++;
-        inc('ROWS left out');
-        routes.add(routeId);
-        inc(`ROWS by cause: ${hasRegularServiceInPeriod(p, period) ? 'another reason' : 'the route card has no regular frequency (#750)'}`);
+        inc('ALL rows with 3 or more buses counted and no row');
         const figure = stopOwnTripsFigure(p, stop, period)!;
         const { start, end } = PERIOD_MINUTES[period];
         const counted = p.stopOwnDepartures[stop][period];
-        const here = (deps?.get(`${stop}|${routeId}|${p.directionId ?? 0}|${day}`) ?? []).filter(([m]) => m >= start && m < end);
-        const minutes = (keep: (h: string) => boolean) => [...new Set(here.filter(([, h]) => keep(h)).map(([m]) => m))].sort((x, y) => x - y);
+        const here = (deps?.get(`${stop}|${routeId}|${p.directionId ?? 0}|${day}`) ?? []);
+        // The pipeline's count (departuresByPeriod) takes a service day's own just-after-midnight trips as late ones too.
+        const inPeriod = (m: number) => { const t = ((m % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY; return (t >= start && t < end) || (t + MINUTES_PER_DAY >= start && t + MINUTES_PER_DAY < end); };
+        const minutes = (keep: (h: string) => boolean, ends = false) => [...new Set(here.filter(([m, h, end_]) => inPeriod(m) && (ends || !end_) && keep(h)).map(([m]) => m))].sort((x, y) => x - y);
         const name = fold(p.headsign), routeName = String(p.routeShortName ?? '');
         // The row's buses, by its destination as the feed or the app words it; kept only where their number is the row's own count.
         const own = [minutes(h => fold(h) === name || fold(cleanHeadsign(h, routeName)) === name), minutes(h => fold(h).endsWith(name) || name.endsWith(fold(h))), minutes(() => true)].find(l => l.length === counted) ?? [];
-        const how = own.length === counted ? evenness(own, figure) : 'not matched to the timetable';
+        const sameName = (h: string) => fold(h) === name || fold(cleanHeadsign(h, routeName)) === name || fold(h).endsWith(name);
+        const endsHere = own.length !== counted && minutes(sameName, true).length === counted;
+        // Where some of the counted buses end here, the ones that go on are the row's.
+        const leaving = endsHere ? minutes(sameName) : own;
+        const night = leaving.filter(m => m >= start && m < end);
+        const how = endsHere && night.length < MIN_SCHEDULE_DEPARTURES ? 'NOT A FAULT: its buses end at this stop' : endsHere ? evenness(night, figure) : own.length !== counted ? 'not matched to the timetable' : night.length < MIN_SCHEDULE_DEPARTURES ? 'NOT A FAULT: fewer than 3 buses in one night (counted twice across midnight)' : evenness(night, figure);
         inc(`EVENNESS: ${how}`);
-        inc(`FIGURE ${how} | ${figureBand(figure)}`);
-        inc(`BUSES ${how} | ${counted >= 6 ? '6 or more' : counted}`);
-        if (LIST) console.log([p.routeShortName, p.headsign, stop, day, period, `every ${figure}`, how, own.map(m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`).join(' '), `count ${counted} timetable ${here.map(([m, h]) => `${m}:${h}`).join(',')}`, `variant ${p.routeVariant ?? '-'} role ${p.stretchRole ?? '-'} regular ${hasRegularServiceInPeriod(p, period)}`, `shown ${shown.map(b => `${b.directionId}:${b.headsign}`).join(',')}`].join(' | '));
+        const real = !how.startsWith('NOT A FAULT');
+        if (real) { added++; routes.add(routeId); inc('ROWS really left out'); inc(`ROWS by cause: ${why.get(k) ?? 'dropped later'}`); }
+        if (real) inc(`FIGURE ${how} | ${figureBand(figure)}`);
+        if (real) inc(`BUSES ${how} | ${counted >= 6 ? '6 or more' : counted}`);
+        if (LIST) console.log([p.routeShortName, p.headsign, stop, day, period, `every ${figure}`, how, night.map(m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`).join(' '), `count ${counted} timetable ${here.map(([m, h]) => `${m}:${h}`).join(',')}`, `variant ${p.routeVariant ?? '-'} role ${p.stretchRole ?? '-'} why ${why.get(k)}`, `shown ${shown.map(b => `${b.directionId}:${b.headsign}`).join(',')}`].join(' | '));
       }
       if (!added) continue;
       if (!shown.length) inc('ROWS where the route has no row there', added); else inc('ROWS beside another row of the route', added);
