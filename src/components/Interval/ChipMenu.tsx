@@ -70,6 +70,8 @@ export function ChipMenu({ label, active, open, onToggle, panelClassName, classN
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && open) {
       event.preventDefault();
+      // Stop the same Escape reaching Interval's window listener, which would also clear the card behind the menu.
+      event.stopPropagation();
       onToggle();
       buttonRef.current?.focus();
     }

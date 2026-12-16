@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChipMenu, ChipOptions } from '../ChipMenu';
 
 afterEach(cleanup);
@@ -42,5 +42,26 @@ describe('ChipMenu popup (CIV-6113)', () => {
     expect(chip).toHaveAttribute('aria-expanded', 'false');
     expect(document.getElementById(panelId!)).toBeNull();
     expect(document.activeElement).toBe(chip);
+  });
+
+  // The map's own Escape listener (Interval's window listener, registered before any menu) must not also
+  // fire on the press that closes the menu: one Escape closes the menu only, not the card behind it.
+  it('does not let its Escape reach a window listener registered before it', () => {
+    const dismiss = vi.fn();
+    const onKeyDown = () => dismiss();
+    window.addEventListener('keydown', onKeyDown);
+    try {
+      render(<Harness />);
+      const chip = screen.getByRole('button', { name: /Day/ });
+      fireEvent.click(chip);
+      const option = screen.getByRole('button', { name: 'Saturday' });
+      option.focus();
+      fireEvent.keyDown(option, { key: 'Escape' });
+      expect(chip).toHaveAttribute('aria-expanded', 'false');
+      expect(dismiss).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(chip);
+    } finally {
+      window.removeEventListener('keydown', onKeyDown);
+    }
   });
 });

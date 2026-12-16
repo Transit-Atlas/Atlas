@@ -4,6 +4,7 @@ import { Maximize2 } from 'lucide-react';
 import { EXPAND_DIALOG_TABBED_HEIGHT, EXPAND_DIALOG_WIDTH, HOVER_TRANSITION, CARD_NOTICE } from '../../styles';
 import { PanelCloseButton } from './PanelHeader';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 /**
  * The small icon that opens a chart's wide view, at the top right of the chart (the route card's hour chart, History's
@@ -50,18 +51,16 @@ export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClo
   // per tab, so the panel changed size. A fixed-size dialog now has one set height and keeps the width it opened with.
   const [openWidth] = useState(width);
   const shownWidth = fixedSize ? openWidth : width;
+  // The shared Escape handler (CIV-6113): capture phase, stopped there, so the same press cannot also
+  // unmount the card holding the opener behind this dialog (and strand the focus returned to it).
+  useEscapeKey(onClose);
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose]);
+  }, []);
   // Rendered only while open, so focus is trapped for its whole life and returns to the opener on unmount (CIV-6113).
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, true);
