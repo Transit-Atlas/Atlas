@@ -77,8 +77,3 @@ export function unpackRouteGaps(p: PackedRoute, period: LivePeriodKey): Analysis
     directionLabels: Object.fromEntries(p.d.map(d => [d, ''])),
   };
 }
-
-/** The whole agency's file for one part of the day. */
-export function liveGapsFile(routes: ReadonlyMap<string, Analysis>, period: LivePeriodKey): LiveGapsFile {
-  return { v: 1, routes: Object.fromEntries([...routes].map(([route, a]) => [route, packRouteGaps(a, period)])) };
-}
