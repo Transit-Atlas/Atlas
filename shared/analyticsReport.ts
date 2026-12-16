@@ -1,7 +1,7 @@
 import { apiPath } from './rules/paths.js';
 import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
 import type { AnalyticsFilterRow } from './analyticsFilters.js';
-import { dateTimeText, figuresUpdatedLine } from './dateText.js';
+import { recentDateTimeText, figuresUpdatedLine } from './dateText.js';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only). Ryan: "Well GA we have been using though", then picked 1: the
@@ -258,6 +258,6 @@ export function analyticsFailureReason(error: unknown): string {
  * fresh line is the shared "Updated …" words (figuresUpdatedLine), shown in the side menu; a missing reading says so.
  */
 export function analyticsAsOfLine(asOf: string | undefined, staleBecause?: string): string {
-  const when = asOf ? (dateTimeText(asOf) ?? asOf) : null;
+  const when = asOf ? (recentDateTimeText(asOf) ?? asOf) : null;
   return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when ?? 'not recorded') : figuresUpdatedLine(when);
 }
