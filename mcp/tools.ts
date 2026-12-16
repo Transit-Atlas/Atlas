@@ -168,7 +168,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         asked: { route: r }, result: MCP_ANSWER_NOTES.routeNumberAgencies(r, running.length),
         matches: running.slice(0, FIND_ROUTE_NUMBER_SHOWN),
         ...(running.length > FIND_ROUTE_NUMBER_SHOWN ? { more: running.length - FIND_ROUTE_NUMBER_SHOWN } : {}),
-        note: running.length ? MCP_ANSWER_NOTES.routeNumberAsk : MCP_ANSWER_NOTES.findRouteNoAgency,
+        note: running.length > 1 ? MCP_ANSWER_NOTES.routeNumberAsk : running.length ? MCP_ANSWER_NOTES.routeNumberOne : MCP_ANSWER_NOTES.findRouteNoAgency,
       });
     }
     let found: Awaited<ReturnType<typeof data.closestAgencies>>, how: string;
