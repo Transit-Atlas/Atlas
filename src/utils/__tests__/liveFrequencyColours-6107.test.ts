@@ -126,7 +126,7 @@ describe('both pages, one path (CIV-6107 guard)', () => {
   it('the lines Live draws put the measured direction on top, and Studio gives them the same answer', () => {
     const styling = read('src/components/Interval/map/useRouteStyling.ts');
     expect(styling).toContain("map.setLayoutProperty(id, 'line-sort-key', live?.rank as any)");
-    expect(read('src/apps/studio/Live.tsx')).toContain('setLineGaps(frequencyOn ? networkGaps');
+    expect(read('src/apps/studio/Live.tsx')).toContain('setLineGaps(lineGaps)');
   });
 
   it('the key says Frequency now in Live, with its grey line named', () => {

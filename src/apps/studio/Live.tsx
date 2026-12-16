@@ -149,7 +149,14 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // CIV-6107 (Ryan: real gaps in both pages): the lines under this page's own take the same colours main Live gives them, so a
   // route this page has no recorded line for now (every one of them overnight) still shows its live gap.
   const { setLineGaps } = live;
-  useEffect(() => { setLineGaps(frequencyOn ? networkGaps ?? { agency: slug, now: 0, routes: {} } : null); return () => setLineGaps(null); }, [setLineGaps, frequencyOn, networkGaps, slug]);
+  // The open route's line shows one direction, so only that direction's gap colours what is under it.
+  const lineGaps = useMemo(() => {
+    if (!frequencyOn) return null;
+    const all = networkGaps ?? { agency: slug, now: 0, routes: {} };
+    const key = route ? findLiveRouteRow([...s.routes, ...s.held], route)?.route ?? route : null;
+    return key && all.routes[key] ? { ...all, routes: { ...all.routes, [key]: all.routes[key].filter(d => d.directionId === m.shown) } } : all;
+  }, [frequencyOn, networkGaps, slug, route, s.routes, s.held, m.shown]);
+  useEffect(() => { setLineGaps(lineGaps); return () => setLineGaps(null); }, [setLineGaps, lineGaps]);
   const routeListGaps = useMemo(() => {
     const out = new Map<string, LiveRowGap>();
     if (!networkGaps) return out;
