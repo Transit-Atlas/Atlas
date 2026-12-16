@@ -27,9 +27,9 @@ import { MissingPage, useEmbeddedPageData } from './pageShell';
 import { AREA_PAGE_NOT_FOUND_TITLE, VIEW_ON_MAP } from '../../shared/noticeCopy';
 import { agencyArticle } from '../../shared/agencyArticle';
 
-/** Read this page's numbers from the JSON the prerender embedded next to the app root. */
-function readEmbeddedData(slug: string | undefined): AreaPageData | null {
-  const data = readEmbeddedJson<AreaPageData>(AREA_DATA_SCRIPT_ID);
+/** Read this page's numbers from the JSON the prerender embedded next to the app root, here or in the page's own HTML (`from`). */
+function readEmbeddedData(slug: string | undefined, from?: Document): AreaPageData | null {
+  const data = readEmbeddedJson<AreaPageData>(AREA_DATA_SCRIPT_ID, from);
   return data && data.area.slug === slug ? data : null;
 }
 
