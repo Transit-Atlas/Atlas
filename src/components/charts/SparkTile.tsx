@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { countText } from '../../../shared/numberText';
 import { monthDay } from '../../../shared/dateText';
 import { SPARK_BAR_OPACITY, SparkBar, SparkColumns } from './SparkBar';
-import { FULL_DAY_BAR_SHAPE } from '../Interval/TripTimeStrip';
+import { CARD_BAR_SHAPE } from '../Interval/TripTimeStrip';
 import { FALLBACK_GREY } from '../../../shared/rules/colours';
 import { SPARKLINE_CARD_HEIGHT } from '../Interval/HeadwaySparkline';
 import { sparklineFloorHeight } from '../../../shared/hourChartModel';
@@ -75,12 +75,12 @@ export default function SparkTile({ label, days, totalLabel, latestLabel, dayTex
           key: d.date,
           text: dayText(d),
           hovered: hovered === d.date,
-          bar: d.value <= 0 ? <SparkBar height={sparklineFloorHeight(H)} color={FALLBACK_GREY} shape={FULL_DAY_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.dim} />
+          bar: d.value <= 0 ? <SparkBar height={sparklineFloorHeight(H)} color={FALLBACK_GREY} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.dim} />
             : parts && d.parts
             ? <div className="flex w-full flex-col-reverse items-center gap-px">{d.parts.map((v, i) => v > 0 && parts[i] && (
-                <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={Math.max(sparklineFloorHeight(H), (v / top) * H)} color={parts[i].color} shape={FULL_DAY_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} /></div>
+                <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={Math.max(sparklineFloorHeight(H), (v / top) * H)} color={parts[i].color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} /></div>
               ))}</div>
-            : <SparkBar height={Math.max(sparklineFloorHeight(H), (d.value / top) * H)} color={color} shape={FULL_DAY_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} />,
+            : <SparkBar height={Math.max(sparklineFloorHeight(H), (d.value / top) * H)} color={color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} />,
         }))} />
       </div>
       {days.length > 1 && (
