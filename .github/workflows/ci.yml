@@ -10,10 +10,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 # CIV-5851: the checks run as parallel jobs instead of one serial job; the test job is sharded
-# 4 ways across the matrix (`vitest run --shard=<n>/4`, passed through `npm run test --`). Every
+# 8 ways across the matrix (`vitest run --shard=<n>/8`, passed through `npm run test --`). Every
 # job repeats checkout -> setup-node (npm cache) -> npm ci, as the one job did, because jobs
 # share no filesystem; the internal-tests job alone adds the Atlas-Internal checkout after checkout.
+# A newer push to a pull request cancels its superseded run (the group is the PR number); push and
+# workflow_dispatch runs group by commit, so the guard gate below and the CIV-1029 status report
+# below are never cancelled. Shard count: shard 4 of 4 took 232-305s on Dec 2026 main runs against
+# 105-207s for shards 1-3, and vitest slices its hash-sorted file list into contiguous shards, so
+# 8 shards halve the slowest shard's files.
 # The final `ci` job keeps the old job's exact name ("Type Check · Test · Build", the required
 # PR status) and needs every job above, so the required check still covers the whole run and
 # lands no earlier than the slowest part.
@@ -147,7 +156,7 @@ jobs:
       # One failing shard must not cancel the others: every failure shows in one run.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
 
     steps:
       - name: Checkout
@@ -167,12 +176,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Test (shard ${{ matrix.shard }}/4)
+      - name: Test (shard ${{ matrix.shard }}/8)
         env:
           # CIV-5856: exclude the guard tests that read Atlas-Internal (no checkout here, any
           # event); they run in the push-only internal-tests job below (scripts/ci/internal-repo-tests.txt).
           ATLAS_SKIP_INTERNAL_TESTS: '1'
-        run: npm run test -- --shard=${{ matrix.shard }}/4
+        run: npm run test -- --shard=${{ matrix.shard }}/8
 
   # CIV-5856: the only job that checks out Atlas-Internal, and only on trusted refs (push /
   # workflow_dispatch, never pull_request). It runs the guard tests the sharded test job
