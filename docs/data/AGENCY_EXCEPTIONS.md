@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1231 config exceptions across 413 agencies (226 with reason, link and date); 39 in code.
+1233 config exceptions across 414 agencies (226 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -22,7 +22,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
-| Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
+| Feed preprocessing fix | `preprocess` | 17 | 18 | 3 | 1 | 3 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
 | Stop ids from stop codes | `stopIdsFromCodes` | 1 | 1 | 0 | 0 | 0 |
@@ -1188,6 +1188,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| all-points-transit | interpolate-untimed-stops | The feed times only some stops on each trip (45 of its 70 stops are never timed), so every stop between timepoints was dropped from stop cards. | — | 2026-12-15 |
 | amarillo | interpolate-untimed-stops | — | — | — |
 | brantford | brantford-route-labels | — | — | — |
 | cta | cta-loop-directions | — | — | — |
@@ -1203,6 +1204,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | santafetrails | santafe-pickup-schedule | — | — | — |
 | siskiyou | siskiyou-route5-pm-trip | — | — | — |
 | st-george | st-george-labels | — | — | — |
+| uga | interpolate-untimed-stops | The feed times only some stops on each trip (69 of its 117 stops are never timed), so every stop between timepoints was dropped from stop cards. | — | 2026-12-15 |
 | wvu-prt | wvu-prt-line | — | — | — |
 
 ## Stop time corrected (`stopTimeFixes`)

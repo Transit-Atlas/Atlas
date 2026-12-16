@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GtfsData, GtfsStopTime } from '../../types/gtfs';
 import { interpolateUntimedStops } from '../transforms/interpolate-untimed-stops';
@@ -34,6 +36,17 @@ describe('interpolateUntimedStops', () => {
     expect(filled).toBe(3);
     expect(gtfs.stopTimes.map(s => s.stop_id)).toEqual(['860', 'a', 'b', 'c', '860']);
     expect(gtfs.stopTimes.map(s => s.departure_time)).toEqual(['06:00:00', '06:10:00', '06:20:00', '06:30:00', '06:40:00']);
+  });
+
+  // UGA times 48 of its 117 stops and All Points Transit 25 of its 70; every blank stop between
+  // timepoints (2,392 rows at UGA, 528 at All Points, counted in the live feeds) dropped out of
+  // the stop cards until these configs opted in. Distances increase on every affected trip in both.
+  it('is switched on for UGA and All Points Transit, whose feeds leave most stops untimed', () => {
+    for (const slug of ['uga', 'all-points-transit']) {
+      const config = JSON.parse(readFileSync(resolve(__dirname, `../../config/agencies/${slug}.json`), 'utf8')) as { preprocess?: unknown };
+      const steps = Array.isArray(config.preprocess) ? config.preprocess : [config.preprocess];
+      expect(steps, slug).toContain('interpolate-untimed-stops');
+    }
   });
 
   it('reads a timed HH:MM row as timed, not blank', () => {

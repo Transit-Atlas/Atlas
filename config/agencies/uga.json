@@ -28,6 +28,7 @@
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
   "timezone": "America/New_York",
+  "preprocess": "interpolate-untimed-stops",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-2276/latest.zip",
   "lastPeekedExpiry": "20271231",
@@ -70,6 +71,10 @@
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
+      "date": "2026-12-15"
+    },
+    "preprocess": {
+      "reason": "The feed times only some stops on each trip (69 of its 117 stops are never timed), so every stop between timepoints was dropped from stop cards.",
       "date": "2026-12-15"
     }
   },
