@@ -31,8 +31,8 @@ const SITES = [
   'src/pages/DiagnosticsPerformancePage.tsx', // diagnostics agency count
 ];
 
-/** Page modules that build a parent's own page from its members (its Services list): allowed to read members directly. */
-const PARENT_PAGE_MODULES = new Set(['shared/parentAgencies.ts', 'shared/parentSummary.ts', 'shared/agencyIndex.ts', 'shared/agencyPages/regions.ts', 'shared/regionPages.ts', 'src/pages/agencyPageDevData.ts', 'scripts/prerender-routes.ts']);
+/** Page modules that build a parent's own page from its members (its Services list): allowed to read members directly. shared/areaPages.ts is one now: withAllRoutes counts a parent row's routes once there, as shared/regionPages.ts did. */
+const PARENT_PAGE_MODULES = new Set(['shared/parentAgencies.ts', 'shared/parentSummary.ts', 'shared/agencyIndex.ts', 'shared/agencyPages/regions.ts', 'shared/regionPages.ts', 'shared/areaPages.ts', 'src/pages/agencyPageDevData.ts', 'scripts/prerender-routes.ts']);
 
 /**
  * CIV-1991: pages that read the catalog (useAgencies) and list, filter or count it. Each must group through

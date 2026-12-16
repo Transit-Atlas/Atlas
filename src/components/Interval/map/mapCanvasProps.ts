@@ -37,6 +37,8 @@ export interface MapCanvasProps {
   setSelectedRoute: React.Dispatch<React.SetStateAction<string | null>>;
   selectedStop: string | null;
   setSelectedStop: React.Dispatch<React.SetStateAction<string | null>>;
+  /** CIV-6092: the stop picked on a Live vehicle card (its composite id), if that pick is the current selection. */
+  vehicleCardStop?: string | null;
   setDisambiguationRoutes: (routes: string[] | null) => void;
   lightMode: boolean;
   matchesQuery: (p: ShapeProperties) => boolean;

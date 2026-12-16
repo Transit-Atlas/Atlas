@@ -1,3 +1,4 @@
+import './lib/loadedPath';
 import React from 'react';
 import { DIAGNOSTICS_PERFORMANCE_PATH } from '../shared/internalPages';
 import ReactDOM from 'react-dom/client';
@@ -14,6 +15,7 @@ import { ColorVisionProvider } from './context/ColorVisionContext';
 import { RETIRED_APP_PATHS } from '../shared/appGate';
 import RouteTracker from './components/RouteTracker';
 import RouteSeo from './components/RouteSeo';
+import PagePerAddress from './components/PagePerAddress';
 import ScrollToTop from './components/ScrollToTop';
 import { parseStudioPath, studioLiveFromRetiredTool } from '../shared/studioAgencies';
 import { INTERNAL_FEATURES_PATH, INTERNAL_ROADMAP_PATH, STUDIO_COVERAGE_OLD_PATH, STUDIO_STATUS_OLD_PATH, STUDIO_SCHEDULES_PATH, STUDIO_SCHEDULE_TYPO_PATH, NIGHT_APP_PATH, DOCS_OLD_PATH, HOME_PATH } from '../shared/rules/paths';
@@ -199,11 +201,11 @@ ReactDOM.createRoot(rootElement).render(
           <Route path={ABOUT_PATH} element={<AboutPage />} />
           {/* On in every build; beta-tagged entries still show only on beta. */}
           <Route path={CHANGELOG_PATH} element={<ChangelogPage />} />
-          <Route path={`${AGENCY_PATH_PREFIX}:slug`} element={<AgencyPage />} />
+          <Route path={`${AGENCY_PATH_PREFIX}:slug`} element={<PagePerAddress><AgencyPage /></PagePerAddress>} />
           <Route path={`${OLD_AGENCY_PATH_PREFIX}:slug`} element={<OldAgencyPageRedirect />} />
           {FEATURES.researchApps && <Route path={FEATURE_ROUTES.research} element={<ResearchPage />} />}
-          <Route path={`${AREA_PATH_PREFIX}:slug`} element={<AreaPage />} />
-          <Route path={`${REGION_PATH_PREFIX}:slug`} element={<RegionPage />} />
+          <Route path={`${AREA_PATH_PREFIX}:slug`} element={<PagePerAddress><AreaPage /></PagePerAddress>} />
+          <Route path={`${REGION_PATH_PREFIX}:slug`} element={<PagePerAddress><RegionPage /></PagePerAddress>} />
           <Route path={AGENCY_INDEX_PATH} element={<AgenciesIndexPage />} />
           <Route path="/*" element={<MapOrNotFound />} />
           </Routes>

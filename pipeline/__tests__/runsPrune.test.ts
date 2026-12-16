@@ -66,12 +66,15 @@ describe('the clean-up after each release (CIV-6066)', () => {
     return { io, deleted };
   };
 
-  it('is switched off: a release lists the folders and deletes none', async () => {
-    expect(DELETE_OLD_RUNS_AFTER_RELEASE).toBe(false);
-    const b = bucket(3);
-    const { plan } = await pruneOldRuns({ dryRun: true, now }, b.io);
+  it('is switched on: a release deletes the folders it lists, and a dry run deletes none', async () => {
+    expect(DELETE_OLD_RUNS_AFTER_RELEASE).toBe(true);
+    const listed = bucket(3);
+    const { plan } = await pruneOldRuns({ dryRun: true, now }, listed.io);
     expect(plan.delete).toEqual(['1', '2', '3']);
-    expect(b.deleted).toEqual([]);
+    expect(listed.deleted).toEqual([]);
+    const b = bucket(3);
+    await pruneOldRuns({ dryRun: !DELETE_OLD_RUNS_AFTER_RELEASE, now }, b.io);
+    expect(b.deleted).toEqual(['atlas/runs/1/ttc.json', 'atlas/runs/2/ttc.json', 'atlas/runs/3/ttc.json']);
   });
 
   it("never deletes the live release's folder or a rollback release's", async () => {

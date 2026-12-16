@@ -9,10 +9,10 @@ const { default: DiagnosticsPerformancePage } = await import('../DiagnosticsPerf
 // CIV-5806 (Ryan, 2026-12-14, "should we redesign this too using this look at the top", picked "1"): the three Core Web
 // Vitals as the shared tiles on top, Time to first byte and First contentful paint below, the full table still under them.
 describe('Load measurements tiles', () => {
-  it('shows the three vitals across, then the two load times, above the table', () => {
+  it('shows the five measurements as tiles in order, above the table', () => {
     const { container } = render(<MemoryRouter><DiagnosticsPerformancePage /></MemoryRouter>);
-    const rows = [...container.querySelectorAll('dl > div')].map(row => [...row.querySelectorAll('dt')].map(dt => dt.textContent));
-    expect(rows).toEqual([[C.metrics.lcp, C.metrics.inp, C.metrics.cls], [C.metrics.ttfb, C.metrics.fcp]]);
-    expect(container.querySelector('dl')!.compareDocumentPosition(container.querySelector('table')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const tiles = [...container.querySelectorAll('figure')].map(f => f.querySelector('figcaption')?.textContent);
+    expect(tiles).toEqual([C.metrics.lcp, C.metrics.inp, C.metrics.cls, C.metrics.ttfb, C.metrics.fcp]);
+    expect(container.querySelector('figure')!.compareDocumentPosition(container.querySelector('table')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

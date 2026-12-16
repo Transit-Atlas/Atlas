@@ -32,4 +32,14 @@ describe('licence verdicts (CIV-4687)', () => {
       expect(config(slug).dataLicense.attribution).not.toBe('unread');
     }
   });
+  // Read, and restrictive: each needs the agency's consent for the MCP (CIV-4824 rule 3), so a "read" licence never puts it back on.
+  it('the four read restrictive site terms are recorded, on the map and off the hosted MCP', () => {
+    for (const slug of ['quinte', 'stcloud', 'flint-hills', 'rtcsnv']) {
+      expect(config(slug).dataLicense.attribution).toBe('none');
+      expect(config(slug).dataLicense.name).toContain('site terms');
+      expect(agencyShows(slug, 'map', 'public')).toBe(true);
+      expect(agencyShows(slug, 'mcp', 'public')).toBe(false);
+      expect(REDISTRIBUTION_REASONS[slug]).toBeTruthy();
+    }
+  });
 });

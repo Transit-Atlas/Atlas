@@ -69,7 +69,7 @@ export const MCP_DOCS = {
     active: 'Active', revoked: 'Link stopped',
     /** CIV-5530 (Ryan picked 1): the link dialog's two sparkline tiles. Not asked for: these words. */
     linkUsage: {
-      total: () => `in ${MCP_LINK_USAGE_DAYS} days`,
+      period: `Last ${MCP_LINK_USAGE_DAYS} days`,
       latest: (n: number) => `${countText(n)} today`,
       day: (date: string, n: number) => `${date}: ${countText(n)}`,
       partial: 'Only the latest calls are counted for this link.',
@@ -153,13 +153,12 @@ export const MCP_DOCS = {
     notSplit: 'The hosted server doesn’t sort calls into these groups until its next daily update, so its figures here count every link.',
   },
   // CIV-5591 (Ryan, 2026-12-14: "should we add smth like this to the mcp page at the top too"): the site Overview's tiles with
-  // the call log's equivalents; the change, shorter-period and no-earlier lines are the site's own (ANALYTICS_COPY). Not asked
-  // for: these names.
+  // the call log's equivalents; the change and no-earlier lines are the site's own (ANALYTICS_COPY). Not asked for: these names.
   overview: {
     /** CIV-5591: the tiles' window, said the way the site's usage intro says it ("over the last 28 days"). */
-    intro: (days: number) => `Use of the hosted server over the last ${days} days, from the links Include picks.`,
+    intro: (days: number) => `Use of the hosted server over the last ${days} days, from the links Include picks, compared with the ${days} days before.`,
     /** CIV-5775: the same, on a page that shows one group of links. */
-    introFor: (days: number, who: string) => `Use of the hosted server by ${who} over the last ${days} days.`,
+    introFor: (days: number, who: string) => `Use of the hosted server by ${who} over the last ${days} days, compared with the ${days} days before.`,
     totals: { links: 'Links used', questions: 'Questions', calls: 'Tool calls', perQuestion: 'Calls per question', returning: 'Returning links' },
     /** CIV-5591: said instead of the tiles when the hosted call log doesn't answer, so the page never shows nothing. */
     unavailable: 'The key figures couldn’t load. The admin token isn’t on this Mac, or the hosted server didn’t answer.',
@@ -183,22 +182,9 @@ export const MCP_DOCS = {
   // Ryan, 2026-11-22: "The MCP page could also have a chart for the usage at the bottom if we wanted too", then "Do both".
   usage: {
     heading: 'Usage',
-    // CIV-2944 (Ryan, 2026-11-25: "Why not show questions and calls as two different lines"): two lines with a key, so the
-    // intro no longer sends you to hover for calls. Not asked for: "and calls" in the intro and label, and the axis title.
-    // CIV-4621 (Ryan: "no need to say over last x days here bc u can change and utc? lol"): days are Toronto days.
-    intro: 'Questions and calls to the hosted server each day, from the links Include picks.',
-    introFor: (who: string) => `Questions and calls to the hosted server each day, by ${who}.`,
-    chartLabel: (days: number) => `Line chart of questions and calls per day over the last ${days} days`,
-    axis: 'Per day',
-    /** The hover sentence for one day. */
-    day: (questions: string, calls: string) => `${questions} questions, ${calls} calls`,
     // Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28". Not asked for: these words.
     daysLabel: 'Days shown',
-    // CIV-5526: a tile's total, over the days shown. Not asked for: these words.
-    total: (days: number) => `in ${days} days`,
     days: (days: number) => `${days} days`,
-    partial: 'The earliest days may read low. The server can’t count by day yet, and these come from each tester’s latest calls.',
-    none: 'No calls in this period.',
   },
   // CIV-4221 (Ryan, 2026-12-05: "In the MCP http://localhost:5182/internal/mcp page we could list how many questoins we have
   // tested w each and the pass/fail rate if we rlly wanted", picked 1). Not asked for: these words, the Pass rate and Last round

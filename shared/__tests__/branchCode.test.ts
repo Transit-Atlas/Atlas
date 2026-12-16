@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { branchBase, branchCodeOf, headsignBranchCode, letterBranchCode } from '../branchCode';
-import { sharedStretchLabel } from '../noticeCopy';
+import { isSharedStretchLabel, sharedStretchLabel } from '../noticeCopy';
 import { rowBranchCode, withBranchCode } from '../routeCardRows';
 
 describe('branch IDs the data names (CIV-1456)', () => {
@@ -54,5 +54,8 @@ describe("branch letters in the agency's own column (CIV-6260)", () => {
     expect(sharedStretchLabel(['54'])).toBe('Shared stretch');
     expect(sharedStretchLabel(['54', '54M'])).toBe('Shared stretch of 54 and 54M');
     expect(sharedStretchLabel(['10C', '10H', '10N'])).toBe('Shared stretch of 10C, 10H and 10N');
+    // The MCP's schedule line finds the shared line by its label, named or not.
+    for (const codes of [[], ['54', '54M']]) expect(isSharedStretchLabel(sharedStretchLabel(codes))).toBe(true);
+    expect(isSharedStretchLabel('54M · to Mplwd Mall')).toBe(false);
   });
 });

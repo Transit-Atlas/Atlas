@@ -525,11 +525,11 @@ ok: true
    "name": "35 — Dedham Mall or Stimson Street - Forest Hills Station",
    "figures": [
     "every 35–40 min",
-    "every 53 min until 8:51 PM"
+    "every 53 min until 9:24 PM"
    ],
    "why": [
     "Midday: every 40 min (every 35–40 min), not every 15 min or better",
-    "Evening: every 53 min until 8:51 PM, then no regular service, not every 15 min or better"
+    "Evening: every 53 min until 9:24 PM, then no regular service, not every 15 min or better"
    ],
    "first": "5:20 AM",
    "last": "9:13 PM",
@@ -583,11 +583,11 @@ ok: true
    "name": "40 — Georgetowne - Forest Hills Station",
    "figures": [
     "every 62 min",
-    "every 58 min until 9:17 PM"
+    "every 58 min until 9:43 PM"
    ],
    "why": [
     "Midday: every 62 min (every 62 min), not every 15 min or better",
-    "Evening: every 103 min (every 58 min until 9:17 PM), not every 15 min or better"
+    "Evening: every 103 min (every 58 min until 9:43 PM), not every 15 min or better"
    ],
    "first": "5:20 AM",
    "last": "9:35 PM",
@@ -727,11 +727,11 @@ ok: true
    "route": "55",
    "name": "55 — West Fenway - Arlington Station",
    "figures": [
-    "every 45 min from 10:21 AM",
+    "every 45 min from 9:59 AM",
     "no service"
    ],
    "why": [
-    "Midday: every 81 min (every 45 min from 10:21 AM), not every 15 min or better",
+    "Midday: every 81 min (every 45 min from 9:59 AM), not every 15 min or better",
     "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "9:50 AM",
