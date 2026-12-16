@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = new URL('../..', import.meta.url).pathname;
 type Step = { name?: string; uses?: string; run?: string; env?: Record<string, unknown>; with?: Record<string, unknown> };
 type Permissions = string | Record<string, string>;
-type Workflow = { permissions?: Permissions; jobs?: Record<string, { permissions?: Permissions; steps?: Step[] }>; runs?: { steps?: Step[] } };
+type Workflow = { permissions?: Permissions; jobs?: Record<string, { permissions?: Permissions; steps?: Step[]; uses?: string; 'timeout-minutes'?: number }>; runs?: { steps?: Step[] } };
 const list = (dir: string, files: string[]) => files.map(f => ({ file: f, yml: load(readFileSync(join(ROOT, dir, f), 'utf8')) as Workflow }));
 const workflows = list('.github/workflows', readdirSync(join(ROOT, '.github/workflows')).filter(f => f.endsWith('.yml')));
 const actions = list('.github/actions', readdirSync(join(ROOT, '.github/actions')).map(d => `${d}/action.yml`));
@@ -71,6 +71,31 @@ describe('checkouts leave no token behind where none is needed', () => {
       expect(step.run, file).toContain('::add-mask::');
       expect(step.run!.indexOf('export GIT_CONFIG_COUNT'), file).toBeLessThan(step.run!.indexOf('git push'));
     }
+  });
+});
+
+describe('a job that can hang carries a timeout', () => {
+  // Values are about twice the longest job in the last 20 completed runs of each workflow
+  // (gh run list / gh run view jobs, checked 2026-12-15): ci test shard 5.0 min, verify 20.5 min,
+  // dryrun compare 35.6 min. Without a timeout a hung job runs to GitHub's 360-minute limit.
+  it('every ci.yml job carries 10 minutes', () => {
+    for (const [name, job] of Object.entries(workflow('ci.yml').jobs!)) {
+      expect(job['timeout-minutes'], name).toBe(10);
+    }
+  });
+
+  it('verify-history.yml carries 45 minutes', () => {
+    expect(workflow('verify-history.yml').jobs!.verify['timeout-minutes']).toBe(45);
+  });
+
+  it('dryrun-tag.yml jobs that run steps carry a timeout; its build job calls rebuild-release.yml, whose dry-run job sets 345', () => {
+    const jobs = workflow('dryrun-tag.yml').jobs!;
+    expect(jobs.plan['timeout-minutes']).toBe(15);
+    expect(jobs.compare['timeout-minutes']).toBe(75);
+    expect(jobs['delete-tag']['timeout-minutes']).toBe(15);
+    expect(jobs.build.uses).toBe('./.github/workflows/rebuild-release.yml');
+    expect(jobs.build['timeout-minutes']).toBeUndefined();
+    expect(workflow('rebuild-release.yml').jobs!['dry-run']['timeout-minutes']).toBe(345);
   });
 });
 
