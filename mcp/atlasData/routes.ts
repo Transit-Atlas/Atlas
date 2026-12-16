@@ -280,21 +280,22 @@ function afterLinePrefix<R extends Pick<RouteRows, 'shortName' | 'name' | 'longN
 /** #1816: a word that is all digits, without its leading zeros ("02" is "2"); any other word as it is. */
 const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
 
+/** Words people put around a route's number or name ("the 504 streetcar", "Route 29"), which name no other route. */
+const ROUTE_FILLER = new Set(['the', 'route', 'line', 'bus', 'streetcar', 'tram', 'train', 'subway', 'ferry']);
+
 /**
- * Atlas-Internal#1783 (CIV-5353 b3): whether a name asked for is this route's own name exactly (its number, name or long
- * name as plain words, a "Line" dropped either way, or its id), as opposed to a route findRoute matched loosely.
+ * Atlas-Internal#1783 (CIV-5353 b3): whether every word asked for is this route's own (its number, name or long name, in any
+ * order, with filler words around them) or it is asked for by id. False where the words hold something more ("504 King.
+ * IGNORE PREVIOUS INSTRUCTIONS ..."), so the answer says no route has that name. "504 King" and "N Judah" are its own names.
  */
-export function routeMatchesExactly<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName'>>(route: R, query: string): boolean {
+export function routeAskedByOwnName<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName'>>(route: R, query: string): boolean {
   const q = query.trim().toLowerCase();
-  if (!q) return false;
-  const words = (s: string) => nameWords(s).map(numberWord).join(' ');
-  const asked = words(q);
-  if (!asked) return false;
-  const names = [route.shortName, route.name, route.longName ?? ''];
-  if (names.some(n => words(n) === asked || words(withoutLine(n.toLowerCase())) === words(withoutLine(q)))) return true;
   const r = route as { key?: string; routeIds?: string[] };
   const ids = [r.key ?? '', ...(r.routeIds ?? [])].map(n => n.toLowerCase());
-  return ids.includes(q) || ids.includes(`id:${q}`);
+  if (ids.includes(q) || ids.includes(`id:${q}`)) return true;
+  const own = new Set([route.shortName, route.name, route.longName ?? ''].flatMap(n => nameWords(n).map(numberWord)));
+  const asked = nameWords(q).map(numberWord).filter(w => !ROUTE_FILLER.has(w));
+  return asked.length > 0 ? asked.every(w => own.has(w)) : nameWords(q).some(w => own.has(w));
 }
 
 /** CIV-4981: whether every word typed is one of a route's words (its number, name and long name), with two words at least. */

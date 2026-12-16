@@ -486,7 +486,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // #1561 (CIV-5087): where Live records the agency but not this route (TTC 29), say so; an agency Live doesn't cover gets no note.
       ...(!liveArchiveSlugsNow().includes(a.slug) || routeIsRecorded(a.slug, found.routeIds) ? {} : { liveNote: MCP_ANSWER_NOTES.scheduleNotRecorded(r.name) }),
       // Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered for named.
-      ...(data.routeMatchesExactly(found, String(args.route ?? '')) ? {} : { noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch(args.route, mapLabel(a, r.name, r.longName)) }),
+      ...(data.routeAskedByOwnName(found, String(args.route ?? '')) ? {} : { noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch(args.route, mapLabel(a, r.name, r.longName)) }),
       ...(now ? nowBlock(now, found.figures[now.period]?.shown === 'no service') : {}),
       ...(othersAlong.length ? { otherAgenciesAlong: othersAlong, otherAgenciesAlongNote: MCP_ANSWER_NOTES.otherAgenciesAlong(a.name) } : {}),
       ...(variants.length ? { variantRoutes: variants.map(v => ({ route: v.name, name: mapLabel(a, v.name, v.longName), mode: v.mode })), variantRoutesNote: MCP_ANSWER_NOTES.variantRoutes(r.name) } : {}),

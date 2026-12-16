@@ -90,7 +90,7 @@ const NO_HOURS = "Atlas has no hours for this zone: the agency's zone map and pa
  * note names one, so an answer passes it on as that note and carries no holiday rule to a fixed route.
  */
 export const holidayHoursNote = (note: string | null | undefined) =>
-  note && /holiday|christmas|thanksgiving|easter|statutory|\bday\b/i.test(note) ? { hoursNoteNote: MCP_ANSWER_NOTES.zoneHolidayNote } : {};
+  note && (/holiday|christmas|thanksgiving|easter|statutory/i.test(note) || /[A-Z][\w.'’]* Day\b/.test(note)) ? { hoursNoteNote: MCP_ANSWER_NOTES.zoneHolidayNote } : {};
 
 /** One zone as the map's zone card words it. */
 function zoneText(service: OnDemandServiceDetails, areaName: string | undefined) {

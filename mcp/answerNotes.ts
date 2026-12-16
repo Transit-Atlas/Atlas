@@ -105,7 +105,7 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
   routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.`,
   // Atlas-Internal#1783 (CIV-5353 b3): a mistyped name loosely matched a route and the answer never said no route matches it.
-  routeAskedNoExactMatch: (asked: unknown, found: string) => `No route matches "${asked}" exactly; these figures are for ${found}. Say so when you give them: no route matches the name asked for, and the figures that follow are ${found}'s.`,
+  routeAskedNoExactMatch: (asked: unknown, found: string) => `No route is named "${asked}"; these figures are for ${found}, the closest match. Say both when you give them.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
   // #1518 (round 5 AG3): asked about route 7 "in Ottawa", an answer never said STO (Gatineau) also serves the area.
   otherAgenciesAlong: (agency: string) => `Other agencies Atlas lists apart from ${agency}, with a stop within ${ALONG_ROUTE_METRES} m of one of this route's stops. Always name them in the answer, even when the question names ${agency}: say you gave ${agency}'s route and they also serve the area.`,
