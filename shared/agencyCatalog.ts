@@ -50,6 +50,9 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   timetableChangedAt?: string | null;
   /** CIV-1011: the date most routes stopped being listed with nothing replacing them (YYYYMMDD); the agency shows Ryan's notice. Absent otherwise. */
   listingEndedOn?: string | null;
+  /** CIV-6069: most of its usual weekday routes are on a temporary schedule this week, until `temporaryUntil` (YYYY-MM-DD) where known. */
+  temporaryService?: boolean;
+  temporaryUntil?: string;
   lastSupplementalFeeds?: SupplementalFeedMeta[];
   lastRefreshedAt?: string | null;
   lastFeedCheckAt?: string | null;

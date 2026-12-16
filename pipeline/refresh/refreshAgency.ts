@@ -449,6 +449,7 @@ export async function refreshAgency(
       blanketYearEnd,
       listingEnd: primary.listingEnd,
       resumeDate: primary.resumeDate,
+      temporaryService: primary.temporaryService,
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,

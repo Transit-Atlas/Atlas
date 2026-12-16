@@ -1,0 +1,99 @@
+// CIV-6069: which routes are on a temporary schedule, and its last day, read from real calendars (December 2026, a few lines each).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { DAY_NAMES, pickRiderWeek } from '../serviceDays.js';
+import { stampFeedMeta, type FeedMetaFields } from '../refreshMeta.js';
+import { agencyTemporaryService, markTemporaryRoutes, temporaryServiceByLine, temporaryWeekdays } from '../temporaryService.js';
+import { TILE_ROUTE_SCALAR_KEYS } from '../../shared/pmtilesProps.js';
+
+const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
+type Feed = { region: string; calendar: [string, string, string, string][]; dates: [string, string, string][]; routes: Record<string, string>; counts: [string, string, number][] };
+const feeds = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/temporary-service-6069.json'), 'utf8')) as Record<string, Feed>;
+
+function temporary(slug: string, anchor: string) {
+  const f = feeds[slug];
+  const input = {
+    calendar: f.calendar.map(([service_id, start_date, end_date, on]) => ({ service_id, start_date, end_date, ...Object.fromEntries(DAYS.map((d, i) => [d, on[i]])) })),
+    calendarDates: f.dates.map(([service_id, date, exception_type]) => ({ service_id, date, exception_type })),
+    trips: f.counts.flatMap(([service_id, route_id, n]) => Array.from({ length: n }, () => ({ service_id, route_id }))),
+    region: f.region,
+  };
+  const { week } = pickRiderWeek({ ...input, anchor, runningWeek: true } as never);
+  return temporaryServiceByLine({ ...input, routes: Object.entries(f.routes).map(([route_id, route_short_name]) => ({ route_id, route_short_name })), weekDates: DAY_NAMES.map(d => week.dates[d]) } as never);
+}
+
+describe('routes on a temporary schedule (CIV-6069)', () => {
+  it('Spokane 66 runs 24 trips for 46 until January 3; the 1 runs its usual trips and the 4 only two fewer', () => {
+    expect(temporary('spokane', '20261221')).toEqual({ 66: { Weekday: { until: '2027-01-03', now: 24, ordinary: 46 } } });
+    expect(temporary('spokane', '20261207')).toEqual({});
+    expect(temporary('spokane', '20270104')).toEqual({});
+  });
+  it('NC State 30 runs its break schedule until January 10, and is back the day after', () => {
+    for (const anchor of ['20261221', '20270104']) expect(temporary('ncsu-wolfline', anchor)['30']?.Weekday, anchor).toEqual({ until: '2027-01-10', now: 50, ordinary: 107 });
+    expect(temporary('ncsu-wolfline', '20270111')).toEqual({});
+  });
+  it('Albany 286 changes on Wednesday December 23, mid-week, until January 10 on weekdays and Saturdays', () => {
+    expect(temporary('cdta', '20261228')['286']).toMatchObject({ Weekday: { until: '2027-01-10', now: 29, ordinary: 33 }, Saturday: { until: '2027-01-10', now: 23, ordinary: 31 } });
+    expect(temporary('cdta', '20261214')).toEqual({});
+  });
+  it("UM Transit CN: the file ends before the usual service is back, so there is no date", () => {
+    const { Weekday } = temporary('um-transit', '20261221').CN;
+    expect(Weekday).toEqual({ now: 110, ordinary: 191 });
+  });
+  it("Unitrans K: the file starts inside the break, so nothing shows which timetable is the temporary one, and it isn't marked", () => {
+    expect(temporary('unitrans', '20261221')).toEqual({});
+  });
+  it('marks the rows of that day type only, never a stop, and both fields reach the map tiles', () => {
+    const row = (day: string, more = {}) => ({ properties: { routeId: 'r66', routeShortName: '66', day, ...more } as Record<string, unknown> });
+    const rows = [row('Weekday'), row('Saturday'), row('Weekday', { stopId: 's' }), row('Weekday', { routeId: 'r1', routeShortName: '1' })];
+    expect(markTemporaryRoutes(rows, temporary('spokane', '20261221'))).toBe(1);
+    expect(rows[0].properties).toMatchObject({ temporaryService: true, temporaryUntil: '2027-01-03' });
+    for (const r of rows.slice(1)) expect(r.properties).not.toHaveProperty('temporaryService');
+    const noDate = [{ properties: { routeId: 'x', routeShortName: 'CN', day: 'Weekday' } as Record<string, unknown> }];
+    markTemporaryRoutes(noDate, temporary('um-transit', '20261221'));
+    expect(noDate[0].properties).toMatchObject({ temporaryService: true });
+    expect(noDate[0].properties).not.toHaveProperty('temporaryUntil');
+    expect(TILE_ROUTE_SCALAR_KEYS).toEqual(expect.arrayContaining(['temporaryService', 'temporaryUntil']));
+  });
+});
+
+describe('an agency on a temporary schedule (CIV-6069)', () => {
+  // Invented figures: the half and the shared date.
+  const runs = { now: [20, 0, 0], ordinary: [20, 0, 0] } as never;
+  it('says so when half its usual weekday lines are, with the day most of them share', () => {
+    expect(agencyTemporaryService({ 1: '2027-01-03', 2: '2027-01-03' }, { 1: runs, 2: runs, 3: runs, 4: runs })).toEqual({ until: '2027-01-03' });
+    expect(agencyTemporaryService({ 1: '2027-01-03' }, { 1: runs, 3: runs, 4: runs })).toBeNull();
+    expect(agencyTemporaryService({ 1: '2027-01-03' }, { 1: runs, n1: { now: [0, 9, 0], ordinary: [0, 9, 0] } as never })).toEqual({ until: '2027-01-03' });
+  });
+  it('gives no date when the lines end on different days, or the file shows none', () => {
+    expect(agencyTemporaryService({ 1: '2027-01-03', 2: '2027-01-10', 3: null }, { 1: runs, 2: runs, 3: runs })).toEqual({ until: null });
+    expect(agencyTemporaryService({ 1: null }, { 1: runs })).toEqual({ until: null });
+  });
+  it('counts a line out for the break, never one out for a season or for good', () => {
+    const week = (from: string, to: string) => ({ start_date: from, end_date: to, monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '0', sunday: '0' });
+    const calendar = [
+      { service_id: 'all', ...week('20261101', '20270801') },
+      { service_id: 'school', ...week('20261101', '20261218') }, { service_id: 'school2', ...week('20270104', '20270801') },
+      { service_id: 'summer', ...week('20261101', '20261120') }, { service_id: 'summer2', ...week('20270621', '20270801') },
+      { service_id: 'gone', ...week('20261101', '20261218') },
+    ];
+    const routes = ['all', 'school', 'summer', 'gone'].map(id => ({ route_id: id, route_short_name: id }));
+    const trips = calendar.flatMap(c => Array.from({ length: 20 }, () => ({ service_id: c.service_id, route_id: c.service_id.replace('2', '') })));
+    const temporary = temporaryServiceByLine({ calendar, calendarDates: [], trips, routes, region: 'Washington', weekDates: ['20261221', '20261222', '20261223', '20261224', null, null, null] } as never);
+    expect(temporaryWeekdays(temporary)).toMatchObject({ school: '2027-01-03' });
+    expect(Object.keys(temporary)).not.toContain('summer');
+    expect(Object.keys(temporary)).not.toContain('all');
+  });
+  it("goes on the agency's entry, and comes off at the next ordinary week", () => {
+    const agency: FeedMetaFields = {};
+    const stamp = (temporaryService?: { until: string | null } | null) => stampFeedMeta(agency, { feedExpiry: '20270301', peekedExpiry: '20270301', todayYmd: '2026-12-21', temporaryService } as never);
+    stamp({ until: '2027-01-03' });
+    expect(agency).toMatchObject({ temporaryService: true, temporaryUntil: '2027-01-03' });
+    stamp({ until: null });
+    expect(agency.temporaryService).toBe(true);
+    expect(agency).not.toHaveProperty('temporaryUntil');
+    stamp(null);
+    expect(agency).not.toHaveProperty('temporaryService');
+  });
+});
