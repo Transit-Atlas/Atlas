@@ -54,11 +54,33 @@ permissions:
   contents: read
 
 jobs:
-  supersede:
+  # CIV-6173: stops a write that would cancel a run waiting for the data release queue. Outside the queue on purpose.
+  queue:
+    name: Nothing else is waiting
+    if: inputs.mode == 'write'
     runs-on: ubuntu-latest
-    # Never beside a data release, which runs build-history over these sidecars.
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+
+  supersede:
+    needs: queue
+    if: ${{ !cancelled() && (needs.queue.result == 'success' || needs.queue.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    # A write is never beside a data release, which runs build-history over these sidecars. A dry run writes nothing
+    # (read-only keys), so it gets a group of its own run, keyed by ref and run id (as live-report does): a shared dry
+    # group queued every agency's dry runs behind each other and let a queued one be replaced unstarted.
     concurrency:
-      group: ${{ inputs.mode == 'write' && 'atlas-data-release' || 'history-supersede-dry-run' }}
+      group: ${{ inputs.mode == 'write' && 'atlas-data-release' || format('history-supersede-dry-run-{0}-{1}', github.ref, github.run_id) }}
       cancel-in-progress: false
     timeout-minutes: 240
     env:

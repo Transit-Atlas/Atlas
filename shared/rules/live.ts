@@ -99,8 +99,8 @@ export const LIVE_TREND_MAX_WEEKS = 52;
  * The TTC's streetcars and, since CIV-2174, its Ten-Minute Network routes. CIV-6088: the Live map no longer reads this
  * list; it follows every route of an agency in LIVE_ANALYSE_ALL_ROUTES, the same source as the weekly analysis
  * (CIV-5248), so the two cannot drift. This list stays only where it is still the rule: the v1 archive filter
- * (shared/liveArchiveFeeds.ts), the cloud Studio build (scripts/studio/studio-live-cloud.ts) and the analysis run's
- * failure gate (scripts/live/live-analysis-routes.ts --followed).
+ * (shared/liveArchiveFeeds.ts) and the analysis run's failure gate (scripts/live/live-analysis-routes.ts --followed).
+ * CIV-6170: the cloud Studio build analyses every route the weekly analysis covers, so it no longer reads this list.
  */
 export const LIVE_TTC_FOLLOWED_ROUTES: readonly string[] = [
   // The streetcars.
@@ -200,6 +200,14 @@ export const LIVE_NOW_WINDOW_MIN = 30;
 export const LIVE_MOVED_M = 200;
 /** ...within this long. */
 export const LIVE_MOVED_WITHIN_SEC = 10 * 60;
+/** CIV-5473, today's trips on the Live card: recorded positions are read this far apart (a trip takes far longer to run). */
+export const LIVE_TRIPS_TODAY_SAMPLE_SEC = 2 * 60;
+/** ...an hour with less than this share of those readings is marked as not recorded, not counted. */
+export const LIVE_TRIPS_TODAY_MIN_HOUR_SHARE = 0.5;
+/** ...at most this many hours are worked out from single positions (the current one and any not saved yet)... */
+export const LIVE_TRIPS_TODAY_READ_HOURS = 3;
+/** ...and a count is reused this long before it's worked out again. */
+export const LIVE_TRIPS_TODAY_REUSE_SEC = 60;
 /** A vehicle further than this from the route's drawn shape isn't placed on it (the card's line follows the street). */
 export const LIVE_PLACE_ON_SHAPE_MAX_M = 60;
 /**
@@ -459,3 +467,23 @@ export const SWAP_OFF_SEC = 900;
 /** ...when another scheduled trip on the same pattern fits within this many seconds at this share of stops. */
 export const SWAP_FIT_SEC = 180;
 export const SWAP_FIT_SHARE = 0.8;
+
+/**
+ * CIV-6170: the most routes whose whole analysis files (0.8 to 1.9 MB each) a page or the live reader opens together, for a
+ * build from before the small network and gaps files. The live reader has 128 MB; the TTC had 33 such routes when this was set.
+ */
+export const LIVE_WHOLE_FILES_MAX = 40;
+/** CIV-6170: the most text the live reader keeps of the analysis files it has opened, in characters; the oldest go first. */
+export const LIVE_READER_KEPT_CHARS = 24_000_000;
+
+/**
+ * CIV-6170: the most each small whole-agency file may weigh, in bytes: as written, and compressed as a person downloads it.
+ * Set a little above the TTC, the largest (199 routes shown, 2026-12-16): lines 2.33 MB, 0.91 compressed; one part of the day's
+ * figures at most 1.04 MB, 0.29 compressed; gaps about 2.9 MB for 220 routes (read by the live reader only). The daily build
+ * refuses a file over its limit and keeps the agency's last ones, so no agency can bring the old downloads back.
+ */
+export const LIVE_FILE_LIMITS = {
+  lines: { bytes: 3_000_000, compressed: 1_200_000 },
+  figures: { bytes: 1_300_000, compressed: 400_000 },
+  gaps: { bytes: 3_500_000, compressed: 1_800_000 },
+} as const;

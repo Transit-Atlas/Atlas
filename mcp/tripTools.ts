@@ -112,6 +112,17 @@ export function unevenStretchEvery(here: string, range: { low: number; high: num
   return range && here === headwayEvery(range.low) ? frequencyText(range.low, range.high, 'every', { settledRule: UNEVEN_SHARED_RANGE_RULE }) : null;
 }
 const withStretchRange = <R extends { every: string }>(r: R, range: string | undefined): R => (range ? { ...r, every: range } : r);
+/**
+ * CIV-5368: the one part of the day a time window sits in, so a windowed call reads the card stretch as the parts-of-the-day reading does
+ * (9:00 to 15:00 is Midday). None where it overlaps two or more: the card has a figure for each and none for the window (10:00 to 18:00
+ * read Midday's as the whole window's). An early-morning window also reads the night's parts, as periodsIn does.
+ */
+export function cardPartOfWindow(start: number, end: number): Array<(typeof PERIOD_KEYS)[number]> {
+  const overlaps = (k: (typeof PERIOD_KEYS)[number], s: number, e: number) => PERIOD_MINUTES[k].start < e && PERIOD_MINUTES[k].end > s;
+  const shifted = start < PERIOD_MINUTES[PERIOD_KEYS[0]].start && end <= MINUTES_PER_DAY;
+  const parts = PERIOD_KEYS.filter(k => overlaps(k, start, end) || (shifted && overlaps(k, start + MINUTES_PER_DAY, end + MINUTES_PER_DAY)));
+  return parts.length === 1 ? parts : [];
+}
 
 async function routeCardDiffers(
   a: Awaited<ReturnType<typeof needAgency>>, dayType: ReturnType<typeof data.parseDay>, c: Awaited<ReturnType<typeof trips.tripTimes>>,
@@ -146,7 +157,11 @@ async function routeCardDiffers(
   return out;
 }
 
-/** CIV-5622: the opening fields trip_time and combined_frequency share: the agencies, the two stops, the day and the schedule read. */
+/**
+ * CIV-5622: the opening fields trip_time and combined_frequency share: the agencies, the two stops, the day and the schedule read.
+ * No older-file warning beside them: the zip reads that warning served retired in CIV-3633, and trip times now read the
+ * published timetable; the end date shown is the catalog's (scheduleValidThrough), per agency when more than one is asked.
+ */
 export function tripHeader(ags: ReadonlyArray<{ label: string; scheduleEnds?: string | null }>, read: Parameters<typeof trips.stopsCut>[0] & { from: unknown; to: unknown; readOn: unknown; scheduleEnds?: string | null }, dayType: string) {
   return {
     agency: ags.map(x => x.label).join(', '), from: read.from, to: read.to, ...trips.stopsCut(read), day: dayType, scheduleRead: read.readOn,
@@ -210,7 +225,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const listedRoutes = [...c.byRoute.entries()].filter(([, runs]) => !shown.length || shown.some(win => reading(runs, win).departures > 0)).map(([route]) => route);
     const pairs = pairsNote(listedRoutes, modes);
     const ranges = new Map<string, Map<string, string>>();
-    const cardDiffers = w ? new Map<string, CardDiffers[]>() : await routeCardDiffers(a, dayType, c, windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, ranges);
+    // CIV-5368: a windowed call reads the card stretch too, where the window sits in one part of the day, so its range shows as it does with no window.
+    const cardDiffers = await routeCardDiffers(a, dayType, c, w ? cardPartOfWindow(w.start, w.end).map(key => ({ name: w.label, start: w.start, end: w.end, key })) : windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, ranges);
     const byWindow = windows.map(win => ({
       window: win.name,
       combined: trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))),

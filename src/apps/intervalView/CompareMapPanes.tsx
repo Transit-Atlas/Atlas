@@ -84,7 +84,7 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
                 side="A"
                 settings={compareA}
                 labelSettings={shownLabelA}
-                onChange={next => { setDay(next.day); if (next.followsNow) setPeriodNow(); else setPeriod(next.period); setMaxHeadway(next.maxHeadway); }}
+                onChange={next => { if (next.day !== day) setDay(next.day); if (next.followsNow) setPeriodNow(); else setPeriod(next.period); setMaxHeadway(next.maxHeadway); }}
                 counts={shownCountA}
                 nowDisabled={nowDisabled}
               />

@@ -41,4 +41,12 @@ describe('Fleet panel figures say each thing once', () => {
     expect(src).toMatch(/useNetworkInService\(slug, view === 'fleet' && isNow\)/);
     expect(src).toMatch(/scheduledOne = isNow \? \(nowFleet\?\./);
   });
+
+  it('a picked time of day leaves the weekday scheduled figure out on a non-weekday service day, as Now does', () => {
+    const src = readFileSync('src/apps/studio/Fleet.tsx', 'utf8');
+    // The fleet file is Weekday only, so the picked branch (single mode and per mode) reads the same service day Now reads.
+    expect(src).toMatch(/const weekdayToday = now\?\.day === 'Weekday';/);
+    expect(src).toMatch(/scheduledOne = isNow \? \(nowFleet\?\.scheduled \?\? null\) : weekdayToday \? \(fleet\?\.scheduled \?\? null\) : null;/);
+    expect(src).toMatch(/: \(weekdayToday && vehicles && vehicles !== 'missing' \? fleetByMode\(vehicles, period\) : null\);/);
+  });
 });

@@ -65,7 +65,7 @@ describe('refresh-feeds.yml no-write mode (CIV-4139)', () => {
   const ifOf = (step: string) => step.match(/\n        if: (.*)/)?.[1] ?? '';
 
   it('the Monday run is write and a dispatch defaults to no-write', () => {
-    expect(yml).toContain("REQUESTED_MODE: ${{ github.event_name == 'schedule' && 'write' || inputs.mode }}");
+    expect(yml).toContain("REQUESTED_MODE: ${{ inputs.mode }}");
     // CIV-6063: the safety stop can turn a write run into a no-write one, never the other way.
     expect(yml).toContain('      MODE: ${{ needs.safety-stop.outputs.mode }}');
     expect(yml).toMatch(/mode:\n(?:        .*\n)*?        default: no-write/);

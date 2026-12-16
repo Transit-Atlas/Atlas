@@ -100,8 +100,9 @@ export const REPORT_CATEGORY_QUESTION = {
   filter: 'What’s wrong with the map, filter or search?',
   live: 'What’s wrong with the Live vehicle information?',
 } as const;
-/** N144 report-details: the details box's label note and placeholder. */
-export const REPORT_DETAILS_REQUIRED = '(required if no reason is selected)';
+/** N144 report-details: the details box's label note, a short word that is true at that moment, and its placeholder. */
+export const REPORT_DETAILS_REQUIRED = 'Required';
+export const REPORT_DETAILS_OPTIONAL = 'Optional';
 export const REPORT_DETAILS_PLACEHOLDER = 'Describe what you saw and what you expected.';
 
 // ---- History ----

@@ -212,6 +212,23 @@ describe('list_agencies near measures to where an agency runs (CIV-3289)', () =>
     expect(res?.agencies[0].km).toBeLessThanOrEqual(1);
   });
 
+  // CIV-4786: "METRA" is Muscogee County's own name and "Metra" is Metra (Chicago)'s; a casing that settles neither
+  // keeps the first match but says the other agency the name also matches.
+  it('measures an exact-case agency name from that agency, and notes the other match on a tie', async () => {
+    const data = await import('./atlasData');
+    const chicago = { ...AGENCY, slug: 'metra', name: 'Metra (Chicago)', cities: [] as string[], center: [41.878, -87.63] as [number, number] };
+    const muscogee = { ...AGENCY, slug: 'muscogee-county', name: 'METRA', cities: [] as string[], center: [32.46, -84.93] as [number, number] };
+    data.useStore(memoryStore({ catalog: [chicago, muscogee], files: {} }));
+    const upper = await data.agenciesNear('METRA', 60);
+    expect(upper?.near).toBe('METRA');
+    expect(upper?.agencies.map(a => a.name)).toEqual(['METRA']);
+    expect(upper?.note).toBeUndefined();
+    expect((await data.agenciesNear('Metra', 60))?.near).toBe('Metra (Chicago)');
+    const tied = await data.agenciesNear('metra', 60);
+    expect(tied?.near).toBe('Metra (Chicago)');
+    expect(tied?.note).toBe('"metra" also matches the agency METRA; to measure from its area instead, give its full name.');
+  });
+
   it('reads the split release places file, and falls back to the centre on a release built before it', async () => {
     const data = await import('./atlasData');
     data.useStore(memoryStore({ catalog: [corridor], meta: { corridor: { shortName: 'CL', parentAgency: null } }, files: { corridor: JSON.parse(JSON.stringify([line, stop])) } }));

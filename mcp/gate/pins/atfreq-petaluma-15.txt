@@ -7,12 +7,17 @@ ok: true
  "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 11,
  "routesRunningInPeriod": 6,
- "routesWithSomeTripsOnly": 2,
+ "routesWithSomeTripsOnly": 3,
  "someTripsOnly": [
   {
    "route": "302",
    "name": "302 — KJHS/CGHS McDwoell",
    "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "303",
+   "name": "303 — KJHS/CGHS",
+   "schedule": "some trips, from the timetable, but no regular frequency"
   },
   {
    "route": "311",

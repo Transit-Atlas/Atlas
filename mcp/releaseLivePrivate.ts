@@ -7,7 +7,9 @@
  *   - manifest.json, ranking.json, routes/<route>.json: the figures, only for routes with enough good days
  *     (liveFiguresReady). Figures switch on, and off again, by themselves.
  * The TTC's figures come from Live's published summaries; every other agency is analysed here with Live's own scripts.
- * live/index.json goes up last and names what each agency has; keys this run did not write are deleted.
+ * live/index.json goes up last and names what each agency has. With --only, agencies this run did not build keep
+ * their previous entry and files, and the run refuses when the previous index cannot be read; files of built
+ * agencies that this run did not write are deleted.
  *
  * Runs in a public repo's Actions logs, so it prints counts only: no routes or figures, and per agency only a reason code
  * (#1801: built / too few days / no route ready / failed: <stage>). Child output goes
@@ -30,7 +32,7 @@ import { liveReliabilityFile } from '../shared/liveReliability';
 import { liveRouteKey, type LiveV3 } from '../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../pipeline/r2';
 import type { AgencySummary } from '../shared/liveAgency';
-import { liveIndexPath, liveSplitPaths, manifestWeeks, slimRanking, type LiveIndex, type LiveManifest } from './liveData';
+import { liveIndexPath, liveIndexWithKeptAgencies, liveSplitPaths, manifestWeeks, onlyLiveRunBlocked, slimRanking, staleLiveKeys, type LiveIndex, type LiveManifest } from './liveData';
 import { liveRunOptions, liveStepRunner } from '../scripts/lib/liveStepRunner';
 
 const { dryRun, days, work, log, only } = liveRunOptions(process.argv.slice(2), 'mcp-live-private');
@@ -118,6 +120,8 @@ function fromArchive(slug: string): Built {
 const today = new Date().toISOString().slice(0, 10);
 // The last index, so an agency whose build fails keeps serving what it had instead of losing it.
 const previous = PRIVATE ? JSON.parse(await getText(PRIVATE, liveIndexPath) ?? 'null') as LiveIndex | null : null;
+// A --only run keeps the other agencies from the previous index; with none read, it would unlist and delete them all.
+if (onlyLiveRunBlocked(only, dryRun, previous)) throw new Error('Refusing a single-agency Live update: the previous Live index could not be read, so the other agencies cannot be kept.');
 const index: LiveIndex = { generatedAt: new Date().toISOString(), agencies: {} };
 const written = new Map<string, unknown>();
 const kept: string[] = []; // agencies whose old files stay (build failed)
@@ -127,6 +131,8 @@ const reasons: string[] = [];
 // CIV-5878: with the Mac-only agencies (Spokane), into this private bucket only: the readers take them only on the Mac and for
 // the one tester link opened for them (shared/liveAccess.ts liveAnalysisReadable).
 const PUBLISHED_SLUGS = [...LIVE_ARCHIVE_SLUGS, ...MAC_ONLY_ANALYSIS_SLUGS.filter(s => !LIVE_ARCHIVE_SLUGS.includes(s))];
+// Agencies this --only run did not build keep their previous entry; built and failed agencies are set in the loop below.
+Object.assign(index.agencies, liveIndexWithKeptAgencies(previous, PUBLISHED_SLUGS, only));
 for (const slug of PUBLISHED_SLUGS.filter(s => !only || only.includes(s))) {
   try {
     const coverage = liveCoverage(slug, await archiveDates(slug), today);
@@ -161,8 +167,9 @@ if (dryRun) {
   for (const [k, v] of written) await put(k, v);
   await put(liveIndexPath, index);
   // A route or agency that dropped out stops being served: the index no longer lists it, and its old files go.
+  // Agencies a --only run left alone are protected with the failed ones: their entries stay in the index above.
   const { keys } = await listKeys(PRIVATE, 'live/');
-  const stale = keys.filter(k => k !== liveIndexPath && !written.has(k) && !kept.some(slug => k.startsWith(`live/${slug}/`)));
+  const stale = staleLiveKeys(keys, new Set(written.keys()), [...kept, ...(only?.length ? PUBLISHED_SLUGS.filter(s => !only.includes(s)) : [])]);
   for (const Key of stale) await s3.send(new DeleteObjectCommand({ Bucket: PRIVATE, Key }));
   console.log(`Uploaded ${written.size + 1} files; removed ${stale.length} old ones.`);
 } catch (e) {

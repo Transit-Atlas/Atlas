@@ -17,6 +17,7 @@ import { readFile, readdir, stat } from 'fs/promises';
 import { resolve } from 'path';
 import { privateBucket } from './privateBucket.js';
 import { agencyShows } from '../shared/agencyShows.js';
+import { LIVE_READER_KEPT_CHARS } from '../shared/rules/live.js';
 import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, type StudioLivePointer } from '../scripts/studioLiveRun.js';
 
 export interface LiveFiles {
@@ -58,6 +59,15 @@ export function pointerFiles(pointer: StudioLivePointer): Map<string, { key: str
 export function cloudLiveFiles(get: (key: string) => Promise<string | null>, now: () => number = Date.now): LiveFiles {
   let pointer: { at: number; files: Map<string, { key: string; run: string }> } | null = null;
   const texts = new Map<string, Promise<string | null>>();
+  // CIV-6170: what is kept is capped, oldest use first out: with every TTC route analysed, keeping each file opened would
+  // have passed the cloud reader's memory.
+  const sizes = new Map<string, number>();
+  let kept = 0;
+  const drop = (key: string) => { kept -= sizes.get(key) ?? 0; sizes.delete(key); texts.delete(key); };
+  const keep = (key: string, size: number) => {
+    sizes.set(key, size); kept += size;
+    for (const old of texts.keys()) { if (kept <= LIVE_READER_KEPT_CHARS) break; if (old !== key && sizes.has(old)) drop(old); }
+  };
   const files = async () => {
     if (!pointer || now() - pointer.at > POINTER_TTL_MS) {
       const raw = await get(STUDIO_LIVE_POINTER).catch(() => null);
@@ -71,7 +81,10 @@ export function cloudLiveFiles(get: (key: string) => Promise<string | null>, now
       const f = (await files()).get(name);
       if (!f) return null;
       let t = texts.get(f.key);
-      if (!t) { t = get(f.key).catch(() => null); texts.set(f.key, t); t.then(v => { if (v == null) texts.delete(f.key); }); }
+      if (t) { texts.delete(f.key); texts.set(f.key, t); return t; } // used again: now the newest
+      t = get(f.key).catch(() => null);
+      texts.set(f.key, t);
+      void t.then(v => { if (v == null) texts.delete(f.key); else keep(f.key, v.length); });
       return t;
     },
     stamp: async name => (await files()).get(name)?.run ?? null,

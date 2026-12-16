@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels its older run. Every other run (main, or dispatched) has a group of its own, so
+# it is never cancelled: main's is the guard gate, and a dispatched one reports a bot pull request's check (CIV-1029).
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 # CIV-5851: the checks run as parallel jobs instead of one serial job; the test job is sharded
 # 4 ways across the matrix (`vitest run --shard=<n>/4`, passed through `npm run test --`). Every
 # job repeats checkout -> setup-node (npm cache) -> npm ci, as the one job did, because jobs
@@ -32,6 +38,7 @@ permissions:
 jobs:
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -58,6 +65,7 @@ jobs:
 
   typecheck-workers:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -82,6 +90,7 @@ jobs:
 
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -143,6 +152,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       # One failing shard must not cancel the others: every failure shows in one run.
       fail-fast: false
@@ -181,6 +191,7 @@ jobs:
   # and the style guard, which also checks the internal docs.
   internal-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.event_name != 'pull_request'
 
     steps:
@@ -205,6 +216,7 @@ jobs:
 
   mcp-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -231,6 +243,7 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -274,6 +287,7 @@ jobs:
   ci:
     name: Type Check · Test · Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [typecheck, typecheck-workers, checks, test, internal-tests, mcp-gate, build]
     if: always()
     # Only for the automation pull requests (CIV-1029): a run dispatched on their branch reports its

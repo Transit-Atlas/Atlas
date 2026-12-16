@@ -14,7 +14,9 @@ export const USE_WHEN: Readonly<Record<string, string>> = {
   routes_at_frequency: "Use this when someone asks which of an agency's routes run every N minutes or better.",
   list_agencies: 'Use this when someone asks which transit agencies Atlas covers in a place, or to check an agency\'s name.',
   route_reliability: 'Use this when someone asks how late or reliable a route is, or how late it runs: call it even when the person may mean the last trip, and give both.',
-  route_now: 'Use this when someone asks how a route is running right now or where its vehicles are.',
+  // CIV-5871 (#1781): "stretches where nothing has come for half an hour" never said "right now", so it went to
+  // route_bunching's past week and the model's own cut-off, never route_now's noneSeen over its last half hour.
+  route_now: 'Use this when someone asks how a route is running right now, where its vehicles are, or whether a stretch has had nothing come for half an hour ("are there stretches where nothing has come for half an hour").',
   // Atlas-Internal#1839, #1826, #1818, #1820, #1824, #1836 (round b3): questions these tools answer went to route_frequency,
   // stop_frequency, service_amounts or no tool at all, since their descriptions opened with what they return, not when to call them.
   // Atlas-Internal#1807 (round b3 T4): a shuttle question got a bus count built on the train's trip time, given as fact.

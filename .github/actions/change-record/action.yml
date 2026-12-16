@@ -3,7 +3,8 @@ description: >-
   CIV-5570: after a data release is published, write its change record (lines added, removed and changed per agency, against
   the release it replaced) and commit it to Atlas-Internal at records/changes/<year>/<release-id>.json. Releases are pruned
   to 3, so the record can only be written at publish time. The caller runs this step with continue-on-error and a short
-  timeout: the publish must never fail or slow down because of it. With no token it prints a warning and skips.
+  timeout: the publish itself must never fail or slow down because of it, so an end-of-publish step in the calling job
+  fails the run if this step failed, after the publish and everything after it completed. With no token it prints a warning and skips.
 inputs:
   token:
     description: ATLAS_INTERNAL_RECORDS_TOKEN (fine-grained, contents write on Atlas-Internal only)
@@ -78,7 +79,8 @@ runs:
         done
         echo "::warning::The change record for $id was written but could not be pushed to Atlas-Internal."
         exit 1
-    # The calling step is continue-on-error, so a failure here shows as a green step (release-mxp2f3yr, 2026-12-15).
+    # The calling step is continue-on-error, so a failure here shows as a green step (release-mxp2f3yr, 2026-12-15);
+    # an end-of-publish step in the calling job reads this step's outcome and fails the run then.
     - name: Say so when the record was not saved
       if: failure() && steps.token.outputs.have == 'true'
       shell: bash

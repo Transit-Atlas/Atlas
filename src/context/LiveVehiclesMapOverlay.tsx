@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import type { LiveAgencyFeed } from '../../shared/liveStatus';
+import type { NetworkGapsNow } from '../../shared/liveGapsNow';
 import type { MapFocus } from '../utils/routeFocus';
 
 export type { LiveVehicle } from '../../shared/liveTypes';
@@ -21,6 +22,11 @@ export interface LiveVehiclesMapOverlay {
    * framing draw it exactly like a route picked on the regular map.
    */
   mapRouteKey?: string | null;
+  /**
+   * CIV-6108: the picked route in mapRouteKey form when it arrived from a link hand-off (useLiveRouteRequest),
+   * else null: on a positioned link, opening it keeps the link's map position (useSelectionFraming).
+   */
+  linkRouteKey?: string | null;
   /** Live's card over the map: route, place and vehicle framing keep clear of it (routeFraming cardFramePadding). */
   cardRef?: React.RefObject<HTMLElement | null>;
   /** What stays at full strength on the vehicle layer: the picked route, or one of its directions. */
@@ -31,6 +37,9 @@ export interface LiveVehiclesMapOverlay {
   // Map click while Live is open: the vehicle under the pointer, if any.
   /** `vehicles`: every vehicle dot under the click (empty when the click missed them all). */
   onMapClick?: (lonLat: [number, number], vehicles: LiveVehicle[], toleranceM: number) => void;
+  /** CIV-6107: each agency's gaps-now answer, for the map lines' live colours: main Live while it is on, Studio's Live
+   * while it shows Frequency now (its own lines draw over these). In main Live, absent means no reading yet: every line grey. */
+  gapsByAgency?: Record<string, NetworkGapsNow>;
 }
 
 interface ContextValue {

@@ -135,7 +135,7 @@ async function main() {
   const days = folders.map(f => f.day);
   if (!days.length) { console.error('live-fetch-archive: give --days d1,d2 or --from d --to d'); process.exit(1); }
   // CIV-6088: with no --routes every route is fetched (the TTC's analysis covers every route since CIV-5248, and the
-  // snapshots already hold the whole network; --routes all asks for the same). The cloud Studio build passes its own list.
+  // snapshots already hold the whole network; --routes all asks for the same).
   const only = !args.routes || args.routes === 'all' ? null : new Set(args.routes.split(','));
   const keep = (r: string) => !only || only.has(r);
   const concurrency = Number(args.concurrency ?? 12);

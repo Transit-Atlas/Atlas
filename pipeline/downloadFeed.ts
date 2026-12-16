@@ -1,27 +1,70 @@
 import { execFileSync } from 'node:child_process';
+import { FEED_DOWNLOAD_MAX_BYTES } from './feedSizeLimits.js';
 
-/** CIV-2976 D4: the one feed download's limits, the larger of the copies it replaced (refresh's was 120 s / 64 MB). */
+/** CIV-2976 D4: the one feed download's timeout (its size limit is in feedSizeLimits.ts, shared with the zip checks). */
 export const FEED_DOWNLOAD_TIMEOUT_MS = 180_000;
-export const FEED_DOWNLOAD_MAX_BYTES = 128 * 1024 * 1024;
+export { FEED_DOWNLOAD_MAX_BYTES } from './feedSizeLimits.js';
 const FEED_DOWNLOAD_USER_AGENT = 'atlas-frequency-map/1.0';
+
+const tooLargeMessage = (maxBytes: number) => `feed download too large: exceeds the ${maxBytes}-byte limit`;
+const isTooLarge = (error: unknown): boolean => error instanceof Error && error.message.startsWith('feed download too large');
+
+/** Read the fetch body chunk by chunk, cancelling it the moment it passes the limit instead of holding the whole feed. */
+async function downloadViaFetch(url: string, maxBytes: number): Promise<Buffer> {
+  const response = await fetch(url, {
+    redirect: 'follow',
+    headers: { 'User-Agent': FEED_DOWNLOAD_USER_AGENT },
+    signal: AbortSignal.timeout(FEED_DOWNLOAD_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const declared = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) throw new Error(tooLargeMessage(maxBytes));
+  if (!response.body) {
+    const buf = Buffer.from(await response.arrayBuffer());
+    if (buf.length > maxBytes) throw new Error(tooLargeMessage(maxBytes));
+    return buf;
+  }
+  const reader = response.body.getReader();
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch { /* the refusal below is the answer either way */ }
+      throw new Error(tooLargeMessage(maxBytes));
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks, total);
+}
+
+/** curl stops itself at the same limit (--max-filesize, exit 63; maxBuffer is the same ceiling again). */
+function downloadViaCurl(url: string, maxBytes: number): Buffer {
+  return execFileSync('curl', ['-fsSL', '--max-filesize', String(maxBytes), url], { maxBuffer: maxBytes, timeout: FEED_DOWNLOAD_TIMEOUT_MS });
+}
+
+const isCurlTooLarge = (error: unknown): boolean => {
+  const { code, status } = (error ?? {}) as { code?: string; status?: number };
+  return code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' || status === 63;
+};
 
 /**
  * Download a GTFS zip, falling back to curl for hosts whose TLS chain Node rejects (e.g. NFTA; curl uses the system
- * trust store). The one copy (CIV-2976 D4): refresh, the agency feed loader and process-gtfs all read it.
+ * trust store). The one copy (CIV-2976 D4): refresh, the agency feed loader and process-gtfs all read it. Both paths
+ * stop at the one size limit (feedSizeLimits.ts); an oversized feed is refused at once, with no curl retry of it.
  */
-export async function downloadFeedBuffer(url: string): Promise<Buffer> {
+export async function downloadFeedBuffer(url: string, options: { maxBytes?: number } = {}): Promise<Buffer> {
+  const maxBytes = options.maxBytes ?? FEED_DOWNLOAD_MAX_BYTES;
   try {
-    const response = await fetch(url, {
-      redirect: 'follow',
-      headers: { 'User-Agent': FEED_DOWNLOAD_USER_AGENT },
-      signal: AbortSignal.timeout(FEED_DOWNLOAD_TIMEOUT_MS),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return Buffer.from(await response.arrayBuffer());
+    return await downloadViaFetch(url, maxBytes);
   } catch (fetchError) {
+    if (isTooLarge(fetchError)) throw fetchError;
     try {
-      return execFileSync('curl', ['-fsSL', url], { maxBuffer: FEED_DOWNLOAD_MAX_BYTES, timeout: FEED_DOWNLOAD_TIMEOUT_MS });
-    } catch {
+      return downloadViaCurl(url, maxBytes);
+    } catch (curlError) {
+      if (isCurlTooLarge(curlError)) throw new Error(tooLargeMessage(maxBytes));
       throw fetchError instanceof Error ? fetchError : new Error(String(fetchError));
     }
   }

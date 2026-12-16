@@ -11,9 +11,10 @@ ok: true
   {
    "period": "AM peak",
    "hours": "6–9 AM",
-   "schedule": "no service",
+   "schedule": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, because they count trips partway along the route, but a trip leaves at 8 AM; Atlas has no frequency for it.",
    "map": {
-    "shown": "no service",
+    "shown": "some trips, from the timetable, but no regular frequency",
     "waitMinutes": null,
     "filter": {
      "wait": null,
@@ -24,9 +25,10 @@ ok: true
   {
    "period": "Midday",
    "hours": "9 AM–3 PM",
-   "schedule": "no service",
+   "schedule": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, because they count trips partway along the route, but a trip leaves at 2:50 PM; Atlas has no frequency for it.",
    "map": {
-    "shown": "no service",
+    "shown": "some trips, from the timetable, but no regular frequency",
     "waitMinutes": null,
     "filter": {
      "wait": null,

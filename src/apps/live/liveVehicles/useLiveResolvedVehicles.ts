@@ -23,10 +23,12 @@ type Args = {
   setFocusedVehicle: SetState<FocusedVehicle | null>;
   setFocusArea: SetState<FocusArea | null>;
   pendingRouteRef: React.MutableRefObject<string | null>;
+  /** CIV-6108: a route handed over from a link (useLiveRouteRequest's open), by its Live key. */
+  onRequestOpen?: (key: string) => void;
 };
 
 /** Every vehicle in view with its direction filled in, the route handed over from the map, and the loading and error state. */
-export function useLiveResolvedVehicles({ active, agencies, routeRequest, visibleSlugs, vehiclesBySlug, loadingBySlug, errorBySlug, routeLayer, selectedRoute, setSelectedRoute, setFocusedVehicle, setFocusArea, pendingRouteRef }: Args) {
+export function useLiveResolvedVehicles({ active, agencies, routeRequest, visibleSlugs, vehiclesBySlug, loadingBySlug, errorBySlug, routeLayer, selectedRoute, setSelectedRoute, setFocusedVehicle, setFocusArea, pendingRouteRef, onRequestOpen }: Args) {
   // The picked route's vehicles' directions from their trips (the analysis's timetable, via useLiveTripDirections below).
   const [tripDirections, setTripDirections] = useState<ReadonlyMap<string, number> | null>(null);
 
@@ -43,7 +45,7 @@ export function useLiveResolvedVehicles({ active, agencies, routeRequest, visibl
 
   useLiveRouteRequest({
     active, routeRequest, visibleSlugs, pendingRouteRef,
-    open: key => { setFocusedVehicle(null); setSelectedRoute(key); },
+    open: key => { setFocusedVehicle(null); onRequestOpen?.(key); setSelectedRoute(key); },
     flyTo: slug => {
       const bbox = agencyFrameBounds(agencies, slug, LIVE_AGENCY_BBOXES[slug]);
       if (bbox) setFocusArea({ bounds: bbox, minZoom: MIN_LIVE_ZOOM + 0.2, ts: Date.now() });

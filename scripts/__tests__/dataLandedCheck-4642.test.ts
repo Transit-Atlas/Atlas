@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: a plain .mjs CI script with no type declarations
 import { DATA_WORKFLOWS, PAGES_BRANCH, pagesSuperseded, ON_DEMAND_BETA_URL, ON_DEMAND_CONFIG_DIR, ON_DEMAND_PREFIX, gateHold, jobLog, onDemandProblem, prProblem, releaseProblem, runProblem } from '../../.github/scripts/check-data-landed.mjs';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ON_DEMAND_PREFIX as SHARED_ON_DEMAND_PREFIX } from '../../shared/onDemandData';
 import { DEFAULT_BETA_R2_PUBLIC_URL } from '../../shared/rules/paths';
@@ -143,5 +143,37 @@ describe('superseded agency pages pull requests (CIV-5557)', () => {
   });
   it('keeps the strict rule for a config refresh pull request, whatever the pages say', () => {
     expect(prProblem({ ...pr2375, headRefName: 'automation/weekly-gtfs-refresh' }, at, { pr: prPages, main: mainPages })).toMatch(/closed without merging/);
+  });
+});
+
+// A publish-pending run waiting in atlas-data-release is cancelled unstarted when another data-release run replaces
+// it, and the check never looked at publish-pending runs, so the pending release waited an extra day unnamed.
+describe('a pending release replaced while waiting', () => {
+  // No timed retry: a person may have cancelled the run to hold the release, and a retry would also skip the condition that the deploy succeeded.
+  it('is only reported, never retried on a timer', () => {
+    const wf = readFileSync('.github/workflows/publish-pending-release.yml', 'utf8');
+    expect(wf).not.toMatch(/^ {2}schedule:/m);
+    expect(wf).toContain("if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}");
+  });
+  const pending = DATA_WORKFLOWS.find(w => w.file === 'publish-pending-release.yml');
+  const cancelled = { id: 48280000001, status: 'completed', conclusion: 'cancelled', created_at: '2026-12-08T11:05:00Z', html_url: 'https://x/run' };
+  it('is one of the data workflows, with the pending publish step name', () => {
+    expect(pending).toMatchObject({ publish: 'Publish the pending release', pending: true });
+  });
+  it('flags a cancelled pending run while a pending release is still waiting, naming the shared queue', () => {
+    expect(runProblem(pending, cancelled, [], null, null, true)).toMatch(/cancelled before it published/);
+    expect(runProblem(pending, cancelled, [], null, null, true)).toMatch(/atlas-data-release/);
+  });
+  it('leaves a cancelled pending run alone once nothing is waiting (a later run published or dropped it)', () => {
+    expect(runProblem(pending, cancelled, [], null, null, false)).toBeNull();
+  });
+  it('flags a pending publish failure only while a pending release is still waiting', () => {
+    const steps = [{ name: 'Publish the pending release', conclusion: 'failure' }];
+    expect(runProblem(pending, { ...cancelled, conclusion: 'failure' }, steps, null, null, true)).toMatch(/publish step failed/);
+    expect(runProblem(pending, { ...cancelled, conclusion: 'failure' }, steps, null, null, false)).toBeNull();
+  });
+  it('leaves a no-pending-release run and a cancelled refresh alone', () => {
+    expect(runProblem(pending, { ...cancelled, conclusion: 'success' }, [{ name: 'Publish the pending release', conclusion: 'skipped' }], null, null, true)).toBeNull();
+    expect(runProblem(refresh, cancelled, [])).toBeNull();
   });
 });
