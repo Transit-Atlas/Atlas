@@ -419,7 +419,10 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
             <CardHelpNotice message={FIRST_LAST_TRIP_ALLOWANCE_HINT} onLearnMore={onInfoOpen ? () => onInfoOpen('about', { helpTopic: explainerFor('N14') }) : undefined} />
           </div>
         )}
-        {notices.period && (
+        {notices.period?.wholePeriod && !model.groups.some(group => group.hasVisibleRows) && (
+          <CardFigureRow labelWeight="regular" label="" limited limitedLabel={notices.period.text} />
+        )}
+        {notices.period && !notices.period.wholePeriod && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
             <CardHelpNotice message={notices.period.text} />
           </div>

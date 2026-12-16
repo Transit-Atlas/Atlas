@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A route card no longer says an all-day route runs only at night**: New York's M read "runs only from 11 PM–2 AM" because the line named the whole part of the day you had picked.
 - **A direction that runs is always on the route card**: King County 62 read "No trips from 7–11 PM" northbound with 12 buses leaving, and other cards showed one direction as if the route ran one way.
 - **The internal pages say when their figures were read in the "On this page" menu**: Analytics, Build stats and the MCP pages now show their "Updated ..." line quietly under the menu's sections instead of at the top of the page, and under the title on a narrow screen.
 - **MCP Analytics counts every link that came back**: Returning links read 0 over 28 days but 1 over the last 14, because a link first used inside the period never counted.
