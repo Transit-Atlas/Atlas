@@ -60,4 +60,11 @@ describe('branch IDs from raw headsigns (CIV-1456)', () => {
     expect(codeOf('Martin Grove')).toBeUndefined();
     expect(rows.filter(p => p.branchLetter === true)).toHaveLength(2);
   });
+
+  it("marks a headsign's code for the shared line only where the agency's settings ask (the TTC, CIV-6260)", async () => {
+    const marked = async (options: object) => (JSON.parse((await processGtfsBuffer(await feed(), undefined, { slug: 'test', riderWeek: true, serviceAnchor: '20261118', ...options })).geojson)
+      .features as Array<{ properties: Record<string, unknown> }>).filter(f => f.properties.branchLetter === true && f.properties.day === 'Weekday').map(f => f.properties.branchCode).sort();
+    expect(await marked({})).toEqual([]);
+    expect(await marked({ sharedLineNamesBranches: true })).toEqual(['52A', '52G']);
+  });
 });

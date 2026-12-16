@@ -336,7 +336,13 @@
   ],
   "liveDeliveredNeedsTimedStop": true,
   "liveTimetableStopCodes": true,
+  "sharedLineNamesBranches": true,
   "exceptionNotes": {
+    "sharedLineNamesBranches": {
+      "reason": "The TTC's signs name each branch (504C), so a card's Shared stretch line says which branches it counts: \"Shared stretch of 504 and 504C\". Ryan picked it for the TTC; other agencies with lettered signs are not switched on.",
+      "issue": "CIV-6260",
+      "date": "2026-12-16"
+    },
     "secondsRoutes": {
       "reason": "These routes' timetables run to the second, and whole minutes misread them: Line 4 (every 5½ min) read every 5 (#1824, CIV-2959); at Dufferin Station the 29 and 929 often leave under a minute apart, so whole minutes put both in one minute and merged them: weekday evening at stop 2013 read 37 departures of 47 (Transit-Atlas/Atlas-Internal#1569).",
       "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1569",
