@@ -33,7 +33,7 @@ const v3With = (midday: WeekMetrics, byHour = hours([0.2, 0.3, 0.4, 0.5, 0.6, 0.
 describe('near-normal spacing, high late share line (CIV-5991)', () => {
   it('reads the weekday figures and leads with the found gap, then the late share', () => {
     expect(nearNormalSpacingLateLine(v3With(week()), 'midday'))
-      .toBe('On weekday middays trips came about every 11 min, against 10 scheduled. They fall behind the timetable as the day goes on, so most count as late.');
+      .toBe('On weekday middays trips came about every 11 min, against 10 scheduled. They fall behind the schedule as the day goes on, so most count as late.');
     expect(nearNormalSpacingLateLine(v3With(week({ late: { share: 0.41, n: 500 } })), 'midday')).toMatch(/so many count as late\.$/);
   });
   it('a day that recovers by evening still fell behind by midday (Spokane 1)', () => {
