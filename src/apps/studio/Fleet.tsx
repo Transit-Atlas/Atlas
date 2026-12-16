@@ -25,7 +25,7 @@ import { dayInSentence, dayPlural } from '../../../shared/dayTypes';
 import { joinList } from '../../../shared/overflowText';
 import { pairedStudioFile, studioBeforeAfterDevUrl, studioSeason, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
 import { studioVehiclesDevUrl, type StudioVehiclesFile } from '../../../shared/studioVehicles';
-import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledVehiclesNote } from '../../../shared/studioWording';
+import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, scheduledVehiclesNote } from '../../../shared/studioWording';
 import { useNetworkByHour } from './useNetworkByHour';
 import type { NetworkByHourBody } from '../../../shared/liveNetworkByHour';
 import { AgencyPageHeader } from '../../components/Interval/agencyCard/AgencyCardHeader';
@@ -90,7 +90,7 @@ function ScheduleSparklines({ change, period, beforeDate, afterDate }: { change:
  * Fleet's agency figures table: "In service" (Live's vehicles on the road now; the caller passes it only while the Time
  * choice is Now) and "Scheduled" at the shown time of day. A row with no figure is left out, never a dash.
  */
-export function FleetNowTable({ modes, runningNow, scheduled, onRowHover }: { modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; /** CIV-3319: the hovered row's key (null when none), for the chart above to follow. */ onRowHover?: (key: string | null) => void }) {
+export function FleetNowTable({ modes, runningNow, scheduled, period, onRowHover }: { /** The part of the day `scheduled` is for, which its hover names. */ period?: PeriodKey; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; /** CIV-3319: the hovered row's key (null when none), for the chart above to follow. */ onRowHover?: (key: string | null) => void }) {
   const N = fleetNetworkText(modes);
   const R = STUDIO_REDESIGN_TEXT;
   // A row with no figure is left out, never a dash (CIV-2182: no placeholder reaches Ryan).
@@ -106,7 +106,7 @@ export function FleetNowTable({ modes, runningNow, scheduled, onRowHover }: { mo
   if (!rows.length) return null;
   const table = (
     <DataTable caption={fleetNetworkTitle(modes)} layout="fill" rows={rows} rowKey={r => r.key} rowMuted={r => quiet.has(r.key)} columns={[
-      { key: 'label', header: TIME_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => r.label },
+      { key: 'label', header: TIME_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => (r.key === 'now' && period ? <span title={scheduledAtText(period)}>{r.label}</span> : r.label) },
       { key: 'value', header: <span className="block text-right">{N.count}</span>, className: 'text-right', cell: r => r.value },
     ]} />
   );
@@ -173,7 +173,7 @@ export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, 
           hovered time of day's count read out under it, and a click picks that time of day in the top bar. */}
       <CountSparkline countByHour={rowSeries?.byHour ?? periodValuesByHour(counts)} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={STUDIO_REDESIGN_TEXT.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
       <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{line ?? '\u00a0'}</p>
-      {showTable && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={scheduled} onRowHover={setHoveredRow} />}
+      {showTable && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={scheduled} period={period} onRowHover={setHoveredRow} />}
       {/* CIV-2016: the scheduled figures are Atlas's, without the agency's spares (the MCP's buses_needed says the same). */}
       <p className={`m-0 mt-2 ${CARD_NOTICE}`}>{scheduledVehiclesNote(word)}</p>
     </>

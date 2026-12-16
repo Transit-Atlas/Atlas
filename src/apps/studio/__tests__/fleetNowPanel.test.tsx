@@ -28,6 +28,14 @@ describe('Fleet panel figures say each thing once', () => {
     expect(container.textContent).not.toContain('32 buses in the evening');
   });
 
+  it('hovering Scheduled names the moment its figure is for: the middle of the part of the day', () => {
+    panel({ onTrip: 40, noTrip: null });
+    expect(screen.getByText('Scheduled').getAttribute('title')).toBe('Scheduled at 9 PM, the middle of this part of the day.');
+    expect(readFileSync('src/apps/studio/FleetModeTable.tsx', 'utf8')).toContain('title={scheduledAtText(period)}');
+    // The builder's own moment: if it stops counting at the middle, these words must change too.
+    expect(readFileSync('pipeline/vehiclePatterns.ts', 'utf8')).toContain('const mid = (window.start + window.end) / 2;');
+  });
+
   it('reads live counts only while Time is Now', () => {
     const src = readFileSync('src/apps/studio/Fleet.tsx', 'utf8');
     expect(src).toMatch(/useNetworkInService\(slug, view === 'fleet' && isNow\)/);
