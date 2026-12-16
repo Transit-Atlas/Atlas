@@ -325,7 +325,7 @@ export function explainDedupe(
 export interface FeatureDedupeContext {
   results: AnalysisResult[];
   gtfs: GtfsData;
-  options: Pick<ProcessOptions, 'slug' | 'unratedTieMoreTrips'> | undefined;
+  options: Pick<ProcessOptions, 'slug' | 'unratedTieMoreTrips' | 'sharedLineNamesBranches'> | undefined;
   routeById: Map<string, NonNullable<GtfsData['routes']>[number]>;
   stopsById: Map<string, { lat: number; lon: number }>;
   stopTimesByTripId: Map<string, GtfsData['stopTimes']>;
