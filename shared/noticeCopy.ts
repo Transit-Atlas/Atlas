@@ -33,6 +33,7 @@ export {
   NO_ROUTES_LOADED,
   noRoutesMatchText,
   NO_SEARCH_MATCHES,
+  stoppedRouteText,
   NO_SEARCH_MATCHES_NEAR_MAP,
   NO_AGENCIES_MATCH,
   NO_MATCHING_AGENCIES,
