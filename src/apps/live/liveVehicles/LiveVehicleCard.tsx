@@ -42,17 +42,15 @@ interface Props {
   /** CIV-5301: whether the map follows this vehicle, and the Follow button's toggle; no button when left out. */
   following?: boolean;
   onFollow?: () => void;
-  /** CIV-6092: opens a strip stop's card through the host page's own stop-click path (its composite id, as a map click sends, and the vehicle's direction, for a page showing the other way); left out, stops stay plain text. */
-  onStopClick?: (compositeId: string, directionId?: number | null) => void;
+  /** CIV-6092: opens a strip stop's card through the host page's own stop-click path (its composite id, as a map click sends); left out, stops stay plain text. */
+  onStopClick?: (compositeId: string) => void;
   /** CIV-6092: the agency's map data, for a stop the route's analysis doesn't hold (a detour just ended: the 504 back on King St West). */
   mapStops?: GeoJSON.FeatureCollection;
-  /** Studio opens a stop's card only from its analysis, so there a stop only the map holds stays plain text. */
-  analysisStopsOnly?: boolean;
 }
 
 export function LiveVehicleCard({
   selectedGroup, cardVehicle, routeCardTitle, reportAgencyName, hasAgencies, selectedAgencyName, allListed, selectedRouteModeWord,
-  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow, onStopClick, mapStops, analysisStopsOnly = false,
+  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow, onStopClick, mapStops,
 }: Props) {
   // CIV-5299 (Ryan picked 1): a header (vehicle, direction, status), the trip's stop strip and small print, from the
   // card's own rows (vehicleCardLayout), so every word is the rows' own.
@@ -81,16 +79,15 @@ export function LiveVehicleCard({
       const key = tidyStopName(s.name);
       byName.set(key, (byName.get(key) ?? new Set()).add(s.stopId));
     }
-    const analysed = analysisStopsOnly ? new Set(Object.values(cardAnalysis?.stopPatterns ?? {}).flat().flatMap(p => p.stops.map(s => s.stopId))) : null;
     const followingId = nextName ? nextStopIdAfter(patterns, lastLeftName ? [{ name: lastLeftName, stopId: lastLeftId ?? undefined }] : [], nextName) : null;
     return (stop: VehicleCardStop): string | null => {
       const found = byName.get(tidyStopName(stop.name));
       const id = stop.next && followingId ? followingId
         : stop.stopId && found?.has(stop.stopId) ? stop.stopId
         : found?.size === 1 ? [...found][0] : null;
-      return id && (!analysed || analysed.has(id)) ? `${slug}::${id}` : null;
+      return id ? `${slug}::${id}` : null;
     };
-  }, [onStopClick, cardAnalysis, mapPatterns, analysisStopsOnly, cardVehicle.directionId, selectedGroup.agencySlug, lastLeftId, lastLeftName, nextName]);
+  }, [onStopClick, cardAnalysis, mapPatterns, cardVehicle.directionId, selectedGroup.agencySlug, lastLeftId, lastLeftName, nextName]);
   // A replacement bus says so under the title, in the hover box's own words (replacementBusText).
   const replacement = replacementBusText(cardVehicle.replacementBus);
   return (
@@ -163,7 +160,7 @@ export function LiveVehicleCard({
               )}
               {layout.stops.length > 0 && (
                 // CIV-5300: each stop the trip left, its dot in its status colour by the agency's on-time rule, then the next stop.
-                <LiveStopStrip key={cardVehicle.id} stops={layout.stops} colour={colour} stopTarget={stopTarget} onStopClick={onStopClick ? (compositeId) => onStopClick(compositeId, cardVehicle.directionId ?? null) : undefined} />
+                <LiveStopStrip key={cardVehicle.id} stops={layout.stops} colour={colour} stopTarget={stopTarget} onStopClick={onStopClick} />
               )}
               {layout.smallPrint.length > 0 && <p className={CARD_NOTE}>{layout.smallPrint.map((text, k) => <span key={k}>{k > 0 && ' · '}{text}</span>)}</p>}
             </div>
