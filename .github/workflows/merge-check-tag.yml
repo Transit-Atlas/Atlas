@@ -258,6 +258,27 @@ jobs:
           path: ${{ runner.temp }}/result/
           if-no-files-found: warn
           retention-days: 7
+      # CIV-6103: a run that found a failing branch used to end green, as the verdict was only in the artifact. Last, so
+      # merge-ready.sh and worker-merge-check.sh still get their result: they read the artifact, never the run's colour.
+      - name: Fail the run unless every branch passed
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/result/result.txt"
+          if ! grep -q '^pass ' "$out" 2>/dev/null && ! grep -qE '^(fail|stop) ' "$out" 2>/dev/null; then
+            echo "::error::The checks gave no verdict: see the log."; exit 1
+          fi
+          red=0
+          while read -r kind a rest; do
+            case "$kind" in
+              pass|tree|final|'') ;;
+              fail)
+                branch="$(grep '^merge=' "$RUNNER_TEMP/tag-message.txt" | sed -n "$((a + 1))p" | cut -d' ' -f2)"
+                echo "::error::${branch:-Branch $a} fails ${rest:-a check}"; red=1 ;;
+              stop) echo "::error::Stopped: $a $rest"; red=1 ;;
+              *) echo "::error::Unknown line in the result: $kind $a $rest"; red=1 ;;
+            esac
+          done < "$out"
+          exit "$red"
 
   delete-tag:
     needs: [check, plan, alone, result]
