@@ -162,7 +162,7 @@ export function agencyRouteCount(vehicles: StudioVehiclesFile, period: PeriodKey
   return agencyRoutes(vehicles, period).length;
 }
 
-/** Every route the agency runs at the time of day (CIV-2056: the network's "In service now" counts their vehicles). */
+/** Every route the agency runs at the time of day (CIV-2056: the network's in-service count covers their vehicles). */
 export function agencyRoutes(vehicles: StudioVehiclesFile, period: PeriodKey): string[] {
   return (vehicles.periods[period] ?? []).flatMap(g => g.routes);
 }

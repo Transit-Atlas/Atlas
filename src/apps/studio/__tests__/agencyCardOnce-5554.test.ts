@@ -40,3 +40,26 @@ describe('Studio Live agency card says each thing once (CIV-5554)', () => {
     expect(f).toMatch(/FIGURE_MAIN = '[^']*whitespace-nowrap/);
   });
 });
+
+// Every Studio page that opens on an agency opens with the same shared card top: Live draws the whole AgencyCard
+// (its figures inside it), Fleet and Schedules and the vehicles-only Live panel draw AgencyCardHeader with their
+// own figures below it. StudioNoData is the exception by design: it opens on a no-data note, not an agency.
+describe('every Studio page opens on the shared agency card top', () => {
+  it('Live draws the main map\'s AgencyCard', () => {
+    expect(src('src/apps/studio/Live.tsx')).toMatch(/<AgencyCard agency=\{agencyEntry\}[^\n]*live=\{/);
+  });
+  it('Fleet and Schedules draw AgencyCardHeader, with no heading of their own', () => {
+    const fleet = src('src/apps/studio/Fleet.tsx');
+    expect(fleet).toMatch(/<AgencyCardHeader agency=\{agencyEntry\}/);
+    expect(fleet).not.toMatch(/\bfleetHeading\(/);
+    expect(fleet).not.toMatch(/<Widget\b/);
+  });
+  it('the vehicles-only Live panel draws AgencyCardHeader', () => {
+    expect(src('src/apps/studio/LiveVehiclesOnly.tsx')).toMatch(/<AgencyCardHeader agency=\{agencyEntry\}/);
+  });
+  it('no Studio page copies the card\'s internals, and the no-data note draws no agency top', () => {
+    for (const f of ['src/apps/studio/Live.tsx', 'src/apps/studio/Fleet.tsx', 'src/apps/studio/LiveVehiclesOnly.tsx'])
+      expect(src(f), f).not.toMatch(/\b(AgencyCardTop|useAgencyCardHead|agencyCardTitle|buildHeaderSummary)\b/);
+    expect(src('src/apps/studio/StudioNoData.tsx')).not.toMatch(/\b(AgencyCard|AgencyCardHeader)\b/);
+  });
+});

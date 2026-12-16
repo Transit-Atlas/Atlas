@@ -13,6 +13,8 @@ import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 import { liveFollowsHere } from '../../lib/liveFollowsHere';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
+import { useAgencies } from '../../hooks/useAgencies';
+import { AgencyCardHeader } from '../../components/Interval/agencyCard/AgencyCardHeader';
 import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import { buildRouteFacts, type RouteLabel } from '../../../shared/routeFacts';
@@ -46,6 +48,9 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
   frameTo?: readonly [number, number][] | null;
 }) {
   const agencyName = useLiveAgencyName(slug);
+  // The shared agency card's top, as on Live and Fleet; this panel's routes start below it.
+  const { agencies } = useAgencies();
+  const agencyEntry = agencies.find(a => a.slug === slug) ?? null;
   const geo = useAgencyGeo(slug);
   const { buses, cardRef, closeLists } = live;
   // Only the routes Live follows here (YRT: Viva Blue), so the search never opens a route Live has no vehicles for.
@@ -103,6 +108,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
         </StudioPanel>
       ) : (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName}>
+          {agencyEntry && <AgencyCardHeader agency={agencyEntry} />}
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
               {running.map(r => (
