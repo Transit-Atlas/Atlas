@@ -1,7 +1,7 @@
 // CIV-6048 (Ryan, Studio Live for the TTC: the Light rail pill said 2, and picking it gave "No light rail routes match."): on Live the
 // card's mode pills count the routes in the list under them, never the schedule's.
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { Agency } from '../../../App';
 import { LIVE_MODE_NO_LIVE_DATA, LIVE_MODE_NO_VEHICLES_IN_VIEW } from '../../../../shared/noticeCopy';
 import { AgencyCard } from '../AgencyCard';
@@ -84,4 +84,31 @@ it('a mode with no service today keeps its greyed pill, in its place (CIV-6094)'
   expect(ferryPill.textContent).not.toMatch(/\d/);
   fireEvent.click(ferryPill);
   expect(screen.getByTestId('list').textContent).toBe('7');
+});
+
+it('a picked mode names its routes for the map and counts them on the facts line; unpicked or gone, every route (CIV-6094)', () => {
+  const onModeRoutes = vi.fn();
+  const at = (listed: string[]) => (
+    <AgencyCard agency={agency} layers={layers} day="Weekday" period="midday" maxHeadway={Infinity} selectedModes={new Set()} hideSpan={false} hideLimitedService={false} onRouteSelect={() => {}}
+      live={{ figures: null, listed: new Set(listed), sent: SENT, routes: only => <p data-testid="list">{listed.filter(r => !only || only.has(r)).join(',')}</p>, onModeRoutes }} />
+  );
+  const told = () => { const only = onModeRoutes.mock.lastCall![0] as ReadonlySet<string> | null; return only && [...only]; };
+  const { rerender, unmount } = render(at(['504', '7']));
+  expect(told()).toBeNull();
+  expect(screen.getByText(/4 routes/)).toBeTruthy();
+  const streetcar = () => screen.getByRole('button', { name: /^Streetcar/ });
+  fireEvent.click(streetcar());
+  expect(told()).toEqual(['504']);
+  expect(screen.getByText(/1 route\b/)).toBeTruthy();
+  expect(screen.queryByText(/4 routes/)).toBeNull();
+  // A poll with the same routes doesn't tell the map again.
+  const calls = onModeRoutes.mock.calls.length;
+  rerender(at(['504', '7']));
+  expect(onModeRoutes.mock.calls).toHaveLength(calls);
+  fireEvent.click(streetcar());
+  expect(told()).toBeNull();
+  expect(screen.getByText(/4 routes/)).toBeTruthy();
+  fireEvent.click(streetcar());
+  unmount();
+  expect(told()).toBeNull();
 });

@@ -134,6 +134,9 @@ export const SITE_NAV_LABEL = 'Site navigation';
 /** CIV-1872: the local-only links beside it, for screen readers. */
 export const INTERNAL_NAV_LABEL = 'Internal pages';
 
+/** CIV-6113: the shared header's skip link, shown only while it holds keyboard focus. */
+export const SKIP_TO_CONTENT = 'Skip to content';
+
 export const SITE_FOOTER_LABEL = 'Site footer';
 
 export const FOOTER_LINKS_LABEL = 'Footer links';

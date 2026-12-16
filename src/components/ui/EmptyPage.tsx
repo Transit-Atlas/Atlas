@@ -16,8 +16,10 @@ export default function EmptyPage({ title, body, action, footer = true, maxWidth
   /** A line above the title (a back link). */
   above?: ReactNode;
 }) {
+  // CIV-5347 froze the not-found pages' HTML, so the shell's skip link (CIV-6113) is left out here; this stub's
+  // one action link is the next Tab after the header.
   return (
-    <PageShell variant="wide" footer={footer} maxWidth={maxWidth}>
+    <PageShell variant="wide" footer={footer} skipLink={false} maxWidth={maxWidth}>
       {above && <div className="mt-24">{above}</div>}
       {/* A page title, in title case (VISUAL.md): these are fixed words, never an agency's own name. */}
       <PageTitle className={above ? 'mt-2' : 'mt-24'}>{typeof title === 'string' ? titleCase(title) : title}</PageTitle>

@@ -14,6 +14,7 @@ import { agencyNames } from '../../../shared/agencyName';
 import { countOf } from '../../../shared/overflowText';
 import { agencyGroupName, groupAgencies, groupHome } from '../../../shared/agencyGroups';
 import { bboxInViewport } from '../../utils/agencySearch';
+import { searchFinds } from '../../../shared/searchFold';
 import { filterModeOptions, modeLabel, ON_DEMAND_MODE } from '../../../shared/modes';
 import { modesForView } from '../../../shared/viewLayers';
 import { DAY_TYPES, type DayType } from '../../../shared/dayTypes';
@@ -143,15 +144,9 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
   }, [agencies, bounds]);
 
   const byRegion = useMemo(() => {
-    const q = agencyQuery.toLowerCase();
     // Single-select lists every agency it offers (Studio Live's few), never only those in view.
-    const source = (showAll || q || single) ? allGroups : allGroups.filter(g => g.loaded);
-    const filtered = q
-      ? source.filter(g =>
-          g.name.toLowerCase().includes(q)
-          || g.region.toLowerCase().includes(q)
-          || (g.cities ?? []).some(city => city.toLowerCase().includes(q)))
-      : source;
+    const source = (showAll || agencyQuery.trim() || single) ? allGroups : allGroups.filter(g => g.loaded);
+    const filtered = source.filter(g => searchFinds(agencyQuery, [g.name, g.region, ...(g.cities ?? [])]));
     const map = new Map<string, typeof allGroups>();
     for (const g of filtered) {
       if (!map.has(g.region)) map.set(g.region, []);
@@ -219,7 +214,7 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
             })}
           </AgencyRegionSection>
         ))}
-        {!agencyQuery && !single && (
+        {!agencyQuery.trim() && !single && (
           <ArrowLink as="button" tone="inline" size="xs" back={showAll} onClick={() => setShowAll(v => !v)} className="mt-1 mb-0.5 mx-2 text-left">
             {showAll ? 'In view only' : `All agencies (${allGroups.length})`}
           </ArrowLink>

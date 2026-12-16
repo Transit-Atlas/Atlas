@@ -61,6 +61,7 @@ ok: true
   }
  ],
  "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names the first of them): give them, and never say these routes have no service.",
+ "meetingCount": 33,
  "meeting": [
   {
    "route": "Blue Line",

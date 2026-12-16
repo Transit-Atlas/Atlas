@@ -166,7 +166,7 @@ export default function PageMapLayer({ map, light, prefix = '', vehicleAt, linkV
       if (!linkKept && !vehicleOpen) {
         map.resize();
         const card = frameCard?.current?.getBoundingClientRect();
-        ensureRouteOnScreen(map, 'user-pick', open.lines, { maxZoom: 15, duration: 0, padding: pad ?? routeFramePadding(map, 'left', { card }) });
+        ensureRouteOnScreen(map, 'user-pick', open.lines, { maxZoom: 15, duration: 0, card, padding: pad ?? routeFramePadding(map, 'left', { card }) });
       }
     }
   };
