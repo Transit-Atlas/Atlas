@@ -278,17 +278,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
+      # run may have moved) is what checkout can always fetch.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Delete this run's dryrun/ tag
+        id: delete-tag
+        uses: ./.github/actions/delete-tag-if-unchanged
+        with:
+          tag: ${{ github.ref_name }}
+          tag-prefix: 'dryrun/'
+          sha: ${{ github.sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Note the deleted tag
+        if: steps.delete-tag.outputs.deleted == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
-        run: |
-          case "$TAG" in dryrun/*) ;; *) echo "Not a dryrun/ tag: $TAG"; exit 1 ;; esac
-          if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" 2>err.txt; then
-            echo "Deleted tag $TAG"
-          elif grep -q "Reference does not exist" err.txt; then
-            echo "Tag $TAG was already gone"
-          else
-            cat err.txt; exit 1
-          fi
-          echo "- Tag \`$TAG\` deleted; delete your local copy with \`git tag -d $TAG\`." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "- Tag \`$TAG\` deleted; delete your local copy with \`git tag -d $TAG\`." >> "$GITHUB_STEP_SUMMARY"

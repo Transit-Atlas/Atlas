@@ -38,7 +38,7 @@ describe('batch check workflow (CIV-4414)', () => {
   });
 
   it('writes nothing but the status and the batch/ tag removal', () => {
-    expect(code).toContain('git/refs/tags/');
+    expect(code).toContain('uses: ./.github/actions/delete-tag-if-unchanged');
     expect(code).not.toContain('git/refs/heads/');
     expect(code).not.toMatch(/git (commit|push)/);
     expect(code.match(/contents: write/g)).toHaveLength(1);
