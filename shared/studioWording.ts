@@ -88,6 +88,8 @@ export const FLEET_MODE_TEXT = {
   noPositions: 'No data',
   /** The chart's line names the mode it follows (the first row, or the hovered one): "Subway/Metro: 79 trains at midday". */
   chartLine: (mode: string, line: string) => `${mode}: ${line}`,
+  /** CIV-6205: the chart's title where no table names it, as "All routes · Midday" is built; the fleet file is the weekday schedule. */
+  chartTitle: (mode: string) => `${mode} · Weekday`,
 } as const;
 
 export const notOnTripRows = (noTrip: number, atGarage?: number): { key: string; label: string; n: number }[] =>
