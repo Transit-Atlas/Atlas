@@ -276,11 +276,6 @@ export async function withAlso(a: Awaited<ReturnType<typeof needAgency>>, args: 
   const more = await Promise.all((Array.isArray(args.also_agencies) ? args.also_agencies : []).map(q => needAgency(q)));
   return [a, ...more].filter((x, i, all) => all.findIndex(y => y.slug === x.slug) === i);
 }
-/** Trip times read the schedule file on this Mac, which can be older than the schedule behind the map's figures: say so first. */
-// CIV-3115: no note for a feed with no end date, whose lastFeedExpiry is only the placeholder cap.
-export const staleNote = (a: { slug?: string; timezone?: string | null; lastFeedExpiry?: string | null; noFeedEnd?: boolean }, ends: string | null) => (ends && a.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, agencyTodayIso(a.slug, a.timezone).replace(/-/g, '')) && ends < a.lastFeedExpiry
-  ? { scheduleWarning: `These trip times come from an older schedule file on this Mac (service to ${isoDate(ends)}); the map's figures use the current one (to ${validThrough(a)}). Times may have changed since.` }
-  : {});
 export const windowNote = (w: { label: string; periods: string[] }) => `The window ${w.label} overlaps these Atlas periods: ${w.periods.join(', ')}. Hourly figures are the typical wait in trips leaving that hour.`;
 
 /** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone. */
