@@ -1,6 +1,7 @@
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files as text or walks the repo, so
 # `vitest related` never finds it. Worker checks (run-checks.sh, the cloud worker check) and merge checks run all of them.
 # scripts/ops/guardTests.test.ts fails when a test that looks like a guard is missing here: add its path, sorted.
+local-api/__tests__/buildStatsApiSpend.test.ts
 local-api/__tests__/buildStatsJob-6006.test.ts
 local-api/__tests__/devServerHandlers-6006.test.ts
 local-api/__tests__/liveReadKeyFile-5732.test.ts

@@ -4,6 +4,7 @@
  * (local-api/build-stats.ts) with no key: the page only ever shows totals by month and by job, never a line itself.
  * This file is the one definition of a line and of the totals, shared by writers, reader and page.
  */
+import { roundTo } from './numberText.js';
 
 /** The jobs that call the Claude API and record what a run spent. */
 export const API_SPEND_JOBS = ['data-watch', 'feed-watch', 'bug-triage', 'mcp-bank', 'link-finder'] as const;
@@ -41,7 +42,7 @@ export interface ApiSpendFigure {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
-const roundUsd = (n: number): number => Number(n.toFixed(4));
+const roundUsd = (n: number): number => roundTo(n, 4);
 
 /** The month file a day's record goes in: records/api-spend/<YYYY-MM>.jsonl. */
 export const spendMonthOf = (date: string): string => date.slice(0, 7);
@@ -105,5 +106,3 @@ export function apiSpendFigure(records: readonly SpendRecord[]): ApiSpendFigure 
   };
 }
 
-/** US dollars with cents, grouped: $1,234.56. */
-export const usdText = (n: number): string => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

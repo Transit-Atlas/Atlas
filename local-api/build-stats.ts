@@ -17,7 +17,7 @@ import { createInterface } from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { buildStatsDay, claudeChatName, launcherChats, joinedMinutes, mergeWork, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type WorkCounts } from '../shared/buildStats.js';
 import { apiSpendFigure, parseSpendLines, type ApiSpendFigure, type SpendRecord } from '../shared/apiSpend.js';
-import { atlasInternalDir } from '../scripts/lib/atlasInternal';
+import { atlasInternalDir } from '../scripts/lib/atlasInternal.js';
 
 /** One counted answer or step: an id to count it once (Claude), its day, its time (ms, for busy time) and its tokens. */
 interface Entry { id?: string; day: string; at: number; tokens: TokenCounts }

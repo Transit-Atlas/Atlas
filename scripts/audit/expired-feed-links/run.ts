@@ -1,5 +1,5 @@
 import { todayUtcYmd } from '../../../shared/feedAvailability';
-import { recordSpendRecords, runUrlFromEnv } from '../../agents/lib/spend';
+import { recordSpendRecords, runUrlFromEnv } from '../../agents/lib/spend.js';
 import { AGENCY_CONCURRENCY, ISSUE_TITLE, MAX_AGENCIES_PER_RUN, MAX_RUN_MINUTES, MODEL } from './config';
 import { rotateForWeek } from './dates';
 import { expiredAgencies } from './agencies';

@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { runAgent, type RunAgentResult } from '../lib/claude';
-import { recordSpend } from '../lib/spend';
+import { recordSpend } from '../lib/spend.js';
 import { arg } from '../../lib/cliArg';
 import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear';
 import { writeSummary } from '../lib/summary';

@@ -6,7 +6,7 @@
  */
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { UsageTotals } from './claude';
+import type { UsageTotals } from './claude.js';
 import type { ApiSpendJob, SpendRecord } from '../../../shared/apiSpend.js';
 
 /** A finished Claude run's spend, as runAgent returns it. */

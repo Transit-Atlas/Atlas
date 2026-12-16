@@ -7,13 +7,12 @@ import DataTable, { type DataTableColumn } from '../components/ui/DataTable';
 import { useFetchJson } from '../hooks/useFetchJson';
 import { tabTitle } from '../../shared/pageNames';
 import SparkTile, { type SparkDay } from '../components/charts/SparkTile';
-import { compactCountParts, compactCountText, countText, decimalText, percentText } from '../../shared/numberText';
+import { compactCountParts, compactCountText, countText, decimalText, percentText, usdText } from '../../shared/numberText';
 import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
 import { shiftDay } from '../../shared/mcpTesters';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { recentDateTimeText, shortDate } from '../../shared/dateText';
 import { addTokens, buildStatsStale, chatFamily, BUILD_STATS_DEV_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, type BuildStatsResponse, type TokenCounts } from '../../shared/buildStats';
-import { usdText } from '../../shared/apiSpend';
 
 /**
  * CIV-5812: the internal Build stats page. First pass (Ryan asked for tokens first): AI tokens from the chats' logs on this

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { apiSpendFigure, parseSpendLines, spendFileName, spendMonthOf, usdText, type SpendRecord } from '../apiSpend';
+import { apiSpendFigure, parseSpendLines, spendFileName, spendMonthOf, type SpendRecord } from '../apiSpend';
+import { usdText } from '../numberText';
 
 const line = (over: Record<string, unknown> = {}) => JSON.stringify({
   date: '2026-12-10', job: 'data-watch', model: 'claude-haiku-5-5',
