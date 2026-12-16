@@ -23,14 +23,14 @@ import { DEFAULT_NIGHT_GRADE, NIGHT_GRADES, type NightServiceFrequency } from '.
 import { useColorMode } from '../../hooks/useColorMode';
 import ArrowLink from '../ui/ArrowLink';
 import LegendItem from '../ui/LegendItem';
-import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, useFrequencyOptions } from './pickers';
+import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipContent, useFrequencyOptions } from './pickers';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import type { MapFilterControls } from './mapFilterControls';
 import { SideBadge } from '../ui/SideBadge';
 import PanelEmpty from '../ui/PanelEmpty';
 import AgencyName from '../ui/AgencyName';
 import { capitalizeFirst, headwayAmount, headwayOrBetter } from '../../utils/headwayText';
-import { SHOW_ALL_ROUTES, SEARCH_ANY_PLACEHOLDER, DAY_LABEL, MORE_FILTERS_LABEL, FREQUENCY_LABEL, MODE_LABEL, NO_AGENCIES_IN_VIEW, TIME_LABEL, NOW_PERIOD_LABEL, nowPeriodChipLabel, ON_DEMAND_PARTIAL_COVERAGE, OTHER_REGION_LABEL, AGENCIES_FILTER_LABEL, FILTERS_BOTH_MAPS_LABEL, OVERNIGHT_FREQUENCY_LABEL, SELECT_ALL_LABEL, SELECT_NONE_LABEL, SIDE_LABEL, CONNECTION_ARRIVING_LABEL, CONNECTION_LEAVING_LABEL, TIME_WINDOW_LABEL, WAIT_LABEL, WALK_LABEL } from '../../../shared/noticeCopy';
+import { SHOW_ALL_ROUTES, SEARCH_ANY_PLACEHOLDER, DAY_LABEL, MORE_FILTERS_LABEL, FREQUENCY_LABEL, MODE_LABEL, NO_AGENCIES_IN_VIEW, TIME_LABEL, nowPeriodChipLabel, ON_DEMAND_PARTIAL_COVERAGE, OTHER_REGION_LABEL, AGENCIES_FILTER_LABEL, FILTERS_BOTH_MAPS_LABEL, OVERNIGHT_FREQUENCY_LABEL, SELECT_ALL_LABEL, SELECT_NONE_LABEL, SIDE_LABEL, CONNECTION_ARRIVING_LABEL, CONNECTION_LEAVING_LABEL, TIME_WINDOW_LABEL, WAIT_LABEL, WALK_LABEL } from '../../../shared/noticeCopy';
 import { metresText } from '../../../shared/unitText';
 import SearchBox from '../ui/SearchBox';
 import { topBarChipClass } from '../ui/topBarChip';
@@ -420,10 +420,11 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
 
   const periodChip = (className: string) => {
     // CIV-4422: with Now picked the chip reads "Now · Midday", and the menu leads with Now. CIV-4570: Now's hint sits directly
-    // under it, only while Now is hovered or picked.
+    // under it, only while Now is hovered or picked. The period stays in the label (timeChipContent, as on main), not the
+    // toggleable value, so a tight row drops the other pills' values but Time always reads its period.
     const nowPeriod = !!periodNow?.active && period !== 'all' ? PERIOD_LABELS[period] : undefined;
     return (
-    <ChipMenu className={className} label={nowPeriod ? NOW_PERIOD_LABEL : TIME_LABEL} value={nowPeriod} ariaLabel={nowPeriod ? nowPeriodChipLabel(nowPeriod) : undefined} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
+    <ChipMenu className={className} label={timeChipContent(!!periodNow?.active, period)} ariaLabel={nowPeriod ? nowPeriodChipLabel(nowPeriod) : undefined} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
           <ChipOptions value={periodNow?.active ? NOW_PERIOD : period} onPick={p => { if (p === NOW_PERIOD) periodNow?.pick(); else setPeriod(p as TimePeriod); setOpenChip(null); }}
             options={periodChoices(PERIOD_KEYS, periodNow ? period : undefined).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint className="px-3 pb-1" /> , disabled: periodNow?.disabled } : {}) }))} />
     </ChipMenu>
