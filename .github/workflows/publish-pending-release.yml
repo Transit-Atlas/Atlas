@@ -28,7 +28,8 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # CIV-5857: never after a deploy between mornings: a pending release keeps its morning slot.
+    if: "${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.display_title != 'Site: deploy between mornings') }}"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
