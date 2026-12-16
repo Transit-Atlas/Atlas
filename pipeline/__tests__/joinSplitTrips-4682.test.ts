@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { joinSplitTrips } from '../transforms/join-split-trips';
+import { buildTripsLookup } from '../resultExtras';
 import type { GtfsData } from '../../types/gtfs';
 
 // CIV-4682: TTC's feed cuts every 63 Ossington run at Ossington Station (northbound: King to Ossington Bay 2, then Bay 2 to
@@ -58,6 +59,20 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     expect([rows[2].arrival_time, rows[2].departure_time]).toEqual(['07:26:00', '07:27:00']);
     expect(r.gtfs.trips.find(t => t.trip_id === 'm1')!.shape_id).toBe('s1+s2');
     expect(r.gtfs.stopTimes.filter(s => s.trip_id === 'short').map(s => s.stop_id)).toEqual(['VQ', 'FERRY', 'TERM']);
+  });
+
+  it('the trips lookup answers for a second half with its joined run\'s direction, destination and last stop (CIV-3044)', () => {
+    const r = joinSplitTrips(feed([
+      { id: 'n1', shape: 's1', stops: [['KING', '08:00:00'], ['DUNDAS', '08:05:00'], ['OSS_BAY2', '08:12:00']] },
+      { id: 'n2', shape: 's2', stops: [['OSS_BAY2', '08:14:00'], ['STCLAIR', '08:22:00'], ['CEDARVALE', '08:30:00']] },
+    ]), new Set(['63']));
+    const byTrip = new Map<string, GtfsData['stopTimes']>();
+    for (const st of r.gtfs.stopTimes) (byTrip.get(st.trip_id) ?? byTrip.set(st.trip_id, []).get(st.trip_id)!).push(st);
+    const lookup = buildTripsLookup(r.gtfs, byTrip);
+    const run = { d: 1, h: 'North - 63A Ossington towards Cedarvale Station', e: 'CEDARVALE' };
+    expect(lookup).toEqual({ n1: run, n2: run });
+    // A recorded piece whose run is gone adds nothing, as before.
+    expect(buildTripsLookup({ ...r.gtfs, joinedSplitTripHeads: { ghost: 'missing-head' } }, byTrip)).toEqual({ n1: run });
   });
 
   it('leaves apart a turnaround, a wait over 5 minutes, another block, a loop lap and a route not listed', () => {
