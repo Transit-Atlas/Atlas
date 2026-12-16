@@ -32,6 +32,7 @@ import { routeLabels } from '../../../shared/format';
 import type { DashboardBand } from '../../../shared/liveDashboard';
 import { DIRECTION_LABEL } from '../../../shared/liveWording';
 import { GAP_MEASURES } from '../../../shared/liveDashboard';
+import { useStudioInfo } from './studioInfo';
 import LiveGlance from './LiveGlance';
 import RouteRightNow from './RouteRightNow';
 import StudioRunningRoutes from './StudioRunningRoutes';
@@ -134,6 +135,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const [cutoffs, setCutoffs] = useState<SetCutoffs>({});
   const { buses, cardRef, closeLists } = live;
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
+  const onInfoOpen = useStudioInfo();
   const { agencies } = useAgencies();
   const agencyEntry = agencies.find(a => a.slug === slug) ?? null;
   const geo = useAgencyGeo(slug);
@@ -251,7 +253,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
           {/* CIV-5554 (Ryan: "it does not look like an agency card whatsoever"; "i thought we were basically merging this card to look
               like the normal live card"): the main map's agency card itself, with Live's figures and the routes running now in it. */}
           {agencyEntry
-            ? <AgencyCard agency={agencyEntry} layers={layers} day={liveAgencyDayHour(slug).day} period={band} {...NO_MAP_FILTERS} onRouteSelect={openNumber} live={{ figures, routes: running }} />
+            ? <AgencyCard agency={agencyEntry} layers={layers} day={liveAgencyDayHour(slug).day} period={band} {...NO_MAP_FILTERS} onRouteSelect={openNumber} onInfoOpen={onInfoOpen} live={{ figures, routes: running }} />
             : <PanelBody className="px-4 pt-2 pb-2">{figures}{running(null)}</PanelBody>}
         </StudioPanel>
       )}

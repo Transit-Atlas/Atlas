@@ -38,11 +38,11 @@ export function StudioRouteSearch({ agencySlug, agencyName, routes, onPick, fram
   onPick: (route: string) => void;
   frameStyle: CSSProperties;
   /** CIV-6001: the Live page's vehicles, so a vehicle's whole number finds it, as on main Live; its row opens its card. */
-  live?: Pick<StudioLiveVehicles, 'vehicles' | 'buses'>;
+  live?: Pick<StudioLiveVehicles, 'allVehicles' | 'buses'>;
 }) {
   const { query, setQuery, setFocused } = useContext(StudioSearchContext);
   const results = useMemo(() => routeListResults(routes.map(r => ({ ...r, agencySlug, agencyName })), query), [routes, agencySlug, agencyName, query]);
-  const found = useVehiclesByNumber(live?.vehicles, query);
+  const found = useVehiclesByNumber(live?.allVehicles, query);
   const colorMode = useColorMode();
   // A result's key is "<agency>::<route>"; the page opens the route by its own name.
   const routeOf = useMemo(() => new Map(results.map(r => [r.key, r.key.slice(r.key.indexOf('::') + 2)])), [results]);

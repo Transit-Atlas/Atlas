@@ -44,6 +44,8 @@ export interface StudioBuses {
 
 export interface StudioLiveVehicles {
   vehicles: LiveVehicle[];
+  /** Every vehicle out, those on routes the map's filters hide too: a number search finds any of them, as main Live's does (CIV-6048). */
+  allVehicles: LiveVehicle[];
   /** Whether the feed has answered yet (vehicles or an error). */
   answered: boolean;
   feedError: string | null;
@@ -148,7 +150,7 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   useLiveMapOverlay({ active: true, allVehicles: vehicles, focusedVehicle, vehicleFly, cardVehicleId: card?.id ?? null, mapRouteKey, focus, focusArea: null, cardRef, setOverlay, openVehicleCard: openVehicle, setVehiclePick, followVehicle, onFollowEnd: endFollow });
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return {
-    vehicles, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status,
+    vehicles, allVehicles: all, answered: !!vehiclesBySlug[slug] || !!feedError, feedError, cardRef, closeLists, status,
     buses: { card, following: followVehicle != null, toggleFollow, openVehicle, closeVehicle, setFocusIds, openRow, setOpenRow, pickVehicles, modeWordFor, vehicleNounFor },
   };
 }

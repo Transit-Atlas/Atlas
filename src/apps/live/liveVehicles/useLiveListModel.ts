@@ -14,13 +14,21 @@ const inBounds = (v: { lat: number; lon: number }, b: { s: number; n: number; w:
 
 type Bounds = ReturnType<typeof useViewport>['bounds'];
 
-export function useLiveListModel(routeGroups: RouteGroup[], allVehicles: LiveVehicle[], bounds: Bounds, visibleSlugs: string[], agencies: Agency[]) {
-  // Viewport-filter the sidebar list: only show routes with at least one vehicle on screen. CIV-3049 (Ryan picked 1, "The
-  // list always matches the map"): every agency's routes, as the map draws them; picking a place no longer narrows it.
-  const displayedRouteGroups = useMemo(() => {
-    if (!bounds) return routeGroups;
-    return routeGroups.filter(g => g.vehicles.some(v => inBounds(v, bounds)));
+/**
+ * The routes with at least one vehicle on screen, for main Live's list and Studio's (CIV-6048). CIV-3049 (Ryan picked 1, "The
+ * list always matches the map"): every agency's routes, as the map draws them; picking a place no longer narrows it. With
+ * none on screen, `offScreenOnly`: the list keeps them all under an "Outside this view" line.
+ */
+export function useGroupsInView(routeGroups: RouteGroup[], bounds: Bounds): { inView: RouteGroup[]; listed: RouteGroup[]; offScreenOnly: boolean } {
+  return useMemo(() => {
+    const inView = bounds ? routeGroups.filter(g => g.vehicles.some(v => inBounds(v, bounds))) : routeGroups;
+    const offScreenOnly = inView.length === 0 && routeGroups.length > 0;
+    return { inView, listed: offScreenOnly ? routeGroups : inView, offScreenOnly };
   }, [routeGroups, bounds]);
+}
+
+export function useLiveListModel(routeGroups: RouteGroup[], allVehicles: LiveVehicle[], bounds: Bounds, visibleSlugs: string[], agencies: Agency[]) {
+  const { inView: displayedRouteGroups, listed: sidebarRouteGroups, offScreenOnly } = useGroupsInView(routeGroups, bounds);
 
   const vehiclesInViewport = useMemo(() => {
     if (!bounds) return allVehicles.length;
@@ -38,5 +46,5 @@ export function useLiveListModel(routeGroups: RouteGroup[], allVehicles: LiveVeh
         agencyName: agencyNameBySlug(agencies, r.slug),
       }));
   }, [visibleSlugs, agencies]);
-  return { displayedRouteGroups, vehiclesInViewport, monitoredRoutes };
+  return { displayedRouteGroups, sidebarRouteGroups, offScreenOnly, vehiclesInViewport, monitoredRoutes };
 }

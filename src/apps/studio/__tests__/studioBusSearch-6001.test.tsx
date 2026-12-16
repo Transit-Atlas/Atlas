@@ -18,7 +18,7 @@ function search(query: string, withLive = true) {
   const setFocused = vi.fn();
   render(
     <StudioSearchProvider value={{ query, focused: true, setQuery, setFocused }}>
-      <StudioRouteSearch agencySlug="yrt" agencyName="York" routes={[{ route: '45', longName: 'Elm' }]} onPick={() => {}} frameStyle={{}} live={withLive ? { vehicles: [bus], buses } : undefined} />
+      <StudioRouteSearch agencySlug="yrt" agencyName="York" routes={[{ route: '45', longName: 'Elm' }]} onPick={() => {}} frameStyle={{}} live={withLive ? { allVehicles: [bus], buses } : undefined} />
     </StudioSearchProvider>,
   );
   return { setQuery, setFocused };
@@ -48,6 +48,8 @@ describe("Studio's Live search finds a vehicle (CIV-6001)", () => {
     const read = (p: string) => readFileSync(join(import.meta.dirname, '../..', p), 'utf8');
     // CIV-6048: both draw the one list, so a found vehicle is named on both, and both boxes say "Find vehicles…".
     for (const f of ['live/LiveVehicles.tsx', 'studio/StudioSearch.tsx']) expect(read(f), f).toMatch(/useVehiclesByNumber\([\s\S]*<VehicleNumberResults found=/);
+    // A bus on a route the map's filters hide is found too, as on main Live.
+    expect(read('studio/useStudioLiveVehicles.ts')).toContain('allVehicles: all,');
     expect(read('live/LiveVehicles.tsx')).toContain('requestedRouteNote && !query');
     expect(read('../App.tsx')).toContain("inStudio && parseStudioPath(pathname)?.page !== 'live' ? SEARCH_ROUTES_PLACEHOLDER");
     for (const f of ['studio/Live.tsx', 'studio/LiveVehiclesOnly.tsx']) expect(read(f), f).toContain('<StudioRouteSearch live={live}');
