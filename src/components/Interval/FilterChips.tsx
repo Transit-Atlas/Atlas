@@ -23,7 +23,7 @@ import { DEFAULT_NIGHT_GRADE, NIGHT_GRADES, type NightServiceFrequency } from '.
 import { useColorMode } from '../../hooks/useColorMode';
 import ArrowLink from '../ui/ArrowLink';
 import LegendItem from '../ui/LegendItem';
-import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipContent, useFrequencyOptions } from './pickers';
+import { DayPicker, FrequencyPicker, NowPeriodHint, PeriodPicker, PickerSection, periodChoices, timeChipContent, timeChipValue, useFrequencyOptions } from './pickers';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import type { MapFilterControls } from './mapFilterControls';
 import { SideBadge } from '../ui/SideBadge';
@@ -429,10 +429,11 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   const periodChip = (className: string) => {
     // CIV-4422: with Now picked the chip reads "Now · Midday", and the menu leads with Now. CIV-4570: Now's hint sits directly
     // under it, only while Now is hovered or picked. The period stays in the label (timeChipContent, as on main), not the
-    // toggleable value, so a tight row drops the other pills' values but Time always reads its period.
+    // toggleable value, so a tight row drops the other pills' values but Now always reads its period.
     const nowPeriod = !!periodNow?.active && period !== 'all' ? PERIOD_LABELS[period] : undefined;
+    const pickedPeriod = timeChipValue(!!periodNow?.active, period);
     return (
-    <ChipMenu className={className} label={timeChipContent(!!periodNow?.active, period)} ariaLabel={nowPeriod ? nowPeriodChipLabel(nowPeriod) : undefined} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
+    <ChipMenu className={className} label={timeChipContent(!!periodNow?.active, period)} labelHasValue={!!nowPeriod} value={pickedPeriod} ariaLabel={nowPeriod ? nowPeriodChipLabel(nowPeriod) : pickedPeriod ? `${TIME_LABEL}: ${pickedPeriod}` : undefined} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
           <ChipOptions value={periodNow?.active ? NOW_PERIOD : period} onPick={p => { if (p === NOW_PERIOD) periodNow?.pick(); else setPeriod(p as TimePeriod); setOpenChip(null); }}
             options={periodChoices(PERIOD_KEYS, periodNow ? period : undefined).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint className="px-3 pb-1" /> , disabled: periodNow?.disabled } : {}) }))} />
     </ChipMenu>
