@@ -13,7 +13,7 @@ import { boardingMainStretchWait, riderWait } from './routeGrading.js';
 import { PUBLIC_TIER_MAXES, publicTierOf } from '../shared/rules/frequency.js';
 import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.js';
 import { FREQUENT_SERVICE_WINDOW_END_MIN, FREQUENT_SERVICE_WINDOW_START_MIN } from '../shared/rules/periods.js';
-import { type StretchPeriodEdge, periodEdge, slowEndUntilEnabled, slowEndEdge, periodPartialEdge } from './periodEdges.js';
+import { type StretchPeriodEdge, periodEdge, periodLongGaps, wordsOnlyEdge, slowEndUntilEnabled, slowEndEdge, periodPartialEdge } from './periodEdges.js';
 import type { Stretch, DirectionStretches } from './tripSets.js';
 import { pooledReadingInWindow } from './stopPools.js';
 
@@ -92,7 +92,8 @@ export function ownEdgesAtStop(departures: readonly number[]): Partial<Record<Pe
   for (const { key, start, end } of PERIOD_WINDOWS) {
     if (key === 'overnight' || hw[key] == null || coverage[key] == null) continue;
     const value = periodFilterValue({ headway: hw[key]!, coverage: coverage[key]!, sustained: sustained[key] === true && sustainedMid[key] !== false }) as number;
-    const edge = periodEdge(times, start, end, value);
+    const edge = periodEdge(times, start, end, value)
+      ?? (Math.ceil(periodLongGaps(times, start, end)?.gap ?? 0) === value ? null : wordsOnlyEdge(times, start, end, value));
     if (edge) out[key] = edge;
   }
   return out;
@@ -307,7 +308,7 @@ export function stretchMetaPeriods(s: Stretch, nextMorning: readonly number[] = 
   for (const { key, start, end } of PERIOD_WINDOWS) {
     if (key === 'overnight' || own[key].uneven) continue;
     const edge = runsThroughPeriod(s.times, start, end, own[key].sustained)
-      ? periodEdgeWithEdgeWaits(s.times, start, end, stretchFilterValue(own[key]))
+      ? periodEdgeWithEdgeWaits(s.times, start, end, stretchFilterValue(own[key])) ?? wordsOnlyEdge(s.times, start, end, stretchFilterValue(own[key]))
       : periodPartialEdge(s.times, start, end);
     if (edge) edges[key] = edge;
   }

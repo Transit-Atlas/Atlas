@@ -15,6 +15,11 @@ export interface PeriodEdge {
    * "every 32 min, then every 17 from 4:37 PM" and a plain "from" only ever means the first bus.
    */
   before?: number;
+  /**
+   * CIV-5314: the reading changes the card's words only. The map's filter, its colours and the figures behind them read the
+   * period as if it had no such words (withoutWordsOnly, shared/wordsOnlyEdge.ts).
+   */
+  wordsOnly?: true;
 }
 
 /**
@@ -37,5 +42,6 @@ export function copyPeriodEdge(e: PeriodEdge): PeriodEdge {
     ...(e.then != null ? { then: e.then } : {}),
     ...(e.thenGap != null ? { thenGap: e.thenGap } : {}),
     ...(e.before != null ? { before: e.before } : {}),
+    ...(e.wordsOnly ? { wordsOnly: true as const } : {}),
   };
 }

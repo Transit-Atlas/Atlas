@@ -7,7 +7,7 @@ import { computeHourFigures, computeHourMaxGaps, hourReadingWithNextMorning, cou
 import type { GeoJsonFeature } from './geojson-types.js';
 import { computePeriodCoverageHeadways, departuresInWindow } from './headway-utils.js';
 import { decidePeriod, type PeriodValue } from './routeGrading.js';
-import { periodEdge, periodLongGaps } from './periodEdges.js';
+import { periodEdge, periodLongGaps, wordsOnlyEdge } from './periodEdges.js';
 import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.js';
 import { filterValueWithCap } from './stretchPeriods.js';
 import { branchReadingsFromEnv } from './pieces.js';
@@ -361,6 +361,10 @@ export function applyRowPeriodValues(ctx: RowPeriodContext): void {
           // CIV-5029: up to two long waits, both named ("with gaps of 48 and 58 min"); three or more name none.
           const gap = periodLongGaps(rowEdgeTimes, PERIODS[pk].start, PERIODS[pk].end);
           if (gap && Math.ceil(gap.gap) === edgeValue) rowGaps[pk] = gap;
+          else {
+            const words = wordsOnlyEdge(rowEdgeTimes, PERIODS[pk].start, PERIODS[pk].end, edgeValue);
+            if (words) rowEdges[pk] = words;
+          }
         }
       }
       periodMaxGaps[pk] = period.maxGap;

@@ -24,7 +24,7 @@ import { departuresInWindow, HEADLINE_MIN_DEPARTURES, isSteadyPeriodGaps, median
 import type { SharedStretchPattern } from './sharedStretch.js';
 import { collapseBunched, gapFitsMean, pooledListIsEven } from '../shared/combinedService.js';
 import { computeStopSharers, type StopSharers } from './stopPools.js';
-import { periodEdge } from './periodEdges.js';
+import { periodEdge, wordsOnlyEdge } from './periodEdges.js';
 import type { DirectionStretches, Stretch } from './tripSets.js';
 
 export { PIECE_PARAMS, pieceMinimum, piecesByTripsFromEnv } from './pieceParams.js';
@@ -296,6 +296,13 @@ export function branchReadingsFromEnv(): boolean {
  * headline are one calculation); without it the piece's typical spacing is used.
  */
 export function classifyPiecePeriod(times: readonly number[], start: number, end: number, readingValue?: number | null): PieceTreatment | null {
+  const was = settledPiecePeriod(times, start, end, readingValue);
+  // CIV-5314: words only where the piece has none; `was` is what the map's own steps go on reading.
+  const words = was != null && was.t !== 'tail' ? wordsOnlyEdge(times, start, end, readingValue ?? null) : null;
+  return words ? { t: 'tail', v: readingValue!, ...copyPeriodEdge(words), was } as PieceTreatment : was;
+}
+
+function settledPiecePeriod(times: readonly number[], start: number, end: number, readingValue?: number | null): PieceTreatment | null {
   const t = departuresInWindow(times, start, end, false);
   if (t.length === 0) return null;
   if (t.length < HEADLINE_MIN_DEPARTURES) return { t: 'limited' };

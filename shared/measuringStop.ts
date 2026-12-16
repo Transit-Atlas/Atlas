@@ -44,7 +44,7 @@ export function directionStretch<M = MainStretch>(p: HasMain<M> | null | undefin
  */
 export function mainStretchCoverage(p: HasMain<MainStretch> | null | undefined, period: PeriodKey): number | null {
   const main = directionStretch(p);
-  if (main?.period?.[period] == null || main.noRegular?.includes(period) || main.edge?.[period]) return null;
+  if (main?.period?.[period] == null || main.noRegular?.includes(period) || (main.edge?.[period] && !main.edge[period].wordsOnly)) return null;
   return main.maxGap?.[period] ?? null;
 }
 

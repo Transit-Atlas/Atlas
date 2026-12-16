@@ -13,7 +13,7 @@ import { ALL_DAY_MIDDAY_MAX_WAIT, MIDDAY_READING_MAX_WAIT } from '../shared/wors
 import { departuresInWindow, computeResearchFrequentService, forCrossMidnightWindow, hasSustainedFrequentService, isSparseOvernightWindow, isSustainedHeadway, medianHeadwayInWindow } from './headway-utils.js';
 import { headlineTrunk, trunkLongEnough } from './pieces.js';
 import { directionNightVerdict, directionNightValue } from './stretchNight.js';
-import { type StretchPeriodEdge, periodEdge, periodPartialEdge, periodOneGap, periodLongGaps, edgeOnlyReading, type StretchPeriodGap } from './periodEdges.js';
+import { type StretchPeriodEdge, periodEdge, wordsOnlyEdge, periodPartialEdge, periodOneGap, periodLongGaps, edgeOnlyReading, type StretchPeriodGap } from './periodEdges.js';
 import { type StretchPeriod, stretchFilterValue, periodEdgeWithEdgeWaits, runsThroughPeriod, stretchPeriods, READ_WINDOWS, type ReadKey } from './stretchPeriods.js';
 import type { DirectionStretches, Stretch } from './tripSets.js';
 import type { DayType } from '../shared/rules/days.js';
@@ -228,7 +228,9 @@ export function rollupDirection(dIn: DirectionStretches): DirectionRollup | null
       // #1749: where the pieces that set the value have no edge, the slowest tail left out for its wait to the edge still names
       // when it stops or starts, on its own row (#1276), as it did when it set the value (CIV-1241's words, unchanged).
       const tailEdge = !edge && edgeOnly ? tailEdgeOf(edgeOnly) : null;
-      period[key].edge = edge ? { ...edge, stretch: setterAt?.stretch ?? 'main' } : tailEdge && { ...tailEdge, stretch: edgeOnly!.stretch };
+      const words = !edge && !tailEdge ? wordsOnlyEdge((setterAt?.st ?? d.main).times, start, end, period[key].filterValue) : null;
+      const read = edge ?? words;
+      period[key].edge = read ? { ...read, stretch: setterAt?.stretch ?? 'main' } : tailEdge && { ...tailEdge, stretch: edgeOnly!.stretch };
     } else {
       const slowest = partial();
       // CIV-1248 follow-up (Ryan, 2026-11-01): a branch that runs the whole period counts too, so
@@ -246,8 +248,10 @@ export function rollupDirection(dIn: DirectionStretches): DirectionRollup | null
     }
     // Only where the settled checks count the period as running: a big-gap period that does not
     // run (TTC 504 overnight, 169 minutes against a typical 5) keeps "Irregular".
-    period[key].gap = runs && !uneven && !period[key].edge ? periodOneGap(d.main.times, start, end) : null;
-    const long = runs && !uneven && !period[key].edge && !period[key].gap ? periodLongGaps(d.main.times, start, end) : null;
+    // CIV-5314: a words-only edge leaves the gap reading in place, for the steps that read the period without those words.
+    const settledEdge = period[key].edge?.wordsOnly ? null : period[key].edge;
+    period[key].gap = runs && !uneven && !settledEdge ? periodOneGap(d.main.times, start, end) : null;
+    const long = runs && !uneven && !settledEdge && !period[key].gap ? periodLongGaps(d.main.times, start, end) : null;
     period[key].twoGaps = long?.gaps?.length === 2 && long.gap <= PERIOD_COVERAGE_MAX_HEADWAY
       ? { every: long.every, gaps: [Math.min(...long.gaps), Math.max(...long.gaps)] } : null;
   }

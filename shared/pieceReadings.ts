@@ -16,7 +16,8 @@ import type { PeriodEdge } from './periodEdge.js';
 
 export type PieceTreatment =
   | { t: 'reading'; v: number }
-  | ({ t: 'tail'; v: number } & PeriodEdge)
+  /** `was` (CIV-5314): what the piece reads without its words-only edge, for the map (withoutWordsOnly). */
+  | ({ t: 'tail'; v: number; was?: { t: 'reading'; v: number } | { t: 'tail'; v: number; every: number; from?: number; until?: number } | { t: 'limited' } } & PeriodEdge)
   | { t: 'limited' };
 
 export interface PieceReadingEntry {

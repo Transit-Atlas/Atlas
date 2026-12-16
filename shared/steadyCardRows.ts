@@ -16,6 +16,7 @@ import { readCardAtMapStop } from './routeCardMapStop';
 import { routeFilterColourHeadway } from './routeHeadwayFilter';
 import { publicTierOf } from './rules/frequency';
 import { routeGroupKey } from './routeGroupKey';
+import { withoutWordsOnly } from './wordsOnlyEdge';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -78,7 +79,9 @@ export function stampSteadyRowHeadways(features: readonly Feature[]): void {
     if (group) group.push(row);
     else groups.set(k, [row]);
   }
-  for (const rows of groups.values()) {
+  for (const lines of groups.values()) {
+    // CIV-5314: the card is read here without its words-only edges, so a change of words never moves a line's colour or filter.
+    const rows = lines.map(withoutWordsOnly);
     if (rows.some(r => r.rowSteadyByPeriod)) {
       const routeValue = rows[0].routeFilterHeadwayByPeriod;
       for (const period of PERIOD_KEYS) {
@@ -89,6 +92,11 @@ export function stampSteadyRowHeadways(features: readonly Feature[]): void {
       }
     }
     stampPartPeriodLines(rows);
+    rows.forEach((row, i) => {
+      if (row === lines[i]) return;
+      if (row.steadyRowHeadwayByPeriod) lines[i].steadyRowHeadwayByPeriod = row.steadyRowHeadwayByPeriod;
+      if (row.partPeriodLineByPeriod) lines[i].partPeriodLineByPeriod = row.partPeriodLineByPeriod;
+    });
   }
 }
 

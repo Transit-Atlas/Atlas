@@ -44,6 +44,23 @@ export function periodEdge(stretchTimes: readonly number[], start: number, end: 
     ?? (slowEndUntilEnabled() ? slowEndEdge(t, start, end, value, stretchTimes.some(x => x >= end)) : null);
 }
 
+/**
+ * CIV-5314 (a study until Ryan picks): words for a period that has none from periodEdge, marked `wordsOnly` so the map's filter
+ * and colours read the period as before. Only ever adds: a period with settled words keeps them (a row's one or two long gaps too:
+ * rowPeriodValues and ownEdgesAtStop ask for these only where it names none).
+ * - "every N from T" where the slow start is exactly twice the steady spacing, not only over twice (GO Milton: 30, then every 15);
+ * - "every N until T, then every M" where the wait from the last bus to the period's end, which the period's line cuts short, hid
+ *   the slower part (DRT 900 eastbound, Saturday evening: every 17 until 9:54 PM, then every 39).
+ */
+export function wordsOnlyEdge(stretchTimes: readonly number[], start: number, end: number, value: number | null): StretchPeriodEdge | null {
+  if (value == null) return null;
+  const t = departuresInWindow(stretchTimes, start, end, false);
+  if (t.length < HEADLINE_MIN_DEPARTURES) return null;
+  const edge = (slowStartFromEnabled() ? slowStartEdge(t, start, end, value, true) : null)
+    ?? (slowEndUntilEnabled() ? slowEndEdge(t, start, end, value, stretchTimes.some(x => x >= end), true) : null);
+  return edge && { ...edge, wordsOnly: true };
+}
+
 function lateStartOrEarlyEnd(t: readonly number[], start: number, end: number, value: number, all: readonly number[] = t): StretchPeriodEdge | null {
   const gaps = t.slice(1).map((x, i) => x - t[i]);
   const lead = t[0] - start;
@@ -99,9 +116,13 @@ export { SLOW_START_MIN_DEPARTURES, SLOW_START_STEADY_RATIO };
  *   (Hamilton 51 AM: every 20 until 7:54).
  * T is the earliest departure that passes, so the card names the first time it holds.
  */
-export function slowStartEdge(t: readonly number[], start: number, end: number, value: number): StretchPeriodEdge | null {
-  return slowStartEdgeStrict(t, start, end, value)
-    ?? slowStartRagged(t, start, end, value);
+/** CIV-5314 (`atTwice`): whether the period's value is slow enough beside the steady spacing for slow-start words. */
+const slowEnough = (value: number, every: number, atTwice: boolean): boolean =>
+  value > UNEVEN_GAP_RATIO * every || (atTwice && value === UNEVEN_GAP_RATIO * every);
+
+export function slowStartEdge(t: readonly number[], start: number, end: number, value: number, atTwice = false): StretchPeriodEdge | null {
+  return slowStartEdgeStrict(t, start, end, value, atTwice)
+    ?? slowStartRagged(t, start, end, value, atTwice);
 }
 
 /**
@@ -122,7 +143,7 @@ export function slowerPartGap(waits: readonly number[]): number {
  * the wait to the period's end). T is the earliest start giving the smallest N: where the steady run begins. No
  * midpoint test. The value-set-before-T tests are slowStartEdge's.
  */
-export function slowStartRagged(t: readonly number[], start: number, end: number, value: number): StretchPeriodEdge | null {
+export function slowStartRagged(t: readonly number[], start: number, end: number, value: number, atTwice = false): StretchPeriodEdge | null {
   // Two passes, earliest start first in each: a strictly steady run (1.5x) covering a third of the period (the
   // midpoint test, relaxed), then a ragged run (no gap over 2x its typical gap).
   for (const [ratio, minShare] of [[SLOW_START_STEADY_RATIO, SLOW_START_RAGGED_MIN_SHARE], [SLOW_START_RAGGED_RATIO, 0]] as const) {
@@ -141,7 +162,7 @@ export function slowStartRagged(t: readonly number[], start: number, end: number
       const n = Math.ceil(inner);
       const before = [t[0] - start, ...t.slice(1, k + 1).map((x, i) => x - t[i])];
       const sorted = [...before].sort((a, b) => a - b);
-      if (value <= UNEVEN_GAP_RATIO * every || sorted[Math.floor(sorted.length / 2)] <= SLOW_START_STEADY_RATIO * every) return null;
+      if (!slowEnough(value, every, atTwice) || sorted[Math.floor(sorted.length / 2)] <= SLOW_START_STEADY_RATIO * every) return null;
       // Buses before T that already ran at this pace are not a slow start, only a hole (#934: 8, 8, 30, then 8s). The
       // median above counts the wait to the first bus, which can tip it; the gaps between those buses decide alone.
       const between = before.slice(1).sort((a, b) => a - b);
@@ -157,7 +178,7 @@ export function slowStartRagged(t: readonly number[], start: number, end: number
   return null;
 }
 
-export function slowStartEdgeStrict(t: readonly number[], start: number, end: number, value: number): StretchPeriodEdge | null {
+export function slowStartEdgeStrict(t: readonly number[], start: number, end: number, value: number, atTwice = false): StretchPeriodEdge | null {
   const mid = (start + end) / 2;
   for (let k = 1; k < t.length && t[k] <= mid; k++) {
     const rest = t.slice(k);
@@ -167,7 +188,7 @@ export function slowStartEdgeStrict(t: readonly number[], start: number, end: nu
     const gaps = rest.slice(1).map((x, i) => x - rest[i]);
     const longest = Math.max(...gaps, end - rest[rest.length - 1]);
     if (longest > SLOW_START_STEADY_RATIO * every) continue;
-    if (value <= UNEVEN_GAP_RATIO * every) return null;
+    if (!slowEnough(value, every, atTwice)) return null;
     const before = [t[0] - start, ...t.slice(1, k + 1).map((x, i) => x - t[i])];
     // A hole in service that already ran at that pace is not a slow start; it keeps the one-gap reading.
     const sorted = [...before].sort((a, b) => a - b);
@@ -210,7 +231,7 @@ export function slowEndUntilEnabled(): boolean {
 /** CIV-1913: departures after T that a slow-end reading needs before it names a later cadence. */
 export const SLOW_END_MIN_LATER_DEPARTURES = 2;
 
-export function slowEndEdge(t: readonly number[], start: number, end: number, value: number, continuesAfter = true): StretchPeriodEdge | null {
+export function slowEndEdge(t: readonly number[], start: number, end: number, value: number, continuesAfter = true, /** CIV-5314: leave the wait to the period's end out of the later part's middle wait. */ endWaitOut = false): StretchPeriodEdge | null {
   for (let k = t.length - 2; k >= SLOW_START_MIN_DEPARTURES - 1; k--) {
     const head = t.slice(0, k + 1);
     const every = medianHeadwayInWindow([...head], start, head[head.length - 1], HEADLINE_MIN_DEPARTURES, true);
@@ -232,7 +253,7 @@ export function slowEndEdge(t: readonly number[], start: number, end: number, va
     const withEnd = continuesAfter ? [...inner, end - t[t.length - 1]] : inner;
     const after = Math.ceil(Math.max(...withEnd)) === value ? withEnd : Math.ceil(Math.max(...inner)) === value ? inner : null;
     if (after == null) continue;
-    const sorted = [...after].sort((a, b) => a - b);
+    const sorted = [...(endWaitOut && Math.ceil(Math.max(...inner)) === value ? inner : after)].sort((a, b) => a - b);
     // A later T whose steady run already takes in the slower service reads that service's own spacing as
     // typical (CapMetro 300: every 15 to 7:54 PM, then every 30): look earlier.
     const typical = sorted[Math.floor(sorted.length / 2)];
