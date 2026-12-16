@@ -10,10 +10,10 @@ import { countOf } from './overflowText.js';
 
 /** CIV-6006: the saved figures, served by the dev server from this Mac (a scheduled job writes them; no local API). */
 export const BUILD_STATS_DEV_URL = '/dev-build-stats.json';
-/** How often the job counts the logs: a full read takes about a minute and a half and 1 GB, so not every few minutes. */
-export const BUILD_STATS_EVERY_HOURS = 3;
-/** Whether the saved figures are over a day old, so the page says the job hasn't run (CIV-6006). */
-export const buildStatsStale = (readAt: string, now = Date.now()): boolean => !(now - Date.parse(readAt) <= 24 * 3_600_000);
+/** How often the job counts the logs: once a day (Ryan, 2026-12-15, picked 1); each run takes about a minute and a half and 1 GB. */
+export const BUILD_STATS_EVERY_HOURS = 24;
+/** Whether a daily run was missed, with half a day to spare, so the page says the figures are old (CIV-6006). */
+export const buildStatsStale = (readAt: string, now = Date.now()): boolean => !(now - Date.parse(readAt) <= (BUILD_STATS_EVERY_HOURS + 12) * 3_600_000);
 
 /** The AI tools whose logs are read, in the order the page shows them. */
 export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse'] as const;

@@ -16,6 +16,7 @@ import { localCallGroups } from '../mcp/localCallLog.js';
 import { tagsOfLink, type McpTagsKey } from '../shared/mcpInclude.js';
 import { callsSinceOf, versionCommit, type McpCallGroup, type McpCallsResponse } from '../shared/mcpCallLog.js';
 import { MCP_OVERVIEW_READ_DAYS, type McpOverviewResponse, type McpOverviewRow } from '../shared/mcpOverview.js';
+import { isLocalOrigin, isLocalRequest } from './localOnly.js';
 import { execFileSync } from 'node:child_process';
 
 const TOKEN_FILE = join(homedir(), 'Developer/Credentials/Atlas Studio MCP admin for Atlas.env');
@@ -114,12 +115,12 @@ export async function linkUsage(get: (path: string) => Promise<Response>, name: 
 /**
  * Changes a link from the MCP page (CIV-2202, CIV-4222, CIV-4237): make, stop, its settings (kind, daily cap, an Internal
  * link's full link), rename, and add or remove a row. The page sends a JSON body (McpLinkChange), so a full link never sits
- * in a URL. Only a POST from the MCP page itself: it must carry MCP_TESTERS_CHANGE_HEADER and, when the browser names an
- * origin, a localhost one, so another site open in the browser can't make a link and read it.
+ * in a URL. Only a POST from the MCP page itself: it must carry MCP_TESTERS_CHANGE_HEADER and a localhost origin (a browser
+ * always names one on a POST), so another site open in the browser can't make a link and read it.
  */
 export async function change(request: Request, send: (path: string, body?: unknown, method?: 'POST' | 'DELETE') => Promise<Response>): Promise<Response> {
   const origin = request.headers.get('origin');
-  if (request.headers.get(MCP_TESTERS_CHANGE_HEADER) !== '1' || (origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) return json({ error: 'Refused' }, 403);
+  if (request.headers.get(MCP_TESTERS_CHANGE_HEADER) !== '1' || !origin || !isLocalOrigin(origin)) return json({ error: 'Refused' }, 403);
   const c = await request.json().catch(() => null) as McpLinkChange | null;
   if (!c || typeof c.name !== 'string') return json({ error: 'Not found' }, 404);
   const at = `/admin/testers/${encodeURIComponent(c.name)}`;
@@ -167,6 +168,7 @@ export async function change(request: Request, send: (path: string, body?: unkno
 
 export default {
   async fetch(request: Request): Promise<Response> {
+    if (!isLocalRequest(request.headers)) return json({ error: 'Refused' }, 403); // CIV-6079: reads too, not only changes
     const token = adminToken();
     const params0 = new URL(request.url).searchParams;
     // CIV-4222: every call's totals per app and tool, hosted (GET /admin/calls) and this Mac's local server's log.

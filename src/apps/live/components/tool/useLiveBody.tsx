@@ -126,14 +126,21 @@ const weekly = (v3: LiveV3, band: DashboardBand, inStudio = false) => { const w 
 /** The week table's grey-colour line and the bunching note: the Live tool page shows both under the table; Studio has them in About. */
 const weekCaptions = (inStudio: boolean) => inStudio ? { aboutLive: true } : { caption: LIVE_NOISE_CAPTION, captionTitle: NOISE_RULE };
 
+/**
+ * CIV-5554 (Ryan: "4 different notices"): Studio's week tables, the network's and a route's (CIV-6048), have one note: the late
+ * limit, then the days left out, in their own words. Elsewhere the two keep their own places.
+ */
+export function weekNotes(left: { text: string | null; title?: string | null }, lateNote: string | null, inStudio: boolean): { excluding: string | null; excludingTitle?: string; lateNote: string | null } {
+  const days = left.title ?? left.text;
+  if (inStudio && lateNote && days) return { excluding: null, lateNote: `${lateNote} ${days}.` };
+  return { excluding: left.text, excludingTitle: left.title ?? undefined, lateNote };
+}
+
 function summaryWidgets(s: AgencySummary, band: DashboardBand, inStudio: boolean, lateNote: string | null): PanelWidget[] {
   const weekLeft = excludingDays(s.weekly);
   const tiles = agencyKpiTiles(s, band, { oneBunchingFigure: inStudio });
-  // CIV-5554 (Ryan: "4 different notices"): Studio's agency card has one note, the late limit and then the days left out, in their own words.
-  const left = weekLeft.title ?? weekLeft.text;
-  const oneNote = inStudio && !!lateNote && !!left;
   return [
-    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} {...weekCaptions(inStudio)} excluding={oneNote ? null : weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lateNote={oneNote ? `${lateNote} ${left}.` : lateNote} /> }] : []),
+    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} {...weekCaptions(inStudio)} {...weekNotes(weekLeft, lateNote, inStudio)} /> }] : []),
   ];
 }
 
@@ -170,7 +177,7 @@ function routeWidgets({ data, v3, dir, band, setPick, route, inStudio, held, lat
   const hourLeftShown = excludingText(hourLeft) === weekLeft.text ? undefined : hourLeft;
   return [
     // The week's figures cover the whole route (both directions), while Run time and the stops follow the direction pills.
-    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} period={inStudio ? studioScope(band) : undefined} label={spacingLine ?? undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lead={held} onLeadLearnMore={onHeldLearnMore} lateNote={lateNote} /> }] : []),
+    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} period={inStudio ? studioScope(band) : undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} label={spacingLine ?? undefined} {...weekCaptions(inStudio)} {...weekNotes(weekLeft, lateNote, inStudio)} lead={held} onLeadLearnMore={onHeldLearnMore} /> }] : []),
     // CIV-5237 (Ryan, "1"): Studio adds the same week table over weekdays only, and Late's on the whole-day view.
     ...(inStudio && weekdayTiles.length ? [{ key: 'week-weekdays', size: 'medium' as const, node: <WeekTable tiles={weekdayTiles} narrow period={studioScope(band)} label={STUDIO_WEEK_EXTRA_TEXT.weekdaysLabel} {...weekCaptions(inStudio)} lead={weekdaysThin ? STUDIO_WEEK_EXTRA_TEXT.thinNote : null} /> }] : []),
     ...(inStudio && band === 'all' && lateTiles.length ? [{ key: 'week-late', size: 'medium' as const, node: <WeekTable tiles={lateTiles} narrow period={periodWithHours('late')} {...weekCaptions(inStudio)} /> }] : []),
