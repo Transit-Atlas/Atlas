@@ -41,6 +41,20 @@ describe('useIndexSearch (CIV-6264)', () => {
     await waitFor(() => expect(result.current.routes).toHaveLength(3));
   });
 
+  it('skips the one-letter routes when a new search types straight past them, and lists them when it stops there', async () => {
+    const { result, rerender } = search();
+    rerender({ q: 'ki' });
+    await waitFor(() => expect(result.current.routes).toHaveLength(1));
+    rerender({ q: '' });
+    rerender({ q: '5' });
+    rerender({ q: '50' });
+    await waitFor(() => expect(result.current.routes).toHaveLength(2));
+    expect(loadSearchRoutes.mock.calls.flat()).toEqual(['ki', '50']);
+    rerender({ q: '' });
+    rerender({ q: 'q' });
+    await waitFor(() => expect(loadSearchRoutes).toHaveBeenLastCalledWith('q'));
+  });
+
   it("fetches one letter's routes early when deleting, never when typing", async () => {
     const { result, rerender } = search();
     rerender({ q: '50' });

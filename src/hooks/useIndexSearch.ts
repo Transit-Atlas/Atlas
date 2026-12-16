@@ -4,6 +4,9 @@ import { queryRouteKeys, type SearchRoutesFile, type SearchStopsFile } from '../
 import { loadSearchRoutes, loadSearchStops } from '../lib/searchIndex';
 import { searchIndexRouteResults, searchIndexStopResults, type RouteSearchResult, type StopSearchResult } from '../utils/searchResults';
 
+/** How long a new search rests on one letter before that letter's routes, a bigger file, are fetched; typing on skips them. */
+const ONE_LETTER_WAIT_MS = 300;
+
 /**
  * Route and stop matches from the every-agency search index (CIV-1048), limited to the agencies
  * the app lists. `pending` is true while the files for the current query are still loading.
@@ -24,8 +27,10 @@ export function useIndexSearch(
   useEffect(() => {
     if (!wantsRoutes || loaded?.keys === keys) return;
     let live = true;
-    loadSearchRoutes(q).then(file => { if (live) setLoaded({ query: q, keys, file }); });
-    return () => { live = false; };
+    const load = () => { void loadSearchRoutes(q).then(file => { if (live) setLoaded({ query: q, keys, file }); }); };
+    const wait = q.length === 1 && !loaded?.query.startsWith(q) ? setTimeout(load, ONE_LETTER_WAIT_MS) : undefined;
+    if (wait === undefined) load();
+    return () => { live = false; clearTimeout(wait); };
   }, [q, keys, wantsRoutes, loaded]);
   // Deleting: the routes already listed that still match stay until the shorter search's own arrive.
   const routesFile = wantsRoutes && (loaded?.keys === keys || loaded?.query.startsWith(q)) ? loaded.file : null;
