@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import type { LiveAgencyFeed } from '../../shared/liveStatus';
+import type { NetworkGapsNow } from '../../shared/liveGapsNow';
 import type { MapFocus } from '../utils/routeFocus';
 
 export type { LiveVehicle } from '../../shared/liveTypes';
@@ -31,6 +32,9 @@ export interface LiveVehiclesMapOverlay {
   // Map click while Live is open: the vehicle under the pointer, if any.
   /** `vehicles`: every vehicle dot under the click (empty when the click missed them all). */
   onMapClick?: (lonLat: [number, number], vehicles: LiveVehicle[], toleranceM: number) => void;
+  /** CIV-6107: each agency's gaps-now answer, for the map lines' live colours while Live is on (main Live only;
+   * Studio colours through its own segments). Absent: no reading anywhere yet, so every line is grey. */
+  gapsByAgency?: Record<string, NetworkGapsNow>;
 }
 
 interface ContextValue {

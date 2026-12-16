@@ -18,6 +18,7 @@ import { countOf } from '../../../shared/overflowText';
 import { rowlessGroupShown, orderDirectionGroups, splitGroupsByDirection } from '../../../shared/liveGrouping';
 import { CardDirectionRow, SidebarCardSection, SIDEBAR_CARD_BODY } from '../../components/Interval/cardUi';
 import { buildRouteKey } from '../../../shared/routeKey';
+import { useLiveGapsNowMany } from '../../hooks/useLiveGapsNow';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
@@ -86,6 +87,13 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     setFocusArea, setSelectedRoute, setFocusedVehicle,
   });
 
+  // CIV-6107: the map lines' colours in Live come from the gaps between vehicles now (Studio's gaps-now reading and
+  // 30 s refresh, asked once per agency in the list, never per route): the same answer the route list's gap and the
+  // picked route read, carried to the map on the vehicles overlay. Its agencies are the list's, so an agency with no
+  // route listed has no reading asked and its lines stay grey. Read while Live is on, route card open or not, so an
+  // open route keeps its colours; off, the map's scheduled colours return at once.
+  const gapsByAgency = useLiveGapsNowMany([...new Set(sidebarRouteGroups.map(g => g.agencySlug))], active);
+
   const {
     selectedGroup, cardVehicle, cardNowSec, followVehicle, endFollow, toggleFollow, measuredLateness, cardDirectionsReady, selectedAgencyName,
     selectedRouteLongName, selectedRouteType, selectedRouteModeLabel, modeWordFor, vehicleNounFor, selectedRouteModeWord,
@@ -106,7 +114,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const destination = selectedDirection;
 
   const cardVehicleId = cardVehicle?.id ?? null;
-  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow });
+  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
 
   const { selectedRouteHeadwayLine, requestedRouteNote, cardOpen, sheetMode, frameStyle, sheetExpanded, sheetHandle } = useLiveCardSheet({
     selectedRoute, selectedGroup, selectedDirection, cardVehicle, pickVehicles, headwaysBySlug, errorBySlug, isLoading, routeLayer, agencies,
