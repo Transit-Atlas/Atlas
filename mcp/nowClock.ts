@@ -31,11 +31,19 @@ const env = () => (globalThis as { process?: { env?: Record<string, string | und
 /** The clock in milliseconds: ATLAS_MCP_NOW_AT (unix seconds) when set, else the real time. */
 export const nowMs = () => (env().ATLAS_MCP_NOW_AT ? Number(env().ATLAS_MCP_NOW_AT) * 1000 : Date.now());
 /**
- * Atlas-Internal#1603: today's date (YYYY-MM-DD, UTC) for schedule end-date wording ("ends tomorrow", the 7-day warning,
+ * Atlas-Internal#1603: today's date (YYYY-MM-DD) for schedule end-date wording ("ends tomorrow", the 7-day warning,
  * ended schedules): ATLAS_MCP_TODAY when set (the MCP gate sets its snapshot's rolledAt, so pins don't drift by day),
- * else the clock above.
+ * else the clock above. With a time zone it is that zone's date, as the site reads each agency's own local date
+ * (shared/feedAvailability agencyTodayYmd); with none it stays the UTC date, for answers naming no one agency.
  */
-export const todayIso = () => env().ATLAS_MCP_TODAY || new Date(nowMs()).toISOString().slice(0, 10);
+export const todayIso = (timeZone?: string | null, ms = nowMs()): string =>
+  env().ATLAS_MCP_TODAY || (timeZone
+    ? new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms)
+    : new Date(ms).toISOString().slice(0, 10));
+
+/** An agency's own today, from its catalog time zone, else the Live table's (the same fallback agencyNow reads). */
+export const agencyTodayIso = (slug?: string | null, timeZone?: string | null, ms?: number): string =>
+  todayIso(timeZone || (slug ? LIVE_AGENCY_TIMEZONES[slug] : null), ms);
 
 /** True when a period or time argument asks for "now". */
 export const isNow = (v: unknown) => typeof v === 'string' && /^\s*(now|right now|currently)\s*$/i.test(v);
