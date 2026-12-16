@@ -2,7 +2,7 @@ import DataTable from '../../../components/ui/DataTable';
 import { MISSING_VALUE } from '../../../../shared/missingValue';
 import { usePanelSectionHeadings } from './panelSections';
 import { bunchingIsSplit, type Kpi } from '../../../utils/liveKpi';
-import { WEEK_COMPARE_TITLE, bunchingSplitNote, OPEN_LATE_LIMIT_EVENT } from '../../../../shared/liveWording';
+import { WEEK_COMPARE_TITLE, bunchingSplitNote, OPEN_ABOUT_LIVE_EVENT, OPEN_LATE_LIMIT_EVENT } from '../../../../shared/liveWording';
 import { LIVE_FEW_MEASUREMENTS, MEASURES_COLUMN_LABEL, THIS_WEEK_COLUMN, LAST_WEEK_COLUMN, LEARN_MORE_LABEL } from '../../../../shared/noticeCopy';
 import { countText } from '../../../../shared/numberText';
 import { CardHelpNotice } from '../../../components/Interval/cardUi';
@@ -93,8 +93,9 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
       {/* The footnote: how the figures are worked out, kept visible but small and light (Live rule: math explanations stay visible). */}
       {notes && notes.length > 0 && <FigureNotes lines={notes} />}
       {caption && <FigureFootnote ruled={!notes?.length} title={captionTitle}>{caption}</FigureFootnote>}
+      {/* Studio's opens About at its Live part, where Late, Bunching and the greys are all explained (CIV-1960); elsewhere, Late's own page. */}
       {lateNote && tiles.some(k => k.key === 'late') && (
-        <CardHelpNotice message={lateNote} actionLabel={LEARN_MORE_LABEL} onLearnMore={() => window.dispatchEvent(new Event(OPEN_LATE_LIMIT_EVENT))}
+        <CardHelpNotice message={lateNote} actionLabel={LEARN_MORE_LABEL} onLearnMore={() => window.dispatchEvent(new Event(aboutLive ? OPEN_ABOUT_LIVE_EVENT : OPEN_LATE_LIMIT_EVENT))}
           className={`m-0 ${notes?.length || caption ? 'mt-0.5' : 'mt-1 border-t border-[var(--border-primary)] pt-1'}`} />
       )}
       {/* CIV-5473: Bunching's definition is behind Learn more and in the glossary, not under the table. */}

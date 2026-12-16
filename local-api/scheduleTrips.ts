@@ -1,6 +1,6 @@
 import { agencyFileCache } from './agencyFileCache.js';
 import { publishedJson } from './publishedFiles.js';
-import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
+import { replacementBusBranch, resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
 
 /**
  * CIV-3044 (Ryan, 2026-11-26): a live vehicle's direction and destination come from the timetable by its trip id, from
@@ -37,9 +37,15 @@ export function scheduledDirection(
   rec: { tripId: string; d: number | null; hs: string | null },
   schedule: ScheduleTrips | null | undefined,
   route: { shortName: string; displayName: string },
-): { directionId: number | null; headsign: string | null } {
-  if (!schedule?.size) return { directionId: rec.d, headsign: rec.hs };
+): { directionId: number | null; headsign: string | null; replacementBus?: string } {
+  // Cleaning a replacement bus headsign ("506B Carlton Replacement Bus towards Spadina") keeps only the destination,
+  // so its branch is read from the raw words here (replacementBusBranch) before they are cleaned away.
+  if (!schedule?.size) {
+    const branch = replacementBusBranch(rec.hs, route.shortName);
+    return { directionId: rec.d, headsign: rec.hs, ...(branch != null ? { replacementBus: branch } : {}) };
+  }
   const trip = rec.tripId ? schedule.get(rec.tripId) : undefined;
   if (!trip) return { directionId: null, headsign: null };
-  return { directionId: trip.d, headsign: resolveDisplayHeadsign(trip.h, route.shortName, route.displayName || null) };
+  const branch = replacementBusBranch(trip.h, route.shortName);
+  return { directionId: trip.d, headsign: resolveDisplayHeadsign(trip.h, route.shortName, route.displayName || null), ...(branch != null ? { replacementBus: branch } : {}) };
 }

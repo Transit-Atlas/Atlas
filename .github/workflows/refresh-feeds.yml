@@ -46,9 +46,11 @@ env:
 # Never run two data releases at once: overlapping runs could publish tiles
 # and agency data from different builds. Queue instead of cancelling, so a
 # run that is mid-upload always finishes.
-# A no-write run publishes nothing, so it queues on its own group and never holds up a release (CIV-4139).
+# A no-write run publishes nothing, so it gets a group of its own run, keyed by ref and run id (as live-report does),
+# and never holds up a release (CIV-4139): GitHub keeps one pending run per group, so a shared per-branch group let a
+# queued no-write run be replaced and cancelled unstarted by the next dispatch.
 concurrency:
-  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}', github.ref) }}
+  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}-{1}', github.ref, github.run_id) }}
   cancel-in-progress: false
 
 jobs:

@@ -1,0 +1,69 @@
+name: Delete a tag if it still points at this run's commit
+description: >-
+  The cleanup step for a tag workflow (dryrun/, batch/, wcheck/, check/): deletes the run's tag only when the ref
+  still peels to the commit the run started for (github.sha). Pushing the same tag again replaces the earlier run
+  and cancels it; that cancelled run's always() cleanup must not delete the new tag by name, or the new run's tag
+  lookup 404s and it fails with no result. When the ref has moved, the tag is left for the newer run, which deletes
+  it itself. A tag already gone is not an error. The caller must check out the repo first: a local action is read
+  from the workspace.
+inputs:
+  tag:
+    description: The full tag name this run started for (github.ref_name).
+    required: true
+  tag-prefix:
+    description: Every tag this workflow may delete starts with this (dryrun/, batch/, wcheck/ or check/).
+    required: true
+  sha:
+    description: The commit this run started for (github.sha). The tag is deleted only if it still peels to this.
+    required: true
+  token:
+    description: Token with contents write, to read the ref and delete it (the run's GITHUB_TOKEN).
+    required: true
+outputs:
+  deleted:
+    description: 'true when this step deleted the tag; false when it was already gone or had moved to a newer run.'
+    value: ${{ steps.delete.outputs.deleted }}
+runs:
+  using: composite
+  steps:
+    - name: Delete the tag only if it still points at this run's commit
+      id: delete
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        TAG_PREFIX: ${{ inputs.tag-prefix }}
+        EXPECTED_SHA: ${{ inputs.sha }}
+      run: |
+        case "$TAG" in
+          "${TAG_PREFIX}"*) ;;
+          *) echo "::error::Not a ${TAG_PREFIX} tag: $TAG"; exit 1 ;;
+        esac
+        # Peel the ref to its commit: an annotated tag's ref names the tag object, not the commit it points at.
+        object_type="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" -q .object.type 2>err.txt)" || {
+          if grep -q "Not Found" err.txt; then
+            echo "Tag $TAG was already gone"
+            echo "deleted=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cat err.txt; exit 1
+        }
+        object_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" -q .object.sha)"
+        while [ "$object_type" = "tag" ]; do
+          object_type="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object_sha" -q .object.type)"
+          object_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object_sha" -q .object.sha)"
+        done
+        if [ "$object_sha" != "$EXPECTED_SHA" ]; then
+          echo "Tag $TAG now points at $object_sha, not this run's commit $EXPECTED_SHA, so it was left alone for the newer run."
+          echo "deleted=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" 2>err.txt; then
+          echo "Deleted tag $TAG"
+          echo "deleted=true" >> "$GITHUB_OUTPUT"
+        elif grep -q "Reference does not exist" err.txt; then
+          echo "Tag $TAG was already gone"
+          echo "deleted=false" >> "$GITHUB_OUTPUT"
+        else
+          cat err.txt; exit 1
+        fi

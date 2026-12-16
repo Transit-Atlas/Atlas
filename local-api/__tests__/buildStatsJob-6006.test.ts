@@ -26,10 +26,10 @@ describe('the Build stats job (CIV-6006)', () => {
     expect(plist).toContain(`<key>StartInterval</key><integer>${BUILD_STATS_EVERY_HOURS * 3600}</integer>`);
     expect(plist).toContain('<key>RunAtLoad</key><true/>');
   });
-  it('the page says so once the figures are over a day old', () => {
+  it('the page says so once a daily run was missed', () => {
     const now = Date.parse('2026-12-16T16:00:00Z');
-    expect(buildStatsStale('2026-12-15T16:30:00Z', now)).toBe(false);
-    expect(buildStatsStale('2026-12-15T15:30:00Z', now)).toBe(true);
+    expect(buildStatsStale('2026-12-15T15:30:00Z', now)).toBe(false); // a normal day between runs
+    expect(buildStatsStale('2026-12-15T03:30:00Z', now)).toBe(true);
     expect(buildStatsStale('', now)).toBe(true);
     expect(readFileSync(join(import.meta.dirname, '../../src/pages/BuildStatsPage.tsx'), 'utf8')).toContain('buildStatsStale(data.readAt)');
   });

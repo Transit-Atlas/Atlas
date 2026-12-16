@@ -1,5 +1,6 @@
 import React from 'react';
-import { LIVE_SHARED_GAP_KEY } from '../../../shared/liveWording';
+import { LIVE_SHARED_GAP_KEY, type LiveRowGap } from '../../../shared/liveWording';
+import { slowerDirectionGap } from '../../../shared/liveGapsNow';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 import { FilterPanel } from '../../components/Interval/FilterPanel';
@@ -7,7 +8,7 @@ import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay'
 import { LiveStatusPanel } from './components/LiveStatusPill';
 import type { LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
 import { useViewport } from '../../context/ViewportContext';
-import { ICON_BTN, TRANSITION_SLOW, SIDEBAR_CARD, SIDEBAR_CARD_MAX_H, Z_HEADER, PANEL_TITLE, PANEL_SECTION_HEAD, SIDEBAR_PANEL_WIDTH } from '../../styles';
+import { ICON_BTN, TRANSITION_SLOW, SIDEBAR_CARD, SIDEBAR_CARD_MAX_H, Z_HEADER, PANEL_TITLE, SIDEBAR_PANEL_WIDTH } from '../../styles';
 import { BOTTOM_SHEET_FIT_CONTENT, BOTTOM_SHEET_FRAME, BottomSheetHandle, bottomSheetBodyClass } from '../../components/ui/BottomSheet';
 import LiveCityList, { BrowseLiveAgenciesLink } from './components/LiveCityList';
 import RouteCardTitle from '../../components/RouteCardTitle';
@@ -17,7 +18,9 @@ import { agencyNameBySlug } from '../../../shared/agencyName';
 import { countOf } from '../../../shared/overflowText';
 import { rowlessGroupShown, orderDirectionGroups, splitGroupsByDirection } from '../../../shared/liveGrouping';
 import { CardDirectionRow, SidebarCardSection, SIDEBAR_CARD_BODY } from '../../components/Interval/cardUi';
-import { buildRouteKey } from '../../../shared/routeKey';
+import { buildRouteKey, splitRouteKey } from '../../../shared/routeKey';
+import { useLiveGapsNowMany } from '../../hooks/useLiveGapsNow';
+import { liveRouteKeyNow } from './liveVehicles/liveRouteKeyNow';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
@@ -45,6 +48,7 @@ import { LiveVehicleList } from './liveVehicles/LiveVehicleList';
 import { LiveVehicleCard } from './liveVehicles/LiveVehicleCard';
 import { LiveRouteFallbackCard } from './liveVehicles/LiveRouteFallbackCard';
 import { LiveHeaderDot } from './liveVehicles/LiveHeaderDot';
+import { OutsideViewHead } from './liveVehicles/OutsideViewHead';
 import { PickVehicleList } from './liveVehicles/PickVehicleList';
 import { VehicleNumberResults, useVehiclesByNumber } from './liveVehicles/VehicleNumberResults';
 import { LiveNothingActive } from './liveVehicles/LiveNothingActive';
@@ -124,6 +128,23 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const { destinationGaps, onDestinationGaps, shownDirs, onShownDirections, liveRowFor, sectionGroups } = useLiveRowModel({
     selectedRoute, selectedGroup, vehiclesByDirection, selectedRouteModeWord, routeCard, canGroupByDirection, directionLabels, setSelectedDirection,
   });
+  // CIV-6089: the route list's live spacing, from the gaps-now answer (the card reading and map line colours' one
+  // source), its slower direction per route; a route with no reading there is absent and keeps its vehicle count.
+  // The answer keys routes by their analysis key: the shape's own route id for the short name (liveRouteKeyNow), else
+  // the short name itself, which most agencies' analysis files are keyed by.
+  const gapsByAgency = useLiveGapsNowMany([...new Set(sidebarRouteGroups.map(g => g.agencySlug))], active && !cardOpen);
+  const routeListGaps = React.useMemo(() => {
+    const out = new Map<string, LiveRowGap>();
+    for (const g of sidebarRouteGroups) {
+      const agencyGaps = gapsByAgency[g.agencySlug];
+      if (!agencyGaps) continue;
+      const geoKey = liveRouteKeyNow(g.agencySlug, routeLayer(g.agencySlug), g.routeShortName);
+      const geoId = geoKey ? splitRouteKey(geoKey).routeId : null;
+      const gap = slowerDirectionGap((geoId ? agencyGaps.routes[geoId] : undefined) ?? agencyGaps.routes[g.routeShortName]);
+      if (gap) out.set(buildRouteKey(g.agencySlug, g.routeShortName), gap);
+    }
+    return out;
+  }, [sidebarRouteGroups, gapsByAgency, routeLayer]);
   // Hooks stay above this return (hooksBeforeEarlyReturn guard, #1812).
   if (!active) return null;
 
@@ -326,7 +347,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
             ) : foundVehicles.length > 0 ? (
               <>
                 <VehicleNumberResults found={foundVehicles} colorMode={colorMode} modeWordFor={modeWordFor} vehicleNounFor={vehicleNounFor} onOpen={openVehicleCard} onSearchDone={onSearchDone} />
-                {sidebarRouteGroups.length > 0 && <RouteGroupList groups={sidebarRouteGroups} selectedRoute={selectedRoute} colorMode={colorMode} multipleAgencies={multipleAgencies} agencies={agencies} onRouteClick={handleRouteClick} />}
+                {sidebarRouteGroups.length > 0 && <RouteGroupList groups={sidebarRouteGroups} selectedRoute={selectedRoute} colorMode={colorMode} multipleAgencies={multipleAgencies} agencies={agencies} gaps={routeListGaps} onRouteClick={handleRouteClick} />}
               </>
             ) : !isZoomedIn || (visibleSlugs.length === 0 && !isLoading) ? (
               // The Live city list, shown when nothing is trackable here (shared with Studio, CIV-3188).
@@ -346,11 +367,9 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
             ) : (
               <>
                 {offScreenOnly && !query && (
-                  <div className={`${PANEL_SECTION_HEAD} border-b border-[var(--border-primary)]`}>
-                    Outside this view · {countOf(totalVehicles, 'vehicle')}
-                  </div>
+                  <OutsideViewHead vehicles={totalVehicles} />
                 )}
-                <RouteGroupList groups={sidebarRouteGroups} selectedRoute={selectedRoute} colorMode={colorMode} multipleAgencies={multipleAgencies} agencies={agencies} onRouteClick={handleRouteClick} />
+                <RouteGroupList groups={sidebarRouteGroups} selectedRoute={selectedRoute} colorMode={colorMode} multipleAgencies={multipleAgencies} agencies={agencies} gaps={routeListGaps} onRouteClick={handleRouteClick} />
                 {offScreenOnly && !query && (
                   <BrowseLiveAgenciesLink onInfoOpen={onInfoOpen} />
                 )}

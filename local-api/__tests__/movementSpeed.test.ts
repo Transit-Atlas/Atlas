@@ -34,6 +34,14 @@ describe('speed from movement between reports (CIV-1770)', () => {
     expect(s.speedFor('ttc', 'v3', LAT, LON, null, 1000)).toBeNull();
   });
 
+  it('one sweep serves a whole poll at one report time (CIV-6088)', () => {
+    const s = new MovementSpeeds();
+    for (let i = 0; i < 50; i++) s.speedFor('ttc', `v${i}`, LAT, LON, 1000, 1000);
+    // The next poll, one report time for every vehicle, still reads each speed.
+    expect(s.speedFor('ttc', 'v7', LAT + 0.001, LON, 1020, 1020)).toBe(20);
+    expect(s.speedFor('ttc', 'v8', LAT + 0.001, LON, 1020, 1020)).toBe(20);
+  });
+
   it('keeps agencies apart', () => {
     const s = new MovementSpeeds();
     s.speedFor('ttc', 'v1', LAT, LON, 1000, 1000);

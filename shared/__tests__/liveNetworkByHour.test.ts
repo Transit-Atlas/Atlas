@@ -27,6 +27,61 @@ describe('networkHourPlan (CIV-3763)', () => {
     expect(networkHourPlan(Date.UTC(2026, 11, 5, 19) / 1000, TZ)).toMatchObject({ date: '2026-11-28', day: 'Saturday' });
     expect(networkHourPlan(Date.UTC(2026, 11, 7, 19) / 1000, TZ)).toMatchObject({ date: '2026-12-04', day: 'Weekday' });
   });
+
+  // Slots are half past each chart hour on the wall clock, so clock-change days read at the hour the chart
+  // names. March 14 and November 7, 2027 are Toronto's spring-forward and fall-back Sundays.
+  it('reads the spring-forward Sunday at its wall hours', () => {
+    const plan = networkHourPlan(Date.UTC(2027, 2, 21, 19) / 1000, TZ, [5, 14, 25, 27]);
+    expect(plan).toMatchObject({ date: '2027-03-14', day: 'Sunday' });
+    expect(plan.slots).toEqual([
+      { hour: 5, atSec: Date.UTC(2027, 2, 14, 9, 30) / 1000 },
+      { hour: 14, atSec: Date.UTC(2027, 2, 14, 18, 30) / 1000 },
+      { hour: 25, atSec: Date.UTC(2027, 2, 15, 5, 30) / 1000 },
+      { hour: 27, atSec: Date.UTC(2027, 2, 15, 7, 30) / 1000 },
+    ]);
+  });
+
+  it('reads the night before spring-forward at its wall hours, not elapsed hours', () => {
+    const plan = networkHourPlan(Date.UTC(2027, 2, 20, 19) / 1000, TZ, [25, 26, 27, 28]);
+    expect(plan).toMatchObject({ date: '2027-03-13', day: 'Saturday' });
+    expect(plan.slots).toEqual([
+      { hour: 25, atSec: Date.UTC(2027, 2, 14, 6, 30) / 1000 }, // 1:30 AM EST
+      { hour: 26, atSec: Date.UTC(2027, 2, 14, 7, 30) / 1000 }, // 2:30 AM does not happen: first moment after the gap, 3:30 AM EDT
+      { hour: 27, atSec: Date.UTC(2027, 2, 14, 7, 30) / 1000 },
+      { hour: 28, atSec: Date.UTC(2027, 2, 14, 8, 30) / 1000 },
+    ]);
+  });
+
+  it('reads the fall-back Sunday at its wall hours', () => {
+    const plan = networkHourPlan(Date.UTC(2027, 10, 14, 20) / 1000, TZ, [5, 14, 25]);
+    expect(plan).toMatchObject({ date: '2027-11-07', day: 'Sunday' });
+    expect(plan.slots).toEqual([
+      { hour: 5, atSec: Date.UTC(2027, 10, 7, 10, 30) / 1000 },
+      { hour: 14, atSec: Date.UTC(2027, 10, 7, 19, 30) / 1000 },
+      { hour: 25, atSec: Date.UTC(2027, 10, 8, 6, 30) / 1000 },
+    ]);
+  });
+
+  it('reads the night before fall-back at its wall hours, not elapsed hours', () => {
+    const plan = networkHourPlan(Date.UTC(2027, 10, 13, 20) / 1000, TZ, [25, 26, 27, 28]);
+    expect(plan).toMatchObject({ date: '2027-11-06', day: 'Saturday' });
+    expect(plan.slots).toEqual([
+      { hour: 25, atSec: Date.UTC(2027, 10, 7, 5, 30) / 1000 }, // first 1:30 AM (EDT)
+      { hour: 26, atSec: Date.UTC(2027, 10, 7, 7, 30) / 1000 },
+      { hour: 27, atSec: Date.UTC(2027, 10, 7, 8, 30) / 1000 },
+      { hour: 28, atSec: Date.UTC(2027, 10, 7, 9, 30) / 1000 },
+    ]);
+  });
+
+  it('is unchanged in Saskatchewan, where the clocks never change', () => {
+    const plan = networkHourPlan(Date.UTC(2027, 2, 21, 18) / 1000, 'America/Regina', [5, 14, 25]);
+    const midnight = Date.UTC(2027, 2, 14, 6) / 1000;
+    expect(plan.slots).toEqual([
+      { hour: 5, atSec: midnight + 5 * 3600 + 1800 },
+      { hour: 14, atSec: midnight + 14 * 3600 + 1800 },
+      { hour: 25, atSec: midnight + 25 * 3600 + 1800 },
+    ]);
+  });
 });
 
 describe('networkByHourAnswer', () => {
