@@ -238,10 +238,11 @@ jobs:
           set -o pipefail
           npx tsx pipeline/backfill-history-v2.ts --slug "$SLUG" --zip-dir "$OUT/zips" --out-dir "$OUT/full-rebuild" 2>&1 | tee "$OUT/backfill-0.log"
 
+      # CIV-6236: a failed rebuild turns the dry run red. Every step below runs anyway (always()), so the diff, the plan and
+      # the report still show the rest.
       - name: Rebuild every period pinned to its published reference date
         if: env.REPICK != 'true' && env.FETCH_ONLY != 'true'
         id: backfill
-        continue-on-error: true
         env:
           ATLAS_HISTORY_V2: '1'
           ATLAS_HISTORY_WEEKEND_PERIODS: ${{ inputs.slugs || inputs.slug || 'mbta' }}
@@ -287,12 +288,17 @@ jobs:
       - name: Diff every period and route against the published sidecars
         if: always() && env.FETCH_ONLY != 'true'
         run: |
+          rc=0
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
-            npx tsx pipeline/history-v2-diff.ts --slug "$s" --published "$D/published" --rebuilt "$D/full-rebuild" --out "$D/diff.json" --md "$D/diff.md" || echo "DIFF FAILED: $s"
+            # CIV-5048: an agency with no archived zip has nothing rebuilt, so nothing to compare; the plan below names it.
+            if ! compgen -G "$D/full-rebuild/history-v2/$s/*.json" > /dev/null && ! compgen -G "$D/zips*/*.zip" > /dev/null; then echo "Nothing rebuilt to compare: $s"; continue; fi
+            # CIV-6236: every agency is compared, and one that couldn't be turns the dry run red.
+            npx tsx pipeline/history-v2-diff.ts --slug "$s" --published "$D/published" --rebuilt "$D/full-rebuild" --out "$D/diff.json" --md "$D/diff.md" || { echo "DIFF FAILED: $s"; rc=1; }
             cat "$D/diff.md" >> "$GITHUB_STEP_SUMMARY" || true
             [ "$REPICK" = true ] || npx tsx pipeline/history-v2-diff.ts --slug "$s" --published "$D/published" --rebuilt "$D/rebuilt" --out "$D/diff-weekend-merge.json" --md "$D/diff-weekend-merge.md" > /dev/null || true
           done
+          exit $rc
 
       # Continue-on-error so the report still uploads; but a CONFLICT the write would refuse fails the dry run in the
       # next step (CIV-4374: dry run 49146482743 passed with the CONFLICT that stopped write run 49195334925). Every

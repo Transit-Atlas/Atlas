@@ -144,6 +144,7 @@ jobs:
       # all is clear, so a stuck Live build shows within a day (the one-week bar, CIV-3490). Counts only (#1811). Runs even
       # when the build step failed part-way, if it got as far as writing the watch.
       - name: Report stale builds and thin recorder days
+        id: stale-report
         if: always() && env.MODE == 'publish'
         continue-on-error: true
         env:
@@ -162,3 +163,13 @@ jobs:
           elif [ "$problem" = "1" ]; then
             gh issue create --title "$title" --body-file "$body" --label data-quality
           fi
+
+      # CIV-6236: if the report above breaks, a stuck Live build goes unseen. One issue, which closes itself.
+      - name: Say when the stale build report failed
+        if: ${{ !cancelled() && env.MODE == 'publish' }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEPS: |
+            ${{ steps.stale-report.outcome }} Report stale builds and thin recorder days
+        run: npx tsx scripts/ops/tell-quiet-failures.ts "Studio Live refresh"
