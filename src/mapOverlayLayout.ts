@@ -62,6 +62,8 @@ export function publishMapOverlayVar(name: (typeof MAP_OVERLAY_VARS)[keyof typeo
 
 /** The header row: logo and search on the left, mode tabs and buttons on the right. */
 export const MAP_TOP_BAR_SLOT = 'top-6 left-6 right-6 h-[28px]';
+/** How a reader inside the top bar finds the bar AppHeaderBar placed (one spelling of its overlay name). */
+export const MAP_TOP_BAR_SELECTOR = '[data-map-overlay="top-bar"]';
 /** sm and up: the bottom-left pills and the bottom-right counts share one row, so the pills wrap upward before the counts. Phones drop it (contents). */
 export const MAP_FOOTER_ROW_SLOT = `max-sm:contents absolute ${R.edge} ${E.left} ${E.footerRight} flex items-end justify-between gap-2 pointer-events-none`;
 /** sm and up: the footer row's right end, the on-demand failed notice (768 up) then the counts (CIV-1057). Phones drop it (contents). */
