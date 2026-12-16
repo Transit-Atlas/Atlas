@@ -300,6 +300,7 @@ src/__tests__/liveRecordingNotice-5810.test.ts
 src/__tests__/liveStates.test.tsx
 src/__tests__/mapPillHeight-4910.test.ts
 src/__tests__/mcpSetupApps.test.ts
+src/__tests__/noLivePositionsWording-6082.test.ts
 src/__tests__/noSteadyWording-4688.test.ts
 src/__tests__/numberFirstGuard.test.ts
 src/__tests__/oneFrame.test.ts
@@ -335,6 +336,7 @@ src/apps/studio/__tests__/studioLiveLink-6002.test.tsx
 src/apps/studio/__tests__/studioLiveVehicles-5723.test.ts
 src/apps/studio/__tests__/schedulesImpactGroups.test.ts
 src/apps/studio/__tests__/schedulesPage.test.ts
+src/apps/studio/__tests__/schedulesUnchangedRoute.test.tsx
 src/apps/studio/__tests__/studioNoDataLiveList.test.tsx
 src/apps/studio/__tests__/studioRouteNotes-6048.test.ts
 src/apps/studio/__tests__/studioRunningRoutes-6000.test.tsx
