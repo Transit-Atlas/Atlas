@@ -37,7 +37,7 @@ export interface ProcessOptions extends GtfsTransformOptions {
   quietTails?: QuietTailRow[];
   /** CIV-3777 (Brampton only): the routes (by short name) whose directions with a no-number main stretch still give each branch its own card line from its branch pieces (#2086). */
   branchLinesUnderNoNumberTrunk?: string[];
-  /** CIV-6260 (Ryan, 2026-12-16, picked 2): the Shared stretch line and the hour chart's key name the branches they count, from the codes the signs give (TTC: "Shared stretch of 504 and 504C"). */
+  /** CIV-6260 (Ryan, 2026-12-16, picked 2): the Shared stretch line and the hour chart's key name the branches they count ("Shared stretch of 504 and 504C"). On everywhere; false turns it off for one agency, with a reason. */
   sharedLineNamesBranches?: boolean;
   /** CIV-3928 (NJ Transit only): an irregular row's pooled stop values count only its own destination, so the stop card shows them. */
   stopValuesOwnDestination?: boolean;

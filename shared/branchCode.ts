@@ -40,7 +40,7 @@ export function letterBranchCode(letter: string | null | undefined, shortName: s
   return b && /^[A-Z]$/.test(l) ? `${b}${l}` : null;
 }
 
-/** CIV-6260: whether a card's Shared stretch line and its hour chart's key name the branches they count (branchLetter). */
+/** CIV-6260: whether a card's Shared stretch line and its hour chart's key name the branches they count: at every agency but one whose settings turn it off (sharedLineNamesBranches: false). */
 export function namesBranches(rows: ReadonlyArray<{ branchLetter?: boolean }>): boolean {
-  return rows.some(r => r.branchLetter === true);
+  return !rows.some(r => r.branchLetter === false);
 }

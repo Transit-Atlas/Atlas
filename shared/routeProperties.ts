@@ -89,10 +89,10 @@ export interface RouteProperties {
   /** CIV-1456: the branch ID the trip headsign leads with (TTC 52A), set by processing; display only, never a grouping key. */
   branchCode?: string | null;
   /**
-   * CIV-6260: the Shared stretch line and the hour chart's key name the buses they count. Set where the agency gives its letters in a
-   * column of their own (trips.txt branch_letter, Metro Transit), or its settings ask for it (sharedLineNamesBranches, the TTC).
+   * CIV-6260: the Shared stretch line and the hour chart's key name the buses they count. False on every row of an
+   * agency whose settings turn that off (sharedLineNamesBranches: false); absent otherwise.
    */
-  branchLetter?: true;
+  branchLetter?: false;
   agencyName?: string;
   headsign?: string | null;
   busSubType?: 'brt' | 'express' | 'coach' | 'local';
