@@ -4,6 +4,8 @@
  * rebuild that built gated data which hasn't gone live is flagged the same day. Read-only: GitHub's run and pull request
  * lists, and the live data pointer. Finds:
  *   - a write run whose publish step failed, or was skipped after the build went ahead;
+ *   - a pending-release publish run cancelled while waiting, or whose publish step failed, while its pending
+ *     release is still waiting (a waiting run is replaced by the next run in the shared data-release queue);
  *   - a bot data pull request closed without merging, or open and conflicting;
  *   - a live data release older than the weekly refresh allows (a publish that never ran);
  *   - on-demand zone config changed on main after the live beta on-demand release was built, a day after the change
@@ -25,6 +27,7 @@ export const MAX_RELEASE_AGE_DAYS = 8;
 export const DATA_WORKFLOWS = [
   { file: 'refresh-feeds.yml', publish: 'Publish verified data release', noWrite: 'Summarize the no-write run' },
   { file: 'rebuild-release.yml', publish: 'Publish the verified data release', noWrite: null },
+  { file: 'publish-pending-release.yml', publish: 'Publish the pending release', noWrite: null, pending: true },
 ];
 /** Branches whose pull requests carry a data run's config (feed versions and dates) or its pages. */
 export const DATA_BRANCHES = ['automation/weekly-gtfs-refresh', 'automation/reprocess-metadata', 'automation/agency-pages'];
@@ -87,9 +90,15 @@ export function holdText(hold) {
   return hold.blocked.map(slug => `${slug} (${(hold.flags.get(slug) ?? []).join('; ') || 'red flags'})`).join(', ');
 }
 
-export function runProblem(workflow, run, steps, liveSince = null, hold = null) {
+export function runProblem(workflow, run, steps, liveSince = null, hold = null, pendingWaiting = null) {
   if (run.status !== 'completed') return null;
   if (liveSince && Date.parse(liveSince) >= Date.parse(run.created_at)) return null;
+  // A pending-release run only matters while its artifact is still waiting: published, dropped as stale or superseded
+  // by a newer pending release, there is nothing left for it to publish. Unknown (the artifact list couldn't be read) still flags.
+  if (workflow.pending && pendingWaiting === false) return null;
+  // GitHub keeps one waiting run per concurrency group: a publish-pending run waiting in atlas-data-release is cancelled
+  // unstarted when another data-release run replaces it, so it never publishes.
+  if (workflow.pending && run.conclusion === 'cancelled') return `${workflow.file} run ${run.id} (${run.created_at}): cancelled before it published, so the pending release it was to publish has not gone live from this run. A waiting run in the shared atlas-data-release queue is cancelled unstarted when another data-release run replaces it; check for a pending release still waiting. ${run.html_url}`;
   const publish = steps.find(s => s.name === workflow.publish);
   if (!publish) return null;
   const noWrite = workflow.noWrite ? steps.find(s => s.name === workflow.noWrite) : null;
@@ -178,6 +187,13 @@ async function main() {
   const since = new Date(now - LOOKBACK_HOURS * 3_600_000).toISOString();
   const problems = [];
   const { pointer, error: pointerError } = await readPointer(process.env.RELEASE_POINTER_FILE, process.env.R2_PUBLIC_URL);
+  // Whether a pending release is still waiting (an unexpired pending-release artifact), for the publish-pending runs
+  // below. Null when the list can't be read, so those runs still flag.
+  let pendingWaiting = null;
+  try {
+    const artifacts = gh('api', `repos/${repo}/actions/artifacts?name=pending-release&per_page=20`).artifacts ?? [];
+    pendingWaiting = artifacts.some(a => !a.expired);
+  } catch { pendingWaiting = null; }
   for (const wf of DATA_WORKFLOWS) {
     const runs = gh('api', `repos/${repo}/actions/workflows/${wf.file}/runs?created=>=${since}&per_page=50`).workflow_runs ?? [];
     for (const run of runs) {
@@ -185,7 +201,7 @@ async function main() {
       // The job whose publish step failed: its log says whether the release gate held the release (CIV-5020).
       const failedJob = jobs.find(j => (j.steps ?? []).some(s => s.name === wf.publish && s.conclusion === 'failure'));
       const hold = failedJob ? gateHold(await jobLog(repo, failedJob.id)) : null;
-      const p = runProblem(wf, run, jobs.flatMap(j => j.steps ?? []), pointer?.generatedAt ?? null, hold);
+      const p = runProblem(wf, run, jobs.flatMap(j => j.steps ?? []), pointer?.generatedAt ?? null, hold, pendingWaiting);
       if (p) problems.push(p);
     }
   }
