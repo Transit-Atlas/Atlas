@@ -24,6 +24,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A platform where a route only drops riders off no longer lists it**: Kennedy Station's drop-off platform showed 11 TTC routes as "Irregular" though only the 943 picks up there.
 - **Privacy and Terms say "the Atlas website" instead of engineering words, and name the AI apps Atlas MCP works with from its supported list**: "Public/Beta deployment" and "production build" meant nothing to readers, and the hand-typed "such as Claude" would go stale as apps are added.
 - **The About page shows Map, Live, Studio and the MCP as full-size cards with a picture of each**: the small cards had no room to show what each product looks like.
+- **A stop card no longer lists a destination as "Irregular" at hours none of its buses come**: the row stayed only because the route runs elsewhere then; it is now left off, as other rows with no buses are.
 - **The stop card no longer gives another stop's end time**: TriMet 31 read "until 9:40 PM" at stops where its last bus is as late as 10:03 PM; those rows now read how often their own buses come.
 - **A stop's trip count no longer counts a one-off trip twice**: a trip that runs alone on its path was added to a count that sometimes already held it, so a stop with 2 buses could read "3 trips".
 - **A stop where only one or two of a route's buses come says how many trips, not "every 59 min"**: the card borrowed the frequency from another stop on the route (GO 41 late in the evening).
