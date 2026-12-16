@@ -1,6 +1,6 @@
 /** CIV-5080: the service-day rule every "now" reader shares (the MCP's nowClock, Live's scheduled gap, the app's opening day). */
-import { dayTypeOfDow, type DayType } from './rules/days';
-import { PERIOD_MINUTES, toGtfsHour } from './rules/periods';
+import { dayTypeOfDow, type DayType } from './rules/days.ts';
+import { PERIOD_MINUTES, toGtfsHour } from './rules/periods.ts';
 
 /**
  * CIV-5478: the local hour a service day ends, 6 AM, where the Overnight period (2-6 AM, written 26:00-30:00) ends. Live reads it

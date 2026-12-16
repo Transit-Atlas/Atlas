@@ -3,9 +3,9 @@
  * _reports/mcp-tests, by the one builder (mcp/testTally.ts) that writes the committed file. Dev server only (vite.config.ts).
  */
 import { readFileSync } from 'node:fs';
-import { defaultReportsDir } from '../mcp/build-test-tally';
-import { buildTally } from '../mcp/testTally';
-import { TEST_LOG_FILE } from '../scripts/lib/atlasInternal';
+import { defaultReportsDir } from '../mcp/build-test-tally.ts';
+import { buildTally } from '../mcp/testTally.ts';
+import { TEST_LOG_FILE } from '../scripts/lib/atlasInternal.ts';
 import type { McpTestTally } from '../shared/mcpTestTally';
 
 export function readLiveTally(): McpTestTally {

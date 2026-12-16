@@ -6,8 +6,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { buildTally } from './testTally';
-import { TEST_LOG_FILE } from '../scripts/lib/atlasInternal';
+import { buildTally } from './testTally.ts';
+import { TEST_LOG_FILE } from '../scripts/lib/atlasInternal.ts';
 
 export const TALLY_PATH = resolve(import.meta.dirname, '../shared/data/mcp-test-tally.json');
 
