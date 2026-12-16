@@ -136,6 +136,10 @@ export function sumBy<K extends string>(days: readonly TokenDay[], key: (d: Toke
   return out;
 }
 
+/** The tools from most to least used (Ryan: "what if these dynamcially reorder based on most to least use"); a tie keeps the listed order. */
+export const toolsByUse = (totalOf: (tool: BuildStatsTool) => number): BuildStatsTool[] =>
+  [...BUILD_STATS_TOOLS].sort((x, y) => totalOf(y) - totalOf(x));
+
 /** The page's words (new UI text: internal page, marketing round before it ships wider). */
 export const BUILD_STATS_COPY = {
   title: 'Build stats',
@@ -167,18 +171,14 @@ export const BUILD_STATS_COPY = {
   toolTokens: (tool: string, total: string) => `${tool} ${total}`,
   /** CIV-5971 "Not asked for": Claude's cache reads dwarf the other tools, so every tool with any tokens keeps a visible sliver. */
   smallToolsNote: 'A tool with any tokens that day still shows as a thin slice.',
-  /** Ryan asked for emails sent and spend; both wait on keys he gives (CIV-5812). */
-  emails: 'Emails sent',
-  apiSpend: 'API spend',
-  waitsOnKey: 'Not tracked yet: waits on a key from Ryan',
   /** When the figures were read (the response's readAt). */
   asOf: (when: string) => `Updated ${when}.`,
   stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
   loading: 'Loading the saved figures.',
   commits: 'Commits',
   commitsHint: 'Commits on Atlas’s main branch, not counting merges.',
-  /** The unit under a tool's figure ("billion tokens"). */
-  tileUnit: (word: string) => `${word ? `${word} ` : ''}tokens`,
+  /** The line under a tool's figure, whose own unit is beside it ("63.2B"). */
+  tokens: 'tokens',
   /** Ryan, of "98% are cache reads (context sent again each turn)": "could be concise lol like also what does this mean anwyway". */
   rereadNote: (share: string) => `${share} of the tokens are chats re-reading their own history.`,
   toolHint: (where: string, share: string, output: string) => `Everything it read and wrote ${where}. Each step, a chat reads its whole conversation again: that is ${share} of the total. It wrote ${output}.`,
