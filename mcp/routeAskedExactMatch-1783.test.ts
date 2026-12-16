@@ -53,21 +53,23 @@ describe('a route answered for a name it does not have is said to be the closest
     expect(routeAskedByOwnName(king, 'Queen 504')).toBe(false);
     expect(noExactRouteNameNote(king, 'Queen 504', '504 King')).toEqual({ noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch('Queen 504', '504 King') });
     expect(noExactRouteNameNote(king, '504 King', '504 King')).toEqual({});
+    expect(noExactRouteNameNote(null, '504', '')).toEqual({});
+    expect(noExactRouteNameNote(undefined, undefined, '')).toEqual({});
   });
   it('route_frequency sends the note only then', () => {
     const src = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8');
-    expect(src).toMatch(/data\.routeAskedByOwnName\(found, String\(args\.route \?\? ''\)\) \? \{\} : \{ noExactRouteNameNote: MCP_ANSWER_NOTES\.routeAskedNoExactMatch/);
+    expect(src).toMatch(/\.\.\.noExactRouteNameNote\(found, args\.route, mapLabel\(a, r\.name, r\.longName\)\)/);
   });
   it('service_amounts, buses_needed and route_now send the note only then', () => {
     const between = (src: string, from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
     const tools = readFileSync(new URL('./tools.ts', import.meta.url), 'utf8');
     const amounts = between(tools, 'service_amounts:', 'buses_needed:');
-    expect(amounts).toMatch(/\.\.\.noExactRouteNameNote\(asked, args\.route, mapLabel\(a, asked\.name, asked\.longName\)\)/);
+    expect(amounts).toMatch(/\.\.\.noExactRouteNameNote\(asked, args\.route, asked \? mapLabel\(a, asked\.name, asked\.longName\) : ''\)/);
     const buses = between(tools, 'buses_needed:', 'routes_near:');
-    expect(buses).toMatch(/\.\.\.noExactRouteNameNote\(named, route, mapLabel\(a, named\.name, named\.longName\)\)/);
+    expect(buses).toMatch(/\.\.\.noExactRouteNameNote\(named, route, named \? mapLabel\(a, named\.name, named\.longName\) : ''\)/);
     const live = readFileSync(new URL('./liveNowTools.ts', import.meta.url), 'utf8');
     const now = between(live, 'route_now: async', '\n};');
-    expect(now).toMatch(/routeAskedByOwnName\(s, String\(route/);
+    expect(now).toMatch(/noExactRouteNameNote\(s, route, routeName\(a, s\.name, s\.longName\)\)/);
     expect(now.match(/\.\.\.noExactName/g)?.length).toBe(4);
   });
 });

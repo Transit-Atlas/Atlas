@@ -33,7 +33,7 @@ import { routeKeyForShortName } from '../shared/routeKey';
 import { routeDirectionOverrides } from '../shared/routeCardDirectionGroups';
 import { liveScheduledRows, notRunningLine, scheduledAtMinute } from '../shared/liveScheduledHeadway';
 import { liveDirectionName, liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../shared/liveGrouping';
-import { needPublicAgency, type Args } from './toolHelpers';
+import { needPublicAgency, noExactRouteNameNote, type Args } from './toolHelpers';
 import { latestSnapshot } from '../shared/liveSource';
 import { liveRecorderFeed } from '../shared/liveRecorderFeeds';
 import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount';
@@ -433,7 +433,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const s = data.findRoute(await data.routeList(a, day), String(route ?? ''));
     if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route ?? ''), day))}`);
     // Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered for named.
-    const noExactName = data.routeAskedByOwnName(s, String(route ?? '')) ? {} : { noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch(route, routeName(a, s.name, s.longName)) };
+    const noExactName = noExactRouteNameNote(s, route, routeName(a, s.name, s.longName));
     const analysisRead = routeAnalysis(a.slug, s.shortName || s.name);
     const stopsRead = data.stopsOf(a).then(list => new Map(list.map(x => [x.id, x])));
     const namesRead = liveNames(a, s, stopsRead);

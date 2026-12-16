@@ -486,7 +486,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // #1561 (CIV-5087): where Live records the agency but not this route (TTC 29), say so; an agency Live doesn't cover gets no note.
       ...(!liveArchiveSlugsNow().includes(a.slug) || routeIsRecorded(a.slug, found.routeIds) ? {} : { liveNote: MCP_ANSWER_NOTES.scheduleNotRecorded(r.name) }),
       // Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered for named.
-      ...(data.routeAskedByOwnName(found, String(args.route ?? '')) ? {} : { noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch(args.route, mapLabel(a, r.name, r.longName)) }),
+      ...noExactRouteNameNote(found, args.route, mapLabel(a, r.name, r.longName)),
       ...(now ? nowBlock(now, found.figures[now.period]?.shown === 'no service') : {}),
       ...(othersAlong.length ? { otherAgenciesAlong: othersAlong, otherAgenciesAlongNote: MCP_ANSWER_NOTES.otherAgenciesAlong(a.name) } : {}),
       ...(variants.length ? { variantRoutes: variants.map(v => ({ route: v.name, name: mapLabel(a, v.name, v.longName), mode: v.mode })), variantRoutesNote: MCP_ANSWER_NOTES.variantRoutes(r.name) } : {}),
@@ -624,7 +624,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       }),
       // CIV-5509 (#1711 E3): a route asked for that has no trips says so, as the no-route path does.
       ...(asked && notCounted.length ? { routesNotCounted: notCounted, notCountedNote: MCP_ANSWER_NOTES.notCounted, answer: MCP_ANSWER_NOTES.serviceAmountsNoTrips(notCounted[0], dayType) } : {}),
-      ...noExactRouteNameNote(asked, args.route, mapLabel(a, asked.name, asked.longName)),
+      ...noExactRouteNameNote(asked, args.route, asked ? mapLabel(a, asked.name, asked.longName) : ''),
       routes: rows.slice(from, from + size).map(({ firstMin: _f, lastMin: _l, minutes: _m, ...x }) => x),
       ...(!amounts.kmMeasured ? { kmNote: MCP_ANSWER_NOTES.kmNotBuilt(a.name) } : rows.some(x => x.tripsWithoutKm) ? { kmNote: MCP_ANSWER_NOTES.km } : {}),
       ...(from + size < rows.length ? { more: `Call again with offset ${from + size} for the next ${(n => (n === 1 ? 'route' : `${n} routes`))(Math.min(size, rows.length - from - size))}.` } : {}),
@@ -697,7 +697,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     return {
       // #1688: the schedule's end date, as every schedule tool gives it (and the ends-within-a-week warning reads).
       agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a),
-      ...noExactRouteNameNote(named, route, mapLabel(a, named.name, named.longName)),
+      ...noExactRouteNameNote(named, route, named ? mapLabel(a, named.name, named.longName) : ''),
       ...(res.olderSchedule ? { note: MCP_ANSWER_NOTES.olderSchedule(res.feed) } : {}),
       day: MCP_ANSWER_NOTES.busesDay(dayType, res.referenceDate), ...mapTier, vehicles,
       groups: res.groups.map(g => ({
