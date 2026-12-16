@@ -35,6 +35,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live names the bus when you search its number**: it listed only the bus's route, and could say an open route had no vehicles running while you typed. Live and Studio's Live now share one bus search.
 - **Studio's Live opens with the main map's own agency card**: the same name, route count, details link and filters, with the week's figures and one note inside; before, it was a different card with up to four notes.
 - **Studio's Live can follow a bus**: the Follow icon on a bus's card keeps the map on it as it moves, as in Live; before, it was only on the main map.
+- **Live: dragging the map while following a bus no longer closes its card**: the drag ends Follow and moves the map, with the card open, in Live and Studio's Live alike; before, it read as a click on empty map.
 - **Studio's Live says when a feed is late or down**: the same Live button as the main map, opening when the agency's buses last reported; before, old positions looked current.
 - **Studio's Live lists every route running now**: each with its vehicles out and how many are late, as Live does; before, only cities without weekly figures had a list.
 - **Studio's Live finds a bus by its number**: type it in the search box to open that bus's card, as Live's search does; before, it found routes only.
