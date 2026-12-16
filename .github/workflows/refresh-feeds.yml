@@ -437,6 +437,8 @@ jobs:
           echo "::error::The live code wasn't ready for this release. Saved as a pending release: the next daily deploy publishes it (publish-pending-release.yml)."
           exit 1
         env:
+          # CIV-6066: asks GitHub how each old rebuild run ended, before its folder may go.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALLOW_INPUT: ${{ inputs.allow }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}

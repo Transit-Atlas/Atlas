@@ -120,7 +120,7 @@ ok: true
     }
    ],
    "allDestinations": {
-    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
    }
   },
   {

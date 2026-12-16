@@ -18,9 +18,10 @@ import { LIVE_BAND_KEYS, livePeriodChoices, useLiveBand, type LiveBandSetting } 
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import WidgetPanel from '../live/components/tool/WidgetPanel';
 import { useLiveBody } from '../live/components/tool/useLiveBody';
-import { AgencyCardTop, CARD_HEADER_BLOCK, SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
-import { AgencyCardHeader } from '../../components/Interval/agencyCard/AgencyCardHeader';
-import { agencyWeekScope } from '../../utils/liveAgencyKpi';
+import { SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
+import { AgencyCard } from '../../components/Interval/AgencyCard';
+import { useAgencyGeo } from '../../hooks/useAgencyGeo';
+import { liveAgencyDayHour } from '../../../shared/liveScheduledHeadway';
 import { usePageMapOverlay, type MapPick } from '../../context/PageMapOverlay';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { useAgencies } from '../../hooks/useAgencies';
@@ -102,6 +103,9 @@ function LiveWithFigures({ live, slug, route, setRoute, state, agencyMenu, heade
   return <Ready live={live} slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} bandSetting={bandSetting} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} />;
 }
 
+/** Studio's Live has no frequency or mode filters of the map's own; the card's mode pills still filter its list. */
+const NO_MAP_FILTERS = { maxHeadway: Infinity, selectedModes: new Set<number>(), hideSpan: false, hideLimitedService: false };
+
 /** CIV-5476: Studio's Frequency view (Studio only; not a Live measure, so the map's measures and steps don't change). */
 const FREQUENCY_VIEW = 'frequency';
 type StudioView = MapMeasure | typeof FREQUENCY_VIEW;
@@ -132,7 +136,8 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
   const { agencies } = useAgencies();
   const agencyEntry = agencies.find(a => a.slug === slug) ?? null;
-  const scope = agencyWeekScope(band);
+  const geo = useAgencyGeo(slug);
+  const layers = useMemo(() => (geo ? { [slug]: geo } : {}), [geo, slug]);
   const m = useLiveBody({ agency: slug, agencyName, s, route, setRoute: pickRoute, dir, setDir, band, measure, pick, setPick, inStudio: true });
   const shownRows = rowLines.route === route ? rowLines.byDir.get(m.shown) : undefined;
   const networkGaps = useLiveGapsNow(slug, frequencyOn && !route);
@@ -206,6 +211,14 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // A route by the number riders know (the search, the running routes), under the page's own key.
   const openNumber = (n: string) => m.openRoute(findLiveRouteRow([...s.routes, ...s.held], n)?.route ?? n);
 
+  const figures = (
+    <PanelSectionsProvider headings={false}>
+      <LiveGlance s={s} band={band} />
+      <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
+    </PanelSectionsProvider>
+  );
+  const running = (only: ReadonlySet<string> | null, none: string | null = null) => <StudioRunningRoutes slug={slug} vehicles={live.vehicles} only={only} none={none} onPick={openNumber} />;
+
   return (
     <>
       <StudioChips container={headerPortal} menus={menus} settings={route ? cutoffsSection(cutoffs, setCutoffs) : undefined} />
@@ -234,21 +247,12 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
           </PanelBody>
         </StudioPanel>
       ) : (
-        <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName}>
-          {/* CIV-1878 (Ryan, "1"): one route selector, the top bar's Route chip (its list scrolls inside the chip); the panel opens with the at-a-glance lines and the week table. */}
+        <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName} data-report-anchor="true">
           {/* CIV-5554 (Ryan: "it does not look like an agency card whatsoever"; "i thought we were basically merging this card to look
-              like the normal live card"): the panel is the agency card itself, as on the main map: the same head (AgencyCardHeader:
-              name, place, links) with the scope and time of day on its facts line, and Live's figures as its sections. */}
+              like the normal live card"): the main map's agency card itself, with Live's figures and the routes running now in it. */}
           {agencyEntry
-            ? <AgencyCardHeader agency={agencyEntry} facts={scope} />
-            : <div className={CARD_HEADER_BLOCK}><AgencyCardTop name={agencyName} facts={scope} /></div>}
-          <PanelBody className="px-4 pt-2 pb-2">
-            <PanelSectionsProvider headings={false}>
-              <LiveGlance s={s} band={band} />
-              <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
-            </PanelSectionsProvider>
-            <StudioRunningRoutes slug={slug} vehicles={live.vehicles} onPick={openNumber} />
-          </PanelBody>
+            ? <AgencyCard agency={agencyEntry} layers={layers} day={liveAgencyDayHour(slug).day} period={band} {...NO_MAP_FILTERS} onRouteSelect={openNumber} live={{ figures, routes: running }} />
+            : <PanelBody className="px-4 pt-2 pb-2">{figures}{running(null)}</PanelBody>}
         </StudioPanel>
       )}
       </StudioLivePanel>

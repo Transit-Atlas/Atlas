@@ -202,8 +202,8 @@ ok: true
     }
    ],
    "allDestinations": {
-    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM",
-    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM",
+    "Overnight (2–6 AM)": "1 trip from 5⁠–⁠6 AM"
    }
   },
   {
@@ -232,8 +232,7 @@ ok: true
     }
    ],
    "allDestinations": {
-    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM",
-    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
    }
   },
   {
@@ -291,7 +290,7 @@ ok: true
     }
    ],
    "allDestinations": {
-    "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM"
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
    }
   },
   {
@@ -321,7 +320,7 @@ ok: true
     }
    ],
    "allDestinations": {
-    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+    "Overnight (2–6 AM)": "1 trip from 5⁠–⁠6 AM"
    }
   },
   {
@@ -422,7 +421,7 @@ ok: true
     }
    ],
    "allDestinations": {
-    "Overnight (2–6 AM)": "1 trip from 2⁠–⁠3 AM"
+    "Overnight (2–6 AM)": "4 trips from 2⁠–⁠3 AM and 4⁠–⁠6 AM"
    }
   }
  ],

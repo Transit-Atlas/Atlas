@@ -6,12 +6,17 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The arrow in links such as "Go to Atlas →" is as bold as it was**: on a computer its line had thinned when everything got smaller, so it looked faint beside the words.
+- **The page name in a page's "On this page" menu now takes you back to the top**: clicking it on Build stats and the other pages with that menu scrolls to the top, drops the section from the address and lands you on the page heading.
+- **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
+- **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.
+- **Atlas Studio counts a route once at a station platform that has two stop IDs**: Ottawa's 19 at Hurdman D was listed twice, because an old ID with no buses was read as the whole station.
 - **History no longer shows a change where only the way a schedule was read changed**: STM 64's AM peak read "30 → 8 min" though its service hadn't improved; two schedules read in different ways now show no change between them.
 - **The Atlas MCP page no longer compares asking it to asking a colleague**: the tool answers from Atlas’s figures, which a colleague can’t, so the comparison undersold it.
 - **The About page headline now says "There’s the schedule. Then there’s what happens on the street."**: the old line said only "scheduled", which left out what Live records.
 - **History's map follows History's own Frequency, Day and Time buttons**: opened from a filtered map, it kept that map's filters with nothing on screen to show it, so it could sit blank; when its own frequency hides every route, it now says so.
 - **The map says when your filters hide every route in view**: it sat blank, which read as broken; it now says so, with a button to show all routes.
 - **A route out only for a holiday week no longer drops off the map unnoticed**: the release check skipped any route that runs again later, so MiWay's 126 and 135 would have gone on December 21.
+- **Hour chart bars are the colour of the frequency they show**: one long gap could colour an hour with a bus every 15 minutes as if buses came more than 30 apart.
 - **Hour-by-hour figures on a shared stretch show each hour's own buses**: they repeated the figure for the whole part of the day, so Durham's 900 read every 33 on Saturday from 7 to 10 PM, when a bus comes every 15.
 - **Live's vehicle list opens at the same height as every other left panel**: it started lower under the search bar than the route, stop and agency cards.
 - **Studio's agency panels hide when you click the map**: they stayed up until their tab was closed; a button with the panel's name brings one back.
@@ -28,6 +33,9 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Every MCP test question is on the Testing page, and the Questions page has only what people asked through links**: the two kinds sat together on one page, and Analytics repeated the latest few.
 - **The MCP tools chart shows every tool with 3+ calls in the days picked, at half the height**: it showed the most-used tools of all time, whatever days the page showed.
 - **A route with one slow first bus before steady service reads its steady spacing**: Spokane 25 in the AM peak runs 6:00, 6:38, then every 15 min, and read "every 38 min, then every 15 from 6:38 AM"; route cards, lists and Studio now say "Starts at 6 AM, then every 15 min from 6:38 AM". Map colours and filters are unchanged.
+- **Studio's Live route card shows its schedule notes**: a route whose weekday schedules vary by day said so in Live but not in Studio.
+- **Live names the bus when you search its number**: it listed only the bus's route, and could say an open route had no vehicles running while you typed. Live and Studio's Live now share one bus search.
+- **Studio's Live opens with the main map's own agency card**: the same name, route count, details link and filters, with the week's figures and one note inside; before, it was a different card with up to four notes.
 - **Studio's Live can follow a bus**: the Follow icon on a bus's card keeps the map on it as it moves, as in Live; before, it was only on the main map.
 - **Studio's Live says when a feed is late or down**: the same Live button as the main map, opening when the agency's buses last reported; before, old positions looked current.
 - **Studio's Live lists every route running now**: each with its vehicles out and how many are late, as Live does; before, only cities without weekly figures had a list.

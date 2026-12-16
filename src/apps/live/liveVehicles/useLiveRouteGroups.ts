@@ -9,15 +9,7 @@ import type { RouteGroup } from './types';
 export const liveRouteDisplayName = (routeShortName: string, routeLongName: string | null | undefined, feedName?: string | null): string =>
   nameCase(cleanRouteDisplayName(routeLongName || feedName || routeShortLabel(routeShortName), routeShortName), 'route');
 
-/**
- * Whether the words typed are this vehicle's number ("4503"): the whole number only, so "50" doesn't pull in every 50xx car
- * (#1470). The one rule for main Live's search and Studio's (CIV-6001).
- */
-export const isVehicleNumber = (v: Pick<LiveVehicle, 'id' | 'vehicleLabel'>, query: string): boolean => {
-  const q = query.toLowerCase().trim();
-  return q !== '' && (v.id.toLowerCase() === q || v.vehicleLabel?.toLowerCase() === q);
-};
-
+/** Every route with a vehicle out, narrowed to the routes the words typed match. A vehicle's own number is found by name instead (VehicleNumberResults, CIV-6048). */
 export function useLiveRouteGroups(
   allVehicles: LiveVehicle[],
   query: string,
@@ -31,8 +23,7 @@ export function useLiveRouteGroups(
       ? allVehicles.filter(v =>
           v.routeShortName.toLowerCase().includes(q) ||
           (v.displayName && v.displayName.toLowerCase().includes(q)) ||
-          (v.headsign && v.headsign.toLowerCase().includes(q)) ||
-          isVehicleNumber(v, q)
+          (v.headsign && v.headsign.toLowerCase().includes(q))
         )
       : allVehicles;
 

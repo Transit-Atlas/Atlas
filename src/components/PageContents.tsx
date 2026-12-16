@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { backLinkLabel } from '../../shared/backLinks';
+import { backLinkLabel, pageTopLinkLabel } from '../../shared/backLinks';
 import AppLink from './ui/AppLink';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -56,7 +56,7 @@ export function activeSectionIndex(tops: readonly number[], viewportHeight: numb
  * landed between sections, kept an earlier section or none). Back at the top nothing is highlighted. A click marks its
  * section active right away and holds it until the scroll it started finishes.
  */
-function useActiveSection(ids: readonly string[]): [string | null, (id: string) => void] {
+function useActiveSection(ids: readonly string[]): [string | null, (id: string) => void, () => void] {
   const [active, setActive] = useState<string | null>(null);
   const lockedUntil = useRef(0);
   const key = ids.join('\n');
@@ -91,12 +91,15 @@ function useActiveSection(ids: readonly string[]): [string | null, (id: string) 
     // `key` stands in for `ids`, so a new array with the same ids does not re-subscribe.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  const select = (id: string) => {
-    setActive(id);
+  const hold = (value: string | null) => {
+    setActive(value);
     lockedUntil.current = Date.now() + CLICK_LOCK_MS;
     window.addEventListener('scrollend', () => { lockedUntil.current = 0; }, { once: true });
   };
-  return [active, select];
+  const select = (id: string) => hold(id);
+  /** Clears the mark at once and holds it clear while the page scrolls back to the top, as a section click holds its section. */
+  const clear = () => hold(null);
+  return [active, select, clear];
 }
 
 /**
@@ -128,7 +131,7 @@ export default function PageContents({ items, title, links, back }: { items: rea
   // Desktop shows the list as a sticky sidebar. Smaller screens start it collapsed so the
   // page title and text are not pushed below the first screen.
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const [active, select] = useActiveSection(items.map(item => item.id));
+  const [active, select, clearActive] = useActiveSection(items.map(item => item.id));
   // A list taller than the window scrolls inside its box (#1279); keep the section being read in view there.
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -174,6 +177,20 @@ export default function PageContents({ items, title, links, back }: { items: rea
     target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     window.history.pushState(null, '', `#${id}`);
   };
+  // The page name above the list takes the reader back to the top: smooth (instant when reduced motion is preferred),
+  // the section part leaves the address by replacing it rather than adding a history entry per click, no section is
+  // marked, as at the top on load, and keyboard focus lands on the page's main heading.
+  const goToTop = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    clearActive();
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    const heading = document.querySelector('main h1');
+    if (heading instanceof HTMLElement) {
+      if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  };
   // CIV-5503 (Ryan: "this should start lower on this page right like the \"on this page\" thing does"): a links-only menu
   // starts at the same height as a full one, whose top leaves room for its "On this page" title.
   // Ryan, on the Generate page's menu: "No need for the on this page on this page bc there is only 1 thing": a page with one
@@ -203,12 +220,15 @@ export default function PageContents({ items, title, links, back }: { items: rea
   return (
     <nav aria-label={ON_THIS_PAGE_LABEL} className={`mb-8 rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-btn)] p-4 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 ${MENU_TOP}`}>
       {title && (
-        <p
-          aria-hidden="true"
-          className={`pointer-events-none absolute left-0 right-0 top-6 hidden truncate text-sm font-black text-[var(--text-primary)] transition-opacity ${TRANSITION_SLOW} motion-reduce:transition-none lg:block ${titleVisible ? 'opacity-100' : 'opacity-0'}`}
+        <a
+          href="#"
+          aria-label={pageTopLinkLabel(title)}
+          tabIndex={titleVisible ? 0 : -1}
+          onClick={goToTop}
+          className={`absolute left-0 right-0 top-6 hidden cursor-pointer truncate text-sm font-black text-[var(--text-primary)] transition-opacity hover:underline ${TRANSITION_SLOW} motion-reduce:transition-none lg:block ${titleVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
         >
           {title}
-        </p>
+        </a>
       )}
       <details key={isDesktop ? 'desktop' : 'compact'} open={isDesktop} className="group">
         <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-black text-[var(--text-muted)] lg:pointer-events-none lg:mb-2 [&::-webkit-details-marker]:hidden">

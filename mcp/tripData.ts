@@ -184,6 +184,12 @@ export async function departuresAtStop(slug: string, stopName: string, day: DayT
   return out?.length ? out : null;
 }
 
+/** CIV-6045: the route names an agency's published timetable holds, or null with no timetable. */
+export async function timetableRouteNames(slug: string): Promise<ReadonlySet<string> | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index && new Set(index.routes.map(([, name]) => name));
+}
+
 /** departuresAtStop's own read, before it keeps only each side's destinations and minutes: every departure with its feed headsign and route (CIV-4789 keeps one direction's by headsign). */
 export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null }>> | null> {
   const store = currentStore();
@@ -194,7 +200,8 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   // CIV-5288 (#1647): with the stops the answer matched (a station's bays and platforms, "Kipling Station at Bus Bay 2"), those
   // stops: matching their name again found none at TTC Kipling and Vaughan Metropolitan Centre, so no combined figure.
   const ids = stopIds?.length ? new Set(stopIds) : null;
-  const at = ((await store.stops(slug)) ?? []).filter(s => stopId ? s.id === stopId : ids ? ids.has(s.id) : stopMatchText(s.name) === want);
+  const allStops = (await store.stops(slug)) ?? [];
+  const at = allStops.filter(s => stopId ? s.id === stopId : ids ? ids.has(s.id) : stopMatchText(s.name) === want);
   const places = [...new Set(at.map(placeOf))];
   // #2227: a place is the parent station, which can hold other platforms (TTC Union's streetcar platform sits under the
   // station with the subway), so only the matched stops' own routes count; #2228: with a route asked for, only that route.
@@ -208,7 +215,10 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   // CIV-4513 (#2315): where the station has several child stops, a matched stop reads its own visits (its bay or platform,
   // filed in the station's shard under its stop id), so Ossington's northbound Bay 2 never pools the southbound bays.
   const keyOf = (s: McpStop) => (s.parent && loaded.get(shardFor(index, s.parent))?.[s.id] ? s.id : placeOf(s));
-  const keys = [...new Set(at.map(keyOf))];
+  // CIV-5928 (Atlas-Internal#1786): where the station's stops are filed one by one, a stop with no visits of its own (OC Transpo's old
+  // "HURDMAN D" id beside the one in use) has no departures; read as the whole station it counted the route a second time.
+  const filedByStop = new Set(allStops.filter(s => s.parent && loaded.get(shardFor(index, s.parent))?.[s.id]).map(s => s.parent));
+  const keys = [...new Set(at.filter(s => !s.parent || !filedByStop.has(s.parent) || keyOf(s) === s.id).map(keyOf))];
   const visitsAt = (k: string) => { const s = at.find(x => x.id === k && x.parent); return loaded.get(shardFor(index, s ? s.parent! : k))?.[k]; };
   const out = keys.map(p => departuresFrom(index, visitsAt, [p], day, routeIds)).filter(deps => deps.length);
   return out.length ? out : null;

@@ -129,8 +129,11 @@ const weekCaptions = (inStudio: boolean) => inStudio ? { aboutLive: true } : { c
 function summaryWidgets(s: AgencySummary, band: DashboardBand, inStudio: boolean, lateNote: string | null): PanelWidget[] {
   const weekLeft = excludingDays(s.weekly);
   const tiles = agencyKpiTiles(s, band, { oneBunchingFigure: inStudio });
+  // CIV-5554 (Ryan: "4 different notices"): Studio's agency card has one note, the late limit and then the days left out, in their own words.
+  const left = weekLeft.title ?? weekLeft.text;
+  const oneNote = inStudio && !!lateNote && !!left;
   return [
-    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} {...weekCaptions(inStudio)} excluding={weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lateNote={lateNote} /> }] : []),
+    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} {...weekCaptions(inStudio)} excluding={oneNote ? null : weekLeft.text} excludingTitle={weekLeft.title ?? undefined} lateNote={oneNote ? `${lateNote} ${left}.` : lateNote} /> }] : []),
   ];
 }
 
