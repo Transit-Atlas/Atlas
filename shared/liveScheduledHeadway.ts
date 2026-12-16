@@ -208,12 +208,14 @@ export function liveNotRunningNow(
   now: Date = new Date(),
 ): string | null {
   const route = liveRouteNow(fc, slug, routeShortName, now);
-  if (!route) return null;
-  const line = notRunningLine(route.rows, route.period, liveServiceMinute(slug, now));
-  if (line == null || liveServiceMinute(slug, now) < MINUTES_PER_DAY) return line;
+  const minute = liveServiceMinute(slug, now);
+  const line = route && notRunningLine(route.rows, route.period, minute);
+  // A route with no service the day before (a weekday-only one early on a Monday) has the morning's trips to go by.
+  if ((route && line == null) || minute < MINUTES_PER_DAY) return line;
   // CIV-6247: before 6 AM the new day's own first trips may be out already (notRunningLine's `newDay`).
   const newDay = liveRouteNow(fc, slug, routeShortName, now, null, dayTypeOfDow(localDow(now.getTime(), LIVE_AGENCY_TIMEZONES[slug])));
-  return notRunningLine(route.rows, route.period, liveServiceMinute(slug, now), newDay?.rows ?? []);
+  const period = route?.period ?? newDay?.period;
+  return period ? notRunningLine(route?.rows ?? [], period, minute, newDay?.rows ?? []) : null;
 }
 
 /**
@@ -226,8 +228,8 @@ export function notRunningLine(rows: ReadonlyArray<object>, period: TimePeriod, 
   const at = scheduledAtMinute(rows as Parameters<typeof routeRuns>[0], minute);
   const morning = minute >= MINUTES_PER_DAY ? scheduledAtMinute(newDay as Parameters<typeof routeRuns>[0], minute - MINUTES_PER_DAY) : null;
   if (morning?.running) return null;
-  if (at && !at.running) {
-    const next = [at.next, morning?.next != null ? morning.next + MINUTES_PER_DAY : null].filter((t): t is number => t != null);
+  if (at ? !at.running : rows.length === 0 && morning) {
+    const next = [at?.next, morning?.next != null ? morning.next + MINUTES_PER_DAY : null].filter((t): t is number => t != null);
     return liveNotRunningText(next.length ? clockTime(Math.min(...next)) : null);
   }
   return noTripsInPeriodLine(rows as Array<{ departuresByHour?: Record<string, number> | null }>, period);

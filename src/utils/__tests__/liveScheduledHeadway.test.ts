@@ -81,6 +81,11 @@ describe('not running right now (CIV-5765, CIV-5788)', () => {
     const tuesday = (hhmm: string) => new Date(`2026-12-15T${hhmm}:00-05:00`);
     expect(liveNotRunningNow(miway108, 'miway', '108', tuesday('03:00'))).toBe(liveNotRunningText('5:12 AM'));
     expect(liveNotRunningNow(miway108, 'miway', '108', tuesday('05:13'))).toBeNull();
+    // Monday: Sunday has no 108 at all, so only the morning's trips can say. A Sunday evening and a Saturday night still say nothing.
+    expect(liveNotRunningNow(miway108, 'miway', '108', at('03:00'))).toBe(liveNotRunningText('5:12 AM'));
+    expect(liveNotRunningNow(miway108, 'miway', '108', at('05:13'))).toBeNull();
+    expect(liveNotRunningNow(miway108, 'miway', '108', new Date('2026-12-13T20:00:00-05:00'))).toBeNull();
+    expect(liveNotRunningNow(miway108, 'miway', '108', new Date('2026-12-13T03:00:00-05:00'))).toBeNull();
     // The night's timetable alone says otherwise at 5:13: the fault itself.
     const rows = miway108.features.map(f => f.properties as object);
     expect(notRunningLine(rows, 'overnight', 24 * 60 + 5 * 60 + 13)).toBe(liveNotRunningText(null));
