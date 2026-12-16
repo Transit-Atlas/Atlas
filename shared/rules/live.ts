@@ -467,3 +467,23 @@ export const SWAP_OFF_SEC = 900;
 /** ...when another scheduled trip on the same pattern fits within this many seconds at this share of stops. */
 export const SWAP_FIT_SEC = 180;
 export const SWAP_FIT_SHARE = 0.8;
+
+/**
+ * CIV-6170: the most routes whose whole analysis files (0.8 to 1.9 MB each) a page or the live reader opens together, for a
+ * build from before the small network and gaps files. The live reader has 128 MB; the TTC had 33 such routes when this was set.
+ */
+export const LIVE_WHOLE_FILES_MAX = 40;
+/** CIV-6170: the most text the live reader keeps of the analysis files it has opened, in characters; the oldest go first. */
+export const LIVE_READER_KEPT_CHARS = 24_000_000;
+
+/**
+ * CIV-6170: the most each small whole-agency file may weigh, in bytes: as written, and compressed as a person downloads it.
+ * Set a little above the TTC, the largest (199 routes shown, 2026-12-16): lines 2.33 MB, 0.91 compressed; one part of the day's
+ * figures at most 1.04 MB, 0.29 compressed; gaps about 2.9 MB for 220 routes (read by the live reader only). The daily build
+ * refuses a file over its limit and keeps the agency's last ones, so no agency can bring the old downloads back.
+ */
+export const LIVE_FILE_LIMITS = {
+  lines: { bytes: 3_000_000, compressed: 1_200_000 },
+  figures: { bytes: 1_300_000, compressed: 400_000 },
+  gaps: { bytes: 3_500_000, compressed: 1_800_000 },
+} as const;

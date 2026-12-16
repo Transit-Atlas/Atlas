@@ -28,10 +28,12 @@ async function loadHandlers() {
   const { default: liveTripsToday } = await import('./local-api/live-trips-today.js');
   handlers['/api/live-trips-today'] = liveTripsToday.fetch;
   const { default: liveGapsNow } = await import('./local-api/live-gaps-now.js');
+  const { default: liveNetwork } = await import('./local-api/live-network.js');
   const { default: liveDashboard } = await import('./local-api/live-dashboard.js');
   handlers['/api/live-segments'] = liveSegments.fetch;
   handlers['/api/live-recent'] = liveRecent.fetch;
   handlers['/api/live-gaps-now'] = liveGapsNow.fetch;
+  handlers['/api/live-network'] = liveNetwork.fetch;
   const { default: liveLateness } = await import('./local-api/live-lateness.js');
   handlers['/api/live-lateness'] = liveLateness.fetch;
   handlers['/api/live-dashboard'] = liveDashboard.fetch;

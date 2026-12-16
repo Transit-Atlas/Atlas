@@ -42,6 +42,10 @@ import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, failed
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
 import type { AgencySummary } from '../../shared/liveAgency';
+import { LIVE_FILE_LIMITS } from '../../shared/rules/live';
+import { liveFileOverLimit } from '../lib/liveFileLimits';
+import { LIVE_GAPS_FILE_PERIODS, liveGapsFileName, packRouteGaps, type LiveGapsFile } from '../../shared/liveGapsFile';
+import { LIVE_NETWORK_BANDS, liveNetworkBandFileName, liveNetworkFigures, liveNetworkLines, liveNetworkLinesFileName } from '../../shared/liveNetworkFile';
 
 const { opt, dryRun, days, work, log, only } = liveRunOptions(process.argv.slice(2), 'studio-live', { '--run-id': 'value' });
 const runId = opt('--run-id') ?? process.env.GITHUB_RUN_ID ?? new Date().toISOString().replace(/\D/g, '').slice(0, 14);
@@ -95,6 +99,32 @@ function runShell(script: string, args: string[]): boolean {
   appendFileSync(log, `\n$ ${script} ${args.join(' ')}\n${r.stdout ?? ''}${r.stderr ?? ''}exit ${r.status}\n`);
   countPartway(r.stdout);
   return r.status === 0;
+}
+
+/**
+ * CIV-6170: the small whole-agency files, so no page or reader opens every route's own: the gaps file for each part of the day
+ * (local-api/live-gaps-now.ts) and the network page's lines and figures (local-api/live-network.ts). One route is read at a time.
+ */
+function networkFiles(slug: string, outDir: string, routes: ReadonlyMap<string, { file: string; v3?: LiveV3 }>): string[] {
+  const gaps = new Map(LIVE_GAPS_FILE_PERIODS.map(p => [p, { v: 1, routes: {} } as LiveGapsFile]));
+  const v3s = new Map<string, LiveV3>();
+  for (const [route, r] of routes) {
+    const analysis = JSON.parse(readFileSync(r.file, 'utf8')) as Parameters<typeof packRouteGaps>[0] & { v3?: LiveV3 };
+    for (const [period, file] of gaps) file.routes[route] = packRouteGaps(analysis, period);
+    if (analysis.v3) v3s.set(route, analysis.v3);
+  }
+  const write = (kind: keyof typeof LIVE_FILE_LIMITS, name: string, body: unknown) => {
+    const text = JSON.stringify(body), over = liveFileOverLimit(kind, text);
+    if (over) throw new LiveBuildFailed(`size: ${name} ${over}`);
+    const f = join(outDir, name);
+    writeFileSync(f, text);
+    return f;
+  };
+  return [
+    ...[...gaps].map(([period, file]) => write('gaps', liveGapsFileName(slug, period), file)),
+    write('lines', liveNetworkLinesFileName(slug), liveNetworkLines(slug, v3s)),
+    ...LIVE_NETWORK_BANDS.map(band => write('figures', liveNetworkBandFileName(slug, band), liveNetworkFigures(slug, v3s, band))),
+  ];
 }
 
 /**
@@ -189,6 +219,7 @@ for (const slug of building.filter(s => !only || only.includes(s))) {
       writeFileSync(network, JSON.stringify(speedNetworkFile(slug, speed, route => summary?.routes.find(x => x.route === route)?.titleLabel)));
       files.push(network);
     }
+    files.push(...networkFiles(slug, a.outDir, a.routes));
     built[slug] = { files, ...weeks };
   } catch (e) {
     // CIV-5256: an agency recorded for under a day (just added) keeps its last files, if any; it hasn't failed.

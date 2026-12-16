@@ -3,8 +3,7 @@
  * daily cloud Studio build still fetched and collected only the old 33 hand list, so routes outside it had no
  * "min apart now", no live gap colours and no Studio week figures. Guard: the Studio build takes the routes the
  * analysis wrote (as the agency summary reads them), fetches every route, and analyses three at a time as the
- * weekly run does; the gaps-now reader works through the summary's routes a few at a time instead of holding
- * every route's analysis file at once. The old list itself stays only for the v1 archive filter and the analysis
+ * weekly run does; and no page or reader opens every route's own file (shared/liveGapsFile.ts, shared/liveNetworkFile.ts). The old list itself stays only for the v1 archive filter and the analysis
  * run's failure gate.
  */
 import { readFileSync } from 'node:fs';
@@ -56,13 +55,16 @@ describe('no Live or Studio reader is gated by a hand-kept TTC route list (CIV-6
   });
 });
 
-describe('the gaps-now reader reads every summary route a few at a time (CIV-6170)', () => {
-  const src = read('local-api/live-gaps-now.ts');
+describe('no page or reader opens every route\'s own file (CIV-6170)', () => {
+  it('the daily build writes the small whole-agency files with each agency it rebuilds', () => {
+    expect(read('scripts/studio/studio-live-cloud.ts')).toMatch(/files\.push\(\.\.\.networkFiles\(slug, a\.outDir, a\.routes\)\)/);
+  });
 
-  it('no hand-kept TTC list limits it, and it does not read every route at once', () => {
-    expect(src).not.toMatch(/LIVE_TTC_FOLLOWED_ROUTES/);
-    expect(src).not.toMatch(/Promise\.all\(summary\.routes\.map/);
-    expect(src).toMatch(/for \(let i = 0; i < summary\.routes\.length; i \+= ROUTES_AT_A_TIME\)/);
-    expect(src).toMatch(/summary\.routes\.slice\(i, i \+ ROUTES_AT_A_TIME\)/);
+  it('the gaps reader and the network page open every route only for a build without them, and never past the cap', () => {
+    const reader = read('local-api/live-gaps-now.ts');
+    expect(reader).not.toMatch(/LIVE_TTC_FOLLOWED_ROUTES/);
+    expect(reader).toMatch(/liveGapsFileName\(slug, period\)/);
+    expect(reader).toMatch(/summary\.routes\.length <= LIVE_WHOLE_FILES_MAX/);
+    expect(read('src/apps/live/components/tool/useNetworkData.ts')).toMatch(/routes\.length <= LIVE_WHOLE_FILES_MAX/);
   });
 });

@@ -12,13 +12,12 @@ import { liveRouteIdNames } from '../shared/livePollingConfig.js';
 import { liveAgencyDayHour } from '../shared/liveScheduledHeadway.js';
 import { periodKeyForHour } from '../shared/config.js';
 import { routeGapsNow, type NetworkGapsNow } from '../shared/liveGapsNow.js';
+import { liveGapsFileName, unpackRouteGaps, type LiveGapsFile } from '../shared/liveGapsFile.js';
+import { LIVE_WHOLE_FILES_MAX } from '../shared/rules/live.js';
 import { liveRouteNumber, type AgencySummary } from '../shared/liveAgency.js';
 import { routeNames } from './routeNames.js';
 
 const CACHE_MS = 30_000;
-/** Routes read at a time (CIV-6170): the summary now names every analysed route (about 220 for the TTC, not 33), and
- * reading and parsing every route's analysis file at once is more than the reader should hold at once. */
-const ROUTES_AT_A_TIME = 8;
 const cache = new Map<string, { at: number; body: string }>();
 
 function json(body: unknown, status = 200, cacheControl = 'no-store'): Response {
@@ -46,15 +45,27 @@ async function handler(req: Request): Promise<Response> {
     const idNames = [...liveRouteIdNames(slug, names), ...names];
     const snapshots = await source.snapshots(slug, now - NOW_WINDOW_MIN * 60, now);
     const routes: NetworkGapsNow['routes'] = {};
-    // Every route the summary ranks (held routes keep no colour, as before); a few at a time, each figure unchanged.
-    for (let i = 0; i < summary.routes.length; i += ROUTES_AT_A_TIME) {
-      await Promise.all(summary.routes.slice(i, i + ROUTES_AT_A_TIME).map(async row => {
+    const idsOf = (short: string) => new Set(idNames.filter(([, n]) => n.shortName === short).map(([id]) => id));
+    // CIV-6170: the one small file the daily build writes for this part of the day. A build from before it has none, so its
+    // routes' own files are read, as before; never for more routes than the reader can hold (LIVE_WHOLE_FILES_MAX).
+    const packed = period ? await files.read(liveGapsFileName(slug, period)).catch(() => null) : null;
+    if (packed && period) {
+      const file = JSON.parse(packed) as LiveGapsFile;
+      for (const row of summary.routes) {
+        const route = file.routes[row.route];
+        const ids = idsOf(liveRouteNumber(row));
+        if (!route || !ids.size) continue;
+        const dirs = routeGapsNow(unpackRouteGaps(route, period), snapshots, ids, now, period);
+        if (dirs.length) routes[row.route] = dirs;
+      }
+    } else if (summary.routes.length <= LIVE_WHOLE_FILES_MAX) {
+      await Promise.all(summary.routes.map(async row => {
         // The route's analysis, named by the summary's route key (the file the card reads), and its route_ids as live-recent
         // finds them: by the short name the card asks with.
         const short = liveRouteNumber(row);
         const file = await files.read(`${slug}-${row.route}-segments.json`).catch(() => null) ?? (short !== row.route ? await files.read(`${slug}-${short}-segments.json`).catch(() => null) : null);
         if (!file) return;
-        const ids = new Set(idNames.filter(([, n]) => n.shortName === short).map(([id]) => id));
+        const ids = idsOf(short);
         if (!ids.size) return;
         const dirs = routeGapsNow(JSON.parse(file), snapshots, ids, now, period);
         if (dirs.length) routes[row.route] = dirs;
