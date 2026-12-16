@@ -66,6 +66,12 @@ export const pageOf = (args: Args): { from: number; size: number } => ({
   size: args.limit != null ? Math.max(1, Math.min(LIST_PAGE_MAX, Number(args.limit))) : LIST_PAGE_DEFAULT,
 });
 /**
+ * Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered
+ * for named. A route asked for by its own name (routeAskedByOwnName) carries no such note.
+ */
+export const noExactRouteNameNote = <R extends Pick<data.RouteRows, 'shortName' | 'name' | 'longName'>>(found: R | null | undefined, asked: unknown, foundLabel: string) =>
+  found && !data.routeAskedByOwnName(found, String(asked ?? '')) ? { noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch(asked, foundLabel) } : {};
+/**
  * CIV-5280 (Atlas-Internal#1639): a schedule that has ended, but under ENDED_SCHEDULE_HIDE_DAYS days ago, still has its
  * figures; every tool says it has ended, in these words. NFTA (ended 2026-12-05) read as current in compare_agencies and
  * list_agencies.
@@ -264,6 +270,8 @@ export function needPeriod(p: unknown, nowToo = false) {
 export function window(args: Args): { start: number; end: number; label: string; periods: string[] } | null {
   if (args.from_time == null && args.to_time == null) return null;
   const start = data.parseClock(args.from_time ?? '0:00'), clockEnd = data.parseClock(args.to_time ?? '24:00');
+  // Both times given and equal spans nothing, not a day: say so instead of reading it as 24 hours past midnight.
+  if (args.from_time != null && args.to_time != null && start != null && start === clockEnd) throw inputError('Give an end time after the start time: from_time and to_time are the same, so the window spans nothing. To run past midnight, give the end earlier on the clock, such as "22:00" and "04:00".');
   // A window that ends earlier on the clock runs past midnight (10 PM to 4 AM), read as the schedule writes it (to 28:00).
   const end = clockEnd != null && start != null && clockEnd <= start && clockEnd + MINUTES_PER_DAY - start <= MINUTES_PER_DAY ? clockEnd + MINUTES_PER_DAY : clockEnd;
   if (start == null || end == null || end <= start) throw inputError('Give the window as from_time and to_time, such as "10:00" and "18:00", or "22:00" and "04:00" past midnight.');
@@ -274,11 +282,6 @@ export async function withAlso(a: Awaited<ReturnType<typeof needAgency>>, args: 
   const more = await Promise.all((Array.isArray(args.also_agencies) ? args.also_agencies : []).map(q => needAgency(q)));
   return [a, ...more].filter((x, i, all) => all.findIndex(y => y.slug === x.slug) === i);
 }
-/** Trip times read the schedule file on this Mac, which can be older than the schedule behind the map's figures: say so first. */
-// CIV-3115: no note for a feed with no end date, whose lastFeedExpiry is only the placeholder cap.
-export const staleNote = (a: { slug?: string; timezone?: string | null; lastFeedExpiry?: string | null; noFeedEnd?: boolean }, ends: string | null) => (ends && a.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, agencyTodayIso(a.slug, a.timezone).replace(/-/g, '')) && ends < a.lastFeedExpiry
-  ? { scheduleWarning: `These trip times come from an older schedule file on this Mac (service to ${isoDate(ends)}); the map's figures use the current one (to ${validThrough(a)}). Times may have changed since.` }
-  : {});
 export const windowNote = (w: { label: string; periods: string[] }) => `The window ${w.label} overlaps these Atlas periods: ${w.periods.join(', ')}. Hourly figures are the typical wait in trips leaving that hour.`;
 
 /** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone. */

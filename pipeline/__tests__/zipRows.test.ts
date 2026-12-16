@@ -55,4 +55,12 @@ describe('zipCsvRows', () => {
     expect(await zipCsvRows(zip, 'nope.txt')).toEqual([]);
     expect(await zipCsvRows(zip, 'folder.txt')).toEqual([]);
   });
+
+  it('refuses an entry too large once unzipped', async () => {
+    await expect(zipCsvRows(await buildZip(), 'agency.txt', { maxEntryBytes: 5 })).rejects.toThrow(/too large once unzipped/);
+  });
+
+  it('refuses a zip whose files together are too large once unzipped, even when the entry read is small', async () => {
+    await expect(zipCsvRows(await buildZip(), 'agency.txt', { maxTotalBytes: 10 })).rejects.toThrow(/too large once unzipped/);
+  });
 });

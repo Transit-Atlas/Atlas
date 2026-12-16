@@ -6,11 +6,11 @@ name: "History: backfill a new agency (dry run)"
 # R2 keys; the sidecars, a sha256 list of the zips and the report upload as an artifact. Uploading them is a separate,
 # approved step (Ryan's go), never this workflow.
 #
-# A workflow not on the default branch cannot be dispatched, so a tag dryrun/civ-536-<slug>-* runs <slug>.
+# A workflow not on the default branch cannot be dispatched, so a tag histdry/civ-536-<slug>-* runs <slug>.
 on:
   push:
     tags:
-      - 'dryrun/civ-536-*'
+      - 'histdry/civ-536-*'
   workflow_dispatch:
     inputs:
       ref:
@@ -54,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -64,7 +64,7 @@ jobs:
       - name: Pick the slug
         run: |
           slug="$SLUG_INPUT"
-          if [ -z "$slug" ]; then slug="$(node -e "const r=process.env.REF_NAME.replace(/^dryrun\/civ-536-/,'');const s=Object.keys(require('./config/history-backfill-sources.json')).filter(k=>r===k||r.startsWith(k+'-')).sort((a,b)=>b.length-a.length)[0];if(!s)process.exit(1);console.log(s)")" || { echo "no slug in config/history-backfill-sources.json matches $REF_NAME"; exit 1; }; fi
+          if [ -z "$slug" ]; then slug="$(node -e "const r=process.env.REF_NAME.replace(/^histdry\/civ-536-/,'');const s=Object.keys(require('./config/history-backfill-sources.json')).filter(k=>r===k||r.startsWith(k+'-')).sort((a,b)=>b.length-a.length)[0];if(!s)process.exit(1);console.log(s)")" || { echo "no slug in config/history-backfill-sources.json matches $REF_NAME"; exit 1; }; fi
           [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad slug: $slug"; exit 1; }
           echo "SLUG=$slug" >> "$GITHUB_ENV"
       - name: Check the timezone

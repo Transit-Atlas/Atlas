@@ -16,6 +16,13 @@ export const MAP_KEY_FREQUENCY = 'Frequency';
 export const MAP_KEY_FREQUENCY_UNIT = '(min)';
 
 /**
+ * CIV-6107: the Live map's key heading. Its colours are Studio's Frequency view's colours (MAP_KEY_FREQUENCY,
+ * liveGapColour): the same tiers, now reading how far apart the vehicles really are, so the heading adds "now",
+ * as Studio's card rows say "apart now". Grey beside it is the not-measured line (NOT_MEASURED_LABEL).
+ */
+export const MAP_KEY_FREQUENCY_NOW = 'Frequency now';
+
+/**
  * CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): the map key entry beside the
  * faded line drawn where a route card row reads a number with start/stop words but the map has no colour for it.
  * Placeholder wording, for Editorial (CIV-4304).

@@ -170,6 +170,21 @@ async function refuseExcluded(q: string, exact: boolean): Promise<void> {
   if (note) throw new Error(note);
 }
 
+/**
+ * CIV-4786: of an exact tie, the one name typed letter for letter wins over one that differs only in case ("Metra" is
+ * Metra (Chicago); Muscogee County's agency is named "METRA"). Any other tie has no winner.
+ * Only where every hit answers to the name as its own short name or name (never through an id or a bracketed name), so
+ * "RTC" stays asked about (#1869: RTC Québec's id and RTC Southern Nevada's bracketed name).
+ * An agency's own names: its short name, its name, and its name before a bracketed place ("Metra" of "Metra (Chicago)").
+ */
+export function caseExactOwnNameWinner(query: string, hits: CatalogAgency[], shortNameOf: (a: CatalogAgency) => string): CatalogAgency | null {
+  const q = query.trim().toLowerCase();
+  const ownNames = (a: CatalogAgency) => [shortNameOf(a), a.name, a.name.replace(/\s*\([^()]+\)\s*$/, '')];
+  if (!hits.every(a => ownNames(a).some(n => n.toLowerCase() === q))) return null;
+  const sameCase = hits.filter(a => ownNames(a).includes(query.trim()));
+  return sameCase.length === 1 ? sameCase[0] : null;
+}
+
 export async function findAgency(query: string, list?: CatalogAgency[]): Promise<CatalogAgency | null> {
   list ??= await availableAgencies();
   const meta = await store.meta();
@@ -190,15 +205,9 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   const strict = list.filter(a => (meta.get(a.slug)?.shortName ?? '').toLowerCase() === q || a.slug === q || a.name.toLowerCase() === q || abbreviations(a).includes(q));
   const exact = strict.length ? [...new Set([...strict, ...list.filter(a => bracketed(a) === q)])] : [];
   if (exact.length === 1) return exact[0];
-  // CIV-4786: of an exact tie, the one name typed letter for letter wins over one that differs only in case ("Metra" is
-  // Metra (Chicago); Muscogee County's agency is named "METRA"). Any other tie is still asked about.
-  // Only where every hit answers to the name as its own short name or name (never through an id or a bracketed name), so
-  // "RTC" stays asked about (#1869: RTC Québec's id and RTC Southern Nevada's bracketed name).
-  // An agency's own names: its short name, its name, and its name before a bracketed place ("Metra" of "Metra (Chicago)").
-  const ownNames = (a: CatalogAgency) => [meta.get(a.slug)?.shortName ?? '', a.name, a.name.replace(/\s*\([^()]+\)\s*$/, '')];
-  const byOwnName = exact.every(a => ownNames(a).some(n => n.toLowerCase() === q));
-  const sameCase = byOwnName ? exact.filter(a => ownNames(a).includes(query.trim())) : [];
-  if (sameCase.length === 1) return sameCase[0];
+  // CIV-4786: an exact tie the name as typed settles (caseExactOwnNameWinner); any other tie is still asked about.
+  const winner = caseExactOwnNameWinner(query, exact, a => meta.get(a.slug)?.shortName ?? '');
+  if (winner) return winner;
   if (exact.length > 1) throw several(exact);
   await refuseExcluded(q, true);
   const op = operatorNamed(query, list);

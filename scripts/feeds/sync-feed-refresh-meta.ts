@@ -1,6 +1,6 @@
 #!/usr/bin/env npx tsx
 /**
- * Sync scheduleCron in public/data/feed-refresh.json from refresh-feeds.yml.
+ * Sync scheduleCron in public/data/feed-refresh.json from refresh-monday.yml.
  * lastCompletedAt lives on R2 (atlas/feed-refresh-meta.json), not in git.
  *
  *   npm run sync-feed-refresh-meta
@@ -8,12 +8,12 @@
 import { readFileSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 
-const ymlPath = resolve('.github/workflows/refresh-feeds.yml');
+const ymlPath = resolve('.github/workflows/refresh-monday.yml');
 const outPath = resolve('public/data/feed-refresh.json');
 
 function extractScheduleCron(yml: string): string {
   const match = yml.match(/^\s*-\s*cron:\s*['"]([^'"]+)['"]/m);
-  if (!match) throw new Error('No schedule cron found in refresh-feeds.yml');
+  if (!match) throw new Error('No schedule cron found in refresh-monday.yml');
   return match[1];
 }
 

@@ -82,7 +82,12 @@ export function periodSectionProps<P extends ShapeProperties>(p: P, period: Peri
   // one-piece direction whose piece has no reading in the period ("limited") is coloured with the card's figure for the row
   // (routeCardDisplayHeadway, the number the route card shows); with none, each stop keeps its own value. BC Transit Nanaimo 40
   // toward Downtown, weekday PM peak: the card says every 15, and the first 17 stops no longer read 30 over a one-minute gap.
-  const pieceValue = !piece ? null : piece.t !== 'limited' ? piece.v : routeCardDisplayHeadway(p, period);
+  // CIV-6022 (#1861): a one-piece direction whose steady service starts or stops partway through the period (a `tail` reading) is
+  // never drawn slower than the line under it, whose figure is the filter's (baseLine): Spokane 1 eastbound, weekday AM peak, was
+  // amber at its full-window 18 over a green line and card. A wait the filter counts is in that figure, so it still shows (Spokane
+  // 28, no bus before 6:42 AM, stays at 60); a direction faster than its line keeps its own colour.
+  const baseLine = routeFilterColourHeadway(p, period) ?? lineValue;
+  const pieceValue = !piece ? null : piece.t === 'tail' ? Math.min(piece.v, baseLine) : piece.t !== 'limited' ? piece.v : routeCardDisplayHeadway(p, period);
   // CIV-3255 (#1847, Ryan, 2026-11-28, "1": "Yes, each part is one colour, from its own figure"): a direction with more than one piece
   // running in the period (a trunk and branches) colours each part as one: a trunk stop (trunkStopMask) as the trunk's reading, a stop
   // of the row's own branch (the piece whose stops this row carries) as that branch's. A part with no reading in the period, or a stop
@@ -112,8 +117,7 @@ export function periodSectionProps<P extends ShapeProperties>(p: P, period: Peri
   });
   // #2201 (CIV-4247): sections skip runs in the tier the base line is drawn in, read with the base line's own colour
   // expression (routeFilterColourHeadway), so with the main-line look (TRUNK_FILTER_ENABLED: the base line reads the trunk)
-  // a slower branch is drawn in its own colour, as CIV-1822 intends. No colour (no qualifying service): the direction's value.
-  const baseLine = routeFilterColourHeadway(p, period) ?? lineValue;
+  // a slower branch is drawn in its own colour, as CIV-1822 intends. No colour (no qualifying service): the direction's value (baseLine).
   return { ...p, stopTiers, stopHeadways, tier: tierOfHeadway(baseLine)! };
 }
 
