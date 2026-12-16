@@ -13,6 +13,8 @@ export interface RankedBar {
   fill: string;
   /** What the bar is, as one sentence (its accessible name). */
   sentence: string;
+  /** Text under the row. Outside the row's button, so it can hold something to open. */
+  under?: ReactNode;
 }
 
 /**
@@ -40,24 +42,26 @@ export default function RankedBars({ bars: allBars, max, label, details, default
   return (
     <div role="group" aria-label={label} aria-details={details} className="space-y-3 select-none" onMouseLeave={clear}>
       {bars.map(bar => (
-        <button
-          key={bar.key}
-          type="button"
-          aria-label={bar.sentence}
-          {...partEvents(bar.key)}
-          style={{ gridTemplateColumns: `${labelWidth} 1fr 3rem` }}
-          className={`grid w-full cursor-pointer items-center gap-3 rounded-sm border-0 bg-transparent p-0 text-left outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${CHART_TEXT}`}
-        >
-          <span>
-            <span data-active={active === bar.key ? 'true' : undefined} className={`-mx-1.5 inline-block rounded-md px-1.5 py-0.5 leading-4 ${HOVER_TRANSITION}`}
-              style={active === bar.key ? { background: ACTIVE_BG } : undefined}>{bar.label}</span>
-          </span>
-          <span className="block h-3 overflow-hidden rounded-full bg-[var(--bg-stat)]" aria-hidden="true">
-            <span className="block h-full rounded-full opacity-90 transition-opacity"
-              style={{ width: `${(bar.value / max) * 100}%`, background: bar.fill, opacity: faded(bar.key) ? FADED_OPACITY : undefined }} />
-          </span>
-          <span className={`text-right ${CHART_COUNT}`}>{countText(bar.value)}</span>
-        </button>
+        <div key={bar.key}>
+          <button
+            type="button"
+            aria-label={bar.sentence}
+            {...partEvents(bar.key)}
+            style={{ gridTemplateColumns: `${labelWidth} 1fr 3rem` }}
+            className={`grid w-full cursor-pointer items-center gap-3 rounded-sm border-0 bg-transparent p-0 text-left outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${CHART_TEXT}`}
+          >
+            <span>
+              <span data-active={active === bar.key ? 'true' : undefined} className={`-mx-1.5 inline-block rounded-md px-1.5 py-0.5 leading-4 ${HOVER_TRANSITION}`}
+                style={active === bar.key ? { background: ACTIVE_BG } : undefined}>{bar.label}</span>
+            </span>
+            <span className="block h-3 overflow-hidden rounded-full bg-[var(--bg-stat)]" aria-hidden="true">
+              <span className="block h-full rounded-full opacity-90 transition-opacity"
+                style={{ width: `${(bar.value / max) * 100}%`, background: bar.fill, opacity: faded(bar.key) ? FADED_OPACITY : undefined }} />
+            </span>
+            <span className={`text-right ${CHART_COUNT}`}>{countText(bar.value)}</span>
+          </button>
+          {bar.under && <div className={`mt-1 ${CHART_TEXT}`}>{bar.under}</div>}
+        </div>
       ))}
     </div>
   );

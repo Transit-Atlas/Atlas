@@ -1,3 +1,4 @@
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 export interface MenuOption<K extends string> { key: K; label: string }
@@ -41,6 +42,7 @@ export default function MenuButton<K extends string>(props: {
     if (props.multiple) { props.onToggle(k); return; }
     props.onChange(k); setOpen(false); button.current?.focus();
   };
+  useEscapeKey(() => { setOpen(false); button.current?.focus(); }, open);
   const onButtonKey = (e: KeyboardEvent) => {
     if (['ArrowDown', 'Enter', ' '].includes(e.key)) { e.preventDefault(); show(first()); }
     if (e.key === 'ArrowUp') { e.preventDefault(); show(options.length - 1); }
@@ -48,7 +50,6 @@ export default function MenuButton<K extends string>(props: {
   const onItemKey = (e: KeyboardEvent, i: number) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setFocus((i + 1) % options.length); }
     if (e.key === 'ArrowUp') { e.preventDefault(); setFocus((i - 1 + options.length) % options.length); }
-    if (e.key === 'Escape') { e.preventDefault(); setOpen(false); button.current?.focus(); }
     if (e.key === 'Tab') setOpen(false);
   };
   return (
