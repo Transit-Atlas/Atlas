@@ -32,7 +32,9 @@ export function useDialogFocus(containerRef: RefObject<HTMLElement | null>, open
       const active = document.activeElement;
       const inside = active instanceof Node && container.contains(active);
       if (event.shiftKey) {
-        if (!inside || active === items[0]) {
+        // The container itself counts as the first stop: it holds focus when the dialog has no control yet or
+        // after a click on its padding, and Shift+Tab from there must wrap, not step behind the dialog.
+        if (!inside || active === items[0] || active === container) {
           event.preventDefault();
           items[items.length - 1].focus();
         }

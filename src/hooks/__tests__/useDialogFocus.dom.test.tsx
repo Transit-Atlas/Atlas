@@ -40,6 +40,14 @@ describe('useDialogFocus (CIV-6113)', () => {
     expect(document.activeElement).toBe(last);
   });
 
+  it('wraps Shift+Tab from the dialog container itself to the last control', () => {
+    render(<Harness open />);
+    const dialog = screen.getByRole('dialog', { name: 'Test dialog' });
+    dialog.focus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Last' }));
+  });
+
   it('returns focus to the opener on close', () => {
     const { rerender } = render(<Harness open={false} />);
     const opener = screen.getByRole('button', { name: 'Opener' });

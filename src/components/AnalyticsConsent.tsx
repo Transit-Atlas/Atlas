@@ -1,5 +1,5 @@
 import { BACK_PLACES, backLinkLabel } from '../../shared/backLinks';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAnalyticsConsent, initAnalytics, setAnalyticsConsent, type AnalyticsConsent } from '../lib/analytics';
 import { privacyRegionCountry } from '../lib/privacyRegion';
 import { isLocalHost } from '../../shared/internalTest';
@@ -10,6 +10,8 @@ import ArrowLink from './ui/ArrowLink';
 import PanelHeader from './ui/PanelHeader';
 import { CLOSE_PLACES, closeLabel, ANALYTICS_CONSENT_PROMPT, ANALYTICS_SETTING_NOTE, PRIVACY_SETTINGS_TITLE, ANALYTICS_CONSENT_LABEL, READ_PRIVACY_POLICY_LABEL, TOGGLE_ANALYTICS_LABEL, UMAMI_NOTE, ANALYTICS_SETTINGS_INTRO, GOOGLE_ANALYTICS_NAME, ANALYTICS_CONSENT_ALLOW, ANALYTICS_CONSENT_DECLINE } from '../../shared/noticeCopy';
 import { PRIVACY_PATH } from '../../shared/pagePaths';
+import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 declare global { interface Navigator { globalPrivacyControl?: boolean } }
 
@@ -18,8 +20,12 @@ const STRICT_COUNTRIES = new Set(['AT','BE','BG','HR','CY','CZ','DK','EE','FI','
 function Controls({ onClose }: { onClose: () => void }) {
   const [consent, setConsent] = useState<AnalyticsConsent | null>(getAnalyticsConsent());
   const choose = (value: AnalyticsConsent) => { setAnalyticsConsent(value); setConsent(value); };
+  // CIV-6113: this dialog is modal, so focus moves in on open, Tab stays inside, and Escape closes it, as in every other dialog.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true);
+  useEscapeKey(onClose);
   return <div className={`fixed inset-0 ${Z_MODAL_TOP}`} onClick={onClose}>
-    <div className={`${DROPDOWN_PANEL} ${dropdownAnim(true)}`} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="privacy-settings-title">
+    <div ref={dialogRef} tabIndex={-1} className={`${DROPDOWN_PANEL} ${dropdownAnim(true)}`} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="privacy-settings-title">
       <PanelHeader titleId="privacy-settings-title" title={PRIVACY_SETTINGS_TITLE} onBack={onClose} backLabel={backLinkLabel(BACK_PLACES.aboutAtlas)} onClose={onClose} closeLabel={closeLabel(CLOSE_PLACES.privacySettings)} />
       <div className="overflow-y-auto px-5 py-4 space-y-5 text-xs">
         <p className="leading-relaxed text-[var(--text-dim)]">{ANALYTICS_SETTINGS_INTRO}</p>

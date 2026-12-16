@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Keyboard navigation now works through the site's pages and dialogs**: a skip link in the header jumps past it, a new page starts focus on its title, dialogs keep focus inside and give it back on close, filter menus close with Escape, and search boxes show a ring when tabbed to.
 - **Escape now closes one layer at a time**: pressing it in a filter menu, the report form or a chart's wide view also cleared the map card behind, so the card vanished on the same press.
+- **What's New and Privacy settings now hold keyboard focus while open**: tabbing in them walked into the page behind, and Privacy settings ignored Escape.
 - **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.
