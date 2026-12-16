@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { Agency } from '../../../App';
 import { routeKey } from '../../../hooks/useIntervalStats';
 import { getAgencyBounds, type getRegionalView } from '../../../utils/regionView';
-import { splitRouteKey } from '../../../../shared/routeKey';
+import { routeKeyForShortName, splitRouteKey } from '../../../../shared/routeKey';
 import { fitTargetForPoints, routeFitTarget, routeLinesForFit } from '../../../utils/routeFitTarget';
 import { lineCoordinates, type LonLat } from '../../../../shared/routeGeometry';
 import { MAP_MOVE_MS, ROUTE_CARD_FRAME_ATTR, cardBesideMap, ensureRouteOnScreen, paddedCenter, routeFitStep, sameRouteKey, selectionFramePadding } from './routeFraming';
@@ -155,19 +155,30 @@ export function useSelectionFraming(
       fittedRouteRef.current = fitKey;
       return;
     }
+    // agencySlug is added to features only in build-pmtiles, not the raw R2 GeoJSON,
+    // so match by slug (from selectedRoute key) + routeId separately.
+    const { agencySlug: routeSlug, routeId, routeBranch } = splitRouteKey(selectedRoute);
+    const fc = layers?.[routeSlug];
     // CIV-6108: a positioned link's opened route keeps the link's position: counted as fitted, never moved. The
     // hand-off form counts too: Live's arrival (linkRouteKey) naming the route the link opened with (mount copy).
-    const fromLinkHandoff = !!(linkRouteKey && mountLinkRouteRef.current && sameRouteKey(linkRouteKey, mountLinkRouteRef.current) && sameRouteKey(linkRouteKey, selectedRoute));
+    // A Live link's mount key names the route by short name while the selection uses route_id (Burlington 1 is
+    // route 391): the mount key normalized through the agency's features meets the selection where the raw keys
+    // cannot. Every form that names the same route counts; none replaces another.
+    const mountRoute = mountLinkRouteRef.current;
+    let normalizedMount: string | null = null;
+    if (mountRoute && fc) {
+      const mountParts = splitRouteKey(mountRoute);
+      if (mountParts.agencySlug === routeSlug) normalizedMount = routeKeyForShortName(routeSlug, fc.features, mountParts.routeId);
+    }
+    const fromLinkHandoff = !!((linkRouteKey && mountRoute && sameRouteKey(linkRouteKey, mountRoute) && sameRouteKey(linkRouteKey, selectedRoute))
+      || (mountRoute && sameRouteKey(mountRoute, selectedRoute))
+      || (normalizedMount && sameRouteKey(normalizedMount, selectedRoute)));
     if (initialMapCenter && (linkRouteRef.current === selectedRoute || fromLinkHandoff)) {
       fittedRouteRef.current = fitKey;
       return;
     }
 
     // Compute full-route bounds from GeoJSON layer data.
-    // agencySlug is added to features only in build-pmtiles, not the raw R2 GeoJSON,
-    // so match by slug (from selectedRoute key) + routeId separately.
-    const { agencySlug: routeSlug, routeId, routeBranch } = splitRouteKey(selectedRoute);
-    const fc = layers?.[routeSlug];
     const matchesRoute = (properties: Record<string, unknown>) =>
       properties.routeId === routeId && (!routeBranch || properties.routeBranch === routeBranch);
     // routeLinesForFit handles routes with no drawn line (noRouteShape Point features):

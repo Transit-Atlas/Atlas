@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type * as maplibregl from 'maplibre-gl';
 import { ROUTE_ON_SCREEN_MIN_PX, cardInFramingPlace, ensureRouteOnScreen, frameRoute, isRouteOnScreen, paddedCenter, routeFitStep, routeFramePadding, sameRouteKey, selectionFramePadding } from '../routeFraming';
+import { routeKeyForShortName } from '../../../../../shared/routeKey';
 
 function fakeMap(width = 1200, height = 800, zoom = 10) {
   return {
@@ -281,11 +282,28 @@ describe('sameRouteKey (CIV-6108 positioned link)', () => {
     expect(sameRouteKey('', '')).toBe(false);
   });
 
+  it('a Live link short name and the map route_id meet only through the agency features (burlington::1 is 391)', () => {
+    const f = (routeId: string, routeShortName: string) => ({ type: 'Feature', geometry: null, properties: { routeId, routeShortName } }) as unknown as GeoJSON.Feature;
+    const features = [f('391', '1'), f('392', '2')];
+    // The raw forms never matched, which moved a positioned Burlington link off its shared position.
+    expect(sameRouteKey('burlington::391', 'burlington::1')).toBe(false);
+    const normalized = routeKeyForShortName('burlington', features, '1');
+    expect(normalized).toBe('burlington::391');
+    expect(sameRouteKey(normalized ?? '', 'burlington::391')).toBe(true);
+    expect(sameRouteKey(routeKeyForShortName('burlington', features, '2') ?? '', 'burlington::391')).toBe(false);
+  });
+
   it('the framing hook recognises a hand-off arrival against the route the link opened with', () => {
     const hook = readFileSync(join(import.meta.dirname, '../useSelectionFraming.ts'), 'utf8');
     expect(hook).toContain('mountLinkRouteRef');
-    expect(hook).toMatch(/sameRouteKey\(linkRouteKey, mountLinkRouteRef\.current\)/);
+    expect(hook).toMatch(/sameRouteKey\(linkRouteKey, mountRoute\)/);
     expect(hook).toMatch(/sameRouteKey\(linkRouteKey, selectedRoute\)/);
+  });
+
+  it('the framing hook normalizes the mount key through the agency features before comparing it', () => {
+    const hook = readFileSync(join(import.meta.dirname, '../useSelectionFraming.ts'), 'utf8');
+    expect(hook).toMatch(/routeKeyForShortName\(routeSlug, fc\.features, mountParts\.routeId\)/);
+    expect(hook).toMatch(/sameRouteKey\(normalizedMount, selectedRoute\)/);
   });
 });
 
