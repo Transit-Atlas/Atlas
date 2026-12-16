@@ -10,9 +10,11 @@ import { routeCardRowValue, startingLegStopOrder, mapGivesNoValue } from './rout
 import { rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
 import { dirIdNum, oneRowMainStretchHeadway, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
+import { directionStretch } from './measuringStop';
+import { decodeStopRuns } from './stopRuns';
 import { shouldShowDirectionSections } from './routeCardDirectionLayout';
 import { originOnlyLabel, rowLabelWithOrigin } from './rowOriginLabel';
-import { branchBase } from './branchCode';
+import { branchBase, namesBranches } from './branchCode';
 import { hasStretchRoles, routeFilterAllDayContract, routeFilterContract, rowStretchRunByOthers } from './stretchCard';
 import { branchRowValue, directionPieceTreatments, namedRowPiece, tailText } from './branchReadings';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
@@ -33,6 +35,17 @@ import { type DirectionReading, type DirectionReadingContext, directionHeadlineW
 export const SHARED_LINE_BRANCHING_ONLY_AGENCIES: ReadonlySet<string> = new Set(['octranspo']);
 function sharedLineBranchingOnly(group: RouteCardDirectionGroup): boolean {
   return [...group.realTier, ...(group.directionFeatures ?? [])].some(d => d.agencySlug != null && SHARED_LINE_BRANCHING_ONLY_AGENCIES.has(d.agencySlug));
+}
+
+/**
+ * CIV-6260: the rows whose buses the Shared stretch line counts, for its name. None where the card's rows have different main
+ * stretches: an agency that lists each letter as a route of its own (Richmond's 1, 1A, 1B and 1C) has one per route, and the
+ * line's figure is only one of them. A row serving under half the stretch's stops (trunkStopMask) is left out too.
+ */
+function rowsOnSharedStretch(rows: ShapeProperties[]): ShapeProperties[] {
+  const stretches = new Set(rows.map(d => { const main = directionStretch(d); return main ? `${d.routeId}|${main.refStop}|${main.trips}` : ''; }));
+  if (stretches.size !== 1 || stretches.has('')) return [];
+  return rows.filter(d => decodeStopRuns(d.trunkStopMask).filter(v => v === 1).length * 2 >= directionStretch(d)!.stops);
 }
 
 export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel {
@@ -416,8 +429,8 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         : [];
 
     // CIV-6260: the line names the buses it counts, from the branch IDs its own rows lead with, where the agency gives the letters itself.
-    const lineRows = [...finalRows.map(r => r.feature), ...group.span];
-    const sharedCodes = !lineRows.some(d => d.branchLetter) ? [] : [...new Set(lineRows.map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
+    const lineRows = rowsOnSharedStretch([...finalRows.map(r => r.feature), ...group.span]);
+    const sharedCodes = !namesBranches(lineRows) ? [] : [...new Set(lineRows.map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
       .sort((x, y) => (x === base ? -1 : y === base ? 1 : x.localeCompare(y)));
     return {
       source: group,

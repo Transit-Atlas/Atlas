@@ -1,4 +1,4 @@
-import { branchBase } from './branchCode';
+import { branchBase, namesBranches } from './branchCode';
 import { rowBranchCode, withBranchCode } from './routeCardRowHelpers';
 import { feedPlaceName } from './nameCase';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
@@ -284,7 +284,7 @@ export function branchHourStack(
 ): HourStackSegment[] {
   // CIV-6260: the chart's key names each bus as the card's rows do ("54M · Maplewood Mall", then "54 · Downtown").
   const base = branchBase(branches.find(b => b.routeShortName)?.routeShortName ?? '');
-  const lettered = branches.some(b => b.branchLetter);
+  const lettered = namesBranches(branches) && branches.some(b => rowBranchCode(b, base) != null);
   const codes = branches.map(b => (lettered ? rowBranchCode(b, base) : null));
   return branches
     .map((branch, i) => ({
