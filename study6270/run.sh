@@ -20,6 +20,7 @@ go() { # name, code folder, date, download mode
     PATH="$path" npx tsx pipeline/refresh.ts "$SLUG" > "$W/$name.log" 2>&1; echo "exit $?" >> "$W/$name.log"
     cp "config/agencies/$SLUG.json" "$W/$name.json" )
   echo "RESULT $LABEL: $name ($day): $(tail -1 "$W/$name.log"); source $(jq -r '.lastFeedSourceKind // "-"' "$W/$name.json"), timetable from $(jq -r '.lastFeedStart // "-"' "$W/$name.json") to $(jq -r .lastFeedExpiry "$W/$name.json"), status $(jq -r .feedRefreshStatus "$W/$name.json"), still set aside: $(jq -r '.heldFeedStart // "no"' "$W/$name.json"), refused by the checks: $(jq -r 'if .refusedFeedSha256 then "yes" else "no" end' "$W/$name.json"); report names the copy: $(grep -q "Used the copy Atlas kept" "$W/$name.md" 2>/dev/null && grep -q "$SLUG: timetable that started $START" "$W/$name.md" && echo yes || echo no)"
+  grep -aE " $SLUG: [a-z-]+ - |^  Blocked:" "$W/$name.log" | sort -u | head -8 | sed "s/$SLUG/$LABEL/g" | sed -E "s/[Rr]outes? [A-Za-z0-9]+/a route/g" | cut -c1-260
   grep -E "^ +$SLUG +\.\.\. |using the copy|no copy was kept|could not read the copy|Error:" "$W/$name.log" | head -5 | sed "s/$SLUG/$LABEL/g" | cut -c1-260
 }
 for d in "$NEW" "$OLD"; do cp "$d/public/data/index.json" "$W/index-$(basename "$d").json"; done
