@@ -4,7 +4,7 @@ import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, buildZoom
 import type { Agency } from '../../../App';
 import type { TimePeriod, HoveredBranch } from '../../../hooks/useIntervalStats';
 import { historyOverlaySlugs, type HistoryMapOverlay } from '../../../context/HistoryMapOverlay';
-import { LIVE_ANALYSIS_ROUTES } from '../../../../shared/livePollingConfig';
+import { LIVE_ANALYSE_ALL_ROUTES } from '../../../../shared/rules/live';
 import { tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr } from '../../../../shared/tileFilterExprs';
 import { buildFocusCase, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
@@ -64,12 +64,14 @@ export interface RouteStylingInput {
  * Route, selected-route and stop filters and paint: search, agency and Live allowlists, the
  * headway colours, and the focus treatment for a selected route, branch, stop or History route.
  */
-/** The routes Live draws: those with Live route data (LIVE_ANALYSIS_ROUTES), matched on agency and route number. */
+/**
+ * The routes Live draws: every route of an agency whose weekly analysis covers every route
+ * (LIVE_ANALYSE_ALL_ROUTES, the TTC since CIV-5248), matched on agency alone. CIV-6170: no hand-kept route
+ * list here, so the lines follow the same source as the vehicles, the gaps and the week figures.
+ */
 export function liveRoutesFilter(): unknown[] {
-  const pairs = LIVE_ANALYSIS_ROUTES
-    .map(key => key.split('::'))
-    .map(([slug, rsn]) => ['all', ['==', ['get', 'agencySlug'], slug], ['==', ['get', 'routeShortName'], rsn]]);
-  return pairs.length > 0 ? ['any', ...pairs] : ['==', ['get', 'agencySlug'], ''];
+  const slugs = LIVE_ANALYSE_ALL_ROUTES.map(slug => ['==', ['get', 'agencySlug'], slug]);
+  return slugs.length > 0 ? ['any', ...slugs] : ['==', ['get', 'agencySlug'], ''];
 }
 
 /**

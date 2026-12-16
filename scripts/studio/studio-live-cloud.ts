@@ -4,8 +4,9 @@
  * The Mac's dev server reads them straight from the bucket (local-api/liveFiles.ts, CIV-2186): nothing is copied to or
  * built on the Mac.
  *
- * For every agency Live records, the TTC included (its analysed routes, LIVE_TTC_FOLLOWED_ROUTES, with the same steps as
- * live-report-refresh.yml; CIV-2186), it runs Live's route analysis (scripts/live/liveArchiveAnalysis.ts) and uploads the
+ * For every agency Live records, the TTC included (every route its weekly analysis covers: the timetable routes with
+ * archived positions, with the same steps as live-report-refresh.yml; CIV-2186, CIV-6170), it runs Live's route
+ * analysis (scripts/live/liveArchiveAnalysis.ts) and uploads the
  * files Studio's Live page reads (`<slug>-<route>-segments.json`, `-gaps.json`, `<slug>-agency.json`) to the PRIVATE
  * Live bucket (MCP_LIVE_BUCKET, which the Mac's read-only key can read; CIV-2186). Timetables are read from the private
  * archive bucket. Studio is private and this
@@ -26,7 +27,7 @@
  * private bucket the files go to), R2_BUCKET_NAME (the public bucket, only to refuse writing there).
  */
 import { spawnSync } from 'child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { basename, join, resolve } from 'path';
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
 import { LIVE_ARCHIVE_SLUGS, isRecordingNow, MAC_ONLY_ANALYSIS_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
@@ -34,7 +35,6 @@ import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
 import { healthKey, healthRows, lastServiceDay, matchRateCollapsed, matchSharesOf, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, type HealthRow } from '../studioLiveWatch';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
-import { LIVE_TTC_FOLLOWED_ROUTES } from '../../shared/rules/live';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
 import { analyseArchivedAgency, matchReportFile, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
@@ -90,27 +90,32 @@ const { run, lastError } = liveStepRunner({ work, log, onStdout: countPartway })
 /** Runs a shell script (live-analyze.sh) the same way, output in the private log only. */
 function runShell(script: string, args: string[]): boolean {
   // LIVE_SPEED=1: each route's Speed file too (CIV-4070).
-  const r = spawnSync('bash', [script, ...args], { env: { ...process.env, LIVE_DATA: work, LIVE_SPEED: '1', NODE_OPTIONS: '--max-old-space-size=8192' }, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  // CIV-6170: three routes at a time, as live-report-refresh.yml runs the same analysis (about 220 routes; one at a time took about 13 min for 33).
+  const r = spawnSync('bash', [script, ...args], { env: { ...process.env, LIVE_DATA: work, LIVE_SPEED: '1', LIVE_ANALYZE_JOBS: '3', NODE_OPTIONS: '--max-old-space-size=8192' }, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   appendFileSync(log, `\n$ ${script} ${args.join(' ')}\n${r.stdout ?? ''}${r.stderr ?? ''}exit ${r.status}\n`);
   countPartway(r.stdout);
   return r.status === 0;
 }
 
 /**
- * The TTC's analysis (CIV-2186), with live-report-refresh.yml's steps: its analysed routes' positions, the stored surface
- * timetable for each service date, every route's analysis and the agency summary. The same shape as analyseArchivedAgency.
+ * The TTC's analysis (CIV-2186), with live-report-refresh.yml's steps: every route's positions (the snapshots hold the
+ * whole network, so keeping every route costs the same download), the stored surface timetable for each service date,
+ * every analysed route's analysis and the agency summary (live-analyze.sh lists the routes from the timetable and the
+ * archive, CIV-5248; CIV-6170: no hand-kept list here either). The routes taken are the analysis files this run wrote,
+ * as the summary reads them. The same shape as analyseArchivedAgency.
  */
 function analyseTtc(): { outDir: string; feedDirs: string[]; routes: Map<string, { file: string; v3?: LiveV3 }> } {
   const outDir = join(work, 'out');
   mkdirSync(outDir, { recursive: true });
-  const routes = LIVE_TTC_FOLLOWED_ROUTES.join(',');
-  if (!run('scripts/live/live-fetch-archive.ts', ['--days', String(days), '--out', join(work, 'archive'), '--prune', '--routes', routes])) throw new LiveBuildFailed('fetch');
+  // A rerun in this work folder must not collect a route a failed analysis left from an earlier run.
+  for (const f of readdirSync(outDir)) if (/^ttc-[A-Za-z0-9]+-segments\.json$/.test(f)) rmSync(join(outDir, f));
+  if (!run('scripts/live/live-fetch-archive.ts', ['--days', String(days), '--out', join(work, 'archive'), '--prune'])) throw new LiveBuildFailed('fetch');
   if (!run('scripts/live/live-gtfs-for-window.ts', ['--days', String(days), '--feeds-dir', join(work, 'gtfs', 'candidates', 'surface-feeds'), '--surface', join(work, 'gtfs', 'candidates', 'surface'), '--archive', join(work, 'archive'), '--report', matchReportFile(work, 'ttc')])) throw new LiveBuildFailed(`timetables${lastError() ? ` (${lastError()})` : ''}`);
   if (!runShell('scripts/live/live-analyze.sh', ['all', '--days', String(days)])) throw new LiveBuildFailed('analysis');
   const out = new Map<string, { file: string; v3?: LiveV3 }>();
-  for (const route of LIVE_TTC_FOLLOWED_ROUTES) {
-    const file = join(outDir, `ttc-${route}-segments.json`);
-    if (existsSync(file)) out.set(route, { file, v3: (JSON.parse(readFileSync(file, 'utf8')) as { v3?: LiveV3 }).v3 });
+  for (const f of readdirSync(outDir).filter(f => /^ttc-[A-Za-z0-9]+-segments\.json$/.test(f)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
+    const file = join(outDir, f);
+    out.set(f.slice('ttc-'.length, -'-segments.json'.length), { file, v3: (JSON.parse(readFileSync(file, 'utf8')) as { v3?: LiveV3 }).v3 });
   }
   const surfaceFeeds = join(work, 'gtfs', 'candidates', 'surface-feeds');
   const feedDirs = existsSync(surfaceFeeds) ? readdirSync(surfaceFeeds).map(d => join(surfaceFeeds, d)).filter(d => existsSync(join(d, 'trips.txt'))).sort() : [];

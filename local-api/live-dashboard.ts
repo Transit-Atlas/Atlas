@@ -4,7 +4,7 @@
  * Always answers with a status; `reason` is a plain sentence saying what is missing (no Mac commands: CIV-2914).
  */
 import { liveFiles } from './liveFiles.js';
-import { LIVE_POLLING_ROUTES, hasLiveAnalysis, liveFollowsRoute, liveShowsFollowedRoute } from '../shared/livePollingConfig.js';
+import { LIVE_POLLING_ROUTES, liveFollowsRoute, liveShowsFollowedRoute } from '../shared/livePollingConfig.js';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess.js';
 import { liveAgencyName } from './agencyName.js';
 import { listedSegmentsFile } from './liveSegmentsFile.js';
@@ -42,7 +42,7 @@ async function handler(req: Request): Promise<Response> {
   }
   const slug = slugLower;
   const name = route;
-  const unavailable = dashboardUnavailable(slug, name, !!listed || hasLiveAnalysis(slug, name));
+  const unavailable = dashboardUnavailable(slug, name, !!listed);
   if (unavailable) return json(unavailable);
   const file = listed ?? `${slug}-${name}-segments.json`;
   // The agency file keys routes as the analysis file does (the feed's route_id where it was found by number).

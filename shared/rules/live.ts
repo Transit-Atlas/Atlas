@@ -99,8 +99,8 @@ export const LIVE_TREND_MAX_WEEKS = 52;
  * The TTC's streetcars and, since CIV-2174, its Ten-Minute Network routes. CIV-6088: the Live map no longer reads this
  * list; it follows every route of an agency in LIVE_ANALYSE_ALL_ROUTES, the same source as the weekly analysis
  * (CIV-5248), so the two cannot drift. This list stays only where it is still the rule: the v1 archive filter
- * (shared/liveArchiveFeeds.ts), the cloud Studio build (scripts/studio/studio-live-cloud.ts) and the analysis run's
- * failure gate (scripts/live/live-analysis-routes.ts --followed).
+ * (shared/liveArchiveFeeds.ts) and the analysis run's failure gate (scripts/live/live-analysis-routes.ts --followed).
+ * CIV-6170: the cloud Studio build analyses every route the weekly analysis covers, so it no longer reads this list.
  */
 export const LIVE_TTC_FOLLOWED_ROUTES: readonly string[] = [
   // The streetcars.

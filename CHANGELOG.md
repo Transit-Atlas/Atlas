@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Every Toronto route now has its live gaps and week figures in Studio**: the daily build analysed only 33 routes, so the others showed no "min apart now", gap colours or week figures; a route with too few vehicles out still shows no gap figure.
 - **Live and Studio's Live show every Toronto route's vehicles**: only 33 routes appeared even though the weekly figures already covered them all, and a route with no figures yet still shows its buses.
 - **Atlas Studio counts only the trips that leave a stop**: Toronto's night 320 at Queens Quay read "10 trips from 1–2 AM" when 3 leave there, because it gave the whole route's count.
 - **Atlas Studio's route lists give every direction's last trip, and name routes that stop partway through**: Toronto's Line 1 read "until 1:43 AM" though the other way runs to 1:51 AM, and the 501 was missing from Saturday's late-night list.
