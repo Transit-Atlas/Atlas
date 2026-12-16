@@ -436,3 +436,37 @@ describe('frequencyDepartureCounts (#723)', () => {
     expect(frequencyDepartureCounts([{ trip_id: 't3', start_time: '08:00:00', end_time: '09:00:00', headway_secs: '30' }], []).has('t3')).toBe(false);
   });
 });
+
+// A template whose first timed stop is not its earliest time (waco TL-1043 in the raw feed: seq 1
+// reads 06:00 while later stops read 00:00-00:17): offsets anchor on the first timed stop, so the
+// first stop keeps the generated departures (07:00, 07:30, 08:00, 08:30) instead of shifting them
+// by the 07:00 difference into the afternoon.
+function firstTimedAnchorFixtureZip(): JSZip {
+  const zip = new JSZip();
+  zip.file('agency.txt', 'agency_id,agency_name,agency_url,agency_timezone\na,Anchor Transit,https://example.test,America/Chicago\n');
+  zip.file('routes.txt', 'route_id,route_short_name,route_long_name,route_type\nR1,9,Anchor Shuttle,3\n');
+  zip.file('stops.txt', [
+    'stop_id,stop_name,stop_lat,stop_lon',
+    'a1,Terminal,31.55,-97.15', 'a2,Middle,31.54,-97.14', 'a3,End,31.53,-97.13',
+  ].join('\n') + '\n');
+  zip.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nwk,1,1,1,1,1,0,0,20250101,20271231\n');
+  zip.file('shapes.txt', [
+    'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence',
+    'sh,31.55,-97.15,1', 'sh,31.54,-97.14,2', 'sh,31.53,-97.13,3',
+  ].join('\n') + '\n');
+  zip.file('trips.txt', 'route_id,service_id,trip_id,trip_headsign,direction_id,shape_id\nR1,wk,x1,End,0,sh\n');
+  zip.file('stop_times.txt', [
+    'trip_id,arrival_time,departure_time,stop_id,stop_sequence',
+    'x1,07:00:00,07:00:00,a1,1', 'x1,00:10:00,00:10:00,a2,2', 'x1,00:20:00,00:20:00,a3,3',
+  ].join('\n') + '\n');
+  zip.file('frequencies.txt', 'trip_id,start_time,end_time,headway_secs\nx1,07:00:00,09:00:00,1800\n');
+  return zip;
+}
+
+describe('processGtfsBuffer frequency offsets anchor on the first timed stop', () => {
+  it('keeps the first stop at the generated departures when a later stop reads earlier', async () => {
+    const route = await weekdayRoutes(firstTimedAnchorFixtureZip(), 'anchor-transit');
+    const [shuttle] = route('9');
+    expect(shuttle.stopPeriodHeadways?.['a1']).toMatchObject({ amPeak: 30 });
+  });
+});

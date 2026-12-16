@@ -97,10 +97,10 @@ describe('expandFrequencyOffsets', () => {
   });
 
   it('treats a window that is exactly one run of its trip as that single trip (#702)', () => {
-    // Coast RTA TL-1854: 08:00-09:00, headway_secs 3496, 60-minute loop.
-    expect(expandFrequencyOffsets(480, 480, 540, 3496 / 60, 60)).toEqual([0]);
-    // Coast RTA TL-1830 (Rt 7X): 06:00-07:00, headway_secs 1766, 60-minute run.
-    expect(expandFrequencyOffsets(360, 360, 420, 1766 / 60, 60)).toEqual([0]);
+    // Coast RTA TL-1854: 08:00-09:00, headway_secs 3496, 60-minute loop, one row.
+    expect(expandFrequencyOffsets(480, 480, 540, 3496 / 60, 60, 1)).toEqual([0]);
+    // Coast RTA TL-1830 (Rt 7X): 06:00-07:00, headway_secs 1766, 60-minute run, one row.
+    expect(expandFrequencyOffsets(360, 360, 420, 1766 / 60, 60, 1)).toEqual([0]);
   });
 
   it('still expands a long window whose stop_times were stretched to the window', () => {

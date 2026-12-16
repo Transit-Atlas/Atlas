@@ -86,15 +86,17 @@ export function parseFrequencyWindow(
  * extra departures inside the window (#702, #706).
  *
  * A row is that single trip when the literal expansion gives no more than
- * SINGLE_TRIP_WINDOW_MAX_DEPARTURES and either
+ * SINGLE_TRIP_WINDOW_MAX_DEPARTURES, the trip has only this one
+ * frequencies.txt row, and either
  * - the window equals the trip's stop_times span within
  *   SINGLE_TRIP_WINDOW_SPAN_TOLERANCE_MIN (#702), or
- * - the trip has only this one frequencies.txt row and the window runs at most
- *   SINGLE_TRIP_WINDOW_LAYOVER_MIN longer than the trip (#706: Winter Park
- *   TL-42's 90-minute windows over 85-minute runs).
- * The layover allowance is limited to single-row trips because a genuine
+ * - the window runs at most SINGLE_TRIP_WINDOW_LAYOVER_MIN longer than the
+ *   trip (#706: Winter Park TL-42's 90-minute windows over 85-minute runs).
+ * Both allowances are limited to single-row trips because a genuine
  * template trip with several rows can end on a short block of real service
- * (uga 922721: 17:30-18:00 every 15 over a 25-minute run).
+ * (uga 922721: 17:30-18:00 every 15 over a 25-minute run), or have a whole
+ * band exactly as long as its template (uga 1152706: a 00:00-01:00 template
+ * with 18:30-19:30 every 20 minutes is three real departures, not one trip).
  *
  * Shared by route-level (transit-phase1) and stop-level (process-core)
  * expansion so the two always agree.
@@ -112,7 +114,7 @@ export function isSingleTripFrequencyWindow(
     if (tripSpanMinutes === undefined || !Number.isFinite(tripSpanMinutes) || !Number.isFinite(windowMinutes)) return false;
     if (generatedDepartures <= 1 || generatedDepartures > SINGLE_TRIP_WINDOW_MAX_DEPARTURES) return false;
     const excess = windowMinutes - tripSpanMinutes;
-    if (Math.abs(excess) <= SINGLE_TRIP_WINDOW_SPAN_TOLERANCE_MIN) return true;
+    if (tripFrequencyRowCount === 1 && Math.abs(excess) <= SINGLE_TRIP_WINDOW_SPAN_TOLERANCE_MIN) return true;
     return tripFrequencyRowCount === 1 && excess > 0 && excess <= SINGLE_TRIP_WINDOW_LAYOVER_MIN;
 }
 

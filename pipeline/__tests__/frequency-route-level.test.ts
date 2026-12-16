@@ -103,6 +103,27 @@ describe('route-level frequencies.txt expansion (#706)', () => {
 });
 
 describe('isSingleTripFrequencyWindow layover allowance (#706)', () => {
+  it('treats an exact-span window as one trip only on a single-row trip', () => {
+    expect(isSingleTripFrequencyWindow(60, 3, 60, 1)).toBe(true);
+    expect(isSingleTripFrequencyWindow(60, 3, 60, 3)).toBe(false);
+    expect(isSingleTripFrequencyWindow(60, 2, 60, 2)).toBe(false);
+    expect(isSingleTripFrequencyWindow(60, 3, 60)).toBe(false);
+  });
+
+  it('keeps every departure of a multi-row template whose band equals the template span (uga 1152706)', () => {
+    // uga D-N trip 1152706: a 00:00-01:00 template (span 60) with three bands. The first two
+    // bands are exactly 60 minutes long, so the exact-span rule collapsed each to its first
+    // departure and the evening read with no headway.
+    const windows = [
+      { start: at('18:30'), end: at('19:30'), headwayMinutes: 20 },
+      { start: at('19:30'), end: at('20:30'), headwayMinutes: 30 },
+      { start: at('20:30'), end: at('21:00'), headwayMinutes: 60 },
+    ];
+    expect(expandTripFrequencyWindows(windows, 60)).toEqual(
+      [at('18:30'), at('18:50'), at('19:10'), at('19:30'), at('20:00'), at('20:30')],
+    );
+  });
+
   it('treats a single-row window up to 5 minutes longer than the run as one trip', () => {
     expect(isSingleTripFrequencyWindow(90, 2, 85, 1)).toBe(true);
     expect(isSingleTripFrequencyWindow(80, 2, 75, 1)).toBe(true); // coast-rta TL-1847
