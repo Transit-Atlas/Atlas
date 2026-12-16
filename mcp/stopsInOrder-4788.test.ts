@@ -87,6 +87,21 @@ describe('a stop list that stops short names where the route continues to (CIV-6
     expect(data.continuesToForPattern(rows.filter(row => Number(row.directionId) === 1), ['P', 'B', 'A'], id => names[id] ?? null, new Map())).toBeNull();
   });
 
+  it('keeps the listed end where most trips stop there, and only a few of the same list go on', () => {
+    const rows = [rtlRow(0, ['A', 'B', 'C'], { departuresInDay: 2, departuresByHour: { 7: 2 }, endStopId: 'Z' }), rtlRow(0, ['A', 'B', 'C'], { departuresInDay: 30, departuresByHour: { 7: 30 } })] as unknown as ShapeProperties[];
+    expect(data.continuesToForPattern(rows, ['A', 'B', 'C'], () => 'Parent', new Map())).toBeNull();
+  });
+
+  it('says nothing where the end has the last listed stop\'s own name', () => {
+    const rows = [rtlRow(0, ['A', 'B', 'C'], { endStopId: 'C2' })] as unknown as ShapeProperties[];
+    expect(data.continuesToForPattern(rows, ['A', 'B', 'C'], id => id[0], new Map())).toBeNull();
+  });
+
+  it('matches a pattern that lists a station beside its own platform (route_now)', () => {
+    const rows = [rtlRow(0, ['A', 'S', 'S1', 'C'], { endStopId: 'Z' })] as unknown as ShapeProperties[];
+    expect(data.continuesToForPattern(rows, ['A', 'S', 'S1', 'C'], () => 'Parent', new Map([['S1', 'S']]))).toBe('Parent');
+  });
+
   it('the note says the list stops short there and the stops in between are not listed', () => {
     expect(MCP_ANSWER_NOTES.stopsInOrder).toContain('continuesTo');
     expect(MCP_ANSWER_NOTES.stopsInOrder).toContain('stops short');

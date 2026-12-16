@@ -364,18 +364,17 @@ export function withoutListedParents(order: readonly string[], parentOf: Readonl
  * are never listed: this only names where the route continues to.
  */
 export function continuesToForPattern(rows: readonly ShapeProperties[], patternStopIds: readonly string[], nameOf: (stopId: string) => string | null, parentOf: ReadonlyMap<string, string>): string | null {
-  const key = patternStopIds.join('\u0000');
-  const matches = rows.filter(row => withoutListedParents((row.stopOrder as string[] | undefined) ?? [], parentOf).join('\u0000') === key)
-    .sort((a, b) => rowDayTrips(b) - rowDayTrips(a));
-  for (const row of matches) {
-    const order = (row.stopOrder as string[] | undefined) ?? [];
-    const end = row.endStopId as string | undefined;
-    if (end && !order.includes(end)) {
-      const to = nameOf(end);
-      if (to) return to;
-    }
-  }
-  return null;
+  // Both sides without a station listed beside its own platform: route_now passes its patterns as listed.
+  const keyOf = (order: readonly string[]) => withoutListedParents(order, parentOf).join('\u0000');
+  const key = keyOf(patternStopIds);
+  // Rows can share a listed pattern and end apart (SFMTA 5: 31 trips to the Transit Center, 12 to Market + 4th). The row
+  // with the most trips speaks for it, so a few longer trips never move the end of a pattern that stops where its list does.
+  const [row] = rows.filter(r => keyOf((r.stopOrder as string[] | undefined) ?? []) === key).sort((a, b) => rowDayTrips(b) - rowDayTrips(a));
+  const order = (row?.stopOrder as string[] | undefined) ?? [];
+  const end = row?.endStopId as string | undefined;
+  const to = end && !order.includes(end) ? nameOf(end) : null;
+  // Two stops of one name (Bx28 at Bainbridge Av/E 206 St): the list already reads as reaching it.
+  return to && to !== nameOf(order[order.length - 1]) ? to : null;
 }
 
 /**
