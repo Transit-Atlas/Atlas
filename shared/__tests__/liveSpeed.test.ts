@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { SPEED_FILE_SUFFIX, isSpeedFileName, isWeekday, speedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile, speedStretches, speedTraversals, summarizeSpeed, summarizeStuck, type SpeedTraversal } from '../liveSpeed';
+import { SPEED_FILE_SUFFIX, isSpeedFileName, isWeekday, speedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile, speedStretches, speedTraversals, summarizeSpeed, summarizeStuck, tripTimeSec, type SpeedTraversal } from '../liveSpeed';
 import { dropLineEnds, stuckSecIn } from '../liveStuck';
 import { SPEED_MINIMUMS, STUCK_TIME } from '../rules/live';
 import type { Pattern } from '../segmentDelay';
@@ -153,5 +153,20 @@ describe('stuck time (CIV-4070 M4, CIV-4075)', () => {
     const list = Array.from({ length: n }, (_, i) => mk(i < 4 ? 150 : 0, i < 2 ? 150 : 0));
     expect(summarizeStuck(list, () => 17, false).pmPeak).toEqual({ minPerTrip: 1, share: 0.4, trips: 10, redLightShare: 0.5 });
     expect(summarizeStuck(list.map(t => ({ ...t, redLightSec: 0 })), () => 17, false).pmPeak).not.toHaveProperty('redLightShare');
+  });
+});
+
+describe('tripTimeSec (CIV-6202)', () => {
+  const run = (standing: { stopId: string; start: number; end: number }[]) => ({ dep: new Map([['a', 100]]), arr: new Map([['b', 4700]]), standing });
+  it('ends when the vehicle starts standing at the last stop, not when it crosses its point 8 minutes later', () => {
+    expect(tripTimeSec(run([{ stopId: 'b', start: 4220, end: 4690 }]), 'a', 'b')).toBe(4120);
+  });
+  it('legitimate: no standing there, or standing at another stop, changes nothing', () => {
+    expect(tripTimeSec(run([]), 'a', 'b')).toBe(4600);
+    expect(tripTimeSec(run([{ stopId: 'm', start: 2000, end: 2400 }]), 'a', 'b')).toBe(4600);
+  });
+  it('is null where the run never left the first stop or never reached the last', () => {
+    expect(tripTimeSec(run([]), 'x', 'b')).toBeNull();
+    expect(tripTimeSec(run([]), 'a', 'x')).toBeNull();
   });
 });

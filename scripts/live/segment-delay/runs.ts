@@ -1,6 +1,6 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): runs. Runs when the entry imports it; code moved verbatim.
 import type { SwapOutcome } from '../../../shared/routeMetrics.js';
-import { speedStretches, speedTraversals, type SpeedStretch, type SpeedTraversal } from '../../../shared/liveSpeed.js';
+import { arrivedAt, speedStretches, speedTraversals, type SpeedStretch, type SpeedTraversal } from '../../../shared/liveSpeed.js';
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { haversineM } from '../../../shared/shapeProjection.js';
@@ -97,8 +97,8 @@ export const keptRuns: string[] = [];
 export const allRunDates = new Set<string>();
 /** End-to-end trip time per run: first-stop departure to last-stop arrival, against the timetable's. */
 export const runTimes: { date: string; directionId: number; startHour: number; schedSec: number; actualSec: number; tripId: string; patternId: string }[] = [];
-/** Per run: when it left each stop (25 m past) and reached each stop, and the timetable's times there, for run time over the main stretch. */
-export const stretchRuns: { date: string; directionId: number; patternId: string; dep: Map<string, number>; arr: Map<string, number>; sched: Map<string, { dep: number; arr: number }>; base: number }[] = [];
+/** Per run: when it left each stop (25 m past) and reached each stop, where it stood still at one, and the timetable's times there, for run time over the main stretch. */
+export const stretchRuns: { date: string; directionId: number; patternId: string; dep: Map<string, number>; arr: Map<string, number>; standing: HoldEvent[]; sched: Map<string, { dep: number; arr: number }>; base: number }[] = [];
 /** One entry per scheduled trip: did a vehicle run it, was it not seen, or can't we tell (data gap)? */
 export const tripOutcomes: { date: string; directionId: number; /** Local hour the trip is scheduled to start (its time of day, CIV-1459). */ startHour: number; outcome: 'seen' | 'not_seen' | 'unknown' }[] = [];
 let runsWithDelays = 0;
@@ -189,7 +189,8 @@ for (const [key, samples] of runs) {
     }
     tripOffRoute.set(tripId, off);
     const times = timesByTrip.get(tripId) ?? [];
-    for (const h of detectHolds(projected, pattern)) {
+    const standing = detectHolds(projected, pattern);
+    for (const h of standing) {
       if (!times.length) continue;
       const stop = stopsById.get(h.stopId);
       const base = serviceDayStart(runDate);
@@ -287,14 +288,14 @@ for (const [key, samples] of runs) {
         const arrN = legs.flat().find(p => p.stopId === lastSt?.stopId);
         if (dep0 && arrN && tt.length > 1 && tt[0].stopId === firstSt.stopId && tt[tt.length - 1].stopId === lastSt.stopId) {
           const schedSec = tt[tt.length - 1].arr - tt[0].dep;
-          const actualSec = arrN.t - dep0.t;
+          const actualSec = arrivedAt(standing, lastSt.stopId, dep0.t, arrN.t) - dep0.t;
           if (schedSec > 0 && actualSec > 0 && Math.abs(actualSec - schedSec) <= 3600) { const rt = { date: svcDate, directionId: pattern.directionId, startHour: Math.floor(tt[0].dep / 3600), schedSec, actualSec, tripId: assigned, patternId: pattern.id }; runTimes.push(rt); otherDayRun?.added.add(rt); }
         }
         const dep = new Map<string, number>(), arr = new Map<string, number>(), sched = new Map<string, { dep: number; arr: number }>();
         for (const p of observed) dep.set(p.stopId, p.t);
         for (const p of legs.flat()) if (!arr.has(p.stopId)) arr.set(p.stopId, p.t);
         for (const st of tt) if (!sched.has(st.stopId)) sched.set(st.stopId, { dep: st.dep, arr: st.arr });
-        const sr = { date: svcDate, directionId: pattern.directionId, patternId: pattern.id, dep, arr, sched, base };
+        const sr = { date: svcDate, directionId: pattern.directionId, patternId: pattern.id, dep, arr, standing, sched, base };
         stretchRuns.push(sr);
         otherDayRun?.added.add(sr);
       }
