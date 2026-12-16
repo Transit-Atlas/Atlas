@@ -121,9 +121,11 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
   };
 }
 
-export function useMapFilterPersistence({ maxHeadway, day, hideSpan, hideLimitedService, selectedAgencies, agencies, selectedModes, agencyUrlRuleRef, agencySelectionUserChangedRef }: {
+export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hideLimitedService, selectedAgencies, agencies, selectedModes, agencyUrlRuleRef, agencySelectionUserChangedRef }: {
   maxHeadway: number;
   day: DayType;
+  /** The day is claimed (link, saved, or picked this visit): only then is it saved as the preference; a clock-followed day never is. */
+  dayHeld?: boolean;
   hideSpan: boolean;
   hideLimitedService: boolean;
   selectedAgencies: Set<string>;
@@ -144,7 +146,7 @@ export function useMapFilterPersistence({ maxHeadway, day, hideSpan, hideLimited
     };
   });
   usePersistedFilterPref(HEADWAY_PREF_KEY, String(maxHeadway), filtersFromUrl.headway);
-  usePersistedFilterPref(DAY_PREF_KEY, day, filtersFromUrl.day);
+  usePersistedFilterPref(DAY_PREF_KEY, day, filtersFromUrl.day, dayHeld);
   usePersistedFilterPref('atlas_pref_hide_span', String(hideSpan), filtersFromUrl.span);
   usePersistedFilterPref('atlas_pref_hide_limited', String(hideLimitedService), filtersFromUrl.limited);
   useEffect(() => {

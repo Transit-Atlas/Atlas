@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getNowPeriodForTimezone, NOW_PERIOD, NOW_PERIOD_CHECK_MS, periodWithin, type PeriodSetting } from '../../shared/nowPeriod';
+import { getNowDayForTimezone, getNowPeriodForTimezone, NOW_PERIOD, NOW_PERIOD_CHECK_MS, periodWithin, type PeriodSetting } from '../../shared/nowPeriod';
+import type { DayType } from '../../shared/dayTypes';
 import { metresBetween, type LatLon } from '../../shared/geoDistance';
 import type { TimePeriod } from '../../shared/cardTypes';
 
@@ -17,6 +18,28 @@ export function useNowPeriod(setting: PeriodSetting, timezone?: string | null): 
     return () => clearInterval(id);
   }, [setting, timezone]);
   return setting === NOW_PERIOD ? clockPeriod : setting;
+}
+
+/**
+ * The service day the shared Now clock reads, kept current while following: the map and History call it only while
+ * their Time is Now and their day is unclaimed (see openingDay), so the day rolls at the 6 AM service-day change
+ * on a page left open, in the same zone and on the same tick as the Now period. Not following returns the last read.
+ */
+export function useNowDay(following: boolean, timezone?: string | null): DayType {
+  const [clock, setClock] = useState(() => ({ timezone, day: getNowDayForTimezone(timezone) }));
+  // A new zone re-reads at once, in this render, so no caller effect can pair the old zone's day with the new zone's period.
+  if (clock.timezone !== timezone) setClock({ timezone, day: getNowDayForTimezone(timezone) });
+  useEffect(() => {
+    if (!following) return;
+    const look = () => setClock(prev => {
+      const day = getNowDayForTimezone(timezone);
+      return prev.day === day && prev.timezone === timezone ? prev : { timezone, day };
+    });
+    look();
+    const id = setInterval(look, NOW_PERIOD_CHECK_MS);
+    return () => clearInterval(id);
+  }, [following, timezone]);
+  return clock.day;
 }
 
 /**
