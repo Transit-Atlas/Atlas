@@ -210,6 +210,8 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
 
   // A route by the number riders know (the search, the running routes), under the page's own key.
   const openNumber = (n: string) => m.openRoute(findLiveRouteRow([...s.routes, ...s.held], n)?.route ?? n);
+  // CIV-6092: a stop on Live's vehicle card opens as a map stop pick opens it, its composite id split to the stop id.
+  const openVehicleStop = (compositeId: string) => onPick({ kind: 'stop', stopId: compositeId.split('::')[1] ?? compositeId });
 
   const figures = (
     <PanelSectionsProvider headings={false}>
@@ -231,7 +233,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
               <PanelSectionsProvider>
                 {/* CIV-5297: THE Live route card, as main Live draws it, with Studio's week figures in its section slot; this
                     panel's own header only while the card can't be built. */}
-                <RouteRightNow buses={{ ...buses, onStopClick: compositeId => onPick({ kind: 'stop', stopId: compositeId.split('::')[1] ?? compositeId }) }} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
+                <RouteRightNow buses={{ ...buses, onStopClick: openVehicleStop }} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
                   back: { to: agencyName, onClick: m.backToNetwork },
                   header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
                   extra: <>
