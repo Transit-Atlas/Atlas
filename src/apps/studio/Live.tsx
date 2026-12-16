@@ -143,8 +143,20 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const m = useLiveBody({ agency: slug, agencyName, s, route, setRoute: pickRoute, dir, setDir, band, measure, pick, setPick, inStudio: true });
   const shownRows = rowLines.route === route ? rowLines.byDir.get(m.shown) : undefined;
   // CIV-6089: read on the agency panel too (not only for the Frequency view), so its route list shows each route's
-  // live spacing from this same answer; with a route open the list is gone and the Frequency view reads its card rows.
-  const networkGaps = useLiveGapsNow(slug, !route);
+  // live spacing from this same answer. With a route open the list is gone and its own line reads its card rows, but the
+  // Frequency view still colours the other routes' lines behind it.
+  const networkGaps = useLiveGapsNow(slug, !route || frequencyOn);
+  // CIV-6107 (Ryan: real gaps in both pages): the lines under this page's own take the same colours main Live gives them, so a
+  // route this page has no recorded line for now (every one of them overnight) still shows its live gap.
+  const { setLineGaps } = live;
+  // The open route's line shows one direction, so only that direction's gap colours what is under it.
+  const lineGaps = useMemo(() => {
+    if (!frequencyOn) return null;
+    const all = networkGaps ?? { agency: slug, now: 0, routes: {} };
+    const key = route ? findLiveRouteRow([...s.routes, ...s.held], route)?.route ?? route : null;
+    return key && all.routes[key] ? { ...all, routes: { ...all.routes, [key]: all.routes[key].filter(d => d.directionId === m.shown) } } : all;
+  }, [frequencyOn, networkGaps, slug, route, s.routes, s.held, m.shown]);
+  useEffect(() => { setLineGaps(lineGaps); return () => setLineGaps(null); }, [setLineGaps, lineGaps]);
   const routeListGaps = useMemo(() => {
     const out = new Map<string, LiveRowGap>();
     if (!networkGaps) return out;
