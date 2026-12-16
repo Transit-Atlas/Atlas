@@ -11,7 +11,7 @@ import { dateToYmd } from '../shared/ymdDates.js';
 import type { ProcessOptions } from './process-core.js';
 import { detectReferenceDate } from './transit-calendar.js';
 import { getActiveServiceIds } from './activeServiceIds.js';
-import { calendarFromNextServiceDates } from './serviceDates.js';
+import { calendarFromNextServiceDates, withoutWeekendEvents } from './serviceDates.js';
 import { readWeekOf } from './readWeek.js';
 import { DAY_NAMES, serviceAnchor } from './serviceDays.js';
 import { ordinaryServiceByLine } from './ordinaryService.js';
@@ -46,6 +46,10 @@ export function readServiceWeek(
   // every agency. The run-date and next-service-dates opt-ins below are read only by the old
   // picker: History backfills and direct callers.
   const useRiderWeek = !!options?.riderWeek && !options.referenceDate;
+  // CIV-445, CIV-6050: the voted week leaves a game-day Sunday out by itself; the running week needs the agency's opt-in.
+  if (useRiderWeek && options?.runningWeek && options.nextServiceDatesSkipWeekendEvents) {
+    gtfs = { ...gtfs, ...withoutWeekendEvents(gtfs.calendar ?? [], gtfs.calendarDates ?? [], gtfs.trips ?? []) };
+  }
   // Old picker, feed opt-in (an agency's nextServiceDatesFeedUrls): rolling per-day service_ids, read
   // from one typical real weekday, Saturday and Sunday after the run date. See serviceDates.ts.
   const nextServiceDates = !useRiderWeek && options?.dayTypesFromNextServiceDates

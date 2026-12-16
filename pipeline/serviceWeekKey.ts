@@ -14,10 +14,11 @@ import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
 import { DAY_NAMES, MAP_WEEK, mapAnchor, pickRiderWeek, type RiderWeek, type ServiceWeek } from './serviceDays.js';
+import { withoutWeekendEvents } from './serviceDates.js';
 import { WEEKDAYS } from '../shared/rules/days.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 
-export async function serviceWeekKey(buf: Buffer, anchor: string = mapAnchor(), opts: { region?: string | null } = {}): Promise<string | null> {
+export async function serviceWeekKey(buf: Buffer, anchor: string = mapAnchor(), opts: { region?: string | null; skipWeekendEvents?: boolean } = {}): Promise<string | null> {
   return (await serviceWeekRead(buf, anchor, opts))?.key ?? null;
 }
 
@@ -33,7 +34,7 @@ export function weekServicesText(week: Pick<ServiceWeek, 'dates' | 'services'>):
 }
 
 /** The week key (above), with why the week is no ordinary one (RiderWeek.unusual), read in the same pass. Null when the zip can't be read. */
-export async function serviceWeekRead(buf: Buffer, anchor: string = mapAnchor(), opts: { region?: string | null } = {}): Promise<{ key: string; unusual: RiderWeek['unusual'] } | null> {
+export async function serviceWeekRead(buf: Buffer, anchor: string = mapAnchor(), opts: { region?: string | null; skipWeekendEvents?: boolean } = {}): Promise<{ key: string; unusual: RiderWeek['unusual'] } | null> {
   try {
     const zip = await JSZip.loadAsync(buf);
     const file = (name: string) => zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`)) ?? '');
@@ -41,10 +42,11 @@ export async function serviceWeekRead(buf: Buffer, anchor: string = mapAnchor(),
       const entry = file(name);
       return entry ? parseCsv<T>(await entry.async('text')) : [];
     };
+    const trips = await rows<{ service_id: string; route_id: string }>('trips.txt');
+    const feedDates = { calendar: await rows<GtfsCalendar>('calendar.txt'), calendarDates: await rows<GtfsCalendarDate>('calendar_dates.txt') };
     const week = pickRiderWeek({
-      calendar: await rows<GtfsCalendar>('calendar.txt'),
-      calendarDates: await rows<GtfsCalendarDate>('calendar_dates.txt'),
-      trips: await rows<{ service_id: string; route_id: string }>('trips.txt'),
+      ...(MAP_WEEK === 'running' && opts.skipWeekendEvents ? withoutWeekendEvents(feedDates.calendar, feedDates.calendarDates, trips) : feedDates),
+      trips,
       routes: await rows<{ route_id: string; route_short_name?: string; route_long_name?: string }>('routes.txt'),
       anchor,
       runningWeek: MAP_WEEK === 'running',

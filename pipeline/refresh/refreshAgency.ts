@@ -184,7 +184,7 @@ export async function refreshAgency(
   // CIV-1011 stage 4: the week the map reads moves with the run date, so an unchanged zip whose
   // picked week moved is reprocessed.
   // #2127: an agency named in a watched-speed entry also reprocesses when its entries changed, so the warning marks reach it.
-  const weekRead = await serviceWeekRead(buf, undefined, { region: agency.region });
+  const weekRead = await serviceWeekRead(buf, undefined, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents });
   const baseWeek = weekRead?.key ?? null;
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;

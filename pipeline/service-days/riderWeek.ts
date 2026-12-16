@@ -1,12 +1,13 @@
 // pickRiderWeek: the week the map reads, moved back to the last full listed week when a listing ends. Split out of serviceDays.ts (CIV-4132).
 import type { GtfsCalendar } from '../../types/gtfs.js';
-import { WEEKDAYS, type DayName } from '../../shared/rules/days.js';
+import { type DayName } from '../../shared/rules/days.js';
 import { DAY_NAMES, dayNumber, ymdOf } from './days.js';
 import { type ServiceDayTableInput } from './types.js';
 import { buildServiceDayTable } from './table.js';
 import { pickServiceWeek, type ServiceWeek } from './serviceWeek.js';
 import { runningWeekOf } from './runningWeek.js';
 import { weekHasHoliday } from './publicHolidays.js';
+import { isBreakWeek } from './breakWeek.js';
 import { anchorWeekOf, routesInWeek, routesLeftOutOfPick, skipAnchorWeekHolidays } from './anchorWeek.js';
 import { findListingEnd, type ListingEnd, type ListingRoutes } from './listingEnd.js';
 
@@ -23,8 +24,8 @@ export interface RiderWeek {
   calendar: GtfsCalendar[];
   referenceDate: string;
   /**
-   * CIV-6050: why the running week is no ordinary one, or null: it holds a public holiday, or it is a break, short of the usual
-   * (voted) week by a route or by BREAK_TRIP_SHARE of its weekday trips. History saves nothing from such a week.
+   * CIV-6050: why the running week is no ordinary one, or null: it holds a public holiday, or it is a break (isBreakWeek).
+   * History saves nothing from such a week.
    */
   unusual: 'holiday' | 'break' | null;
   /** CIV-5563: routes with trips in the anchor week that the voted week had none of; the anchor week was read instead (agency flag only). */
@@ -32,9 +33,6 @@ export interface RiderWeek {
   /** CIV-5563: routes with trips in the anchor week that the week read has none of (empty when the anchor week was read). The release gate never passes these lines as plain. */
   anchorWeekLeftOut: string[];
 }
-
-/** A running week with less than this share of the usual week's weekday trips is a break. */
-const BREAK_TRIP_SHARE = 0.9;
 
 /** Days either side of the picked week's reference date that its calendar rows cover. */
 const RIDER_WEEK_RANGE_DAYS = 14;
@@ -76,7 +74,7 @@ export function pickRiderWeek(input: Pick<ServiceDayTableInput, 'calendar' | 'ca
     anchorWeekRead = anchorWeekLeftOut;
     anchorWeekLeftOut = [];
   }
-  const unusual = !running ? null : weekHasHoliday(running.weekStart!, input.region) ? 'holiday' : isBreak(running, usual, input.trips) ? 'break' : null;
+  const unusual = !running ? null : weekHasHoliday(running.weekStart!, input.region) ? 'holiday' : isBreakWeek(running, input) ? 'break' : null;
   const dated = DAY_NAMES.map(day => week.dates[day]).filter((d): d is string => d != null);
   const referenceDate = week.dates.Wednesday ?? dated[Math.floor(dated.length / 2)] ?? anchor;
   const ids = [...new Set(DAY_NAMES.flatMap(day => week.services[day]))].sort();
@@ -90,25 +88,4 @@ export function pickRiderWeek(input: Pick<ServiceDayTableInput, 'calendar' | 'ca
     end_date: ymdOf(ref + RIDER_WEEK_RANGE_DAYS),
   }));
   return { week, anchor: anchorWeekRead ? input.anchor : anchor, listingEnd, calendar, referenceDate, unusual, anchorWeekLeftOut, ...(anchorWeekRead ? { anchorWeekRead } : {}) };
-}
-
-/** Whether the running week is short of the usual one: a weekday route of it is out, or its busiest weekday has under BREAK_TRIP_SHARE of the trips. */
-function isBreak(running: ServiceWeek, usual: ServiceWeek, trips: ServiceDayTableInput['trips']): boolean {
-  const perService = new Map<string, Map<string, number>>();
-  for (const t of trips) {
-    const routes = perService.get(t.service_id) ?? perService.set(t.service_id, new Map<string, number>()).get(t.service_id)!;
-    routes.set(t.route_id, (routes.get(t.route_id) ?? 0) + 1);
-  }
-  const weekday = (week: ServiceWeek) => {
-    const routes = new Set<string>();
-    let most = 0;
-    for (const day of WEEKDAYS) {
-      let sum = 0;
-      for (const id of week.services[day]) for (const [route, n] of perService.get(id) ?? []) { routes.add(route); sum += n; }
-      most = Math.max(most, sum);
-    }
-    return { routes, most };
-  };
-  const now = weekday(running), then = weekday(usual);
-  return now.most < then.most * BREAK_TRIP_SHARE || [...then.routes].some(r => !now.routes.has(r));
 }

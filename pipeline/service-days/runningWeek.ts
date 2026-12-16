@@ -17,8 +17,11 @@ export const tripsOf = (c: ServiceDay): number => signatureTrips(c.signature);
  *
  * 1. A weekday that is a public holiday in the agency's region is left out (Ryan, 2026-12-15: "No it should count as a
  *    holiday"), and the weekday is the week's other days. One the feed runs as an ordinary same weekday stays in: its
- *    service is no holiday's, and a Monday-only route keeps its day. Saturday and Sunday are read as they run.
- * 2. A day the file doesn't cover (it starts or ends within the week) reads the nearest same weekday it does cover.
+ *    service is no holiday's, and a Monday-only route keeps its day. One the file doesn't reach is left out too (a file ending
+ *    December 31 read January 1 from December 18, and Lafayette's routes out for the break came back on Friday). Saturday and
+ *    Sunday are read as they run.
+ * 2. A day the file doesn't cover (it starts or ends within the week) reads the nearest same weekday of a week that runs as
+ *    this one does on every weekday both have, else, for a weekday, this week's own nearest: never a week with other service.
  * 3. A day on the other side of a timetable change within the week (one that lasts, by the period split's own test) reads
  *    the nearest same weekday of the timetable running on the anchor.
  */
@@ -51,13 +54,21 @@ export function runningWeekOf(table: ServiceDayTable, region?: string | null): S
   // The anchor's own timetable started before this week when every day up to it runs as it did a week earlier.
   const notStarted = !changes[anchorDay].has(w) && Array.from({ length: anchorDay + 1 }, (_, i) => monday + i).every(n => same(n));
 
+  // This week's own ordinary weekdays, and whether another week runs the same on each of them it has.
+  const ownWeekdays = WEEKDAYS.map((_, d) => monday + d).filter(n => covered(n) && byNumber.get(n)!.signature !== '' && !isHolidayWeekday(ymdOf(n), region));
+  const sameWeek = (start: number): boolean => {
+    const both = ownWeekdays.filter(n => { const o = start + (n - monday); return covered(o) && !isHolidayWeekday(ymdOf(o), region); });
+    return both.length > 0 && both.every(n => byNumber.get(n)!.signature === byNumber.get(start + (n - monday))!.signature);
+  };
+
   const substituted: ServiceWeek['substituted'] = [];
   const skipped: SkippedDate[] = [];
   const cells = DAY_NAMES.map((day, d): ServiceDay | null => {
     const n = monday + d;
     const c = own[d];
-    if (c && holiday(c)) {
-      skipped.push({ date: c.date, day, reason: 'holiday', detail: `a public holiday with ${tripsOf(c)} trips, left out of the weekday` });
+    const outside = !covered(n);
+    if (outside ? d < WEEKDAYS.length && isHolidayWeekday(ymdOf(n), region) : c && holiday(c)) {
+      skipped.push({ date: ymdOf(n), day, reason: 'holiday', detail: `a public holiday ${outside ? 'outside the file' : `with ${tripsOf(c!)} trips`}, left out of the weekday` });
       return null;
     }
     const later = d > anchorDay && notStarted && changes[d].has(w);
@@ -69,6 +80,15 @@ export function runningWeekOf(table: ServiceDayTable, region?: string | null): S
       if (dayIndex(k) !== d || k === n || !covered(k) || isHolidayWeekday(o.date, region)) return false;
       return later ? k < n : earlier ? k > n : true;
     }).sort((a, b) => Math.abs(dayNumber(a.date) - n) - Math.abs(dayNumber(b.date) - n) || dayNumber(b.date) - dayNumber(a.date));
+    if (outside && !later && !earlier && d < WEEKDAYS.length) {
+      const alike = options.find(o => sameWeek(dayNumber(o.date) - d));
+      const nearest = ownWeekdays.length ? ownWeekdays.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a)) : null;
+      const stand = alike ?? (nearest == null ? options[0] : byNumber.get(nearest)!);
+      if (!stand) return c;
+      substituted.push(day);
+      skipped.push({ date: ymdOf(n), day, reason: 'not-covered', detail: `outside the file; read ${stand.date} instead` });
+      return stand;
+    }
     if (!options[0]) return c;
     substituted.push(day);
     skipped.push({ date: ymdOf(n), day, reason: later || earlier ? 'period-change' : 'not-covered', detail: `${later || earlier ? 'another timetable' : 'outside the file'}; read ${options[0].date} instead` });

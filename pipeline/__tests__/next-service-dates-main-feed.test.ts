@@ -202,9 +202,9 @@ describe('nextServiceDatesSkipWeekendEvents (Sound Transit Sounder game days, CI
   });
 });
 
-// CIV-6050 (Ryan, 2026-12-15: "Show what's running that week"): the live map reads each day as it runs, so a game-day Sunday has
-// its Sounder trains that week and the weekend shuttle is drawn on the weekends it runs. History's usual week has neither: each
-// loses the week-by-week vote (CIV-1101).
+// CIV-6050 (Ryan, 2026-12-15: "Show what's running that week"): the live map reads each day as it runs, so the weekend shuttle is
+// drawn on the weekends it runs. Sounder's game-day trains stay out of Sunday (Ryan, 2026-10-24, CIV-445), by the agency's opt-in.
+// History's usual week has neither: each loses the week-by-week vote (CIV-1101).
 describe('Sound Transit game days on the one service-day model (CIV-1101, CIV-6050)', () => {
   afterEach(() => { vi.useRealTimers(); });
   const st = { slug: 'st', feedUrl: MAIN_URL, nextServiceDatesFeedUrls: [MAIN_URL], nextServiceDatesSkipWeekendEvents: true };
@@ -214,8 +214,8 @@ describe('Sound Transit game days on the one service-day model (CIV-1101, CIV-60
   };
   const every = ['Saturday', 'Sunday', 'Weekday'];
 
-  it('the week of a game (November 8) has S on Sunday', async () => {
-    expect(await daysOn('2026-11-02T08:00:00')).toMatchObject({ S: ['Sunday', 'Weekday'], L: every, T: every });
+  it('the week of a game (November 8) has S on weekdays only (CIV-445)', async () => {
+    expect(await daysOn('2026-11-02T08:00:00')).toMatchObject({ S: ['Weekday'], L: every, T: every });
   });
   it('the week after has S on weekdays only, and the shuttle on its weekend', async () => {
     expect(await daysOn('2026-11-09T08:00:00')).toMatchObject({ S: ['Weekday'], L: every, T: every, X: ['Saturday', 'Sunday'] });
