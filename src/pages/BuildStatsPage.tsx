@@ -10,8 +10,7 @@ import SparkTile, { type SparkDay } from '../components/charts/SparkTile';
 import { compactCountShort, compactCountText, countText, decimalText, percentText } from '../../shared/numberText';
 import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
 import { shiftDay } from '../../shared/mcpTesters';
-import { MISSING_VALUE } from '../../shared/missingValue';
-import { monthDay, recentDateTimeText, shortDate } from '../../shared/dateText';
+import { figuresUpdatedLine, monthDay, recentDateTimeText, shortDate } from '../../shared/dateText';
 import { addTokens, buildStatsStale, chatFamily, BUILD_STATS_DEV_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, toolsByUse, type BuildStatsResponse, type BuildStatsTool, type TokenCounts } from '../../shared/buildStats';
 
 /**
@@ -20,7 +19,6 @@ import { addTokens, buildStatsStale, chatFamily, BUILD_STATS_DEV_URL, BUILD_STAT
  */
 const SECTIONS = [
   { id: 'build-overview', label: C.nav.overview },
-  { id: 'build-work', label: C.nav.work },
   { id: 'build-daily', label: C.nav.daily },
   { id: 'build-chats', label: C.nav.chats },
 ] as const;
@@ -96,48 +94,54 @@ export default function BuildStatsPage() {
   const first = shownDays.length ? monthDay(shownDays[0]) ?? shownDays[0] : null;
   const allTokens = sumBy(data?.days ?? [], () => 'all').get('all') ?? NO_TOKENS;
   const rereadShare = (t: TokenCounts) => percentText(tokenTotal(t) ? t.cacheRead / tokenTotal(t) : 0);
+  // CIV-6102: when the figures were counted, in the side menu (under the title on narrow screens), said once: the
+  // shared "Updated …" words, the over-a-day-old line while buildStatsStale says so, and plain words when no reading
+  // time came back at all.
+  const readWhen = data ? recentDateTimeText(data.readAt) : null;
+  const updatedLine = data ? (readWhen ? (buildStatsStale(data.readAt) ? C.stale(readWhen) : figuresUpdatedLine(readWhen)) : figuresUpdatedLine(null)) : undefined;
   return (
-    <DocsPageLayout contents={{ title: C.title, items: data ? SECTIONS.map(s => ({ id: s.id, label: s.label })) : [] }}>
+    <DocsPageLayout contents={{ title: C.title, items: data ? SECTIONS.map(s => ({ id: s.id, label: s.label })) : [], updated: updatedLine }}>
       <PageTitle>{C.title}</PageTitle>
+      {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.lead(first)}</p>
-      {data && buildStatsStale(data.readAt) && <p role="status" className={`${PAGE_LEAD} font-bold`}>{C.stale(recentDateTimeText(data.readAt) ?? MISSING_VALUE)}</p>}
       {data === null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !data ? <p className={PAGE_LEAD}>{C.unavailable}</p>
           : (
             <>
               <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
+                {/* CIV-6117 (Ryan: "the tiles should all be together right"): every figure in one group, the plain tiles first and the ones with bars under them, three across. */}
                 <FigureTiles
-                  topFour
-                  top={tools.map(tool => {
-                    const t: TokenCounts = byTool.get(tool) ?? NO_TOKENS;
-                    const total = tokenTotal(t);
-                    return <FigureTile key={tool} name={tool} value={compactCountShort(total)} shorter={C.tokens}
-                      hint={total ? C.toolHint(C.toolWhere[tool], rereadShare(t), compactCountText(t.output)) : undefined} />;
-                  })}
+                  topPairs
+                  top={<>
+                    <FigureTile name={C.totalTokens} value={compactCountShort(tokenTotal(allTokens))} shorter={C.tokens} />
+                    {tools.map(tool => {
+                      const t: TokenCounts = byTool.get(tool) ?? NO_TOKENS;
+                      const total = tokenTotal(t);
+                      return <FigureTile key={tool} name={tool} value={compactCountShort(total)} shorter={C.tokens}
+                        hint={total ? C.toolHint(C.toolWhere[tool], rereadShare(t), compactCountText(t.output)) : undefined} />;
+                    })}
+                    <FigureTile name={C.messages} hint={C.messagesHint} value={countText(work.reduce((n, w) => n + (w.messages ?? 0), 0))} />
+                  </>}
                 />
-                <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">
-                  {[tokenTotal(allTokens) > 0 && C.rereadNote(rereadShare(allTokens)), recentDateTimeText(data.readAt) && C.asOf(recentDateTimeText(data.readAt)!)].filter(Boolean).join(' ')}
-                </p>
-              </PageSection>
-              <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label}>
-                {/* CIV-5970 (Ryan: "This could be a sparkline instead"), CIV-6071: each work figure once, on the shared card. */}
-                <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="mt-3 grid gap-3 lg:grid-cols-3">
                   <SparkTile label={C.yourHours} hint={C.yourHoursHint(GAP)} days={workSpark('yourMinutes')} valueText={hoursText} dayText={d => C.dayHours(dayName(d.date), dayHoursText(d.value))} />
                   <SparkTile label={C.aiHours} hint={C.aiHoursHint(GAP)} days={workSpark('aiMinutes')} valueText={hoursText} dayText={d => C.dayHours(dayName(d.date), dayHoursText(d.value))} />
                   <SparkTile label={C.commits} hint={C.commitsHint} days={workSpark('commits')} dayText={d => C.dayCount(dayName(d.date), d.value)} />
-                  <dl className="m-0 grid"><FigureTile name={C.messages} hint={C.messagesHint} value={countText(work.reduce((n, w) => n + (w.messages ?? 0), 0))} /></dl>
                 </div>
+                {tokenTotal(allTokens) > 0 && (
+                  <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.rereadNote(rereadShare(allTokens))}</p>
+                )}
               </PageSection>
-              <PageSection id={SECTIONS[2].id} title={SECTIONS[2].label}>
+              <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label}>
                 {/* CIV-5971 (Ryan: "this could be a stacked bar sparkline or smth"): one bar per day stacked by tool; hovering a bar names each tool's tokens. */}
                 <div className="mt-4">
-                  <SparkTile label={C.tokensByDay} days={tokenDays} parts={tools.map(toolPart)} valueText={compactCountShort} dayText={tokenDayText} />
+                  <SparkTile chartOnly label={C.tokensByDay} days={tokenDays} parts={tools.map(toolPart)} dayText={tokenDayText} />
                 </div>
                 <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">{C.smallToolsNote}</p>
               </PageSection>
-              <PageSection id={SECTIONS[3].id} title={SECTIONS[3].label}>
+              <PageSection id={SECTIONS[2].id} title={SECTIONS[2].label}>
                 <PageTable>
-                  <DataTable layout="page" narrowFit caption={SECTIONS[3].label} columns={tokenColumns(C.columns.chat)} rows={chatRows} rowKey={r => r.key} rowMuted={r => !!r.sibling} />
+                  <DataTable layout="page" narrowFit caption={SECTIONS[2].label} columns={tokenColumns(C.columns.chat)} rows={chatRows} rowKey={r => r.key} rowMuted={r => !!r.sibling} />
                 </PageTable>
               </PageSection>
             </>

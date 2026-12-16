@@ -20,6 +20,12 @@ describe('one figure card on the internal pages (CIV-6071)', () => {
   });
   it('Build stats shows each figure once (CIV-6070 / 6071)', () => {
     const s = read('pages/BuildStatsPage.tsx');
-    for (const name of ['yourHours', 'aiHours', 'messages', 'commits']) expect(s.match(new RegExp(`C\\.${name}\\b`, 'g')), name).toHaveLength(1);
+    for (const name of ['totalTokens', 'yourHours', 'aiHours', 'messages', 'commits']) expect(s.match(new RegExp(`C\\.${name}\\b`, 'g')), name).toHaveLength(1);
+  });
+  it('Build stats keeps every figure together in Overview, and its chart carries no total (CIV-6117)', () => {
+    const s = read('pages/BuildStatsPage.tsx');
+    const overview = s.slice(s.indexOf('id={SECTIONS[0].id}'), s.indexOf('id={SECTIONS[1].id}'));
+    for (const name of ['totalTokens', 'yourHours', 'aiHours', 'messages', 'commits']) expect(overview, name).toContain(`C.${name}`);
+    expect(s).toMatch(/<SparkTile chartOnly label=\{C\.tokensByDay\}/);
   });
 });
