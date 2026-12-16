@@ -1,6 +1,6 @@
 // CIV-6050 (Ryan, 2026-12-15: "Show what's running that week"): the map reads the week that is running, History the usual one.
-import { describe, expect, it } from 'vitest';
-import { pickRiderWeek } from '../serviceDays.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mapAnchor, pickRiderWeek } from '../serviceDays.js';
 import { ordinaryServiceByLine } from '../ordinaryService.js';
 import { weekServicesText } from '../serviceWeekKey.js';
 import { decideRefreshSkipUnchanged } from '../refreshMeta.js';
@@ -50,6 +50,19 @@ describe('the running week', () => {
     const { week, unusual } = read('20261221', { runningWeek: false });
     expect(week.services.Wednesday).toEqual(['school', 'wk']);
     expect(unusual).toBeNull();
+  });
+});
+
+describe('the day a refresh reads its week from', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const week = (runAt: string) => { vi.stubEnv('ATLAS_RUN_AT', runAt); return read(mapAnchor(true)).week.dates.Saturday; };
+  it('is the run\'s own day in Toronto, however late on Monday it starts', () => {
+    expect(week('2026-12-21T06:00:00Z')).toBe('20261226');
+    expect(week('2026-12-22T04:30:00Z')).toBe('20261226');
+  });
+  it('never a week that has not started: a Sunday run reads the week ending that day', () => {
+    expect(week('2026-12-20T23:00:00Z')).toBe('20261219');
+    expect(week('2026-12-21T04:59:00Z')).toBe('20261219');
   });
 });
 

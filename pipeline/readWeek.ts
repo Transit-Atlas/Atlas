@@ -7,7 +7,7 @@
  * with no calendar_dates, so getActiveServiceIds on the result reads exactly the picked week.
  */
 import type { GtfsCalendar, GtfsCalendarDate, GtfsData } from '../types/gtfs.js';
-import { feedVersionDate, pickRiderWeek, serviceAnchor, type RiderWeek } from './serviceDays.js';
+import { feedVersionDate, mapAnchor, pickRiderWeek, type RiderWeek } from './serviceDays.js';
 
 export interface ReadWeek {
   /** Calendar rows to read the week from: the picked week's own rows. */
@@ -21,7 +21,7 @@ export interface ReadWeek {
 export type ReadWeekFeed = Pick<GtfsData, 'calendar' | 'calendarDates' | 'trips'> & Partial<Pick<GtfsData, 'routes' | 'calendarSynthesized' | 'feedInfo'>>;
 
 /**
- * The week a feed is read at. `anchor` defaults to serviceAnchor() (the run date + 1, Toronto);
+ * The week a feed is read at. `anchor` defaults to mapAnchor(): the run date for the running week, the day after for the usual one (Toronto);
  * `fileDate` is when Atlas first obtained the file, for the listing-end safeguard.
  */
 export function readWeekOf(
@@ -36,7 +36,7 @@ export function readWeekOf(
     calendarDates,
     trips: gtfs.trips ?? [],
     routes: gtfs.routes ?? [],
-    anchor: opts.anchor ?? serviceAnchor(),
+    anchor: opts.anchor ?? mapAnchor(!!opts.runningWeek),
     anchorWeekWhenRoutesDrop: opts.anchorWeekWhenRoutesDrop,
     runningWeek: opts.runningWeek,
     region: opts.region,

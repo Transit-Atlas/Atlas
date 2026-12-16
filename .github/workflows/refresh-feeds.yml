@@ -83,7 +83,8 @@ jobs:
       actions: write
     runs-on: ubuntu-latest
     # Full runs take about 50-85 minutes.
-    timeout-minutes: 180
+    # CIV-6050: a holiday week processes about 340 agencies instead of about 75, so the run can pass its old 3 hours.
+    timeout-minutes: 300
     env:
       MODE: ${{ needs.safety-stop.outputs.mode }}
     steps:
@@ -127,6 +128,14 @@ jobs:
 
       - name: Test
         run: npm run test
+
+      # CIV-6050 (as rebuild-release.yml, #1380): the date is read once, after the tests (which fake their own), so a late run that
+      # crosses midnight Toronto reads one day, and one week, for every agency (shared/runClock.ts).
+      - name: Fix the run date
+        run: |
+          run_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "ATLAS_RUN_AT=$run_at" >> "$GITHUB_ENV"
+          echo "Run date fixed at $run_at"
 
       - name: Refresh agency feeds
         run: |

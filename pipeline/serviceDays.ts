@@ -17,7 +17,7 @@
  * Split by job (CIV-4132) into pipeline/service-days/: days (constants, date math), anchors, types, table,
  * periods, serviceWeek, listingEnd, riderWeek. Every importer keeps reading from here.
  */
-export { DAY_NAMES, WINDOW_DAYS_BEFORE, HISTORY_DAYS_BEFORE, SHORT_PERIOD_DAYS, WINDOW_WEEKS_AFTER, MIN_NEW_PERIOD_WEEKS, MIN_OLD_PERIOD_WEEKS, PERIOD_MAJORITY, MIN_VOTE_WEEKS, MIN_CYCLE_WEEKS_EACH, MIN_BLOCK_WEEKS, MAP_WEEK, serviceAnchor } from './service-days/days.js';
+export { DAY_NAMES, WINDOW_DAYS_BEFORE, HISTORY_DAYS_BEFORE, SHORT_PERIOD_DAYS, WINDOW_WEEKS_AFTER, MIN_NEW_PERIOD_WEEKS, MIN_OLD_PERIOD_WEEKS, PERIOD_MAJORITY, MIN_VOTE_WEEKS, MIN_CYCLE_WEEKS_EACH, MIN_BLOCK_WEEKS, MAP_WEEK, mapAnchor, serviceAnchor } from './service-days/days.js';
 export { firstFullWeekAnchor, MIN_WEEK_TRIP_SHARE, monthAnchor } from './service-days/anchors.js';
 export type { ServiceDay, ServiceDayTable, ServiceDayTableInput } from './service-days/types.js';
 export { buildServiceDayTable } from './service-days/table.js';

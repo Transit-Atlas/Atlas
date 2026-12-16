@@ -13,11 +13,11 @@
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
-import { DAY_NAMES, MAP_WEEK, pickRiderWeek, serviceAnchor, type RiderWeek, type ServiceWeek } from './serviceDays.js';
+import { DAY_NAMES, MAP_WEEK, mapAnchor, pickRiderWeek, type RiderWeek, type ServiceWeek } from './serviceDays.js';
 import { WEEKDAYS } from '../shared/rules/days.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 
-export async function serviceWeekKey(buf: Buffer, anchor: string = serviceAnchor(), opts: { region?: string | null } = {}): Promise<string | null> {
+export async function serviceWeekKey(buf: Buffer, anchor: string = mapAnchor(), opts: { region?: string | null } = {}): Promise<string | null> {
   return (await serviceWeekRead(buf, anchor, opts))?.key ?? null;
 }
 
@@ -33,7 +33,7 @@ export function weekServicesText(week: Pick<ServiceWeek, 'dates' | 'services'>):
 }
 
 /** The week key (above), with why the week is no ordinary one (RiderWeek.unusual), read in the same pass. Null when the zip can't be read. */
-export async function serviceWeekRead(buf: Buffer, anchor: string = serviceAnchor(), opts: { region?: string | null } = {}): Promise<{ key: string; unusual: RiderWeek['unusual'] } | null> {
+export async function serviceWeekRead(buf: Buffer, anchor: string = mapAnchor(), opts: { region?: string | null } = {}): Promise<{ key: string; unusual: RiderWeek['unusual'] } | null> {
   try {
     const zip = await JSZip.loadAsync(buf);
     const file = (name: string) => zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`)) ?? '');

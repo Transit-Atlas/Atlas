@@ -70,6 +70,14 @@ export function serviceAnchor(runDateYmd: string = pipelineRunDateYmd()): string
   return ymdOf(dayNumber(runDateYmd) + 1);
 }
 
+/**
+ * CIV-6050: the day the map's week is read from. The running week is the run's own day's, never one that hasn't started: from
+ * the day after, a Sunday run would read the week starting Monday. The usual week keeps serviceAnchor.
+ */
+export function mapAnchor(running: boolean = MAP_WEEK === 'running', runDateYmd: string = pipelineRunDateYmd()): string {
+  return running ? runDateYmd : serviceAnchor(runDateYmd);
+}
+
 /** A calendar.txt row as the readers keep it: its service, day range and weekday flags. */
 export interface CalendarRow { id: string; start: number; end: number; flags: boolean[] }
 
