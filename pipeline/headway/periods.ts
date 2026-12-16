@@ -2,7 +2,7 @@ import type { HeadwayByHour, PeriodGapSpread, PeriodTopGaps, RouteDepartureSpan 
 import { median } from '../../shared/segmentStats.js';
 import { PERIOD_MINUTES as PERIODS, SPARKLINE_HOURS, type HeadwayByHourMaxGap, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodRange, type PeriodKey } from '../../shared/config.js';
 import { LONE_PAIR_MAX_MINUTES, MIN_SCHEDULE_DEPARTURES, RANGE_HOLE_MIN_EXTRA_MINUTES, RANGE_HOLE_MIN_GAPS, RANGE_HOLE_MIN_RATIO } from '../../shared/rules/frequency.js';
-import { adaptiveMedianHeadwayInWindow, clockMinute, departuresInWindow, forCrossMidnightWindow, medianHeadwayInWindow, oncePerClockMinute, withNextMorning } from './windows.js';
+import { adaptiveMedianHeadwayInWindow, clockMinute, departuresAcrossMidnight, departuresInWindow, medianHeadwayAcrossMidnight, medianOfDepartures, oncePerClockMinute, withNextMorning } from './windows.js';
 import { isSteadyPeriodGaps, isSustainedHeadway, periodHeadwayInWindow } from './sustained.js';
 
 /** A window the period readers read: a period, or a CIV-2013 chart window read the same way (pipeline/tripSets.ts). */
@@ -17,7 +17,7 @@ export function computePeriodHeadways(departureTimes: number[], typical = true, 
   for (const { key, start, end } of windows) {
     result[key] = key in PERIODS
       ? periodHeadwayInWindow(departureTimes, key as PeriodKey, typical)
-      : medianHeadwayInWindow(forCrossMidnightWindow([...departureTimes], end), start, end, MIN_SCHEDULE_DEPARTURES, typical);
+      : medianHeadwayAcrossMidnight(departureTimes, start, end, MIN_SCHEDULE_DEPARTURES, typical);
   }
   return result as HeadwayByPeriod;
 }
@@ -57,7 +57,7 @@ export function computePeriodMaxGaps(departureTimes: number[]): HeadwayByPeriodM
   for (const [key, { start, end }] of Object.entries(PERIODS) as [PeriodKey, { start: number; end: number }][]) {
     // CIV-4876: the shared cleaning step (one departure per clock minute, as departuresInWindow). The Overnight
     // start-up rule stays out: a night gap ends when the first morning bus comes (accuracy first, 2026-12-09).
-    const times = oncePerClockMinute([...new Set(forCrossMidnightWindow(departureTimes, end))].sort((a, b) => a - b));
+    const times = departuresAcrossMidnight(departureTimes, end);
     let maxGap: number | null = null;
     let gaps = 0;
     let onlyGapInside = false;
@@ -104,7 +104,7 @@ export function innerMaxGapInWindow(departureTimes: readonly number[], start: nu
 export function periodTopGaps(departureTimes: readonly number[], start: number, end: number, clipped: boolean): PeriodTopGaps | null {
   const gaps: number[] = [];
   if (clipped) {
-    const times = oncePerClockMinute([...new Set(forCrossMidnightWindow([...departureTimes], end))].sort((a, b) => a - b));
+    const times = departuresAcrossMidnight(departureTimes, end);
     for (let i = 1; i < times.length; i++) {
       const overlap = Math.min(end, times[i]) - Math.max(start, times[i - 1]);
       if (overlap > 0) gaps.push(overlap);
@@ -369,9 +369,8 @@ export function isUnevenPeriod(departureTimes: readonly number[], start: number,
 export function computePeriodSustained(departureTimes: number[], windows: readonly ReadWindow[] = PERIOD_READ_WINDOWS): Partial<Record<PeriodKey, boolean>> {
   const result: Record<string, boolean> = {};
   for (const { key, start, end } of windows) {
-    const dt = forCrossMidnightWindow(departureTimes, end);
     const times = departuresInWindow(departureTimes, start, end, true);
-    const value = medianHeadwayInWindow(dt, start, end, MIN_SCHEDULE_DEPARTURES);
+    const value = medianOfDepartures(times, MIN_SCHEDULE_DEPARTURES);
     if (value == null) continue;
     const gaps: number[] = [];
     for (let i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);

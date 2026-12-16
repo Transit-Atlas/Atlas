@@ -110,26 +110,75 @@ export function oncePerClockMinute(times: readonly number[]): number[] {
   return [...byMinute.values()];
 }
 
+/**
+ * CIV-6186: oncePerClockMinute of the times (with `fold`, also of their next-night copies, as forCrossMidnightWindow adds
+ * them), kept where the clock minute is in the window. One pass with no copies: this is where a feed's processing spent the
+ * most time. Times in order only need reading once, because a minute's departures are all in the window or all out of it,
+ * and the next-night copies are in order too; anything out of order or NaN takes the same steps as before.
+ */
+function onceInWindow(times: readonly number[], start: number, end: number, includeEnd: boolean, fold: boolean): number[] {
+  const n = times.length;
+  let ordered = n === 0 || !Number.isNaN(times[0]);
+  for (let i = 1; ordered && i < n; i++) ordered = times[i - 1] <= times[i];
+  if (!ordered) {
+    return oncePerClockMinute(fold ? [...times, ...asNextNight(times)] : times)
+      .filter(t => clockMinute(t) >= start && (includeEnd ? clockMinute(t) <= end : clockMinute(t) < end));
+  }
+  const kept: number[] = [];
+  let lastMinute = NaN;
+  let own = 0;
+  let next = 0; // the next-night copies, read from the same list; they stop at the first time past midnight
+  while (own < n && clockMinute(times[own]) < start) own++;
+  for (;;) {
+    const nextLeft = fold && next < n && times[next] < MINUTES_PER_DAY;
+    if (own >= n && !nextLeft) return kept;
+    const t = nextLeft && (own >= n || times[next] + MINUTES_PER_DAY < times[own]) ? times[next++] + MINUTES_PER_DAY : times[own++];
+    const minute = clockMinute(t);
+    if (minute < start) continue;
+    if (includeEnd ? minute > end : minute >= end) return kept;
+    if (minute !== lastMinute) { kept.push(t); lastMinute = minute; }
+  }
+}
+
+/** Every departure once per clock minute, in order, with the next-night copies when the window ends after midnight (#297). */
+export function departuresAcrossMidnight(times: readonly number[], windowEnd: number): number[] {
+  return onceInWindow(times, -Infinity, Infinity, true, windowEnd > MINUTES_PER_DAY);
+}
+
+/** A window's departures between its two ends, both counted, without the next-night copies. */
+export function departuresAsWritten(times: readonly number[], start: number, end: number): number[] {
+  return withoutStartUpTrips(onceInWindow(times, start, end, true, false), start, end);
+}
+
 export function medianHeadwayInWindow(
-  departureTimes: number[],
+  departureTimes: readonly number[],
   start: number,
   end: number,
   minDeps = 2,
   typical = false,
   orAverage = false,
 ): number | null {
-  const times = withoutStartUpTrips(oncePerClockMinute(departureTimes).filter(t => clockMinute(t) >= start && clockMinute(t) <= end), start, end);
+  return medianOfDepartures(departuresAsWritten(departureTimes, start, end), minDeps, typical, orAverage);
+}
+
+/** medianHeadwayInWindow with the next-night copies counted when the window ends after midnight (#297). */
+export function medianHeadwayAcrossMidnight(departureTimes: readonly number[], start: number, end: number, minDeps = 2, typical = false, orAverage = false): number | null {
+  return medianOfDepartures(departuresInWindow(departureTimes, start, end, true), minDeps, typical, orAverage);
+}
+
+/** The middle gap of a window's departures, already once each and in order (departuresInWindow). */
+export function medianOfDepartures(times: readonly number[], minDeps = 2, typical = false, orAverage = false): number | null {
   if (times.length < minDeps) return null;
   const gaps: number[] = [];
   for (let i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);
   // CIV-4252 (Ryan, 2026-12-06, picked 1): "An hour's figure is the middle gap between that hour's departures, or its
   // average gap if that is longer. Departures in the same minute count as one." Two streams a minute apart (TTC 504
   // westbound Saturday night, gaps 1, 9, 1, 9) read every 5, not every 1.
-  if (orAverage) return Math.round(Math.max(medianOfSorted([...gaps].sort((a, b) => a - b)), (times[times.length - 1] - times[0]) / gaps.length));
+  if (orAverage) return Math.round(Math.max(medianOfSorted(gaps.sort((a, b) => a - b)), (times[times.length - 1] - times[0]) / gaps.length));
   // `typical` reads alternating gaps honestly (typicalOfGaps, #772): the headline and period
   // values ask for it. Pooled shared-stretch values keep the plain median, which their own
   // evenness guard expects.
-  return Math.round(typical ? typicalOfGaps(gaps) : medianOfSorted([...gaps].sort((a, b) => a - b)));
+  return Math.round(typical ? typicalOfGaps(gaps) : medianOfSorted(gaps.sort((a, b) => a - b)));
 }
 
 // GTFS lets a trip past midnight be encoded either way: extended notation (>=24:00, continuing
@@ -155,8 +204,7 @@ export function forCrossMidnightWindow(departureTimes: number[], windowEnd: numb
  */
 export function departuresInWindow(times: readonly number[], start: number, end: number, includeEnd: boolean): number[] {
   // CIV-1958: membership and one departure per minute by clock minute (clockMinute); exact times are returned.
-  return withoutStartUpTrips(oncePerClockMinute(forCrossMidnightWindow([...times], end))
-    .filter(t => clockMinute(t) >= start && (includeEnd ? clockMinute(t) <= end : clockMinute(t) < end)), start, end);
+  return withoutStartUpTrips(onceInWindow(times, start, end, includeEnd, end > MINUTES_PER_DAY), start, end);
 }
 
 // headwayByHour used a fixed 90-min-wide window ([h*60, h*60+90]) for every hour, because a
@@ -194,14 +242,14 @@ export function adaptiveMedianHeadwayInWindow(
   orAverage = false,
 ): number | null {
   const narrowEnd = start + baseMinutes;
-  const narrow = medianHeadwayInWindow(forCrossMidnightWindow(departureTimes, narrowEnd), start, narrowEnd, minDeps, false, orAverage);
+  const narrow = medianHeadwayAcrossMidnight(departureTimes, start, narrowEnd, minDeps, false, orAverage);
   if (narrow != null) return narrow;
   // CIV-1109 (#1214): an hour with no departure of its own never widens. The wider window only
   // ever borrowed the next hour's trips into it (Madison 80 via Eagle Heights read 12 at 4 PM from
   // its 5:02, 5:17 and 5:26 arrivals; TTC 504 westbound read 3 AM from the 4 AM trips, CIV-1106).
   if (!hasDepartureInClockHour(departureTimes, start)) return null;
   const wideEnd = start + maxMinutes;
-  return medianHeadwayInWindow(forCrossMidnightWindow(departureTimes, wideEnd), start, wideEnd, minDeps, false, orAverage);
+  return medianHeadwayAcrossMidnight(departureTimes, start, wideEnd, minDeps, false, orAverage);
 }
 
 // A single gap many times larger than the window's typical gap signals a cluster-plus-outlier
@@ -229,7 +277,7 @@ export function sustainedMedianHeadwayInWindow(
   dominantGapRatio: number = DOMINANT_GAP_RATIO,
   typical = false,
 ): number | null {
-  const times = withoutStartUpTrips(oncePerClockMinute(departureTimes).filter(t => clockMinute(t) >= start && clockMinute(t) <= end), start, end);
+  const times = departuresAsWritten(departureTimes, start, end);
   if (times.length < minDeps) return null;
   const gaps: number[] = [];
   for (let i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);

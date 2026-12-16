@@ -8,7 +8,7 @@ import { edgeWaitFailMask } from '../shared/edgeWaits.js';
 import type { StretchRowValues } from '../shared/routeProperties.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './scheduleShapeRules.js';
-import { departuresInWindow, hourReadingWithNextMorning, type DepartureSpan, computeHourFigures, computePeriodInnerMaxGaps, innerMaxGapInWindow, computePeriodCoverageHeadways, computePeriodMaxGaps, computePeriodHeadways, isSteadyPeriodGaps, BOUNDARY_DOMINANT_RATIO, computePeriodSustained, forCrossMidnightWindow, isSustainedHeadway, isUnevenPeriod, medianHeadwayInWindow, headlineDeparturesInWindow, HEADLINE_MIN_DEPARTURES, clockTimes, keepingStartUpTrips } from './headway-utils.js';
+import { departuresInWindow, hourReadingWithNextMorning, type DepartureSpan, computeHourFigures, computePeriodInnerMaxGaps, innerMaxGapInWindow, computePeriodCoverageHeadways, computePeriodMaxGaps, computePeriodHeadways, isSteadyPeriodGaps, BOUNDARY_DOMINANT_RATIO, computePeriodSustained, departuresAcrossMidnight, forCrossMidnightWindow, isSustainedHeadway, isUnevenPeriod, medianHeadwayInWindow, headlineDeparturesInWindow, HEADLINE_MIN_DEPARTURES, clockTimes, keepingStartUpTrips } from './headway-utils.js';
 import { boardingMainStretchWait, riderWait } from './routeGrading.js';
 import { PUBLIC_TIER_MAXES, publicTierOf } from '../shared/rules/frequency.js';
 import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.js';
@@ -502,7 +502,7 @@ export function stretchPeriods(s: Stretch): Record<ReadKey, StretchPeriod> {
     // Settled rule 3: a tail that does not run steadily is left out. Only whether the tail counts for
     // the period changes here; its own value, the main stretch, the published steady flag and the
     // all-day branch test (countsSettled) are unchanged.
-    const ordered = [...new Set(forCrossMidnightWindow(clock, end))].sort((a, b) => a - b);
+    const ordered = departuresAcrossMidnight(clock, end);
     const inWindow = ordered.filter(t => t >= start && t <= end);
     const windowGaps = inWindow.slice(1).map((t, i) => t - inWindow[i]);
     const tailSteady = steady && (windowGaps.length !== 2 || isSteadyPeriodGaps(windowGaps, headwaysClock[key] ?? 0));
@@ -519,7 +519,7 @@ export function stretchPeriods(s: Stretch): Record<ReadKey, StretchPeriod> {
       coverage: coverage[key] ?? null,
       ...(coverageClock[key] !== coverage[key] ? { coverageClock: coverageClock[key] ?? null } : {}),
       sustained: sustained[key] ?? null,
-      sustainedMid: sustainedWithMidpoint([...new Set(forCrossMidnightWindow(clock, end))].sort((a, b) => a - b), sustained[key], start, end),
+      sustainedMid: sustainedWithMidpoint(ordered, sustained[key], start, end),
       oneGap: runs && isOneGapPeriod(clock, start, end, value, sustained[key]),
       uneven,
     };

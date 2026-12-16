@@ -9,6 +9,13 @@ import { getGtfsModeName } from '../shared/modes.js';
  * Supports GTFS extended times > 24:00 (e.g. 25:30 = 1:30am next day).
  */
 export const t2m = (s: string): number | null => {
+    // CIV-6186: nearly every feed time is HH:MM:SS in plain digits; read those without splitting the text.
+    if (s && s.length === 8 && s.charCodeAt(2) === 58 && s.charCodeAt(5) === 58) {
+        const h1 = s.charCodeAt(0) - 48, h2 = s.charCodeAt(1) - 48, m1 = s.charCodeAt(3) - 48, m2 = s.charCodeAt(4) - 48, s1 = s.charCodeAt(6) - 48, s2 = s.charCodeAt(7) - 48;
+        if (h1 >= 0 && h1 <= 9 && h2 >= 0 && h2 <= 9 && m1 >= 0 && m1 <= 9 && m2 >= 0 && m2 <= 9 && s1 >= 0 && s1 <= 9 && s2 >= 0 && s2 <= 9) {
+            return (h1 * 10 + h2) * 60 + (m1 * 10 + m2) + (s1 * 10 + s2) / 60;
+        }
+    }
     if ((s || '').trimStart().startsWith('-')) return null;
     const p = (s || '').split(':');
     if (p.length < 2) return null;

@@ -7,7 +7,7 @@ import {
   RESEARCH_FREQUENT_SERVICE_DAYTIME_END_MIN, RESEARCH_FREQUENT_SERVICE_EXTENDED_END_MIN, RESEARCH_FREQUENT_SERVICE_START_MIN,
   STRETCH_NIGHT_END_MIN,
 } from '../../shared/rules/periods.js';
-import { clockMinute, departuresInWindow, forCrossMidnightWindow, medianHeadwayInWindow, oncePerClockMinute, withoutStartUpTrips } from './windows.js';
+import { departuresAsWritten, departuresInWindow, forCrossMidnightWindow, medianHeadwayAcrossMidnight, medianHeadwayInWindow } from './windows.js';
 
 // The uneven-gap thresholds live in shared/unevenGap.ts so the route card reads the same values (CIV-996).
 export { MIN_UNSUSTAINED_EXCESS_MINUTES, MIN_UNSUSTAINED_RATIO } from '../../shared/unevenGap.js';
@@ -86,7 +86,7 @@ export function hasSustainedServiceInWindow(
   /** The longest wait from the window's start to the first departure and from the last to its end; defaults to maxGapMinutes. */
   maxEdgeMinutes: number = maxGapMinutes,
 ): boolean {
-  const times = withoutStartUpTrips(oncePerClockMinute(departureTimes).filter(t => clockMinute(t) >= start && clockMinute(t) <= end), start, end);
+  const times = departuresAsWritten(departureTimes, start, end);
   if (times.length === 0) return false;
   if (times[0] - start > maxEdgeMinutes) return false;
   if (end - times[times.length - 1] > maxEdgeMinutes) return false;
@@ -202,7 +202,7 @@ export function sparseOvernightHeadway(departureTimes: readonly number[]): numbe
  */
 export function periodMedianHeadway(departureTimes: readonly number[], key: PeriodKey, typical = true): number | null {
   const { start, end } = PERIODS[key];
-  return medianHeadwayInWindow(forCrossMidnightWindow([...departureTimes], end), start, end, MIN_SCHEDULE_DEPARTURES, typical);
+  return medianHeadwayAcrossMidnight(departureTimes, start, end, MIN_SCHEDULE_DEPARTURES, typical);
 }
 
 /** One period's value from a departure list: computePeriodHeadways for a single period. */
