@@ -2,7 +2,8 @@ import { AGENCY_NOT_FOUND, LOADING_LABEL } from './emptyStates';
 import { LIVE_PATH } from '../pagePaths';
 import { METHOD_TITLE, updatedAgoText } from '../liveWording';
 import { countOf, joinList } from '../overflowText';
-import { headwayOrBetter } from '../headwayText';
+import { headwayAmount, headwayOrBetter } from '../headwayText';
+import { countText, percentText } from '../numberText';
 import { cutoffFactorText, cutoffMinutesText, type Cutoffs } from '../liveCutoffs';
 
 // ---- Live ----
@@ -125,6 +126,18 @@ export const LIVE_LESS_EXACT_HERE = 'Less exact here, as vehicles report their l
 export const LIVE_FEW_MEASUREMENTS = 'Few measurements. Treat with care.';
 
 export const LIVE_NO_DEPARTURES_IN_PERIOD = 'No departures in this part of the day.';
+
+/**
+ * CIV-5991 (the owner's draft, generalized from "weekday middays" to the part of the day the figures are for):
+ * spacing is near normal but many trips count as late, so the line leads with the gap a person at a stop
+ * found, then the late share. The second sentence, that buses fall behind as the day goes on, is included
+ * only where the day's hours show lateness growing; otherwise it is left out. The limits that decide when
+ * it shows are NEAR_NORMAL_SPACING_LATE in shared/rules/live.ts.
+ */
+export const nearNormalSpacingLateText = (o: { when: string; recordedGapMin: number; scheduledGapMin: number; lateShare: number; growsThroughDay: boolean }): string => {
+  const found = `${o.when.charAt(0).toUpperCase()}${o.when.slice(1)} a vehicle came about every ${headwayAmount(o.recordedGapMin)}, against ${countText(o.scheduledGapMin)} scheduled.`;
+  return o.growsThroughDay ? `${found} Buses fall behind the timetable as the day goes on, so ${percentText(o.lateShare)} of trips count as late.` : found;
+};
 
 /** A kind of day with no good recordings this week ("No weekends with good recordings this week."). */
 export const liveNoGoodDays = (dayKindLabel: string) => `No ${dayKindLabel.toLowerCase()} with good recordings this week.`;
