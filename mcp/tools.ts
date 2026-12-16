@@ -230,8 +230,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #2049: a name the agency went by before ("Port Authority") finds it too.
     const former = q ? await data.formerNames() : new Map<string, string[]>();
     const aliases = q ? await data.searchAliases() : new Map<string, string[]>();
+    // CIV-6268: and the full name behind an agency's letters ("Société de transport de Montréal" is the STM), accents aside.
+    const full = q ? await data.fullNames() : new Map<string, string[]>();
     // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
-    const namedBy = (g: (typeof entries)[number], t: string) => (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, t))) || g.members.some(a => [a.slug, a.name, short.get(a.slug) ?? '', ...(former.get(a.slug) ?? []), ...(aliases.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(x, t)));
+    const namedBy = (g: (typeof entries)[number], t: string) => (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, t))) || g.members.some(a => [a.slug, a.name, short.get(a.slug) ?? '', ...(former.get(a.slug) ?? []), ...(full.get(a.slug) ?? []), ...(aliases.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(data.withoutAccents(x), data.withoutAccents(t))));
     const matches = (g: (typeof entries)[number]) => {
       const home = groupHome(g);
       return (!q || namedBy(g, q) || !!operator?.members.some(a => g.members.includes(a)))

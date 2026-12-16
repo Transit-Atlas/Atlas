@@ -65,6 +65,14 @@ export async function formerNames(): Promise<Map<string, string[]>> {
   for (const [slug, m] of await store.meta()) if (m.formerNames?.length) out.set(slug, m.formerNames);
   return out;
 }
+/** CIV-6268: the official full names behind agencies named by their letters (STM), by slug. */
+export async function fullNames(): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  for (const [slug, m] of await store.meta()) if (m.fullNames?.length) out.set(slug, m.fullNames);
+  return out;
+}
+/** The text without its accents, so "societe" is in "Société" (CIV-6268). */
+export const withoutAccents = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 /** CIV-5279 (Atlas-Internal#1638): the other names an agency is searched by (config searchAliases, as the site's search reads them), by slug. */
 export async function searchAliases(): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
@@ -219,7 +227,7 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   // name has those words ("PATH (Port Authority Trans-Hudson)"): both are asked about.
   const former = list.filter(a => (meta.get(a.slug)?.formerNames ?? []).some(n => hasWordsAt(n, q)));
   if (former.length) {
-    const hits = [...new Set([...former, ...list.filter(a => hasWordsAt(a.name, q))])];
+    const hits = [...new Set([...former, ...list.filter(a => [a.name, ...(meta.get(a.slug)?.fullNames ?? [])].some(n => hasWordsAt(n, q)))])];
     if (hits.length === 1) return hits[0];
     throw several(hits);
   }
@@ -230,8 +238,11 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   // name; St. Cloud's held "Metropolitan Transit Commission" has the words only inside longer ones).
   // CIV-5279 (Atlas-Internal#1638): never letters inside a word: "Park City" is not Moorpark City Transit. A name with
   // the words only inside longer ones matches no agency, and the answer lists the closest names instead.
-  for (const tier of [(n: string) => n.toLowerCase().startsWith(q), (n: string) => hasWholeWords(n, q), (n: string) => hasWordsAt(n, q)]) {
-    const hits = list.filter(a => tier(a.name));
+  // CIV-6268: an agency's full name counts as its name here, accents aside, so "société" asks about the STM beside the
+  // agencies whose own name starts with it.
+  const bare = withoutAccents(q);
+  for (const tier of [(n: string) => withoutAccents(n).toLowerCase().startsWith(bare), (n: string) => hasWholeWords(withoutAccents(n), bare), (n: string) => hasWordsAt(withoutAccents(n), bare)]) {
+    const hits = list.filter(a => [a.name, ...(meta.get(a.slug)?.fullNames ?? [])].some(tier));
     const heldHere = held.filter(h => heldNames(h, meta).some(tier));
     if (hits.length && heldHere.length) throw new Error(`"${query}" matches several agencies: ${[...hits.slice(0, 6).map(a => a.name), ...heldHere.map(a => `${a.name} (Atlas can't serve it here: ${redistributionExclusion(a.slug)?.reason ?? ''} ${MAP_STILL_SHOWS})`)].join('; ')}. Call again with the full name.`);
     if (hits.length === 1) return hits[0];
