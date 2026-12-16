@@ -10,7 +10,7 @@ import {
   parseGateOverrides,
   type GateFlag,
 } from '../releaseDiff.js';
-import { heldBack, type OnDemandFinding } from '../onDemandGate';
+import { heldBack, type OnDemandFinding } from '../onDemandGate.js';
 
 // The printed gate report says what happens (held, or publishes but wants a look) instead of
 // red/yellow. The stored levels and who is held stay exactly as they were.
