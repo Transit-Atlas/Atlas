@@ -1,5 +1,26 @@
 import { buildDefaultRouteLineOpacityExpression, buildFocusedRouteLineOpacityExpression, headwayThresholdForZoom, getTierColor, getVehicleStatus, getVehicleColors, getVehicleRgb, getNightServiceColor } from '../../../shared/colors';
+import { MAP_ZOOM_DEFAULT_MAX_HEADWAY, MAP_ZOOM_HEADWAY_STEPS } from '../../../shared/rules/limits';
+import { createPropertyExpression, latest, type StylePropertySpecification } from '@maplibre/maplibre-gl-style-spec';
 import { describe, it, expect } from 'vitest';
+
+/** The real MapLibre evaluation of a line-opacity expression at a zoom (as routeFocus.test does). */
+function opacityAt(expression: unknown, properties: Record<string, unknown>, zoom: number): number {
+  const compiled = createPropertyExpression(
+    expression,
+    'layers[0].paint.line-opacity',
+    latest.paint_line['line-opacity'] as StylePropertySpecification,
+  );
+  expect(compiled.result).toBe('success');
+  if (compiled.result !== 'success') throw new Error(JSON.stringify(compiled.value));
+  return compiled.value.evaluate({ zoom }, { type: 'LineString', properties }) as number;
+}
+
+/** The headway ceiling the click gate allows at a zoom, read straight from the one shared steps list. */
+function gateCeilingAt(zoom: number): number {
+  let ceiling = MAP_ZOOM_DEFAULT_MAX_HEADWAY;
+  for (const [z, maxHeadway] of MAP_ZOOM_HEADWAY_STEPS) if (zoom >= z) ceiling = maxHeadway;
+  return ceiling;
+}
 
 describe('getTierColor', () => {
   it('should return correct color for headway <= 10', () => {
@@ -63,12 +84,39 @@ describe('buildDefaultRouteLineOpacityExpression', () => {
     expect(expression[0]).toBe('interpolate');
     expect(expression[2]).toEqual(['zoom']);
     expect(expression.slice(3).filter((value) => value === 'zoom')).toHaveLength(0);
-    expect(expression[4]).toEqual([
+    expect(expression[expression.indexOf(8) + 1]).toEqual([
       'case',
       ['==', ['get', 'routeId'], 'partial'],
       0.35,
       ['case', ['>', ['get', 'headway'], headwayThresholdForZoom(8)], 0, 0.7],
     ]);
+  });
+
+  it('draws exactly the lines the zoom gate lets a click reach, at zooms 3 to 15', () => {
+    const expression = buildDefaultRouteLineOpacityExpression(['get', 'headway']);
+    for (let zoom = 3; zoom <= 15; zoom++) {
+      for (const headway of [10, 15, 20, 30, 60, 61, 10000]) {
+        const drawn = opacityAt(expression, { headway }, zoom) > 0;
+        expect(drawn, `zoom ${zoom}, headway ${headway}`).toBe(headway <= gateCeilingAt(zoom));
+      }
+    }
+  });
+
+  it('holds that gate between whole zooms, where interpolate would otherwise blend a line in early', () => {
+    const expression = buildDefaultRouteLineOpacityExpression(['get', 'headway']);
+    for (const zoom of [3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 12.5, 14.5]) {
+      for (const headway of [10, 15, 20, 30, 60, 61, 10000]) {
+        const drawn = opacityAt(expression, { headway }, zoom) > 0;
+        expect(drawn, `zoom ${zoom}, headway ${headway}`).toBe(headway <= gateCeilingAt(zoom));
+      }
+    }
+  });
+
+  it('keeps the opacity ramp a line that passes the gate already had', () => {
+    const expression = buildDefaultRouteLineOpacityExpression(['get', 'headway']);
+    for (const [zoom, opacity] of [[3, 0.7], [8, 0.7], [11, 0.8], [14, 0.9], [15, 0.9]] as const) {
+      expect(opacityAt(expression, { headway: 10 }, zoom), `zoom ${zoom}`).toBeCloseTo(opacity);
+    }
   });
 });
 
@@ -77,7 +125,7 @@ describe('buildFocusedRouteLineOpacityExpression', () => {
     const expression = buildFocusedRouteLineOpacityExpression(['==', ['get', 'routeId'], 'selected'], ['get', 'headway']);
 
     expect(expression[0]).toBe('interpolate');
-    expect(expression[4]).toEqual([
+    expect(expression[expression.indexOf(8) + 1]).toEqual([
       'case',
       ['==', ['get', 'routeId'], 'selected'],
       1,
@@ -92,12 +140,36 @@ describe('buildFocusedRouteLineOpacityExpression', () => {
       'friendly',
     );
 
-    expect(expression[4]).toEqual([
+    expect(expression[expression.indexOf(8) + 1]).toEqual([
       'case',
       ['==', ['get', 'routeId'], 'selected'],
       1,
       ['case', ['>', ['get', 'headway'], headwayThresholdForZoom(8)], 0, 0.16],
     ]);
+  });
+
+  it('draws background lines exactly where the zoom gate does, selected lines everywhere', () => {
+    const expression = buildFocusedRouteLineOpacityExpression(['==', ['get', 'routeId'], 'selected'], ['get', 'headway']);
+    for (let zoom = 3; zoom <= 15; zoom++) {
+      for (const headway of [10, 15, 20, 30, 60, 61, 10000]) {
+        const background = opacityAt(expression, { routeId: 'other', headway }, zoom) > 0;
+        expect(background, `background zoom ${zoom}, headway ${headway}`).toBe(headway <= gateCeilingAt(zoom));
+        expect(opacityAt(expression, { routeId: 'selected', headway }, zoom), `selected zoom ${zoom}, headway ${headway}`).toBe(1);
+      }
+    }
+    for (const zoom of [4.5, 5.5, 6.5, 7.5, 8.5]) {
+      for (const headway of [15, 30, 61]) {
+        const background = opacityAt(expression, { routeId: 'other', headway }, zoom) > 0;
+        expect(background, `background zoom ${zoom}, headway ${headway}`).toBe(headway <= gateCeilingAt(zoom));
+      }
+    }
+  });
+
+  it('keeps the friendly background ramp a passing line already had', () => {
+    const expression = buildFocusedRouteLineOpacityExpression(['==', ['get', 'routeId'], 'selected'], ['get', 'headway'], 'friendly');
+    for (const [zoom, opacity] of [[3, 0.16], [8, 0.16], [11, 0.18], [14, 0.2], [15, 0.2]] as const) {
+      expect(opacityAt(expression, { routeId: 'other', headway: 10 }, zoom), `zoom ${zoom}`).toBeCloseTo(opacity);
+    }
   });
 });
 

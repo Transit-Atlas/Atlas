@@ -150,25 +150,59 @@ export const ROUTE_LINE_OPACITY_STOPS: ReadonlyArray<readonly [number, number]> 
   ? TODAY_ROUTE_LINE_OPACITY_STOPS.map(([z]) => [z, LINE_TRIAL_FULL_COLOUR_OPACITY] as const)
   : TODAY_ROUTE_LINE_OPACITY_STOPS;
 
-export function buildDefaultRouteLineOpacityExpression(headwayExpr: unknown, partialMatch?: unknown): unknown[] {
+/** The width, in zooms, over which `interpolate` crosses a headway-gate step: MapLibre blends the two neighbouring
+ * stop outputs, so each step also gets a stop a hair before it carrying the old ceiling, and the crossing reads at
+ * the step zoom itself instead of fading in over the zoom before it. */
+const GATE_STEP_EPSILON_ZOOM = 0.001;
+
+/** A piecewise-linear opacity ramp's value at a zoom, held at its ends outside its stops (MapLibre's own clamping). */
+function opacityRampAt(stops: ReadonlyArray<readonly [number, number]>, zoom: number): number {
+  if (zoom <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    if (zoom <= stops[i][0]) {
+      const [prevZoom, prevOpacity] = stops[i - 1];
+      const [nextZoom, nextOpacity] = stops[i];
+      return prevOpacity + ((zoom - prevZoom) / (nextZoom - prevZoom)) * (nextOpacity - prevOpacity);
+    }
+  }
+  return stops[stops.length - 1][1];
+}
+
+/**
+ * One top-level `interpolate` over zoom for a gated line opacity: its stops are the headway gate's own steps
+ * (MAP_ZOOM_HEADWAY_STEPS, the list the click gate uses) plus the ramp's stops, each carrying its zoom's ceiling
+ * as a case over the ramp opacity there. `stopValue` wraps that gated opacity per stop (a partial-match dim, the
+ * selected route's case).
+ */
+function zoomGatedOpacityExpression(
+  headwayExpr: unknown,
+  rampStops: ReadonlyArray<readonly [number, number]>,
+  stopValue: (gatedOpacity: unknown) => unknown,
+): unknown[] {
+  const zooms = new Set<number>(rampStops.map(([z]) => z));
+  for (const [z] of MAP_ZOOM_HEADWAY_STEPS) {
+    zooms.add(z);
+    zooms.add(z - GATE_STEP_EPSILON_ZOOM);
+  }
   const expr: unknown[] = ['interpolate', ['linear'], ['zoom']];
-  for (const [z, opacity] of ROUTE_LINE_OPACITY_STOPS) {
-    const headwayOpacity = ['case', ['>', headwayExpr, headwayThresholdForZoom(z)], 0, opacity];
-    expr.push(z, partialMatch === undefined ? headwayOpacity : ['case', partialMatch, 0.35, headwayOpacity]);
+  for (const z of [...zooms].sort((a, b) => a - b)) {
+    const gatedOpacity = ['case', ['>', headwayExpr, headwayThresholdForZoom(z)], 0, opacityRampAt(rampStops, z)];
+    expr.push(z, stopValue(gatedOpacity));
   }
   return expr;
 }
 
+export function buildDefaultRouteLineOpacityExpression(headwayExpr: unknown, partialMatch?: unknown): unknown[] {
+  return zoomGatedOpacityExpression(headwayExpr, ROUTE_LINE_OPACITY_STOPS, gatedOpacity =>
+    partialMatch === undefined ? gatedOpacity : ['case', partialMatch, 0.35, gatedOpacity]);
+}
+
 /** Fade background routes while keeping the selected route fully visible. */
 export function buildFocusedRouteLineOpacityExpression(routeMatch: unknown, headwayExpr: unknown, mode: ColorVisionMode = 'default'): unknown[] {
-  const expr: unknown[] = ['interpolate', ['linear'], ['zoom']];
   // Keep the network visible as context, but make the selected route unmistakable.
   const backgroundOpacities = mode === 'friendly' ? [0.16, 0.18, 0.2] : [0.18, 0.18, 0.18];
-  for (const [z, opacity] of [[8, backgroundOpacities[0]], [11, backgroundOpacities[1]], [14, backgroundOpacities[2]]] as const) {
-    const backgroundOpacity = ['case', ['>', headwayExpr, headwayThresholdForZoom(z)], 0, opacity];
-    expr.push(z, ['case', routeMatch, 1.0, backgroundOpacity]);
-  }
-  return expr;
+  const rampStops: ReadonlyArray<readonly [number, number]> = ROUTE_LINE_OPACITY_STOPS.map(([z], i) => [z, backgroundOpacities[i]] as const);
+  return zoomGatedOpacityExpression(headwayExpr, rampStops, gatedOpacity => ['case', routeMatch, 1.0, gatedOpacity]);
 }
 
 /** The tier colour for one headway, for code that colours a route outside the map style (CIV-5080: moved from routeStyle). */
