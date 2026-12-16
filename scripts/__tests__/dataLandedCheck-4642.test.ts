@@ -153,7 +153,7 @@ describe('a pending release replaced while waiting', () => {
   it('is only reported, never retried on a timer', () => {
     const wf = readFileSync('.github/workflows/publish-pending-release.yml', 'utf8');
     expect(wf).not.toMatch(/^ {2}schedule:/m);
-    expect(wf).toContain("if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}");
+    expect(wf).toContain("github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.display_title != 'Site: deploy between mornings')");
   });
   const pending = DATA_WORKFLOWS.find(w => w.file === 'publish-pending-release.yml');
   const cancelled = { id: 48280000001, status: 'completed', conclusion: 'cancelled', created_at: '2026-12-08T11:05:00Z', html_url: 'https://x/run' };
