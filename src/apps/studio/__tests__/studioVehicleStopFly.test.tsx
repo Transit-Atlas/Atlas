@@ -52,8 +52,16 @@ describe("a stop opened from Studio's vehicle card (off screen)", () => {
     expect(open).toContain('bounds.e');
     expect(open).toContain('bounds.s');
     expect(open).toContain('bounds.n');
-    expect(open).toContain('flyToStop?.(stop.lonLat)');
+    expect(open).toContain('flyToStop?.(lonLat)');
     expect(open).toContain('endFollow?.()');
+    // A vehicle going the other way than the shown direction pill: its direction becomes the shown one, so the
+    // pick resolves there, and the stop's place comes from the agency map when the shown model has none.
+    expect(open).toContain('m.ids.includes(directionId)');
+    expect(open).toContain('setDir(directionId)');
+    expect(open).toContain("(f.properties as any)?.stopId === stopId");
+    expect(open).toContain('geoStop.geometry.coordinates');
+    const card = read('live/liveVehicles/LiveVehicleCard.tsx');
+    expect(card).toContain('onStopClick(compositeId, cardVehicle.directionId ?? null)');
     const layer = readFileSync(join(import.meta.dirname, '../../../components/Interval/map/useLiveVehiclesLayer.ts'), 'utf8');
     const fly = layer.slice(layer.indexOf('liveOverlay?.stopFly'));
     expect(fly.slice(0, fly.indexOf('}, ['))).toContain('frameRoute(');
@@ -63,15 +71,21 @@ describe("a stop opened from Studio's vehicle card (off screen)", () => {
   });
 });
 
-describe('main Live frames a picked stop only when it is off screen', () => {
+describe('main Live frames a picked stop; only a vehicle card pick already in view stays put', () => {
   const stopLayers = { ttc: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [-79.4, 43.65] }, properties: { stopId: 'S1' } }] } } as never;
-  const frameStop = (inside: boolean) => {
+  const frameStop = (inside: boolean, fromVehicleCard = false) => {
     const map = { flyTo: vi.fn(), getZoom: () => 10, getBounds: () => ({ contains: () => inside }) };
-    renderHook(() => useSelectionFraming({ current: map } as never, true, { agencies: [], layers: stopLayers, selectedRoute: null, selectedStop: 'ttc::S1', initialOnDemandSlug: null, regionalView: undefined as never }));
+    renderHook(() => useSelectionFraming({ current: map } as never, true, { agencies: [], layers: stopLayers, selectedRoute: null, selectedStop: 'ttc::S1', initialOnDemandSlug: null, regionalView: undefined as never, stopFromVehicleCard: fromVehicleCard ? 'ttc::S1' : null }));
     return map;
   };
-  it('a stop already in view does not move or zoom the map', () => {
-    expect(frameStop(true).flyTo).not.toHaveBeenCalled();
+  it('an ordinary pick already in view still flies and zooms to it, as before CIV-6092', () => {
+    expect(frameStop(true).flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-79.4, 43.65], zoom: 16 }));
+  });
+  it("a vehicle card's pick already in view does not move or zoom the map", () => {
+    expect(frameStop(true, true).flyTo).not.toHaveBeenCalled();
+  });
+  it('a vehicle card pick off screen flies the map to it at street level', () => {
+    expect(frameStop(false, true).flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-79.4, 43.65], zoom: 16 }));
   });
   it('a stop off screen flies the map to it at street level', () => {
     expect(frameStop(false).flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-79.4, 43.65], zoom: 16 }));

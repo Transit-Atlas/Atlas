@@ -29,8 +29,8 @@ export interface StudioBuses {
   following: boolean;
   toggleFollow: () => void;
   openVehicle: (v: LiveVehicle) => void;
-  /** CIV-6092: a vehicle card stop opens that stop's card, through the page's own map pick; absent where the page has no stop pick, and its stops stay plain text. */
-  onStopClick?: (compositeId: string) => void;
+  /** CIV-6092: a vehicle card stop opens that stop's card, through the page's own map pick (its composite id and the vehicle's direction, for a page showing the other way); absent where the page has no stop pick, and its stops stay plain text. */
+  onStopClick?: (compositeId: string, directionId?: number | null) => void;
   /** Moves the map to a stop opened from the vehicle card and ends Follow, so the map stays at the stop; the page asks only when the stop is off screen. */
   flyToStop?: (lonLat: [number, number]) => void;
   /** Ends Follow without moving the map: a vehicle card stop already in view opens its card with no move, and Follow ends all the same. */

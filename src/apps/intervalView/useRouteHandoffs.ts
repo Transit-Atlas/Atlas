@@ -52,12 +52,14 @@ export function useConnectionsBar({ connectionsBar, selectedRoute, day, layers }
   return { focusRoutes, connectionsBarControls };
 }
 
-export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, setSelectedStop, setDisambiguationRoutes, setNightListRoute, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, pendingBustangRoute, onPendingBustangRouteHandled, pendingStop, onPendingStopHandled }: {
+export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, setSelectedStop, setVehicleCardStop, setDisambiguationRoutes, setNightListRoute, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, pendingBustangRoute, onPendingBustangRouteHandled, pendingStop, onPendingStopHandled }: {
   layers: Record<string, GeoJSON.FeatureCollection>;
   day: DayType;
   mapA: maplibregl.Map | null;
   setSelectedRoute: (route: string | null) => void;
   setSelectedStop: React.Dispatch<React.SetStateAction<string | null>>;
+  /** CIV-6092: marks the pick as the vehicle card's, for the map's in-view framing (useSelectionFraming). */
+  setVehicleCardStop: React.Dispatch<React.SetStateAction<string | null>>;
   setDisambiguationRoutes: React.Dispatch<React.SetStateAction<string[] | null>>;
   setNightListRoute: React.Dispatch<React.SetStateAction<ListOpenedRoute | null>>;
   pendingLiveRoute: IntervalProps['pendingLiveRoute'];
@@ -79,8 +81,9 @@ export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, s
     setSelectedRoute(null);
     setDisambiguationRoutes(null);
     setSelectedStop(pendingStop.compositeId);
+    setVehicleCardStop(pendingStop.compositeId);
     onPendingStopHandled?.();
-  }, [pendingStop, onPendingStopHandled, setSelectedRoute, setDisambiguationRoutes, setSelectedStop]);
+  }, [pendingStop, onPendingStopHandled, setSelectedRoute, setDisambiguationRoutes, setSelectedStop, setVehicleCardStop]);
   const prevPendingRoute = useRef<typeof pendingLiveRoute>(null);
   useEffect(() => {
     if (!pendingLiveRoute) return;

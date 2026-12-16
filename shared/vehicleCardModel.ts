@@ -3,6 +3,7 @@ import { GENERIC_VEHICLE, liveVehicleRowLabel, withToPrefix } from './format';
 import { vehicleStatus } from './colors';
 import type { LiveVehicle } from './liveTypes';
 import type { RouteAnalysisPatterns } from './liveTypes';
+import type { StopPattern } from './livePatterns';
 import { destinationKind } from './liveGrouping';
 import { AT_STOP_LABEL, DIRECTION_LABEL, LEFT_STOP_LABEL, NEXT_STOP_LABEL, ON_TIME_LABEL, SHORT_TURN_LABEL, UPDATED_LABEL, VEHICLE_LABEL, updatedAgoText } from './liveWording';
 import { speedText } from './unitText';
@@ -89,7 +90,7 @@ export function vehicleCardRows(
 /** CIV-5299: one stop on the vehicle card's stop strip: a stop the trip left (with its status) or the stop it comes to next. */
 export interface VehicleCardStop {
   name: string;
-  /** CIV-6092: the timetable's stop id for a stop the trip left, when the reader sends one; the next stop has none (matched by name in the card). */
+  /** CIV-6092: the timetable's stop id for a stop the trip left, when the reader sends one; the next stop has none (matched in the card as the pattern stop after the last left one). */
   stopId?: string;
   /** "3 min late", "On time": the same words as Status. Null on the next stop. */
   value: string | null;
@@ -153,6 +154,42 @@ export function vehicleCardLayout(rows: readonly VehicleCardRow[], measured: Mea
     stops,
     smallPrint: [speed, updated].filter((r): r is VehicleCardRow => r != null).map(r => `${r.label} ${r.value}`),
   };
+}
+
+/**
+ * CIV-6092: the id of the stop a card's Next stop names, as the pattern stop after the last stop the trip left.
+ * Matching by name alone fails on a loop, where one direction serves a name twice under different ids (TTC's 511
+ * serves "Exhibition Loop" twice): the stop after the last left one is the one the vehicle comes to, whichever
+ * visit it is. With no stop left yet it is a pattern's first stop. Matched by the last left stop's id when the
+ * reader sends one, else by its tidied name, and only when every match is the same stop; otherwise null, so the
+ * card's next stop stays plain text rather than opening the wrong stop.
+ */
+export function nextStopIdAfter(
+  patterns: readonly StopPattern[] | undefined,
+  left: readonly Pick<VehicleCardStop, 'name' | 'stopId'>[],
+  nextName: string,
+): string | null {
+  if (!patterns?.length || !nextName) return null;
+  const wanted = tidyStopName(nextName);
+  const last = left[left.length - 1];
+  const collect = (byId: boolean): Set<string> => {
+    const found = new Set<string>();
+    for (const pattern of patterns) {
+      const stops = pattern.stops;
+      if (!last) {
+        if (stops[0] && tidyStopName(stops[0].name) === wanted) found.add(stops[0].stopId);
+        continue;
+      }
+      for (let i = 0; i + 1 < stops.length; i++) {
+        const atLast = byId ? stops[i].stopId === last.stopId : tidyStopName(stops[i].name) === tidyStopName(last.name);
+        if (atLast && tidyStopName(stops[i + 1].name) === wanted) found.add(stops[i + 1].stopId);
+      }
+    }
+    return found;
+  };
+  const byId = last?.stopId ? collect(true) : new Set<string>();
+  const found = byId.size ? byId : collect(false);
+  return found.size === 1 ? [...found][0] : null;
 }
 
 /**

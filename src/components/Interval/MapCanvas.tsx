@@ -75,6 +75,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   setSelectedRoute,
   selectedStop,
   setSelectedStop,
+  vehicleCardStop = null,
   lightMode,
   setDisambiguationRoutes,
   onBoundsChange,
@@ -330,6 +331,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding,
     // A Live vehicle card frames its vehicle; the route it belongs to must not refit over that.
     vehicleCardOpen: !selectedRoute && !!liveOverlay?.vehicleCardId,
+    stopFromVehicleCard: vehicleCardStop,
   });
 
   // CIV-2925: with "hide irregular routes" on, lines whose card reads "Irregular" in the period leave the map too.

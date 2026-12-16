@@ -10,7 +10,7 @@ import { getVehicleColors } from '../../../../shared/colors';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
 import { liveVehicleReportDetails } from '../components/liveReport';
 import type { useLiveLateness } from '../../../hooks/useLiveLateness';
-import { cardTripEnd, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName, type VehicleCardStop } from '../../../../shared/vehicleCardModel';
+import { cardTripEnd, nextStopIdAfter, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName, type VehicleCardStop } from '../../../../shared/vehicleCardModel';
 import { tidyStopName } from '../../../../shared/liveStopName';
 import { CARD_NOTE } from '../../../styles';
 import { LiveStopStrip, fadeIn } from './LiveStopStrip';
@@ -41,17 +41,28 @@ interface Props {
   /** CIV-5301: whether the map follows this vehicle, and the Follow button's toggle; no button when left out. */
   following?: boolean;
   onFollow?: () => void;
-  /** CIV-6092: opens a strip stop's card through the host page's own stop-click path (its composite id, as a map click sends); left out, stops stay plain text. */
-  onStopClick?: (compositeId: string) => void;
+  /** CIV-6092: opens a strip stop's card through the host page's own stop-click path (its composite id, as a map click sends, and the vehicle's direction, for a page showing the other way); left out, stops stay plain text. */
+  onStopClick?: (compositeId: string, directionId?: number | null) => void;
 }
 
 export function LiveVehicleCard({
   selectedGroup, cardVehicle, routeCardTitle, reportAgencyName, hasAgencies, selectedAgencyName, allListed, selectedRouteModeWord,
   selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow, onStopClick,
 }: Props) {
+  // CIV-5299 (Ryan picked 1): a header (vehicle, direction, status), the trip's stop strip and small print, from the
+  // card's own rows (vehicleCardLayout), so every word is the rows' own.
+  const layout = vehicleCardLayout(placedRows(vehicleCardRows(cardVehicle, cardDirectionLabel, cardTripEnd(cardVehicle.headsign, cardDirectionLabel, cardAnalysis), cardNowSec, measuredLateness), cardDirectionsReady && cardAnalysisSettled), measuredLateness);
+  const leftStops = layout.stops.filter(st => !st.next);
+  const nextStop = layout.stops.find(st => st.next);
+  const lastLeft = leftStops[leftStops.length - 1];
+  const lastLeftId = lastLeft?.stopId ?? null;
+  const lastLeftName = lastLeft?.name ?? null;
+  const nextName = nextStop?.name ?? null;
   // CIV-6092: a strip stop is a button only when the route's map stops (the analysis patterns, the same stops the map
   // draws) hold it, by its timetable id or, for the next stop and a mismatched id, by its one matching name in the
-  // vehicle's direction (else anywhere, when the name is one stop's alone). No match, plain text.
+  // vehicle's direction (else anywhere, when the name is one stop's alone). The next stop first takes the pattern
+  // stop after the last left one (nextStopIdAfter), so a loop serving its name twice still opens the visit ahead.
+  // No match, plain text.
   const stopTarget = useMemo(() => {
     if (!onStopClick) return undefined;
     const slug = selectedGroup.agencySlug;
@@ -65,12 +76,15 @@ export function LiveVehicleCard({
     };
     const dirKey = cardVehicle.directionId != null ? String(cardVehicle.directionId) : null;
     for (const [dir, pats] of Object.entries(cardAnalysis?.stopPatterns ?? {})) for (const p of pats) for (const s of p.stops) add(s.stopId, s.name, dir === dirKey);
+    const patterns = dirKey ? cardAnalysis?.stopPatterns?.[dirKey] : undefined;
+    const followingId = nextName ? nextStopIdAfter(patterns ?? Object.values(cardAnalysis?.stopPatterns ?? {}).flat(), lastLeftName ? [{ name: lastLeftName, stopId: lastLeftId ?? undefined }] : [], nextName) : null;
     return (stop: VehicleCardStop): string | null => {
+      if (stop.next && followingId) return `${slug}::${followingId}`;
       if (stop.stopId && ids.has(stop.stopId)) return `${slug}::${stop.stopId}`;
       const found = byNameDir.get(tidyStopName(stop.name)) ?? byName.get(tidyStopName(stop.name));
       return found?.size === 1 ? `${slug}::${[...found][0]}` : null;
     };
-  }, [onStopClick, cardAnalysis, cardVehicle.directionId, selectedGroup.agencySlug]);
+  }, [onStopClick, cardAnalysis, cardVehicle.directionId, selectedGroup.agencySlug, lastLeftId, lastLeftName, nextName]);
   return (
     <SidebarCardShell>
       <SidebarCardHeaderBlock>
@@ -113,9 +127,6 @@ export function LiveVehicleCard({
           vehicle's number is the card's first row. */}
       <SidebarCardSection label={selectedRouteModeLabel ?? selectedRouteModeWord}>
         {(() => {
-          // CIV-5299 (Ryan picked 1): a header (vehicle, direction, status), the trip's stop strip and small print, from the
-          // card's own rows (vehicleCardLayout), so every word is the rows' own.
-          const layout = vehicleCardLayout(placedRows(vehicleCardRows(cardVehicle, cardDirectionLabel, cardTripEnd(cardVehicle.headsign, cardDirectionLabel, cardAnalysis), cardNowSec, measuredLateness), cardDirectionsReady && cardAnalysisSettled), measuredLateness);
           const colour = (status: string | null | undefined) => (status && status !== 'no_data' ? getVehicleColors(status as LiveVehicle['status'], colorMode).border : undefined);
           return (
             <div className="space-y-2" data-testid="vehicle-card-layout">
@@ -143,7 +154,7 @@ export function LiveVehicleCard({
               )}
               {layout.stops.length > 0 && (
                 // CIV-5300: each stop the trip left, its dot in its status colour by the agency's on-time rule, then the next stop.
-                <LiveStopStrip key={cardVehicle.id} stops={layout.stops} colour={colour} stopTarget={stopTarget} onStopClick={onStopClick} />
+                <LiveStopStrip key={cardVehicle.id} stops={layout.stops} colour={colour} stopTarget={stopTarget} onStopClick={onStopClick ? (compositeId) => onStopClick(compositeId, cardVehicle.directionId ?? null) : undefined} />
               )}
               {layout.smallPrint.length > 0 && <p className={CARD_NOTE}>{layout.smallPrint.map((text, k) => <span key={k}>{k > 0 && ' · '}{text}</span>)}</p>}
             </div>

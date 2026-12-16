@@ -90,6 +90,9 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   }, []);
   const [selectedRoute, setSelectedRoute] = useState<string | null>(() => (pageView ? null : readUrlParam(searchParams, MAP_URL.route) ?? null));
   const [selectedStop, setSelectedStop] = useState<string | null>(() => (pageView ? null : readUrlParam(searchParams, MAP_URL.stop) ?? null));
+  // CIV-6092: the stop picked on Live's vehicle card, while it is the selection: only that pick may leave an
+  // already-visible stop put (useSelectionFraming). Cleared below once the selection moves on.
+  const [vehicleCardStop, setVehicleCardStop] = useState<string | null>(null);
   // Research modes never show on-demand, so a shared link's on-demand mode (or ?ondemand=) is dropped there.
   const onDemandAllowed = viewAllowsOnDemand(mapViewKind({ nightServiceView, frequentServiceView, liveRoutesOnly }));
   const [onDemandStopAgencySlug, setOnDemandStopAgencySlug] = useState<string | null>(() => onDemandAllowed ? readUrlParam(searchParams, MAP_URL.onDemand) ?? null : null);
@@ -402,7 +405,9 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   useEffect(() => {
     onStatsChange?.(stats);
   }, [stats, onStatsChange]);
-  usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, setSelectedStop, setDisambiguationRoutes, setNightListRoute, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, pendingBustangRoute, onPendingBustangRouteHandled, pendingStop, onPendingStopHandled });
+  usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, setSelectedStop, setVehicleCardStop, setDisambiguationRoutes, setNightListRoute, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, pendingBustangRoute, onPendingBustangRouteHandled, pendingStop, onPendingStopHandled });
+  // The vehicle card's mark stands only while its pick is the selection: a later ordinary pick of the same stop flies again.
+  useEffect(() => { if (vehicleCardStop && vehicleCardStop !== selectedStop) setVehicleCardStop(null); }, [vehicleCardStop, selectedStop]);
 
   // Clear map selection states when switching away from the Frequency app
   useEffect(() => {
@@ -462,7 +467,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     periodFollowsNow: historyOnMap ? !!historyOnMap.periodNow?.active : periodSetting === NOW_PERIOD,
     corridorsOn: FEATURES.corridors && stretchesAvailable && corridorsOn && !compareActive,
     contextMetric, agencies, layers: overlayLayers, selectedRoute, highlightRoutes, hoveredSearchRoute, hoveredBranch,
-    setSelectedRoute, selectedStop, setSelectedStop, setDisambiguationRoutes, lightMode, resetViewKey, areaFocus,
+    setSelectedRoute, selectedStop, setSelectedStop, vehicleCardStop, setDisambiguationRoutes, lightMode, resetViewKey, areaFocus,
     onLocate, mapContextOpen, mapContextView, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, focusAgencySlugs: drawnFocusSlugs,
     onHistoryRouteClick, selectedAgencySlug, setSelectedAgencySlug, selectedOnDemandZoneId, nightServiceView,
     nightServiceFrequency, exportTitle, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
