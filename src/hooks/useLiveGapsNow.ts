@@ -35,7 +35,6 @@ export function useLiveGapsNow(agency: string | null | undefined, enabled: boole
 /**
  * CIV-6089: gaps-now for several agencies at once, keyed by slug, read again every 30 s while `enabled`: main Live's
  * route list can span the agencies in view. An agency with no answer stays absent, so its rows keep their vehicle count.
- * CIV-6107: main Live's map lines read this same answer, so each agency's gaps are asked for once for the list and the map.
  */
 export function useLiveGapsNowMany(agencies: readonly string[], enabled: boolean): Record<string, NetworkGapsNow> {
   const [data, setData] = useState<Record<string, NetworkGapsNow>>({});
