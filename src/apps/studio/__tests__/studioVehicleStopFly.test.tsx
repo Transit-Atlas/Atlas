@@ -58,8 +58,8 @@ describe("a stop opened from Studio's vehicle card (off screen)", () => {
     // pick resolves there, and the stop's place comes from the agency map when the shown model has none.
     expect(open).toContain('m.ids.includes(directionId)');
     expect(open).toContain('setDir(directionId)');
-    expect(open).toContain("(f.properties as any)?.stopId === stopId");
-    expect(open).toContain('geoStop.geometry.coordinates');
+    expect(open).toContain('f.properties?.stopId === stopId');
+    expect(open).toContain('geoPoint.coordinates');
     const card = read('live/liveVehicles/LiveVehicleCard.tsx');
     expect(card).toContain('onStopClick(compositeId, cardVehicle.directionId ?? null)');
     const layer = readFileSync(join(import.meta.dirname, '../../../components/Interval/map/useLiveVehiclesLayer.ts'), 'utf8');

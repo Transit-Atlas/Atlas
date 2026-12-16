@@ -222,8 +222,9 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     if (directionId != null && m.ids.includes(directionId)) setDir(directionId);
     onPick({ kind: 'stop', stopId });
     const stop = m.model.stops.find(s => s.stopId === stopId);
-    const geoStop = geo?.features.find(f => f.geometry.type === 'Point' && (f.properties as any)?.stopId === stopId);
-    const lonLat = stop?.lonLat ?? (geoStop?.geometry.type === 'Point' ? geoStop.geometry.coordinates as [number, number] : null);
+    const geoStop = geo?.features.find(f => f.geometry.type === 'Point' && f.properties?.stopId === stopId);
+    const geoPoint = geoStop && geoStop.geometry.type === 'Point' ? geoStop.geometry : null;
+    const lonLat = stop?.lonLat ?? (geoPoint ? (geoPoint.coordinates as [number, number]) : null);
     if (!lonLat) { buses.endFollow?.(); return; }
     if (!bounds || lonLat[0] < bounds.w || lonLat[0] > bounds.e || lonLat[1] < bounds.s || lonLat[1] > bounds.n) buses.flyToStop?.(lonLat);
     else buses.endFollow?.();
