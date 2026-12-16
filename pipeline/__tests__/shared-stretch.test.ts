@@ -15,15 +15,34 @@ import { prepareAgencyRouteFeaturesForTiles } from '../prepareAgencyRoutesForTil
 
 const FIXTURES = resolve(__dirname, 'fixtures');
 
-async function fixtureZip(name: string): Promise<Buffer> {
-  const zip = new JSZip();
-  const dir = resolve(FIXTURES, name);
-  for (const file of readdirSync(dir)) zip.file(file, readFileSync(resolve(dir, file)));
-  return zip.generateAsync({ type: 'nodebuffer' });
+// One fixture folder is zipped once per file, and one buffer with one slug is processed once:
+// a test that needs both the route rows and the stop coordinates reads one processing, not two.
+const fixtureBuffers = new Map<string, Promise<Buffer>>();
+function fixtureZip(name: string): Promise<Buffer> {
+  let buf = fixtureBuffers.get(name);
+  if (!buf) {
+    buf = (async () => {
+      const zip = new JSZip();
+      const dir = resolve(FIXTURES, name);
+      for (const file of readdirSync(dir)) zip.file(file, readFileSync(resolve(dir, file)));
+      return zip.generateAsync({ type: 'nodebuffer' });
+    })();
+    fixtureBuffers.set(name, buf);
+  }
+  return buf;
+}
+
+const processedBuffers = new WeakMap<Buffer, Map<string, Promise<Awaited<ReturnType<typeof processGtfsBuffer>>>>>();
+function processOnce(buf: Buffer, slug: string) {
+  let bySlug = processedBuffers.get(buf);
+  if (!bySlug) { bySlug = new Map(); processedBuffers.set(buf, bySlug); }
+  let result = bySlug.get(slug);
+  if (!result) { result = processGtfsBuffer(buf, undefined, { slug }); bySlug.set(slug, result); }
+  return result;
 }
 
 async function weekdayRoutes(buf: Buffer, slug: string): Promise<any[]> {
-  const result = await processGtfsBuffer(buf, undefined, { slug });
+  const result = await processOnce(buf, slug);
   return JSON.parse(result.geojson).features
     .filter((f: any) => f.geometry.type === 'LineString' && f.properties.day === 'Weekday')
     .map((f: any) => f.properties);
@@ -345,7 +364,7 @@ describe('shared stretch pooling (real feeds)', () => {
     const pooled = stopHwAt(north[0]).filter(v => v === 8);
     expect(pooled.length).toBeGreaterThanOrEqual(north[0].stopOrder.length - 3);
     // Phase 2 pairs each pooled stop with an opposite-direction stop on read.
-    const result = await processGtfsBuffer(await fixtureZip('ttc-29-dufferin'), undefined, { slug: 'ttc' });
+    const result = await processOnce(await fixtureZip('ttc-29-dufferin'), 'ttc');
     const coords = new Map<string, { lat: number; lon: number }>(JSON.parse(result.geojson).features
       .filter((f: any) => f.properties.stopId != null)
       .map((f: any) => [f.properties.stopId, { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }]));
