@@ -309,6 +309,7 @@ src/__tests__/viewLoadingPill.test.tsx
 src/apps/__tests__/failedAgenciesPill.test.ts
 src/apps/history/__tests__/historyScheduleChanges-5227.test.ts
 src/apps/intervalView/__tests__/filtersEmptyView-5801.test.ts
+src/apps/live/__tests__/liveCardTripsToday-5473.test.tsx
 src/apps/live/__tests__/liveDirectionOnceGuard-1619.test.ts
 src/apps/live/__tests__/liveRouteCardOneGuard-5297.test.ts
 src/apps/live/__tests__/vehicleCardBackGuard-5302.test.ts
@@ -475,4 +476,3 @@ shared/__tests__/externalQuestionPaging-5772.test.ts
 src/context/__tests__/mapRoutes-5794.test.ts
 src/utils/__tests__/centreTimezone-5794.test.ts
 src/utils/__tests__/studioFollowCentre-5797.test.ts
-src/apps/studio/__tests__/weekTrendGapFits-5888.test.tsx

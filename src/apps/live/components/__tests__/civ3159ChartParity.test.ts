@@ -78,7 +78,8 @@ describe('CIV-3159 Studio and map parity', () => {
 
   it("gives both Studio sections one header: the time of day at the title line's end, Excluding under the title", () => {
     const body = read('src/apps/live/components/tool/useLiveBody.tsx');
-    expect(body.match(/period=\{inStudio \? studioScope\(band\) : undefined\}/g)).toHaveLength(2);
+    // CIV-5473: and says it is recorded ("Recorded, Evening").
+    expect(body.match(/period=\{inStudio \? LIVE_CARD_TEXT\.recorded\(studioScope\(band\)\) : undefined\}/g)).toHaveLength(2);
     const late = read('src/apps/live/components/sections/LateByHourSection.tsx');
     expect(late).toContain('<Widget title={LATE_BY_HOUR_TITLE} size="medium" end={period}');
     expect(read('src/apps/live/components/WeekTable.tsx')).toContain('end={period}');

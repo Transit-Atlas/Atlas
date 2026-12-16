@@ -24,6 +24,7 @@ import {
   FlaggableValue,
   type CardReportButtonHandle,
   REPORT_REASON,
+  SidebarCardSection,
 } from '../cardUi';
 import { CARD_NOTE, CARD_NOTICE, CARD_NOTICE_FOOTER } from '../../../styles';
 import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
@@ -132,6 +133,10 @@ export interface RouteCardHeadwayProps {
   /** Live (#1877): a destination row's live vehicles, a count under its name that opens them. The first row naming a
    *  destination (its key) carries it. */
   rowLive?: (feature: ShapeProperties) => { key: string; subLabel: string; /** Live gaps: the row's bold live line over its timetable (CIV-3158). */ gap?: LiveRowGap; onClick?: () => void; /** The row's vehicles, listed right under it when opened (Ryan, 2026-11-27: never a separate list). */ below?: React.ReactNode } | null;
+  /** Live (CIV-5473): drawn in place of the schedule's chart, so a Live card never shows scheduled service as if it ran. Null draws no chart. */
+  chart?: React.ReactNode;
+  /** Live (CIV-5473): the heading over the direction rows, with its right end ("Buses on the route", "Live now"). */
+  rowsHeading?: { label: string; end: string };
   /** Live (CIV-5253): a line under the card's name ("Locations last updated at …" while the route's vehicles aren't reporting). */
   titleNote?: React.ReactNode;
   /** Live (#1877): rows after a direction's own rows, for live vehicles whose trips end at a stop no row goes to. */
@@ -166,6 +171,8 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   extra,
   rowLive,
   sharedLive,
+  chart,
+  rowsHeading,
   titleNote,
   directionExtra,
 }) => {
@@ -269,7 +276,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           {notices.variants.text}
         </p>
       )}
-      {!nightView && (() => {
+      {chart !== undefined ? chart : !nightView && (() => {
         const HOURS = SPARKLINE_HOURS;
         // CIV-3515, CIV-3890: each direction's bars come from its reading, which reads the card's own Shared stretch value for each hour's period.
         const readings = directionReadings({
@@ -385,6 +392,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           </>
         );
       })()}
+      {rowsHeading && <SidebarCardSection label={rowsHeading.label} end={rowsHeading.end}>{null}</SidebarCardSection>}
       <SidebarCardList>
         <RouteCardRows
           model={model}
