@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MapMeasure, RouteMapModel } from '../apps/live/components/routeMapModel';
 import type { HeatPoint } from '../apps/live/components/delayHeatModel';
+import type { LonLat } from '../../shared/routeGeometry';
 
 /**
  * A page drawn on the shared map (CIV-1828), as History draws through HistoryMapOverlay: Studio's pages hand the map
@@ -64,6 +65,13 @@ export interface PageMapOverlay {
   framedMemory?: React.MutableRefObject<string | null>;
   /** Don't frame yet: what's drawn is still loading, so framing it now would frame part of it. */
   holdFrame?: boolean;
+  /** CIV-6108: the route just opened, with its lines: the map brings it on screen only when it is not already
+   *  (the shared on-screen rule in routeFraming). Null with no route open: closing never moves the map. The key
+   *  changes with the open route, so polls drawing the same route do not move the map again. */
+  openRouteLines?: { key: string; lines: readonly (readonly LonLat[])[] } | null;
+  /** CIV-6108: a vehicle card is open over the route being opened: the vehicle's own frame wins and the route
+   *  counts as handled without moving the map, as on normal Live. Opening a vehicle keeps its own behaviour. */
+  vehicleCardOpen?: boolean;
   /** A pill for the map's loading-pill spot (the counts row): it shows once the map has finished loading, never beside the
    *  loading pill (Studio's "Data up to" date). */
   statusPill?: ReactNode;

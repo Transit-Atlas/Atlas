@@ -1,5 +1,6 @@
 import type * as maplibregl from 'maplibre-gl';
 import { fitTargetForPoints } from '../../../utils/routeFitTarget';
+import { splitRouteKey } from '../../../../shared/routeKey';
 import type { LonLat } from '../../../../shared/routeGeometry';
 import { moveMapView, type MapViewReason } from './mapView';
 
@@ -108,6 +109,16 @@ export function routeFitStep(fitKey: string, fittedKey: string | null, vehicleCa
   return vehicleCardOpen ? 'hold' : 'fit';
 }
 
+/**
+ * CIV-6108: whether two route keys name the same route, ignoring branch: a positioned link's route can arrive in
+ * the main map's key form first and in Live's map form after the hand-off, and both must count as the link's route.
+ */
+export function sameRouteKey(a: string, b: string): boolean {
+  const x = splitRouteKey(a);
+  const y = splitRouteKey(b);
+  return x.agencySlug === y.agencySlug && x.routeId === y.routeId && x.routeId !== '';
+}
+
 /** Padding that keeps a framed route, place or vehicle clear of this card element, measured where it is now. */
 export function cardFramePadding(map: maplibregl.Map, card: Element | null | undefined): maplibregl.PaddingOptions {
   return routeFramePadding(map, 'left', { phoneSheet: true, card: card?.getBoundingClientRect() ?? null });
@@ -165,6 +176,94 @@ export function frameRoute(
     moveMapView(map, reason, { fly: { center: paddedCenter(target.center, zoom, padding), zoom, duration: duration ?? MAP_MOVE_MS } });
   }
   return true;
+}
+
+/**
+ * CIV-6108: the least of a route's line, in px, a person could notice. Less than this inside the uncovered part
+ * of the map is a speck at the edge and does not count as seeing the route.
+ */
+export const ROUTE_ON_SCREEN_MIN_PX = 40;
+
+/** The px length of segment a-b inside the rect (clipped per axis); 0 when it misses or only grazes it. */
+function clippedSegmentPx(ax: number, ay: number, bx: number, by: number, left: number, top: number, right: number, bottom: number): number {
+  let tMin = 0;
+  let tMax = 1;
+  const dx = bx - ax;
+  const dy = by - ay;
+  if (dx === 0) { if (ax < left || ax > right) return 0; }
+  else {
+    let ta = (left - ax) / dx;
+    let tb = (right - ax) / dx;
+    if (ta > tb) [ta, tb] = [tb, ta];
+    tMin = Math.max(tMin, ta);
+    tMax = Math.min(tMax, tb);
+    if (tMin > tMax) return 0;
+  }
+  if (dy === 0) { if (ay < top || ay > bottom) return 0; }
+  else {
+    let ta = (top - ay) / dy;
+    let tb = (bottom - ay) / dy;
+    if (ta > tb) [ta, tb] = [tb, ta];
+    tMin = Math.max(tMin, ta);
+    tMax = Math.min(tMax, tb);
+    if (tMin > tMax) return 0;
+  }
+  return Math.hypot(dx, dy) * (tMax - tMin);
+}
+
+/**
+ * CIV-6108, the one on-screen rule for opening a route in Live (normal Live and Studio's Live alike): the route
+ * is on screen when at least ROUTE_ON_SCREEN_MIN_PX of its line, all pieces summed, lies inside the part of the
+ * map the padding leaves uncovered; a part hidden behind a panel (inside the padding) or a speck at the very edge
+ * does not count. A route with no line (single points: its stops, or its own point) is on screen when any point
+ * lies in that uncovered part. No lines at all is never on screen.
+ */
+export function isRouteOnScreen(map: maplibregl.Map, lines: ReadonlyArray<ReadonlyArray<LonLat>>, padding: maplibregl.PaddingOptions): boolean {
+  const { clientWidth, clientHeight } = map.getContainer();
+  const left = padding.left ?? 0;
+  const top = padding.top ?? 0;
+  const right = clientWidth - (padding.right ?? 0);
+  const bottom = clientHeight - (padding.bottom ?? 0);
+  if (right <= left || bottom <= top) return false;
+  let visiblePx = 0;
+  for (const line of lines) {
+    if (line.length === 1) {
+      const p = map.project(line[0]);
+      if (p.x >= left && p.x <= right && p.y >= top && p.y <= bottom) return true;
+      continue;
+    }
+    let prev = line.length ? map.project(line[0]) : null;
+    for (let i = 1; i < line.length; i++) {
+      const cur = map.project(line[i]);
+      if (prev) visiblePx += clippedSegmentPx(prev.x, prev.y, cur.x, cur.y, left, top, right, bottom);
+      prev = cur;
+      if (visiblePx >= ROUTE_ON_SCREEN_MIN_PX) return true;
+    }
+  }
+  return visiblePx >= ROUTE_ON_SCREEN_MIN_PX;
+}
+
+/**
+ * CIV-6108: bring a just-opened route on screen, or leave the map where it is when the route already is (the
+ * shared rule above). When it moves, it uses the shared framing and padding and never lands closer than the
+ * reader's own zoom: the fit's max zoom is capped at the current zoom, so it pans (and zooms out only when the
+ * route needs the room). Returns true when the map moved.
+ */
+export function ensureRouteOnScreen(
+  map: maplibregl.Map,
+  reason: MapViewReason,
+  lines: ReadonlyArray<ReadonlyArray<LonLat>>,
+  { side = 'left', maxZoom = 14, phoneSheet = false, padding: customPadding, duration }: {
+    side?: CardSide; maxZoom?: number; phoneSheet?: boolean;
+    padding?: maplibregl.PaddingOptions;
+    duration?: number;
+  } = {},
+): boolean {
+  const points = lines.flatMap(line => line);
+  if (!points.length) return false;
+  const padding = customPadding ?? routeFramePadding(map, side, { phoneSheet });
+  if (isRouteOnScreen(map, lines, padding)) return false;
+  return frameRoute(map, reason, points, { side, maxZoom: Math.min(maxZoom, map.getZoom()), phoneSheet, padding, duration });
 }
 
 /**

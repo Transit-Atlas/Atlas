@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LIVE_SHARED_GAP_KEY } from '../../../shared/liveWording';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
@@ -17,7 +17,8 @@ import { agencyNameBySlug } from '../../../shared/agencyName';
 import { countOf } from '../../../shared/overflowText';
 import { rowlessGroupShown, orderDirectionGroups, splitGroupsByDirection } from '../../../shared/liveGrouping';
 import { CardDirectionRow, SidebarCardSection, SIDEBAR_CARD_BODY } from '../../components/Interval/cardUi';
-import { buildRouteKey } from '../../../shared/routeKey';
+import { buildRouteKey, splitRouteKey } from '../../../shared/routeKey';
+import { liveRouteKeyNow } from './liveVehicles/liveRouteKeyNow';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
@@ -69,11 +70,21 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     focusedVehicle, setFocusedVehicle, focusArea, setFocusArea, pendingRouteRef,
   } = useLiveSelectionState(layers);
 
+  // CIV-6108: the route that arrived from a link hand-off (useLiveRouteRequest), by Live's key. The marker ends
+  // when the route closes or another opens by hand, so only the link's own opening keeps a positioned link's view.
+  const [linkRoute, setLinkRoute] = useState<string | null>(null);
+  useEffect(() => { if (linkRoute && selectedRoute !== linkRoute) setLinkRoute(null); }, [linkRoute, selectedRoute]);
+  const linkRouteKey = useMemo(() => {
+    if (!linkRoute) return null;
+    const { agencySlug: slug, routeId: rsn } = splitRouteKey(linkRoute);
+    return liveRouteKeyNow(slug, slug ? routeLayer(slug) : undefined, rsn);
+  }, [linkRoute, routeLayer]);
+
   const { isZoomedIn, visibleSlugs, vehiclesBySlug, headwaysBySlug, loadingBySlug, errorBySlug, degradedBySlug, nextPollAt, statusFeeds } = useLiveFeedStatus(active, agencies, bounds, zoom);
 
   const { tripDirections, setTripDirections, allVehicles, isLoading, errors } = useLiveResolvedVehicles({
     active, agencies, routeRequest, visibleSlugs, vehiclesBySlug, loadingBySlug, errorBySlug, routeLayer, selectedRoute,
-    setSelectedRoute, setFocusedVehicle, setFocusArea, pendingRouteRef,
+    setSelectedRoute, setFocusedVehicle, setFocusArea, pendingRouteRef, onRequestOpen: setLinkRoute,
   });
 
   const { mapRouteKey, openVehicleCard } = useLiveMapActions({
@@ -106,7 +117,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const destination = selectedDirection;
 
   const cardVehicleId = cardVehicle?.id ?? null;
-  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow });
+  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, linkRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow });
 
   const { selectedRouteHeadwayLine, requestedRouteNote, cardOpen, sheetMode, frameStyle, sheetExpanded, sheetHandle } = useLiveCardSheet({
     selectedRoute, selectedGroup, selectedDirection, cardVehicle, pickVehicles, headwaysBySlug, errorBySlug, isLoading, routeLayer, agencies,

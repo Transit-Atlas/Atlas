@@ -21,6 +21,11 @@ export interface LiveVehiclesMapOverlay {
    * framing draw it exactly like a route picked on the regular map.
    */
   mapRouteKey?: string | null;
+  /**
+   * CIV-6108: the picked route in mapRouteKey form when it arrived from a link hand-off (useLiveRouteRequest),
+   * else null: on a positioned link, opening it keeps the link's map position (useSelectionFraming).
+   */
+  linkRouteKey?: string | null;
   /** Live's card over the map: route, place and vehicle framing keep clear of it (routeFraming cardFramePadding). */
   cardRef?: React.RefObject<HTMLElement | null>;
   /** What stays at full strength on the vehicle layer: the picked route, or one of its directions. */
