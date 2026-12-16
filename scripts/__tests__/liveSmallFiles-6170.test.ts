@@ -1,5 +1,6 @@
 // CIV-6170: with every TTC route analysed, the network page would have downloaded each route's whole file and the live reader kept
 // each in memory. Both read small whole-agency files now: these hold the limits, and that nothing is lost in packing.
+import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { LIVE_FILE_LIMITS, LIVE_READER_KEPT_CHARS } from '../../shared/rules/live';
 import { packRouteGaps, unpackRouteGaps } from '../../shared/liveGapsFile';
@@ -18,7 +19,7 @@ describe('the limits', () => {
   it('a file over its limit is named with its size, as written or compressed; one within it passes', () => {
     expect(liveFileOverLimit('lines', '[]')).toBeNull();
     expect(liveFileOverLimit('lines', 'a'.repeat(LIVE_FILE_LIMITS.lines.bytes + 1))).toMatch(/over 3000000/);
-    const noise = Array.from({ length: 700_000 }, (_, i) => ((Math.imul(i + 1, 2654435761) >>> 0) % 4096).toString(36)).join('').slice(0, LIVE_FILE_LIMITS.figures.bytes - 1);
+    const noise = randomBytes(LIVE_FILE_LIMITS.figures.bytes).toString('base64').slice(0, LIVE_FILE_LIMITS.figures.bytes - 1); // nothing to compress
     expect(liveFileOverLimit('figures', noise)).toMatch(/compressed, over 400000/);
   });
 
