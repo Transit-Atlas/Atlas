@@ -14,6 +14,7 @@ import ModeFilterPillRow from '../ui/ModeFilterPillRow';
 import { HIDDEN_AGENCY_NOTE, hiddenAgencyNoteFor } from '../../../shared/hiddenAgencyNote';
 import type { DayType, TimePeriod, ShapeProperties } from '../../hooks/useIntervalStats';
 import { CARD_SUMMARY, CardHelpNotice, CardSectionLabel, CorrectedDataNotice, NewScheduleDataNotice } from './cardUi';
+import { onTemporarySchedule } from '../../../shared/feedAvailability';
 import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, noRoutesMatchText, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, temporaryScheduleNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL } from '../../../shared/noticeCopy';
 import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
@@ -257,7 +258,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
             </ModeFilterPillRow>
           )}
           {/* N148 (CIV-6069): a sentence with no Learn more, so it shows even where the card has no info panel. */}
-          {agency.temporaryService && (
+          {onTemporarySchedule(agency, agency) && (
             <div className={CARD_NOTICE_FOOTER}>
               <CardHelpNotice message={temporaryScheduleNotice('agency', agency.temporaryUntil)} />
             </div>

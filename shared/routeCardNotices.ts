@@ -1,3 +1,4 @@
+import { onTemporarySchedule } from './feedAvailability';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
 import { formatPeriodHourLong, formatPeriodRangeLong, TIME_PERIODS, type PeriodKey } from './config';
@@ -46,6 +47,7 @@ export interface RouteCardNoticeInput {
     feedReviewStatus?: string | null;
     overrideNote?: string | null;
     manualFeedSource?: boolean;
+    timezone?: string | null;
   };
   /** The agency's override note when it applies to this route (N5). */
   routeOverrideNote?: string;
@@ -90,7 +92,7 @@ function footerNotices(input: RouteCardNoticeInput): CardFooterNotice[] {
   if (directions.length > 0 && directions.every(direction => direction.noRouteShape)) footer.push({ code: 'N7', text: NO_ROUTE_SHAPE_NOTICE, place: 3 });
   if (directions.some(direction => direction.routeDataQualityWarning === ROUTE_DATA_QUALITY_WARNING)) footer.push({ code: 'N6', text: ROUTE_DATA_QUALITY_WARNING_MESSAGE, place: 3 });
   // N148 (CIV-6069): an ended timetable (N2) says more, so it wins.
-  const temporary = input.routeIsStale ? undefined : directions.find(direction => direction.temporaryService);
+  const temporary = input.routeIsStale ? undefined : directions.find(direction => onTemporarySchedule(direction, input.agency));
   if (temporary) footer.push({ code: 'N148', text: temporaryScheduleNotice('route', temporary.temporaryUntil), place: 3 });
   // N25 (CIV-1055): most of the agency's routes stopped being listed; an ended timetable (N2) says more, so it wins.
   if (input.listingEndedDate) footer.push({ code: 'N25', text: listingEndedNotice(input.listingEndedDate, input.listingEnded), place: 3 });
