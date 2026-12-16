@@ -146,7 +146,7 @@ export const BUILD_STATS_COPY = {
   /** CIV-6070 (Ryan: "\"all time\" is incorrect because we only started tracking them Nov 21"): the first counted day, said once for the page. */
   lead: (since: string | null) => `The AI tokens, hours and commits behind Atlas${since ? ` since ${since}` : ''}, counted from this Mac through the day.`,
   mainCheckout: 'main checkout',
-  nav: { overview: 'Overview', work: 'Work', daily: 'By day', chats: 'Claude chats' },
+  nav: { overview: 'Overview', daily: 'By day', chats: 'Claude chats' },
   /** CIV-5968 (Ryan: "You could put my all time messages as a marker? idk. and then sure to both too? idk"): his hours, the AI's, his messages. */
   yourHours: 'Your hours',
   /**
@@ -161,12 +161,13 @@ export const BUILD_STATS_COPY = {
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
+  totalTokens: 'Total tokens',
   tokensByDay: 'Tokens by day',
   /** A day's bar's hover words: each tool's total. */
   dayTokens: (date: string, tools: string) => `${date}: ${tools}`,
   toolTokens: (tool: string, total: string) => `${tool} ${total}`,
   /** CIV-5971 "Not asked for": Claude's cache reads dwarf the other tools, so every tool with any tokens keeps a visible sliver. */
-  smallToolsNote: 'A tool with any tokens that day still shows as a thin slice.',
+  smallToolsNote: 'A small count still shows as a thin line, not to scale. Hover a day for the real numbers.',
   /** When the figures were read (the response's readAt). */
   asOf: (when: string) => `Updated ${when}.`,
   stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
