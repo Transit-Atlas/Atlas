@@ -88,7 +88,9 @@ export function ordinaryServiceByLine(input: {
   for (const [line, trips] of weekOf(input.weekDates)) row(line).now = trips;
   weeks.forEach((week, w) => {
     if (week[WEEKDAYS.length - 1] > lastRun || week.slice(0, WEEKDAYS.length).some(d => isHolidayWeekday(d, input.region))) return;
-    for (const [line, trips] of weekOf(week)) {
+    // A file that ends on the Friday or Saturday has no weekend left in its last week: the weekend before stands for it.
+    const days = week.map(d => (d > lastRun && addDaysYmd(d, -7) >= first ? addDaysYmd(d, -7) : d));
+    for (const [line, trips] of weekOf(days)) {
       const most = row(line).ordinary;
       if (w > WINDOW_WEEKS_AFTER && most.some(n => n > 0)) continue;
       trips.forEach((n, i) => { most[i] = Math.max(most[i], n); });

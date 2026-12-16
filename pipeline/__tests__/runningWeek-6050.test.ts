@@ -100,6 +100,12 @@ describe('ordinaryServiceByLine', () => {
     const short = calendar.map((c: Record<string, string>) => ({ ...c, end_date: '20270103' }));
     expect(service({ calendar: short })['1']).toEqual({ now: [40, 20, 10], ordinary: [0, 0, 0] });
   });
+  it('a file that ends on the Saturday of its one ordinary week still shows its Sunday service', () => {
+    const ends = [cal('wk', '20261101', '20270108'), cal('school', '20261101', '20270108'), cal('sat', '20261101', '20270109', '0000010'), cal('sun', '20261101', '20270103', '0000001')];
+    expect(service({ calendar: ends })['1'].ordinary).toEqual([40, 20, 10]);
+    // Its last week read as the running one: the Sunday it lacks is not filled in from the week before.
+    expect(service({ calendar: ends, weekDates: ['20270104', '20270105', '20270106', '20270107', '20270108', '20270109', '20270110'] })['1'].ordinary).toEqual([40, 20, 0]);
+  });
   it('a summer line counts from its first ordinary week', () => {
     const summer = [...calendar, cal('summer', '20270601', '20270831')];
     expect(service({ calendar: summer, trips: [...all, ...trips('99', 'summer', 12)], routes: [...routes, { route_id: '99', route_short_name: '99' }] })['99']).toEqual({ now: [0, 0, 0], ordinary: [12, 0, 0], back: '20270601' });
