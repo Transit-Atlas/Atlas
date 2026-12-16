@@ -102,10 +102,19 @@ jobs:
             -f context="Batch check" \
             -f description="Full suite and pre-push checks: $STATE" \
             -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
+      # run may have moved) is what checkout can always fetch. After the status step, so a checkout failure
+      # never stops the result being recorded.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: always()
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Delete the batch/ tag
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          case "$GITHUB_REF_NAME" in batch/*) ;; *) echo "Not a batch/ tag: $GITHUB_REF_NAME"; exit 1 ;; esac
-          gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/${GITHUB_REF_NAME}" || true
+        uses: ./.github/actions/delete-tag-if-unchanged
+        with:
+          tag: ${{ github.ref_name }}
+          tag-prefix: 'batch/'
+          sha: ${{ github.sha }}
+          token: ${{ github.token }}
