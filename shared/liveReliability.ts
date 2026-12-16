@@ -7,7 +7,7 @@
  * fetches or reads files. Figures only (shares, minutes, period keys, stop ids); sentences belong to the caller, worded
  * with shared/liveWording.ts. Thresholds come from shared/rules/live.ts. No percentiles: a figure is a share or minutes.
  */
-import { weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
+import { nearNormalSpacingLateLine, weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
 import { LIVE_PERIOD_KEYS, type LivePeriodKey } from './rules/periods';
 import { busiestDayTrips, livePeriodShown } from './livePeriods';
 import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow } from './rules/live';
@@ -75,6 +75,8 @@ export interface BandReliability {
   lateStops: LateStop[];
   /** CIV-5237: the same two weeks over weekdays only (Monday to Friday); absent in older files. */
   weekdays?: { thisWeek: WeekFigures | null; lastWeek: WeekFigures | null };
+  /** CIV-5991: spacing near normal yet many trips count as late, in the cards' own line (nearNormalSpacingLateLine, shared/liveDashboard.ts); absent where its limits do not hold. */
+  nearNormalSpacingLate?: string;
 }
 
 export interface RouteReliability {
@@ -145,9 +147,11 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {
     const week = weekForBand(v3.weekly, band);
     const stops = (v3.bands?.[band]?.stops ?? []).filter(s => s.ranked).sort((a, b) => b.lateShare - a.lateShare).slice(0, n);
     if (!week && !stops.length) continue;
+    const spacingLine = nearNormalSpacingLateLine(v3, band);
     bands[band] = {
       thisWeek: weekFigures(week?.thisWeek),
       lastWeek: weekFigures(week?.lastWeek),
+      ...(spacingLine ? { nearNormalSpacingLate: spacingLine } : {}),
       ...weekdaysOf(v3, band, weekFigures),
       lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round3(s.lateShare), typicalDelayMin: roundTenth(s.medianMin), departures: s.n })),
     };
