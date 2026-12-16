@@ -45,6 +45,16 @@ export function rushHourOnlyAgency(a: { routes: ReadonlyArray<Pick<AgencyPageRou
   return periods.size > 0 && [...periods].every(k => k === 'am' || k === 'pm');
 }
 
+/**
+ * An agency with routes but no regular weekday midday service that is not rush-hour-only (those have their own
+ * line): area and state pages name these in their own line, as they do rush-hour-only agencies, while their figures
+ * and counts stay midday-based (hasMiddayService). An agency with no routes at all is not named. The one place this
+ * rule is written.
+ */
+export function noMiddayServiceAgency(a: { routes: ReadonlyArray<Pick<AgencyPageRoute, AgencyPageColumn | 'midday' | 'limited' | 'noRegular'>> }): boolean {
+  return a.routes.length > 0 && !hasMiddayService(a) && !rushHourOnlyAgency(a);
+}
+
 /** Route counts per band (same order as FREQUENCY_BANDS), then routes with no midday cadence last. */
 export function bandCounts(routes: ReadonlyArray<Pick<AgencyPageRoute, 'midday'>>): number[] {
   const counts = new Array<number>(FREQUENCY_BANDS.length + 1).fill(0);

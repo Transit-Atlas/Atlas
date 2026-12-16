@@ -10,7 +10,7 @@ import { FrequencyBar } from './pageParts';
 import ArrowLink from '../components/ui/ArrowLink';
 import DataTable, { PAGE_FIGURE_COLUMN_REM } from '../components/ui/DataTable';
 import PageSection, { PageTable } from '../components/ui/PageSection';
-import { SEE_ALL_AGENCIES, AGENCIES_FREQUENCY_HEADING, AGENCY_COLUMN, partOfAgencyRoutesNote } from '../../shared/noticeCopy';
+import { SEE_ALL_AGENCIES, AGENCIES_FREQUENCY_HEADING, AGENCY_COLUMN, NO_MIDDAY_SERVICE_LEAD, partOfAgencyRoutesNote } from '../../shared/noticeCopy';
 
 /**
  * Desktop widths of the agency table: the names' smallest width, and each mode column's. Seven mode columns fit beside the
@@ -58,6 +58,9 @@ export default function AgencyGroupSection({ data, barNote, place }: { data: Age
       {/* CIV-1814 item 15 (Ryan's words): agencies that only run at rush hour, each linking to its page. */}
       {data.rushHourOnly && <p className="mt-4 text-sm leading-6 text-[var(--text-muted)]">
         {RUSH_HOUR_ONLY}: {data.rushHourOnly.map((a, i) => <span key={a.slug}>{i > 0 && ', '}<AppLink className={LINK} to={agencyPagePath(a.slug)}>{a.name}</AppLink></span>)}.
+      </p>}
+      {data.noMiddayService && <p className="mt-4 text-sm leading-6 text-[var(--text-muted)]">
+        {NO_MIDDAY_SERVICE_LEAD}: {data.noMiddayService.map((a, i) => <span key={a.slug}>{i > 0 && ', '}<AppLink className={LINK} to={agencyPagePath(a.slug)}>{a.name}</AppLink></span>)}.
       </p>}
       <ArrowLink href={AGENCY_INDEX_PATH} className="mt-6">{SEE_ALL_AGENCIES}</ArrowLink>
     </PageSection>

@@ -255,6 +255,16 @@ describe('AreaPage', () => {
     expect(within(intro).queryAllByRole('link')).toHaveLength(0);
   });
 
+  it('names an agency with a page but no regular midday service after the table, linking its page', () => {
+    const evening: AgencyPageSummary = { ...HSR, slug: 'eveningcoach', name: 'Evening Coach Lines', displayName: 'Evening Coach Lines', routes: [r('E', 3, null)], routeCount: 1 };
+    const rush: AgencyPageSummary = { ...HSR, slug: 'rushcommuter', name: 'Rush Commuter', displayName: 'Rush Commuter', routes: [{ ...r('R', 3, null, { evening: null }), am: 20, pm: 30 }], routeCount: 1 };
+    view(<AreaPage data={buildAreaPageData({ ...AREA, agencies: ['ttc', 'hsr', 'eveningcoach', 'rushcommuter'] }, new Map([[TTC.slug, TTC], [HSR.slug, HSR], [evening.slug, evening], [rush.slug, rush]]), null)} />);
+    const line = screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Also in Atlas, with no regular midday service: Evening Coach Lines.');
+    expect(within(line).getByRole('link', { name: 'Evening Coach Lines' }).getAttribute('href')).toBe('/agencies/eveningcoach');
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Rush hour only: Rush Commuter.')).toBeTruthy();
+    expect(screen.queryByText((_, el) => el?.tagName === 'P' && (el.textContent?.includes('Rush Commuter') ?? false) && (el.textContent?.includes('no regular midday service') ?? false))).toBeNull();
+  });
+
   it('shows the band bar and no fixed threshold', () => {
     view(<AreaPage data={data} />);
     expect(screen.queryByText(/15 min or better/)).toBeNull();

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Area and state pages name every agency in Atlas with no regular midday service**: rural and intercity agencies now appear under the table with a link to their page, instead of vanishing from pages browsed by place.
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
 - **Studio's Fleet and Schedules open with the agency card's own top**: the same name, place, links and route count as Live and the main map, with each page's figures below; a mode with no live vehicles now reads "No data", the counts read "In service" and "Scheduled" with the Time choice naming the time, and picking a time of day no longer shows today's live vehicles beside it.
 - **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.

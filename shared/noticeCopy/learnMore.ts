@@ -360,6 +360,9 @@ export const AREAS_HEADING = 'Areas';
 
 export const AGENCIES_FREQUENCY_HEADING = 'Agencies and Weekday Frequency';
 
+/** Area and region pages: the line naming agencies with a page but no regular midday service (rush-hour-only agencies have their own line). */
+export const NO_MIDDAY_SERVICE_LEAD = 'Also in Atlas, with no regular midday service';
+
 export const AGENCY_COLUMN = 'Agency';
 
 export const ROUTES_FREQUENCY_HEADING = 'Routes and Weekday Frequency';

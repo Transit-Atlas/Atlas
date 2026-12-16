@@ -39,6 +39,14 @@ describe('state and province pages (CIV-976)', () => {
     expect(resolveRegionSeo(d, { mode: 'public' })).toMatchObject({ canonicalUrl: 'https://www.transitatlas.fyi/region/colorado', noindex: false, matchedPath: '/region/colorado' });
   });
 
+  it('names agencies with no regular midday service in their own line, and rush-hour-only ones in theirs', () => {
+    const rush = ag('rushonly', 'Colorado', [{ ...r('R', 2, null), am: 20, pm: 30 }]);
+    const d = buildRegionPageData({ slug: 'colorado', name: 'Colorado', country: 'United States' }, [...ALL, rush], null);
+    expect(d.agencies.map(a => a.slug)).toEqual(['rtd', 'rfta']);
+    expect(d.noMiddayService).toEqual([{ slug: 'night', name: 'NIGHT' }]);
+    expect(d.rushHourOnly).toEqual([{ slug: 'rushonly', name: 'RUSHONLY' }]);
+  });
+
   it('names provinces, territories and the district', () => {
     expect(regionKind('Canada', 'Ontario')).toBe('province');
     expect(regionKind('Canada', 'Yukon')).toBe('territory');

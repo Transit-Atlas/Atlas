@@ -36,6 +36,17 @@ describe('buildAreaPageData', () => {
     expect(d.newestRefresh).toBe('2026-09-01');
   });
 
+  it('names agencies with no regular midday service in their own line, and rush-hour-only ones in theirs', () => {
+    const evening = ag('evening', 'Evening Coach Lines', [{ ...r('E', 3, null), am: null, pm: null, evening: 60 }]);
+    const rush = ag('rush', 'Rush Commuter', [{ ...r('R', 3, null), am: 20, pm: 30, evening: null }]);
+    const area = { ...AREA, agencies: [...AREA.agencies, 'evening', 'rush'] };
+    const e = buildAreaPageData(area, new Map([...ALL, ['evening', evening], ['rush', rush]] as const), null);
+    expect(e.agencies.map(a => a.slug)).toEqual(['ttc', 'hsr']);
+    expect(e.noMiddayService).toEqual([{ slug: 'evening', name: 'Evening Coach Lines' }]);
+    expect(e.rushHourOnly).toEqual([{ slug: 'rush', name: 'Rush Commuter' }]);
+    expect(d.noMiddayService).toBeUndefined();
+  });
+
   it('adds rarer modes into one last "Other" column, only where an agency has one (CIV-973)', () => {
     const withRare = new Map([...ALL, ['mono', ag('mono', 'Monorail Co', [r('M', 12, 10), r('T', 11, 15), r('F', 4, 20), r('G', 6, 15), r('C', 5, 10)])] as const]);
     const area = { ...AREA, agencies: [...AREA.agencies, 'mono'] };
