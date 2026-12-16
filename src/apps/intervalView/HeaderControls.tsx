@@ -89,6 +89,7 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
               setPeriod={historyView ? (historyView.setPeriod ?? (next => historyView.setView({ ...historyView.view, period: next }))) : setPeriod}
               periodNow={historyView ? historyView.periodNow : periodNow}
               agencies={allAgencies ?? agencies}
+              mapAgencies={agencies}
               selectedAgencies={selectedAgencies}
               setSelectedAgencies={setSelectedAgenciesByUser}
               bounds={bounds}

@@ -38,6 +38,8 @@ import { CHIP_PANEL, ChipDot, ChipMenu, ChipOptions, ChipValues, chipRowClass, u
 
 
 interface FilterChipsProps extends MapFilterControls {
+  /** The agencies the map can draw (AgenciesChip). */
+  mapAgencies?: Agency[];
   researchMode?: boolean;
   researchDays?: DayType[];
   setResearchDays?: (days: DayType[]) => void;
@@ -232,7 +234,9 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
  * `single` picks one agency at a time: the chip always has a value, so it stays filled. With one agency picked the
  * pill shows its shared short name (cut at the shared name length, the full name on hover); with several, the count.
  */
-export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, bounds, open, onToggle, single = false }: Omit<AgenciesPanelProps, 'agencyQuery' | 'setAgencyQuery' | 'agencySearchRef'> & {
+export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, bounds, open, onToggle, single = false, mapAgencies = agencies }: Omit<AgenciesPanelProps, 'agencyQuery' | 'setAgencyQuery' | 'agencySearchRef'> & {
+  /** The agencies the map can draw, all on until someone picks: the list can hold more (an agency whose schedule ended). */
+  mapAgencies?: Agency[];
   open: boolean;
   onToggle: () => void;
 }) {
@@ -243,14 +247,15 @@ export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, 
     setTimeout(() => agencySearchRef.current?.focus(), 50);
   }, [open]);
   const filtered = single || selectedAgencies.size < agencies.length;
+  const picked = single || mapAgencies.some(a => !selectedAgencies.has(a.slug));
   const only = selectedAgencies.size === 1 ? agencies.find(a => a.slug === [...selectedAgencies][0]) : undefined;
   // The list picks a parent agency (MTA New York, exo) as one row, so its feeds count as one here too.
-  const entries = groupAgencies(agencies.filter(a => selectedAgencies.has(a.slug)));
+  const entries = groupAgencies(mapAgencies.filter(a => selectedAgencies.has(a.slug)));
   const onlyNames = only ? agencyNames(only) : undefined;
-  const value = !filtered ? undefined : onlyNames
+  const value = !picked ? undefined : onlyNames
     ? <span className="inline-block truncate align-bottom" style={{ maxWidth: `${AGENCY_NAME_MAX_CHARS}ch` }} title={onlyNames.full !== onlyNames.name || onlyNames.name.length > AGENCY_NAME_MAX_CHARS ? onlyNames.full : undefined}>{onlyNames.name}</span>
     : entries.length === 1 ? agencyGroupName(entries[0], a => a.name) : String(entries.length);
-  const ariaLabel = !filtered ? undefined : `${AGENCIES_FILTER_LABEL}: ${onlyNames ? onlyNames.full : entries.length === 1 ? agencyGroupName(entries[0], a => a.name) : countOf(entries.length, 'agency', 'agencies')}`;
+  const ariaLabel = !picked ? undefined : `${AGENCIES_FILTER_LABEL}: ${onlyNames ? onlyNames.full : entries.length === 1 ? agencyGroupName(entries[0], a => a.name) : countOf(entries.length, 'agency', 'agencies')}`;
   return (
     <ChipMenu label={AGENCIES_FILTER_LABEL} value={value} ariaLabel={ariaLabel} active={filtered} open={open} onToggle={onToggle} panelClassName="w-56">
       <AgenciesPanel
@@ -278,6 +283,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   setPeriod,
   periodNow,
   agencies,
+  mapAgencies,
   selectedAgencies,
   setSelectedAgencies,
   bounds,
@@ -434,7 +440,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   };
 
   const agenciesChip = (
-    <AgenciesChip agencies={agencies} selectedAgencies={selectedAgencies} setSelectedAgencies={setSelectedAgencies} bounds={bounds}
+    <AgenciesChip agencies={agencies} mapAgencies={mapAgencies} selectedAgencies={selectedAgencies} setSelectedAgencies={setSelectedAgencies} bounds={bounds}
       open={openChip === 'agencies'} onToggle={() => toggle('agencies')} />
   );
 

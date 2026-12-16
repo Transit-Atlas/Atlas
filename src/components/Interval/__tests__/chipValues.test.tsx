@@ -98,6 +98,12 @@ describe('filter pills show the picked value', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('Agencies shows nothing until someone picks, though the list holds an agency the map cannot draw', () => {
+    const drawn = agencies.slice(1);
+    render(<FilterChips {...props} agencies={agencies} mapAgencies={drawn} selectedAgencies={new Set(drawn.map(a => a.slug))} variant="full" />);
+    expect(screen.getAllByRole('button').some(b => b.textContent?.trim() === AGENCIES_FILTER_LABEL)).toBe(true);
+  });
 });
 
 describe('the row fit answer (useChipValuesFit)', () => {
