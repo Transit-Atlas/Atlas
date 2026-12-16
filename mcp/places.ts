@@ -16,8 +16,8 @@ const PLACES: Place[] = ([...naPlaces, ...naPlaces20k] as [string, number, numbe
   .map(([name, lat, lon, , region, population]) => ({ name, lat, lon, region, population }))
   .sort((a, b) => b.population - a.population);
 
-/** Lowercase, without accents or dots ("Montréal" → "montreal", "D.C." → "dc"). */
-export const plainText = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\./g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+/** Lowercase, without accents, dots or apostrophes ("Montréal" → "montreal", "D.C." → "dc", "St. John's" → "st johns"). */
+export const plainText = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/\./g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** A region's other names (the places file's and the agency configs' differ; #1701: "District of Columbia", "DC"). */
 const SAME_REGION: string[][] = [['District of Columbia', 'Washington DC', 'Washington D.C.'], ['Newfoundland and Labrador', 'Newfoundland']];

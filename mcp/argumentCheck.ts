@@ -10,7 +10,7 @@
  */
 import { inputError } from '../shared/mcpInputError';
 import { LIST_PAGE_MAX, SPEED_LIST_MAX } from '../shared/rules/limits';
-import { STOP_NOW_MAX_ARRIVALS } from '../shared/rules/live';
+import { CUTOFF_LIMITS, STOP_NOW_MAX_ARRIVALS } from '../shared/rules/live';
 import { DAY_TYPES } from '../shared/rules/days';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import type { Args } from './toolHelpers';
@@ -21,7 +21,7 @@ type Prop = { type?: string | readonly string[]; enum?: readonly unknown[] };
 /** #1707: the range each numeric argument takes; `above` is exclusive, `min` and `max` inclusive. Per tool where it differs. */
 type Range = { above?: number; min?: number; max?: number };
 const NUMBER_RANGES: Record<string, Range> = {
-  every: { above: 0 }, km: { above: 0 }, metres: { above: 0 }, gapped_factor: { above: 1 },
+  every: { above: 0 }, km: { above: 0 }, metres: { above: 0 }, gapped_factor: { min: CUTOFF_LIMITS.gappedFactor.min },
   bunched_within_min: { min: 0 }, late_after_min: { min: 0 }, early_before_min: { min: 0 },
   limit: { min: 1 }, offset: { min: 0 }, min_routes: { min: 1 }, max_routes: { min: 1 },
 };

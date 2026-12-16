@@ -4,7 +4,6 @@
  * the plain-language sentences, so the page and the tests share one wording.
  */
 import { liveDirectionLabel } from './cleanHeadsign.js';
-import { hasLiveAnalysis } from './livePollingConfig.js';
 import type { LivePeriodKey } from './rules/periods.js';
 import type { PeriodRecord, PeriodTripsByDay } from './livePeriods.js';
 import { dateRange, longDate } from './dateText.js';
@@ -382,7 +381,7 @@ function gapsOnlyFigures(v3: LiveV3): LiveV3 {
 }
 
 /** Why the dashboard has nothing for this route, or null when it should. `analysed`: an analysis file exists for it. */
-export function dashboardUnavailable(agency: string, route: string, analysed = hasLiveAnalysis(agency, route)): { status: 'held' | 'no_analysis' | 'unknown_route'; reason: string; /** The developer command that builds it: for dev builds and the console, never the page. */ devHint?: string } | null {
+export function dashboardUnavailable(agency: string, route: string, analysed: boolean): { status: 'held' | 'no_analysis' | 'unknown_route'; reason: string; /** The developer command that builds it: for dev builds and the console, never the page. */ devHint?: string } | null {
   const hold = dashboardHold(agency, route);
   if (hold) return { status: 'held', reason: hold };
   if (!analysed) {

@@ -34,6 +34,12 @@ describe('Fleet by mode (CIV-4421)', () => {
 
   const props = { vehicles: ttc, period: 'midday' as const, setPeriod: () => {}, modes: [1, 100, 0, 3], scheduled: fleetByMode(ttc, 'midday') };
 
+  it('with neither live counts nor a figure for the day there is no table, and the chart names its mode (CIV-6205)', () => {
+    const { container } = render(<FleetModePanel {...props} scheduled={null} runningNow={null} />);
+    expect(container.querySelectorAll('table')).toHaveLength(0);
+    expect(container.textContent).toContain(modeLabel(1));
+  });
+
   it('shows each mode its own in-service and scheduled counts, and a mode with no positions says so', () => {
     const { container } = render(<FleetModePanel {...props} runningNow={{ onTrip: 1100, noTrip: 40, byMode: { 0: 150, 3: 900, 100: 20 } }} />);
     const cells = [...container.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('th, td')].map(c => c.textContent));
@@ -50,7 +56,8 @@ describe('Fleet by mode (CIV-4421)', () => {
     expect(container.textContent).not.toMatch(/1,301|1,100/);
     // The chart follows the first mode; at rest its line stays blank, as the table already says the figure.
     expect(container.textContent).not.toContain('79 trains at midday');
-    // A mode with no positions reads "No data" on one line in quiet grey.
+    // A mode with no positions reads "No data" on one line in quiet grey (CIV-6082; Ryan on "No live positions": "not good wording lol").
+    expect(FLEET_MODE_TEXT.noPositions).toBe('No data');
     const noData = screen.getByText(FLEET_MODE_TEXT.noPositions);
     expect(noData.className).toContain('text-[var(--text-muted)]');
     expect(noData.parentElement?.className).toContain('whitespace-nowrap');

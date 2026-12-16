@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildSearchRoutes, buildSearchStops, planSearchIndex, uploadSearchIndex, type SearchAgencyInput } from '../searchIndex';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { buildSearchRoutes, buildSearchStops, planSearchIndex, readReleaseAgencies, uploadSearchIndex, type SearchAgencyInput } from '../searchIndex';
 import { indexedWords, queryStopKey, type SearchIndexFile, type SearchPageFile } from '../../shared/searchIndex';
 
 const line = (props: Record<string, unknown>, coords: Array<[number, number]>) => ({
@@ -95,5 +98,20 @@ describe('search index upload (CIV-1048)', () => {
     const page = JSON.parse(bucket.get(`atlas/search/pages/${index.pages.g}.json`)!) as SearchPageFile;
     expect(JSON.parse(bucket.get(`atlas/search/stops/${page.gea[0]}.json`)!)).toHaveProperty('muni');
     expect(bucket.has('atlas/releases/release-b/search/routes.json')).toBe(true);
+  });
+});
+
+// The day-split files (CIV-5061) sit beside the whole agency file in a release folder; they are parts of the
+// agency, never agencies of their own, so the index must not carry them (or their duplicated route rows).
+describe('readReleaseAgencies', () => {
+  it('leaves the day-split files out, keeping the whole agency file and its stops', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'atlas-search-'));
+    try {
+      const files = ['ttc.json', 'ttc-stops.json', 'ttc-day-shared.json', 'ttc-day-weekday.json', 'ttc-day-saturday.json', 'ttc-day-sunday.json', 'muni.json'];
+      for (const name of files) writeFileSync(join(dir, name), JSON.stringify(name === 'ttc-stops.json' ? { a: { name: 'King St West', lat: 43.64, lon: -79.39 } } : { features: [] }));
+      const agencies = readReleaseAgencies(dir);
+      expect(agencies.map(a => a.slug)).toEqual(['muni', 'ttc']);
+      expect(agencies.find(a => a.slug === 'ttc')!.stops).toEqual({ a: { name: 'King St West', lat: 43.64, lon: -79.39 } });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

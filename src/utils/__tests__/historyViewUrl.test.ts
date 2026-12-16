@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { encodeHistoryView, historyDayPickerShown, historyDefaultPeriod, historyDefaultView, historyEffectiveView, parseHistoryView } from '../historyViewUrl';
 import { agencyHasWeekendValues } from '../../../shared/historyYearMap';
-import { DAY_PREF_KEY, openingDay, saveDayPref } from '../openingDay';
+import { DAY_PREF_KEY, openingDay, openingDaySource, saveDayPref } from '../openingDay';
 
 const at = (hour: number) => new Date(2026, 9, 28, hour, 30);
 
@@ -108,6 +108,21 @@ describe('the day History opens on (CIV-1433: the map\'s own logic, openingDay)'
     expect(openingDay(null)).toBe('Sunday');
     vi.setSystemTime(new Date(2026, 10, 18, 2)); // 2 AM Wednesday: still a weekday
     expect(openingDay(null)).toBe('Weekday');
+  });
+
+  it('openingDaySource names where the opening day came from, so only the free fallback follows the Now clock', () => {
+    expect(openingDaySource('Weekday')).toBe('link');
+    expect(openingDaySource(undefined)).toBe('clock');
+    expect(openingDaySource(null)).toBe('clock');
+    store.set(DAY_PREF_KEY, 'Sunday');
+    expect(openingDaySource(undefined)).toBe('saved');
+    expect(openingDaySource('Weekday')).toBe('link');
+  });
+
+  it('a day the map saved by itself on an earlier visit is not a pick: today wins (CIV-6204)', () => {
+    store.set('atlas_pref_day', 'Sunday');
+    expect(openingDay(undefined)).toBe('Saturday');
+    expect(openingDaySource(undefined)).toBe('clock');
   });
 
   it('saveDayPref stores the day the map reads', () => {

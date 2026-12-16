@@ -39,6 +39,14 @@ describe('top bar transition (CIV-5733)', () => {
     expect(studio).toMatch(/<ModeFoldSlot container=\{headerPortal\}>/);
     expect(studio).not.toMatch(/<StudioChips container=\{headerPortal\}/);
   });
+  it('the Settings gear is one shared button, not one copy per page', () => {
+    // Studio's chips no longer draw a gear of their own (that copy swapped with the map's and blinked); the one
+    // gear is HeaderControls', portalled into the shared bar's Settings slot, showing Studio's sections in Studio.
+    expect(read('src/apps/studio/StudioChips.tsx')).not.toMatch(/StudioSettingsGear/);
+    expect(read('src/apps/intervalView/HeaderControls.tsx')).toMatch(/settingsPortalContainer/);
+    expect(read('src/appView/AppHeaderBar.tsx')).toMatch(/settingsPortalRef/);
+    expect(read('src/apps/studio/Studio.tsx')).toMatch(/onSettingsSections/);
+  });
   it("the top bar runs its folds by drawn frames, and CI opens and closes every app's tab in a real browser", () => {
     expect(read('src/appView/AppHeaderBar.tsx')).toMatch(/steadyFolds\(barRef\.current\)/);
     expect(read('.github/workflows/site-page-checks.yml')).toMatch(/scripts\/ci\/topBarFold\.ts/);

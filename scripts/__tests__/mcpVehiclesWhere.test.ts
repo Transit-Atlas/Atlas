@@ -12,15 +12,17 @@ import * as live from '../../mcp/liveNowData';
 import { liveNowHandlers } from '../../mcp/liveNowTools';
 import { useLiveStopFetch } from '../../mcp/liveStopData';
 
-// CIV-3242 (Ryan, 2026-11-28, picked 1): the MCP says where vehicles are, as the Live map shows them; the old
+// CIV-3242 (Ryan, 2026-11-28, picked 1): the MCP says where vehicles are; the old
 // "doesn't say where a single vehicle is" wording is gone everywhere the assistant or the docs page reads it.
+// Atlas-Internal#1793: the last stop passed is from the recordings and the next stop is the vehicle card's own,
+// so the instructions name each source instead of saying the Live map shows them both.
 describe('the MCP says where vehicles are (CIV-3242)', () => {
   afterEach(() => { delete process.env.ATLAS_MCP_NOW_AT; });
 
   it('no longer tells the assistant or the docs page that Atlas does not say where a vehicle is', () => {
     const said = [INSTRUCTIONS, JSON.stringify(TOOLS), JSON.stringify(MCP_DOCS)].join(' ');
     expect(said).not.toMatch(/single vehicle/i);
-    expect(INSTRUCTIONS).toMatch(/route_now: it gives each vehicle's last stop passed and its next stop, as the Live map shows them/);
+    expect(INSTRUCTIONS).toMatch(/route_now: it gives each vehicle's last stop passed, from the recordings, and its next stop, as the Live map's vehicle card shows it/);
   });
 
   it("route_now gives each vehicle's next stop from the Live map's own vehicle reader", async () => {

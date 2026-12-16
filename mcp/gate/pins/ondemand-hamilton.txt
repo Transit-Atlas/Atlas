@@ -14,6 +14,7 @@ ok: true
     "Sun 5:30 AM–1 AM"
    ],
    "hoursNote": "Holidays follow Sunday hours.",
+   "hoursNoteNote": "hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.",
    "pickup": "Every trip starts or ends at this zone’s transfer points, shown on the map."
   },
   {
@@ -24,6 +25,7 @@ ok: true
     "Sun 5:30 AM–1 AM"
    ],
    "hoursNote": "Holidays follow Sunday hours.",
+   "hoursNoteNote": "hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.",
    "pickup": "Every trip starts or ends at this zone’s transfer point, shown on the map."
   },
   {
@@ -35,6 +37,7 @@ ok: true
     "Sun 4:30 AM–12 AM"
    ],
    "hoursNote": "Holidays follow Sunday hours.",
+   "hoursNoteNote": "hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.",
    "pickup": "Every trip starts or ends at this zone’s transfer points, shown on the map."
   }
  ],
