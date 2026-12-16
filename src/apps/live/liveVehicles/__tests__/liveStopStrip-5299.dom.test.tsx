@@ -88,10 +88,11 @@ describe('LiveVehicleCard stop buttons (CIV-6092)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Exhibition Loop' }));
     expect(onStopClick).toHaveBeenCalledWith('ttc::loop-a', 0);
   });
-  it('a stop the analysis lacks opens by the map: its id, or a name only one map stop has', () => {
+  it('a stop the analysis lacks opens by the map\'s own lines, and an id with another name never does', () => {
     const onStopClick = vi.fn();
-    const vehicle = { id: '3236', lat: 43.63, lon: -79.43, vehicleLabel: '3236', headsign: 'Broadview', directionId: 1, speedKmh: null, delayMin: null, statusLabel: null, status: 'on_time', nextStop: 'King St West at Wilson Park Rd', atStop: false, tsEpoch: 1000 } as unknown as LiveVehicle;
-    const stop = (stopId: string, stopName: string) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [-79.4, 43.6] }, properties: { stopId, stopName } });
+    const vehicle = { id: '3236', lat: 43.63, lon: -79.43, vehicleLabel: '3236', headsign: 'Broadview', directionId: 1, speedKmh: null, delayMin: null, statusLabel: null, status: 'on_time', nextStop: 'King St West at Shaw St', atStop: false, tsEpoch: 1000 } as unknown as LiveVehicle;
+    const names: Record<string, string> = { '4194': 'King St West at Wilson Park Rd', '4166': 'King St West at Dufferin St', '4167': 'King St West at Dufferin St', '4162': 'King St West at Shaw St', '4163': 'King St West at Shaw St', '5735': 'Midland Ave at Prudential Dr' };
+    const line = (directionId: number, stopOrder: string[]) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: [] }, properties: { routeShortName: '504', directionId, stopOrder } });
     render(<LiveVehicleCard
       selectedGroup={{ agencySlug: 'ttc', routeShortName: '504' }}
       cardVehicle={vehicle}
@@ -99,22 +100,22 @@ describe('LiveVehicleCard stop buttons (CIV-6092)', () => {
       reportAgencyName="TTC" hasAgencies selectedAgencyName="TTC" allListed={[vehicle]}
       selectedRouteModeWord="Streetcar" selectedRouteModeLabel={null}
       cardDirectionLabel="Broadview"
-      cardAnalysis={{ patterns: {}, stopNames: [], stopPatterns: { '1': [{ stops: [{ stopId: 'q', name: 'Queen St West at Dufferin St' }] }] } } as unknown as RouteAnalysisPatterns}
+      cardAnalysis={{ patterns: {}, stopNames: [], stopPatterns: { '1': [{ stops: [{ stopId: '8135', name: 'Queen St West at Dufferin St' }] }] } } as unknown as RouteAnalysisPatterns}
       cardAnalysisSettled cardDirectionsReady cardNowSec={1020}
-      measuredLateness={{ stopName: 'King St West at Shaw St', stopId: '4162', delaySec: 0, status: 'on_time', stops: [
-        { stopId: 'gone', name: 'King St West at Dufferin St', delaySec: 0, status: 'on_time' },
-        { stopId: '4162', name: 'King St West at Shaw St', delaySec: 0, status: 'on_time' },
+      measuredLateness={{ stopName: 'King St West at Dufferin St', stopId: '8135', delaySec: 0, status: 'on_time', stops: [
+        { stopId: '1', name: 'King St West at Nowhere Ave', delaySec: 0, status: 'on_time' },
+        { stopId: '5735', name: 'King St West at Wilson Park Rd', delaySec: 0, status: 'on_time' },
+        { stopId: '8135', name: 'King St West at Dufferin St', delaySec: 0, status: 'on_time' },
       ] }}
       mapStops={{ type: 'FeatureCollection', features: [
-        stop('4162', 'King St West at Shaw St'), stop('4163', 'King St West at Shaw St'),
-        stop('4166', 'King St West at Dufferin St'), stop('4167', 'King St West at Dufferin St'),
-        stop('4194', 'King St West at Wilson Park Rd'),
+        line(0, ['4163', '4167']), line(1, ['4194', '4166', '4162']),
+        ...Object.entries(names).map(([stopId, stopName]) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [-79.4, 43.6] }, properties: { stopId, stopName } })),
       ] }}
       colorMode="default" onBack={() => {}} onStopClick={onStopClick} />);
-    fireEvent.click(screen.getByRole('button', { name: 'King St West at Shaw St' }));
-    expect(onStopClick).toHaveBeenLastCalledWith('ttc::4162', 1);
-    fireEvent.click(screen.getByRole('button', { name: 'Next stop: King St West at Wilson Park Rd' }));
-    expect(onStopClick).toHaveBeenLastCalledWith('ttc::4194', 1);
-    expect(screen.queryByRole('button', { name: 'King St West at Dufferin St' })).toBeNull();
+    for (const [name, id] of [['King St West at Wilson Park Rd', '4194'], ['King St West at Dufferin St', '4166'], ['Next stop: King St West at Shaw St', '4162']]) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(onStopClick).toHaveBeenLastCalledWith(`ttc::${id}`, 1);
+    }
+    expect(screen.queryByRole('button', { name: 'King St West at Nowhere Ave' })).toBeNull();
   });
 });

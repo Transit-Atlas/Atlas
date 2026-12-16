@@ -10,7 +10,7 @@ import { getVehicleColors } from '../../../../shared/colors';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
 import { liveVehicleReportDetails } from '../components/liveReport';
 import type { useLiveLateness } from '../../../hooks/useLiveLateness';
-import { cardTripEnd, nextStopIdAfter, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName, type VehicleCardStop } from '../../../../shared/vehicleCardModel';
+import { cardTripEnd, mapStopPatterns, nextStopIdAfter, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName, type VehicleCardStop } from '../../../../shared/vehicleCardModel';
 import { tidyStopName } from '../../../../shared/liveStopName';
 import { replacementBusText } from '../../../../shared/headsignDisplay';
 import { CARD_NOTE } from '../../../styles';
@@ -61,48 +61,35 @@ export function LiveVehicleCard({
   const lastLeftId = lastLeft?.stopId ?? null;
   const lastLeftName = lastLeft?.name ?? null;
   const nextName = nextStop?.name ?? null;
-  // CIV-6092: a strip stop is a button only when the route's map stops (the analysis patterns, the same stops the map
-  // draws) hold it, by its timetable id or, for the next stop and a mismatched id, by its one matching name in the
-  // vehicle's direction (else anywhere, when the name is one stop's alone). The next stop first takes the pattern
+  // CIV-6092: a strip stop is a button only when the route's stops (the analysis patterns and the map's own lines) hold
+  // its name: by its id when that id has this name there (the TTC's live timetable numbers stops its own way, so its id
+  // alone can be another stop's), else by its one matching stop in the vehicle's direction (else anywhere, when the name
+  // is one stop's alone). The next stop first takes the pattern
   // stop after the last left one (nextStopIdAfter), so a loop serving its name twice still opens the visit ahead.
-  // A stop the analysis doesn't hold goes by the agency's map stops: its id, or a name only one of them has.
   // No match, plain text.
-  const onMap = useMemo(() => {
-    const ids = new Set<string>();
-    const byName = new Map<string, string | null>();
-    for (const f of mapStops?.features ?? []) {
-      if (f.geometry.type !== 'Point' || f.properties?.stopId == null) continue;
-      const id = String(f.properties.stopId);
-      const name = tidyStopName(String(f.properties.stopName ?? ''));
-      ids.add(id);
-      byName.set(name, byName.has(name) && byName.get(name) !== id ? null : id);
-    }
-    return { ids, byName };
-  }, [mapStops]);
+  const mapPatterns = useMemo(() => mapStopPatterns(mapStops, selectedGroup.routeShortName), [mapStops, selectedGroup.routeShortName]);
   const stopTarget = useMemo(() => {
     if (!onStopClick) return undefined;
     const slug = selectedGroup.agencySlug;
-    const ids = new Set<string>();
+    const dirKey = cardVehicle.directionId != null ? String(cardVehicle.directionId) : null;
+    const patternsOf = (dir: string) => [...(cardAnalysis?.stopPatterns?.[dir] ?? []), ...(mapPatterns[dir] ?? [])];
+    const dirs = [...new Set([...Object.keys(cardAnalysis?.stopPatterns ?? {}), ...Object.keys(mapPatterns)])];
     const byName = new Map<string, Set<string>>();
     const byNameDir = new Map<string, Set<string>>();
-    const add = (stopId: string, name: string, inDir: boolean) => {
-      ids.add(stopId);
-      const key = tidyStopName(name);
-      for (const map of inDir ? [byNameDir, byName] : [byName]) map.set(key, (map.get(key) ?? new Set()).add(stopId));
-    };
-    const dirKey = cardVehicle.directionId != null ? String(cardVehicle.directionId) : null;
-    for (const [dir, pats] of Object.entries(cardAnalysis?.stopPatterns ?? {})) for (const p of pats) for (const s of p.stops) add(s.stopId, s.name, dir === dirKey);
-    const patterns = dirKey ? cardAnalysis?.stopPatterns?.[dirKey] : undefined;
-    const followingId = nextName ? nextStopIdAfter(patterns ?? Object.values(cardAnalysis?.stopPatterns ?? {}).flat(), lastLeftName ? [{ name: lastLeftName, stopId: lastLeftId ?? undefined }] : [], nextName) : null;
+    for (const dir of dirs) for (const p of patternsOf(dir)) for (const s of p.stops) {
+      const key = tidyStopName(s.name);
+      for (const map of dir === dirKey ? [byNameDir, byName] : [byName]) map.set(key, (map.get(key) ?? new Set()).add(s.stopId));
+    }
+    const own = dirKey ? patternsOf(dirKey) : [];
+    const followingId = nextName ? nextStopIdAfter(own.length ? own : dirs.flatMap(patternsOf), lastLeftName ? [{ name: lastLeftName, stopId: lastLeftId ?? undefined }] : [], nextName) : null;
     return (stop: VehicleCardStop): string | null => {
       if (stop.next && followingId) return `${slug}::${followingId}`;
-      if (stop.stopId && (ids.has(stop.stopId) || onMap.ids.has(stop.stopId))) return `${slug}::${stop.stopId}`;
-      const found = byNameDir.get(tidyStopName(stop.name)) ?? byName.get(tidyStopName(stop.name));
-      if (found?.size === 1) return `${slug}::${[...found][0]}`;
-      const mapId = found ? null : onMap.byName.get(tidyStopName(stop.name));
-      return mapId ? `${slug}::${mapId}` : null;
+      const key = tidyStopName(stop.name);
+      if (stop.stopId && byName.get(key)?.has(stop.stopId)) return `${slug}::${stop.stopId}`;
+      const found = byNameDir.get(key) ?? byName.get(key);
+      return found?.size === 1 ? `${slug}::${[...found][0]}` : null;
     };
-  }, [onStopClick, cardAnalysis, cardVehicle.directionId, selectedGroup.agencySlug, lastLeftId, lastLeftName, nextName, onMap]);
+  }, [onStopClick, cardAnalysis, mapPatterns, cardVehicle.directionId, selectedGroup.agencySlug, lastLeftId, lastLeftName, nextName]);
   // A replacement bus says so under the title, in the hover box's own words (replacementBusText).
   const replacement = replacementBusText(cardVehicle.replacementBus);
   return (

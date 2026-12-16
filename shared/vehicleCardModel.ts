@@ -157,6 +157,22 @@ export function vehicleCardLayout(rows: readonly VehicleCardRow[], measured: Mea
 }
 
 /**
+ * CIV-6092: a route's stops by direction as its map lines list them, for a stop the analysis doesn't hold: it keeps the
+ * recent weeks' main patterns only (the 504 on its Queen St West detour, with cars back on King St West).
+ */
+export function mapStopPatterns(fc: GeoJSON.FeatureCollection | undefined, routeShortName: string): Record<string, StopPattern[]> {
+  const out: Record<string, StopPattern[]> = {};
+  const lines = (fc?.features ?? []).filter(f => f.properties?.routeShortName === routeShortName && f.properties.stopOrder && f.properties.directionId != null);
+  if (!lines.length) return out;
+  const names = new Map((fc?.features ?? []).filter(f => f.geometry.type === 'Point' && f.properties?.stopId != null).map(f => [String(f.properties!.stopId), String(f.properties!.stopName ?? '')]));
+  for (const f of lines) {
+    const stops = (f.properties!.stopOrder as string[]).flatMap(id => (names.get(id) ? [{ stopId: id, name: names.get(id)! }] : []));
+    (out[String(f.properties!.directionId)] ??= []).push({ stops });
+  }
+  return out;
+}
+
+/**
  * CIV-6092: the id of the stop a card's Next stop names, as the pattern stop after the last stop the trip left.
  * Matching by name alone fails on a loop, where one direction serves a name twice under different ids (TTC's 511
  * serves "Exhibition Loop" twice): the stop after the last left one is the one the vehicle comes to, whichever
@@ -181,7 +197,8 @@ export function nextStopIdAfter(
         continue;
       }
       for (let i = 0; i + 1 < stops.length; i++) {
-        const atLast = byId ? stops[i].stopId === last.stopId : tidyStopName(stops[i].name) === tidyStopName(last.name);
+        // By id, its name must agree too: the TTC's live timetable numbers stops its own way (CIV-6092).
+        const atLast = tidyStopName(stops[i].name) === tidyStopName(last.name) && (!byId || stops[i].stopId === last.stopId);
         if (atLast && tidyStopName(stops[i + 1].name) === wanted) found.add(stops[i + 1].stopId);
       }
     }
