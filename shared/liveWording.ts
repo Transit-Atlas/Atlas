@@ -1,12 +1,12 @@
 import { noDataText } from './noDataText.ts';
 import { headwayEvery, headwayExactAmount } from './headwayText.ts';
 import { agencyInSentence } from './agencyArticle.ts';
-import { dateRange, shortDate } from './dateText.ts';
+import { dateRange } from './dateText.ts';
 import { countOf, plural } from './overflowText.ts';
 import { countText, countWord, percentText } from './numberText.ts';
 import { speedText } from './unitText.ts';
 import { gapText, minutesText, tenth } from './liveFormat.ts';
-import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
+import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
 
 /**
  * Approved Live wording used in more than one place (tiles, page subtitles, link previews), kept here so the copies
@@ -631,6 +631,22 @@ export const LIVE_UNMATCHED_DESTINATION = 'No destination';
 
 export const VEHICLES_LABEL = 'Vehicles';
 
+/**
+ * CIV-5473 (Ryan picked the sparkline that builds through the day, and one table only): each part of the Live route card
+ * says at its right end whether it is live or recorded. The chart counts trips made, never trips scheduled.
+ */
+export const LIVE_CARD_TEXT = {
+  tripsTitle: 'Trips made today',
+  soFar: 'Live, so far',
+  hourTrips: (clock: string, trips: number) => `${clock}: ${countOf(trips, 'trip')}`,
+  notRecorded: (hours: string) => `Not recorded: ${hours}.`,
+  onRoute: (vehicles: string) => `${vehicles} on the route`,
+  now: 'Live now',
+  /** A part read from past days, with the time of day it covers ("Recorded, Evening"); none for the whole day. */
+  recorded: (period?: string) => (period ? `Recorded, ${period}` : 'Recorded'),
+  typicalGap: 'Typical gap',
+} as const;
+
 /** The Live map's link to the agency list filtered to Live agencies, and a stop card's recent arrivals. */
 export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all Live agencies';
 
@@ -641,25 +657,6 @@ export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all Live agencies';
  */
 export const LIVE_READ_NOT_RECORDED = 'Live has no cloud recording for this agency.';
 export const LIVE_READ_ANALYSIS_ONLY = 'This agency is recorded for analysis only and isn’t shown on Live.';
-
-/**
- * CIV-5237 (Ryan, "1": "Build all four in the MCP and Studio's Live page ... Add a small-sample note where weekday figures
- * are thin"): the extra week tables on Studio's Live route card.
- */
-export const STUDIO_WEEK_EXTRA_TEXT = {
-  weekdaysLabel: 'Weekdays only, Monday to Friday',
-  thinNote: `A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures or gaps rests on few; read it with care.`,
-  trendTitle: 'Week by week',
-  // CIV-5237 (Editorial, CIV-4304): under the trend when it starts later than the longest trend kept (TTC's other routes from Nov 24, 2026).
-  recordedSince: (date: string) => `Recorded since ${shortDate(date) ?? date}, so earlier weeks have no figures.`,
-  gapColumn: 'Typical gap',
-  /** A typical gap cell: the recorded gap, then the timetable's. */
-  // CIV-5888: the recorded gap and the timetable's, drawn on two lines (FigureWithCompared) under a two-line header
-  // ("Typical gap" / "scheduled"), so the column fits Studio's route card.
-  gapScheduledHead: 'scheduled',
-  gapCell: (recordedMin: number) => minutesText(recordedMin),
-  gapScheduled: (scheduledMin: number) => minutesText(scheduledMin),
-} as const;
 
 /**
  * CIV-5242 (Ryan picked 1: "Split unseen trips by hour and direction, still labelled 'not seen'"): Studio's table of the
