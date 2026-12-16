@@ -79,6 +79,12 @@ export interface AdherenceReport {
 }
 
 /**
+ * CIV-6202: when a departure was due (epoch seconds), which sets its part of the day: a trip due at 8:50 that leaves at 9:10 is a
+ * late AM peak trip, as trip time and service delivered count it.
+ */
+export const dueAt = (leftAt: number, delaySec: number): number => leftAt - delaySec;
+
+/**
  * B1: how well the route keeps to its timetable. `timepointsOnly` counts only the stops the timetable marks as timepoints:
  * between them the timetable's times are interpolated, so a car running a little fast is not really "early".
  */
