@@ -1,7 +1,7 @@
 // CIV-6127: "Biggest changes first" goes by the change up to the slider's year, never one still to come; the header keeps
 // saying what History covers in full.
 import { render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { HistoryView } from '../../../../shared/historyYearMap';
 import { HistoryAgencyPanel } from '../HistoryAgencyPanel';
