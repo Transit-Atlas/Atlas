@@ -121,7 +121,8 @@
   },
   "studio-live-refresh.yml": {
     "Skip when today's refresh already succeeded": { "hides": 1, "why": "If GitHub can't say when it last ran, it runs again." },
-    "Every agency built": { "hides": 2, "why": "Marks the step, so the next scheduled run tries again. The stale-build issue reports an agency that keeps failing." },
+    "Every agency built": { "hides": 1, "why": "The step shows red. The other agencies' files are up, so the job stays green, and the stale-build issue counts the one that failed." },
+    "Today's refresh is done": { "hides": 1, "why": "Marks the step, so the next scheduled run tries again." },
     "Report stale builds and thin recorder days": { "hides": 1, "why": "The Live files are already out. \"Say when the stale build report failed\" opens an issue." }
   },
   "vercel-daily-deploy.yml": {
