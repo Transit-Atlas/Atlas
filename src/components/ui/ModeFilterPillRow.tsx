@@ -9,7 +9,8 @@ import { PILL_SCROLL_ROW } from '../../styles';
  * after the mode pills.
  */
 export default function ModeFilterPillRow<K extends string>({ filters, selected, onSelect, scroll = false, children }: {
-  filters: ReadonlyArray<{ key: K; label: string; count: number }>;
+  /** `disabled` pills (CIV-6094) keep their place greyed, with no count; `reason` says why on hover and to screen readers. */
+  filters: ReadonlyArray<{ key: K; label: string; count: number; disabled?: boolean; reason?: string }>;
   /** The selected mode, or null when none is (or another pill in `children` is). */
   selected: K | null;
   /** The new filter: the picked mode, or null when the selected one is picked again. */
@@ -30,6 +31,8 @@ export default function ModeFilterPillRow<K extends string>({ filters, selected,
             selected={on}
             label={filter.label}
             count={filter.count}
+            disabled={filter.disabled}
+            reason={filter.reason}
           />
         );
       })}

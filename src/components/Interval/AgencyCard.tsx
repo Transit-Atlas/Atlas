@@ -24,6 +24,8 @@ import { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAge
 import { otherZoneServices, OnDemandHoursText } from './agencyCard/onDemandHours';
 import { RouteListSection, agencyEmptyMessage } from './agencyCard/RouteListSection';
 import { AgencyCardHeader, useAgencyCardHead } from './agencyCard/AgencyCardHeader';
+import { LIVE_MODE_NO_LIVE_DATA, LIVE_MODE_NO_VEHICLES_IN_VIEW } from '../../../shared/noticeCopy';
+import { DAY_TYPES } from '../../../shared/rules/days';
 
 export { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets } from './agencyCard/agencyRoutes';
 export type { AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
@@ -56,7 +58,7 @@ interface Props {
    * the normal live card"): Studio Live's network card is this card, with Live's figures above its route list and the routes
    * running now as the list (`only`: the routes of the picked mode pill, null for all; `none`: what to say when none of them is out). The page draws the panel around it.
    */
-  live?: { figures: React.ReactNode; /** The short names in that list: the mode pills count these, so a pill never promises a route the list hasn't got. */ listed: ReadonlySet<string>; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode };
+  live?: { figures: React.ReactNode; /** The short names in that list: the mode pills count these, so a pill never promises a route the list hasn't got. A mode with none of them keeps its pill, greyed (CIV-6094). */ listed: ReadonlySet<string>; /** Every short name Live has data for, in view or not: recorded this week, or with a vehicle out now. A greyed pill's reason reads it. */ sent: ReadonlySet<string>; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode };
   /** The agency's route data failed to load (N27). */
   loadFailed?: boolean;
   /** #1899: a hidden agency whose route file was never published; its card shows the hidden-agency note. */
@@ -91,15 +93,43 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
     [layers, agency.slug, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService],
   );
   const listed = live?.listed;
-  const routeFilters = useMemo(() => buildAgencyRouteFilters(listed ? routes.filter(r => listed.has(r.shortName)) : routes), [routes, listed]);
+  const sent = live?.sent;
+  // CIV-6094 (Ryan picked greyed out over gone): on Live every mode the agency runs keeps its pill in the main map's order,
+  // counting only the routes in the list under it; a mode with none of those is greyed, with why. That is every mode on any
+  // day, not only today's, so a mode with no service today keeps its greyed pill too. The reason comes from what
+  // the feed really sends (`sent`), never from the routes Live asks for: Live asks for every TTC route (CIV-6088), but the TTC
+  // sends no subway or light rail, so those read "No live data".
+  const routeFilters = useMemo(() => {
+    if (!listed) return buildAgencyRouteFilters(routes);
+    const everyRoute = [...routes];
+    const seen = new Set(routes.map(r => r.shortName));
+    for (const otherDay of DAY_TYPES) {
+      if (otherDay === day) continue;
+      for (const r of getRoutes(layers, agency.slug, otherDay, period, { maxHeadway, selectedModes, hideSpan, hideLimitedService })) {
+        if (!seen.has(r.shortName)) { seen.add(r.shortName); everyRoute.push(r); }
+      }
+    }
+    const all = buildAgencyRouteFilters(everyRoute);
+    const counts = new Map(buildAgencyRouteFilters(routes.filter(r => listed.has(r.shortName))).map(f => [f.key, f.count] as const));
+    return all.map(f => {
+      const count = counts.get(f.key) ?? 0;
+      if (count > 0) return { ...f, count };
+      const hasLive = everyRoute.some(r => routeMatchesAgencyFilter(r, f.key) && sent?.has(r.shortName));
+      return { ...f, count, disabled: true, reason: hasLive ? LIVE_MODE_NO_VEHICLES_IN_VIEW : LIVE_MODE_NO_LIVE_DATA };
+    });
+  }, [routes, listed, sent, agency.slug, layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService]);
   // N26: the agency's data is in, with routes on other days but none on this one.
   const noServiceToday = useMemo(() => routes.length === 0 && (layers[agency.slug]?.features ?? []).some(f => {
     const p = f.properties as ShapeProperties;
     return !!p.routeId && !(p as { stopId?: string }).stopId && !!p.day && p.day !== day;
   }), [routes.length, layers, agency.slug, day]);
   const [pickedFilter, setActiveFilter] = useState<AgencyRouteFilterKey | null>(null);
-  // Live's pills come and go with the vehicles out: one that has gone filters nothing.
-  const activeFilter = live && !routeFilters.some(f => f.key === pickedFilter) ? null : pickedFilter;
+  // Live's counts move with the vehicles out: a picked pill that reaches none in the list filters nothing.
+  const activeFilter = live && !routeFilters.some(f => f.key === pickedFilter && f.count > 0) ? null : pickedFilter;
+  // Clear the pick itself at that point, so a vehicle coming back does not silently pick the mode again (CIV-6094).
+  useEffect(() => {
+    if (live && pickedFilter && !routeFilters.some(f => f.key === pickedFilter && f.count > 0)) setActiveFilter(null);
+  }, [live, pickedFilter, routeFilters]);
   const [showOtherRoutes, setShowOtherRoutes] = useState(false);
 
   // null until the viewer picks the On-Demand pill or another pill (onDemandPillSelected).
