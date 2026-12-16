@@ -13,19 +13,19 @@ import { DAY_LABEL, FREQUENCY_LABEL, TIME_LABEL, COMPARE_ARIA_LABEL, COMPARE_LAB
 
 export { SideBadge } from '../ui/SideBadge';
 
-/** CIV-4422: a compare side's Time offers Now, as the map's does; picking it makes the side follow the clock. */
-function sideNowChoice(side: CompareSide, onChange: (side: CompareSide) => void): NowPeriodChoice {
-  return { active: !!side.followsNow, pick: () => onChange({ ...side, followsNow: true }) };
+/** CIV-4422: a compare side's Time offers Now, as the map's does; picking it makes the side follow the clock. `nowDisabled`: no agency's clock to read. */
+function sideNowChoice(side: CompareSide, onChange: (side: CompareSide) => void, nowDisabled = false): NowPeriodChoice {
+  return { active: !!side.followsNow, pick: () => onChange({ ...side, followsNow: true }), disabled: nowDisabled };
 }
 export { defaultCompareSide, type CompareSide } from '../../utils/compareSides';
 
 /** Frequency, day and time buttons for one compare side (the phone filter panel uses this for B). */
-export function CompareSidePicker({ side, onChange }: { side: CompareSide; onChange: (side: CompareSide) => void }) {
+export function CompareSidePicker({ side, onChange, nowDisabled = false }: { side: CompareSide; onChange: (side: CompareSide) => void; nowDisabled?: boolean }) {
   return (
     <div className="flex flex-col gap-3">
       <PickerSection title={FREQUENCY_LABEL}><FrequencyPicker value={side.maxHeadway} onChange={maxHeadway => onChange({ ...side, maxHeadway })} /></PickerSection>
       <PickerSection title={DAY_LABEL}><DayPicker value={side.day} onChange={day => onChange({ ...side, day })} /></PickerSection>
-      <PickerSection title={TIME_LABEL}><PeriodPicker value={side.period} onChange={period => onChange({ ...side, period, followsNow: false })} now={sideNowChoice(side, onChange)} /></PickerSection>
+      <PickerSection title={TIME_LABEL}><PeriodPicker value={side.period} onChange={period => onChange({ ...side, period, followsNow: false })} now={sideNowChoice(side, onChange, nowDisabled)} /></PickerSection>
     </div>
   );
 }
@@ -96,6 +96,8 @@ interface CompareSideBarProps {
   onChange: (settings: CompareSide) => void;
   /** Routes this map draws in view. */
   counts: { total: number } | null;
+  /** No agency open, at the centre or in view: this side's Now is greyed out. */
+  nowDisabled?: boolean;
 }
 
 /**
@@ -114,7 +116,7 @@ function forwardWheelToMap(e: ReactWheelEvent<HTMLElement>) {
  * the map's half has room; when it has not, the menus wrap to a second line inside the same outline, so it
  * is clear which map each control changes.
  */
-export function CompareSideBar({ side, settings, labelSettings = settings, onChange, counts }: CompareSideBarProps) {
+export function CompareSideBar({ side, settings, labelSettings = settings, onChange, counts, nowDisabled = false }: CompareSideBarProps) {
   return (
     <div className="flex flex-col items-center sm:items-end min-w-0 max-w-full" data-compare-side={side}>
       <div
@@ -139,7 +141,7 @@ export function CompareSideBar({ side, settings, labelSettings = settings, onCha
           setDay={day => onChange({ ...settings, day })}
           period={settings.period}
           setPeriod={period => onChange({ ...settings, period, followsNow: false })}
-          periodNow={sideNowChoice(settings, onChange)}
+          periodNow={sideNowChoice(settings, onChange, nowDisabled)}
           selectedModes={NO_MODES}
           setSelectedModes={noop}
           agencies={[]}
