@@ -171,13 +171,17 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // draws only the routes the map's filters keep (Frequency, Day, Time; MapRoutes); an open route draws whole, and the
   // card's network figures stay whole-network.
   const mapRoutes = useMapRoutesFor(slug);
+  // CIV-6094: a mode pill filters the map's vehicles and lines as well as the list: the picked mode's routes, from the agency card.
+  const [modeRoutes, setModeRoutes] = useState<ReadonlySet<string> | null>(null);
+  const { setModeRoutes: setVehicleModeRoutes } = live;
+  const onModeRoutes = useCallback((only: ReadonlySet<string> | null) => { setModeRoutes(only); setVehicleModeRoutes(only); }, [setVehicleModeRoutes]);
   const mapModel = useMemo(() => {
     // A segment's route is Live's key (Viva Blue's "blue"); the map's filter names routes by their short name.
     const shortNameOf = (key: string | undefined) => { const row = key ? findLiveRouteRow([...s.routes, ...s.held], key) : null; return row ? liveRouteNumber(row) : key; };
-    const kept = route ? m.model : { ...m.model, segments: onMapRoutes(m.model.segments, mapRoutes, seg => shortNameOf(seg.route)) };
+    const kept = route ? m.model : { ...m.model, segments: onMapRoutes(onMapRoutes(m.model.segments, mapRoutes, seg => shortNameOf(seg.route)), modeRoutes, seg => shortNameOf(seg.route)) };
     if (!frequencyOn) return kept;
     return { ...kept, segments: route ? liveFrequencySegments(kept.segments, shownRows, colorMode) : networkFrequencySegments(kept.segments, networkGaps, colorMode) };
-  }, [frequencyOn, m.model, route, shownRows, networkGaps, colorMode, mapRoutes, s.routes, s.held]);
+  }, [frequencyOn, m.model, route, shownRows, networkGaps, colorMode, mapRoutes, modeRoutes, s.routes, s.held]);
 
   // The page overlay: the map draws Live's segments, the pick's card follows its anchor. The overlay's pick callback is kept
   // in a ref: a new one each render would redraw the map every time.
@@ -281,7 +285,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
           {/* CIV-5554 (Ryan: "it does not look like an agency card whatsoever"; "i thought we were basically merging this card to look
               like the normal live card"): the main map's agency card itself, with Live's figures and the routes running now in it. */}
           {agencyEntry
-            ? <AgencyCard agency={agencyEntry} layers={layers} day={liveAgencyDayHour(slug).day} period={band} {...NO_LIST_FILTERS} onRouteSelect={openNumber} onInfoOpen={onInfoOpen} live={{ figures, listed: listed.names, sent, routes: running }} />
+            ? <AgencyCard agency={agencyEntry} layers={layers} day={liveAgencyDayHour(slug).day} period={band} {...NO_LIST_FILTERS} onRouteSelect={openNumber} onInfoOpen={onInfoOpen} live={{ figures, listed: listed.names, sent, routes: running, onModeRoutes }} />
             : <PanelBody className="px-4 pt-2 pb-2">{figures}{running(null)}</PanelBody>}
         </StudioPanel>
       )}

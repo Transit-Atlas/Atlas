@@ -45,6 +45,8 @@ export interface RouteStylingInput {
   stopZoomTier: number;
   showRouteLayers: boolean;
   liveRoutesOnly: boolean;
+  /** CIV-6094: the routes the open agency card's mode pill leaves (OnlyRoutes); none picked, every route. */
+  onlyRoutes?: OnlyRoutes | null;
   filterToAgencies: boolean;
   agencyFilterSlugs: string[] | null;
   nightServiceView: boolean;
@@ -79,10 +81,17 @@ export function liveRoutesFilter(): unknown[] {
   return slugs.length > 0 ? ['any', ...slugs] : ['==', ['get', 'agencySlug'], ''];
 }
 
+/** One agency's routes a picked mode pill leaves on the map, by short name; other agencies' routes are untouched. */
+export interface OnlyRoutes { agencySlug: string; names: readonly string[] }
+
+export function onlyRoutesFilter({ agencySlug, names }: OnlyRoutes): unknown[] {
+  return ['any', ['!=', ['get', 'agencySlug'], agencySlug], ['in', ['get', 'routeShortName'], ['literal', [...names]]]];
+}
+
 /**
  * Layers drawn beside the route lines whose filters are not built from `routeFilter`: local (non-tile) routes and their
  * click target, the beta section colours over the lines and the frequency filter's partial pieces. In Live they keep to Live's routes like the
- * lines do (CIV-1090: other routes' sections stayed drawn), and outside Live they carry no filter. Layer filters, so
+ * lines do (CIV-1090: other routes' sections stayed drawn), with a mode picked to its routes (CIV-6094), and else they carry no filter. Layer filters, so
  * switching modes never rebuilds their data.
  */
 export const LIVE_ONLY_FILTERED_LAYERS = [
@@ -97,12 +106,14 @@ export const LIVE_ONLY_FILTERED_LAYERS = [
 /** Per map, the layers applyLiveOnlyFilters has filtered, so leaving Live clears only those and never another filter. */
 const liveFilteredLayers = new WeakMap<object, Set<string>>();
 
-export function applyLiveOnlyFilters(map: Pick<maplibregl.Map, 'getLayer' | 'setFilter'>, liveRoutesOnly: boolean): void {
+export function applyLiveOnlyFilters(map: Pick<maplibregl.Map, 'getLayer' | 'setFilter'>, liveRoutesOnly: boolean, onlyRoutes?: OnlyRoutes | null): void {
+  const only = onlyRoutes ? onlyRoutesFilter(onlyRoutes) : null;
+  const filter = liveRoutesOnly ? (only ? ['all', liveRoutesFilter(), only] : liveRoutesFilter()) : only;
   const filtered = liveFilteredLayers.get(map) ?? new Set<string>();
   for (const id of LIVE_ONLY_FILTERED_LAYERS) {
     if (!map.getLayer(id)) continue;
-    if (liveRoutesOnly) {
-      map.setFilter(id, liveRoutesFilter() as maplibregl.FilterSpecification);
+    if (filter) {
+      map.setFilter(id, filter as maplibregl.FilterSpecification);
       filtered.add(id);
     } else if (filtered.has(id)) {
       map.setFilter(id, null);
@@ -154,7 +165,7 @@ function matchSearchAgency(ql: string, agencies: Agency[]): string | null {
 
 type RouteFilterInput = Pick<RouteStylingInput,
   'agencies' | 'tileFilter' | 'frequencySegmentOverlay' | 'selectedRoute' | 'showRouteLayers' | 'nightServiceView'
-  | 'frequentServiceView' | 'filterToAgencies' | 'agencyFilterSlugs' | 'historyOverlay' | 'liveRoutesOnly'> & { ql: string };
+  | 'frequentServiceView' | 'filterToAgencies' | 'agencyFilterSlugs' | 'historyOverlay' | 'liveRoutesOnly' | 'onlyRoutes'> & { ql: string };
 
 /**
  * The route lines' filter (search, agency allowlist, History's year view, Live's routes), and the History year view's
@@ -162,7 +173,7 @@ type RouteFilterInput = Pick<RouteStylingInput,
  */
 function buildRouteFilter({
   ql, agencies, tileFilter, frequencySegmentOverlay, selectedRoute, showRouteLayers, nightServiceView,
-  frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly,
+  frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes,
 }: RouteFilterInput): { routeFilter: any; historyYearAgencyMatch: any } {
   const matchedAgencySlug = matchSearchAgency(ql, agencies);
 
@@ -217,6 +228,7 @@ function buildRouteFilter({
 
   // Live draws only the routes with Live route data; vehicles of other routes still show as dots.
   if (liveRoutesOnly) routeFilter = concatFilters(routeFilter, liveRoutesFilter());
+  if (onlyRoutes) routeFilter = concatFilters(routeFilter, onlyRoutesFilter(onlyRoutes));
   return { routeFilter, historyYearAgencyMatch };
 }
 
@@ -281,6 +293,7 @@ interface RouteLayerFilterInput {
   maxHeadway: number;
   fadeMatch: any;
   liveRoutesOnly: boolean;
+  onlyRoutes?: OnlyRoutes | null;
   headwayExpr: any;
   gateHeadwayExpr: any;
   nightServiceView: boolean;
@@ -291,7 +304,7 @@ interface RouteLayerFilterInput {
 
 /** The route lines' filters and draw order, the part-period lines and the click targets. */
 function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
-  routeFilter, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr,
+  routeFilter, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes,
 }: RouteLayerFilterInput) {
   if (has.hasOverviewRoutes) map.setFilter('overview-routes-layer', routeFilter as any);
   if (has.hasRoutes) map.setFilter('routes-layer', routeFilter as any);
@@ -302,7 +315,7 @@ function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
   }
   // Local (non-tile) routes: Live's route allowlist as a layer filter, so switching modes never
   // rebuilds the local route data.
-  applyLiveOnlyFilters(map, liveRoutesOnly);
+  applyLiveOnlyFilters(map, liveRoutesOnly, onlyRoutes);
   const routeSortKey = liveRankExpr ?? buildRouteSortKeyExpression(headwayExpr);
   if (has.hasOverviewRoutes) map.setLayoutProperty('overview-routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasRoutes) map.setLayoutProperty('routes-layer', 'line-sort-key', routeSortKey as any);
@@ -607,7 +620,7 @@ export function useRouteStyling(
     agencies, layers, q, period, maxHeadway, tileFilter, selectedRoute, hoveredSearchRoute, hoveredBranch,
     selectedStop, routesForStop, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
-    frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs, liveGaps,
+    frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs, liveGaps, onlyRoutes,
   }: RouteStylingInput,
 ) {
   // Update Vector Tile Styling & Filters dynamically on parameters change
@@ -627,7 +640,7 @@ export function useRouteStyling(
     const gateHeadwayExpr: any = tileDrawGateHeadwayExpr(period);
     const { routeFilter, historyYearAgencyMatch } = buildRouteFilter({
       ql, agencies, tileFilter, frequencySegmentOverlay, selectedRoute, showRouteLayers, nightServiceView,
-      frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly,
+      frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes,
     });
 
     applySelectedRouteFilters(map, routeFilter, selectedRoute, liveRoutesOnly);
@@ -652,7 +665,7 @@ export function useRouteStyling(
     }
     applyRouteLayerFilters(map, has, {
       routeFilter, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
-      liveRankExpr: mainLive?.rank,
+      liveRankExpr: mainLive?.rank, onlyRoutes,
     });
 
     if (has.hasOverviewRoutes || has.hasRoutes || has.hasLocalRoutes || has.hasFrequentRoutes) {
@@ -674,7 +687,7 @@ export function useRouteStyling(
     }
 
     applyStopVisibility(map, has.hasStops, { showRouteLayers, stopZoomTier, selectedStop, routesForStop });
-  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period, liveGaps]);
+  }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period, liveGaps, onlyRoutes]);
 
   // Force-reset route paint when selection clears (guards against stuck highlight state).
   useEffect(() => {
