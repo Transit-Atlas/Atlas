@@ -25,7 +25,7 @@ const AGENCY = { slug: 'ttc', name: 'Toronto Transit Commission', region: 'Ontar
 
 async function setup() {
   const data = await import('./atlasData');
-  data.useStore(memoryStore({ catalog: [AGENCY], meta: { ttc: { shortName: 'TTC', parentAgency: null, timezone: 'America/Toronto' } }, files: { ttc: [...lineFeatures, ...sundayFeatures, ...stopFeatures] } }));
+  data.useStore(memoryStore({ catalog: [AGENCY], meta: { ttc: { shortName: 'TTC', parentAgency: null, timezone: 'America/Toronto' } }, files: { ttc: [...lineFeatures, ...sundayFeatures, ...stopFeatures] as never } }));
   const { handlers } = await import('./tools');
   return handlers;
 }
