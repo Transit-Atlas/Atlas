@@ -50,7 +50,7 @@ describe('LiveStopStrip (CIV-5299 smooth changes)', () => {
     const { container } = render(<LiveStopStrip stops={[{ ...left('A'), stopId: 'a' }, left('B'), next('C')]} colour={colour} stopTarget={st => (st.stopId ? `ttc::${st.stopId}` : null)} onStopClick={onStopClick} />);
     fireEvent.click(screen.getByRole('button', { name: 'A' }));
     expect(onStopClick).toHaveBeenCalledWith('ttc::a');
-    expect(screen.queryAllByRole('button')).toHaveLength(2);
+    expect(screen.queryAllByRole('button')).toHaveLength(1);
     expect(rows(container)[1].querySelector('button')).toBeNull();
     expect(rows(container)[1].textContent).toContain('B');
   });

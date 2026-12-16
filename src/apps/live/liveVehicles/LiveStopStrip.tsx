@@ -2,13 +2,10 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 're
 import { vehicleStopKeys, type VehicleCardStop } from '../../../../shared/vehicleCardModel';
 import { LIVE_CARD_CHANGE_MS, LIVE_CARD_FOLDED_STOPS } from '../../../../shared/rules/live';
 import { EASE_OUT_CURVE } from '../../../styles';
-import { showAllStopsText } from '../components/routeStripModel';
+import { SHOW_FEWER_STOPS, showAllStopsText } from '../components/routeStripModel';
 
 export const slideIn: CSSProperties = { animation: `live-slide-in ${LIVE_CARD_CHANGE_MS}ms ${EASE_OUT_CURVE} both` };
 export const fadeIn: CSSProperties = { animation: `live-fade-in ${LIVE_CARD_CHANGE_MS}ms ${EASE_OUT_CURVE} both` };
-
-/** CIV-6092: the words that fold the strip back to its last few stops, paired with the route strips' own "Show all N stops" (routeStripModel). */
-const SHOW_FEWER_STOPS = 'Show fewer stops';
 
 /**
  * CIV-5300's stop strip, with CIV-5299's smooth changes (Ryan, "But 1"): a stop new to the strip slides in, a figure that
