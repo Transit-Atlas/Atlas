@@ -209,6 +209,7 @@ scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
 scripts/__tests__/studioLiveSkip-5681.test.ts
+scripts/__tests__/studioLiveTtcAllRoutes-6170.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
 scripts/__tests__/workflowHardening-5856.test.ts

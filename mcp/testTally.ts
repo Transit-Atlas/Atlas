@@ -12,8 +12,8 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { API_ROUND_CLIENT, automatedTallyApp, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyModelRow, type TallyQuestionRow, type TallyRow, type TallyVersionRow } from '../shared/mcpTestTally';
-import { readBank, type BankQuestion } from './questionBank';
+import { API_ROUND_CLIENT, automatedTallyApp, MCP_APP_NAMING_BAR, TALLY_HARNESS_APPS, type McpTestTally, type TallyApp, type TallyDay, type TallyModelRow, type TallyQuestionRow, type TallyRow, type TallyVersionRow } from '../shared/mcpTestTally.ts';
+import { readBank, type BankQuestion } from './questionBank.ts';
 
 /** TEST-LOG tallies are read only for sections dated before scores files began, so a round is never counted twice. */
 export const SCORES_FILES_FROM = '2026-12-06';
