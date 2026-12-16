@@ -11,8 +11,6 @@ interface ImportMetaEnv {
   readonly VITE_PMTILES_PUBLIC_URL?: string;
   /** CIV-3836: Sentry's address for browser error reports; public by design. Unset means no error reports. */
   readonly VITE_SENTRY_DSN?: string;
-  /** CIV-5831: the beta site's own Umami website ID (public, like the public site's). Unset means no Umami on beta. */
-  readonly VITE_UMAMI_BETA_WEBSITE_ID?: string;
 }
 
 /** CIV-5082: the research drafts from the Atlas-Editorial checkout (scripts/editorialDrafts.ts); empty on a build. */
