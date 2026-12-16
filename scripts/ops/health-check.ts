@@ -233,7 +233,7 @@ export function recordLine(missing: readonly string[] | string): string {
 /** The workflows whose start is watched, and the GitHub event that counts as started for each. */
 const DAILY_DEPLOY_FILE = 'vercel-daily-deploy.yml';
 const WEEKLY_REFRESH_FILE = 'refresh-feeds.yml';
-/** How long after its slot the daily deploy may start before it counts as missed. This check runs 75 minutes after the slot. */
+/** How long after its slot the daily deploy may start before it counts as missed (the Cloudflare cron starts it within a minute). */
 export const START_GRACE_MS = 3_600_000;
 /** The Monday refresh may start as late as Tuesday on GitHub's late crons (CIV-3277), so it gets a day of grace. */
 export const REFRESH_START_GRACE_MS = 24 * 3_600_000;
@@ -258,12 +258,14 @@ export function weeklyDueAt(cron: string, now: number): number | null {
 /**
  * Why a scheduled start never happened, or null. Only a run of the expected kind at or after the slot counts:
  * a scoped dispatched refresh (the daily feed check's) is not the Monday full refresh, and last week's run is
- * not this week's. A run that started and then failed is its own alarm's job, not this one's.
+ * not this week's. `onlyWithinGrace`: a hand run looks the same as the cron's (both are dispatched), so a deploy started
+ * hours after its slot doesn't hide a dead cron. A run that started and then failed is its own alarm's job, not this one's.
  */
-export function missedStartProblem(what: string, due: number, graceMs: number, runs: readonly StartedRun[], event: string, now: number): string | null {
+export function missedStartProblem(what: string, due: number, graceMs: number, runs: readonly StartedRun[], event: string, now: number, onlyWithinGrace = false): string | null {
   if (now < due + graceMs) return null;
-  if (runs.some(r => r.event === event && /^\d{4}-\d{2}-\d{2}T/.test(r.createdAt) && Date.parse(r.createdAt) >= due)) return null;
-  return `${what} never started for its ${new Date(due).toISOString().slice(0, 16).replace('T', ' ')} UTC slot: no run on main has started since.`;
+  if (runs.some(r => r.event === event && /^\d{4}-\d{2}-\d{2}T/.test(r.createdAt) && Date.parse(r.createdAt) >= due
+    && (!onlyWithinGrace || Date.parse(r.createdAt) <= due + graceMs))) return null;
+  return `${what} never started for its ${new Date(due).toISOString().slice(0, 16).replace('T', ' ')} UTC slot.`;
 }
 
 export function missedLine(missed: MissedStarts): string {
@@ -271,12 +273,15 @@ export function missedLine(missed: MissedStarts): string {
   return parts.length ? `Scheduled starts: ${parts.join(' ')}` : 'Scheduled starts: the daily deploy and the Monday refresh both started.';
 }
 
-/** Runs of one workflow on main since `due`, or why they couldn't be read. Read-only; starts nothing. */
-async function readStartedRuns(file: string, due: number): Promise<StartedRun[] | string> {
+/**
+ * Runs of one workflow on main since `due` started by `event`, or why they couldn't be read. Read-only; starts nothing.
+ * GitHub filters by event: by midweek the refresh's hand runs fill the first page, and Monday's would read as missing.
+ */
+async function readStartedRuns(file: string, due: number, event: string): Promise<StartedRun[] | string> {
   try {
     const token = process.env.GITHUB_TOKEN;
     const since = encodeURIComponent(new Date(due).toISOString());
-    const res = await fetch(`https://api.github.com/repos/${CODE_REPO}/actions/workflows/${file}/runs?branch=main&created=>=${since}&per_page=20`, timed({
+    const res = await fetch(`https://api.github.com/repos/${CODE_REPO}/actions/workflows/${file}/runs?branch=main&event=${event}&created=>=${since}&per_page=100`, timed({
       headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     }));
     if (!res.ok) { await res.body?.cancel(); return `GitHub answered HTTP ${res.status}`; }
@@ -296,25 +301,28 @@ function refreshCron(): string | null {
   }
 }
 
-/** Whether this week's daily deploy and Monday refresh ever started. Alarm only: nothing is dispatched here. */
+/**
+ * Whether the daily deploy and the Monday refresh started for their latest slots whose grace has passed (so a check
+ * inside a new slot's grace still reports the last miss). Alarm only: nothing is dispatched here.
+ */
 async function readMissedStarts(now: number): Promise<MissedStarts> {
   const problems: string[] = [], unchecked: string[] = [];
-  const deployDue = dailyDueAt(DAILY_DEPLOY_UTC.hour, DAILY_DEPLOY_UTC.minute, now);
-  const deployRuns = await readStartedRuns(DAILY_DEPLOY_FILE, deployDue);
+  const deployDue = dailyDueAt(DAILY_DEPLOY_UTC.hour, DAILY_DEPLOY_UTC.minute, now - START_GRACE_MS);
+  const deployRuns = await readStartedRuns(DAILY_DEPLOY_FILE, deployDue, 'workflow_dispatch');
   if (typeof deployRuns === 'string') unchecked.push(`The daily deploy could not be checked (${deployRuns}).`);
   else {
-    const p = missedStartProblem('The daily deploy (vercel-daily-deploy.yml)', deployDue, START_GRACE_MS, deployRuns, 'workflow_dispatch', now);
-    if (p) problems.push(`${p} The Cloudflare cron that starts it (workers/daily-deploy-cron) or its GITHUB_DISPATCH_TOKEN may have failed. Nothing here starts it: run the workflow by hand if needed.`);
+    const p = missedStartProblem('The daily deploy (vercel-daily-deploy.yml)', deployDue, START_GRACE_MS, deployRuns, 'workflow_dispatch', now, true);
+    if (p) problems.push(`${p} The Cloudflare cron that starts it (workers/daily-deploy-cron) or its GITHUB_DISPATCH_TOKEN may have failed. Nothing here starts it: if nothing has deployed since, run the workflow by hand.`);
   }
   const cron = refreshCron();
-  const refreshDue = cron ? weeklyDueAt(cron, now) : null;
+  const refreshDue = cron ? weeklyDueAt(cron, now - REFRESH_START_GRACE_MS) : null;
   if (!refreshDue) unchecked.push('The Monday refresh could not be checked (no scheduleCron in public/data/feed-refresh.json).');
   else {
-    const refreshRuns = await readStartedRuns(WEEKLY_REFRESH_FILE, refreshDue);
+    const refreshRuns = await readStartedRuns(WEEKLY_REFRESH_FILE, refreshDue, 'schedule');
     if (typeof refreshRuns === 'string') unchecked.push(`The Monday refresh could not be checked (${refreshRuns}).`);
     else {
       const p = missedStartProblem('The Monday feed refresh (refresh-feeds.yml)', refreshDue, REFRESH_START_GRACE_MS, refreshRuns, 'schedule', now);
-      if (p) problems.push(`${p} GitHub may have dropped the Monday cron. Nothing here starts it: run the workflow by hand if needed.`);
+      if (p) problems.push(`${p} GitHub may have dropped the Monday cron. Nothing here starts it. A refresh started by hand doesn't clear this line; the next Monday run does.`);
     }
   }
   return { problems, unchecked };

@@ -98,6 +98,20 @@ describe('scheduled starts that never happened', () => {
     expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, [{ createdAt: '2026-12-15T02:00:00Z', event: 'schedule' }], 'schedule', tueCheck)).toBeNull();
     expect(missedStartProblem('The Monday feed refresh', mondayDue, REFRESH_START_GRACE_MS, [], 'schedule', Date.UTC(2026, 11, 14, 11, 20))).toBeNull(); // Monday noon: grace
   });
+  it('a deploy started by hand hours later does not hide a cron that never fired', () => {
+    const byHand = [{ createdAt: '2026-12-15T21:30:39Z', event: 'workflow_dispatch' }];
+    const later = Date.UTC(2026, 11, 16, 5, 0);
+    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, byHand, 'workflow_dispatch', later, true)).toMatch(/never started/);
+    expect(missedStartProblem('The daily deploy', deployDue, START_GRACE_MS, [{ createdAt: '2026-12-15T10:05:59Z', event: 'workflow_dispatch' }], 'workflow_dispatch', later, true)).toBeNull();
+  });
+  it('asks GitHub only for the kind of run that counts, and keeps the last miss while a new slot is in its grace', () => {
+    const src = readFileSync('scripts/ops/health-check.ts', 'utf8');
+    expect(src).toContain('&event=${event}&created=>=');
+    expect(src).toContain("readStartedRuns(WEEKLY_REFRESH_FILE, refreshDue, 'schedule')");
+    const cron = (JSON.parse(readFileSync('public/data/feed-refresh.json', 'utf8')) as { scheduleCron: string }).scheduleCron;
+    expect(weeklyDueAt(cron, Date.UTC(2026, 11, 14, 11, 20) - REFRESH_START_GRACE_MS)).toBe(Date.UTC(2026, 11, 7, 6, 0));
+    expect(dailyDueAt(DAILY_DEPLOY_UTC.hour, DAILY_DEPLOY_UTC.minute, Date.UTC(2026, 11, 15, 10, 30) - START_GRACE_MS)).toBe(Date.UTC(2026, 11, 14, 10, 5));
+  });
   it('says what happened in the report, including a check that could not be read', () => {
     expect(missedLine({ problems: [], unchecked: [] })).toBe('Scheduled starts: the daily deploy and the Monday refresh both started.');
     expect(missedLine({ problems: [], unchecked: ['The Monday refresh could not be checked (GitHub answered HTTP 403).'] })).toContain('could not be checked');
