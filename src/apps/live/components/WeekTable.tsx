@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import ArrowLink from '../../../components/ui/ArrowLink';
 import DataTable from '../../../components/ui/DataTable';
 import { MISSING_VALUE } from '../../../../shared/missingValue';
 import { usePanelSectionHeadings } from './panelSections';
@@ -19,7 +21,7 @@ const MIN_N = LIVE_MIN_SAMPLE;
  * they match, the row says nothing extra (its hover text says "same as last week"). The short math lines are notes under
  * the table. One component for any surface that wants it; the planner's left panel uses it today.
  */
-export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, scope, period, excluding, excludingTitle, aboutLive, lead, onLeadLearnMore, label, lateNote, narrow = false }: {
+export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, scope, period, excluding, excludingTitle, aboutLive, lead, onLeadLearnMore, label, lateNote, noteBehindLink = false, narrow = false }: {
   tiles: Kpi[];
   /** The lines that explain how the figures are worked out, in order, under the table. */
   notes?: readonly string[];
@@ -43,6 +45,8 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
   label?: string;
   /** CIV-2222 line B (N133): the agency publishes no on-time window; the note says which limit Late uses, with Learn more (E11). */
   lateNote?: string | null;
+  /** CIV-5473: the note (what counts as late, the days left out) opens from a Learn more link under the table. */
+  noteBehindLink?: boolean;
   /**
    * A card as narrow as the search bar (Studio): smaller figures and gaps, so a measure and its two figures fit one line and no
    * value is cut at the card's edge (CIV-5554). CIV-5993 (Ryan: "these numbers dont look alighned properly height wise"): the
@@ -52,6 +56,7 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
 }) {
   // CIV-2021: the section label and row-head style in Studio's route panel; CIV-3098: not where the panel keeps its titles.
   const sections = usePanelSectionHeadings();
+  const [noteOpen, setNoteOpen] = useState(false);
   // A Bunching row with two figures says what each is, under the table (Ryan: numbers are explained, never decoded).
   const split = tiles.some(bunchingIsSplit);
   const notes = split && !aboutLive ? [...(givenNotes ?? []), bunchingSplitNote()] : givenNotes;
@@ -66,7 +71,7 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
   return (
     <FiguresCard label={WEEK_COMPARE_TITLE} title={sections ? WEEK_COMPARE_TITLE : undefined} end={period}
       // The scope and the days left out under the title, as on the late-by-hour chart (SectionNotes), not in the table's head.
-      action={<SectionNotes scope={scope} excluding={excluding ? <span>{excludingTitle ?? excluding}</span> : null} />}>
+      action={scope || excluding ? <SectionNotes scope={scope} excluding={excluding ? <span>{excludingTitle ?? excluding}</span> : null} /> : undefined}>
       {label && <FigureNotes lines={[label]} ruled={false} tone="secondary" />}
       {changed.length > 0 && <DataTable
         caption={WEEK_COMPARE_TITLE}
@@ -94,7 +99,10 @@ export function WeekTable({ tiles, notes: givenNotes, caption, captionTitle, sco
       {notes && notes.length > 0 && <FigureNotes lines={notes} />}
       {caption && <FigureFootnote ruled={!notes?.length} title={captionTitle}>{caption}</FigureFootnote>}
       {/* Studio's opens About at its Live part, where Late, Bunching and the greys are all explained (CIV-1960); elsewhere, Late's own page. */}
-      {lateNote && tiles.some(k => k.key === 'late') && (
+      {lateNote && noteBehindLink && !noteOpen && tiles.some(k => k.key === 'late') && (
+        <p className="m-0 mt-2"><ArrowLink as="button" tone="inline" size="xs" onClick={() => setNoteOpen(true)} aria-expanded={false}>{LEARN_MORE_LABEL}</ArrowLink></p>
+      )}
+      {lateNote && (!noteBehindLink || noteOpen) && tiles.some(k => k.key === 'late') && (
         <CardHelpNotice message={lateNote} actionLabel={LEARN_MORE_LABEL} onLearnMore={() => window.dispatchEvent(new Event(aboutLive ? OPEN_ABOUT_LIVE_EVENT : OPEN_LATE_LIMIT_EVENT))}
           className={`m-0 ${notes?.length || caption ? 'mt-0.5' : 'mt-1 border-t border-[var(--border-primary)] pt-1'}`} />
       )}

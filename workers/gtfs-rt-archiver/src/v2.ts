@@ -16,6 +16,7 @@ import { fetchFeed as fetchWithRetry, type FetchLimiter } from './fetchFeed';
 import { FEED_DECODE_OPTIONS, withFeedKey, type FeedKeyOptions } from '../../../shared/rtFeed';
 import { bucketBytes } from '../../bucketReaders';
 import { buildHourPack, HOUR_SEC, livePackKey } from '../../../shared/liveArchivePack';
+import { countHour, hourTripsJson, hourTripsKey, sampledSlots } from '../../../shared/liveTripsToday';
 import { networkVehicleCounts } from '../../../shared/liveNetworkCount';
 import { routeModeOf } from './routeModes';
 import { FEED_AGE_LIMITS_SEC } from '../../../shared/rules/live';
@@ -157,11 +158,21 @@ export async function packRun(feeds: readonly LiveRecorderFeed[], env: V2Env, ru
   const get = bucketBytes(env.BUCKET);
   return Promise.allSettled([(async () => {
     try {
-      const { pack, snapshots } = await buildHourPack(feed.slug, hour, feed.paceSec, get);
+      // CIV-5473: the bodies the hour's trip count reads, kept from the pack's own GETs, so it adds no reads.
+      const sampled = new Map<string, Uint8Array | null>(sampledSlots(hour, feed.paceSec).map(slot => [liveSlotKey(feed.slug, slot), null]));
+      const { pack, snapshots } = await buildHourPack(feed.slug, hour, feed.paceSec, async k => {
+        const body = await get(k);
+        if (sampled.has(k)) sampled.set(k, body);
+        return body;
+      });
       if (snapshots === 0) return `${feed.slug} pack ${hour}: no snapshots`;
       const key = livePackKey(feed.slug, hour);
       await env.BUCKET.put(key, pack, { httpMetadata: { contentType: 'application/octet-stream' } });
-      return `${key}: ${snapshots} snapshots (${pack.byteLength} B)`;
+      // After the pack, and never failing it: a missing count is worked out by the reader (shared/liveTripsToday.ts).
+      const counted = await countHour(feed.slug, hour, feed.paceSec, async k => sampled.get(k) ?? null)
+        .then(h => env.BUCKET.put(hourTripsKey(feed.slug, hour), hourTripsJson(h), { httpMetadata: { contentType: 'application/json' } }))
+        .then(() => 'trips counted', e => `trips not counted: ${e instanceof Error ? e.message : String(e)}`);
+      return `${key}: ${snapshots} snapshots (${pack.byteLength} B), ${counted}`;
     } catch (e) { throw new Error(`${feed.slug} pack ${hour}: ${e instanceof Error ? e.message : String(e)}`); }
   })()]);
 }

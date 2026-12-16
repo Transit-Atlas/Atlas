@@ -9,6 +9,7 @@ import { clientInfoOfSession, sessionClientSuffix } from '../../shared/mcpCallLo
 import { liveRecorderFeed, type LiveRecorderFeed } from '../../shared/liveRecorderFeeds';
 import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
 import { livePackKey } from '../../shared/liveArchivePack';
+import { hourTripsKey } from '../../shared/liveTripsToday';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { SITE_URL, MCP_ENDPOINT_PATH } from '../../shared/rules/paths';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_CHECK_HEADER } from '../../shared/mcpLinks';
@@ -406,8 +407,9 @@ describe('R2 key readers read the same bytes and text, and null for a missing ke
     expect(results.map(r => r.status)).toEqual(['fulfilled']);
     const value = (results[0] as PromiseFulfilledResult<string>).value;
     expect(value.startsWith(`${livePackKey('hamilton', hour)}: 1 snapshots (`)).toBe(true);
-    expect(puts.map(p => [p.key, p.type])).toEqual([[livePackKey('hamilton', hour), 'application/octet-stream']]);
-    expect(value).toBe(`${livePackKey('hamilton', hour)}: 1 snapshots (${puts[0].size} B)`);
+    // CIV-5473: then the hour's trip count, from the same reads.
+    expect(puts.map(p => [p.key, p.type])).toEqual([[livePackKey('hamilton', hour), 'application/octet-stream'], [hourTripsKey('hamilton', hour), 'application/json']]);
+    expect(value).toBe(`${livePackKey('hamilton', hour)}: 1 snapshots (${puts[0].size} B), trips counted`);
     expect(reads).toHaveLength(60);
     // Nothing recorded that hour: no pack written.
     puts.length = 0;
