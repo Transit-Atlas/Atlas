@@ -207,6 +207,7 @@ export function vehiclesFromRecords(
       delayMin,
       // CIV-3044: from the timetable by trip id, not the feed (scheduledDirection).
       headsign: dir.headsign,
+      ...(dir.replacementBus != null ? { replacementBus: dir.replacementBus } : {}),
       directionId: dir.directionId,
       vehicleLabel: rec.label,
       // CIV-2024: the stop the feed says it is heading to or arriving at, by name; while it stands at a stop, that stop (CIV-2034).
