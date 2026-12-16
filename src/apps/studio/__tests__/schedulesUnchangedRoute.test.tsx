@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { ScheduleRouteSection } from '../Fleet';
 import { STUDIO_CHANGES_TEXT } from '../../../../shared/studioWording';
 import { PAGE_NAMES } from '../../../../shared/pageNames';
-import type { StudioRouteChange } from '../../../../shared/studioBeforeAfter';
+import { studioBeforeAfterFile, type StudioRouteChange } from '../../../../shared/studioBeforeAfter';
 
 // Schedules: an unchanged route has no change entry, so its card used to stop at the header. It now says so in the
 // shared line, under the card's usual Schedules section. Fleet has the same top-bar search as Schedules, and a pick
@@ -31,11 +31,31 @@ describe("Schedules' unchanged route card", () => {
     expect(container.textContent).not.toContain('No changes to this route');
   });
 
-  it('the card works out whether the route is in either schedule (unchanged, or drawn on either side)', () => {
+  it('only a route compared unchanged gets the line, not one merely drawn on either side', () => {
+    // The failing shape, built by the real file builder: 504 changed only on Saturday, so the Weekday page has no
+    // change entry for it and it is not in `unchanged`, yet its Weekday lines are drawn on both sides.
+    const inputDay = (headway: number) => ({ headway: { midday: headway }, trips: 40, first: 360, last: 1080, runMinutes: { '0': 30 } });
+    const line: Array<[number, number]> = [[0, 0], [1, 1]];
+    const side = { routes: { '504': { days: { Weekday: { lines: [line] } } } } };
+    const file = studioBeforeAfterFile({
+      slug: 'x',
+      before: { file: 'before.zip', date: beforeDate },
+      after: { file: 'after.zip', date: afterDate },
+      comparedDays: ['Weekday', 'Saturday'],
+      notRead: {},
+      added: [],
+      removed: [],
+      changed: [{ route: '504', longName: null, days: { Saturday: { before: inputDay(60), after: inputDay(30) } } }],
+      unchanged: [],
+    }, { before: side, after: side });
+    expect(file.changes.some(c => c.route === '504')).toBe(false);
+    expect(file.unchanged).not.toContain('504');
+    expect(Object.keys(file.lines!.before)).toContain('504');
+    expect(Object.keys(file.lines!.after)).toContain('504');
+    // Fleet must decide from `unchanged` alone: drawn lines would print that false line for this route.
     const fleet = src('src/apps/studio/Fleet.tsx');
-    expect(fleet).toContain('file.unchanged.includes(openRoute)');
-    expect(fleet).toMatch(/openRoute in \(file\.lines\?\.before \?\? \{\}\)/);
-    expect(fleet).toMatch(/openRoute in \(file\.lines\?\.after \?\? \{\}\)/);
+    expect(fleet).toMatch(/const routeInSchedules = openRoute \? file\.unchanged\.includes\(openRoute\) : false;/);
+    expect(fleet).not.toMatch(/openRoute in \(file\.lines/);
     expect(fleet).toMatch(/<ScheduleRouteSection change=\{change\} routeInSchedules=\{routeInSchedules\}/);
   });
 
