@@ -15,6 +15,18 @@ const DAY_SLOTS = [0, 1, 2] as const;
 /** The share of the live service that must be left, as the drop guard has it. */
 const KEPT = 1 - MAX_DROP_FRACTION;
 
+/** The live summary with its remembered lines beside the drawn ones, for the checks that look for lost lines. */
+export function withOutLines(live: ArtifactSummary): ArtifactSummary {
+  const out = Object.entries(live.carriedService?.out ?? {});
+  if (out.length === 0) return live;
+  return {
+    ...live,
+    routeSignatures: [...new Set([...live.routeSignatures, ...out.flatMap(([line, o]) => o.ends.map(ends => `${line}|${ends}`))])].sort(),
+    lineRouteIds: { ...Object.fromEntries(out.map(([line, o]) => [line, o.routeIds])), ...live.lineRouteIds },
+    lineLongNames: { ...Object.fromEntries(out.flatMap(([line, o]) => (o.name ? [[line, o.name]] : []))), ...live.lineLongNames },
+  };
+}
+
 export interface WeekEvidence {
   /** Both outputs were built from the same zip: only the week moved, so whatever the file says of this week is the agency's own. */
   sameFile: boolean;
@@ -24,8 +36,24 @@ export interface WeekEvidence {
   backOn(line: string): string | null;
   /** The line's frequency moved only because one side's week isn't ordinary: in an ordinary week the two are about the same. */
   movedByWeek(line: string): boolean;
-  /** In ordinary weeks the agency keeps its departures on every day type, and this week's output falls no further than the file does. */
+  /** The file has no ordinary week left: it can't say whether what is out this week comes back. */
+  endsFirst: boolean;
+  /** Every line live has, drawn or remembered (carriedService). */
+  liveLines: readonly string[];
+  /** What live ran of the line in an ordinary week, as far as it is known. */
+  before(line: string): DayTrips | undefined;
+  /**
+   * The week explains a drop, and this week's output falls no further than the file does: in ordinary weeks the agency keeps
+   * its departures on every day type; or the file is the one live was built from and ends before an ordinary week, so its
+   * calendar moved and nothing was taken out (Guelph and Milton, whose December files end January 2). A file that runs on
+   * without the service is held, the same one or not (LADOT: 21 lines end December 31).
+   */
   dropExplained: boolean;
+  /**
+   * The file's ordinary weeks have fewer departures than live had in one, where live's own week hides it (a holiday map is
+   * already small, so the drop guard sees no drop): each day type it falls on, or none.
+   */
+  ordinaryDrop: string[];
   /** A day type with no trips this week that the file's ordinary weeks keep. */
   dayExplained(day: string): boolean;
 }
@@ -35,11 +63,13 @@ export function weekEvidence(live: ArtifactSummary, next: ArtifactSummary): Week
   const lines = next.ordinaryService;
   if (!lines) return null;
   const sameFile = !!live.builtFeed && live.builtFeed === next.builtFeed;
-  const liveLines = [...new Set(live.routeSignatures.map(routeIdOfSignature))];
-  /** What live ran in an ordinary week: its own record of it, else (an older artifact, or a file that had none) as its output has it. */
+  const carried = live.carriedService;
+  const liveLines = [...new Set([...live.routeSignatures.map(routeIdOfSignature), ...Object.keys(carried?.out ?? {}), ...Object.keys(carried?.ordinary ?? {})])];
+  /** What live ran in an ordinary week: its own record of it, else what it carried on from the map before, else (an older artifact) as its output has it. */
   const before = (line: string): DayTrips | undefined => {
     const ordinary = live.ordinaryService?.[line]?.ordinary;
-    return runs(ordinary) ? ordinary : live.lineTrips?.[line];
+    if (runs(ordinary)) return ordinary;
+    return carried?.out?.[line]?.trips ?? carried?.ordinary?.[line] ?? live.lineTrips?.[line];
   };
   const ordinaryHolds = (line: string): boolean => {
     const was = before(line), will = lines[line]?.ordinary;
@@ -58,18 +88,26 @@ export function weekEvidence(live: ArtifactSummary, next: ArtifactSummary): Week
   const liveShown = total(Object.values(live.lineTrips ?? {}));
   const shown = total(Object.values(next.lineTrips ?? {}));
   const liveNow = live.ordinaryService ? total(Object.values(live.ordinaryService).map(s => s.now)) : ordinary;
-  const keeps = (i: 0 | 1 | 2): boolean => sameFile || was[i] === 0 || ordinary[i] >= was[i] * KEPT;
+  const endsFirst = DAY_SLOTS.every(i => ordinary[i] === 0);
+  const keeps = (i: 0 | 1 | 2): boolean => was[i] === 0 || ordinary[i] >= was[i] * KEPT;
   // The output's departures per trip in the file, against live's: a rebuild that loses trips the file has this week is a fault.
-  const asFiled = (i: 0 | 1 | 2): boolean => liveNow[i] === 0 || shown[i] >= KEPT * now[i] * (liveShown[i] / liveNow[i]);
+  // With no such ratio to go by, the output must have most of the file's own trips.
+  const asFiled = (i: 0 | 1 | 2): boolean => shown[i] >= KEPT * now[i] * (liveNow[i] === 0 ? 1 : liveShown[i] / liveNow[i]);
+  const explained = endsFirst ? sameFile && DAY_SLOTS.some(i => now[i] < was[i]) : DAY_SLOTS.some(i => now[i] < ordinary[i]) && DAY_SLOTS.every(keeps);
+  const liveHides = (i: 0 | 1 | 2): boolean => !!live.ordinaryService && liveNow[i] < was[i] * KEPT;
   return {
     sameFile,
+    endsFirst,
+    liveLines,
+    before,
     runsNow: line => runs(lines[line]?.now),
     backOn: line => (!runs(lines[line]?.now) && ordinaryHolds(line) ? lines[line]?.back ?? null : null),
     movedByWeek: line => (unusual(lines[line]) || unusual(live.ordinaryService?.[line])) && (sameFile || ordinaryHolds(line)),
-    dropExplained: DAY_SLOTS.some(i => now[i] < ordinary[i]) && DAY_SLOTS.every(i => keeps(i) && asFiled(i)),
+    dropExplained: explained && DAY_SLOTS.every(asFiled),
+    ordinaryDrop: endsFirst ? [] : DAY_SLOTS.filter(i => liveHides(i) && !keeps(i)).map(i => `${GATE_DAYS[i]} ${was[i]} -> ${ordinary[i]}`),
     dayExplained: day => {
       const i = GATE_DAYS.indexOf(day as (typeof GATE_DAYS)[number]) as 0 | 1 | 2 | -1;
-      return i !== -1 && now[i] === 0 && (sameFile || (ordinary[i] > 0 && keeps(i)));
+      return i !== -1 && now[i] === 0 && ((sameFile && endsFirst) || (ordinary[i] > 0 && keeps(i)));
     },
   };
 }

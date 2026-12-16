@@ -30,7 +30,7 @@ import { outputDropRefusal } from '../dropGuard.js';
 import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
-import { acceptCalendarSwitch, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
+import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
 import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
@@ -318,11 +318,12 @@ export async function refreshAgency(
   const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames);
   // The end this refresh records (#1304): an expired feed is refused here and keeps its live file.
   const serviceEnd = refreshedFeedExpiry({ feedExpiry, peekedExpiry, todayYmd: todayUtcIsoDate(), calendarExpiry: keptCalendarExpiry, calendarOnlyEnd });
+  const service: ServiceWindow = { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact };
   let agencyFlags = await evaluateRun({
     candidates: [{
       slug: agency.slug,
       next,
-      service: { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact },
+      service,
       // CIV-3282: the feed must be this agency's (its stops around the configured center, its agency_name one of ours).
       home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>), feedAgencyNames: await peekAgencyNames(buf, agency.agencyId) },
     }],
@@ -343,12 +344,14 @@ export async function refreshAgency(
   // live one and has started is the agency's new schedule: it goes through as yellow, listed. The same period stays held.
   // CIV-5547: the same file as the live figures, read for another week, is the feed's own calendar switching (a
   // university break or term): its headway-shift goes through as yellow too. Drops still hold.
+  let calendarSwitch: CalendarSwitchWeeks | null = null;
   if (hasRedHeadwayShift(agencyFlags, agency.slug) && isSameFeedCalendarSwitch({
     liveDigest: rawArchiveKeyDigest(agencyBeforeRebuild.lastRawArchiveKey), nextDigest: feedDigest,
     liveWeek: agencyBeforeRebuild.lastServiceWeek, nextWeek: serviceWeek,
     liveTimetableKey: agencyBeforeRebuild.lastTimetableKey, nextTimetableKey: timetableKey,
   })) {
-    agencyFlags = acceptCalendarSwitch(agencyFlags, agency.slug, { live: String(agencyBeforeRebuild.lastServiceWeek), next: String(serviceWeek) });
+    calendarSwitch = { live: String(agencyBeforeRebuild.lastServiceWeek), next: String(serviceWeek) };
+    agencyFlags = acceptCalendarSwitch(agencyFlags, agency.slug, calendarSwitch);
     writeLog(`\n  [info] same feed file, calendar moved (week ${agencyBeforeRebuild.lastServiceWeek} -> ${serviceWeek}): headway-shift let through\n  `);
   }
   let newPeriod: NewPeriodSource | null = null;
@@ -391,6 +394,8 @@ export async function refreshAgency(
   else delete agency.sameSeasonMatch;
   if (newPeriod) agency.newPeriodMatch = { ...newPeriod, refreshedAt: todayUtcIsoDate() };
   else delete agency.newPeriodMatch;
+  if (calendarSwitch) agency.calendarSwitchMatch = { ...calendarSwitch, refreshedAt: todayUtcIsoDate() };
+  else delete agency.calendarSwitchMatch;
   if (sameWeek && !outputDropRefusal(sameWeek.counts, next.counts)) agency.sameWeekDrop = { ...sameWeek, forCounts: next.counts };
   else delete agency.sameWeekDrop;
 
@@ -405,7 +410,8 @@ export async function refreshAgency(
 
   // CIV-5043: the one upload list, shared with process-gtfs (CIV-3205, CIV-5095: the timetable unless ATLAS_TIMETABLE_UPLOAD=0).
   const uploads = agencyUploadList(agency.slug, {
-    '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
+    // CIV-6050: with the lines out for a holiday or a break, so a later file without them is held.
+    '': withCarriedService(geojson, carriedServiceOf(await readRefreshLive(agency.slug), next, service)), '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
     [STRETCHES_SUFFIX]: stretchesJson,
   }).map(([key, body]) => r2Put(key, body));

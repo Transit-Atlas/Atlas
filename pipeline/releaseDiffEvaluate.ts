@@ -72,8 +72,13 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   const gone = lost.filter(g => !g.pass);
   const passed = lost.filter(g => g.pass);
   const onlyPaused = !!week && gone.length === 0 && passed.some(g => g.pass === 'later' || g.pass === 'same-file');
-  if (drop && !pause && gone.length === 0 && week?.dropExplained) flags.push(flag(slug, 'drop', 'yellow', `${drop}; ${weekNote}`));
+  const explainedDrop = !pause && gone.length === 0 && !!week?.dropExplained;
+  if (drop && explainedDrop) flags.push(flag(slug, 'drop', 'yellow', `${drop}; ${week!.endsFirst ? 'the live map\'s own file, read for a holiday or a break, and it ends before its next ordinary week' : weekNote}`));
   else if (drop) flags.push(pause ? flag(slug, 'drop', 'yellow', `${drop}; ${pause}`) : flag(slug, 'drop', 'red', drop));
+  // CIV-6050: a holiday map is small already, so a cut in the ordinary service behind it is no drop from live.
+  if (week?.ordinaryDrop.length) {
+    flags.push(flag(slug, 'ordinary-drop', 'red', `the file's ordinary weeks have far fewer departures than live had in one (${week.ordinaryDrop.join(', ')}); the live map shows a holiday or a break`));
+  }
   // CIV-3961: route ids are not a drop measure; a sharp fall in them with lines, stops and departures holding is a note.
   const idNote = live && !drop ? routeIdDropNote(live.counts, next.counts) : null;
   if (idNote) flags.push(flag(slug, 'drop', 'yellow', idNote));
