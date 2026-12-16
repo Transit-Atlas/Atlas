@@ -231,7 +231,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
               <PanelSectionsProvider>
                 {/* CIV-5297: THE Live route card, as main Live draws it, with Studio's week figures in its section slot; this
                     panel's own header only while the card can't be built. */}
-                <RouteRightNow buses={buses} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
+                <RouteRightNow buses={{ ...buses, onStopClick: compositeId => onPick({ kind: 'stop', stopId: compositeId.split('::')[1] ?? compositeId }) }} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
                   back: { to: agencyName, onClick: m.backToNetwork },
                   header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
                   extra: <>

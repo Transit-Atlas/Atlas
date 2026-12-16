@@ -208,6 +208,10 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const handleHistoryRouteClick = useCallback((slug: string, routeShortName: string) => { setPendingHistoryRoute({ slug, routeShortName }); }, []);
   const handleAgencyCardClose = useCallback(() => setSelectedAgencySlug(null), []);
   const handlePendingHandled = useCallback(() => setPendingLiveRoute(null), []);
+  // CIV-6092: a stop picked on Live's vehicle card opens as a map stop click opens its stop (the main map's selection).
+  const [liveStopRequest, setLiveStopRequest] = useState<{ compositeId: string } | null>(null);
+  const handleLiveStopClick = useCallback((compositeId: string) => setLiveStopRequest({ compositeId }), []);
+  const handleLiveStopHandled = useCallback(() => setLiveStopRequest(null), []);
   const handleNightPendingHandled = useCallback(() => setPendingNightRoute(null), []);
   const [pendingBustangRoute, setPendingBustangRoute] = useState<{ slug: string; routeId: string } | null>(null);
   const handleBustangRouteClick = useCallback((slug: string, routeId: string) => { setPendingBustangRoute({ slug, routeId }); closeInfo(); }, [closeInfo]);
@@ -613,6 +617,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               onAgencyCardClose={handleAgencyCardClose}
               pendingLiveRoute={pendingLiveRoute}
               onPendingLiveRouteHandled={handlePendingHandled}
+              pendingStop={liveStopRequest}
+              onPendingStopHandled={handleLiveStopHandled}
               pendingNightRoute={pendingNightRoute}
               onPendingNightRouteHandled={handleNightPendingHandled}
               bustangView={inBustang}
@@ -703,6 +709,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
                     routeRequest={liveRouteRequest}
                     dismissKey={mapDismissKey}
                     onAgencyClick={handleLiveAgencyClick}
+                    onStopClick={handleLiveStopClick}
                   />
                 </React.Suspense>
               </div>

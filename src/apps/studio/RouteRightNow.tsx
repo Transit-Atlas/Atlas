@@ -163,6 +163,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
         cardDirectionsReady={trips.settled}
         colorMode={colorMode}
         backTo={back.label}
+        onStopClick={buses.onStopClick}
         onBack={back.keepRoute ? buses.closeVehicle : card.back.onClick}
       />
     );

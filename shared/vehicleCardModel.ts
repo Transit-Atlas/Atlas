@@ -23,6 +23,8 @@ export function delayLabel(v: Pick<LiveVehicle, 'statusLabel' | 'delayMin'> & { 
 export interface MeasuredStatus {
   /** The stop's name as Next stop names stops; null when the stops file has none (no Left row then). */
   stopName: string | null;
+  /** CIV-6092: the last stop passed's id, when the reader sends one, so its row opens the stop's card like a map click. */
+  stopId?: string;
   delaySec: number;
   status: 'early' | 'on_time' | 'late';
   /** CIV-5300: every timetabled stop of the trip it left, in order, each with its status by the same rule (live-lateness). */
@@ -87,6 +89,8 @@ export function vehicleCardRows(
 /** CIV-5299: one stop on the vehicle card's stop strip: a stop the trip left (with its status) or the stop it comes to next. */
 export interface VehicleCardStop {
   name: string;
+  /** CIV-6092: the timetable's stop id for a stop the trip left, when the reader sends one; the next stop has none (matched by name in the card). */
+  stopId?: string;
   /** "3 min late", "On time": the same words as Status. Null on the next stop. */
   value: string | null;
   status: MeasuredStatus['status'] | null;
@@ -133,8 +137,8 @@ export function vehicleCardLayout(rows: readonly VehicleCardRow[], measured: Mea
   const row = (label: string) => rows.find(r => r.label === label) ?? null;
   const nextRow = row(NEXT_STOP_LABEL) ?? row(AT_STOP_LABEL);
   const left: VehicleCardStop[] = measured?.stops?.length
-    ? measured.stops.map(st => ({ name: tidyStopName(st.name), value: delayLabel({ delayMin: st.delaySec / 60, status: st.status, statusLabel: null }), status: st.status }))
-    : measured?.stopName ? [{ name: tidyStopName(measured.stopName), value: delayLabel({ delayMin: measured.delaySec / 60, status: measured.status, statusLabel: null }), status: measured.status }] : [];
+    ? measured.stops.map(st => ({ name: tidyStopName(st.name), stopId: st.stopId, value: delayLabel({ delayMin: st.delaySec / 60, status: st.status, statusLabel: null }), status: st.status }))
+    : measured?.stopName ? [{ name: tidyStopName(measured.stopName), stopId: measured.stopId, value: delayLabel({ delayMin: measured.delaySec / 60, status: measured.status, statusLabel: null }), status: measured.status }] : [];
   // The stop it is at is its next stop, never also a left one.
   // Every name in the feed's capitals reads in normal case, as Live's other stop names do (tidyStopName, CIV-935).
   const nextName = nextRow ? tidyStopName(nextRow.value) : null;

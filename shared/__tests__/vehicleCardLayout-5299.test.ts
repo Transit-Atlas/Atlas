@@ -26,6 +26,7 @@ describe('vehicleCardLayout (CIV-5299/5300)', () => {
   it('lists each left stop with its own status, then the next stop', () => {
     expect(layout.stops.map(s => [s.name, s.status, !!s.next])).toEqual([['Eastgate', 'on_time', false], ['Main at Gage', 'late', false], ['King at James', null, true]]);
     expect(layout.stops[2].label).toBe(NEXT_STOP_LABEL);
+    expect(layout.stops.map(s => s.stopId)).toEqual(['a', 'b', undefined]);
   });
   it('keeps speed and update time as small print, and no row is lost', () => {
     expect(layout.smallPrint).toEqual([expect.stringMatching(/^Speed /), expect.stringMatching(new RegExp(`^${UPDATED_LABEL} `))]);

@@ -29,6 +29,8 @@ export interface StudioBuses {
   following: boolean;
   toggleFollow: () => void;
   openVehicle: (v: LiveVehicle) => void;
+  /** CIV-6092: a vehicle card stop opens that stop's card, through the page's own map pick; absent where the page has no stop pick, and its stops stay plain text. */
+  onStopClick?: (compositeId: string) => void;
   /** Closes the vehicle's card, back to its route's card. */
   closeVehicle: () => void;
   /** The vehicles of the open destination, which stay at full strength on the map; null for the whole route. */

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { CardBackLink } from '../../../components/CardBack';
 import Tag from '../../../components/ui/Tag';
@@ -10,7 +10,8 @@ import { getVehicleColors } from '../../../../shared/colors';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
 import { liveVehicleReportDetails } from '../components/liveReport';
 import type { useLiveLateness } from '../../../hooks/useLiveLateness';
-import { cardTripEnd, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName } from '../../../../shared/vehicleCardModel';
+import { cardTripEnd, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName, type VehicleCardStop } from '../../../../shared/vehicleCardModel';
+import { tidyStopName } from '../../../../shared/liveStopName';
 import { CARD_NOTE } from '../../../styles';
 import { LiveStopStrip, fadeIn } from './LiveStopStrip';
 import type { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
@@ -40,12 +41,36 @@ interface Props {
   /** CIV-5301: whether the map follows this vehicle, and the Follow button's toggle; no button when left out. */
   following?: boolean;
   onFollow?: () => void;
+  /** CIV-6092: opens a strip stop's card through the host page's own stop-click path (its composite id, as a map click sends); left out, stops stay plain text. */
+  onStopClick?: (compositeId: string) => void;
 }
 
 export function LiveVehicleCard({
   selectedGroup, cardVehicle, routeCardTitle, reportAgencyName, hasAgencies, selectedAgencyName, allListed, selectedRouteModeWord,
-  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow,
+  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow, onStopClick,
 }: Props) {
+  // CIV-6092: a strip stop is a button only when the route's map stops (the analysis patterns, the same stops the map
+  // draws) hold it, by its timetable id or, for the next stop and a mismatched id, by its one matching name in the
+  // vehicle's direction (else anywhere, when the name is one stop's alone). No match, plain text.
+  const stopTarget = useMemo(() => {
+    if (!onStopClick) return undefined;
+    const slug = selectedGroup.agencySlug;
+    const ids = new Set<string>();
+    const byName = new Map<string, Set<string>>();
+    const byNameDir = new Map<string, Set<string>>();
+    const add = (stopId: string, name: string, inDir: boolean) => {
+      ids.add(stopId);
+      const key = tidyStopName(name);
+      for (const map of inDir ? [byNameDir, byName] : [byName]) map.set(key, (map.get(key) ?? new Set()).add(stopId));
+    };
+    const dirKey = cardVehicle.directionId != null ? String(cardVehicle.directionId) : null;
+    for (const [dir, pats] of Object.entries(cardAnalysis?.stopPatterns ?? {})) for (const p of pats) for (const s of p.stops) add(s.stopId, s.name, dir === dirKey);
+    return (stop: VehicleCardStop): string | null => {
+      if (stop.stopId && ids.has(stop.stopId)) return `${slug}::${stop.stopId}`;
+      const found = byNameDir.get(tidyStopName(stop.name)) ?? byName.get(tidyStopName(stop.name));
+      return found?.size === 1 ? `${slug}::${[...found][0]}` : null;
+    };
+  }, [onStopClick, cardAnalysis, cardVehicle.directionId, selectedGroup.agencySlug]);
   return (
     <SidebarCardShell>
       <SidebarCardHeaderBlock>
@@ -118,7 +143,7 @@ export function LiveVehicleCard({
               )}
               {layout.stops.length > 0 && (
                 // CIV-5300: each stop the trip left, its dot in its status colour by the agency's on-time rule, then the next stop.
-                <LiveStopStrip stops={layout.stops} colour={colour} />
+                <LiveStopStrip key={cardVehicle.id} stops={layout.stops} colour={colour} stopTarget={stopTarget} onStopClick={onStopClick} />
               )}
               {layout.smallPrint.length > 0 && <p className={CARD_NOTE}>{layout.smallPrint.map((text, k) => <span key={k}>{k > 0 && ' · '}{text}</span>)}</p>}
             </div>

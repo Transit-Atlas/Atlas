@@ -1,7 +1,8 @@
 // CIV-5299 (Ryan: "But 1"): on each 15 s update the vehicle card changes smoothly: a stop new to the strip slides in, a
-// stop that turns from next into left keeps its row, nothing animates on the first draw, and the strip keeps one height.
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+// stop that turns from next into left keeps its row, and nothing animates on the first draw. CIV-6092: no scroll box, stop
+// names at the card's text size, and the last three stops then "Show all stops".
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { LiveStopStrip } from '../LiveStopStrip';
 import { vehicleStopKeys, type VehicleCardStop } from '../../../../../shared/vehicleCardModel';
 import { LIVE_CARD_CHANGE_MS } from '../../../../../shared/rules/live';
@@ -30,12 +31,27 @@ describe('LiveStopStrip (CIV-5299 smooth changes)', () => {
     expect(after[2]).toContain('live-slide-in');
     expect(after[2]).toContain(`${LIVE_CARD_CHANGE_MS}ms`);
   });
-  it('keeps one height as the strip grows', () => {
-    const { container, rerender } = render(<LiveStopStrip stops={[left('A'), next('B')]} colour={colour} />);
+  it('CIV-6092 guard: no scroll box, card text size, last three stops then Show all', () => {
+    const { container } = render(<LiveStopStrip stops={[left('A'), left('B'), left('C'), left('D'), left('E'), next('F')]} colour={colour} />);
     const strip = container.querySelector('[data-testid=vehicle-stop-strip]') as HTMLElement;
-    const h = strip.style.height;
-    expect(h).not.toBe('');
-    rerender(<LiveStopStrip stops={[left('A'), left('B'), left('C'), left('D'), left('E'), left('F'), left('G'), next('H')]} colour={colour} />);
-    expect(strip.style.height).toBe(h);
+    expect(strip.className).not.toContain('overflow-y-auto');
+    expect(strip.style.height).toBe('');
+    expect(rows(container)[0].className).toContain('text-sm');
+    expect(rows(container).map(li => li.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('C'), expect.stringContaining('F')]));
+    expect(rows(container)).toHaveLength(4);
+    expect(screen.queryByText('A')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 6 stops' }));
+    expect(rows(container)).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: 'Show fewer stops' }));
+    expect(rows(container)).toHaveLength(4);
+  });
+  it('CIV-6092: a stop with a map match is a button opening it, one with none stays plain text', () => {
+    const onStopClick = vi.fn();
+    const { container } = render(<LiveStopStrip stops={[{ ...left('A'), stopId: 'a' }, left('B'), next('C')]} colour={colour} stopTarget={st => (st.stopId ? `ttc::${st.stopId}` : null)} onStopClick={onStopClick} />);
+    fireEvent.click(screen.getByRole('button', { name: 'A' }));
+    expect(onStopClick).toHaveBeenCalledWith('ttc::a');
+    expect(screen.queryAllByRole('button')).toHaveLength(2);
+    expect(rows(container)[1].querySelector('button')).toBeNull();
+    expect(rows(container)[1].textContent).toContain('B');
   });
 });

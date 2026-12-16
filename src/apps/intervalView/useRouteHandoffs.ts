@@ -52,11 +52,13 @@ export function useConnectionsBar({ connectionsBar, selectedRoute, day, layers }
   return { focusRoutes, connectionsBarControls };
 }
 
-export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, setNightListRoute, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, pendingBustangRoute, onPendingBustangRouteHandled }: {
+export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, setSelectedStop, setDisambiguationRoutes, setNightListRoute, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, pendingBustangRoute, onPendingBustangRouteHandled, pendingStop, onPendingStopHandled }: {
   layers: Record<string, GeoJSON.FeatureCollection>;
   day: DayType;
   mapA: maplibregl.Map | null;
   setSelectedRoute: (route: string | null) => void;
+  setSelectedStop: React.Dispatch<React.SetStateAction<string | null>>;
+  setDisambiguationRoutes: React.Dispatch<React.SetStateAction<string[] | null>>;
   setNightListRoute: React.Dispatch<React.SetStateAction<ListOpenedRoute | null>>;
   pendingLiveRoute: IntervalProps['pendingLiveRoute'];
   onPendingLiveRouteHandled: IntervalProps['onPendingLiveRouteHandled'];
@@ -64,7 +66,21 @@ export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, s
   onPendingNightRouteHandled: IntervalProps['onPendingNightRouteHandled'];
   pendingBustangRoute: IntervalProps['pendingBustangRoute'];
   onPendingBustangRouteHandled: IntervalProps['onPendingBustangRouteHandled'];
+  pendingStop: IntervalProps['pendingStop'];
+  onPendingStopHandled: IntervalProps['onPendingStopHandled'];
 }) {
+  // CIV-6092: Live's vehicle card stop, applied exactly as a map stop click applies its stop (useMapClick's stop branch:
+  // route and chooser cleared, then the stop selected), so the card's stop opens through that one path.
+  const prevPendingStop = useRef<typeof pendingStop>(null);
+  useEffect(() => {
+    if (!pendingStop) return;
+    if (pendingStop === prevPendingStop.current) return;
+    prevPendingStop.current = pendingStop;
+    setSelectedRoute(null);
+    setDisambiguationRoutes(null);
+    setSelectedStop(pendingStop.compositeId);
+    onPendingStopHandled?.();
+  }, [pendingStop, onPendingStopHandled, setSelectedRoute, setDisambiguationRoutes, setSelectedStop]);
   const prevPendingRoute = useRef<typeof pendingLiveRoute>(null);
   useEffect(() => {
     if (!pendingLiveRoute) return;
