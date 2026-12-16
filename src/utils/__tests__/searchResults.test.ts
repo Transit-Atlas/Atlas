@@ -3,6 +3,7 @@ import {
   filterRouteResultsForDisplay,
   isRoutePrimaryQuery,
   isStrongAgencyQuery,
+  matchesStopQuery,
   prefersAgencySearchResults,
   prepareRouteResultsForDisplay,
   resolveSearchEnterAction,
@@ -49,6 +50,16 @@ describe('searchResults', () => {
     }));
 
     expect(isStrongAgencyQuery('ttc', agencies)).toBe(true);
+    const stm: AgencySearchGroup[] = [{
+      key: 'Société de transport de Montréal::Québec',
+      name: 'Société de transport de Montréal',
+      region: 'Québec',
+      slug: 'stm',
+      inView: false,
+      distanceM: 0,
+    }];
+    expect(isStrongAgencyQuery('societe de transport de montreal', stm)).toBe(true);
+    expect(isStrongAgencyQuery(' Société de transport de Montréal ', stm)).toBe(true);
     expect(prefersAgencySearchResults('ttc', slugOnlyRoutes, agencies)).toBe(true);
     expect(routesBeforeAgencies('ttc', slugOnlyRoutes, agencies)).toBe(false);
     expect(filterRouteResultsForDisplay('ttc', slugOnlyRoutes, agencies)).toEqual([]);
@@ -56,6 +67,12 @@ describe('searchResults', () => {
     expect(prepared.totalMatches).toBe(20);
     expect(prepared.routes).toHaveLength(10);
     expect(prepared.truncated).toBe(true);
+  });
+
+  it('matches loaded stops by folded name', () => {
+    expect(matchesStopQuery('Église Saint-Pierre', null, 'eglise')).toBe(3);
+    expect(matchesStopQuery('Église Saint-Pierre', null, 'saint pierre')).toBe(4);
+    expect(matchesStopQuery('North Station', null, 'north station')).toBe(2);
   });
 
   it('prioritizes an agency whose primary city matches, over an incidental route/stop text match (#203)', () => {

@@ -580,7 +580,7 @@
     "shared/areaIndex.ts": 58,
     "shared/areaPages.ts": 354,
     "shared/areaRegions.ts": 63,
-    "shared/areaSearch.ts": 62,
+    "shared/areaSearch.ts": 58,
     "shared/areas.ts": 64,
     "shared/artifactSchema.ts": 98,
     "shared/atlasCoverage.ts": 2,

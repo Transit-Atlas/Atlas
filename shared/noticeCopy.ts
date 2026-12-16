@@ -234,6 +234,7 @@ export {
   MAP_LINK,
   noServiceOnDayNotice,
   stopNoRoutesNotice,
+  stopNoRoutesOnDayNotice,
   STOP_NOT_FOUND,
   NIGHT_LOAD_FAILED,
   nightNoRoutesNotice,

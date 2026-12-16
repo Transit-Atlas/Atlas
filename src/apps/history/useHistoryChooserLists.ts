@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { compareAgencyName, compareRegion } from '../../utils/sortCompare';
 import { inViewFirst } from '../../utils/historyOpen';
 import type { AgencyHistory } from './types';
+import { searchFold } from '../../../shared/searchFold';
 
 export function useHistoryChooserLists({ query, historyAgencies, regionFilter, setRegionFilter, historyData, openInView }: {
   query: string;
@@ -12,9 +13,9 @@ export function useHistoryChooserLists({ query, historyAgencies, regionFilter, s
   openInView: ReadonlySet<string>;
 }) {
   const filtered = useMemo(() => {
-    const q = query.toLowerCase();
+    const q = searchFold(query);
     return historyAgencies
-      .filter(a => !q || a.name.toLowerCase().includes(q) || a.region.toLowerCase().includes(q))
+      .filter(a => !q || searchFold(a.name).includes(q) || searchFold(a.region).includes(q))
       .filter(a => regionFilter.size === 0 || regionFilter.has(a.region || 'Other'));
   }, [query, historyAgencies, regionFilter]);
 
