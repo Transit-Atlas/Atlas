@@ -269,15 +269,16 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
       ? REPORT_CATEGORY_QUESTION[selectedCategory]
       : REPORT_CATEGORY_QUESTION.live;
   // A subject with one choice says the same thing twice (the question, then the one checkbox), so it shows that
-  // choice as one line instead and goes straight to the details box, which is then required. Frequency stays a
-  // checkbox even alone, because its details choices hang off it.
+  // choice as one line instead and goes straight to the details box. The box is required unless that one choice is
+  // already checked, as clicking a card value pre-checks it. Frequency stays a checkbox even alone, because its
+  // details choices hang off it.
   const singleReason = selectedCategoryReasons.length === 1 && selectedCategoryReasons[0] !== REPORT_REASON.frequency
     ? selectedCategoryReasons[0]
     : undefined;
-  const effectiveReasons = singleReason && !selectedReasons.includes(singleReason)
-    ? [...selectedReasons, singleReason]
-    : selectedReasons;
-  const detailsRequired = singleReason !== undefined || selectedReasons.length === 0;
+  // A single-choice subject sends only its one choice, so a reason checked under an earlier subject (before
+  // Change) does not follow through.
+  const effectiveReasons = singleReason ? [singleReason] : selectedReasons;
+  const detailsRequired = (singleReason !== undefined && !selectedReasons.includes(singleReason)) || selectedReasons.length === 0;
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -285,7 +286,7 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
       setValidationError(REPORT_NEEDS_FREQUENCY_DETAIL);
       return;
     }
-    if ((singleReason !== undefined || effectiveReasons.length === 0) && !description.trim()) {
+    if (((singleReason !== undefined && !selectedReasons.includes(singleReason)) || effectiveReasons.length === 0) && !description.trim()) {
       setValidationError(REPORT_NEEDS_REASON);
       return;
     }

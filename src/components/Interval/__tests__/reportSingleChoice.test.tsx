@@ -1,6 +1,7 @@
+import { createRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { CardReportButton, REPORT_REASON } from '../cardUi';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { CardReportButton, REPORT_REASON, type CardReportButtonHandle } from '../cardUi';
 import { REPORT_CATEGORY_QUESTION, REPORT_DETAILS_OPTIONAL, REPORT_DETAILS_PLACEHOLDER, REPORT_DETAILS_REQUIRED, REPORT_NEEDS_REASON } from '../../../../shared/noticeCopy';
 
 const openEmail = vi.hoisted(() => vi.fn());
@@ -37,6 +38,41 @@ describe('CardReportButton single-choice subjects and weights', () => {
     expect(openEmail).not.toHaveBeenCalled();
     expect(screen.getByRole('alert').textContent).toBe(REPORT_NEEDS_REASON);
 
+    fireEvent.change(box, { target: { value: 'The search missed a route I can see.' } });
+    fireEvent.submit(screen.getByRole('dialog'));
+    expect(openEmail).toHaveBeenCalledWith('Test card', 'details', {
+      reasons: [REPORT_REASON.filter],
+      frequencyReasons: [],
+      description: 'The search missed a route I can see.',
+    });
+  });
+
+  it('lets a pre-checked single choice send with no details', () => {
+    const ref = createRef<CardReportButtonHandle>();
+    render(<CardReportButton ref={ref} title="Test card" details="details" />);
+    act(() => { ref.current?.openWithReason(REPORT_REASON.stop); });
+
+    const box = screen.getByPlaceholderText(REPORT_DETAILS_PLACEHOLDER);
+    expect(box.closest('label')?.textContent).toContain(REPORT_DETAILS_OPTIONAL);
+    expect(box.closest('label')?.textContent).not.toContain(REPORT_DETAILS_REQUIRED);
+    expect(box.getAttribute('aria-required')).toBe('false');
+
+    fireEvent.submit(screen.getByRole('dialog'));
+    expect(openEmail).toHaveBeenCalledWith('Test card', 'details', {
+      reasons: [REPORT_REASON.stop],
+      frequencyReasons: [],
+      description: '',
+    });
+  });
+
+  it('sends only the single choice after Change, dropping a reason checked under the route subject', () => {
+    openCategory(/This route/);
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    fireEvent.click(screen.getByRole('button', { name: /Finding routes/ }));
+
+    const box = screen.getByPlaceholderText(REPORT_DETAILS_PLACEHOLDER);
+    expect(box.closest('label')?.textContent).toContain(REPORT_DETAILS_REQUIRED);
     fireEvent.change(box, { target: { value: 'The search missed a route I can see.' } });
     fireEvent.submit(screen.getByRole('dialog'));
     expect(openEmail).toHaveBeenCalledWith('Test card', 'details', {
