@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 10,
  "routesRunningInPeriod": 10,
  "meeting": [
@@ -12,8 +12,11 @@ ok: true
    "route": "Green Aggie Shuttle",
    "name": "Green Aggie Shuttle",
    "mode": "Bus",
-   "shown": "every 10 min",
-   "waitMinutes": 10
+   "schedule": "Every 10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 10 min",
+    "waitMinutes": 10
+   }
   }
  ],
  "mapLink": "https://www.transitatlas.fyi/?agencies=las-cruces&h=15&p=midday&day=Weekday",

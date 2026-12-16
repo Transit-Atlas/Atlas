@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 18,
  "pass": 0,
  "fail": 18,
@@ -74,13 +74,13 @@ ok: true
   {
    "route": "Alliford Bay - Skidegate (Moresby Island-Graham Island)",
    "name": "Alliford Bay - Skidegate (Moresby Island-Graham Island)",
-   "why": [
-    "Midday: every 90 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "Irregular",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 90 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
    ],
    "first": "7 AM",
    "last": "10:30 PM",
@@ -89,13 +89,13 @@ ok: true
   {
    "route": "Bowen Island - Vancouver (Snug Cove-Horseshoe Bay)",
    "name": "Bowen Island - Vancouver (Snug Cove-Horseshoe Bay)",
-   "why": [
-    "Midday: every 85 min (every 80–85 min), not every 15 min or better",
-    "Evening: every 70 min (every 70 min), not every 15 min or better"
-   ],
    "figures": [
     "every 80–85 min",
     "every 70 min"
+   ],
+   "why": [
+    "Midday: every 85 min (every 80–85 min), not every 15 min or better",
+    "Evening: every 70 min (every 70 min), not every 15 min or better"
    ],
    "first": "5:15 AM",
    "last": "11:30 PM"
@@ -103,13 +103,13 @@ ok: true
   {
    "route": "Brentwood Bay - Mill Bay (Saanich Peninsula - Vancouver Island)",
    "name": "Brentwood Bay - Mill Bay (Saanich Peninsula - Vancouver Island)",
-   "why": [
-    "Midday: every 135 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "Irregular",
     "no service"
+   ],
+   "why": [
+    "Midday: every 135 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7:30 AM",
    "last": "6:30 PM",
@@ -118,13 +118,13 @@ ok: true
   {
    "route": "Campbell River - Quadra Island (Quathiaski Cove)",
    "name": "Campbell River - Quadra Island (Quathiaski Cove)",
-   "why": [
-    "Midday: every 70 min (Irregular), not every 15 min or better",
-    "Evening: every 90 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 70 min (Irregular), not every 15 min or better",
+    "Evening: every 90 min (Irregular), not every 15 min or better"
    ],
    "first": "6:05 AM",
    "last": "10:40 PM",
@@ -133,13 +133,13 @@ ok: true
   {
    "route": "Denman Island - Hornby Island (Gravelly Bay-Shingle Spit)",
    "name": "Denman Island - Hornby Island (Gravelly Bay-Shingle Spit)",
-   "why": [
-    "Midday: every 70 min (every 70 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 70 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 70 min (every 70 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7:30 AM",
    "last": "6:35 PM",
@@ -148,13 +148,13 @@ ok: true
   {
    "route": "Langdale to Gambier Island & Keats Island",
    "name": "Langdale to Gambier Island & Keats Island",
-   "why": [
-    "Midday: every 120 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "Irregular",
     "no service"
+   ],
+   "why": [
+    "Midday: every 120 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7:25 AM",
    "last": "6:30 PM",
@@ -163,13 +163,13 @@ ok: true
   {
    "route": "Nanaimo Harbour - Gabriola Island (Vancouver Island - Descanso Bay)",
    "name": "Nanaimo Harbour - Gabriola Island (Vancouver Island - Descanso Bay)",
-   "why": [
-    "Midday: every 80 min (Irregular), not every 15 min or better",
-    "Evening: every 105 min (every 100–105 min), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "every 100–105 min"
+   ],
+   "why": [
+    "Midday: every 80 min (Irregular), not every 15 min or better",
+    "Evening: every 105 min (every 100–105 min), not every 15 min or better"
    ],
    "first": "5:15 AM",
    "last": "11:30 PM"
@@ -177,13 +177,13 @@ ok: true
   {
    "route": "Port McNeill - Alert Bay - Sointula (Vancouver Island-Cormorant Island-Malcolm Island)",
    "name": "Port McNeill - Alert Bay - Sointula (Vancouver Island-Cormorant Island-Malcolm Island)",
-   "why": [
-    "Midday: every 180 min (Irregular), not every 15 min or better",
-    "Evening: every 135 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 180 min (Irregular), not every 15 min or better",
+    "Evening: every 135 min (Irregular), not every 15 min or better"
    ],
    "first": "7:10 AM",
    "last": "11:10 PM"
@@ -191,13 +191,13 @@ ok: true
   {
    "route": "Powell River - Texada Island (Westview-Blubber Bay)",
    "name": "Powell River - Texada Island (Westview-Blubber Bay)",
-   "why": [
-    "Midday: every 150 min (every 145 min), not every 15 min or better",
-    "Evening: every 135 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 145 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 150 min (every 145 min), not every 15 min or better",
+    "Evening: every 135 min (Irregular), not every 15 min or better"
    ],
    "first": "6 AM",
    "last": "9:45 PM",
@@ -206,13 +206,13 @@ ok: true
   {
    "route": "Quadra Island - Cortes Island (Heriot Bay-Whaletown)",
    "name": "Quadra Island - Cortes Island (Heriot Bay-Whaletown)",
-   "why": [
-    "Midday: every 125 min (every 125 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 125 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 125 min (every 125 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "7:55 AM",
    "last": "6:45 PM",
@@ -221,13 +221,13 @@ ok: true
   {
    "route": "Salt Spring Island - Victoria (Fulford Harbour - Swartz Bay)",
    "name": "Salt Spring Island - Victoria (Fulford Harbour - Swartz Bay)",
-   "why": [
-    "Midday: every 120 min (every 120 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 120 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 120 min (every 120 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
    ],
    "first": "6:15 AM",
    "last": "9 PM",
@@ -236,13 +236,13 @@ ok: true
   {
    "route": "Salt Spring Island (Vesuvius Bay - Crofton)",
    "name": "Salt Spring Island (Vesuvius Bay - Crofton)",
-   "why": [
-    "Midday: every 105 min (every 75 min until 1:15 PM, then every 100 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 75 min until 1:15 PM, then every 100 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 105 min (every 75 min until 1:15 PM, then every 100 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
    ],
    "first": "6 AM",
    "last": "9 PM",
@@ -251,13 +251,13 @@ ok: true
   {
    "route": "Sechelt - Powell River (Earls Cove-Saltery Bay)",
    "name": "Sechelt - Powell River (Earls Cove-Saltery Bay)",
-   "why": [
-    "Midday: every 145 min (every 140 min), not every 15 min or better",
-    "Evening: every 115 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 140 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 145 min (every 140 min), not every 15 min or better",
+    "Evening: every 115 min (Irregular), not every 15 min or better"
    ],
    "first": "5:35 AM",
    "last": "9:40 PM",
@@ -266,13 +266,13 @@ ok: true
   {
    "route": "Vancouver - Nanaimo (Tsawwassen-Duke Point)",
    "name": "Vancouver - Nanaimo (Tsawwassen-Duke Point)",
-   "why": [
-    "Midday: every 150 min (every 150 min), not every 15 min or better",
-    "Evening: every 150 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 150 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 150 min (every 150 min), not every 15 min or better",
+    "Evening: every 150 min (Irregular), not every 15 min or better"
    ],
    "first": "5:15 AM",
    "last": "10:45 PM",
@@ -281,13 +281,13 @@ ok: true
   {
    "route": "Vancouver - Victoria (Tsawwassen-Swartz Bay)",
    "name": "Vancouver - Victoria (Tsawwassen-Swartz Bay)",
-   "why": [
-    "Midday: every 120 min (Irregular), not every 15 min or better",
-    "Evening: every 120 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 120 min (Irregular), not every 15 min or better",
+    "Evening: every 120 min (Irregular), not every 15 min or better"
    ],
    "first": "7 AM",
    "last": "9 PM",
@@ -296,13 +296,13 @@ ok: true
   {
    "route": "Vancouver Island - Denman Island (Buckley Bay - Denman West)",
    "name": "Vancouver Island - Denman Island (Buckley Bay - Denman West)",
-   "why": [
-    "Midday: every 70 min (every 70 min), not every 15 min or better",
-    "Evening: every 100 min (every 90 min), not every 15 min or better"
-   ],
    "figures": [
     "every 70 min",
     "every 90 min"
+   ],
+   "why": [
+    "Midday: every 70 min (every 70 min), not every 15 min or better",
+    "Evening: every 100 min (every 90 min), not every 15 min or better"
    ],
    "first": "6:40 AM",
    "last": "9:30 PM",
@@ -311,13 +311,13 @@ ok: true
   {
    "route": "West Van - Sunshine Coast (Horseshoe Bay-Langdale)",
    "name": "West Van - Sunshine Coast (Horseshoe Bay-Langdale)",
-   "why": [
-    "Midday: every 140 min (every 140 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 140 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 140 min (every 140 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
    ],
    "first": "6:20 AM",
    "last": "11:30 PM"
@@ -325,13 +325,13 @@ ok: true
   {
    "route": "West Vancouver - Nanaimo (Horseshoe Bay-Departure Bay)",
    "name": "West Vancouver - Nanaimo (Horseshoe Bay-Departure Bay)",
-   "why": [
-    "Midday: every 150 min (every 145 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 145 min",
     "some trips (2), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 150 min (every 145 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "6:15 AM",
    "last": "10:40 PM",

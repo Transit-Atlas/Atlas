@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 23,
  "routesRunningInPeriod": 18,
  "routesWithSomeTripsOnly": 3,
@@ -12,17 +12,17 @@ ok: true
   {
    "route": "Chemainus - Thetis Island - Penelakut Island",
    "name": "Chemainus - Thetis Island - Penelakut Island",
-   "shown": "some trips (9), but no regular frequency"
+   "schedule": "some trips (9), but no regular frequency"
   },
   {
    "route": "Comox - Powell River (Little River-Westview)",
    "name": "Comox - Powell River (Little River-Westview)",
-   "shown": "Irregular"
+   "schedule": "Irregular"
   },
   {
    "route": "Southern Gulf Islands",
    "name": "Southern Gulf Islands",
-   "shown": "Irregular"
+   "schedule": "Irregular"
   }
  ],
  "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
@@ -32,22 +32,31 @@ ok: true
    "route": "Campbell River - Quadra Island (Quathiaski Cove)",
    "name": "Campbell River - Quadra Island (Quathiaski Cove)",
    "mode": "Ferry",
-   "shown": "Irregular",
-   "waitMinutes": 70
+   "schedule": "Irregular",
+   "map": {
+    "shown": "Irregular",
+    "waitMinutes": 70
+   }
   },
   {
    "route": "Denman Island - Hornby Island (Gravelly Bay-Shingle Spit)",
    "name": "Denman Island - Hornby Island (Gravelly Bay-Shingle Spit)",
    "mode": "Ferry",
-   "shown": "every 70 min",
-   "waitMinutes": 70
+   "schedule": "Every 70 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 70 min",
+    "waitMinutes": 70
+   }
   },
   {
    "route": "Vancouver Island - Denman Island (Buckley Bay - Denman West)",
    "name": "Vancouver Island - Denman Island (Buckley Bay - Denman West)",
    "mode": "Ferry",
-   "shown": "every 70 min",
-   "waitMinutes": 70
+   "schedule": "Every 70 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 70 min",
+    "waitMinutes": 70
+   }
   }
  ],
  "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).",

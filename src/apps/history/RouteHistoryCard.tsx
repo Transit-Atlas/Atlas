@@ -16,7 +16,7 @@ import { CLOSE_PLACES, closeLabel, HISTORY_CHART_LABEL, HISTORY_EXPAND_CHART, HI
 import { TRIP_TIME_LABEL } from '../../../shared/liveWording';
 import { RouteHistoryChart } from './RouteHistoryChart';
 import type { RouteHistoryEntry, RouteSnapshot } from './types';
-import { periodMinutes, shownMinutes, MIN_CHART_VALUES, historyRouteMode, snapshotHeadwayLabel, changeHeadline, changeSummary, frequencyChangeNote, ChangeTone, tripTimeChange, routeHistorySnapshots } from './historySnapshots';
+import { historyEnds, historyStep, periodMinutes, MIN_CHART_VALUES, historyRouteMode, snapshotHeadwayLabel, changeHeadline, changeSummary, frequencyChangeNote, ChangeTone, tripTimeChange, routeHistorySnapshots } from './historySnapshots';
 
 /** The neutral callout's outline, for the tinted frequency box, so both History boxes have the same edge (CIV-1127). */
 const CALLOUT_OUTLINE = 'border border-[var(--border-primary)]';
@@ -75,13 +75,11 @@ export function RouteHistoryCard({
   const showChart = chartSnaps.length >= MIN_CHART_VALUES;
   const snapHeadway = (snap: RouteSnapshot): number => periodMinutes(snap, period, day) ?? NaN;
 
-  const first = valued[valued.length - 1] ?? snaps[snaps.length - 1];
-  const last = valued[0] ?? snaps[0];
-  // The line's colour follows the same minutes as the rows and the summary (#1085).
-  const firstHw = shownMinutes(snapHeadway(first));
-  const lastHw = shownMinutes(snapHeadway(last));
-  const worse = lastHw > firstHw;
-  const better = lastHw < firstHw;
+  // The line's colour follows the same minutes as the rows and the summary (#1085), and says nothing where the two ends were
+  // read in different ways (CIV-6036).
+  const ends = historyEnds(route, period, day);
+  const worse = !!ends?.comparable && ends.lastMin > ends.firstMin;
+  const better = !!ends?.comparable && ends.lastMin < ends.firstMin;
   const summary = changeSummary(route, period, day);
   const tripTime = tripTimeChange(route, day);
   // The snapshot under the pointer or keyboard, on a row or a chart point: its row highlights like a route card row and
@@ -147,12 +145,11 @@ export function RouteHistoryCard({
       <SidebarCardListRows className="mt-3">
         {snaps.map((snap, i) => {
           const hw = periodMinutes(snap, period, day);
-          const older = i < snaps.length - 1 ? periodMinutes(snaps[i + 1], period, day) : null;
           // A weekend day with no trips at all says so in the row's limited slot (CIV-1425). A weekday period the build
           // recorded no trip in says "No midday buses" there (CIV-471); a mode with no approved word leaves it blank.
           const noTripsLabel = historyDayPeriodValue(snap, day, period).kind !== 'none' ? null
             : day === 'Weekday' ? noTripsInPeriodText(period, routeMode) : HISTORY_NO_TRIPS_LABEL;
-          const delta = hw != null && older != null ? hw - older : null;
+          const delta = historyStep(snap, snaps[i + 1], period, day);
           const charted = hw != null && showChart;
           return (
             // Focus and a tap highlight the row and its point too (a tap elsewhere moves focus and clears it); the row's own hover does it for the pointer.

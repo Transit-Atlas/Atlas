@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 5,
  "pass": 0,
  "fail": 5,
@@ -48,13 +48,13 @@ ok: true
   {
    "route": "1",
    "name": "1 — Delores",
-   "why": [
-    "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: every 40 min (every 40 min), not every 15 min or better"
-   ],
    "figures": [
     "every 40 min",
     "every 40 min"
+   ],
+   "why": [
+    "Midday: every 40 min (every 40 min), not every 15 min or better",
+    "Evening: every 40 min (every 40 min), not every 15 min or better"
    ],
    "first": "5:02 AM",
    "last": "10:20 PM",
@@ -63,13 +63,13 @@ ok: true
   {
    "route": "2",
    "name": "2 — Whipple",
-   "why": [
-    "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: every 40 min (every 20 min until 7:40 PM, then every 33–40 min), not every 15 min or better"
-   ],
    "figures": [
     "every 40 min",
     "every 20 min until 7:40 PM, then every 33–40 min"
+   ],
+   "why": [
+    "Midday: every 40 min (every 40 min), not every 15 min or better",
+    "Evening: every 40 min (every 20 min until 7:40 PM, then every 33–40 min), not every 15 min or better"
    ],
    "first": "5:01 AM",
    "last": "10:10 PM",
@@ -78,13 +78,13 @@ ok: true
   {
    "route": "3",
    "name": "3 — Almaden",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "some trips (2), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:56 AM",
    "last": "7:32 PM",
@@ -93,13 +93,13 @@ ok: true
   {
    "route": "4",
    "name": "4 — Tamarack",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "some trips (2), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:56 AM",
    "last": "7:16 PM",
@@ -108,13 +108,13 @@ ok: true
   {
    "route": "5",
    "name": "5 — Dyer",
-   "why": [
-    "Midday: every 80 min (Irregular), not every 15 min or better",
-    "Evening: every 77 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
-    "Irregular"
+    "every 40 min until 9:43 PM"
+   ],
+   "why": [
+    "Midday: every 80 min (Irregular), not every 15 min or better",
+    "Evening: every 77 min (every 40 min until 9:43 PM), not every 15 min or better"
    ],
    "first": "5:52 AM",
    "last": "9:58 PM",

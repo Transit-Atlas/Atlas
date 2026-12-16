@@ -32,9 +32,10 @@ describe('lost lines in the release gate (CIV-3974)', () => {
     expect(flags.some(f => f.flag === 'drop')).toBe(false);
   });
 
-  it('leaves out a line that runs again later in the feed', () => {
+  it('lists a line that runs again later in the feed, and passes it (CIV-6064)', () => {
     const next = summary(['1'], { resumingRoutes: { r2: '20270501' }, endedRoutes: ended });
-    expect(lostLines(summary(['1', '2', '3']), next).map(l => l.text)).toEqual(['3 calendar "WKDY" ended 20261130']);
+    expect(lostLines(summary(['1', '2', '3']), next).map(l => [l.text, l.pass])).toEqual([
+      ['2 has no trips in the week read; runs again later in this feed, first on 20270501', 'later'], ['3 calendar "WKDY" ended 20261130', undefined]]);
   });
 
   it('raises nothing when no line is lost', () => {

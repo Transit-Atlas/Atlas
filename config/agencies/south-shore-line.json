@@ -1,0 +1,34 @@
+{
+  "slug": "south-shore-line",
+  "officialName": "South Shore Line",
+  "displayArea": "Northwest Indiana",
+  "websiteUrl": "https://www.mysouthshoreline.com",
+  "dataLicense": {
+    "url": "https://www.mysouthshoreline.com",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Indiana",
+  "ntdId": "50104",
+  "shows": "mac",
+  "center": [
+    41.6462,
+    -87.4793
+  ],
+  "bbox": [
+    41.5241,
+    -87.624,
+    41.8842,
+    -86.311
+  ],
+  "feedUrl": "http://www.mysouthshoreline.com/google/google_transit.zip",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-585/latest.zip",
+  "timezone": "America/Chicago",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}

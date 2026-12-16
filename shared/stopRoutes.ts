@@ -240,6 +240,12 @@ export function stopOwnTripsFigure(p: ShapeProperties, stopId: string, period: T
   return trips < MIN_SCHEDULE_DEPARTURES || typeof hw !== 'number' ? null : hw;
 }
 
+/** The row's own buses at the stop in the period: 0 where the stop has counts and none in this period; undefined where it has no counts. */
+function ownTripsAtStop(p: ShapeProperties, stopId: string, period: PeriodKey): number | undefined {
+  const counts = p.stopOwnDepartures?.[stopId];
+  return counts == null ? undefined : counts[period] ?? 0;
+}
+
 /**
  * CIV-5408: a destination whose own buses pass the stop 1 or 2 times in the period. CIV-4832 B gives it no number ("a number only
  * when 3 or more buses come there") but a row that reads its trips and their hours, so its buses never go missing from the card
@@ -614,7 +620,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const ownTrips = overnight ? undefined : stopOwnTripsFigure(p, matchingStopId, period);
       // CIV-5390: where the row has no words of its own and its measuring stop has no trips in the period, its words at this stop.
       // CIV-5405: else the row's own from / until read where most of its trips pass. After the skip checks, so words only.
-      const ownEdgeWords = periodText == null && !overnight ? stopOwnEdgeText(p, matchingStopId, period) ?? substituteEdgeText(p, period, substituteBesideFigure(p, period)) : undefined;
+      const ownEdgeWords = periodText == null && !overnight ? stopOwnEdgeText(p, matchingStopId, period) ?? substituteEdgeText(p, period, substituteBesideFigure(p, period, ownTrips)) : undefined;
       const existing = entry.branches.get(branchKey);
       const patterns = (existing?.patterns ?? 0) + 1;
       const servedPatterns = (existing?.served ?? 0) + served;
@@ -651,7 +657,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           stopId: matchingStopId,
           // #2109 (CIV-3852): the pooled value of the departures going to this destination at the stop (newer data only).
           ...(period !== 'all' && typeof p.stopPeriodDeparturesToward?.[matchingStopId]?.[period] === 'number' ? { toward: p.stopPeriodDeparturesToward[matchingStopId][period] as number } : {}),
-          ...(period !== 'all' ? { tripsText: keptRowWords(p, period, noNumberRowLabel({ nightView: false }), stopPeriodEdge(p, matchingStopId, period), [...(lone.get(loneKey(slug, p))?.minutes ?? [])], p.stopOwnDepartures?.[matchingStopId]?.[period]) } : {}),
+          ...(period !== 'all' ? { tripsText: keptRowWords(p, period, noNumberRowLabel({ nightView: false }), stopPeriodEdge(p, matchingStopId, period), [...(lone.get(loneKey(slug, p))?.minutes ?? [])], ownTripsAtStop(p, matchingStopId, period), p.stopLoneInOwn?.[matchingStopId]) } : {}),
           dirKey,
           patterns,
           served: servedPatterns,
@@ -762,8 +768,12 @@ export { rowOwnEdgeText, stopOwnEdgeText } from './stopEdgeWords';
  * CIV-5405: the stand-in until / from goes only beside a row the card gives a figure (rowTrips' value), never after "Irregular" or a
  * trip count. The row's raw headway is no guide: AVTA 785 weekday evening and CATA 08 Sunday AM peak carry one but read "Irregular"
  * and "2 trips from 8–9 AM" (dry run 49164540608). Read only where a stand-in exists, so other rows pay nothing.
+ * Nor at a stop that counts the row's own buses (ownTrips a number, or null for 1 or 2: stopOwnTripsFigure). The pipeline read a
+ * late start or early end from those buses (stopOwnEdgeText); where it found none, another stop's clock time is wrong here. GO 41 at
+ * stop 00312, weekday late, said "until 12:59 AM" where its last bus is at 1:00 AM (CIV-6061); at stop 00144 it says "2 trips".
  */
-export function substituteBesideFigure(p: ShapeProperties, period: TimePeriod): boolean {
+export function substituteBesideFigure(p: ShapeProperties, period: TimePeriod, ownTrips: number | null | undefined): boolean {
   if (period === 'all' || p.rowSubstituteEdge?.[period as PeriodKey] == null) return false;
+  if (ownTrips !== undefined) return false;
   return rowTrips(p, period).value != null;
 }

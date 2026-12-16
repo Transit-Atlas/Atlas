@@ -69,6 +69,10 @@ jobs:
       - name: Map key layout
         run: npx tsx scripts/ci/mapLegendLayout.ts http://127.0.0.1:4173
 
+      # CIV-5733: every app's tab opened and closed with real clicks; a top bar that swaps in one frame fails the job.
+      - name: Top bar folds
+        run: npx tsx scripts/ci/topBarFold.ts http://127.0.0.1:4173
+
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4

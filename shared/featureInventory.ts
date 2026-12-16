@@ -88,7 +88,7 @@ export const FEATURES_INVENTORY: readonly Feature[] = [
   { key: 'schedules', name: 'Schedules', short: 'See what a schedule change does to each route.', long: 'Compare two schedules route by route, for frequency, trip count, first and last trip and trip time, with the biggest changes first.', state: 'dev', today: ['studio', 'planners'], home: 'studio', also: ['planners'], note: '"Before and After a Schedule Change" goes; "Schedules", as the Studio tab.' },
   { key: 'slowest', name: 'Slowest stretches', short: 'Find the stretches of a route where vehicles move slowest.', long: 'Find the stretches where a route’s vehicles slow down, and the times of day it happens. Every speed comes from trips recorded live.', state: 'dev', today: ['studio'], home: 'studio', also: ['planners'] },
   { key: 'status', name: 'Status (coverage)', short: 'Find out which agencies have which data.', long: 'Before you rely on a figure, look up the agency. The table shows its History years, its Live recordings and its AI tool support.', state: 'dev', today: [], home: null, homeNote: 'Internal only.', also: [] },
-  { key: 'mcp', name: PRODUCT_NAMES.mcp, short: 'Ask your AI tool how often a route is scheduled to run, the way you’d ask a colleague.', long: 'Answers use the same published schedules as the map. You see each figure with its hours and source, so you can check it.', state: 'dev', today: ['mcp', 'about', 'studio', 'footer'], home: 'mcp', also: ['about', 'studio', 'researchers'], note: 'Studio’s AI card becomes a one-line link here.' },
+  { key: 'mcp', name: PRODUCT_NAMES.mcp, short: 'Ask your AI tool how often a route is scheduled to run.', long: 'Answers use the same published schedules as the map. You see each figure with its hours and source, so you can check it.', state: 'dev', today: ['mcp', 'about', 'studio', 'footer'], home: 'mcp', also: ['about', 'studio', 'researchers'], note: 'Studio’s AI card becomes a one-line link here.' },
   { key: 'stories', name: 'Research stories (Night, Frequent Service, drafts)', short: 'Read short studies of transit service, one question at a time.', long: 'Each study begins with one question, such as how much service is scheduled overnight. The answer comes with dated figures and the source of each, ready to check against your own agency.', state: 'draft', today: ['about', 'footer'], home: null, homeNote: 'Research, once published.', also: [] },
   { key: 'support', name: 'Docs, What’s New, Report a problem, Request a demo', short: 'Get help, see what’s new and reach us.', long: `The ${PAGE_NAMES.docs} explain how each figure is worked out, and ${PAGE_NAMES.whatsNew} lists what’s changed. You can report a problem from the map, and request a demo from each product page.`, state: 'public', today: ['docs', 'whatsNew', 'footer', 'planners', 'researchers', 'live', 'studio', 'mcp'], home: null, homeNote: 'Their own places.', also: [] },
 ];
@@ -128,7 +128,7 @@ export const FEATURE_INVENTORY_COPY = {
   usedOn: 'Shown on',
   noWays: 'No page card words this feature yet.',
   pageCards: 'Cards on each page, in order',
-  sizes: { full: 'Full cards', mini: 'Mini cards', crop: 'with a crop of the picture', none: 'with no picture' },
+  sizes: { full: 'Full cards' },
   states: { public: 'Public', beta: BETA_TAG, dev: 'Dev only', off: 'Off', draft: 'Draft' } satisfies Record<FeatureState, string>,
   notWritten: 'Editorial writes this',
   /** CIV-5325 (manager, 2026-12-13): every feature has copy; one not yet public says so beside its name. */
@@ -237,7 +237,9 @@ export const FEATURE_WAYS = {
   },
   mcp: {
     // CIV-5712: the example question shows under the text as asked (exchange), so the text no longer quotes it inline.
-    mcpAsk: { title: 'Ask in Your Own Words', text: 'Ask the AI tool you already use, the way you’d ask a colleague. The answer gives the figures with the hours they cover and where they come from.' },
+    // CIV-5811 (Ryan, on "the way you'd ask a colleague": "not the way you'd ask a colleague because the MCP is smarter"):
+    // no comparison with a person.
+    mcpAsk: { title: 'Ask in Your Own Words', text: 'Ask the AI tool you already use. The answer gives the figures with the hours they cover and where they come from.' },
     // Atlas's answer on November 28, 2026 (hosted MCP, route_frequency TTC 504, AI_EXAMPLE_WINDOW below). A dated quote, not a live figure.
     // CIV-5712 (Ryan: "If we want to say that, then we should show it"): the answer itself, shown with its question.
     mcpExample: { title: 'A Real Answer', text: AI_EXAMPLE_ANSWER, exchange: AI_EXAMPLE_EXCHANGE },
@@ -301,9 +303,10 @@ export const PAGE_CARDS = {
 /** A page's card size: full cards, or Mini cards showing a crop of the picture or none (CIV-5116, Ryan's pick). */
 export type PageCardSize = { size: 'full' } | { size: 'mini'; picture: 'crop' | 'none' };
 
-/** Each page's card size (CIV-5116): About is Mini with no picture for now; UX is building the crop option. */
+/** Each page's card size (CIV-5116). CIV-5752 (Ryan picked 1: full-size cards on About, after "i did ask repeatedly what these
+ *  would look like as full cards on the homepage"): About's product cards are Full, with their product picture. */
 export const PAGE_CARD_SIZE = {
-  about: { size: 'mini', picture: 'none' },
+  about: { size: 'full' },
   planners: { size: 'full' },
   researchers: { size: 'full' },
   live: { size: 'full' },

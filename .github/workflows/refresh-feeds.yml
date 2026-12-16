@@ -28,6 +28,12 @@ on:
         type: choice
         options: [no-write, write]
         default: no-write
+      safety_stop:
+        description: 'Rehearse the safety stop (config/refresh-safety-stop.json) as if it were switched on. no-write runs only.'
+        required: false
+        type: choice
+        options: [as-set, hold, dry-run]
+        default: as-set
 
 permissions:
   contents: read
@@ -46,7 +52,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # CIV-6063: the checked-in safety stop (config/refresh-safety-stop.json) decides the mode before anything runs: a write
+  # run goes no-write under dry-run. A setting it can't read fails here, so the refresh doesn't run at all.
+  safety-stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Read the safety stop
+        id: plan
+        env:
+          REQUESTED_MODE: ${{ github.event_name == 'schedule' && 'write' || inputs.mode }}
+          SAFETY_STOP_REHEARSE: ${{ inputs.safety_stop != 'as-set' && inputs.safety_stop || '' }}
+        run: node pipeline/refreshSafetyStop.ts
+
   refresh:
+    needs: safety-stop
     # CIV-5856: contents: push, clear and rebase the bot branches, and auto-merge. pull-requests: open, label and auto-merge
     # them. actions: dispatch ci.yml on them. Issues go to Atlas-Internal with their own token, so none is asked for here.
     permissions:
@@ -57,7 +85,7 @@ jobs:
     # Full runs take about 50-85 minutes.
     timeout-minutes: 180
     env:
-      MODE: ${{ github.event_name == 'schedule' && 'write' || inputs.mode }}
+      MODE: ${{ needs.safety-stop.outputs.mode }}
     steps:
       # CIV-4139: write runs only from main; no-write needs the read-only keys, so a run that can't get them stops here.
       - name: Check the mode
@@ -137,14 +165,15 @@ jobs:
           # values are HISTORY_WEEKEND_PERIOD_SLUGS (pipeline/historyV2Flag.ts), read when ATLAS_HISTORY_WEEKEND_PERIODS is
           # unset, so the refresh and the new-period backfill share one list (CIV-5110).
           # CIV-4139: no-write skips every R2 upload and delete (pipeline/r2.ts) and lists them for the artifact.
+          SAFETY_STOP_REHEARSE: ${{ inputs.safety_stop != 'as-set' && inputs.safety_stop || '' }}
           ATLAS_NO_WRITE: ${{ env.MODE == 'no-write' && '1' || '' }}
           ATLAS_NO_WRITE_LOG: ${{ env.MODE == 'no-write' && format('{0}/no-write-skipped.tsv', runner.temp) || '' }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
           R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
-          R2_ACCESS_KEY_ID: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
+          R2_ACCESS_KEY_ID: ${{ env.MODE == 'write' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ env.MODE == 'write' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
           CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
@@ -408,6 +437,8 @@ jobs:
           echo "::error::The live code wasn't ready for this release. Saved as a pending release: the next daily deploy publishes it (publish-pending-release.yml)."
           exit 1
         env:
+          # CIV-6066: asks GitHub how each old rebuild run ended, before its folder may go.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALLOW_INPUT: ${{ inputs.allow }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -424,6 +455,10 @@ jobs:
         uses: ./.github/actions/change-record
         with:
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
+          r2-bucket-name: ${{ secrets.R2_BUCKET_NAME }}
+          r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       - name: Save the pending release for the daily deploy
         if: ${{ failure() && env.MODE == 'write' && steps.publish.outputs.pending == 'true' }}
@@ -669,6 +704,7 @@ jobs:
           git status --short > "$out/changed-files.txt"
           git diff > "$out/changes.patch"
           cp -r tmp/release-diff "$out/" 2>/dev/null || true
+          cp tmp/atlas-refresh-result.json "$out/" 2>/dev/null || true
           {
             echo "### No-write refresh"
             echo "Skipped R2 writes: $(grep -c . "$out/no-write-skipped.tsv" || true) (puts $(grep -c '^put' "$out/no-write-skipped.tsv" || true), deletes $(grep -c '^delete' "$out/no-write-skipped.tsv" || true))"

@@ -13,7 +13,7 @@ import ModeFilterPillRow from '../../components/ui/ModeFilterPillRow';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { HISTORY_BACK_TO_AGENCIES, HISTORY_NO_TRIPS_LABEL, HISTORY_ROUTE_NOT_COVERED, HISTORY_ROUTE_ORDER_NOTE, NO_ROUTES_LOADED, noRoutesMatchText, historyWeekendPeriodsMissingNote } from '../../../shared/noticeCopy';
 import type { AgencyHistory, RouteHistoryEntry, RouteSnapshot } from './types';
-import { periodMinutes, routeHistorySnapshots } from './historySnapshots';
+import { historyEnds, historyStep, routeHistorySnapshots } from './historySnapshots';
 
 export function HistoryAgencyPanel({
   agencyHistory,
@@ -72,13 +72,12 @@ export function HistoryAgencyPanel({
       .filter(({ snapshot }) => passesHistoryLimit(historyDayPeriodValue(snapshot, view.day, view.period), view.maxHeadway, view.period))
       .map(({ route, snapshot: yearSnapshot }) => {
         if (route.snapshots.length === 0) return null;
-        const valued = routeHistorySnapshots(route).newestFirst.filter(s => periodMinutes(s, view.period, view.day) != null);
-        const first = valued[valued.length - 1];
-        const last = valued[0];
-        const ratio = valued.length > 1 ? periodMinutes(last, view.period, view.day)! / periodMinutes(first, view.period, view.day)! : 1;
+        // CIV-6036: a route whose two ends were read in different ways counts as unchanged in the order.
+        const ends = historyEnds(route, view.period, view.day);
+        const ratio = ends?.comparable ? ends.lastMin / ends.firstMin : 1;
         const worse = ratio > 1.05;
         const better = ratio < 0.95;
-        return { route, first, last, ratio, worse, better, yearSnapshot };
+        return { route, ratio, worse, better, yearSnapshot };
       })
       .filter((r): r is NonNullable<typeof r> => r !== null)
       .filter(({ route }) => historyRouteMatchesQuery(route, q))
@@ -163,8 +162,7 @@ export function HistoryAgencyPanel({
             // The change from the route's previous snapshot, as on the route view's rows (numbers only).
             const oldestFirst = routeHistorySnapshots(route).oldestFirst;
             const previous = oldestFirst[oldestFirst.indexOf(yearSnapshot) - 1];
-            const before = previous ? historyDayPeriodValue(previous, view.day, view.period) : null;
-            const delta = value.kind === 'value' && before?.kind === 'value' ? value.min - before.min : 0;
+            const delta = historyStep(yearSnapshot, previous, view.period, view.day);
             return {
               key: route.routeShortName,
               route: routeLabels({ shortName: route.routeShortName, longName: route.routeName, routeType: route.currentRouteType ?? undefined, agencySlug: route.memberSlug ?? agencyHistory.slug }),
