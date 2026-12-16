@@ -28,7 +28,27 @@ permissions:
   contents: read
 
 jobs:
+  # CIV-6173: stops a write that would cancel a run waiting for the data release queue. Outside the queue on purpose.
+  queue:
+    name: Nothing else is waiting
+    if: inputs.publish && inputs.v2
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+
   verify:
+    needs: queue
+    if: ${{ !cancelled() && (needs.queue.result == 'success' || needs.queue.result == 'skipped') }}
     # A publish waits in the data-release queue, so it never writes atlas/history-config.json beside a release;
     # any other run writes nothing, so it takes a group of its own and waits for nobody.
     concurrency:

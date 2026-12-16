@@ -205,10 +205,28 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+  # CIV-6173: stops a write that would cancel a run waiting for the data release queue. Outside the queue on purpose.
+  queue:
+    name: Nothing else is waiting
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'write'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+
   # Write. Only the tip of main, only with an approved ticket (CIV-1850 archived zips, or CIV-1862 re-downloaded feeds,
   # planned by the same script as its dry run), and only after Ryan's go-ahead.
   write:
-    needs: slugs
+    needs: [slugs, queue]
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'write'
     runs-on: ubuntu-latest
     concurrency:
