@@ -26,6 +26,7 @@ import { PageTitle } from '../components/ui/PageTitle';
 import { MissingPage, useEmbeddedPageData } from './pageShell';
 import { AREA_PAGE_NOT_FOUND_TITLE, VIEW_ON_MAP } from '../../shared/noticeCopy';
 import { agencyArticle } from '../../shared/agencyArticle';
+import { areaRegionName } from '../../shared/areaRegions';
 
 /** Read this page's numbers from the JSON the prerender embedded next to the app root. */
 function readEmbeddedData(slug: string | undefined): AreaPageData | null {
@@ -75,7 +76,7 @@ export default function AreaPage({ data: dataProp }: { data?: AreaPageData }) {
           </p>
           {data.area.note && <p className="mt-3 max-w-2xl text-sm text-[var(--text-muted)]">{data.area.note}</p>}
 
-          <AgencyGroupSection data={data} barNote={AREA_BAR_NOTE} />
+          <AgencyGroupSection data={data} barNote={AREA_BAR_NOTE} place={areaRegionName(data.area)} />
 
           <p className="mt-12 text-sm leading-6 text-[var(--text-dim)]">
             This area is {data.area.officialName}, a {data.area.type === 'CMA' ? 'Statistics Canada census metropolitan area' : 'US Census metropolitan statistical area'}. {areaDatesText(data)}

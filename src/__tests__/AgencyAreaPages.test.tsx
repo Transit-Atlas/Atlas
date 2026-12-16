@@ -238,6 +238,15 @@ describe('AreaPage', () => {
     expect(hsrRow.textContent).toContain(MISSING_VALUE); // no subway routes
   });
 
+  it('says under an agency that only partly serves the area how many routes it runs in all, as region pages do (CIV-1786)', () => {
+    const tagged = (name: string, areas: string[]) => r(name, 3, 10, { areas });
+    const wide: AgencyPageSummary = { ...HSR, slug: 'wide', name: 'Wide Transit', displayName: 'Wide Transit', routeCount: 3, routes: [tagged('1', ['toronto']), tagged('2', ['elsewhere']), tagged('3', ['elsewhere'])] };
+    const home: AgencyPageSummary = { ...HSR, slug: 'home', name: 'Home Transit', displayName: 'Home Transit', routes: [tagged('A', ['toronto']), tagged('B', ['toronto'])] };
+    view(<AreaPage data={buildAreaPageData({ ...AREA, agencies: ['wide', 'home'] }, new Map([['wide', wide], ['home', home]]), null)} />);
+    expect(screen.getByText('1 route in the Greater Toronto and Hamilton Area · 3 total')).toBeTruthy();
+    expect(screen.queryByText(/· 2 total/)).toBeNull();
+  });
+
   it('names the two biggest agencies in the intro past three, each linked to its page, and none up to three (CIV-968)', () => {
     const extra = (slug: string, n: number): AgencyPageSummary => ({ ...HSR, slug, name: `Agency ${slug}`, displayName: `Agency ${slug}`, routes: Array.from({ length: n }, (_, i) => r(`${slug}${i}`, 3, 30)), routeCount: n });
     const four = new Map([[TTC.slug, TTC], [HSR.slug, HSR], ['x', extra('x', 1)], ['y', extra('y', 1)]]);
