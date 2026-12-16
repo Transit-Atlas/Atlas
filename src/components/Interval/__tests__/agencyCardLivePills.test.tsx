@@ -30,6 +30,17 @@ it('each pill counts the rows it leaves, and a mode with none out is greyed in i
   expect(screen.getByTestId('list').textContent).toBe('7');
 });
 
+it('a mode picked then left with none out stays unpicked when one comes back (CIV-6094)', () => {
+  const { rerender } = render(card(['504', '7', '1']));
+  fireEvent.click(pills()[0]);
+  expect(screen.getByTestId('list').textContent!.split(',')).toHaveLength(1);
+  rerender(card(['7']));
+  expect(screen.getByTestId('list').textContent).toBe('7');
+  // A vehicle of the picked mode comes back: the pick does not silently return.
+  rerender(card(['504', '7', '1']));
+  expect(screen.getByTestId('list').textContent).toBe('504,7,1');
+});
+
 it('a greyed pill has no number, cannot be picked, and says why: not followed, or followed with none out', () => {
   const { rerender } = render(card(['504', '7', '1']));
   const labels = () => screen.getAllByRole('button').map(b => (b.textContent ?? '').replace(/\s*\d+$/, '').replace(/,.*$/, ''));

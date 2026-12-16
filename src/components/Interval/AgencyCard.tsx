@@ -120,6 +120,10 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   const [pickedFilter, setActiveFilter] = useState<AgencyRouteFilterKey | null>(null);
   // Live's counts move with the vehicles out: a picked pill that reaches none in the list filters nothing.
   const activeFilter = live && !routeFilters.some(f => f.key === pickedFilter && f.count > 0) ? null : pickedFilter;
+  // Clear the pick itself at that point, so a vehicle coming back does not silently pick the mode again (CIV-6094).
+  useEffect(() => {
+    if (live && pickedFilter && !routeFilters.some(f => f.key === pickedFilter && f.count > 0)) setActiveFilter(null);
+  }, [live, pickedFilter, routeFilters]);
   const [showOtherRoutes, setShowOtherRoutes] = useState(false);
 
   // null until the viewer picks the On-Demand pill or another pill (onDemandPillSelected).
