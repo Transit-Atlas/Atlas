@@ -104,7 +104,7 @@ describe('write permission is given to a job, never to a whole data workflow', (
   it.each([['refresh-feeds.yml', 'refresh'], ['publish-pending-release.yml', 'publish'], ['publish-built-release.yml', 'publish'], ['agency-derived-files.yml', 'rederive']])('%s: read at the top, %s holds exactly what its steps use', (file, job) => {
     const yml = workflow(file);
     expect(yml.permissions).toEqual({ contents: 'read' });
-    expect(Object.entries(yml.jobs!).filter(([, j]) => j.permissions).map(([name, j]) => [name, j.permissions])).toEqual([[job, NEEDS]]);
+    expect(Object.entries(yml.jobs!).filter(([, j]) => j.permissions).map(([name, j]) => [name, j.permissions])).toEqual([[job, NEEDS], ...(file === 'refresh-feeds.yml' ? [['check-live', { actions: 'write' }]] : [])]); // CIV-6237: only starts the went-live check
   });
   it('no workflow asks for contents or pull-requests write, or write-all, at the top', () => {
     for (const { file, yml } of workflows) {

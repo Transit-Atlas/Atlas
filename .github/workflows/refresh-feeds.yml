@@ -1,9 +1,10 @@
 name: "Feeds: download new feeds"
+# The first title is how refresh-monday.yml and the daily health check know the weekly refresh ran: keep it the same as
+# FULL_REFRESH_TITLE in .github/scripts/start-weekly-refresh.mjs.
+run-name: "Feeds: ${{ inputs.mode != 'write' && 'no-write check' || inputs.agencies == '' && 'full refresh' || 'some agencies' }}"
 
+# No `schedule:` here (CIV-6237): refresh-monday.yml starts the weekly refresh, once a week, from two timers.
 on:
-  schedule:
-    # Mondays 06:00 UTC (~01:00 Toronto)
-    - cron: '0 6 * * 1'
   workflow_dispatch:
     inputs:
       agencies:
@@ -21,7 +22,7 @@ on:
         default: false
       # CIV-4139: no-write checks refresh code in the cloud before merge (as live-report-refresh.yml's no-publish): read-only
       # R2 keys, every upload and delete skipped and listed, no pull requests, issues, Linear posts or release; the refreshed
-      # files, the gate report and the list of skipped writes come back as an artifact. The Monday run is always write.
+      # files, the gate report and the list of skipped writes come back as an artifact. refresh-monday.yml starts the Monday run in write mode.
       mode:
         description: 'no-write (default): read-only keys, nothing published, results as an artifact; any branch. write: the real refresh and release; main only.'
         required: true
@@ -50,7 +51,7 @@ env:
 # and never holds up a release (CIV-4139): GitHub keeps one pending run per group, so a shared per-branch group let a
 # queued no-write run be replaced and cancelled unstarted by the next dispatch.
 concurrency:
-  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}-{1}', github.ref, github.run_id) }}
+  group: ${{ inputs.mode == 'write' && 'atlas-data-release' || format('refresh-no-write-{0}-{1}', github.ref, github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -71,7 +72,7 @@ jobs:
       - name: Read the safety stop
         id: plan
         env:
-          REQUESTED_MODE: ${{ github.event_name == 'schedule' && 'write' || inputs.mode }}
+          REQUESTED_MODE: ${{ inputs.mode }}
           SAFETY_STOP_REHEARSE: ${{ inputs.safety_stop != 'as-set' && inputs.safety_stop || '' }}
         run: node pipeline/refreshSafetyStop.ts
 
@@ -743,3 +744,19 @@ jobs:
             failed=1
           fi
           exit "$failed"
+
+  # CIV-6237: the check that refreshed data went live follows a refresh a person started, but GitHub sends it no event for
+  # one its own token started (the Monday refresh and the daily feed check's), so those ask for it here. It files the issue
+  # when the refresh failed, timed out or didn't publish.
+  check-live:
+    needs: [safety-stop, refresh]
+    if: ${{ always() && inputs.mode == 'write' && github.actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the check that this refresh's data went live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run data-landed-check.yml --repo "$GITHUB_REPOSITORY" --ref main -f wait_for_run="$GITHUB_RUN_ID"

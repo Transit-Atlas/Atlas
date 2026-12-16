@@ -20,7 +20,7 @@ describe('Runs that write nothing get their own group and never replace a run th
     expect(groupOf('studio-live-refresh.yml')).toBe("${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && 'studio-live-refresh' || format('studio-live-dry-run-{0}-{1}', github.ref, github.run_id) }}");
   });
   it('refresh-feeds: write in the data-release group, no-write keyed by ref and run id', () => {
-    expect(groupOf('refresh-feeds.yml')).toBe("${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}-{1}', github.ref, github.run_id) }}");
+    expect(groupOf('refresh-feeds.yml')).toBe("${{ inputs.mode == 'write' && 'atlas-data-release' || format('refresh-no-write-{0}-{1}', github.ref, github.run_id) }}");
   });
   it('history-supersede: write in the data-release group, dry run keyed by ref and run id', () => {
     expect(jobGroupOf('history-supersede.yml')).toBe("${{ inputs.mode == 'write' && 'atlas-data-release' || format('history-supersede-dry-run-{0}-{1}', github.ref, github.run_id) }}");
