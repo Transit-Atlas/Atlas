@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { FLOATING_CARD, PANEL_ENTER_TOP, TRANSITION_SLOW } from '../../styles';
 import Reveal from '../ui/Reveal';
 import ActiveDot from '../ui/ActiveDot';
+import { MAP_TOP_BAR_SELECTOR } from '../../mapOverlayLayout';
 import { topBarChipClass } from '../ui/topBarChip';
 import { chipRowClass } from '../ui/Pill';
 import SearchBox from '../ui/SearchBox';
@@ -38,7 +39,7 @@ export interface ChipRowRoom { left: number; right: number; anchorRight: number 
 /** A chip row's room: in the top bar, from the bar's right edge back to the group on its left; elsewhere, its parent box. */
 export function chipRowRoom(el: HTMLElement): ChipRowRoom {
   const rect = el.getBoundingClientRect();
-  const bar = el.closest('[data-map-overlay="top-bar"]');
+  const bar = el.closest(MAP_TOP_BAR_SELECTOR);
   if (bar) {
     const barRect = bar.getBoundingClientRect();
     const keep = bar.firstElementChild?.getBoundingClientRect();
@@ -93,7 +94,7 @@ export function useChipValuesFit(ref: RefObject<HTMLElement | null>, { enabled, 
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(check);
     ro.observe(el);
-    const bar = el.closest('[data-map-overlay="top-bar"]');
+    const bar = el.closest(MAP_TOP_BAR_SELECTOR);
     if (bar) ro.observe(bar);
     if (el.parentElement) ro.observe(el.parentElement);
     const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(check);
