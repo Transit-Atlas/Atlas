@@ -4,7 +4,7 @@ import { viewportCenter, type AgencySearchGroup } from './agencySearch';
 import { buildRouteFacts, labelShortNameOf, type RouteLabel } from '../../shared/routeFacts';
 import { ROUTE_TEXT_MATCH_MAX, routeTextMatchRank, stripLeadingZeros } from '../../shared/routeMatch';
 import { compareRouteNumber, compareSearchRelevance, compareText } from './sortCompare';
-import { searchFold } from '../../shared/areaSearch';
+import { searchFold } from '../../shared/searchFold';
 import type { SearchRoutesFile, SearchStopsFile } from '../../shared/searchIndex';
 import { metresBetween } from '../../shared/geoDistance';
 
@@ -94,9 +94,9 @@ export function isRoutePrimaryQuery(query: string): boolean {
 
 /** Exact agency slug or display name — user is searching for the agency, not every route. */
 export function isStrongAgencyQuery(query: string, agencies: AgencySearchGroup[]): boolean {
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query);
   if (!q || agencies.length === 0) return false;
-  return agencies.some(a => a.slug === q || a.name.toLowerCase() === q);
+  return agencies.some(a => searchFold(a.slug) === q || searchFold(a.name) === q);
 }
 
 /** Most route hits are only because the agency slug matched, not the route fields. */
@@ -110,9 +110,9 @@ function routesAreMostlyAgencySlugMatches(routes: RouteSearchResult[]): boolean 
  *  an incidental match somewhere in its city list. This is what makes "los ang" mean LA Metro
  *  rather than any stop or route that happens to have "Los Angeles" in its name (#203). */
 function matchesAgencyPrimaryCity(query: string, agencies: AgencySearchGroup[]): boolean {
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query);
   if (!q) return false;
-  return agencies.some(a => (a.cities?.[0] ?? '').toLowerCase().includes(q));
+  return agencies.some(a => searchFold(a.cities?.[0] ?? '').includes(q));
 }
 
 /** Agency should lead the list and implicit slug-only route matches should be hidden. */
@@ -157,7 +157,8 @@ export function collapseVariantFamilies(
   routes: RouteSearchResult[],
   query: string,
 ): RouteSearchResult[] {
-  const qNorm = stripLeadingZeros(query.trim().toLowerCase());
+  const compactFolded = (t: string) => stripLeadingZeros(searchFold(t).replace(/\s+/g, ''));
+  const qNorm = compactFolded(query);
   const groups = new Map<string, RouteSearchResult[]>();
   const order: (RouteSearchResult | string)[] = [];
 
@@ -178,7 +179,7 @@ export function collapseVariantFamilies(
     const members = groups.get(item)!;
     const hasLettered = members.some(r => VARIANT_SUFFIX_RE.test((r.routeShortName ?? '').toUpperCase()));
     if (members.length < 2 || !hasLettered) { out.push(...members); continue; }
-    const exact = members.find(r => stripLeadingZeros((r.routeShortName ?? '').toLowerCase()) === qNorm);
+    const exact = members.find(r => compactFolded(r.routeShortName ?? '') === qNorm);
     // Typing a specific lettered variant ("1b") keeps that row alone; an exact
     // base match ("1") still represents — and badges — the whole family.
     if (exact && VARIANT_SUFFIX_RE.test((exact.routeShortName ?? '').toUpperCase())) {
@@ -213,27 +214,28 @@ export function prepareRouteResultsForDisplay(
 
 /** Lower rank = better match. */
 export function routeQueryMatchRank(p: ShapeProperties, query: string): number {
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query);
   if (!q) return 99;
   // The route ID only counts where riders see it: as the route's number when it has no number or name (labelShortNameOf).
   // A hidden ID never matches: UTA 240's ID 34504 made it a result for "504" (#1183).
   const visibleId = labelShortNameOf(p) === p.routeId ? p.routeId ?? '' : '';
   const rank = routeTextMatchRank({ shortName: p.routeShortName, longName: p.routeLongName, visibleId }, q);
   if (rank <= ROUTE_TEXT_MATCH_MAX) return rank;
-  const agencySlug = ((p as { agencySlug?: string }).agencySlug ?? '').toLowerCase();
+  const agencySlug = searchFold((p as { agencySlug?: string }).agencySlug ?? '');
   if (agencySlug.startsWith(q)) return 7;
   return 8;
 }
 
 export function matchesRouteQuery(p: ShapeProperties, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
+  const q = searchFold(query);
+  if (!query.trim()) return true;
+  if (!q) return false;
   if (routeQueryMatchRank(p, q) <= ROUTE_TEXT_MATCH_MAX) return true;
   const cIds = (p as { routeIds?: string[] }).routeIds;
-  if (cIds?.some(r => r.toLowerCase().includes(q))) return true;
+  if (cIds?.some(r => searchFold(r).includes(q))) return true;
   const cNames = (p as { corridorShortNames?: string[] }).corridorShortNames;
-  if (cNames?.some(n => n.toLowerCase().includes(q))) return true;
-  const agencySlug = ((p as { agencySlug?: string }).agencySlug ?? '').toLowerCase();
+  if (cNames?.some(n => searchFold(n).includes(q))) return true;
+  const agencySlug = searchFold((p as { agencySlug?: string }).agencySlug ?? '');
   return agencySlug.startsWith(q);
 }
 
@@ -242,7 +244,7 @@ export function searchRouteResults(
   query: string,
   bounds: ViewportBounds | null,
 ): RouteSearchResult[] {
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query);
   if (!q) return [];
 
   const byDisplay = new Map<string, {
@@ -383,11 +385,11 @@ export function matchesStopQuery(
   stopCode: string | null,
   query: string
 ): number | null {
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query);
   if (!q) return null;
 
-  const name = stopName.toLowerCase();
-  const code = (stopCode ?? '').toLowerCase();
+  const name = searchFold(stopName);
+  const code = searchFold(stopCode ?? '');
 
   if (code === q) return 0;
   if (code.startsWith(q)) return 1;
@@ -404,7 +406,7 @@ export function searchStopResults(
   bounds: ViewportBounds | null,
   routeNamesMap: Map<string, string>,
 ): StopSearchResult[] {
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query);
   if (!q) return [];
 
   const rawResults: (StopSearchResult & { hubId?: string })[] = [];
@@ -524,7 +526,7 @@ export function searchIndexRouteResults(
   bounds: ViewportBounds | null,
   agencyNameOf: (slug: string) => string | null,
 ): RouteSearchResult[] {
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query);
   if (!q) return [];
   const out: RouteSearchResult[] = [];
   for (const [agencyIndex, routeId, short, long, routeType, lat, lon] of file.routes) {
@@ -592,8 +594,7 @@ export function searchIndexStopResults(
     if (!agencyName) continue;
     for (const row of rows) {
       const stopName = String(row[0]);
-      // Folded both sides, so "eglise" finds "Église".
-      const matchRank = matchesStopQuery(searchFold(stopName), null, q);
+      const matchRank = matchesStopQuery(stopName, null, q);
       if (matchRank === null) continue;
       for (let i = 1; i + 2 < row.length; i += 3) {
         const stopId = String(row[i]);

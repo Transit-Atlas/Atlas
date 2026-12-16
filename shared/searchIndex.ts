@@ -10,12 +10,12 @@
  * - `atlas/search/pages/{hash}.json` and `atlas/search/stops/{hash}.json`: content-addressed, so a
  *   release uploads only the files that changed and older releases keep working.
  */
-import { searchFold } from './areaSearch';
+import { searchFold } from './searchFold';
 
 export const SEARCH_INDEX_VERSION = 1;
 export const SEARCH_CONTENT_PREFIX = 'atlas/search';
 
-/** Words too common to be worth a split of their own; a name is still found by its other words. */
+/** Words too common to be worth a split of their own. */
 export const SEARCH_COMMON_WORDS: ReadonlySet<string> = new Set((
   'and the ave avenue blvd boulevard street road drive hwy highway pkwy parkway way lane court place '
   + 'after before opp opposite north south east west northbound southbound eastbound westbound '
@@ -30,9 +30,17 @@ export function searchWords(text: string): string[] {
   return searchFold(text).match(/[0-9a-z]+/g) ?? [];
 }
 
-/** Words a stop name is filed under: long enough and not common. */
+/**
+ * Words a stop name is filed under: long enough and not common. A name made only of common or
+ * short words ("North Station", "Bay St", "96 St") is filed under its whole folded name joined
+ * as one word instead, so typing that name finds it without a split for every common word.
+ */
 export function indexedWords(name: string): string[] {
-  return [...new Set(searchWords(name).filter(w => w.length >= SEARCH_MIN_WORD && !SEARCH_COMMON_WORDS.has(w)))];
+  const words = searchWords(name);
+  const indexed = [...new Set(words.filter(w => w.length >= SEARCH_MIN_WORD && !SEARCH_COMMON_WORDS.has(w)))];
+  if (indexed.length > 0) return indexed;
+  const folded = words.join('');
+  return folded.length >= SEARCH_MIN_WORD ? [folded] : [];
 }
 
 /** Splits are divided by one more character while too large, up to keys this long. */

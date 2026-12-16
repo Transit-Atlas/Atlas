@@ -6,6 +6,7 @@ import ActiveDot from '../ui/ActiveDot';
 import { topBarChipClass } from '../ui/topBarChip';
 import { chipRowClass } from '../ui/Pill';
 import SearchBox from '../ui/SearchBox';
+import { searchFold } from '../../../shared/searchFold';
 
 /**
  * The top bar's chip with its dropdown, one for every map view (CIV-1828): the main map's Frequency, Day, Time and Mode
@@ -109,12 +110,12 @@ export function ChipOptions({ options, value, onPick, search }: {
     );
   });
   if (!search) return <>{rows(options)}</>;
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query);
   return (
     <>
       <SearchBox value={query} onChange={setQuery} placeholder={search.placeholder} autoFocus />
       <div className="max-h-64 overflow-y-auto custom-scrollbar flex flex-col gap-1">
-        {rows(q ? options.filter(o => search.text(o).toLowerCase().includes(q)) : options)}
+        {rows(query.trim() ? options.filter(o => q !== '' && searchFold(search.text(o)).includes(q)) : options)}
       </div>
     </>
   );

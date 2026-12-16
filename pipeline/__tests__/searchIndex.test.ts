@@ -75,6 +75,38 @@ describe('search index stops (CIV-1048)', () => {
     expect(queryStopKey('st', sizeOf)).toBeNull();
     expect(indexedWords('Union Station')).toEqual(['union']);
   });
+
+  it('files a stop made only of common words under its whole folded name', () => {
+    expect(indexedWords('North Station')).toEqual(['northstation']);
+    expect(indexedWords('South Station')).toEqual(['southstation']);
+    expect(indexedWords('Bay St')).toEqual(['bayst']);
+    const mbta: SearchAgencyInput = {
+      slug: 'mbta',
+      routes: { features: [] },
+      stops: {
+        n: { name: 'North Station', lat: 42.36, lon: -71.06 },
+        s: { name: 'South Station', lat: 42.35, lon: -71.05 },
+      },
+    };
+    const splits = buildSearchStops([mbta]);
+    expect(splits.get('nor')).toEqual({ mbta: [['North Station', 'n', 42.36, -71.06]] });
+    expect(splits.get('sou')).toEqual({ mbta: [['South Station', 's', 42.35, -71.05]] });
+    // The query side derives the same key, divided the same way when a split was divided.
+    expect(queryStopKey('South Station', k => (splits.has(k) ? 1 : undefined))).toBe('sou');
+    expect(queryStopKey('north station', k => (k === 'nort' ? 1 : undefined))).toBe('nort');
+    // A fallback split too large divides by the folded name's next characters, as queryStopKey expects.
+    const norths: SearchAgencyInput = {
+      slug: 'mbta',
+      routes: { features: [] },
+      stops: {
+        a: { name: 'North Station', lat: 1, lon: 1 },
+        b: { name: 'North Ave', lat: 2, lon: 2 },
+      },
+    };
+    const divided = buildSearchStops([norths], 10);
+    expect([...divided.keys()].sort()).toEqual(['northa', 'norths']);
+    expect(queryStopKey('North Ave', k => (divided.has(k) ? 1 : undefined))).toBe('northa');
+  });
 });
 
 describe('search index upload (CIV-1048)', () => {
