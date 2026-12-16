@@ -264,6 +264,8 @@ export function needPeriod(p: unknown, nowToo = false) {
 export function window(args: Args): { start: number; end: number; label: string; periods: string[] } | null {
   if (args.from_time == null && args.to_time == null) return null;
   const start = data.parseClock(args.from_time ?? '0:00'), clockEnd = data.parseClock(args.to_time ?? '24:00');
+  // Both times given and equal spans nothing, not a day: say so instead of reading it as 24 hours past midnight.
+  if (args.from_time != null && args.to_time != null && start != null && start === clockEnd) throw inputError('Give an end time after the start time: from_time and to_time are the same, so the window spans nothing. To run past midnight, give the end earlier on the clock, such as "22:00" and "04:00".');
   // A window that ends earlier on the clock runs past midnight (10 PM to 4 AM), read as the schedule writes it (to 28:00).
   const end = clockEnd != null && start != null && clockEnd <= start && clockEnd + MINUTES_PER_DAY - start <= MINUTES_PER_DAY ? clockEnd + MINUTES_PER_DAY : clockEnd;
   if (start == null || end == null || end <= start) throw inputError('Give the window as from_time and to_time, such as "10:00" and "18:00", or "22:00" and "04:00" past midnight.');
