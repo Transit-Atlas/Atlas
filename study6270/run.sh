@@ -2,6 +2,7 @@
 # Study CIV-6270: one agency, five runs of the real refresh in no-write mode.
 set -uo pipefail
 LABEL="agency $1"; SLUG="$(sed -n "$1p" "$GITHUB_WORKSPACE/new/study6270/list.txt")"; NEW="$GITHUB_WORKSPACE/new"; OLD="$GITHUB_WORKSPACE/old"; W="$RUNNER_TEMP/w"; mkdir -p "$W/cache" "$W/bin"
+if [ "$1" = 8 ]; then cd "$NEW" && npx tsx study6270/extra.ts "$SLUG" "$W" && python3 -I study6270/cmp.py "$W/old.zip" "$W/new.zip" | cut -c1-420; exit; fi
 CFG="$NEW/config/agencies/$SLUG.json"
 START="$(jq -r .heldFeedStart "$CFG")"
 [ "$START" = "$(jq -r .heldFeedStart "$OLD/config/agencies/$SLUG.json")" ] || { echo "start dates differ"; exit 1; }
