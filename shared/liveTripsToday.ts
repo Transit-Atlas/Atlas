@@ -10,13 +10,13 @@
  * too much to read for one card. The reader takes the saved hours, and works out only the current hour and the newest few
  * with no saved file from their single snapshots.
  */
-import { SPARKLINE_HOURS } from './config.js';
 import { metresBetween } from './geoDistance.js';
 import { HOUR_SEC } from './liveArchivePack.js';
 import type { LiveSnapshotV2 } from './liveContract.js';
 import { liveSlotKey, slotsBack } from './liveSlots.js';
 import { parseSnapshot, type LiveStore } from './liveSource.js';
 import { serviceDayStartEpoch } from './liveVehicleDelay.js';
+import { SPARKLINE_HOURS } from './rules/periods.js';
 import { LIVE_MOVED_M, LIVE_TRIPS_TODAY_MIN_HOUR_SHARE, LIVE_TRIPS_TODAY_READ_HOURS, LIVE_TRIPS_TODAY_SAMPLE_SEC } from './rules/live.js';
 
 type Place = readonly [lat: number, lon: number];
