@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels its older run. Every other run (main, or dispatched) has a group of its own, so
+# it is never cancelled: main's is the guard gate, and a dispatched one reports a bot pull request's check (CIV-1029).
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 # CIV-5851: the checks run as parallel jobs instead of one serial job; the test job is sharded
 # 4 ways across the matrix (`vitest run --shard=<n>/4`, passed through `npm run test --`). Every
 # job repeats checkout -> setup-node (npm cache) -> npm ci, as the one job did, because jobs
