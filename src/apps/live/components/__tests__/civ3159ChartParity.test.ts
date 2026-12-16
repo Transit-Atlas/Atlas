@@ -89,6 +89,10 @@ describe('CIV-3159 Studio and map parity', () => {
     expect(read('src/components/Interval/cardUi/sidebarLayout.tsx')).toMatch(/<SectionHeaderEnd>\{end\}<\/SectionHeaderEnd>/);
   });
 
+  it('says the typical gap once: the spacing line takes the place of its row (CIV-5473, CIV-5991)', () => {
+    expect(read('src/apps/live/components/tool/useLiveBody.tsx')).toContain("spacingLine ? weekTiles.filter(k => k.key !== 'typicalGap') : weekTiles");
+  });
+
   it('leaves the Bunching note off the week table (CIV-5473)', () => {
     const week = read('src/apps/live/components/WeekTable.tsx');
     // CIV-5473 (Ryan: "the amount of fine print here too omfg"): Bunching's definition left the week table for Learn more and the glossary.

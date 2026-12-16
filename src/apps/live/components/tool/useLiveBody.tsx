@@ -155,12 +155,14 @@ function routeWidgets({ v3, dir, band, route, inStudio, held, lateNote, agency }
 }): PanelWidget[] {
   const hours = routeLateHours(v3);
   const hasRunTime = !!v3.runningTime?.bands[band]?.[String(dir)];
-  const tiles = weekly(v3, band, inStudio);
+  const weekTiles = weekly(v3, band, inStudio);
   // CIV-3478: the diversion line carries a Learn more that opens the Service change explainer, filled in from the stored diversion.
   const diversionKey = held === DIVERSION_LINE && LIVE_DIVERSIONS[liveRouteKey(agency, route)] ? liveRouteKey(agency, route) : null;
   const onHeldLearnMore = diversionKey ? () => window.dispatchEvent(new CustomEvent(OPEN_SERVICE_CHANGE_EVENT, { detail: diversionKey })) : undefined;
   // CIV-5991: spacing near normal yet many trips count as late: the shared line leads the week's figures (the MCP's route_reliability carries the same line for this band).
   const spacingLine = nearNormalSpacingLateLine(v3, band);
+  // CIV-5473: that line gives the typical gap itself (weekdays), so the table's Typical gap row (all seven days) steps aside: one spacing figure, said once.
+  const tiles = spacingLine ? weekTiles.filter(k => k.key !== 'typicalGap') : weekTiles;
   const weekLeft = excludingDays(v3.weekly);
   // #1490: the panel names the left-out days once; late by hour adds its own note only when its days differ from the week table's.
   const hourLeft = routeLeftOut(v3);
