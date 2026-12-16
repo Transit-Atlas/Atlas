@@ -1,0 +1,190 @@
+name: "Study: 4 or 8 test parts (CIV-6187)"
+# Measurement only, never merged: runs the test suite split four ways, one setup after another. No keys, writes nothing.
+on:
+  push:
+    tags: ['study/**']
+permissions:
+  contents: read
+jobs:
+  r1-asnow-4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$GITHUB_WORKSPACE/_atlas-internal" && echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          STUDY_EVEN: '0'
+        run: npm run test -- --shard=${{ matrix.shard }}/4
+  r1-asnow-8:
+    needs: r1-asnow-4
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$GITHUB_WORKSPACE/_atlas-internal" && echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          STUDY_EVEN: '0'
+        run: npm run test -- --shard=${{ matrix.shard }}/8
+  r1-even-4:
+    needs: r1-asnow-8
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$GITHUB_WORKSPACE/_atlas-internal" && echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          STUDY_EVEN: '1'
+        run: npm run test -- --shard=${{ matrix.shard }}/4
+  r1-even-8:
+    needs: r1-even-4
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$GITHUB_WORKSPACE/_atlas-internal" && echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          STUDY_EVEN: '1'
+        run: npm run test -- --shard=${{ matrix.shard }}/8
+  r2-asnow-4:
+    needs: r1-even-8
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$GITHUB_WORKSPACE/_atlas-internal" && echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          STUDY_EVEN: '0'
+        run: npm run test -- --shard=${{ matrix.shard }}/4
+  r2-asnow-8:
+    needs: r2-asnow-4
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$GITHUB_WORKSPACE/_atlas-internal" && echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          STUDY_EVEN: '0'
+        run: npm run test -- --shard=${{ matrix.shard }}/8
+  r2-even-4:
+    needs: r2-asnow-8
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$GITHUB_WORKSPACE/_atlas-internal" && echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          STUDY_EVEN: '1'
+        run: npm run test -- --shard=${{ matrix.shard }}/4
+  r2-even-8:
+    needs: r2-even-4
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$GITHUB_WORKSPACE/_atlas-internal" && echo "ATLAS_INTERNAL_DIR=$GITHUB_WORKSPACE/_atlas-internal" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          STUDY_EVEN: '1'
+        run: npm run test -- --shard=${{ matrix.shard }}/8
