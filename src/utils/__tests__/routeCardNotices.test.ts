@@ -30,21 +30,20 @@ describe('routeCardNotices (CIV-1200)', () => {
     expect(n.footer.map(f => [f.code, f.place])).toEqual([['N7', 3], ['N6', 3], ['N25', 3], ['N2', 3], ['N4', 3], ['N1', 3]]);
   });
 
-  it('N148: a route on a holiday or break week says so, with its last day where the feed shows one (CIV-6069)', () => {
+  it('N148: a route on a holiday or break week says so, with its last day, and nothing where the file shows none (CIV-6069)', () => {
     vi.useFakeTimers({ now: new Date('2026-12-22T17:00:00Z') });
     const footer = (extra: Record<string, unknown>, more: Partial<RouteCardNoticeInput> = {}) => routeCardNotices({ ...base, ...more, directions: [{ headsign: 'A' } as any, { headsign: 'B', ...extra } as any] }).footer;
     expect(footer({ temporaryService: true, temporaryUntil: '2027-01-03' })).toEqual([{ code: 'N148', text: temporaryScheduleNotice('route', '2027-01-03'), place: 3 }]);
-    expect(footer({ temporaryService: true })).toEqual([{ code: 'N148', text: temporaryScheduleNotice('route'), place: 3 }]);
+    expect(footer({ temporaryService: true })).toEqual([]);
     expect(footer({})).toEqual([]);
     // An ended timetable says more, so it stands alone.
-    expect(footer({ temporaryService: true }, { routeIsStale: true, expDateStr: 'May 1, 2026' }).map(f => f.code)).toEqual(['N2']);
+    expect(footer({ temporaryService: true, temporaryUntil: '2027-01-03' }, { routeIsStale: true, expDateStr: 'May 1, 2026' }).map(f => f.code)).toEqual(['N2']);
     // It shows through its last day where the agency is, and goes the day after, even where the data still carries it.
     const dated = { temporaryService: true, temporaryUntil: '2027-01-03' }, toronto = { agency: { timezone: 'America/Toronto' } };
     vi.setSystemTime(new Date('2027-01-04T04:30:00Z'));
     expect(footer(dated, toronto)).toHaveLength(1);
     vi.setSystemTime(new Date('2027-01-04T05:30:00Z'));
     expect(footer(dated, toronto)).toEqual([]);
-    expect(footer({ temporaryService: true }, toronto)).toHaveLength(1);
     vi.useRealTimers();
   });
 

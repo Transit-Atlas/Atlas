@@ -60,7 +60,7 @@ export interface RouteProperties {
   noRouteShape?: boolean;
   /** CIV-6069: the route's own trips on this day type differ from its ordinary weeks (a holiday or break week). */
   temporaryService?: boolean;
-  /** The last day of that temporary schedule (ISO date); left out where the feed doesn't show the usual service coming back. */
+  /** The last day of that temporary schedule (ISO date). The card shows no note without it. */
   temporaryUntil?: string;
   /** CIV-1006: riders must book ahead (pipeline/bookedRoutes.ts); the route reads as on-demand. */
   bookingRequired?: boolean;

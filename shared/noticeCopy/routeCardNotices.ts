@@ -24,12 +24,10 @@ export function expiredFeedNotice(agencyName: string, expDateStr?: string, manua
 }
 
 // N148 temporary-schedule (CIV-6069): the week the map reads is a holiday or break week for this route or agency. The one source for
-// the route card, the agency card and the MCP. `until` is the last day of the temporary schedule, left out where the feed
-// doesn't show the usual service coming back.
-export const temporaryScheduleNotice = (subject: 'route' | 'agency', until?: string | null): string => {
-  const day = monthDay(until);
-  return `This ${subject} is on a temporary schedule${day ? ` until ${day}` : ''}.`;
-};
+// the route card, the agency card and the MCP. `until` is the last day of the temporary schedule; with none known
+// there is no note (temporaryScheduleUntil).
+export const temporaryScheduleNotice = (subject: 'route' | 'agency', until: string): string =>
+  `This ${subject} is on a temporary schedule until ${monthDay(until)}.`;
 
 /**
  * A time range kept on one line in running text (#1133): no break at its dash ("7–" / "11 PM") or before

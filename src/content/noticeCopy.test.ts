@@ -74,10 +74,9 @@ describe('approved notice wording (CIV-1045)', () => {
     expect(nightNoRoutesNotice(30)).toBe('No routes here run every 30 min or better from 2–5 AM.');
   });
 
-  it('N148: the temporary schedule sentence, for a route or an agency, with and without its last day (CIV-6069)', () => {
+  it('N148: the temporary schedule sentence, for a route or an agency, with its last day (CIV-6069)', () => {
     expect(temporaryScheduleNotice('route', '2027-01-03')).toBe('This route is on a temporary schedule until Jan 3.');
     expect(temporaryScheduleNotice('agency', '20270103')).toBe('This agency is on a temporary schedule until Jan 3.');
-    expect(temporaryScheduleNotice('route')).toBe('This route is on a temporary schedule.');
   });
 
   it('N147: the map\'s frequency filter leaves no route in view (CIV-5801)', () => {

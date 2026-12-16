@@ -90,13 +90,15 @@ export function isExpiredFeedExpiry(expiry: string | null | undefined, today = t
 }
 
 /**
- * CIV-6069: whether a route or agency is still on its temporary schedule today. Its last day passing ends the note even where
- * a late refresh left the field in the data; with no last day known, the note stays until the data changes.
+ * CIV-6069: the last day of the temporary schedule a route or agency is on today, or null when it isn't on one. Only a schedule
+ * whose end the agency's own file shows counts (Ryan, 2026-12-16), so there is no note without a date. Its last day passing ends
+ * the note even where a late refresh left the fields in the data.
  */
-export function onTemporarySchedule(
+export function temporaryScheduleUntil(
   p: { temporaryService?: boolean; temporaryUntil?: string | null }, agency: { timezone?: string | null } = {}, now: Date = runNow(),
-): boolean {
-  return p.temporaryService === true && !isExpiredFeedExpiry(p.temporaryUntil?.replace(/-/g, ''), agencyTodayYmd(agency, now));
+): string | null {
+  if (p.temporaryService !== true || !p.temporaryUntil) return null;
+  return isExpiredFeedExpiry(p.temporaryUntil.replace(/-/g, ''), agencyTodayYmd(agency, now)) ? null : p.temporaryUntil;
 }
 
 /** UTC calendar date in the same YYYYMMDD form used by GTFS metadata. */
