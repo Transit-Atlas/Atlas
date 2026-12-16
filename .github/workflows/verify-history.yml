@@ -29,19 +29,19 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
     # A publish waits in the data-release queue, so it never writes atlas/history-config.json beside a release;
     # any other run writes nothing, so it takes a group of its own and waits for nobody.
     concurrency:
       group: ${{ (inputs.publish && inputs.v2) && 'atlas-data-release' || format('verify-history-{0}', github.run_id) }}
       cancel-in-progress: false
-    env:
-      PUBLISH: ${{ inputs.publish }}
-      V2: ${{ inputs.v2 }}
-      DRY_RUN: ${{ inputs.dry_run }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Check the inputs
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          V2: ${{ inputs.v2 }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           [ "$PUBLISH" != true ] || [ "$V2" = true ] || { echo "publish needs v2: tick v2 as well, or untick publish."; exit 1; }
           [ "$PUBLISH" != true ] || [ "$DRY_RUN" != true ] || { echo "publish and dry_run cannot be combined; untick dry_run to publish."; exit 1; }
