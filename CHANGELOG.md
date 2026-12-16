@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP says more of what it knows**: how many routes meet a frequency, which routes run all night instead of showing empty times, the hours of each part of the day in a route's history, what a "similar" agency means, and that its on-demand zones are only the mapped ones.
 - **The MCP says why two of its route counts differ**: its ranking counts the routes the map keeps at a frequency, while an agency's own list sets aside the ones whose schedule reads slower, so Vancouver had 3 in one and 1 in the other.
 - **The Settings button stays put when you leave Studio for the map**: it used to blink out and back because each screen drew its own copy; now one button stays while the chips around it fold.
 - **The map's Day reads the agency's day while Time is on Now**: it took your own day, so a viewer ahead of the agency saw the wrong day's service beside the agency's time of day, a page left open kept yesterday's day past 6 AM, and a first visit on a Saturday kept opening on Saturday service.
