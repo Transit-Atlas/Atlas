@@ -104,14 +104,16 @@ jobs:
             -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
       # run may have moved) is what checkout can always fetch. After the status step, so a checkout failure
-      # never stops the result being recorded.
+      # never stops the result being recorded. Clean-up never fails the run: the result is the status above.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: always()
+        continue-on-error: true
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Delete the batch/ tag
         if: always()
+        continue-on-error: true
         uses: ./.github/actions/delete-tag-if-unchanged
         with:
           tag: ${{ github.ref_name }}
