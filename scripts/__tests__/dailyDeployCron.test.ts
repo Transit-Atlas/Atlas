@@ -27,7 +27,7 @@ describe('the daily deploy starts from the Cloudflare cron (CIV-3277)', () => {
     expect(DAILY_DEPLOY_UTC.hour).toBeLessThan(start + hours);
     expect(workflowsFor(Date.UTC(2026, 11, 4, 10, 5))).toEqual(['uptime-check.yml', 'vercel-daily-deploy.yml']);
     expect(workflowsFor(Date.UTC(2026, 11, 4, 10, 20))).toEqual(['uptime-check.yml']);
-    expect(workflowsFor(Date.UTC(2026, 11, 4, 22, 5))).toEqual(['uptime-check.yml']);
+    expect(workflowsFor(Date.UTC(2026, 11, 4, 22, 5))).not.toContain('vercel-daily-deploy.yml'); // only asks whether one may start (CIV-5857)
   });
 
   it('starts the weekly MCP question bank on Mondays at 12:05 UTC, after the deploy (CIV-3199)', () => {
