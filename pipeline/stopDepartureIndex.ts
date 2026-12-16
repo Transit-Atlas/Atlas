@@ -650,33 +650,14 @@ export function runFrequencyExpansion(ctx: FrequencyExpansionContext) {
       .join('>');
   const scheduleKey = (trip: { trip_id: string; route_id: string; service_id: string; direction_id?: string | number | null }) =>
     `${trip.route_id}::${trip.service_id}::${String(trip.direction_id ?? '')}::${stopPatternByTripId(trip.trip_id)}`;
-  // Frequency offsets anchor on the first timed stop (the lowest stop_sequence with a time), as
-  // phase 1 defines a trip's origin, not on the earliest time anywhere in the template: a template
-  // whose first stop reads 06:00 while a later stop reads 00:00 would otherwise shift its first
-  // stop's generated departures by that difference. The span stays earliest-to-latest, as phase 1
-  // measures it, so the single-trip rule reads the same span at both levels.
-  const firstTimedDepartureByTripId = new Map<string, number | undefined>();
-  const firstTimedDeparture = (tripId: string): number | undefined => {
-    if (!firstTimedDepartureByTripId.has(tripId)) {
-      let first: number | undefined;
-      const ordered = [...(stopTimesByTripId.get(tripId) ?? [])].sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
-      for (const st of ordered) {
-        const mins = t2m(st.departure_time || st.arrival_time);
-        if (mins !== null) { first = mins; break; }
-      }
-      firstTimedDepartureByTripId.set(tripId, first);
-    }
-    return firstTimedDepartureByTripId.get(tripId);
-  };
   type FrequencyTemplate = { tripId: string; first: number; tripSpan: number | undefined; windows: FrequencyWindow[]; offsets: number[]; departures: number };
   const templatesByKey = new Map<string, FrequencyTemplate[]>();
   for (const [tripId, windows] of frequencyRowsByTripId) {
-    const first = firstTimedDeparture(tripId);
+    const first = firstDepartureByTripId.get(tripId);
     const trip = tripById.get(tripId);
     if (first === undefined || !trip) continue;
     const last = lastDepartureByTripId.get(tripId);
-    const earliest = firstDepartureByTripId.get(tripId);
-    const tripSpan = last === undefined || earliest === undefined ? undefined : last - earliest;
+    const tripSpan = last === undefined ? undefined : last - first;
     const offsets = expandTripFrequencyOffsets(first, windows, tripSpan);
     const key = scheduleKey(trip);
     const list = templatesByKey.get(key) ?? [];
@@ -690,7 +671,7 @@ export function runFrequencyExpansion(ctx: FrequencyExpansionContext) {
       if (frequencyRowsByTripId.has(trip.trip_id) || !templateRoutes.has(trip.route_id)) continue;
       const key = scheduleKey(trip);
       if (!templatesByKey.has(key)) continue;
-      const first = firstTimedDeparture(trip.trip_id);
+      const first = firstDepartureByTripId.get(trip.trip_id);
       if (first === undefined) continue;
       const starts = scheduledStartsByKey.get(key) ?? [];
       starts.push(first);
