@@ -178,7 +178,7 @@ ok: true
    "breaks": [
     "1:50 PM–3:50 PM",
     "5:50 PM–7:20 PM",
-    "10 PM–10:20 PM"
+    "7:20 PM–10 PM"
    ],
    "from": "Alliford Bay (Moresby Island)",
    "lastAtLineStop": {
@@ -193,7 +193,7 @@ ok: true
    "breaks": [
     "9:50 AM–11:20 AM",
     "2:20 PM–4:20 PM",
-    "10:30 PM–10:50 PM"
+    "7:50 PM–10:30 PM"
    ],
    "from": "Skidegate (Graham Island) Ferry Terminal",
    "lastAtLineStop": {
@@ -207,7 +207,9 @@ ok: true
  "service": {
   "first": "7 AM",
   "last": "10:30 PM",
-  "breaks": []
+  "breaks": [
+   "7:50 PM–10 PM"
+  ]
  },
  "branches": [
   {
