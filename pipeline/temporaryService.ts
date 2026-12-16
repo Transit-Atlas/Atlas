@@ -3,13 +3,13 @@
  * card can say so and until when. Read from the agency's own file: the day the card shows against the same weekday in the weeks
  * around it, so a Wednesday is never compared with a Monday.
  */
-import type { GtfsCalendar, GtfsCalendarDate, DayType } from '../types/gtfs.js';
+import type { DayType } from '../types/gtfs.js';
 import { WEEKDAYS } from '../shared/rules/days.js';
 import { lineKeyOf } from './dropGuard.js';
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
-import { calendarRowsAndChanges, dayNumber, HOLIDAY_WEEK_TRIP_SHARE, MIN_NEW_PERIOD_WEEKS, runningServices, WINDOW_WEEKS_AFTER, ymdOf } from './service-days/days.js';
+import { dayNumber, HOLIDAY_WEEK_TRIP_SHARE, MIN_NEW_PERIOD_WEEKS, WINDOW_WEEKS_AFTER, ymdOf } from './service-days/days.js';
 import { isHolidayWeekday, isPublicHoliday, weekHasHoliday } from './service-days/publicHolidays.js';
-import { mondayOf, type LineService } from './ordinaryService.js';
+import { lineTripsByDay, mondayOf, type LineService, type LineServiceInput } from './ordinaryService.js';
 
 /** A smaller change than this share of the ordinary trips isn't marked (a trip or two either way: Spokane's 4, 125 and 123). */
 export const TEMPORARY_MIN_CHANGE = 0.1;
@@ -27,33 +27,8 @@ export interface TemporaryService { until?: string; now: number; ordinary: numbe
  * December 20), so it isn't marked. A line with no weekday trips all week is in it too, with `now` 0: no row to mark, but the
  * agency's own note counts it. Pure.
  */
-export function temporaryServiceByLine(input: {
-  calendar: readonly GtfsCalendar[];
-  calendarDates: readonly GtfsCalendarDate[];
-  trips: ReadonlyArray<{ route_id: string; service_id: string }>;
-  routes: ReadonlyArray<{ route_id: string; route_short_name?: string }>;
-  /** The read week: Monday first, null for a day left out. */
-  weekDates: readonly (string | null)[];
-  region?: string | null;
-}): Record<string, Partial<Record<DayType, TemporaryService>>> {
-  const lineOf = new Map(input.routes.map(r => [r.route_id, lineKeyOf({ routeId: r.route_id, routeShortName: r.route_short_name })]));
-  const perService = new Map<string, Map<string, number>>();
-  for (const t of input.trips) {
-    const lines = perService.get(t.service_id) ?? perService.set(t.service_id, new Map()).get(t.service_id)!;
-    const line = lineOf.get(t.route_id) ?? t.route_id;
-    lines.set(line, (lines.get(line) ?? 0) + 1);
-  }
-  const { rows, changesByDay } = calendarRowsAndChanges(input.calendar, input.calendarDates);
-  const memo = new Map<number, Map<string, number>>();
-  const tripsOn = (day: number): Map<string, number> => {
-    let found = memo.get(day);
-    if (!found) {
-      found = new Map();
-      for (const s of runningServices(rows, changesByDay, day)) for (const [line, n] of perService.get(s) ?? []) found.set(line, (found.get(line) ?? 0) + n);
-      memo.set(day, found);
-    }
-    return found;
-  };
+export function temporaryServiceByLine(input: LineServiceInput): Record<string, Partial<Record<DayType, TemporaryService>>> {
+  const { tripsOn, lines } = lineTripsByDay(input);
   const holidayWeek = new Map<number, boolean>();
   const inHolidayWeek = (day: number): boolean => {
     const monday = dayNumber(mondayOf(ymdOf(day)));
@@ -68,7 +43,6 @@ export function temporaryServiceByLine(input: {
     return trips.size ? trips.get(line) ?? 0 : null;
   };
   const days = input.weekDates.map(d => (d ? dayNumber(d) : null));
-  const lines = new Set([...perService.values()].flatMap(l => [...l.keys()]));
   const out: Record<string, Partial<Record<DayType, TemporaryService>>> = {};
   for (const line of lines) {
     const counts = WEEKDAYS.map((_, i) => (days[i] == null ? 0 : tripsOn(days[i]!).get(line) ?? 0));
