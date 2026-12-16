@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A stop card no longer lists a destination as "Irregular" at hours none of its buses come**: the row stayed only because the route runs elsewhere then; it is now left off, as other rows with no buses are.
 - **The stop card no longer gives another stop's end time**: TriMet 31 read "until 9:40 PM" at stops where its last bus is as late as 10:03 PM; those rows now read how often their own buses come.
 - **A stop's trip count no longer counts a one-off trip twice**: a trip that runs alone on its path was added to a count that sometimes already held it, so a stop with 2 buses could read "3 trips".
 - **A stop where only one or two of a route's buses come says how many trips, not "every 59 min"**: the card borrowed the frequency from another stop on the route (GO 41 late in the evening).
