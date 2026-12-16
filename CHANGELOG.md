@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **A route card and the route list name a long wait that runs past the end of a part of the day**: Metro Transit's 54 read "every 15 min" to 11 PM with a 30-minute wait starting at 10:38, because only waits that also ended before 11 were counted, and the Shared stretch line above branch lines named none.
+- **A route card and the route list name a long wait that runs past the end of a part of the day**: Metro Transit's 54 read "every 15 min" to 11 PM and said nothing of the 30-minute wait that starts at 10:38, because only waits that also ended before 11 were counted.
 - **Zooming out now shows only the lines you can click**: zoomed out, lines with spacings up to 60 minutes drew even though only the most frequent ones showed a pointer and opened on a click.
 - **The stop you picked stands out on the map**: its dot now takes the accent colour, so your stop is marked among its neighbours instead of staying grey like every other dot.
 - **The MCP answers for the one agency that runs a route instead of asking which**: "Is the 504 King a 10-minute route?" came back as a question, though only the TTC runs one.

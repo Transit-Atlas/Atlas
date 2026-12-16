@@ -285,9 +285,6 @@ export function rowTrips(d: ShapeProperties, period: TimePeriod, opts: { ownTrip
   // A main row whose stretch runs steady but for two long waits, only where its number is already the stretch's usual wait.
   const twoGaps = twoGapWords && partPeriod == null && readsShape ? d.stretchPeriodTwoGaps?.[key] : undefined;
   if (twoGaps && twoGaps.every === value && fitsOwn(twoGaps.gaps)) { partPeriod = headwayPeriodShape(twoGaps); partPeriodEvery = twoGaps.every; }
-  // CIV-6261: the stretch's one long wait across the period's end, on the same terms: only beside the number it belongs to.
-  const across = twoGapWords && partPeriod == null && readsShape && !twoGaps ? d.stretchPeriodWaitAcross?.[key] : undefined;
-  if (across && across.every === value && fitsOwn([across.gap])) { partPeriod = headwayPeriodShape(across); partPeriodEvery = across.every; }
   const fromSlot = typeof slotGap === 'number' && (value == null || typeof slotValue !== 'number' || value === slotValue);
   const ownGap = d.maxGapByPeriod?.[key];
   const partPeriodEdge = partPeriod != null && edgeSource != null && periodEdgeText(edgeSource) === partPeriod ? edgeSource : undefined;

@@ -274,12 +274,10 @@ export function periodPartialEdge(stretchTimes: readonly number[], start: number
 export interface StretchPeriodGap {
   every: number;
   gap: number;
-  /** CIV-6261: both long waits, shorter first, where a second one starts in the period and ends after it. Words only. */
-  gaps?: number[];
 }
 
 /** CIV-5029: a row's D6 reading, with both long waits where there are two (`gap` is the longer). */
-export type RowPeriodGap = StretchPeriodGap;
+export type RowPeriodGap = StretchPeriodGap & { gaps?: number[] };
 
 /**
  * The one-gap reading of a period at a stretch's reference stop, or null: departures on both sides
@@ -288,34 +286,7 @@ export type RowPeriodGap = StretchPeriodGap;
  */
 export function periodOneGap(stretchTimes: readonly number[], start: number, end: number): StretchPeriodGap | null {
   const steady = steadyPeriodGaps(stretchTimes, start, end);
-  const inside = steady && oneLongWait(steady.gaps, steady.every);
-  if (!steady || !inside) return null;
-  // CIV-6261: the wait inside the period still decides every number; `gaps` only adds a second one, across the end, to the words.
-  const across = waitAcrossEnd(stretchTimes, start, end);
-  return across != null && isLongWait(across, steady.every) ? { ...inside, gaps: [inside.gap, across].sort((x, y) => x - y) } : inside;
-}
-
-/**
- * CIV-6261 (Ryan, 2026-12-16, Metro Transit 54: "shouldn't it be 15 mins with one 23 minute wait or 30 min wait"): the wait from a
- * period's last bus to the next one, or null where service stops there: no later bus, or none within PERIOD_COVERAGE_MAX_HEADWAY.
- * It belongs to the period it starts in, so no wait is named twice.
- */
-function waitAcrossEnd(times: readonly number[], start: number, end: number): number | null {
-  const t = departuresInWindow(times, start, end, false);
-  const next = Math.min(Infinity, ...times.filter(x => x >= end));
-  const wait = t.length > 0 ? next - t[t.length - 1] : Infinity;
-  return wait <= PERIOD_COVERAGE_MAX_HEADWAY ? wait : null;
-}
-
-/**
- * CIV-6261: steady service whose only long wait (CIV-4837's test) starts in the period and ends after it. Kept apart from
- * periodOneGap, so no rule that reads a number sees it: words only. A period with long waits inside it keeps its own words.
- */
-export function periodWaitAcross(times: readonly number[], start: number, end: number): StretchPeriodGap | null {
-  const steady = steadyPeriodGaps(times, start, end);
-  const across = waitAcrossEnd(times, start, end);
-  if (!steady || across == null || !isLongWait(across, steady.every)) return null;
-  return steady.gaps.some(g => isLongWait(g, steady.every)) ? null : { every: steady.every, gap: across };
+  return steady && oneLongWait(steady.gaps, steady.every);
 }
 
 /**
@@ -330,6 +301,20 @@ export function periodLongGaps(times: readonly number[], start: number, end: num
   if (!steady || !long || long.length === 0) return null;
   const gap = Math.max(...long);
   return long.length === 2 ? { every: steady.every, gap, gaps: long } : { every: steady.every, gap };
+}
+
+/**
+ * CIV-6261 (Ryan, 2026-12-16, Metro Transit 54: "shouldn't it be 15 mins with one 23 minute wait or 30 min wait"): steady service
+ * whose only long wait (CIV-4837's test) starts in the period and ends after it, at its real length: 10:38 to 11:08 PM is 30, though
+ * the filter counts it only to 11 PM. It belongs to the period it starts in, so no wait is named twice. Null where service stops there
+ * (no later bus within PERIOD_COVERAGE_MAX_HEADWAY) or the period has a long wait inside it. Words only: no number rule reads it.
+ */
+export function periodWaitAcross(times: readonly number[], start: number, end: number): StretchPeriodGap | null {
+  const steady = steadyPeriodGaps(times, start, end);
+  if (!steady || steady.gaps.some(g => isLongWait(g, steady.every))) return null;
+  const inside = departuresInWindow(times, start, end, false);
+  const wait = Math.min(Infinity, ...times.filter(x => x >= end)) - inside[inside.length - 1];
+  return wait <= PERIOD_COVERAGE_MAX_HEADWAY && isLongWait(wait, steady.every) ? { every: steady.every, gap: wait } : null;
 }
 
 /** D6's steady-service checks: a period's gaps and median wait, or null where it is not steady service with gaps in it. */

@@ -2,7 +2,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildDirectionGroups } from './routeCardDirectionGroups';
 import { buildRouteCardModel } from './routeCardRows';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
-import { periodShapeGap, periodShapeLongestGap, untilRangeShape } from './headwayText';
+import { periodShapeGap, untilRangeShape } from './headwayText';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import { rowOwnTripsEven } from './rowTrips';
 import { tierOfHeadway } from './colors';
@@ -87,7 +87,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
   const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
   const model = buildRouteCardModel({
     ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: undefined,
-    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, waitAcross: false,
   });
   const read = (bare: boolean) => {
     const shown: number[] = [];
@@ -141,12 +141,10 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
   if (!worded.shown.length) return undefined;
   // Rows at that number saying different things leave the list on the number. #1856: where they differ only in the one gap they
   // name ("every 30 min, with one 59 min gap" and "…, with one 60 min gap", SEPTA 53 Saturday AM), the list says the longest
-  // gap's words, as a list row is the route's slowest showing (#1771); words naming a time stay on the number. CIV-6261: a row
-  // naming two long waits counts by its longer one.
+  // gap's words, as a list row is the route's slowest showing (#1771); words naming a time stay on the number.
   const atHigh = worded.worded.filter(w => w.h === Math.max(...worded.shown));
-  const longest = (w: { words: string }) => periodShapeLongestGap(w.words) ?? 0;
-  const gapOnly = atHigh.length > 1 && atHigh.every(w => longest(w) > 0);
-  const said0 = new Set(gapOnly ? [atHigh.reduce((a, b) => (longest(b) > longest(a) ? b : a)).words] : atHigh.map(w => w.words));
+  const gapOnly = atHigh.length > 1 && atHigh.every(w => w.gap != null);
+  const said0 = new Set(gapOnly ? [atHigh.reduce((a, b) => (b.gap! > a.gap! ? b : a)).words] : atHigh.map(w => w.words));
   // CIV-5689 (Ryan, 2026-12-14, picked 1): rows at one spacing that stop at different times read one range of end times
   // ("every 8 min until 1:19–1:22 AM", TTC 505 Saturday Late), where the list read the bare number.
   const untilRange = said0.size > 1 ? untilRangeShape([...said0]) : undefined;
@@ -237,7 +235,7 @@ export function cardRowLines(features: readonly ShapeProperties[], period: TimeP
   const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
   const model = buildRouteCardModel({
     ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: undefined,
-    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, waitAcross: false,
   });
   return model.groups.flatMap(group => group.rows.map(row => ({ feature: row.feature, irregular: row.display(null).value.rowNoRegular })));
 }

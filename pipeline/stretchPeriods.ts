@@ -13,7 +13,7 @@ import { boardingMainStretchWait, riderWait } from './routeGrading.js';
 import { PUBLIC_TIER_MAXES, publicTierOf } from '../shared/rules/frequency.js';
 import { computePeriodGapSpread, computePeriodTopGaps } from './headway/periods.js';
 import { FREQUENT_SERVICE_WINDOW_END_MIN, FREQUENT_SERVICE_WINDOW_START_MIN } from '../shared/rules/periods.js';
-import { type StretchPeriodEdge, periodEdge, slowEndUntilEnabled, slowEndEdge, periodPartialEdge, periodWaitAcross } from './periodEdges.js';
+import { type StretchPeriodEdge, periodEdge, slowEndUntilEnabled, slowEndEdge, periodPartialEdge } from './periodEdges.js';
 import type { Stretch, DirectionStretches } from './tripSets.js';
 import { pooledReadingInWindow } from './stopPools.js';
 
@@ -260,17 +260,9 @@ export function stretchRowValues(s: Stretch): StretchRowValues {
  * - a period that slows and then ends the day (no departure after it): slowEndEdge's "every N min until <T>, then every M
  *   min", M being the longest gap after T (OC Transpo 1 to Blair, weekday late: every 8 to 12:11 AM, every 15 to 1:11 AM);
  * - otherwise the edge reading with the edge wait as the value (periodEdge): "every N min until/from <T>", or the
- *   slow-start and slow-end words where they hold;
- * - an "until" where service runs on after one long wait carries that wait (`wait`, CIV-6261), and the words name it instead of a time.
+ *   slow-start and slow-end words where they hold.
  */
 export function periodEdgeWithEdgeWaits(times: readonly number[], start: number, end: number, value: number | null): StretchPeriodEdge | null {
-  const edge = edgeWithEdgeWaits(times, start, end, value);
-  if (edge?.until == null || edge.from != null || edge.then != null) return edge;
-  const across = periodWaitAcross(times, start, end);
-  return across ? { ...edge, wait: across.gap } : edge;
-}
-
-function edgeWithEdgeWaits(times: readonly number[], start: number, end: number, value: number | null): StretchPeriodEdge | null {
   const edge = periodEdge(times, start, end, value);
   if (edge || value == null) return edge;
   const bit = PUBLIC_TIER_MAXES.indexOf(publicTierOf(value) ?? -1);

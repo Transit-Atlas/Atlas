@@ -195,6 +195,8 @@ export function stretchSharedGap(
   group: { directionFeatures?: ShapeProperties[] },
   period: TimePeriod,
   headway: number | null,
+  /** CIV-6261: false leaves out the wait across the period's end (the lists add it last). */
+  waitAcross = true,
 ): { every: number; gap: number; gaps?: readonly number[]; acrossEnd?: true } | undefined {
   if (period === 'all' || headway == null || !group.directionFeatures) return undefined;
   const meta = stretchMetaFeature(group.directionFeatures);
@@ -204,7 +206,7 @@ export function stretchSharedGap(
   const two = meta?.stretchPeriodTwoGaps?.[period];
   if (two) return two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
   // CIV-6261: else the one long wait that starts in the period and ends after it.
-  const across = meta?.stretchPeriodWaitAcross?.[period];
+  const across = waitAcross ? meta?.stretchPeriodWaitAcross?.[period] : undefined;
   return across && across.every === headway ? { ...across, acrossEnd: true } : undefined;
 }
 
