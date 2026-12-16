@@ -33,7 +33,7 @@ const EMPTY_PICTURE = 'hidden aspect-[4/3] w-full rounded-xl border border-[var(
 
 /**
  * A feature card's picture (CIV-1701): a faded real map with the card's own app control, 4:3 so the cards line up, in a
- * light and a dark version, and a smaller version for phones so the control's rows still read. `base` is the path
+ * light and a dark version, and a smaller version for phones so the control's rows still read. `lazy` keeps the hidden theme's version from downloading (CIV-6129). `base` is the path
  * without its ending: `${base}-desktop-light.webp`, `${base}-phone-dark.webp` and so on (scripts/planner-pictures/capture.mts).
  */
 export function FeatureCardPicture({ base, size = 'full', phone = true }: { base: string; size?: DrawnSize; /** False for a picture with no phone version (the product crops, CIV-5752). */ phone?: boolean }) {
@@ -42,7 +42,7 @@ export function FeatureCardPicture({ base, size = 'full', phone = true }: { base
       {(['light', 'dark'] as const).map(theme => (
         <picture key={theme} className={`block ${theme === 'light' ? 'theme-light-only' : 'theme-dark-only'}`}>
           {phone && <source media="(max-width: 639px)" srcSet={`${base}-phone-${theme}.webp`} />}
-          <img src={`${base}-desktop-${theme}.webp`} alt="" className={FEATURE_CARD_SIZES[size].picture} />
+          <img loading="lazy" src={`${base}-desktop-${theme}.webp`} alt="" className={FEATURE_CARD_SIZES[size].picture} />
         </picture>
       ))}
     </>

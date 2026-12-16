@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { downloadFeedBuffer } from '../downloadFeed.js';
 
-const url = 'http://127.0.0.1:1/feed.zip';
+const url = 'https://127.0.0.1:1/feed.zip';
 
 // Demand-driven (highWaterMark 0): the source is pulled only when the body is actually read, never at construction.
 function chunkedResponse(chunks: string[], onCancel?: () => void): Response {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INSTRUCTIONS, TOOLS, TOOL_RULES } from './toolDefs';
+import { INSTRUCTIONS, INSTRUCTIONS_REST, TOOLS, TOOL_RULES } from './toolDefs';
 import { COVERS_NOT_BOOKING, INSTRUCTIONS_OPENING, SERVER_DESCRIPTION, USE_WHEN } from './toolUseWhen';
 import { MCP_SERVER_TITLE } from '../shared/pageNames';
 
@@ -7,9 +7,9 @@ import { MCP_SERVER_TITLE } from '../shared/pageNames';
 describe('apps can tell when to call Atlas (CIV-5541)', () => {
   it('route_frequency comes first and carries the instructions; each lead opens its tool', () => {
     expect(TOOLS[0].name).toBe('route_frequency');
-    expect(TOOLS[0].description).toContain(INSTRUCTIONS);
-    // CIV-5541 led 6 tools; round b3 (#1839 and others) added route_speed, routes_near, route_standards, on_demand_zones and network_now; #1807 buses_needed.
-    expect(Object.keys(USE_WHEN)).toHaveLength(12);
+    expect(TOOLS[0].description).toContain(INSTRUCTIONS_REST);
+    // CIV-5541 led 6 tools; round b3 (#1839 and others) added route_speed, routes_near, route_standards, on_demand_zones and network_now; #1807 buses_needed; CIV-6250 night_service.
+    expect(Object.keys(USE_WHEN)).toHaveLength(13);
     for (const [name, lead] of Object.entries(USE_WHEN)) expect(TOOLS.find(t => t.name === name)!.description.startsWith(`${lead} `), name).toBe(true);
   });
   it('the instructions open, self-contained, within the first 512 characters', () => {
