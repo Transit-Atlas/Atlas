@@ -79,6 +79,11 @@ export function useHistoryAgencyOpen(): boolean {
   return !!useContext(HistoryMapOverlayContext)?.overlay;
 }
 
+/** The agency open in History, whose clock History's Now reads (null with none open, or outside the provider). */
+export function useHistoryOverlaySlug(): string | null {
+  return useContext(HistoryMapOverlayContext)?.overlay?.slug ?? null;
+}
+
 /** CIV-4921: History Compare's sides, or null (also outside the provider, so a map rendered alone never needs it). */
 export function useHistoryCompareSides(): HistoryCompareSides | null {
   return useContext(HistoryMapOverlayContext)?.historyCompare ?? null;

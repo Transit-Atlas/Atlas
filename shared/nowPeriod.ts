@@ -46,4 +46,6 @@ export function periodWithin<K extends string>(period: TimePeriod, keys: readonl
 export interface NowPeriodChoice {
   active: boolean;
   pick: () => void;
+  /** Greyed out: no agency's clock to read (no agency open, at the centre, or in view), so Now cannot be picked. */
+  disabled?: boolean;
 }

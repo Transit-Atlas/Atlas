@@ -10,7 +10,7 @@ import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
 import { agencyNamedAsRoute, agencyOwnNameNote, findRoute, routeInOtherFileNote, routeList } from './routes';
 import { DAY_TYPES } from '../../shared/rules/days';
 import { joinList } from '../../shared/overflowText';
-import { todayIso } from '../nowClock';
+import { agencyTodayIso } from '../nowClock';
 import { routeName } from '../routeName';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 
@@ -59,7 +59,7 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
   if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
   // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
-  const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < todayIso();
+  const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < agencyTodayIso(agency.slug, agency.timezone);
   const through = validThrough ? ` (valid through ${validThrough})` : '';
   const near = await closestRouteNames(agency, route, day);
   return `${agency.name}'s ${ended ? `latest schedule, which ended on ${validThrough},` : `current schedule${through}`} has no route matching "${route}" on any day.${near.length ? `${MCP_ANSWER_NOTES.closestNames(near)} Otherwise, a` : ' A'} route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`;

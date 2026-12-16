@@ -12,6 +12,7 @@ import { liveVehicleReportDetails } from '../components/liveReport';
 import type { useLiveLateness } from '../../../hooks/useLiveLateness';
 import { cardTripEnd, nextStopIdAfter, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName, type VehicleCardStop } from '../../../../shared/vehicleCardModel';
 import { tidyStopName } from '../../../../shared/liveStopName';
+import { replacementBusText } from '../../../../shared/headsignDisplay';
 import { CARD_NOTE } from '../../../styles';
 import { LiveStopStrip, fadeIn } from './LiveStopStrip';
 import type { useRouteAnalysis } from '../../../hooks/useRouteAnalysisPatterns';
@@ -85,6 +86,8 @@ export function LiveVehicleCard({
       return found?.size === 1 ? `${slug}::${[...found][0]}` : null;
     };
   }, [onStopClick, cardAnalysis, cardVehicle.directionId, selectedGroup.agencySlug, lastLeftId, lastLeftName, nextName]);
+  // A replacement bus says so under the title, in the hover box's own words (replacementBusText).
+  const replacement = replacementBusText(cardVehicle.replacementBus);
   return (
     <SidebarCardShell>
       <SidebarCardHeaderBlock>
@@ -97,6 +100,7 @@ export function LiveVehicleCard({
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
             {routeCardTitle}
+            {replacement && <p className={CARD_NOTE}>{replacement}</p>}
           </div>
           {onFollow && (
             // CIV-5301 (Ryan picked 1): Follow, beside the flag; the map keeps the vehicle centred until it is dragged or the card closes.

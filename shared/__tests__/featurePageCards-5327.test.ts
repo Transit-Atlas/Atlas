@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEATURE_WAYS, FEATURES_INVENTORY, PAGE_CARDS, cardWords, pagesShowingWay } from '../featureInventory';
+import { FEATURE_WAYS, FEATURES_INVENTORY, PAGE_CARDS, cardWords } from '../featureInventory';
 import { AI_ASSISTANT_COPY, LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, STUDIO_PRODUCT_COPY, mcpProductCopy } from '../noticeCopy/marketingCards';
 
 // CIV-5327: pages show only the inventory's cards, in its order; every page card is one of its wordings.
@@ -21,7 +21,8 @@ describe('pages read their feature cards from the inventory (CIV-5327)', () => {
   it('Studio shows Live\'s "How a Route Did This Week" after Slowest Stretches, and its pages come from the lists', () => {
     const titles = PAGE_CARDS.studio.map(c => cardWords(c).title);
     expect(titles.indexOf(LIVE_PRODUCT_COPY.cards.week.title)).toBe(titles.indexOf('Slowest Stretches') + 1);
-    expect(pagesShowingWay('lateness', 'live')).toEqual(['live', 'studio']);
+    const showing = (Object.entries(PAGE_CARDS) as [string, readonly { feature: string; way: string }[]][]).filter(([, cards]) => cards.some(c => c.feature === 'lateness' && c.way === 'live')).map(([p]) => p);
+    expect(showing).toEqual(['live', 'studio']);
   });
   it('the MCP page keeps its cards in order, with the tested card last, by the demo card (CIV-5692)', () => {
     const tested = { title: 'Tested', text: 'x' };

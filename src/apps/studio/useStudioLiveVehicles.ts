@@ -1,6 +1,5 @@
 import { isInCardLayer } from '../../utils/cardLayer';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onMapRoutes, useMapRoutesFor } from '../../context/MapRoutes';
 import { useLiveVehiclesMapOverlay, type LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
 import { useAgencies } from '../../hooks/useAgencies';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
@@ -83,11 +82,9 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   // The page's route is the figures' key (Viva Blue's "601"); vehicles and shapes go by the number riders know ("blue").
   const row = route ? findLiveRouteRow(rows, route) : null;
   const shortName = row ? liveRouteNumber(row) : route;
-  // CIV-5794: with no route open, only vehicles on routes the map's filters keep, as the network lines (MapRoutes).
-  const mapRoutes = useMapRoutesFor(slug);
   const polled = vehiclesBySlug[slug] ?? NO_VEHICLES;
-  const all = useMemo(() => resolveLiveVehicles(polled, geo), [polled, geo]);
-  const vehicles = useMemo(() => (route || !mapRoutes ? all : onMapRoutes(all, mapRoutes, v => v.routeShortName)), [all, route, mapRoutes]);
+  // CIV-6048: every vehicle out, on any route, as main Live draws and lists them: the map's filters keep to the lines (CIV-5794).
+  const vehicles = useMemo(() => resolveLiveVehicles(polled, geo), [polled, geo]);
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [opened, setOpened] = useState<{ slug: string; routeShortName: string; id: string; from: VehicleCardFrom } | null>(null);
@@ -114,9 +111,9 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   const setOpenRow = useCallback((key: string | null) => setRow(key != null && route ? { route, key } : null), [route]);
   const closeVehicle = useCallback(() => { setOpened(null); setFocusedVehicle(null); }, []);
   // A vehicle's card belongs to its route: leaving the route (Back, an empty-map click, the search) closes it.
-  const card = opened && opened.slug === slug && opened.routeShortName === shortName && all.some(v => v.id === opened.id) ? opened : null;
+  const card = opened && opened.slug === slug && opened.routeShortName === shortName && vehicles.some(v => v.id === opened.id) ? opened : null;
   useEffect(() => { if (!route) { closeVehicle(); setRow(null); } setVehiclePick(null); }, [slug, route, closeVehicle]);
-  const pickVehicles = useMemo(() => (vehiclePick ?? []).flatMap(id => all.find(v => v.id === id) ?? []), [vehiclePick, all]);
+  const pickVehicles = useMemo(() => (vehiclePick ?? []).flatMap(id => vehicles.find(v => v.id === id) ?? []), [vehiclePick, vehicles]);
 
   const listOpen = useRef(false);
   listOpen.current = pickVehicles.length > 1;
@@ -141,7 +138,7 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
   const flyToStop = useCallback((lonLat: [number, number]) => { endFollow(); setStopFly({ lat: lonLat[1], lon: lonLat[0], ts: Date.now() }); }, [endFollow]);
 
   // CIV-6002: the open vehicle and destination in the address, as main Live's link, so a shared link reopens them.
-  const onRoute = useMemo(() => { const vs = shortName ? all.filter(v => v.routeShortName === shortName) : []; return vs.length ? { vehicles: vs } : null; }, [all, shortName]);
+  const onRoute = useMemo(() => { const vs = shortName ? vehicles.filter(v => v.routeShortName === shortName) : []; return vs.length ? { vehicles: vs } : null; }, [vehicles, shortName]);
   useLiveViewUrl({
     active: true, cardVehicleId: card?.id ?? null, selectedDirection: openRow, selectedGroup: onRoute,
     onRestore: (vehicle, group) => { if (vehicle) openVehicle(vehicle); if (group) setOpenRow(group); },

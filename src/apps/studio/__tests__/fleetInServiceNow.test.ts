@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agencyRouteCount, agencyRoutes } from '../fleetModel';
+import { agencyRoutes } from '../fleetModel';
 import type { StudioVehiclesFile } from '../../../../shared/studioVehicles';
 import { liveFollowsRoute } from '../../../../shared/livePollingConfig';
 
@@ -16,7 +16,6 @@ describe('Fleet: in service now (CIV-2056)', () => {
   it('the network total counts every route running at the time of day', () => {
     const file = { periods: { midday: [{ ...g, routes: ['501', '504'] }, { ...g, routes: ['505'] }] } } as unknown as StudioVehiclesFile;
     expect(agencyRoutes(file, 'midday')).toEqual(['501', '504', '505']);
-    expect(agencyRouteCount(file, 'midday')).toBe(3);
     expect(agencyRoutes(file, 'evening')).toEqual([]);
   });
 });

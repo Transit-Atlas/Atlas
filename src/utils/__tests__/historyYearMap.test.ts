@@ -141,7 +141,8 @@ describe('History weekend days (CIV-1425)', () => {
 
   it("a period without a stored weekend value is blank: never the weekday's rep.p, headwayByPeriod or the day's h", () => {
     expect(historyDayPeriodValue(satP, 'Saturday', 'evening')).toEqual({ kind: 'blank' });
-    expect(historyDayPeriodValue(satP, 'Sunday', 'evening')).toEqual({ kind: 'blank' });
+    // Sunday itself is limited (lim with a midday figure): a period with no figure reads limited, not blank (CIV-5952).
+    expect(historyDayPeriodValue(satP, 'Sunday', 'evening')).toEqual({ kind: 'limited' });
     const noP = snap(2024, v2({ sat: { h: 30 } }), { headwayByPeriod: { midday: 9 } });
     expect(historyDayPeriodValue(noP, 'Saturday', 'midday')).toEqual({ kind: 'blank' });
     expect(historyDayPeriodValue(noP, 'Sunday', 'midday')).toEqual({ kind: 'blank' });
@@ -201,6 +202,31 @@ describe('History weekend days (CIV-1425)', () => {
     expect(historyYearRoutes(weekend, 2024, 'default', { period: 'midday', maxHeadway: Infinity, day: 'Weekday' })[0].headway).toBe(10);
   });
 });
+describe('historyPeriodValue: limited (CIV-5952)', () => {
+  it('a limited weekday reading is limited in every period with no figure of its own, never blank', () => {
+    const s = snap(2025, { refDate: '20250905', rep: { lim: true }, flag: 'limited' });
+    for (const period of ['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight', 'all'] as const) {
+      expect(historyPeriodValue(s, period)).toEqual({ kind: 'limited' });
+    }
+    expect(historyDayPeriodValue(s, 'Weekday', 'midday')).toEqual({ kind: 'limited' });
+  });
+
+  it("a period figure on a limited reading still wins, and a recorded no-trip period stays none", () => {
+    const withP = snap(2025, { refDate: '20250905', rep: { lim: true, p: { amPeak: 45 } } });
+    expect(historyPeriodValue(withP, 'amPeak')).toEqual({ kind: 'value', min: 45 });
+    expect(historyPeriodValue(withP, 'midday')).toEqual({ kind: 'limited' });
+    const noTrips = snap(2025, { refDate: '20250905', rep: { lim: true } }, { noTripPeriods: ['midday'] });
+    expect(historyPeriodValue(noTrips, 'midday')).toEqual({ kind: 'none' });
+    expect(historyPeriodValue(noTrips, 'evening')).toEqual({ kind: 'limited' });
+  });
+
+  it('a plain reading is never limited', () => {
+    const s = snap(2025, { refDate: '20250905', rep: { h: 24, p: { midday: 24 } } });
+    expect(historyPeriodValue(s, 'midday')).toEqual({ kind: 'value', min: 24 });
+    expect(historyPeriodValue(s, 'evening')).toEqual({ kind: 'blank' });
+  });
+});
+
 describe('historyPeriodValue: no trips (CIV-471)', () => {
   it('reads none only for a blank period the build recorded with no trip', () => {
     const s = { label: 'Oct 2019', year: 2019, weekdayHeadwayMin: 30, headwayByPeriod: { midday: null, amPeak: 30 }, noTripPeriods: ['midday' as const, 'amPeak' as const] };

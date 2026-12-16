@@ -36,7 +36,7 @@ import { NIGHT_LIST_TITLE } from '../../shared/researchRules';
 import { BUSTANG_LIST_TITLE } from '../utils/bustangConnections';
 import { isInCardLayer } from '../utils/cardLayer';
 import type { IntervalProps } from './intervalView/intervalProps';
-import { bboxInViewport } from '../utils/agencySearch';
+import { bboxInViewport, viewportCenter } from '../utils/agencySearch';
 import { useDrawnFilters } from './intervalView/useDrawnFilters';
 import { filtersEmptyView } from './intervalView/filtersEmptyView';
 import { MapNote } from '../components/ui/MapNote';
@@ -50,14 +50,14 @@ import { useViewportBounds, useMapErrorsCard, useMergedSearch, useResearchCounts
 import { MapFooterRow } from './intervalView/MapFooterRow';
 import { SelectionCards } from './intervalView/SelectionCards';
 import { HeaderControls } from './intervalView/HeaderControls';
-import { NOW_PERIOD, centreTimezone } from '../utils/nowPeriod';
+import { NOW_PERIOD, nowTimezone } from '../utils/nowPeriod';
 import { CompareMapPanes } from './intervalView/CompareMapPanes';
-import { useHistoryAgencyOpen, useHistoryCompareSides } from '../context/HistoryMapOverlay';
+import { useHistoryAgencyOpen, useHistoryCompareSides, useHistoryOverlaySlug } from '../context/HistoryMapOverlay';
 import { linkCompareMaps } from '../utils/compareMapSync';
 import { moveMapView } from '../components/Interval/map/mapView';
 import { mapRoutesKey, mapRoutesOf } from '../context/MapRoutes';
 
-function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQuery, onStatsChange, resetViewKey, showUi = true, showSelectionUi = false, showRouteLayers = true, liveRoutesOnly = false, filterToAgencies = false, agencyFilterSlugs = null, focusAgencySlugs = null, onHistoryRouteClick, onInfoOpen, selectedAgencySlug, setSelectedAgencySlug, onAgencyCardClose, historyView, onMapDismiss, externalPanelOpen = false, pendingLiveRoute, onPendingLiveRouteHandled, pendingStop, onPendingStopHandled, pendingNightRoute, onPendingNightRouteHandled, bustangView = false, pendingBustangRoute, connectionsBar = null, onPendingBustangRouteHandled, routeCardExtra, stopCardExtra, fallbackMapBounds = null, searchFocused = false, setSearchFocused, hideFilterPanel = false, studioFilters = false, pageView = false, day, setDay, onLayersChange, onViewportAgencySlugsChange, onCentreAgencySlugsChange, onMapRoutesChange, onUserMoveMap, onSelectedMapAgencyChange, onSelectionActiveChange, onLiveRouteSelected, onCompareActiveChange, headerPortalContainer, viewTabsPortalContainer, compareTabElsewhere, moreMenuPortalContainer, onMoreMenuDone, nightServiceView = false, nightServiceFrequency = DEFAULT_NIGHT_GRADE, setNightServiceFrequency, frequentServiceView = false, frequentServiceDays = ['Weekday'], frequentServiceFrequency = DEFAULT_FREQUENT_GRADE, frequentServiceWindow = 'daytime', setFrequentServiceDays, setFrequentServiceFrequency, setFrequentServiceWindow, showMapContext = false, showMatchPercentage = false, sidebarLeft, searchBarWidth, searchEnterRef, analyticsApp = 'frequency', hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, slowConnectionActive = false, slowPrompt = null, setDataSaver, exportEnabled = false, exportTitle = DEFAULT_EXPORT_TITLE }: IntervalProps) {
+function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQuery, onStatsChange, resetViewKey, showUi = true, showSelectionUi = false, showRouteLayers = true, liveRoutesOnly = false, filterToAgencies = false, agencyFilterSlugs = null, focusAgencySlugs = null, onHistoryRouteClick, onInfoOpen, selectedAgencySlug, setSelectedAgencySlug, onAgencyCardClose, historyView, onMapDismiss, externalPanelOpen = false, pendingLiveRoute, onPendingLiveRouteHandled, pendingStop, onPendingStopHandled, pendingNightRoute, onPendingNightRouteHandled, bustangView = false, pendingBustangRoute, connectionsBar = null, onPendingBustangRouteHandled, routeCardExtra, stopCardExtra, fallbackMapBounds = null, searchFocused = false, setSearchFocused, hideFilterPanel = false, studioFilters = false, pageView = false, day, setDay, onLayersChange, onViewportAgencySlugsChange, onCentreAgencySlugsChange, onMapRoutesChange, onNowTimezoneChange, onUserMoveMap, onSelectedMapAgencyChange, onSelectionActiveChange, onLiveRouteSelected, onCompareActiveChange, headerPortalContainer, viewTabsPortalContainer, compareTabElsewhere, moreMenuPortalContainer, onMoreMenuDone, nightServiceView = false, nightServiceFrequency = DEFAULT_NIGHT_GRADE, setNightServiceFrequency, frequentServiceView = false, frequentServiceDays = ['Weekday'], frequentServiceFrequency = DEFAULT_FREQUENT_GRADE, frequentServiceWindow = 'daytime', setFrequentServiceDays, setFrequentServiceFrequency, setFrequentServiceWindow, showMapContext = false, showMatchPercentage = false, sidebarLeft, searchBarWidth, searchEnterRef, analyticsApp = 'frequency', hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, slowConnectionActive = false, slowPrompt = null, setDataSaver, exportEnabled = false, exportTitle = DEFAULT_EXPORT_TITLE }: IntervalProps) {
   const [searchParams] = useSearchParams();
   // Router path: Compare has its own address (/apps/compare); the link sync below also follows it.
   const { pathname } = useLocation();
@@ -160,7 +160,8 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     prevSearchFocused.current = searchFocused;
   }, [searchFocused, setHoveredBranch]);
 
-  // CIV-5794: the clock Now reads, set from the map's centre below (centreTimezone); the viewer's until the map has one.
+  // The shared Now clock's zone (nowTimezone below): the open agency's, else the centre's, else the nearest in view;
+  // null until the map has one, and whenever no agency is open, at the centre or in view.
   const [viewTimezone, setViewTimezone] = useState<string | null>(null);
   const {
     maxHeadway, setMaxHeadway,
@@ -171,7 +172,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     hideSpan, setHideSpan,
     hideLimitedService, setHideLimitedService,
     livePollingOnly, setLivePollingOnly,
-  } = useMapFilters({ searchParams, agencies, onDemandAllowed, selectedRoute, selectedStop, viewTimezone });
+  } = useMapFilters({ searchParams, agencies, onDemandAllowed, nowTimezone: viewTimezone });
   // CIV-6062: the settings the map draws by. In History they are History's own Frequency, Day and Time, the ones its chips
   // show, with every mode and every agency History covers: it has no chip for either, so one carried over would hide routes unseen.
   // They reach the map with History's agency filter, once the top bar has folded (CIV-1567).
@@ -266,8 +267,24 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     onViewportAgencySlugsChange?.(viewportSlugKey ? viewportSlugKey.split('|') : []);
   }, [viewportSlugKey, onViewportAgencySlugsChange]);
   const centreSlugKey = useMemo(() => centreAgencySlugs(agencies, bounds).sort().join('|'), [agencies, bounds]);
-  // CIV-5794: Now on the map reads the clock of the agencies at its centre (centreTimezone), as Studio and Live do.
-  useEffect(() => { setViewTimezone(centreTimezone(agencies, centreSlugKey ? centreSlugKey.split('|') : [])); }, [agencies, centreSlugKey]);
+  // Agencies in view by their area touching the screen (the Agencies chip's test), for Now's nearest-in-view step.
+  const inViewSlugKey = useMemo(() => agencies.filter(a => bboxInViewport(a, bounds)).map(a => a.slug).sort().join('|'), [agencies, bounds]);
+  const [centreLat, centreLon] = bounds ? viewportCenter(bounds) : [null, null] as const;
+  const historyOverlaySlug = useHistoryOverlaySlug();
+  // The agency open now (History's own first in History): its route, stop, card or on-demand selection, read live on
+  // every change, so Now never keeps the zone of an agency opened earlier.
+  const nowOpenSlug = (historyView ? historyOverlaySlug : null) ?? selectedRoute?.split('::')[0] ?? selectedStop?.split('::')[0] ?? selectedAgencySlug ?? onDemandStopAgencySlug?.split('::')[0] ?? null;
+  // The one shared Now clock (nowTimezone): open agency, else nearest at the centre, else nearest in view; never the viewer's.
+  useEffect(() => {
+    setViewTimezone(nowTimezone(agencies, {
+      openSlug: nowOpenSlug,
+      centreSlugs: centreSlugKey ? centreSlugKey.split('|') : [],
+      inViewSlugs: inViewSlugKey ? inViewSlugKey.split('|') : [],
+      centre: centreLat != null && centreLon != null ? { lat: centreLat, lon: centreLon } : null,
+    }));
+  }, [agencies, nowOpenSlug, centreSlugKey, inViewSlugKey, centreLat, centreLon]);
+  // History's Now (held by App) reads this same clock.
+  useEffect(() => { onNowTimezoneChange?.(viewTimezone); }, [viewTimezone, onNowTimezoneChange]);
   useEffect(() => {
     onCentreAgencySlugsChange?.(centreSlugKey ? centreSlugKey.split('|') : []);
   }, [centreSlugKey, onCentreAgencySlugsChange]);
@@ -346,7 +363,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
 
   // Side B runs the shared filter with its own day, time and frequency. With compare off it gets
   // no layers, so the extra pass costs nothing.
-  const { compareA, compareB } = useCompareSides({ day, period, periodFollowsNow: periodSetting === NOW_PERIOD, maxHeadway, compareSide });
+  const { compareA, compareB } = useCompareSides({ day, period, periodFollowsNow: periodSetting === NOW_PERIOD, maxHeadway, compareSide, nowTimezone: viewTimezone });
   const compareStats = useIntervalStats(compareActive ? layers : EMPTY_LAYERS, {
     query,
     maxHeadway: compareB.maxHeadway,
@@ -439,7 +456,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   // Sync filter state (maxHeadway, period) to URL for active view persistence (refresh/share).
   useFilterUrlSync({ maxHeadway, periodSetting });
   // CIV-4422: the map's Time pickers offer Now (History and Compare keep their own periods).
-  const periodNow = useMemo(() => ({ active: periodSetting === NOW_PERIOD, pick: setPeriodNow }), [periodSetting, setPeriodNow]);
+  const periodNow = useMemo(() => ({ active: periodSetting === NOW_PERIOD, pick: setPeriodNow, disabled: agencies.length > 0 && !viewTimezone }), [periodSetting, setPeriodNow, agencies.length, viewTimezone]);
   useLinkPathRewrite({ pathname, showUi, showSelectionUi, maxHeadway, periodSetting, hideSpan, hideLimitedService, selectedRoute, selectedStop, selectedOnDemandSelection, agencies, selectedAgencies, selectedModes, compareActive, compareSide });
 
   // Search-result hover → highlight that route on the map, fading the rest
@@ -493,7 +510,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         onBoundsChange={onBoundsChange} onBoundsChangeB={onBoundsChangeB} onUserMoveMap={onUserMoveMap} showMapContext={showMapContext} exportEnabled={exportEnabled} pageView={pageView}
         initialMapCenter={initialMapCenter} onDemandAllowed={onDemandAllowed} searchParams={searchParams}
         setContextYear={setContextYear} setMapContextOpen={setMapContextOpen} setMapContextAgencyCount={setMapContextAgencyCount} setMapContextRouteCount={setMapContextRouteCount}
-        setDrawnSlugKey={setDrawnSlugKey} setIsTilesLoading={setIsTilesLoading} setIsBasemapLoading={setIsBasemapLoading} historyCompare={historyCompare} setPhoneMapErrors={setPhoneMapErrors}
+        setDrawnSlugKey={setDrawnSlugKey} setIsTilesLoading={setIsTilesLoading} setIsBasemapLoading={setIsBasemapLoading} historyCompare={historyCompare} setPhoneMapErrors={setPhoneMapErrors} nowDisabled={agencies.length > 0 && !viewTimezone}
         setMapA={setMapA} setMapB={setMapB}
       />
 

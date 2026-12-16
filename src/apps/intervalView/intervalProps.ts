@@ -87,6 +87,8 @@ export interface IntervalProps {
   onCentreAgencySlugsChange?: (slugs: string[]) => void;
   /** CIV-5794: the routes the map's filters keep, by agency (MapRoutes), for Studio's pages. */
   onMapRoutesChange?: (routes: MapRoutes) => void;
+  /** The shared Now clock's zone (nowTimezone), reported up so History's Now reads the same clock as the map's; null with no agency open, at the centre or in view. */
+  onNowTimezoneChange?: (timezone: string | null) => void;
   /** The user panned or zoomed the main map themselves (History opens on the city in view only after that, #1012). */
   onUserMoveMap?: () => void;
   onSelectedMapAgencyChange?: (slug: string | null) => void;

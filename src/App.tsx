@@ -39,7 +39,7 @@ import { historyAgencyToOpen, historyRouteSearchPlaceholder } from './utils/hist
 import { useHistoryRouteLink } from './hooks/useHistoryRouteLink';
 import { type HistoryView } from '../shared/historyYearMap';
 import { encodeHistoryView, historyDayPickerShown, historyDefaultView, historyEffectiveView, historyPeriodSetting, parseHistoryView } from './utils/historyViewUrl';
-import { NOW_PERIOD, useNowPeriod } from './utils/nowPeriod';
+import { NOW_PERIOD, nowPeriodOrAll, useNowPeriod } from './utils/nowPeriod';
 import type { TimePeriod } from './hooks/useIntervalStats';
 import { openingDay, saveDayPref } from './utils/openingDay';
 import historyAgencyList from '../shared/data/history-agencies.json';
@@ -283,6 +283,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [layers, setLayers] = useState<Record<string, GeoJSON.FeatureCollection>>({});
   const [viewportAgencySlugs, setViewportAgencySlugs] = useState<string[]>([]);
   const [centreAgencySlugs, setCentreAgencySlugs] = useState<string[]>([]);
+  // The shared Now clock's zone, reported by the map (Interval): History's Now reads it, never the viewer's clock.
+  const [historyNowTimezone, setHistoryNowTimezone] = useState<string | null>(null);
   // CIV-5794: the routes the map's filters keep, for Studio's pages (MapRoutes).
   const [mapRoutes, setMapRoutes] = useState<MapRoutes | null>(null);
   const [userMovedMap, setUserMovedMap] = useState(false);
@@ -312,13 +314,15 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [historyFollowsNow, setHistoryFollowsNow] = useState(() => (
     !window.location.pathname.startsWith(HISTORY_PATH) || historyPeriodSetting(window.location.search) === NOW_PERIOD
   ));
-  const historyPeriod = useNowPeriod(historyFollowsNow ? NOW_PERIOD : historyView.period);
+  const historySetting = historyFollowsNow ? NOW_PERIOD : historyView.period;
+  const historyClockPeriod = useNowPeriod(historySetting, historyNowTimezone);
+  const historyPeriod = nowPeriodOrAll(historySetting, historyNowTimezone, historyClockPeriod);
   const historyViewShown = useMemo(() => historyEffectiveView({ ...historyView, period: historyPeriod }, historyDayShown), [historyView, historyPeriod, historyDayShown]);
   const setHistoryPeriod = useCallback((period: TimePeriod) => {
     setHistoryFollowsNow(false);
     setHistoryViewSavingDay({ ...historyView, period });
   }, [historyView, setHistoryViewSavingDay]);
-  const historyPeriodNow = useMemo(() => ({ active: historyFollowsNow, pick: () => setHistoryFollowsNow(true) }), [historyFollowsNow]);
+  const historyPeriodNow = useMemo(() => ({ active: historyFollowsNow, pick: () => setHistoryFollowsNow(true), disabled: agencies.length > 0 && !historyNowTimezone }), [historyFollowsNow, agencies.length, historyNowTimezone]);
   const historyViewControl = useMemo(() => ({ view: historyViewShown, setView: setHistoryViewSavingDay, dayShown: historyDayShown, setPeriod: setHistoryPeriod, periodNow: historyPeriodNow }), [historyViewShown, setHistoryViewSavingDay, historyDayShown, setHistoryPeriod, historyPeriodNow]);
   const handleUserMoveMap = useCallback(() => setUserMovedMap(true), []);
   const [frequentLink] = useState(() => readLink(currentSearch(), FREQUENT_URL));
@@ -636,6 +640,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               onLayersChange={setLayers}
               onViewportAgencySlugsChange={setViewportAgencySlugs}
               onCentreAgencySlugsChange={setCentreAgencySlugs}
+              onNowTimezoneChange={setHistoryNowTimezone}
               onMapRoutesChange={setMapRoutes}
               onUserMoveMap={handleUserMoveMap}
               onMapDismiss={inHistory || inLive ? handleMapDismiss : undefined}
