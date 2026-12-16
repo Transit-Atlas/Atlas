@@ -6,7 +6,8 @@
  * --base-src; this checkout's for the change): for every route, day, stop on the route and period, the destination rows
  * as the card builds them for that route at that stop, with the stop-edges entries attached as the app attaches them.
  * A row whose figure or words differ is a change; changes are grouped by route, day, period and destination, with the
- * number of stops and one example stop, so a change that moves thousands of stops stays readable.
+ * number of stops and one example stop, so a change that moves thousands of stops stays readable. CIV-5703: a figure
+ * change counts under stop figures (what its rows say); only a words-only change counts under stop cards.
  *
  * It reads one route at a time at a stop (the card shows every route at the stop and its sibling stops), which is what a
  * change to a row's own reading moves; a change to how routes interact on one card is not covered.
@@ -30,7 +31,7 @@ export interface StopCardCode {
 }
 
 /** What compare-dry-runs reports per change (its Diff, without importing it back). */
-export interface StopCardDiff { kind: 'stop cards'; slug: string; where: string; what: string; base: string; change: string }
+export interface StopCardDiff { kind: 'stop cards' | 'stop figures'; slug: string; where: string; what: string; base: string; change: string }
 
 /** Every period a stop card can be read for (the time menu's periods; "now" resolves to one of them). */
 export const STOP_CARD_PERIODS: readonly TimePeriod[] = PERIOD_KEYS;
@@ -98,20 +99,22 @@ export function diffStopCards(slug: string, base: ReadonlyMap<string, ReadonlyMa
     const c = change.get(key) ?? new Map<string, StopCardRow>();
     let figure = 0;
     let words = 0;
-    let example: string | undefined;
+    let figureExample: string | undefined;
+    let wordsExample: string | undefined;
     for (const stop of [...new Set([...b.keys(), ...c.keys()])].sort()) {
       const x = b.get(stop);
       const y = c.get(stop);
       if (x && y && x.figure === y.figure && x.words === y.words) continue;
-      if (x?.figure !== y?.figure) figure++;
-      else words++;
-      example ??= stop;
+      if (x?.figure !== y?.figure) { figure++; figureExample ??= stop; }
+      else { words++; wordsExample ??= stop; }
     }
-    if (!example) continue;
+    if (!figureExample && !wordsExample) continue;
     rows += figure + words;
     const [route, day, period, head] = key.split('|');
-    const parts = [figure ? `${figure} stop${figure === 1 ? '' : 's'} figure` : '', words ? `${words} stop${words === 1 ? '' : 's'} words only` : ''].filter(Boolean);
-    diffs.push({ kind: 'stop cards', slug, where: `${route} ${day} to ${head}, ${period}`, what: `${parts.join(', ')} (e.g. stop ${example})`, base: showRow(b.get(example)), change: showRow(c.get(example)) });
+    const where = `${route} ${day} to ${head}, ${period}`;
+    // CIV-5703: a figure change counts under stop figures, as its rows read; a words-only change stays stop cards.
+    if (figureExample) diffs.push({ kind: 'stop figures', slug, where, what: `${figure} stop${figure === 1 ? '' : 's'} figure (e.g. stop ${figureExample})`, base: showRow(b.get(figureExample)), change: showRow(c.get(figureExample)) });
+    if (wordsExample) diffs.push({ kind: 'stop cards', slug, where, what: `${words} stop${words === 1 ? '' : 's'} words only (e.g. stop ${wordsExample})`, base: showRow(b.get(wordsExample)), change: showRow(c.get(wordsExample)) });
   }
   return { diffs, rows };
 }
