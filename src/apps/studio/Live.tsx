@@ -212,9 +212,11 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // CIV-6108: the opened route's drawn lines (the shown direction and its stops), for the shared on-screen check.
   const openRouteLines = useMemo(() => route ? { key: `${slug}:${route}`, lines: [...m.model.segments.map(s => s.coordinates), ...m.model.stops.map(s => [s.lonLat] as const)] } : null, [slug, route, m.model]);
   const vehicleCardOpen = buses.card != null;
+  // CIV-6300: what the map's key explains. With no view picked each line takes its main-map frequency colour (CIV-2191); a measure has colours of its own.
+  const lineColours = frequencyOn ? 'frequencyNow' : measure ? null : 'frequency';
   useEffect(() => {
-    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
-  }, [setOverlay, mapModel, measure, m.heat, pick, onPick, closeLists, m.anchor, m.card, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
+    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, lineColours, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
+  }, [setOverlay, mapModel, measure, lineColours, m.heat, pick, onPick, closeLists, m.anchor, m.card, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
 
   const directionMenu: StudioMenu | null = route && m.v3 && m.ids.length > 1
