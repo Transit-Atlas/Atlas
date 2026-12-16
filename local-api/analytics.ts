@@ -5,6 +5,7 @@
  * (GA4_PROPERTY_ID; the GA4_KEY_FILE and GA4_PROPERTY_ID environment variables win). Reads only (the analytics.readonly
  * scope). Without the key or the property it answers `available: false`. The key never leaves this process.
  */
+import { isLocalRequest } from './localOnly.js';
 import { createSign } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -269,7 +270,8 @@ export function resetAnalyticsState(): void {
 }
 
 export default {
-  async fetch(): Promise<Response> {
+  async fetch(request: Request): Promise<Response> {
+    if (!isLocalRequest(request.headers)) return json({ error: 'Refused' }, 403);
     const sa = serviceAccount(), property = propertyId();
     if (!sa || !property) return json({ available: false });
     return json(await answer(sa, property));
