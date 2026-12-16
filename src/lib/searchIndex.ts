@@ -6,9 +6,12 @@
 import { R2_PUBLIC_URL } from '../../shared/config';
 import {
   indexedWords,
+  mergeRouteFiles,
+  queryRouteKeys,
   queryStopKey,
   searchIndexKey,
   searchPageKey,
+  searchRouteSplitKey,
   searchRoutesKey,
   searchStopsKey,
   stopPageOf,
@@ -42,9 +45,18 @@ function releasePrefix(release: DataRelease): string {
 
 const contentUrl = (key: string) => `${R2_PUBLIC_URL.replace(/\/$/, '')}/${key}`;
 
-export async function loadSearchRoutes(): Promise<SearchRoutesFile | null> {
+/** The routes a query can match: the splits it reads (CIV-6264), or every route where the release has no splits. */
+export async function loadSearchRoutes(query: string): Promise<SearchRoutesFile | null> {
   const release = await resolveDataRelease().catch(() => null);
   if (!release) return null;
+  const index = await fetchJsonOnce<SearchIndexFile>(dataReleaseAssetUrl(release, searchIndexKey(releasePrefix(release))));
+  const splits = index?.routes;
+  if (splits) {
+    const hashes = [...new Set(queryRouteKeys(query).map(key => splits[key]).filter(Boolean))];
+    const files = await Promise.all(hashes.map(hash => fetchJsonOnce<SearchRoutesFile>(contentUrl(searchRouteSplitKey(hash)))));
+    const read = files.filter(f => f !== null);
+    return read.length ? mergeRouteFiles(read) : null;
+  }
   return fetchJsonOnce<SearchRoutesFile>(dataReleaseAssetUrl(release, searchRoutesKey(releasePrefix(release))));
 }
 

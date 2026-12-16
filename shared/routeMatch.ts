@@ -33,6 +33,21 @@ export function routeTextMatchRank(r: RouteMatchFields, query: string): number {
   return 8;
 }
 
+/**
+ * The texts routeTextMatchRank looks for a query in, and the forms of the query it looks for (CIV-6264): a route matches only
+ * where one of the query's forms is inside one of its texts. The search index files routes by these, so a search downloads
+ * only the routes it can match. Kept beside the rule; searchRouteSplits.test.ts holds the two together.
+ */
+export function routeMatchTexts(r: RouteMatchFields): { number: string[]; name: string[] } {
+  const short = searchFold(r.shortName ?? ''), long = searchFold(r.longName ?? '');
+  const number = [short, stripLeadingZeros(short), stripLeadingZeros(compactRouteNumber(r.shortName ?? '')), searchFold(r.visibleId ?? '')];
+  return { number: number.filter(Boolean), name: [long, short && long ? `${short} ${long}` : ''].filter(Boolean) };
+}
+export function routeQueryForms(query: string): string[] {
+  const q = searchFold(query);
+  return q ? [...new Set([q, stripLeadingZeros(q), stripLeadingZeros(compactRouteNumber(query))])] : [];
+}
+
 /** The best match's rank a route list keeps (number, ID or name; 7 and up are not route-text matches). */
 export const ROUTE_TEXT_MATCH_MAX = 6;
 /** The worst rank that is still a start of the route's number or visible ID (0-3); 4 and up only contain what was typed. */

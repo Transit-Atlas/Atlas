@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ViewportBounds } from './useIntervalStats';
-import type { SearchRoutesFile, SearchStopsFile } from '../../shared/searchIndex';
+import { queryRouteKeys, type SearchRoutesFile, type SearchStopsFile } from '../../shared/searchIndex';
 import { loadSearchRoutes, loadSearchStops } from '../lib/searchIndex';
 import { searchIndexRouteResults, searchIndexStopResults, type RouteSearchResult, type StopSearchResult } from '../utils/searchResults';
 
@@ -14,16 +14,20 @@ export function useIndexSearch(
   agencyNames: ReadonlyMap<string, string>,
 ): { routes: RouteSearchResult[]; stops: StopSearchResult[]; pending: boolean } {
   const q = query.trim();
-  const [routesFile, setRoutesFile] = useState<SearchRoutesFile | null | undefined>(undefined);
+  const [loaded, setLoaded] = useState<{ keys: string; file: SearchRoutesFile | null } | null>(null);
   const [stops, setStops] = useState<{ query: string; file: SearchStopsFile | null } | null>(null);
 
-  // One letter matches too much to be worth the routes file; it loads from the second.
+  // One letter matches too much to be worth its routes; they load from the second. Deleted back to one letter, the list stays.
+  const wantsRoutes = q.length >= 2 || (q !== '' && loaded !== null);
+  // Which routes the query reads: the same for "50" and "504", so typing on downloads nothing more (CIV-6264).
+  const keys = useMemo(() => queryRouteKeys(q).join('\n'), [q]);
   useEffect(() => {
-    if (q.length < 2 || routesFile !== undefined) return;
+    if (!wantsRoutes || loaded?.keys === keys) return;
     let live = true;
-    loadSearchRoutes().then(file => { if (live) setRoutesFile(file); });
+    loadSearchRoutes(q).then(file => { if (live) setLoaded({ keys, file }); });
     return () => { live = false; };
-  }, [q, routesFile]);
+  }, [q, keys, wantsRoutes, loaded]);
+  const routesFile = wantsRoutes && loaded?.keys === keys ? loaded.file : null;
 
   useEffect(() => {
     if (!q) return;
@@ -42,6 +46,6 @@ export function useIndexSearch(
     () => (q && stopFile ? searchIndexStopResults(stopFile, q, bounds, nameOf) : []),
     [q, stopFile, bounds, nameOf],
   );
-  const pending = !!q && ((q.length >= 2 && routesFile === undefined) || stops?.query !== q);
+  const pending = !!q && ((wantsRoutes && loaded?.keys !== keys) || stops?.query !== q);
   return { routes, stops: stopResults, pending };
 }
