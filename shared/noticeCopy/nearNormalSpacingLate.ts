@@ -1,4 +1,4 @@
-import { headwayAmount } from '../headwayText.js';
+import { headwayEvery } from '../headwayText.js';
 import { countText } from '../numberText.js';
 import { PERIOD_IN_SENTENCE } from '../periodWords.js';
 import type { PeriodKey } from '../rules/periods.js';
@@ -13,6 +13,6 @@ import type { PeriodKey } from '../rules/periods.js';
 export const nearNormalSpacingLateText = (o: { band: PeriodKey | 'all'; recordedGapMin: number; scheduledGapMin: number; mostLate: boolean; fallsBehind: boolean }): string => {
   const when = o.band === 'all' ? 'On weekdays' : o.band === 'midday' ? 'On weekday middays' : `On weekdays ${PERIOD_IN_SENTENCE[o.band]},`;
   const late = o.mostLate ? 'most' : 'many';
-  return `${when} trips came about every ${headwayAmount(o.recordedGapMin)}, against ${countText(o.scheduledGapMin)} scheduled. ${
+  return `${when} trips came about ${headwayEvery(Math.round(o.recordedGapMin))}, against ${countText(o.scheduledGapMin)} scheduled. ${
     o.fallsBehind ? `They fall behind the schedule as the day goes on, so ${late} count as late.` : `${late[0].toUpperCase()}${late.slice(1)} still count as late.`}`;
 };

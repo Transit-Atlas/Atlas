@@ -136,8 +136,8 @@ export const GAPPED_FACTOR = 2;
  * CIV-5991: when spacing is near normal yet many trips count as late, the weekly figures lead with the gap a
  * person at a stop found, then the late share (nearNormalSpacingLateLine in shared/liveDashboard.ts, which the
  * Live and Studio route cards and the MCP's route_reliability all read). Each limit guards that reading:
- * - scheduledGapMaxMin: scheduled every 15 min or better, so "as often as planned" only means something on a
- *   frequent route, where a person at a stop expects the next vehicle in about that gap;
+ * - scheduledGapMaxMin: scheduled every 15 min or better, so "as often as planned" only means something
+ *   where a person at a stop expects the next vehicle in about that gap;
  * - minDepartures: 40 or more departures in that part of the day, so the shares rest on more than a handful;
  * - lateShareMin: 40% or more count as late, high enough that it needs explaining beside near-normal spacing;
  * - recordedGapMaxFactor: the typical recorded gap is within 1.25 times the scheduled gap, so spacing really
