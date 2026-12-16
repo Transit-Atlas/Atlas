@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A route launched after a stale schedule comparison no longer reads as unchanged in both schedules**: the Atlas MCP checked today's routes, so a new route in today's feed was claimed to run in both compared schedules.
 - **The Atlas MCP no longer says an unchanged route is in neither schedule**: TTC 29 read as missing when a comparison file had no unchanged list, though the route runs in both schedules and simply did not change.
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
 - **Live vehicle cards name the stops a bus has left from the right timetable**: on the TTC they took names belonging to a different timetable, so a 72 Pape bus listed stops from across the city.
