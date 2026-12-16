@@ -7,7 +7,7 @@ import { LOADING_LABEL, ALL_ROUTES_LABEL, LIVE_NOISE_CAPTION, LEARN_MORE_LABEL }
 import RouteRowName from '../../../../components/RouteRowName';
 import { routeLabels } from '../../../../../shared/format';
 import { liveRouteNumber, type AgencySummary } from '../../../../../shared/liveAgency';
-import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey, weekDailyValues, weekForBand, type UncertainStart, type DashboardBand, type DashboardBandData, type LiveV3 } from '../../../../../shared/liveDashboard';
+import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey, nearNormalSpacingLateLine, weekDailyValues, weekForBand, type UncertainStart, type DashboardBand, type DashboardBandData, type LiveV3 } from '../../../../../shared/liveDashboard';
 import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
 import { agencyKpiTiles } from '../../../../utils/liveAgencyKpi';
@@ -169,13 +169,15 @@ function routeWidgets({ data, v3, dir, band, setPick, route, inStudio, held, lat
   // CIV-3478: the diversion line carries a Learn more that opens the Service change explainer, filled in from the stored diversion.
   const diversionKey = held === DIVERSION_LINE && LIVE_DIVERSIONS[liveRouteKey(agency, route)] ? liveRouteKey(agency, route) : null;
   const onHeldLearnMore = diversionKey ? () => window.dispatchEvent(new CustomEvent(OPEN_SERVICE_CHANGE_EVENT, { detail: diversionKey })) : undefined;
+  // CIV-5991: spacing near normal yet many trips count as late: the shared line leads the week's figures (the MCP's route_reliability carries the same line for this band).
+  const spacingLine = nearNormalSpacingLateLine(v3, band);
   const weekLeft = excludingDays(v3.weekly);
   // #1490: the panel names the left-out days once; late by hour adds its own note only when its days differ from the week table's.
   const hourLeft = routeLeftOut(v3);
   const hourLeftShown = excludingText(hourLeft) === weekLeft.text ? undefined : hourLeft;
   return [
     // The week's figures cover the whole route (both directions), while Run time and the stops follow the direction pills.
-    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} period={inStudio ? studioScope(band) : undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} {...weekCaptions(inStudio)} {...weekNotes(weekLeft, lateNote, inStudio)} lead={held} onLeadLearnMore={onHeldLearnMore} /> }] : []),
+    ...(tiles.length ? [{ key: 'week', size: 'medium' as const, node: <WeekTable tiles={tiles} narrow={inStudio} period={inStudio ? studioScope(band) : undefined} scope={inStudio ? undefined : weekScopeText(`${route} · ${BOTH_DIRECTIONS}`, band === 'all' ? null : PERIOD_LABELS[band])} label={spacingLine ?? undefined} {...weekCaptions(inStudio)} {...weekNotes(weekLeft, lateNote, inStudio)} lead={held} onLeadLearnMore={onHeldLearnMore} /> }] : []),
     // CIV-5237 (Ryan, "1"): Studio adds the same week table over weekdays only, and Late's on the whole-day view.
     ...(inStudio && weekdayTiles.length ? [{ key: 'week-weekdays', size: 'medium' as const, node: <WeekTable tiles={weekdayTiles} narrow period={studioScope(band)} label={STUDIO_WEEK_EXTRA_TEXT.weekdaysLabel} {...weekCaptions(inStudio)} lead={weekdaysThin ? STUDIO_WEEK_EXTRA_TEXT.thinNote : null} /> }] : []),
     ...(inStudio && band === 'all' && lateTiles.length ? [{ key: 'week-late', size: 'medium' as const, node: <WeekTable tiles={lateTiles} narrow period={periodWithHours('late')} {...weekCaptions(inStudio)} /> }] : []),

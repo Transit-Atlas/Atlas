@@ -489,7 +489,7 @@
     "scripts/live/live-agency-summary.ts": 111,
     "scripts/live/live-check-surface-feed.ts": 36,
     "scripts/live/live-check.ts": 59,
-    "scripts/live/live-fetch-archive.ts": 198,
+    "scripts/live/live-fetch-archive.ts": 197,
     "scripts/live/live-gtfs-feeds.ts": 118,
     "scripts/live/live-gtfs-for-date.ts": 145,
     "scripts/live/live-gtfs-for-window.ts": 240,
