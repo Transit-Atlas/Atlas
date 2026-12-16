@@ -144,6 +144,8 @@ export function oneSlowWait(edge: { from?: number; before?: number }): boolean {
 
 /** "every 30 min until 5:55 PM" / "every 9 min from 7:17 AM" for one edge. */
 export function periodEdgeText(edge: PeriodEdge): string {
+  // CIV-6261: service runs on after one long wait, so the words name the wait, not an end.
+  if (edge.wait != null) return headwayPeriodShape({ every: edge.every, gap: edge.wait });
   const one = oneSlowWait(edge);
   const shape = headwayPeriodShape({
     from: edge.from != null ? clockTime(edge.from) : undefined,

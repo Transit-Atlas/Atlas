@@ -15,6 +15,11 @@ export interface PeriodEdge {
    * "every 32 min, then every 17 from 4:37 PM" and a plain "from" only ever means the first bus.
    */
   before?: number;
+  /**
+   * CIV-6261: the one long wait after `until` where service runs on past the period's end (Metro Transit 7: a bus at 10:21 PM, then
+   * 11:21). The words name it ("every 30 min, with one 60 min gap") in place of the time, which would say service stops.
+   */
+  wait?: number;
 }
 
 /**
@@ -37,5 +42,6 @@ export function copyPeriodEdge(e: PeriodEdge): PeriodEdge {
     ...(e.then != null ? { then: e.then } : {}),
     ...(e.thenGap != null ? { thenGap: e.thenGap } : {}),
     ...(e.before != null ? { before: e.before } : {}),
+    ...(e.wait != null ? { wait: e.wait } : {}),
   };
 }

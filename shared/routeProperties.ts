@@ -237,7 +237,9 @@ export interface RouteProperties {
   /** CIV-4831: the row's three longest gaps per period on its own list (PeriodTopGaps); the card's gap words read them only where their longest is the gap named. Absent on older releases. */
   periodTopGaps?: Partial<Record<PeriodKey, PeriodTopGaps>>;
   /** Narrow D6: periods the main stretch runs through, steady but for one gap inside: the median gap and the longest. Card wording only. */
-  stretchPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number; gaps?: number[]; acrossEnd?: true }>>;
+  stretchPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number; gaps?: number[] }>>;
+  /** CIV-6261: the main stretch's only long wait, where it starts in the period and ends after it. Words only: no number rule reads it. */
+  stretchPeriodWaitAcross?: Partial<Record<PeriodKey, { every: number; gap: number }>>;
   /** CIV-5037: periods the main stretch runs through steady but for two long waits: the median gap and both waits, shorter first. Card words only; no number reads it. */
   stretchPeriodTwoGaps?: Partial<Record<PeriodKey, { every: number; gaps: [number, number] }>>;
   /** CIV-321 S4: display-only full-length line of the row's slot (a longer rated pattern serving every stop the row draws), with its stops and positions; read only by the beta section colours. */

@@ -13,7 +13,7 @@ import { ALL_DAY_MIDDAY_MAX_WAIT, MIDDAY_READING_MAX_WAIT } from '../shared/wors
 import { departuresInWindow, computeResearchFrequentService, forCrossMidnightWindow, hasSustainedFrequentService, isSparseOvernightWindow, isSustainedHeadway, medianHeadwayInWindow } from './headway-utils.js';
 import { headlineTrunk, trunkLongEnough } from './pieces.js';
 import { directionNightVerdict, directionNightValue } from './stretchNight.js';
-import { type StretchPeriodEdge, periodEdge, periodPartialEdge, periodOneGap, periodLongGaps, edgeOnlyReading, type StretchPeriodGap } from './periodEdges.js';
+import { type StretchPeriodEdge, periodEdge, periodPartialEdge, periodOneGap, periodLongGaps, periodWaitAcross, edgeOnlyReading, type StretchPeriodGap } from './periodEdges.js';
 import { type StretchPeriod, stretchFilterValue, periodEdgeWithEdgeWaits, runsThroughPeriod, stretchPeriods, READ_WINDOWS, type ReadKey } from './stretchPeriods.js';
 import type { DirectionStretches, Stretch } from './tripSets.js';
 import type { DayType } from '../shared/rules/days.js';
@@ -61,6 +61,8 @@ export interface DirectionRollup {
      * number that reads `gap` changes. Null otherwise, and where either wait is over PERIOD_COVERAGE_MAX_HEADWAY (CIV-2171).
      */
     twoGaps: { every: number; gaps: [number, number] } | null;
+    /** CIV-6261: the main stretch's one long wait that starts in the period and ends after it (periodWaitAcross). Words only. */
+    waitAcross: StretchPeriodGap | null;
     /**
      * #1142: the typical gap when the filter value comes from an uneven stretch (its longest wait),
      * so the card can read "every typical-worst". null otherwise.
@@ -164,6 +166,7 @@ export function rollupDirection(dIn: DirectionStretches): DirectionRollup | null
       edge: null,
       gap: null,
       twoGaps: null,
+      waitAcross: null,
     };
   }
   // CIV-1579: a trunk shorter than a branch may be (5 stops, 1 km) has no trunk value.
@@ -247,7 +250,8 @@ export function rollupDirection(dIn: DirectionStretches): DirectionRollup | null
     // Only where the settled checks count the period as running: a big-gap period that does not
     // run (TTC 504 overnight, 169 minutes against a typical 5) keeps "Irregular".
     period[key].gap = runs && !uneven && !period[key].edge ? periodOneGap(d.main.times, start, end) : null;
-    const long = runs && !uneven && !period[key].edge && !period[key].gap ? periodLongGaps(d.main.times, start, end, true) : null;
+    const long = runs && !uneven && !period[key].edge && !period[key].gap ? periodLongGaps(d.main.times, start, end) : null;
+    period[key].waitAcross = runs && !uneven ? periodWaitAcross(d.main.times, start, end) : null;
     period[key].twoGaps = long?.gaps?.length === 2 && long.gap <= PERIOD_COVERAGE_MAX_HEADWAY
       ? { every: long.every, gaps: [Math.min(...long.gaps), Math.max(...long.gaps)] } : null;
   }

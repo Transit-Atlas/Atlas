@@ -202,7 +202,10 @@ export function stretchSharedGap(
   if (gap) return gap.every === headway && gap.gap > gap.every ? gap : undefined;
   // CIV-5037: two long waits are both named ("every 15 min, with gaps of 32 and 40 min"), on the line's own number.
   const two = meta?.stretchPeriodTwoGaps?.[period];
-  return two && two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
+  if (two) return two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
+  // CIV-6261: else the one long wait that starts in the period and ends after it.
+  const across = meta?.stretchPeriodWaitAcross?.[period];
+  return across && across.every === headway ? { ...across, acrossEnd: true } : undefined;
 }
 
 /**
