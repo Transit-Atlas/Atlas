@@ -2,8 +2,12 @@ import { DAY_TYPES, type DayType } from '../../shared/dayTypes';
 import { localDow, localHour } from '../../shared/liveAgencyConfig';
 import { serviceDayOf } from '../../shared/serviceDay';
 
-/** The viewer's saved day, shared by the map and History (CIV-1433). */
-export const DAY_PREF_KEY = 'atlas_pref_day';
+/**
+ * The day the viewer picked, shared by the map and History (CIV-1433). CIV-6204: the older `atlas_pref_day` is never read,
+ * since the map also wrote there the day it happened to open on: someone whose first visit was a Saturday opened on Saturday
+ * service from then on. A day picked before this is picked once more.
+ */
+export const DAY_PREF_KEY = 'atlas_pref_day_picked';
 
 /** The viewer's saved day from an earlier visit, when there is one. */
 function savedDay(): DayType | undefined {

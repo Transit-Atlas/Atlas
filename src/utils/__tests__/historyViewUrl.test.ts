@@ -119,6 +119,12 @@ describe('the day History opens on (CIV-1433: the map\'s own logic, openingDay)'
     expect(openingDaySource('Weekday')).toBe('link');
   });
 
+  it('a day the map saved by itself on an earlier visit is not a pick: today wins (CIV-6204)', () => {
+    store.set('atlas_pref_day', 'Sunday');
+    expect(openingDay(undefined)).toBe('Saturday');
+    expect(openingDaySource(undefined)).toBe('clock');
+  });
+
   it('saveDayPref stores the day the map reads', () => {
     saveDayPref('Sunday');
     expect(openingDay(null)).toBe('Sunday');
