@@ -157,6 +157,7 @@ scripts/__tests__/feedSwitchZips.test.ts
 scripts/__tests__/feedUrlCheckWorkflow.test.ts
 scripts/__tests__/ghWait-5567.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
+scripts/__tests__/hiddenFailures-6103.test.ts
 scripts/__tests__/historyAgencyListBuild-5884.test.ts
 scripts/__tests__/historySlugsWithConfig-5291.test.ts
 scripts/__tests__/historyRebuildMatrix-5857.test.ts
@@ -210,9 +211,11 @@ scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
 scripts/__tests__/studioLiveSkip-5681.test.ts
+scripts/__tests__/tagDeleteIfUnchanged.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
 scripts/__tests__/workflowHardening-5856.test.ts
+scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workerMergeCheck-5075.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/audit/audit-live-state.test.ts

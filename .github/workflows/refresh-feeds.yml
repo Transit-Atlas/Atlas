@@ -46,9 +46,11 @@ env:
 # Never run two data releases at once: overlapping runs could publish tiles
 # and agency data from different builds. Queue instead of cancelling, so a
 # run that is mid-upload always finishes.
-# A no-write run publishes nothing, so it queues on its own group and never holds up a release (CIV-4139).
+# A no-write run publishes nothing, so it gets a group of its own run, keyed by ref and run id (as live-report does),
+# and never holds up a release (CIV-4139): GitHub keeps one pending run per group, so a shared per-branch group let a
+# queued no-write run be replaced and cancelled unstarted by the next dispatch.
 concurrency:
-  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}', github.ref) }}
+  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}-{1}', github.ref, github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -449,6 +451,7 @@ jobs:
       # CIV-5570: the change record of this release (lines added, removed, changed per agency), committed to Atlas-Internal.
       # Never allowed to fail or slow the publish: continue-on-error, a short timeout, and a warning-and-skip without the token.
       - name: Record what this release changed
+        id: change-record
         if: env.MODE == 'write'
         continue-on-error: true
         timeout-minutes: 8
@@ -555,6 +558,7 @@ jobs:
           bash .github/scripts/cancel-bot-pr-ci.sh automation/agency-pages
 
       - name: Auto-merge agency pages pull request once checks pass
+        id: agency-pages-merge
         if: steps.agency-pages-pr.outputs.pull-request-number != '' && env.MODE == 'write'
         continue-on-error: true
         env:
@@ -718,3 +722,24 @@ jobs:
           name: refresh-no-write-${{ github.run_id }}
           path: ${{ runner.temp }}/no-write
           retention-days: 30
+
+      # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
+      # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
+      # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
+      - name: Fail when the change record or agency pages merge failed
+        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
+        env:
+          RECORD_OUTCOME: ${{ steps.change-record.outcome }}
+          MERGE_OUTCOME: ${{ steps.agency-pages-merge.outcome }}
+          PR_NUMBER: ${{ steps.agency-pages-pr.outputs.pull-request-number }}
+        run: |
+          failed=0
+          if [ "$RECORD_OUTCOME" = "failure" ] || [ "$RECORD_OUTCOME" = "cancelled" ]; then
+            echo "::error::This release's change record was not saved to Atlas-Internal, though the release published. Write it by hand before two more releases replace the files it compares."
+            failed=1
+          fi
+          if [ "$MERGE_OUTCOME" = "failure" ] || [ "$MERGE_OUTCOME" = "cancelled" ]; then
+            echo "::error::The agency pages pull request${PR_NUMBER:+ #$PR_NUMBER} could not be set to auto-merge, so this release's agency page files may not reach main. Set it to auto-merge by hand."
+            failed=1
+          fi
+          exit "$failed"

@@ -127,6 +127,7 @@ jobs:
 
       # CIV-5570: the change record of this release, committed to Atlas-Internal. Never fails or slows the publish.
       - name: Record what this release changed
+        id: change-record
         if: steps.find.outputs.artifact_id != '' && steps.restore.outputs.stale != 'true'
         continue-on-error: true
         timeout-minutes: 8
@@ -203,6 +204,28 @@ jobs:
           bash .github/scripts/cancel-bot-pr-ci.sh automation/agency-pages
 
       - name: Auto-merge agency pages pull request once checks pass
+        id: agency-pages-merge
         if: steps.agency-pages-pr.outputs.pull-request-number != ''
         continue-on-error: true
         run: gh pr merge "${{ steps.agency-pages-pr.outputs.pull-request-number }}" --auto --squash
+
+      # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
+      # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
+      # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
+      - name: Fail when the change record or agency pages merge failed
+        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
+        env:
+          RECORD_OUTCOME: ${{ steps.change-record.outcome }}
+          MERGE_OUTCOME: ${{ steps.agency-pages-merge.outcome }}
+          PR_NUMBER: ${{ steps.agency-pages-pr.outputs.pull-request-number }}
+        run: |
+          failed=0
+          if [ "$RECORD_OUTCOME" = "failure" ] || [ "$RECORD_OUTCOME" = "cancelled" ]; then
+            echo "::error::This release's change record was not saved to Atlas-Internal, though the release published. Write it by hand before two more releases replace the files it compares."
+            failed=1
+          fi
+          if [ "$MERGE_OUTCOME" = "failure" ] || [ "$MERGE_OUTCOME" = "cancelled" ]; then
+            echo "::error::The agency pages pull request${PR_NUMBER:+ #$PR_NUMBER} could not be set to auto-merge, so this release's agency page files may not reach main. Set it to auto-merge by hand."
+            failed=1
+          fi
+          exit "$failed"

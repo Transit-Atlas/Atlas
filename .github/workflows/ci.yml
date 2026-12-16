@@ -32,6 +32,7 @@ permissions:
 jobs:
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -58,6 +59,7 @@ jobs:
 
   typecheck-workers:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -82,6 +84,7 @@ jobs:
 
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -143,6 +146,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       # One failing shard must not cancel the others: every failure shows in one run.
       fail-fast: false
@@ -181,6 +185,7 @@ jobs:
   # and the style guard, which also checks the internal docs.
   internal-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.event_name != 'pull_request'
 
     steps:
@@ -205,6 +210,7 @@ jobs:
 
   mcp-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -231,6 +237,7 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -274,6 +281,7 @@ jobs:
   ci:
     name: Type Check · Test · Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [typecheck, typecheck-workers, checks, test, internal-tests, mcp-gate, build]
     if: always()
     # Only for the automation pull requests (CIV-1029): a run dispatched on their branch reports its
