@@ -21,6 +21,19 @@ describe('the weekly test rebuild (CIV-6047)', () => {
     expect(at('2026-12-16')).toContain('| ttc | 63 Weekday dir 0 to Cedarvale | 10 | 20 |');
   });
 
+  it('tells agencies whose figures change from those with only stop or card details', () => {
+    expect(at('2026-12-16')).toContain("- A route's frequency, trip count or colour would change at 3 agencies: grt, rtd, ttc\n- Route lines");
+    const mixed = readResult([diff('ttc', 'card rows', 'stopLoneInOwn'), diff('ttc', 'headways'), diff('grt', 'card rows', 'stopLoneInOwn, stopTimes'), diff('yrt', 'card rows', 'stopLoneInOwn')], 656, []);
+    const text = weekSection(mixed, { day: '2026-12-16', commit: '185b18c76ab', releaseId: 'r', before: new Set() });
+    expect(text).toContain("would change at 1 agency: ttc\n- The other 2 change only in stop or card details: stopLoneInOwn (2), stopTimes (1)");
+  });
+
+  it('keeps the whole reason the gate gave, and marks one it had to cut', () => {
+    const line = (reason: string) => weekSection(readResult([], 656, [{ slug: 'waco', status: 'refused', reason }]), { day: '2026-12-16', commit: '185b18c76ab', releaseId: 'r', before: new Set() });
+    expect(line('a'.repeat(500))).toContain(`(${'a'.repeat(500)})`);
+    expect(line('a'.repeat(900))).toContain(`${'a'.repeat(600)}...)`);
+  });
+
   it('names an ended schedule as new only when last week did not have it', () => {
     expect(at('2026-12-16')).not.toContain('New this week');
     const last = withWeek('', at('2026-12-16'));

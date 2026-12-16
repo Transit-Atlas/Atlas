@@ -11,6 +11,8 @@ interface Args {
   allVehicles: LiveVehicle[];
   focusedVehicle: FocusedVehicle | null;
   vehicleFly: VehicleFly | null;
+  /** A stop fly from a vehicle card stop (Studio's Live); absent on main Live, whose stop selection frames the stop itself. */
+  stopFly?: VehicleFly | null;
   cardVehicleId: string | null;
   mapRouteKey: string | null;
   /** CIV-6108: the hand-off arrival in mapRouteKey form (see LiveVehiclesMapOverlay.linkRouteKey). */
@@ -37,7 +39,7 @@ function gapsFingerprint(gapsByAgency: Record<string, NetworkGapsNow> | undefine
   }).join('|');
 }
 
-export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, linkRouteKey = null, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle = null, onFollowEnd, gapsByAgency }: Args) {
+export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, stopFly = null, cardVehicleId, mapRouteKey, linkRouteKey = null, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle = null, onFollowEnd, gapsByAgency }: Args) {
   // Update map overlay — no cleanup that nulls overlay (prevents zoom-reset on poll).
   // Fingerprint skips setOverlay when poll data is unchanged so MapCanvas/deck don't churn.
   const lastOverlayFpRef = useRef('');
@@ -56,6 +58,7 @@ export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicle
       focusedVehicle?.id ?? '',
       focusedVehicle?.ts ?? '',
       vehicleFly?.ts ?? '',
+      stopFly?.ts ?? '',
       cardVehicleId ?? '',
       focusArea?.ts ?? '',
       followVehicle ? `${followVehicle.agencySlug}::${followVehicle.id}` : '',
@@ -64,12 +67,12 @@ export function useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicle
     if (fp === lastOverlayFpRef.current) return;
     lastOverlayFpRef.current = fp;
     setOverlay({
-      vehicles: allVehicles, focusedVehicle, vehicleFly, vehicleCardId: cardVehicleId, mapRouteKey, linkRouteKey, focus, cardRef, focusArea, followVehicle, onFollowEnd, gapsByAgency,
+      vehicles: allVehicles, focusedVehicle, vehicleFly, stopFly, vehicleCardId: cardVehicleId, mapRouteKey, linkRouteKey, focus, cardRef, focusArea, followVehicle, onFollowEnd, gapsByAgency,
       onMapClick: (_lonLat, vehicles) => {
         if (vehicles.length === 1) { openVehicleCard(vehicles[0]); return; }
         if (vehicles.length > 1) { setVehiclePick(vehicles.map(v => v.id)); return; }
         setVehiclePick(null);
       },
     });
-  }, [active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, linkRouteKey, focus, focusArea, setOverlay, cardRef, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd, gapsByAgency]);
+  }, [active, allVehicles, focusedVehicle, vehicleFly, stopFly, cardVehicleId, mapRouteKey, linkRouteKey, focus, focusArea, setOverlay, cardRef, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd, gapsByAgency]);
 }

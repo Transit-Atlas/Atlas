@@ -43,6 +43,7 @@ mcp/mcpCopies-5339.test.ts
 mcp/mcpToolRules-4972.test.ts
 mcp/noDelivered-5311.test.ts
 mcp/noRiderFraming.test.ts
+mcp/notRunningWithBuses-6247.test.ts
 mcp/onDemandHolidayNote-1820.test.ts
 mcp/onDemandNoRiderRules-1836.test.ts
 mcp/overnightFirst-1581.test.ts
@@ -84,6 +85,7 @@ pipeline/__tests__/csvParseGuard-5850.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
+pipeline/__tests__/gateReportWords.test.ts
 pipeline/__tests__/heldAgencyAlerts-5460.test.ts
 pipeline/__tests__/heldStatus-5462.test.ts
 pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
@@ -154,6 +156,7 @@ scripts/__tests__/dailyMcpFilesJob.test.ts
 scripts/__tests__/dataLandedCheck-4642.test.ts
 scripts/__tests__/dataLandedPointer-4943.test.ts
 scripts/__tests__/decisionsSplit.test.ts
+scripts/__tests__/deployBetweenMornings-5857.test.ts
 scripts/__tests__/directionStampParity.test.ts
 scripts/__tests__/docsIndex.test.ts
 scripts/__tests__/dryRunArtifactKinds-5556.test.ts
@@ -348,6 +351,7 @@ src/apps/studio/__tests__/studioNoDataLiveList.test.tsx
 src/apps/studio/__tests__/studioRouteNotes-6048.test.ts
 src/apps/studio/__tests__/studioRunningRoutes-6000.test.tsx
 src/apps/studio/__tests__/studioSharedGuard.test.ts
+src/apps/studio/__tests__/studioVehicleStopFly.test.tsx
 src/components/Interval/__tests__/agencyCardLivePills.test.tsx
 src/components/Interval/__tests__/cardFigureRowGuard.test.tsx
 src/components/Interval/__tests__/civ987CardDump.test.tsx
@@ -436,6 +440,7 @@ src/lib/__tests__/releaseHoldsAgency-5958.test.ts
 src/lib/__tests__/umami.dom.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/pages/__tests__/docsParagraphGap-5761.test.ts
+src/pages/__tests__/figureGridOnly.test.ts
 src/pages/__tests__/figureTileShared-5591.test.ts
 src/pages/__tests__/mcpCalls-5501.test.tsx
 src/pages/__tests__/mcpColumnWidths-5501.test.ts

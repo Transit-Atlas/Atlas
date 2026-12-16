@@ -34,7 +34,7 @@ ok: true
     }
    ],
    "map": {
-    "shown": "every 21 min from 6:53 AM",
+    "shown": "every 21 min from 6:24 AM",
     "waitMinutes": 21,
     "filter": {
      "wait": 21,

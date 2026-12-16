@@ -77,16 +77,16 @@ describe('onDemandProblem (CIV-4640)', () => {
 // "the publish step failed". A hold names the held agencies and their red flags instead.
 describe('a release gate hold (CIV-5020)', () => {
   const log = [
-    '2026-12-10T02:53:06.744Z   RED evansville: day-lost - no route lines on Sunday now (Sunday 6 -> 0)',
-    '2026-12-10T02:53:06.744Z   RED (allowed) evansville: drop - output would drop sharply against live data',
-    '2026-12-10T02:53:06.744Z   RED evansville: expired - service ended 20250115, before today (20261209)',
-    '2026-12-10T02:53:06.745Z   RED evansville: day-lost - no route lines on Sunday now (Sunday 6 -> 0)',
+    '2026-12-10T02:53:06.744Z   held evansville: day-lost - no route lines on Sunday now (Sunday 6 -> 0)',
+    '2026-12-10T02:53:06.744Z   held (allowed) evansville: drop - output would drop sharply against live data',
+    '2026-12-10T02:53:06.744Z   held evansville: expired - service ended 20250115, before today (20261209)',
+    '2026-12-10T02:53:06.745Z   held evansville: day-lost - no route lines on Sunday now (Sunday 6 -> 0)',
     '2026-12-10T02:53:06.750Z   Blocked: evansville',
     'Error: Refusing to publish data release release-mxgvwawr: the release diff gate blocked evansville.',
   ].join('\n');
   const steps = [{ name: 'Publish verified data release', conclusion: 'failure' }, { name: 'Summarize the no-write run', conclusion: 'skipped' }];
 
-  it('reads the held agencies and their red flags once each, leaving out the allowed ones', () => {
+  it('reads the held agencies and their held flags once each, leaving out the allowed ones', () => {
     const hold = gateHold(log);
     expect(hold.blocked).toEqual(['evansville']);
     expect(hold.flags.get('evansville')).toEqual(['day-lost: no route lines on Sunday now (Sunday 6 -> 0)', 'expired: service ended 20250115, before today (20261209)']);
@@ -102,9 +102,16 @@ describe('a release gate hold (CIV-5020)', () => {
   });
   // CIV-5020 follow-up: the real log is coloured. `gh api` refused to print it, so every hold read as no hold.
   const coloured = log.split('\n').map(line => line
-    .replace(/RED (?!\()/, '\x1b[31mRED\x1b[0m ')
+    .replace(/held (?!\()/, '\x1b[31mheld\x1b[0m ')
     .replace('Blocked: ', '\x1b[1;31mBlocked:\x1b[0m \x1b]8;;https://example.test\x07')
   ).join('\r\n') + '\x1b[?25h';
+
+  it('still reads a hold from an older log that says RED', () => {
+    const oldLog = log.replaceAll('held evansville', 'RED evansville').replace('held (allowed) evansville', 'RED (allowed) evansville');
+    const hold = gateHold(oldLog);
+    expect(hold?.blocked).toEqual(['evansville']);
+    expect(hold?.flags.get('evansville')).toEqual(['day-lost: no route lines on Sunday now (Sunday 6 -> 0)', 'expired: service ended 20250115, before today (20261209)']);
+  });
 
   it('reads a hold from a log full of terminal escape sequences', async () => {
     const fetchImpl = async (url: string, init: { headers: Record<string, string> }) => {
@@ -153,7 +160,7 @@ describe('a pending release replaced while waiting', () => {
   it('is only reported, never retried on a timer', () => {
     const wf = readFileSync('.github/workflows/publish-pending-release.yml', 'utf8');
     expect(wf).not.toMatch(/^ {2}schedule:/m);
-    expect(wf).toContain("if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}");
+    expect(wf).toContain("github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.display_title != 'Site: deploy between mornings')");
   });
   const pending = DATA_WORKFLOWS.find(w => w.file === 'publish-pending-release.yml');
   const cancelled = { id: 48280000001, status: 'completed', conclusion: 'cancelled', created_at: '2026-12-08T11:05:00Z', html_url: 'https://x/run' };

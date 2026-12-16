@@ -12,7 +12,7 @@ import { routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCa
 import { withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
-import { routePartwayEdge } from './partwayEdge';
+import { routePartwayEdge, routeWideEdge, routeWideWords } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
 /**
@@ -63,7 +63,9 @@ function cardRouteListDisplay(features: readonly ShapeProperties[], period: Time
   // CIV-5689 (held by the manager, 2026-12-14): a range of end times never changes the number a row's words name. Where the
   // filter's own edge names another spacing (Miami-Dade Metromover evening "every 2 min until 10:02 PM" beside the card's 5),
   // the row keeps today's words.
-  const card = card0?.untilRange && filter.edge && filter.edge.every !== card0.high ? { ...card0, words: undefined, untilRange: undefined } : card0;
+  const card1 = card0?.untilRange && filter.edge && filter.edge.every !== card0.high ? { ...card0, words: undefined, untilRange: undefined } : card0;
+  // #1887: the card's row speaks for its direction; the list speaks for the route.
+  const card = card1?.words && !card1.untilRange ? { ...card1, words: routeWideWords(features, period, card1.words) } : card1;
   // CIV-3210 (#1954, Ryan 2026-11-28, "1"): the list follows the map's tier tolerance, as CIV-3194 does for a row that slows
   // partway. Where the map grades the route (the filter's number, read with the tolerance) in a faster tier than the list's
   // own reading, or the card shows no number (CIV-1300 read Irregular) while the map colours the route in a tier, the list
@@ -180,5 +182,6 @@ function routeValueEdge(features: readonly ShapeProperties[], period: TimePeriod
     const partOfRoute = typeof edge.stretch === 'number';
     edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });
   }
-  return edges.size === 1 ? [...edges.values()][0] : undefined;
+  // #1887: one direction's end or start isn't the route's where another runs on past it.
+  return edges.size === 1 ? routeWideEdge(features, period, [...edges.values()][0]) : undefined;
 }

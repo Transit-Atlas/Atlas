@@ -16,7 +16,14 @@
 # CIV-3490 (Ryan, 2026-11-30: "Should it not auto deploy at the same time as the pushes?", picked 1): the atlas-live-read
 # Worker (Studio's and the test site's Live reads) deploys in this run too, at the same commit, so it never needs a hand
 # redeploy. It runs even when the MCP deploy fails, and fails the run if it fails itself.
+#
+# CIV-5857 (Ryan, 2026-12-15, picked 1: at most every 6 hours, only when something new passed its checks): the same deploy
+# also runs between mornings, started by deploy-between-mornings.yml with `between` ticked. Those runs put the site, the MCP,
+# atlas-live-read and the cron Worker live at one commit. They publish no data (no on-demand beta release, no MCP files
+# rebuild, no pending data release) and replace the Live recorder only when its own files changed; the morning does the rest.
 name: "Site: daily deploy"
+# The titles are read by .github/scripts/between-deploys.mjs, publish-pending-release.yml and vercel-ignore-build.sh.
+run-name: "Site: ${{ inputs.check_only && 'recorder check only' || inputs.between && 'deploy between mornings' || 'daily deploy' }}"
 
 # CIV-3277: no `schedule:` here. GitHub ran this repo's crons 7-11 hours late, so the Cloudflare Worker
 # workers/daily-deploy-cron starts this workflow at 10:05 UTC through workflow_dispatch.
@@ -27,6 +34,10 @@ on:
     inputs:
       check_only:
         description: 'Only check the Live recorder (deploys nothing)'
+        type: boolean
+        default: false
+      between:
+        description: 'Set by deploy-between-mornings.yml: code only, no data publish'
         type: boolean
         default: false
 
@@ -230,7 +241,8 @@ jobs:
         if: ${{ !cancelled() && !inputs.check_only && steps.cloudflare.outcome == 'success' }}
         run: npx tsc --noEmit -p tsconfig.workers.json
       - name: Deploy the Live recorder Worker
-        if: ${{ !cancelled() && steps.recorder_types.outcome == 'success' }}
+        # Between mornings the changed-files step below is enough: this one replaces the recorder every time.
+        if: ${{ !cancelled() && !inputs.between && steps.recorder_types.outcome == 'success' }}
         working-directory: workers/gtfs-rt-archiver
         run: npx --yes wrangler@4.164.0 deploy -c wrangler.recorder.toml
 
@@ -241,7 +253,7 @@ jobs:
       # script carries its live version; an unchanged release uploads nothing. A failure is reported and fails nothing else.
       - name: Publish the on-demand zones' beta release
         id: ondemand
-        if: ${{ !cancelled() && !inputs.check_only && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && !inputs.check_only && !inputs.between && steps.install.outcome == 'success' }}
         continue-on-error: true
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -340,7 +352,7 @@ jobs:
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.
-    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.mcpgate == 'success' }}
+    if: ${{ !cancelled() && !inputs.check_only && !inputs.between && needs.deploy.outputs.mcpgate == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:

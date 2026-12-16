@@ -6,7 +6,7 @@ import { MCP_TESTERS_API_URL, MCP_DAILY_CALL_CAP_DEFAULT, type McpTester, type M
 import { linkAppShares } from '../../../shared/mcpTestTally';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { MCP_DATA_KINDS, MCP_LINK_KIND_KEPT, MCP_ROW_CITY_MAX, type McpDataKind, type McpLinkChange, type McpLinkKind } from '../../../shared/mcpLinks';
-import SparkTile from '../../components/charts/SparkTile';
+import FigureTile, { FigureGrid } from '../../components/ui/FigureTile';
 import PillGroup from '../../components/ui/PillGroup';
 import CodeBlock from '../../components/ui/CodeBlock';
 import Pill from '../../components/ui/Pill';
@@ -117,21 +117,27 @@ function LinkFigures({ tester }: { tester: McpTester }) {
 
 /**
  * CIV-5530 (Ryan: "what if we do a sparkline or two in here too like its so wide and so much blank space", picked 1): the link's
- * Questions and Calls over the last 7 days, two shared sparkline tiles side by side at the top of its dialog.
+ * Questions and Calls over the last 7 days, two shared figure tiles side by side at the top of its dialog.
  */
 function LinkUsage({ name }: { name: string }) {
   const usage = useFetchJson(`${MCP_TESTERS_API_URL}?usage=1&name=${encodeURIComponent(name)}`, d => d as McpUsageResponse).data;
   if (!usage?.available) return null;
   const L = T.linkUsage;
-  const tile = (label: string, key: 'questions' | 'calls') => (
-    <SparkTile label={label} days={usage.days.map(d => ({ date: d.date, value: d[key] }))} totalLabel={L.total} latestLabel={L.latest}
-      dayText={d => L.day(shortDate(d.date) ?? d.date, d.value)} />
-  );
+  const tile = (label: string, key: 'questions' | 'calls') => {
+    const days = usage.days.map(d => ({ date: d.date, value: d[key] }));
+    const total = days.reduce((n, d) => n + d.value, 0);
+    const latest = days.length ? days[days.length - 1].value : 0;
+    return (
+      <FigureTile key={label} name={label} value={countText(total)} note={L.latest(latest)}
+        sparkline={{ days, dayText: d => L.day(shortDate(d.date) ?? d.date, d.value) }} />
+    );
+  };
   return (
-    <div className="mt-4">
-      <div className="grid grid-cols-2 gap-3">{tile(T.questions, 'questions')}{tile(T.calls, 'calls')}</div>
+    <>
+      <p className={CARD_NOTICE}>{L.period}</p>
+      <FigureGrid tiles={[tile(T.questions, 'questions'), tile(T.calls, 'calls')]} />
       {!usage.complete && <p className={`mt-1 ${CARD_NOTICE}`}>{L.partial}</p>}
-    </div>
+    </>
   );
 }
 
