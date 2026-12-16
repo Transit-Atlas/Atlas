@@ -26,7 +26,8 @@ export default function McpQuestionsPage() {
   const external = useExternalQuestions();
   // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens).
   const figures = useMcpFiguresReadAt();
-  useEffect(() => { if (external.readAt) figures.report(external.readAt); }, [external.readAt, figures.report]);
+  const { report } = figures;
+  useEffect(() => { if (external.readAt) report(external.readAt); }, [external.readAt, report]);
   const [search, setSearch] = useState('');
   const [date, setDate] = useState<QuestionDateWindow>(QUESTION_DATE_DEFAULT);
   const [link, setLink] = useState(QUESTION_ALL_LINKS);
