@@ -93,6 +93,12 @@ describe("the merge check's run is red when its verdict isn't a pass", () => {
     expect(r.out).not.toContain('fix/one');
   });
 
+  it('passes over the lines that say why a check failed (CIV-6282)', () => {
+    const r = run('pass 0\nfail 1 lint\nlog 1 src/a.ts:3 unused\ntree abc\n');
+    expect(r.code).toBe(1);
+    expect(r.out).not.toContain('Unknown line');
+  });
+
   it('red when the run stopped, gave no verdict, or wrote a line nobody knows', () => {
     expect(run('stop setup failed (install)\n')).toMatchObject({ code: 1, out: expect.stringContaining('setup failed (install)') });
     for (const nothing of [null, '', 'tree abc\n']) expect(run(nothing)).toMatchObject({ code: 1, out: expect.stringContaining('no verdict') });

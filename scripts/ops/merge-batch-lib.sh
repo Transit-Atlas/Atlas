@@ -52,10 +52,46 @@ cloud_run_tag() {
   fi
   dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
   if ! gh_download "$dir" result.txt "$run_id" -n merge-check-result; then
-    echo "The cloud run ended without a result ($CLOUD_URL)." >&2; rm -rf "$dir"; return 5
+    rm -rf "$dir"; cloud_run_failure "$run_id" >&2; return 5
   fi
   CLOUD_RESULT="$dir/result.txt"
 }
+
+# cloud_run_failure <run id>: why a finished run left no result file. Names each job that failed with the lines that say
+# why (CIV-6282: a file over its line limit and an outdated test once read as "without a result"), or says there is none.
+cloud_run_failure() {
+  local jobs id how name log found=0
+  jobs="$(gh_poll_again api "repos/{owner}/{repo}/actions/runs/$1/jobs?per_page=100" \
+    -q '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled") | "\(.id) \(.conclusion) \(.name)"')"
+  while read -r id how name; do
+    [ -n "$id" ] || continue
+    found=1
+    echo "The cloud run's job \"$name\" ended as ${how/_/ } ($CLOUD_URL):"
+    log="$(mktemp "${TMPDIR:-/tmp}/merge-job.XXXXXX")"
+    gh_poll_again api "repos/{owner}/{repo}/actions/jobs/$id/logs" > "$log"
+    # Each line of a job's log starts with its time.
+    sed -E 's/^[0-9T:.-]+Z //' "$log" | failure_lines | sed 's/^/  /'
+    rm -f "$log"
+  done <<<"$jobs"
+  [ "$found" = 1 ] || echo "The cloud run ended without a result ($CLOUD_URL)."
+}
+
+# failure_lines: from a check's output on stdin, the lines that say what failed: up to 10 that name a failed test or an
+# error, then the last 12. Colours, blank lines and repeats are dropped.
+failure_lines() {
+  awk '
+    { gsub(/\033\[[0-9;]*m/, ""); sub(/[ \t\r]+$/, "") }
+    /^[ \t]*$/ { next }
+    { n++; line[n] = substr($0, 1, 300) }
+    END {
+      for (i = 1; i <= n && named < 10; i++)
+        if (line[i] ~ /(^| )FAIL |AssertionError|[A-Za-z]*Error: |error TS[0-9]+|::error|##\[error\]/ && !seen[line[i]]++) { print line[i]; named++ }
+      for (i = (n > 12 ? n - 11 : 1); i <= n; i++) if (!seen[line[i]]++) print line[i]
+    }'
+}
+
+# why_lines <index>: the lines that say why a branch failed, indented, on stderr.
+why_lines() { [ -z "${WHY_LOG[$1]:-}" ] || printf '%s\n' "${WHY_LOG[$1]}" | sed -e '/^ *$/d' -e 's/^ */  /' >&2; }
 
 # merge_message <branch> <CIV-ID> <summary> <validated> <tip>: the merge commit's message. Without a validated field, a
 # branch whose own commits carry a "Validated:" line gets one saying so.
@@ -179,8 +215,18 @@ build() {
 }
 
 # check_head: every check on HEAD's changes since main's starting point. Returns 1 at the first failure (named in FAILED).
-FAILED=""
-run() { echo; echo "-- $*"; "$@" || { FAILED="$*"; return 1; }; }
+# FAILED_LOG then holds the lines that say why (failure_lines).
+FAILED="" FAILED_LOG=""
+run() {
+  local log rc
+  echo; echo "-- $*"
+  log="$(mktemp "${TMPDIR:-/tmp}/merge-check-log.XXXXXX")"
+  "$@" 2>&1 | tee "$log"
+  rc=${PIPESTATUS[0]}
+  [ "$rc" = 0 ] || { FAILED="$*"; FAILED_LOG="$(failure_lines < "$log")"; }
+  rm -f "$log"
+  [ "$rc" = 0 ]
+}
 group_on() { [[ " ${CHECK_GROUPS:-types static tests build} " == *" $1 "* ]]; }
 check_head() {
   local changed=() code=() guards=() f out rc
@@ -224,8 +270,9 @@ check_head() {
   if [ "$rc" != 0 ] && grep -qiE "found no test files|no test files found" "$out" && ! grep -qE "^ *Test Files " "$out"; then
     echo "No tests cover the merged code files: nothing related to run."; rc=0
   fi
+  [ "$rc" = 0 ] || { FAILED="the related tests"; FAILED_LOG="$(failure_lines < "$out")"; }
   rm -f "$out"
-  [ "$rc" = 0 ] || { FAILED="the related tests"; return 1; }
+  [ "$rc" = 0 ]
 }
 
 # build_and_check <index>...: returns 0 (all pass, HEAD holds the merges), 1 (a check failed) or 4 (conflict, on main).
@@ -244,17 +291,17 @@ build_and_check() {
 # merge_batch: checks the whole batch; on a failure bisects for the first branch that makes it fail, leaves that one
 # out, and checks the rest again, until what is left passes (or nothing is left).
 merge_batch() {
-  local rc lo hi mid why
+  local rc lo hi mid why why_log
   todo=(); for i in ${MERGE_ONLY:-${!B[@]}}; do todo+=("$i"); done
-  bad=() WHY=()
+  bad=() WHY=() WHY_LOG=()
   while :; do
     build_and_check "${todo[@]}"; rc=$?
     [ "$rc" = 4 ] && return 4
     [ "$rc" = 2 ] && return 2
     [ "$rc" = 0 ] && break
-    why="$FAILED"
+    why="$FAILED" why_log="$FAILED_LOG"
     if [ ${#todo[@]} -eq 1 ]; then
-      bad+=("${todo[0]}"); WHY[${todo[0]}]="$why"; todo=()
+      bad+=("${todo[0]}"); WHY[${todo[0]}]="$why"; WHY_LOG[${todo[0]}]="$why_log"; todo=()
       break
     fi
     # Bisect: the shortest leading run of the batch that fails ends with the culprit (the run before it passed).
@@ -265,10 +312,10 @@ merge_batch() {
       build_and_check "${todo[@]:0:$((mid + 1))}"; rc=$?
       [ "$rc" = 4 ] && return 4
       [ "$rc" = 2 ] && return 2
-      if [ "$rc" = 0 ]; then back_to_main; lo=$((mid + 1)); else hi=$mid; why="$FAILED"; fi
+      if [ "$rc" = 0 ]; then back_to_main; lo=$((mid + 1)); else hi=$mid; why="$FAILED" why_log="$FAILED_LOG"; fi
     done
     echo "== ${B[${todo[$lo]}]} (${C[${todo[$lo]}]}) breaks the batch: leaving it out and checking the rest."
-    bad+=("${todo[$lo]}"); WHY[${todo[$lo]}]="$why"
+    bad+=("${todo[$lo]}"); WHY[${todo[$lo]}]="$why"; WHY_LOG[${todo[$lo]}]="$why_log"
     todo=("${todo[@]:0:$lo}" "${todo[@]:$((lo + 1))}")
     [ ${#todo[@]} -gt 0 ] || break
   done

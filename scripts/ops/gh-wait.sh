@@ -9,6 +9,7 @@
 #                                   (free: it counts against no limit) and, if the core limit is spent, sleeps until
 #                                   its reset, then returns 1 so the caller polls again without counting the wait
 #                                   against its own time limit (GH_WAIT_SLEPT holds the seconds slept). Never exits.
+#   gh_poll_again <gh args...>      gh_poll for a call made once: after a wait for the reset, it is asked again.
 #   gh_download <dir> <file> <gh run download args...>
 #                                   downloads a run's artifact into <dir> and returns 0 once <file> is there and not
 #                                   empty. A spent limit waits for its reset and tries again; any other failure is tried
@@ -39,6 +40,11 @@ gh_poll() {
     GH_WAIT_SLEPT=$pause
   fi
   return 1
+}
+
+gh_poll_again() {
+  gh_poll "$@" && return 0
+  [ "${GH_WAIT_SLEPT:-0}" -gt 0 ] && gh_poll "$@"
 }
 
 gh_download() {
