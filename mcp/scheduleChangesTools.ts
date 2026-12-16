@@ -51,10 +51,14 @@ async function removedRunsOtherDays(a: Awaited<ReturnType<typeof needPublicAgenc
 export const scheduleSideText = (grade: number | null, runs: boolean): string =>
   grade != null ? headwayEvery(grade) : runs ? IRREGULAR_PERIOD_SHORT_LABEL : 'no service';
 
-export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNote?: string } {
+/** Whether a comparison's later schedule is well before today (COMPARISON_STALE_DAYS), the one rule both the stale note and the fallback below read. */
+const comparisonIsStale = (afterYmd: string, nowMs: number): boolean => {
   const after = Date.parse(`${afterYmd.slice(0, 4)}-${afterYmd.slice(4, 6)}-${afterYmd.slice(6, 8)}T12:00:00Z`);
-  if (Number.isNaN(after) || (nowMs - after) / 86_400_000 <= COMPARISON_STALE_DAYS) return {};
-  return { staleNote: MCP_ANSWER_NOTES.staleComparison };
+  return !Number.isNaN(after) && (nowMs - after) / 86_400_000 > COMPARISON_STALE_DAYS;
+};
+
+export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNote?: string } {
+  return comparisonIsStale(afterYmd, nowMs) ? { staleNote: MCP_ANSWER_NOTES.staleComparison } : {};
 }
 
 type Change = ReturnType<typeof data.frequencyChanges>[number];
@@ -84,6 +88,13 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       if (!matches.length) {
         const current = data.findRoute(await data.routeList(a, file.day ?? DAY_TYPES[0]), String(routeQuery));
         if (current) matches = data.comparisonRoutes(file, current.shortName);
+        // CIV-6054 (#1872): a file built before the unchanged list was written has none, so an unchanged route (TTC 29)
+        // matched nothing and read as in neither schedule. The route is in the agency's own routes and not among the
+        // changes (added, removed and changed routes are all in the file's changes), so it is unchanged here, unless
+        // the comparison is stale: a route launched after its later schedule is in today's routes but in neither
+        // compared schedule, so today's list must not speak for it then. A route drawn on both sides is already
+        // matched above from the file's own lines, stale or not.
+        if (!matches.length && current && !Array.isArray(file.unchanged) && !comparisonIsStale(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone)))) matches = [{ route: current.shortName || current.name, name: null, kind: 'unchanged' }];
       }
       if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {
