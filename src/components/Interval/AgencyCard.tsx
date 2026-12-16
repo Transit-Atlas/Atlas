@@ -61,7 +61,7 @@ interface Props {
    * the normal live card"): Studio Live's network card is this card, with Live's figures above its route list and the routes
    * running now as the list (`only`: the routes of the picked mode pill, null for all; `none`: what to say when none of them is out). The page draws the panel around it.
    */
-  live?: { figures: React.ReactNode; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode };
+  live?: { figures: React.ReactNode; /** The short names in that list: the mode pills count these, so a pill never promises a route the list hasn't got. */ listed: ReadonlySet<string>; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode };
   /** The agency's route data failed to load (N27). */
   loadFailed?: boolean;
   /** #1899: a hidden agency whose route file was never published; its card shows the hidden-agency note. */
@@ -95,13 +95,16 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
     () => getRoutes(layers, agency.slug, day, period, { maxHeadway, selectedModes, hideSpan, hideLimitedService }),
     [layers, agency.slug, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService],
   );
-  const routeFilters = useMemo(() => buildAgencyRouteFilters(routes), [routes]);
+  const listed = live?.listed;
+  const routeFilters = useMemo(() => buildAgencyRouteFilters(listed ? routes.filter(r => listed.has(r.shortName)) : routes), [routes, listed]);
   // N26: the agency's data is in, with routes on other days but none on this one.
   const noServiceToday = useMemo(() => routes.length === 0 && (layers[agency.slug]?.features ?? []).some(f => {
     const p = f.properties as ShapeProperties;
     return !!p.routeId && !(p as { stopId?: string }).stopId && !!p.day && p.day !== day;
   }), [routes.length, layers, agency.slug, day]);
-  const [activeFilter, setActiveFilter] = useState<AgencyRouteFilterKey | null>(null);
+  const [pickedFilter, setActiveFilter] = useState<AgencyRouteFilterKey | null>(null);
+  // Live's pills come and go with the vehicles out: one that has gone filters nothing.
+  const activeFilter = live && !routeFilters.some(f => f.key === pickedFilter) ? null : pickedFilter;
   const [showOtherRoutes, setShowOtherRoutes] = useState(false);
 
   // null until the viewer picks the On-Demand pill or another pill (onDemandPillSelected).
@@ -189,7 +192,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
           agency={agency}
           back={onClose && { to: BACK_TO_MAP_LABEL, onClick: onClose }}
           facts={<>
-            {agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(filteredRoutes)}
+            {agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(live ? routes : filteredRoutes)}
             {/* CIV-1785 (Ryan): the agency page's link on the route count line, "15 routes · Details →". */}
             {hasAboutPage && <>
               <span className="mx-1 text-[var(--text-dim)] select-none" aria-hidden="true">·</span>

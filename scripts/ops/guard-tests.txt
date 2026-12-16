@@ -329,6 +329,7 @@ src/apps/studio/__tests__/studioNoDataLiveList.test.tsx
 src/apps/studio/__tests__/studioRouteNotes-6048.test.ts
 src/apps/studio/__tests__/studioRunningRoutes-6000.test.tsx
 src/apps/studio/__tests__/studioSharedGuard.test.ts
+src/components/Interval/__tests__/agencyCardLivePills.test.tsx
 src/components/Interval/__tests__/cardFigureRowGuard.test.tsx
 src/components/Interval/__tests__/civ987CardDump.test.tsx
 src/components/Interval/__tests__/hourBarColour-6065.test.tsx
