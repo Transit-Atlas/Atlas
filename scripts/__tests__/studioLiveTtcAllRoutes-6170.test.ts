@@ -52,7 +52,7 @@ describe('no Live or Studio reader is gated by a hand-kept TTC route list (CIV-6
   it('report page shells cover every route in the published summary, not only the checked streetcars', () => {
     const src = read('scripts/prerender-routes.ts');
     expect(src).toMatch(/summary\.routes\.map/);
-    expect(src).toMatch(/summary\.held\.map/);
+    expect(src).toMatch(/summary\.held \?\? \[\]\)\.map/);
   });
 });
 

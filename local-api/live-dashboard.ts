@@ -42,7 +42,9 @@ async function handler(req: Request): Promise<Response> {
   }
   const slug = slugLower;
   const name = route;
-  const unavailable = dashboardUnavailable(slug, name, !!listed);
+  // CIV-6170: a listed file, or a followed timetable route of an analyse-all agency, counts as analysed here, so a
+  // route whose file has not been built yet falls through to the read below and its plain missing-analysis answer.
+  const unavailable = dashboardUnavailable(slug, name, !!listed || liveShowsFollowedRoute(slugLower, route));
   if (unavailable) return json(unavailable);
   const file = listed ?? `${slug}-${name}-segments.json`;
   // The agency file keys routes as the analysis file does (the feed's route_id where it was found by number).

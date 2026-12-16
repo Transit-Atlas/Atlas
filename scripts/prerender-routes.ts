@@ -149,7 +149,7 @@ if (mod.BUILD_LIVE_REPORTS) {
       .then(r => (r.ok ? r.json() : null)).then(d => d?.summary ?? null).catch(() => null);
     if (!summary && !skipSummary) console.warn(`!!! Live link previews for ${agency}: no published summary; pages get the title only.`);
     // CIV-6170: a shell for every route the published summary ranks or holds, not only the checked streetcars'.
-    const extra = summary ? [...summary.routes.map((r: { route: string }) => r.route), ...summary.held.map((h: { route: string }) => h.route)] : [];
+    const extra = summary?.routes ? [...summary.routes.map((r: { route: string }) => r.route), ...(summary.held ?? []).map((h: { route: string }) => h.route)] : [];
     for (const path of [...new Set([...paths.filter(p => p.split('/')[3] === agency), ...extra.map(r => `${LIVE_PATH}/${agency}/${r}`)])]) {
       const route = path.split('/')[4] ?? null;
       const preview = liveLinkPreview(mod.liveAgencyShortName(agencyPageSummaries().find(a => a.slug === agency), agency), route, summary);
