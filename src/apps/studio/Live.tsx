@@ -216,6 +216,8 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const routeWidgets = byKey(['loading', 'held', 'week', 'falls-behind', 'slowest']);
 
   // CIV-2001: the top bar's search finds this page's routes; its results take the panel's place while it's open.
+  // CIV-6094: the routes Live has data for: recorded this week, or with a vehicle out now anywhere, in view or not.
+  const sent = useMemo(() => new Set([...s.routes, ...s.held].map(liveRouteNumber).concat(live.vehicles.map(v => v.routeShortName))), [s.routes, s.held, live.vehicles]);
   const searchRoutes = useMemo(() => [...s.routes, ...s.held].map(r => ({ route: liveRouteNumber(r), longName: r.longName ?? null, routeType: r.mode ?? null })), [s.routes, s.held]);
   const regularRow = route ? findLiveRouteRow(s.routes, route) : null;
   const routeRow = regularRow ?? (route ? findLiveRouteRow(s.held, route) : null);
@@ -263,7 +265,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
           {/* CIV-5554 (Ryan: "it does not look like an agency card whatsoever"; "i thought we were basically merging this card to look
               like the normal live card"): the main map's agency card itself, with Live's figures and the routes running now in it. */}
           {agencyEntry
-            ? <AgencyCard agency={agencyEntry} layers={layers} day={liveAgencyDayHour(slug).day} period={band} {...NO_LIST_FILTERS} onRouteSelect={openNumber} onInfoOpen={onInfoOpen} live={{ figures, listed: listed.names, routes: running }} />
+            ? <AgencyCard agency={agencyEntry} layers={layers} day={liveAgencyDayHour(slug).day} period={band} {...NO_LIST_FILTERS} onRouteSelect={openNumber} onInfoOpen={onInfoOpen} live={{ figures, listed: listed.names, sent, routes: running }} />
             : <PanelBody className="px-4 pt-2 pb-2">{figures}{running(null)}</PanelBody>}
         </StudioPanel>
       )}
