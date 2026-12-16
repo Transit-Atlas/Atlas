@@ -90,7 +90,7 @@ jobs:
             echo "::warning::VERCEL_BETA_DEPLOY_HOOK_URL is not set: atlas-beta won't update. Create the Deploy Hook (atlas-beta project, branch main) and add it as a repository secret."
             exit 0
           fi
-          curl -fsS -X POST "$HOOK" | head -c 500 || echo "::warning::The atlas-beta Deploy Hook call failed; atlas-beta won't update today."
+          curl -fsS -X POST "$HOOK" | head -c 500 || { echo "::error::The atlas-beta Deploy Hook call failed; atlas-beta won't update today."; exit 1; }
           echo
 
       # The hosted MCP, at the site's commit (CIV-3258). Code only: the Worker reads the published release itself.
@@ -331,7 +331,7 @@ jobs:
           elif [ -n "$soft_failed" ]; then
             failed="$soft_failed"
           fi
-          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%%Y-%%m-%%d %%H:%%M')" "${failed:-(couldn't read the step list; see the run)}" "$RUN_URL")
+          body=$(printf "The daily deploy (%s UTC) had a failed step, so part of it may not be live.\n\nFailed steps:\n%s\n\nRun: %s" "$(date -u +'%Y-%m-%d %H:%M')" "${failed:-(couldn't read the step list; see the run)}" "$RUN_URL")
           if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
 
   # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in
