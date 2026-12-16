@@ -35,9 +35,10 @@ export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string):
   };
 }
 
-/** The card without its filled-in directions where the other reading of the card has rows of its own. */
+/** The card without its filled-in directions where the other reading of the card has rows of its own to put back (rows are put back by destination, so one with
+ * none leaves the filled-in row: MiWay 107 weekday late). */
 function withoutFilledInBeside(model: RouteCardModel, other: RouteCardModel): RouteCardModel {
-  const read = (g: CardGroup) => other.groups.some(o => dirIdNum(o.dirId) === dirIdNum(g.dirId) && !o.filledIn && (o.rows.length > 0 || o.shared != null || o.spanRows.length > 0));
+  const read = (g: CardGroup) => other.groups.some(o => dirIdNum(o.dirId) === dirIdNum(g.dirId) && !o.filledIn && (o.rows.some(r => !!r.feature.headsign?.trim()) || o.shared != null || o.spanRows.length > 0));
   return model.groups.some(g => g.filledIn && read(g)) ? { ...model, groups: model.groups.filter(g => !(g.filledIn && read(g))) } : model;
 }
 
