@@ -29,7 +29,7 @@ describe("History's Time menu (CIV-1097)", () => {
   it('lists the same periods as the map, with no All day', () => {
     const menuRows = (variant: 'full' | 'history') => {
       const { container, unmount } = render(<FilterChips {...props} variant={variant} />);
-      fireEvent.click(within(container).getAllByRole('button').find(b => b.textContent?.trim() === 'Time')!);
+      fireEvent.click(within(container).getAllByRole('button').find(b => b.textContent?.trim().startsWith('Time'))!);
       const rows = within(container).getAllByRole('button').filter(b => b.hasAttribute('aria-pressed'))
         .map(b => b.textContent ?? '').filter(t => Object.values(PERIOD_LABELS).some(l => t.startsWith(l)));
       unmount();
