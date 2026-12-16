@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
 import { MCP_ANALYTICS_PATH, MCP_ANALYTICS_COMBINED_PATH, MCP_QUESTIONS_PATH, MCP_TESTING_PATH, MCP_DOCS_PATH, MCP_GENERATE_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_USERS_PATH } from '../../shared/rules/paths';
@@ -23,13 +23,29 @@ export const MCP_SUBPAGES = [
  * different places"): one width, the same side menu. The MCP page lists its subpages; a subpage has MCP as its back link
  * ("sholdnt mcp have a back arrow not a front arrow forward") and the other subpages as links. Guard: mcpPageLayout.test.ts.
  */
-export default function McpPageLayout({ page, title, items = [], updated, figuresReadAt, children }: { page: string | null; title?: string; items?: readonly { id: string; label: string }[]; updated?: string; figuresReadAt?: string | null; children: ReactNode }) {
+const NO_FIGURES_READ_REPORT = (_iso: string) => {};
+
+/**
+ * CIV-6102: a figures section inside McpPageLayout reports when its read landed, through this context, so the page
+ * passes no reporting prop to each section (the pages keep the one shared shape their guards check: CIV-5775's
+ * split pages, CIV-5591's shared Overview). The page keeps the latest time (useMcpFiguresReadAt) and hands it back
+ * as `figuresReadAt`; sections outside a layout, or a page passing no report, report to nothing.
+ */
+const MCP_FIGURES_READ_REPORT = createContext<(iso: string) => void>(NO_FIGURES_READ_REPORT);
+
+export function useMcpFiguresReadReport(): (iso: string) => void {
+  return useContext(MCP_FIGURES_READ_REPORT);
+}
+
+export default function McpPageLayout({ page, title, items = [], updated, figuresReadAt, onFiguresRead, children }: { page: string | null; title?: string; items?: readonly { id: string; label: string }[]; updated?: string; figuresReadAt?: string | null; onFiguresRead?: (iso: string) => void; children: ReactNode }) {
   const links = MCP_SUBPAGES.filter(p => p.href !== page).map(p => ({ href: p.href, label: p.label }));
   // CIV-6102: the shared "Updated …" line under the menu's sections, from when the page's figures were read.
   const updatedLine = updated ?? (figuresReadAt ? figuresUpdatedLine(dateTimeText(figuresReadAt) ?? figuresReadAt) : undefined);
   return (
     <DocsPageLayout width="wide" contents={{ title, items, links, updated: updatedLine, ...(page ? { back: { href: MCP_DOCS_PATH, label: PAGE_NAMES.mcpDocs } } : {}) }}>
-      {children}
+      <MCP_FIGURES_READ_REPORT.Provider value={onFiguresRead ?? NO_FIGURES_READ_REPORT}>
+        {children}
+      </MCP_FIGURES_READ_REPORT.Provider>
     </DocsPageLayout>
   );
 }

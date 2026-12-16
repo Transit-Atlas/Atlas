@@ -18,6 +18,7 @@ import ExpandDialog from '../../components/ui/ExpandDialog';
 import ArrowLink from '../../components/ui/ArrowLink';
 import { CARD_NOTE, EXPAND_DIALOG_WIDTH } from '../../styles';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { CHART_PANEL_PADDED } from '../pageStyles';
 import { PARAGRAPH, TT, clientName } from './mcpShared';
 
@@ -80,7 +81,7 @@ function ToolScatter({ tools, columns, days }: { tools: McpCallTotal[]; columns:
 
 /** CIV-5775: `hostedOnly` leaves this Mac's local log out of every table (Analytics: people on External links only). */
 /** CIV-5978: `days`, the page's day choice: the tools chart counts those days only. */
-export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days, onReadAt }: { include?: readonly McpInclude[]; hostedOnly?: boolean; days?: number; onReadAt?: (iso: string) => void }) {
+export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days }: { include?: readonly McpInclude[]; hostedOnly?: boolean; days?: number }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?calls=1`, d => d as McpCallsResponse);
   const windowed = useFetchJson(days ? `${MCP_TESTERS_API_URL}?calls=1&since=${encodeURIComponent(usageWindowStartIso(days))}` : null, d => d as McpCallsResponse);
   // CIV-6102: tell the page when these figures were read, once they are usable (the windowed chart read counts too).
@@ -88,7 +89,8 @@ export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days, onRead
     load.state === 'ready' && load.data && (load.data.hosted || load.data.local) ? load.readAt : null,
     windowed.state === 'ready' && windowed.data?.since ? windowed.readAt : null,
   ];
-  useEffect(() => { readAts.forEach(r => { if (r) onReadAt?.(r); }); }, [readAts.join(','), onReadAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reportReadAt = useMcpFiguresReadReport();
+  useEffect(() => { readAts.forEach(r => { if (r) reportReadAt(r); }); }, [readAts.join(','), reportReadAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const [view, setView] = useState<'app' | 'version'>('app');
   const [allVersions, setAllVersions] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);

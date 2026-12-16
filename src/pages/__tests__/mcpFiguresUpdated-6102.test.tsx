@@ -41,7 +41,12 @@ describe('the MCP menu says when the figures were read (CIV-6102)', () => {
     }))));
     const onReadAt = vi.fn();
     const before = Date.now();
-    render(<Usage onReadAt={onReadAt} />);
+    // CIV-6102: sections report through McpPageLayout, so pages pass them no reporting prop.
+    render(
+      <McpPageLayout page="/internal/mcp/analytics" items={[{ id: 'a', label: 'A' }]} onFiguresRead={onReadAt}>
+        <Usage />
+      </McpPageLayout>,
+    );
     await waitFor(() => expect(onReadAt).toHaveBeenCalled());
     const reported = onReadAt.mock.calls[0][0] as string;
     expect(Number.isNaN(Date.parse(reported))).toBe(false);

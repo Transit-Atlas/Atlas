@@ -28,12 +28,12 @@ export default function McpAnalyticsPage() {
   // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens).
   const figures = useMcpFiguresReadAt();
   return (
-    <McpPageLayout page={MCP_ANALYTICS_PATH} items={SECTIONS.filter(x => x.id === 'mcp-usage' || x.id === 'mcp-calls')} figuresReadAt={figures.readAt}>
+    <McpPageLayout page={MCP_ANALYTICS_PATH} items={SECTIONS.filter(x => x.id === 'mcp-usage' || x.id === 'mcp-calls')} figuresReadAt={figures.readAt} onFiguresRead={figures.report}>
       <PageTitle>{C.contents.analytics}</PageTitle>
       <McpFiguresUpdatedLine line={figures.line} />
       <p className={PARAGRAPH}>{C.pages.analyticsIntro}</p>
-      <Section id="mcp-usage"><Overview include={ANALYTICS_INCLUDE} who={who} order={OVERVIEW_ORDER_ANALYTICS} onReadAt={figures.report} /><Usage include={ANALYTICS_INCLUDE} who={who} days={days} onDays={setDays} onReadAt={figures.report} /></Section>
-      <Section id="mcp-calls"><Calls include={ANALYTICS_INCLUDE} hostedOnly days={days} onReadAt={figures.report} /></Section>
+      <Section id="mcp-usage"><Overview include={ANALYTICS_INCLUDE} who={who} order={OVERVIEW_ORDER_ANALYTICS} /><Usage include={ANALYTICS_INCLUDE} who={who} days={days} onDays={setDays} /></Section>
+      <Section id="mcp-calls"><Calls include={ANALYTICS_INCLUDE} hostedOnly days={days} /></Section>
     </McpPageLayout>
   );
 }

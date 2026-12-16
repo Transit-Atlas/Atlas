@@ -27,13 +27,13 @@ export const TESTING_INCLUDE = ['internal'] as const satisfies readonly McpInclu
 export default function McpTestingPage() {
   // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens).
   const figures = useMcpFiguresReadAt();
-  const tally = tallyFor(useLiveMcpTestTally(figures.report), TESTING_INCLUDE);
+  const tally = tallyFor(useLiveMcpTestTally(), TESTING_INCLUDE);
   useEffect(() => { document.title = tabTitle(C.contents.testing); }, []);
   const who = C.pages.internalWho;
   // CIV-5978: one day choice for the usage tiles and the tools chart.
   const [days, setDays] = useUsageDays();
   return (
-    <McpPageLayout page={MCP_TESTING_PATH} items={SECTIONS.filter(x => x.id === 'mcp-rounds' || x.id === 'mcp-questions' || x.id === 'mcp-calls' || x.id === 'mcp-usage')} figuresReadAt={figures.readAt}>
+    <McpPageLayout page={MCP_TESTING_PATH} items={SECTIONS.filter(x => x.id === 'mcp-rounds' || x.id === 'mcp-questions' || x.id === 'mcp-calls' || x.id === 'mcp-usage')} figuresReadAt={figures.readAt} onFiguresRead={figures.report}>
       <PageTitle>{C.contents.testing}</PageTitle>
       <McpFiguresUpdatedLine line={figures.line} />
       <p className={PARAGRAPH}>{C.pages.testingIntro}</p>
@@ -48,8 +48,8 @@ export default function McpTestingPage() {
       </Section>
       {/* CIV-5979 (Ryan picked 1): every test question here, with the rounds; the Questions page has only link questions. */}
       <Section id="mcp-questions"><TestQuestions tally={tally} /></Section>
-      <Section id="mcp-calls"><Calls include={TESTING_INCLUDE} days={days} onReadAt={figures.report} /></Section>
-      <Section id="mcp-usage"><Overview include={TESTING_INCLUDE} who={who} onReadAt={figures.report} /><Usage include={TESTING_INCLUDE} who={who} days={days} onDays={setDays} onReadAt={figures.report} /></Section>
+      <Section id="mcp-calls"><Calls include={TESTING_INCLUDE} days={days} /></Section>
+      <Section id="mcp-usage"><Overview include={TESTING_INCLUDE} who={who} /><Usage include={TESTING_INCLUDE} who={who} days={days} onDays={setDays} /></Section>
     </McpPageLayout>
   );
 }

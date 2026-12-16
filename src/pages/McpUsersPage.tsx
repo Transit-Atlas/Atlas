@@ -12,10 +12,10 @@ export default function McpUsersPage() {
   // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens).
   const figures = useMcpFiguresReadAt();
   return (
-    <McpPageLayout page={MCP_USERS_PATH} figuresReadAt={figures.readAt}>
+    <McpPageLayout page={MCP_USERS_PATH} figuresReadAt={figures.readAt} onFiguresRead={figures.report}>
       <PageTitle id={MCP_TESTERS_SECTION_ID}>{C.contents.testers}</PageTitle>
       <McpFiguresUpdatedLine line={figures.line} />
-      <div className="mt-6"><Testers onReadAt={figures.report} /></div>
+      <div className="mt-6"><Testers /></div>
     </McpPageLayout>
   );
 }

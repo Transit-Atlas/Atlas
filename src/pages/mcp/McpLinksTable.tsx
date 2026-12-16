@@ -15,6 +15,7 @@ import ExpandDialog from '../../components/ui/ExpandDialog';
 import Tag from '../../components/ui/Tag';
 import { EXPAND_DIALOG_NARROW_WIDTH, EXPAND_DIALOG_WIDTH } from '../../styles';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { changeLink } from '../mcpLinkChange';
 import { PARAGRAPH, kindOf } from './mcpShared';
 import { LinkPermissions } from './McpLinkDialog';
@@ -30,7 +31,7 @@ const when = (iso: string) => dateTimeText(iso) ?? MISSING_VALUE;
 /** CIV-4819: tools with a failed call come first, so "+X more" never hides a failure; the rest keep their order. */
 export const failedFirst = <T extends { failed: number }>(tools: readonly T[]): T[] => [...tools.filter(t => t.failed), ...tools.filter(t => !t.failed)];
 
-export function Testers({ onReadAt }: { onReadAt?: (iso: string) => void }) {
+export function Testers() {
   const [open, setOpen] = useState<string | null>(null);
   const [kindTab, setKindTab] = useState<McpLinkKind | null>(null);
   const [stopping, setStopping] = useState<string | null>(null);
@@ -43,7 +44,8 @@ export function Testers({ onReadAt }: { onReadAt?: (iso: string) => void }) {
   const testersLoad = useFetchJson(MCP_TESTERS_API_URL, d => listIn<McpTester>(d, 'testers'), { reload, keep: true });
   // CIV-6102: tell the page when these figures were read, once they are usable.
   const readAt = testersLoad.state === 'ready' ? testersLoad.readAt : null;
-  useEffect(() => { if (readAt) onReadAt?.(readAt); }, [readAt, onReadAt]);
+  const reportReadAt = useMcpFiguresReadReport();
+  useEffect(() => { if (readAt) reportReadAt(readAt); }, [readAt, reportReadAt]);
   const callsLoad = useFetchJson(open ? `${MCP_TESTERS_API_URL}?name=${encodeURIComponent(open)}` : null, d => listIn<McpTesterCall>(d, 'calls') ?? [], { reload });
   const calls = callsLoad.state === 'loading' ? null : callsLoad.data ?? [];
   const stop = async (name: string) => {

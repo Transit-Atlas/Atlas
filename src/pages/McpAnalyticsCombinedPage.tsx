@@ -26,7 +26,7 @@ import { MCP_ANALYTICS_COMBINED_PATH, MCP_TESTING_PATH } from '../../shared/rule
 export default function McpAnalyticsCombinedPage() {
   // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens).
   const figures = useMcpFiguresReadAt();
-  const tally = useLiveMcpTestTally(figures.report);
+  const tally = useLiveMcpTestTally();
   // CIV-5502: one Include menu filters every table and chart on the page (shared with Questions, CIV-5772).
   const { include, menu } = useInclude();
   const shownTally = tallyFor(tally, include);
@@ -34,13 +34,13 @@ export default function McpAnalyticsCombinedPage() {
   const [days, setDays] = useUsageDays();
   useEffect(() => { document.title = tabTitle(C.combinedPage); }, []);
   return (
-    <McpPageLayout page={MCP_ANALYTICS_COMBINED_PATH} items={SECTIONS.filter(x => x.id === 'mcp-usage' || x.id === 'mcp-rounds' || x.id === 'mcp-questions' || x.id === 'mcp-calls')} figuresReadAt={figures.readAt}>
+    <McpPageLayout page={MCP_ANALYTICS_COMBINED_PATH} items={SECTIONS.filter(x => x.id === 'mcp-usage' || x.id === 'mcp-rounds' || x.id === 'mcp-questions' || x.id === 'mcp-calls')} figuresReadAt={figures.readAt} onFiguresRead={figures.report}>
       <PageTitle>{C.combinedPage}</PageTitle>
       <McpFiguresUpdatedLine line={figures.line} />
       <p className={PARAGRAPH}>{C.pages.combinedNote}</p>
       {menu}
       {/* CIV-5591: the site Overview's key figures, for the MCP, at the top of Usage. */}
-      <Section id="mcp-usage"><Overview include={include} onReadAt={figures.report} /><Usage include={include} days={days} onDays={setDays} onReadAt={figures.report} /></Section>
+      <Section id="mcp-usage"><Overview include={include} /><Usage include={include} days={days} onDays={setDays} /></Section>
       <Section id="mcp-rounds">
         <p className={PARAGRAPH}>{TT.intro}</p>
         {shownTally ? (
@@ -59,7 +59,7 @@ export default function McpAnalyticsCombinedPage() {
           : <p className={PARAGRAPH}>{C.include.noExternalTests}</p>}
         <p className="mt-3"><ArrowLink as={Link} to={`${MCP_TESTING_PATH}#mcp-questions`} tone="page">{C.pages.testQuestionsLink}</ArrowLink></p>
       </Section>
-      <Section id="mcp-calls"><Calls include={include} days={days} onReadAt={figures.report} /></Section>
+      <Section id="mcp-calls"><Calls include={include} days={days} /></Section>
     </McpPageLayout>
   );
 }

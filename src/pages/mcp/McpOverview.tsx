@@ -9,6 +9,7 @@ import FigureTile, { changeLine, FigureTiles } from '../../components/ui/FigureT
 import { PARAGRAPH } from './mcpShared';
 import { useEffect } from 'react';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { useMcpFiguresReadReport } from '../McpPageLayout';
 
 const O = C.overview;
 /** Calls per question to one decimal ("3.4"); none without a question. */
@@ -25,11 +26,12 @@ type TileKey = keyof McpOverviewTotals;
 export const OVERVIEW_ORDER_COMBINED: { top: readonly TileKey[]; bottom: readonly TileKey[] } = { top: ['links', 'questions', 'calls'], bottom: ['perQuestion', 'returning'] };
 export const OVERVIEW_ORDER_ANALYTICS: { top: readonly TileKey[]; bottom: readonly TileKey[] } = { top: ['questions', 'links', 'returning'], bottom: ['perQuestion', 'calls'] };
 
-export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_COMBINED, onReadAt }: { include?: readonly McpInclude[]; who?: string; order?: typeof OVERVIEW_ORDER_COMBINED; onReadAt?: (iso: string) => void }) {
+export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_COMBINED }: { include?: readonly McpInclude[]; who?: string; order?: typeof OVERVIEW_ORDER_COMBINED }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?overview=1`, d => d as McpOverviewResponse);
   // CIV-6102: tell the page when these figures were read, once they are usable.
   const readAt = load.state === 'ready' && load.data?.available && Array.isArray(load.data.rows) ? load.readAt : null;
-  useEffect(() => { if (readAt) onReadAt?.(readAt); }, [readAt, onReadAt]);
+  const reportReadAt = useMcpFiguresReadReport();
+  useEffect(() => { if (readAt) reportReadAt(readAt); }, [readAt, reportReadAt]);
   if (load.state === 'loading') return null; // Usage, below, says it's loading
   const data = load.data;
   if (!data?.available || !Array.isArray(data.rows)) return <p className={PARAGRAPH}>{O.unavailable}</p>;
