@@ -9,8 +9,8 @@
  *   npx tsx mcp/releaseMcpFiles.ts --live-release           # CIV-4852: the daily deploy rebuilds the live release's MCP files
  *
  * Steps: route files (the release's own agency files, downloaded, or a local folder with --data-dir), History
- * (--history-file, else atlas/history-config.json read from the bucket, which build-history has just written), then buildIndex.ts and
- * splitRelease.ts with that release id, the Live reliability files for each agency Live publishes (CIV-1860), then the
+ * (--history-file, else atlas/history-config.json read from the bucket, which build-history has just written), then
+ * splitRelease.ts with that release id (it also builds the ranking index from the summaries it makes), the Live reliability files for each agency Live publishes (CIV-1860), then the
  * upload. manifest.json goes up last: the Worker counts a release as
  * ready only once it exists. --dry-run builds everything and uploads nothing. A summary is written to
  * tmp/mcp-release/report.json.
@@ -126,12 +126,10 @@ if (!historyFile || !existsSync(historyFile)) {
   writeFileSync(historyFile, body);
 }
 
-// 3. The index and the split files, with the same scripts the local server uses.
+// 3. The split files (with the ranking index, from the same summaries), with the script the local server uses.
 const env = { ...process.env, ATLAS_ROOT: process.cwd(), ATLAS_MCP_DATA_DIR: routes, ATLAS_MCP_HISTORY_FILE: resolve(historyFile), ATLAS_MCP_RELEASE: releaseId };
-for (const [script, extra] of [['mcp/buildIndex.ts', []], ['mcp/splitRelease.ts', [out, ...(only ?? [])]]] as const) {
-  const run = spawnSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), script, ...extra], { env, stdio: 'inherit' });
-  if (run.status !== 0) throw new Error(`${script} failed (exit ${run.status}).`);
-}
+const run = spawnSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), 'mcp/splitRelease.ts', out, ...(only ?? [])], { env, stdio: 'inherit' });
+if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.status}).`);
 
 // Live figures (CIV-1860) are not in the release: they go to a private bucket (mcp/releaseLivePrivate.ts).
 
