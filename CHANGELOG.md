@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The arrow in links such as "Go to Atlas →" is as bold as it was**: on a computer its line had thinned when everything got smaller, so it looked faint beside the words.
 - **History no longer shows a change where only the way a schedule was read changed**: STM 64's AM peak read "30 → 8 min" though its service hadn't improved; two schedules read in different ways now show no change between them.
 - **The Atlas MCP page no longer compares asking it to asking a colleague**: the tool answers from Atlas’s figures, which a colleague can’t, so the comparison undersold it.
 - **The About page headline now says "There’s the schedule. Then there’s what happens on the street."**: the old line said only "scheduled", which left out what Live records.
