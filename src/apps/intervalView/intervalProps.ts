@@ -10,6 +10,7 @@ import { type FrequentServiceFrequency, type FrequentServiceWindow } from '../..
 import { type NightServiceFrequency } from '../../../shared/nightService';
 import type { StopCardExtraInput } from '../../components/Interval/SidebarControls';
 import type { MapRoutes } from '../../context/MapRoutes';
+import type { SettingsSection } from '../../components/Interval/FilterPanel';
 
 /** The connections bar's choices, kept by the view so they survive a route change (CIV-1353). */
 export interface ConnectionsBarState {
@@ -99,6 +100,10 @@ export interface IntervalProps {
   /** Tells the top bar when compare is on, so the other mode tabs can shrink to icons. */
   onCompareActiveChange?: (active: boolean) => void;
   headerPortalContainer?: Element | null;
+  /** The shared bar's Settings slot (after the chips): the one gear renders there in the map and in Studio alike. */
+  settingsPortalContainer?: Element | null;
+  /** Studio's own Settings sections (its agency, Live's cut-offs), published by Studio while it is open for the shared gear. */
+  studioSettingsSections?: readonly SettingsSection[];
   /** Top-bar slot beside History and Live where the Compare app tab renders. */
   viewTabsPortalContainer?: Element | null;
   /**

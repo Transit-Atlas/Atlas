@@ -75,6 +75,7 @@ import { useAppSettings } from './appView/useAppSettings';
 import { useBustangView } from './appView/useBustangView';
 import { AppProviders } from './appView/AppProviders';
 import { AppHeaderBar } from './appView/AppHeaderBar';
+import type { SettingsSection } from './components/Interval/FilterPanel';
 import { MapRoutesProvider, type MapRoutes } from './context/MapRoutes';
 
 /** Re-exported: the many files that import Agency from App keep working. */
@@ -168,6 +169,10 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [pendingHistoryRoute, setPendingHistoryRoute] = useState<{ slug: string; routeShortName: string } | null>(null);
   const [headerPortalEl, setHeaderPortalEl] = useState<Element | null>(null);
   const headerPortalRef = useCallback((el: HTMLDivElement | null) => { setHeaderPortalEl(el); }, []);
+  // The shared bar's Settings slot and Studio's published Settings sections for the one gear (HeaderControls).
+  const [settingsPortalEl, setSettingsPortalEl] = useState<Element | null>(null);
+  const settingsPortalRef = useCallback((el: HTMLDivElement | null) => { setSettingsPortalEl(el); }, []);
+  const [studioSettingsSections, setStudioSettingsSections] = useState<readonly SettingsSection[]>([]);
   // Interval renders its Compare app tab here, beside History and Live.
   const [viewTabsPortalEl, setViewTabsPortalEl] = useState<Element | null>(null);
   const viewTabsPortalRef = useCallback((el: HTMLDivElement | null) => { setViewTabsPortalEl(el); }, []);
@@ -583,7 +588,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         showHistoryControl={showHistoryControl} historyExploreAgencyCount={historyExploreAgencyCount} historyHere={historyHere}
         compareOn={compareOn} showCompareControl={showCompareControl} viewTabsPortalRef={viewTabsPortalRef} appLinksRef={appLinksRef}
         appLinksOpen={appLinksOpen} setAppLinksOpen={setAppLinksOpen} moreMenuPortalRef={moreMenuPortalRef}
-        headerPortalRef={headerPortalRef} toggleInfo={toggleInfo}
+        headerPortalRef={headerPortalRef} settingsPortalRef={settingsPortalRef} toggleInfo={toggleInfo}
       />
       {!showSlowPrompt && <AppUpdateBanner />}
 
@@ -667,6 +672,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               // Studio puts its own chips and tabs in these slots (CIV-1828). CIV-5733: the map's chip row stays mounted under a
               // Studio page (folded away, `pageView`), so opening and closing a page folds the chips instead of popping them.
               headerPortalContainer={headerPortalEl}
+              settingsPortalContainer={settingsPortalEl}
+              studioSettingsSections={studioSettingsSections}
               viewTabsPortalContainer={inStudio ? null : viewTabsPortalEl}
               moreMenuPortalContainer={inStudio ? null : moreMenuPortalEl}
               onMoreMenuDone={closeAppLinks}
@@ -693,7 +700,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               // CIV-3216: Studio's cold open shows the map's own loading pill, not a card.
               <React.Suspense fallback={inStudio ? <ViewLoadingPill what={PAGE_NAMES.studio} /> : null}>
                 <MapRoutesProvider value={mapRoutes}>
-                  <Studio active={inStudio} onInfoOpen={openInfo} agencyCatalog={agencies} centreSlugs={centreAgencySlugs} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} settings={studioSettings} searchBox={studioSearch} />
+                  <Studio active={inStudio} onInfoOpen={openInfo} agencyCatalog={agencies} centreSlugs={centreAgencySlugs} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} onSettingsSections={setStudioSettingsSections} searchBox={studioSearch} />
                 </MapRoutesProvider>
               </React.Suspense>
             )}

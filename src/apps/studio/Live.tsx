@@ -47,7 +47,7 @@ import type { PanelWidget } from '../live/components/tool/WidgetPanel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { ChipMenu, ChipOptions, useChipRow } from '../../components/Interval/ChipMenu';
 import PillCount from '../../components/ui/PillCount';
-import { CutoffFigures, cutoffsSection, type SetCutoffs } from './StudioCutoffs';
+import { CutoffFigures, type SetCutoffs } from './StudioCutoffs';
 import StudioNotSeenByHour from './StudioNotSeenByHour';
 import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
 import { onMapRoutes, useMapRoutesFor } from '../../context/MapRoutes';
@@ -75,18 +75,21 @@ export interface LiveProps extends StudioTime {
   vehiclesOnly?: boolean;
   /** The city's corners, where a vehicles-only page moves the map. */
   frameTo?: readonly [number, number][] | null;
+  /** The planner's cut-offs and their setter, kept by the Studio frame (the shared gear shows their section). */
+  cutoffs?: SetCutoffs;
+  setCutoffs?: (next: SetCutoffs) => void;
 }
 
-export default function Live({ vehiclesOnly, frameTo, ...props }: LiveProps) {
+export default function Live({ vehiclesOnly, frameTo, cutoffs, setCutoffs, ...props }: LiveProps) {
   // CIV-5723: every Live page draws the agency's current vehicles, the figures page too.
   const summary = props.state.kind === 'done' && props.state.data.status === 'ready' ? props.state.data.summary : null;
   const rows = useMemo(() => (summary ? [...summary.routes, ...summary.held] : []), [summary]);
   const live = useStudioLiveVehicles(props.slug, props.route, props.setRoute, rows);
   if (vehiclesOnly) return <LiveVehiclesOnly {...props} frameTo={frameTo} live={live} />;
-  return <LiveWithFigures {...props} live={live} />;
+  return <LiveWithFigures {...props} live={live} cutoffs={cutoffs ?? {}} setCutoffs={setCutoffs ?? (() => {})} />;
 }
 
-function LiveWithFigures({ live, slug, route, setRoute, state, agencyMenu, headerPortal, frameStyle, time, setTime, showTime }: Omit<LiveProps, 'vehiclesOnly' | 'frameTo'> & { live: StudioLiveVehicles }) {
+function LiveWithFigures({ live, slug, route, setRoute, state, agencyMenu, headerPortal, frameStyle, time, setTime, showTime, cutoffs, setCutoffs }: Omit<LiveProps, 'vehiclesOnly' | 'frameTo'> & { live: StudioLiveVehicles; cutoffs: SetCutoffs; setCutoffs: (next: SetCutoffs) => void }) {
   const agencyName = useLiveAgencyName(slug);
   const { agencies } = useAgencies();
   // CIV-4422: Time opens on Now, which follows the clock (CIV-5478: the real period, Late and Overnight too, liveBandNow); picking a band holds it.
@@ -103,7 +106,7 @@ function LiveWithFigures({ live, slug, route, setRoute, state, agencyMenu, heade
       </>
     );
   }
-  return <Ready live={live} slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} bandSetting={bandSetting} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} />;
+  return <Ready live={live} slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} bandSetting={bandSetting} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} cutoffs={cutoffs} setCutoffs={setCutoffs} />;
 }
 
 /** CIV-5476: Studio's Frequency view (Studio only; not a Live measure, so the map's measures and steps don't change). */
@@ -111,7 +114,7 @@ const FREQUENCY_VIEW = 'frequency';
 type StudioView = MapMeasure | typeof FREQUENCY_VIEW;
 type ViewOptions = ReadonlyArray<readonly [StudioView, string]>;
 
-function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, setBand, agencyMenu, headerPortal, frameStyle }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo' | 'time' | 'setTime' | 'showTime'> & {
+function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, setBand, agencyMenu, headerPortal, frameStyle, cutoffs, setCutoffs }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo' | 'time' | 'setTime' | 'showTime'> & { cutoffs: SetCutoffs; setCutoffs: (next: SetCutoffs) => void;
   live: StudioLiveVehicles; agencyName: string; s: Parameters<typeof useLiveBody>[0]['s']; route: string | null; band: DashboardBand; bandSetting: LiveBandSetting; setBand: (b: LiveBandSetting) => void;
 }) {
   // CIV-5476 (Ryan picked 1): a Frequency view, the lines coloured by the real gaps between vehicles on the main map's tiers,
@@ -130,8 +133,6 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const colorMode = useColorMode();
   const [dir, setDir] = useState<number | null>(null);
   const [pick, setPick] = useState<MapPick | null>(null);
-  // A planner's own cut-offs (CIV-1886), kept across routes while Studio is open.
-  const [cutoffs, setCutoffs] = useState<SetCutoffs>({});
   const { buses, cardRef, closeLists } = live;
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
   const onInfoOpen = useStudioInfo();
@@ -234,7 +235,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
 
   return (
     <>
-      <StudioChips container={headerPortal} menus={menus} settings={route ? cutoffsSection(cutoffs, setCutoffs) : undefined} />
+      <StudioChips container={headerPortal} menus={menus} />
       <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch live={live} agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={openNumber} frameStyle={frameStyle} />}>
       {route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
