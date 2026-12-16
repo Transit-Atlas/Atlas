@@ -13,20 +13,16 @@ const spendLine = (date: string, job: string, costUsd: number) => JSON.stringify
 });
 
 describe('Build stats API spend', () => {
-  it('totals the recorded lines by month and job, last recorded day first counted', async () => {
+  it('totals the recorded lines, with the first recorded day', async () => {
     home = mkdtempSync(join(tmpdir(), 'build-stats-spend-'));
     const base = join(home, 'Developer/Code/Platforms/Atlas-Internal/records/api-spend');
     mkdirSync(base, { recursive: true });
     writeFileSync(join(base, '2026-12.jsonl'), [spendLine('2026-12-10', 'data-watch', 0.01), spendLine('2026-12-11', 'mcp-bank', 0.02)].join('\n') + '\n');
     writeFileSync(join(base, '2027-01.jsonl'), spendLine('2027-01-02', 'data-watch', 0.03) + '\n');
 
-    expect(readApiSpend(home)).toMatchObject({ totalUsd: 0.06, firstDate: '2026-12-10' });
+    expect(readApiSpend(home)).toEqual({ totalUsd: 0.06, firstDate: '2026-12-10' });
     const stats = await readBuildStats(home, join(home, 'ledger.json'), () => []);
-    expect(stats.apiSpend?.byJob).toEqual([
-      { job: 'data-watch', costUsd: 0.04, inputTokens: 200, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 40 },
-      { job: 'mcp-bank', costUsd: 0.02, inputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 20 },
-    ]);
-    expect(stats.apiSpend?.byMonth.map(m => m.month)).toEqual(['2026-12', '2027-01']);
+    expect(stats.apiSpend).toEqual({ totalUsd: 0.06, firstDate: '2026-12-10' });
   });
 
   it('has no figure until a run is recorded, and the page shows the card only then', async () => {

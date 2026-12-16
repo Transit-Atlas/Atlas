@@ -38,45 +38,50 @@ runs:
         token: ${{ inputs.token }}
         path: _api-spend-internal
         persist-credentials: false
-    - name: Append the lines to their month files
-      if: steps.have.outputs.have == 'true'
-      shell: bash
-      env:
-        SPEND_FILE: ${{ inputs.spend-file }}
-      run: |
-        set -uo pipefail
-        mkdir -p _api-spend-internal/records/api-spend
-        while IFS= read -r line || [ -n "$line" ]; do
-          [ -z "$line" ] && continue
-          month=$(printf '%s' "$line" | jq -r '.date' 2>/dev/null | cut -c1-7 || true)
-          if ! printf '%s' "$month" | grep -Eq '^[0-9]{4}-[0-9]{2}$'; then
-            echo "::warning::Skipped a malformed API spend line: $line"
-            continue
-          fi
-          file="_api-spend-internal/records/api-spend/$month.jsonl"
-          if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then printf '\n' >> "$file"; fi
-          printf '%s\n' "$line" >> "$file"
-        done < "$SPEND_FILE"
-        : > "$SPEND_FILE"
     - name: Commit the spend lines to Atlas-Internal
       if: steps.have.outputs.have == 'true'
       shell: bash
       working-directory: _api-spend-internal
       env:
         RECORDS_TOKEN: ${{ inputs.token }}
+        SPEND_FILE: ${{ inputs.spend-file }}
       run: |
+        set -uo pipefail
         # CIV-5856: the token is given to git for this step only; the checkout leaves none in .git/config.
         auth="$(printf 'x-access-token:%s' "$RECORDS_TOKEN" | base64 -w0)"
         echo "::add-mask::$auth"
         export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
         git config user.name "Ryan Hanna"
         git config user.email "36575799+ryanphanna@users.noreply.github.com"
+        append_spend() {
+          mkdir -p records/api-spend
+          while IFS= read -r line || [ -n "$line" ]; do
+            [ -z "$line" ] && continue
+            month=$(printf '%s' "$line" | jq -r '.date' 2>/dev/null | cut -c1-7 || true)
+            if ! printf '%s' "$month" | grep -Eq '^[0-9]{4}-[0-9]{2}$'; then
+              echo "::warning::Skipped a malformed API spend line: $line"
+              continue
+            fi
+            file="records/api-spend/$month.jsonl"
+            if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then printf '\n' >> "$file"; fi
+            printf '%s\n' "$line" >> "$file"
+          done < "$SPEND_FILE"
+        }
+        append_spend
         git add records/api-spend
-        if git diff --cached --quiet; then echo "The API spend lines are already recorded."; exit 0; fi
+        if git diff --cached --quiet; then echo "The API spend lines are already recorded."; : > "$SPEND_FILE"; exit 0; fi
         git commit -m "API spend record"
         for attempt in 1 2 3; do
-          if git push; then exit 0; fi
-          git pull --rebase --quiet
+          if git push; then : > "$SPEND_FILE"; exit 0; fi
+          if [ "$attempt" = 3 ]; then break; fi
+          if git pull --rebase --quiet; then continue; fi
+          # Another run appended to the same month file at EOF, so the rebase conflicts. Start again from origin/main and re-append this run's lines from its spend file, which stays intact until a push succeeds.
+          git rebase --abort
+          git reset --hard origin/main
+          append_spend
+          git add records/api-spend
+          if git diff --cached --quiet; then : > "$SPEND_FILE"; exit 0; fi
+          git commit -m "API spend record"
         done
         echo "::warning::This run's API spend was written but could not be pushed to Atlas-Internal."
         exit 0

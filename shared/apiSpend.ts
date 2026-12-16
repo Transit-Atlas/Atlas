@@ -1,7 +1,7 @@
 /**
  * What our own AI jobs spend on the Claude API, one line per run in Atlas-Internal at records/api-spend/<YYYY-MM>.jsonl.
  * Written by the jobs (scripts/agents/lib/spend.ts and mcp/weekly-bank.py), read on this Mac by the Build stats job
- * (local-api/build-stats.ts) with no key: the page only ever shows totals by month and by job, never a line itself.
+ * (local-api/build-stats.ts) with no key: the page only ever shows the total, never a line itself.
  * This file is the one definition of a line and of the totals, shared by writers, reader and page.
  */
 import { roundTo } from './numberText.js';
@@ -23,21 +23,10 @@ export interface SpendRecord {
   runUrl: string | null;
 }
 
-/** One month's (or one job's) totals. Input tokens are kept apart by kind, as they cost differently. */
-export interface SpendTotal {
-  costUsd: number;
-  inputTokens: number;
-  cacheReadTokens: number;
-  cacheWriteTokens: number;
-  outputTokens: number;
-}
-
-/** The figure the Build stats page shows: the total, the first day recorded, and the month and job breakdowns. */
+/** The figure the Build stats page shows: the total and the first day recorded. */
 export interface ApiSpendFigure {
   totalUsd: number;
   firstDate: string;
-  byMonth: Array<{ month: string } & SpendTotal>;
-  byJob: Array<{ job: ApiSpendJob } & SpendTotal>;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -72,37 +61,15 @@ export function parseSpendLines(text: string): SpendRecord[] {
   return out;
 }
 
-function addTotal(into: SpendTotal, r: SpendRecord): void {
-  into.costUsd += r.costUsd;
-  into.inputTokens += r.inputTokens;
-  into.cacheReadTokens += r.cacheReadTokens;
-  into.cacheWriteTokens += r.cacheWriteTokens;
-  into.outputTokens += r.outputTokens;
-}
-const emptyTotal = (): SpendTotal => ({ costUsd: 0, inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0 });
-const finish = (t: SpendTotal): SpendTotal => ({ ...t, costUsd: roundUsd(t.costUsd) });
-
-/** Totals by month (oldest first) and by job (costliest first), or null when nothing was recorded. */
+/** The total across every record and the first day recorded, or null when nothing was recorded. */
 export function apiSpendFigure(records: readonly SpendRecord[]): ApiSpendFigure | null {
   if (!records.length) return null;
-  const byMonth = new Map<string, SpendTotal>();
-  const byJob = new Map<ApiSpendJob, SpendTotal>();
   let total = 0;
   let firstDate = records[0].date;
   for (const r of records) {
     total += r.costUsd;
     if (r.date < firstDate) firstDate = r.date;
-    const month = spendMonthOf(r.date);
-    const m = byMonth.get(month) ?? byMonth.set(month, emptyTotal()).get(month)!;
-    addTotal(m, r);
-    const j = byJob.get(r.job) ?? byJob.set(r.job, emptyTotal()).get(r.job)!;
-    addTotal(j, r);
   }
-  return {
-    totalUsd: roundUsd(total),
-    firstDate,
-    byMonth: [...byMonth].sort(([a], [b]) => a.localeCompare(b)).map(([month, t]) => ({ month, ...finish(t) })),
-    byJob: [...byJob].sort((a, b) => b[1].costUsd - a[1].costUsd || a[0].localeCompare(b[0])).map(([job, t]) => ({ job, ...finish(t) })),
-  };
+  return { totalUsd: roundUsd(total), firstDate };
 }
 

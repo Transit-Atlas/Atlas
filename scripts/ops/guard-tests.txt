@@ -131,6 +131,7 @@ pipeline/__tests__/upcomingNetwork.test.ts
 pipeline/__tests__/wsfAnchorWeek-5563.test.ts
 scripts/__tests__/agencyDerivedFiles-4914.test.ts
 scripts/__tests__/agencyLinkCheck.test.ts
+scripts/__tests__/apiSpendRecordAction-6105.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
@@ -215,6 +216,7 @@ scripts/__tests__/workerCheckWorkflow.test.ts
 scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workerMergeCheck-5075.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
+scripts/agents/feed-watch/feedWatch.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/audit/lineGuardLogic.test.ts

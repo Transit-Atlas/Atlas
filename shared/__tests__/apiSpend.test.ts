@@ -24,24 +24,13 @@ describe('API spend records', () => {
     expect(spendFileName('2026-12-10')).toBe('2026-12.jsonl');
   });
 
-  it('totals by month and by job, with the first day recorded', () => {
+  it('totals the spend, with the first day recorded', () => {
     const records: SpendRecord[] = [
       ...parseSpendLines(line()),
       ...parseSpendLines(line({ date: '2026-12-11', job: 'feed-watch', model: 'claude-sonnet-5-5', costUsd: 0.02, inputTokens: 200 })),
       ...parseSpendLines(line({ date: '2027-01-02', costUsd: 0.03 })),
     ];
-    expect(apiSpendFigure(records)).toEqual({
-      totalUsd: 0.06,
-      firstDate: '2026-12-10',
-      byMonth: [
-        { month: '2026-12', costUsd: 0.03, inputTokens: 300, cacheReadTokens: 100, cacheWriteTokens: 20, outputTokens: 40 },
-        { month: '2027-01', costUsd: 0.03, inputTokens: 100, cacheReadTokens: 50, cacheWriteTokens: 10, outputTokens: 20 },
-      ],
-      byJob: [
-        { job: 'data-watch', costUsd: 0.04, inputTokens: 200, cacheReadTokens: 100, cacheWriteTokens: 20, outputTokens: 40 },
-        { job: 'feed-watch', costUsd: 0.02, inputTokens: 200, cacheReadTokens: 50, cacheWriteTokens: 10, outputTokens: 20 },
-      ],
-    });
+    expect(apiSpendFigure(records)).toEqual({ totalUsd: 0.06, firstDate: '2026-12-10' });
     expect(apiSpendFigure([])).toBeNull();
   });
 
