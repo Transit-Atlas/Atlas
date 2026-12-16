@@ -202,7 +202,8 @@ export function stopSites<S extends { lat: number; lon: number }>(stops: readonl
 // span leaves first and last blank on purpose (#1867).
 // #1750: the day is the caller's (Weekday, or the service day "now" falls in): first and last trips read that day's
 // list, under weekdayService on a weekday and under service on any other day, so one answer never mixes two days.
-const serviceOf = async (agency: CatalogAgency, w: Awaited<ReturnType<typeof routeList>>[number], spanOf: SpanOf) =>
+// The name is kept from when only Weekday was read; w and spanOf are the caller's day's (see routesNear).
+const weekdayServiceOf = async (agency: CatalogAgency, w: Awaited<ReturnType<typeof routeList>>[number], spanOf: SpanOf) =>
   runsThroughNight(w.night) ? allNightServiceOf(agency, w) : spanOf(w);
 
 export async function routesNear(agency: CatalogAgency, place: string, metres: number, spanOf: SpanOf, day: DayType = 'Weekday') {
@@ -230,8 +231,11 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
   const routes = (await Promise.all([...byRoute.entries()].map(async ([name, at]) => {
     const w = onDay.get(name);
     const closest = [...at.entries()].sort((x, y) => x[1] - y[1]);
-    const span = w ? await serviceOf(agency, w, spanOf) : `none: this route does not run on ${dayPlural(day)}`;
-    return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: closest.slice(0, 4).map(([n]) => n), ...(day === 'Weekday' ? { weekdayService: span } : { service: span }), ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
+    const none = `none: this route does not run on ${dayPlural(day)}`;
+    const dayService = day === 'Weekday'
+      ? { weekdayService: w ? await weekdayServiceOf(agency, w, spanOf) : none }
+      : { service: w ? await weekdayServiceOf(agency, w, spanOf) : none };
+    return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: closest.slice(0, 4).map(([n]) => n), ...dayService, ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
   }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
   return { matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${[...new Set(seeds.map(s => s.name))].slice(0, 8).join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, ...(day === 'Weekday' ? { weekdayServiceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) } : { serviceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) }), routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), routes };
 }
