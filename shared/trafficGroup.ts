@@ -8,8 +8,8 @@
  * Everything else is External. Automation (a script or job) is a tag on top, not a third group: an automated call is still
  * External or Internal by its link.
  */
-import { HEADER_TAG_INTERNAL } from './siteMode';
-import { MCP_LINK_KIND_KEPT } from './mcpLinks';
+import { HEADER_TAG_INTERNAL } from './siteMode.js';
+import { MCP_LINK_KIND_KEPT } from './mcpLinks.js';
 
 export const TRAFFIC_GROUPS = ['external', 'internal'] as const;
 export type TrafficGroup = typeof TRAFFIC_GROUPS[number];

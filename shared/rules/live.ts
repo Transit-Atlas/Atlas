@@ -200,6 +200,14 @@ export const LIVE_NOW_WINDOW_MIN = 30;
 export const LIVE_MOVED_M = 200;
 /** ...within this long. */
 export const LIVE_MOVED_WITHIN_SEC = 10 * 60;
+/** CIV-5473, today's trips on the Live card: recorded positions are read this far apart (a trip takes far longer to run). */
+export const LIVE_TRIPS_TODAY_SAMPLE_SEC = 2 * 60;
+/** ...an hour with less than this share of those readings is marked as not recorded, not counted. */
+export const LIVE_TRIPS_TODAY_MIN_HOUR_SHARE = 0.5;
+/** ...at most this many hours are worked out from single positions (the current one and any not saved yet)... */
+export const LIVE_TRIPS_TODAY_READ_HOURS = 3;
+/** ...and a count is reused this long before it's worked out again. */
+export const LIVE_TRIPS_TODAY_REUSE_SEC = 60;
 /** A vehicle further than this from the route's drawn shape isn't placed on it (the card's line follows the street). */
 export const LIVE_PLACE_ON_SHAPE_MAX_M = 60;
 /**
