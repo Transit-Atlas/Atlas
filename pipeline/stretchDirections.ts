@@ -572,5 +572,28 @@ export function directionStretches(
     }
     return { on: [...on].sort((a, b) => a - b), off: [...off].sort((a, b) => a - b) };
   };
-  return { key, main, tails, regularPatternCount: regular.length, variantTripCount, disconnected: disconnected || undefined, ...(thinMiddleRuns > 0 ? { thinMiddleRuns } : {}), timesAtStop, throughTimesAlong, tailHandoverTimes };
+  // #1888 (NYC S44 weekday PM peak: "until 4:43 PM" at the middle stop, while nine later trips turn back at Post Av before
+  // it). Each short trip is compared, at the stop where it comes nearest the reference stop, with the trip that sets the time.
+  const shortTripsPast = (edge: { from?: number; until?: number }, start: number, end: number): number => {
+    const at = edge.until ?? edge.from;
+    if (!main || at == null) return 0;
+    const { refStop } = main;
+    const index = new Map(main.stops.map((stop, i) => [stop, i] as const));
+    const refIndex = index.get(refStop);
+    const setter = measureTrips.find(trip => trip.visits.some(v => v.stopId === refStop && v.counted !== false && v.minutes === at));
+    if (refIndex == null || !setter) return 0;
+    const setterAt = new Map(setter.visits.map(v => [v.stopId, v.minutes] as const));
+    return measureTrips.filter(trip => {
+      if (trip.visits.some(v => v.stopId === refStop)) return false;
+      const on = trip.visits.filter(v => index.has(v.stopId));
+      if (on.length < 2) return false;
+      const before = on.every(v => index.get(v.stopId)! < refIndex);
+      if (!before && !on.every(v => index.get(v.stopId)! > refIndex)) return false;
+      const nearest = before ? on[on.length - 1] : on[0];
+      const then = setterAt.get(nearest.stopId);
+      if (then == null) return false;
+      return edge.until != null ? nearest.minutes > then && nearest.minutes < end : nearest.minutes < then && nearest.minutes >= start;
+    }).length;
+  };
+  return { key, main, tails, regularPatternCount: regular.length, variantTripCount, disconnected: disconnected || undefined, ...(thinMiddleRuns > 0 ? { thinMiddleRuns } : {}), timesAtStop, throughTimesAlong, tailHandoverTimes, shortTripsPast };
 }

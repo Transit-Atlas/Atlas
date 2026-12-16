@@ -216,7 +216,8 @@ export interface RouteProperties {
   stretchPeriodRange?: Partial<Record<PeriodKey, [number, number] | null>>;
   /** #934: periods whose value is a late start or early end around steady service: the first or last departure (GTFS minutes) and the steady spacing. Card wording only. */
   /** #1276: stretch is the stretch the edge was read on ('main' or a tail index); rows whose stretchCovers include it carry the words. */
-  stretchPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge & { stretch?: 'main' | number }>>;
+  /** #1888: partOfRoute is stamped on a main-stretch edge that short trips run on past without reaching its measuring stop. */
+  stretchPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge & { stretch?: 'main' | number; partOfRoute?: true }>>;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own late start or early end, read from its own departures like stretchPeriodEdge (CIV-1241, CIV-1411, #934). Card wording only, behind the branch-readings switch. */
   rowPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge>>;
   /** CIV-5194 (#1605): the stop rowPeriodEdge is read at (the row's last stop), so an answer can name where a time is read. */
