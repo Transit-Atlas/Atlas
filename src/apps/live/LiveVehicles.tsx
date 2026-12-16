@@ -89,6 +89,13 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     setFocusArea, setSelectedRoute, setFocusedVehicle,
   });
 
+  // CIV-6107: the map lines' colours in Live come from the gaps between vehicles now (Studio's gaps-now reading and
+  // 30 s refresh, asked once per agency in the list, never per route): the same answer the route list's gap and the
+  // picked route read, carried to the map on the vehicles overlay. Its agencies are the list's, so an agency with no
+  // route listed has no reading asked and its lines stay grey. Read while Live is on, route card open or not, so an
+  // open route keeps its colours; off, the map's scheduled colours return at once.
+  const gapsByAgency = useLiveGapsNowMany([...new Set(sidebarRouteGroups.map(g => g.agencySlug))], active);
+
   const {
     selectedGroup, cardVehicle, cardNowSec, followVehicle, endFollow, toggleFollow, measuredLateness, cardDirectionsReady, selectedAgencyName,
     selectedRouteLongName, selectedRouteType, selectedRouteModeLabel, modeWordFor, vehicleNounFor, selectedRouteModeWord,
@@ -109,7 +116,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const destination = selectedDirection;
 
   const cardVehicleId = cardVehicle?.id ?? null;
-  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow });
+  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
 
   const { selectedRouteHeadwayLine, requestedRouteNote, cardOpen, sheetMode, frameStyle, sheetExpanded, sheetHandle } = useLiveCardSheet({
     selectedRoute, selectedGroup, selectedDirection, cardVehicle, pickVehicles, headwaysBySlug, errorBySlug, isLoading, routeLayer, agencies,
@@ -128,11 +135,11 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const { destinationGaps, onDestinationGaps, shownDirs, onShownDirections, liveRowFor, sectionGroups } = useLiveRowModel({
     selectedRoute, selectedGroup, vehiclesByDirection, selectedRouteModeWord, routeCard, canGroupByDirection, directionLabels, setSelectedDirection,
   });
-  // CIV-6089: the route list's live spacing, from the gaps-now answer (the card reading and map line colours' one
-  // source), its slower direction per route; a route with no reading there is absent and keeps its vehicle count.
-  // The answer keys routes by their analysis key: the shape's own route id for the short name (liveRouteKeyNow), else
-  // the short name itself, which most agencies' analysis files are keyed by.
-  const gapsByAgency = useLiveGapsNowMany([...new Set(sidebarRouteGroups.map(g => g.agencySlug))], active && !cardOpen);
+  // CIV-6089: the route list's live spacing, from the gaps-now answer above (the card reading and map line
+  // colours' one source, asked once per agency for both), its slower direction per route; a route with no
+  // reading there is absent and keeps its vehicle count. The answer keys routes by their analysis key: the
+  // shape's own route id for the short name (liveRouteKeyNow), else the short name itself, which most
+  // agencies' analysis files are keyed by.
   const routeListGaps = React.useMemo(() => {
     const out = new Map<string, LiveRowGap>();
     for (const g of sidebarRouteGroups) {

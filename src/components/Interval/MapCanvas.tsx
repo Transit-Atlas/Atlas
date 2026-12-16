@@ -344,6 +344,9 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     selectedStop, routesForStop, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
     frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
+    // CIV-6107: Live's gaps-now answers (main Live's, Studio's), so its lines take the live gaps' colours; off outside Live,
+    // where the schedule's colours return at once.
+    liveGaps: liveRoutesOnly || pageView ? liveOverlay?.gapsByAgency : undefined,
   });
   // CIV-1567 (beta): entering History, the map keeps its old picture until it has redrawn for History's agencies.
   const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, true);
