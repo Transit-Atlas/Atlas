@@ -146,6 +146,7 @@ scripts/__tests__/dailyDeployCron.test.ts
 scripts/__tests__/dailyDeployWorkers-5746.test.ts
 scripts/__tests__/dailyFeedCheckWriteMode.test.ts
 scripts/__tests__/dailyMcpFilesJob.test.ts
+scripts/__tests__/dataLandedCheck-4642.test.ts
 scripts/__tests__/dataLandedPointer-4943.test.ts
 scripts/__tests__/decisionsSplit.test.ts
 scripts/__tests__/directionStampParity.test.ts
