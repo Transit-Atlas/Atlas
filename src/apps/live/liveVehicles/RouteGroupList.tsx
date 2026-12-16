@@ -10,6 +10,9 @@ import { cleanRouteShortName, routeListCompanionName } from '../../../../shared/
 import { agencyNameBySlug } from '../../../../shared/agencyName';
 import { buildRouteKey } from '../../../../shared/routeKey';
 import { countOf } from '../../../../shared/overflowText';
+import { liveApartText, type LiveRowGap } from '../../../../shared/liveWording';
+import { HeadwayBadge } from '../../../components/Interval/cardUi';
+import { liveDotMinutes } from '../../../utils/liveRowValue';
 import type { ColorMode, RouteGroup } from './types';
 
 interface Props {
@@ -19,14 +22,20 @@ interface Props {
   multipleAgencies: boolean;
   agencies: Agency[];
   onRouteClick: (key: string) => void;
+  /**
+   * CIV-6089: each route's live spacing now (its slower direction's reading, keyed by its route key), shown instead of
+   * its vehicle count, with the card row's dot. A route absent here (no reading) keeps showing its count, as before.
+   */
+  gaps?: ReadonlyMap<string, LiveRowGap>;
 }
 
-export function RouteGroupList({ groups, selectedRoute, colorMode, multipleAgencies, agencies, onRouteClick }: Props) {
+export function RouteGroupList({ groups, selectedRoute, colorMode, multipleAgencies, agencies, gaps, onRouteClick }: Props) {
   let lastSlug = '';
   let agencyHeaderIndex = 0;
   return <>{groups.map(g => {
     const key = buildRouteKey(g.agencySlug, g.routeShortName);
     const isSelected = selectedRoute === key;
+    const gap = gaps?.get(key) ?? null;
     const colors = getVehicleColors(g.dominantStatus, colorMode);
     const statusLabel = g.lateCount > 0
       ? `${g.lateCount} late`
@@ -52,11 +61,14 @@ export function RouteGroupList({ groups, selectedRoute, colorMode, multipleAgenc
           selected={isSelected}
           onClick={() => onRouteClick(key)}
           variant="spaced"
+          singleLine
           right={
             <div className="flex items-center gap-1.5 shrink-0 ml-3">
-              <span className={`${LIST_ROW_DIM} shrink-0`}>{countOf(g.vehicles.length, 'vehicle')}</span>
+              {gap
+                ? <HeadwayBadge headway={liveDotMinutes(gap)} colorHeadway={liveDotMinutes(gap)} label={liveApartText(gap)} />
+                : <span className={`${LIST_ROW_DIM} shrink-0`}>{countOf(g.vehicles.length, 'vehicle')}</span>}
               {statusLabel && (
-                <span style={{ color: colors.border }} className="text-xs font-bold">
+                <span style={{ color: colors.border }} className="text-xs font-bold whitespace-nowrap">
                   · {statusLabel}
                 </span>
               )}
