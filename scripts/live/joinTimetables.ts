@@ -41,7 +41,8 @@ export function joinTimetable(main: string, second: string, prefix: string, date
     // Columns only the second has go at the end, so nothing it says is lost; the main rows read as blank there.
     const had = columnsOf(text), extra = columnsOf(added).filter(c => !had.includes(c)), columns = [...had, ...extra];
     const rows = readCsv(added)
-      .flatMap(r => inside(file, r, dates) ?? [])
+      .map(r => inside(file, r, dates))
+      .filter((r): r is Record<string, string> => r !== null)
       .filter(r => file !== 'stops.txt' || !mainStops.has(r.stop_id))
       .map(r => columns.map(c => csvField(c === 'service_id' && r[c] ? `${prefix}${r[c]}` : r[c] ?? '')).join(','));
     // The file keeps its own line ends: a reader settles on the first kind it meets, and runs rows ending the other way together.
