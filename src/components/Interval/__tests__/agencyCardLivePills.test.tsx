@@ -3,6 +3,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { Agency } from '../../../App';
+import { LIVE_MODE_NO_LIVE_DATA, LIVE_MODE_NO_VEHICLES_OUT } from '../../../../shared/noticeCopy';
 import { AgencyCard } from '../AgencyCard';
 
 const agency = { slug: 'ttc', name: 'TTC', region: 'Ontario', center: [43, -79], url: '' } as unknown as Agency;
@@ -14,7 +15,7 @@ const card = (listed: string[]) => (
 );
 const pills = () => screen.getAllByRole('button').filter(b => /\d$/.test(b.textContent ?? ''));
 
-it('each pill counts the rows it leaves, and a mode with none out has no pill', () => {
+it('each pill counts the rows it leaves, and a mode with none out is greyed in its place (CIV-6094)', () => {
   const { rerender } = render(card(['504', '7', '1']));
   const before = pills();
   expect(before.length).toBeGreaterThan(0);
@@ -23,8 +24,34 @@ it('each pill counts the rows it leaves, and a mode with none out has no pill', 
     expect(screen.getByTestId('list').textContent!.split(',')).toHaveLength(Number(pill.textContent!.match(/\d+$/)![0]));
     fireEvent.click(pill);
   }
-  // The picked mode's last vehicle goes in: its pill goes, and the list is whole again.
+  // The picked mode's last vehicle goes in: its pill greys in place, and the list is whole again.
   fireEvent.click(pills()[0]);
   rerender(card(['7']));
   expect(screen.getByTestId('list').textContent).toBe('7');
+});
+
+it('a greyed pill has no number, cannot be picked, and says why: not followed, or followed with none out', () => {
+  const { rerender } = render(card(['504', '7', '1']));
+  const labels = () => screen.getAllByRole('button').map(b => (b.textContent ?? '').replace(/\s*\d+$/, '').replace(/,.*$/, ''));
+  const order = labels();
+  rerender(card(['7']));
+  expect(labels()).toEqual(order);
+  const greyed = screen.getAllByRole('button').filter(b => b.getAttribute('aria-disabled') === 'true');
+  expect(greyed).toHaveLength(3);
+  for (const pill of greyed) expect(pill.textContent).not.toMatch(/\d/);
+  // 504 is a streetcar Live follows, with none out now; routes 1 and 5 are in modes Live does not follow at all.
+  const streetcar = screen.getByRole('button', { name: new RegExp(LIVE_MODE_NO_VEHICLES_OUT) });
+  const noData = screen.getAllByRole('button', { name: new RegExp(LIVE_MODE_NO_LIVE_DATA) });
+  expect(streetcar).toHaveAttribute('title', LIVE_MODE_NO_VEHICLES_OUT);
+  expect(noData).toHaveLength(2);
+  for (const pill of noData) expect(pill).toHaveAttribute('title', LIVE_MODE_NO_LIVE_DATA);
+  for (const pill of greyed) fireEvent.click(pill);
+  expect(screen.getByTestId('list').textContent).toBe('7');
+  // A vehicle comes back: the pill is live again, counting the rows it leaves.
+  rerender(card(['504', '7', '1']));
+  for (const pill of pills()) {
+    fireEvent.click(pill);
+    expect(screen.getByTestId('list').textContent!.split(',')).toHaveLength(Number(pill.textContent!.match(/\d+$/)![0]));
+    fireEvent.click(pill);
+  }
 });

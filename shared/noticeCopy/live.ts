@@ -57,6 +57,12 @@ export function liveRouteEmptyNotice(agencyName: string, routeShortName: string,
 
 export const LIVE_NO_VEHICLES_ON_ROUTE = 'No vehicles on this route';
 
+/** CIV-6094: why a Studio Live mode pill is greyed: Live has no data for that mode at all. */
+export const LIVE_MODE_NO_LIVE_DATA = 'No live data';
+
+/** CIV-6094: why a Studio Live mode pill is greyed: Live covers that mode, but no vehicle of it is out now. */
+export const LIVE_MODE_NO_VEHICLES_OUT = 'No vehicles out now';
+
 /** CIV-5788 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): no trip of the route under way now, with the next one's time where the schedule gives it that day. */
 export const liveNotRunningText = (next: string | null) => next ? `Not running right now. Next trip at ${next}.` : 'Not running right now.';
 

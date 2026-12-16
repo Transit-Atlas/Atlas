@@ -18,6 +18,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio's Live can follow a bus**: the Follow icon on a bus's card keeps the map on it as it moves, as in Live; before, it was only on the main map.
 - **Studio's Live says when a feed is late or down**: the same Live button as the main map, opening when the agency's buses last reported; before, old positions looked current.
 - **Studio's Live says when a route has no vehicles running**: it said there was no live reading, as if the feed had failed.
+- **Studio's Live keeps a mode's pill when nothing of it is out**: it reads greyed, with why, instead of vanishing.
 - **Studio's Live shows every bus that's out, and its search finds every route**: buses on routes the map's filters hide were missing, and so was a route like TTC 512 in the search.
 - **Studio's Live says what its week figures mean**: Learn more under the table opens every measure's explanation, not only what counts as late.
 - **Studio's Live lists the routes running in view**: each with its vehicles out and how many are late, as Live does; before, only cities without weekly figures had a list.
