@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { liveAgencyConfig } from '../../shared/liveAgencyConfig';
 import { joinTimetable } from '../live/joinTimetables';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
-import { readCsv } from '../live/live-agency-summary';
+import { readCsv, readCsvByLine } from '../live/live-agency-summary';
+import { tripsTxtIds } from '../live/live-gtfs-for-date';
 import { splitSnapshot } from '../live/live-fetch-archive';
 import { mostDates } from '../live/live-gtfs-for-window';
 import { readFeedCoverage } from '../live/live-gtfs-feeds';
@@ -40,6 +41,17 @@ describe('joinTimetable', () => {
     expect(rows('trips.txt')[1]).toMatchObject({ trip_id: '263', route_id: '301', shape_id: 'i1', service_id: 'second1:WK' });
     expect(rows('stop_times.txt').map(r => [r.trip_id, r.stop_id, r.stop_sequence])).toEqual([['900', '1', '1'], ['263', '60', '1']]);
     expect(rows('routes.txt')[1]).toEqual({ route_id: '301', route_short_name: '301', route_long_name: 'ION light rail' });
+  });
+  it("keeps the main file's line ends, whichever the second has (GRT's are Windows ones)", () => {
+    const windows = (dir: string) => { for (const f of ['trips.txt', 'stop_times.txt', 'calendar_dates.txt']) writeFileSync(join(dir, f), readFileSync(join(dir, f), 'utf8').replace(/\r?\n/g, '\r\n')); };
+    windows(main);
+    joinTimetable(main, ion, 'second1:', dates);
+    const text = readFileSync(join(main, 'trips.txt'), 'utf8');
+    expect(text.match(/(?<!\r)\n/g)).toBeNull();
+    // Every reader the analysis uses finds both timetables' trips.
+    expect([...tripsTxtIds(text)]).toEqual(['900', '263']);
+    expect(readCsvByLine(text).map(r => r.trip_id)).toEqual(['900', '263']);
+    expect(readCsv(text).map(r => r.trip_id)).toEqual(['900', '263']);
   });
   it('keeps the main row for a stop both list, and a name with a comma whole', () => {
     joinTimetable(main, ion, 'second1:', dates);

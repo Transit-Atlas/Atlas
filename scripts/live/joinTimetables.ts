@@ -44,7 +44,9 @@ export function joinTimetable(main: string, second: string, prefix: string, date
       .flatMap(r => inside(file, r, dates) ?? [])
       .filter(r => file !== 'stops.txt' || !mainStops.has(r.stop_id))
       .map(r => columns.map(c => csvField(c === 'service_id' && r[c] ? `${prefix}${r[c]}` : r[c] ?? '')).join(','));
+    // The file keeps its own line ends: a reader settles on the first kind it meets, and runs rows ending the other way together.
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
     const body = text.slice(text.search(/\r?\n|$/)).replace(/(\r?\n)*$/, '');
-    writeFileSync(path, `${[columns.map(csvField).join(',') + body, ...rows].join('\n')}\n`);
+    writeFileSync(path, `${[columns.map(csvField).join(',') + body, ...rows].join(eol)}${eol}`);
   }
 }
