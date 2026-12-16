@@ -5,7 +5,8 @@
  * - Questions (visits): a non-blank question ID on one Toronto day, the usage chart's rule (usageFromCalls).
  * - Tool calls (page views): the calls.
  * - Calls per question (time per visit): calls ÷ questions.
- * - Returning links (returning visitors): links with calls in the period that also had calls before it started.
+ * - Returning links (returning visitors): links that came back: calls on a day in the period after a
+ *   day with calls, in the period or before it (as the site counts a returning visitor), so a longer period never shows fewer.
  * The server sends its calls added up per UTC hour, link, question ID and Include tags (Toronto days start on a whole UTC
  * hour, so an hour never straddles two), plus the links with calls before its first row; the page works out the figures
  * for the tags picked here.
@@ -33,7 +34,9 @@ export const overviewRowDay = (row: Pick<McpOverviewRow, 'hour'>): string => usa
  */
 function totals(rows: readonly (McpOverviewRow & { day: string })[], before: ReadonlySet<string>, from: string, to: string): McpOverviewTotals {
   const inside = rows.filter(r => r.day >= from && r.day <= to);
-  const seenBefore = new Set([...before, ...rows.filter(r => r.day < from).map(r => r.tester)]);
+  const firstDay = new Map<string, string>();
+  for (const r of rows) if (r.day < (firstDay.get(r.tester) ?? '9')) firstDay.set(r.tester, r.day);
+  const cameBack = new Set(inside.filter(r => before.has(r.tester) || r.day > firstDay.get(r.tester)!).map(r => r.tester));
   const links = new Set(inside.map(r => r.tester));
   const questions = new Map<string, Set<string>>();
   for (const r of inside) {
@@ -44,7 +47,7 @@ function totals(rows: readonly (McpOverviewRow & { day: string })[], before: Rea
   }
   const q = [...questions.values()].reduce((n, s) => n + s.size, 0);
   const calls = inside.reduce((n, r) => n + r.calls, 0);
-  return { links: links.size, questions: q, calls, perQuestion: q > 0 ? calls / q : 0, returning: [...links].filter(l => seenBefore.has(l)).length };
+  return { links: links.size, questions: q, calls, perQuestion: q > 0 ? calls / q : 0, returning: cameBack.size };
 }
 
 /** The tiles' figures for the tags picked: the main period ending today, its last days, and the same length just before. */

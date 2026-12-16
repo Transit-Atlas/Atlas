@@ -18,6 +18,28 @@ describe('vehicleTooltipHtml (Live dot hover)', () => {
     expect(vehicleTooltipHtml(vehicle({}))).not.toContain('Status');
   });
 
+  it('names the route as the list does and says where the vehicle is going', () => {
+    const html = vehicleTooltipHtml(vehicle({ routeShortName: '506', displayName: 'Carlton', headsign: 'Spadina' }));
+    expect(html).toContain('506 Carlton');
+    expect(html).not.toContain('Route 506');
+    expect(html).toContain('to Spadina');
+    expect(html).not.toContain('replacement bus');
+    // No destination: no second line at all.
+    const bare = vehicleTooltipHtml(vehicle({ routeShortName: '506', displayName: 'Carlton' }));
+    expect(bare).toContain('506 Carlton');
+    expect(bare).not.toContain('to Spadina');
+  });
+
+  it('says so when the timetable names the trip a replacement bus, with its branch', () => {
+    const html = vehicleTooltipHtml(vehicle({ routeShortName: '506', displayName: 'Carlton', headsign: 'Spadina', replacementBus: '506B' }));
+    expect(html).toContain('506 Carlton');
+    expect(html).toContain('to Spadina');
+    expect(html).toContain('506B replacement bus');
+    // A replacement bus with no named branch still says so, and a branch is never guessed from the number alone.
+    expect(vehicleTooltipHtml(vehicle({ routeShortName: '506', displayName: 'Carlton', replacementBus: '' }))).toContain('replacement bus');
+    expect(vehicleTooltipHtml(vehicle({ routeShortName: '506B', displayName: 'Carlton' }))).not.toContain('replacement bus');
+  });
+
   it('colours the status like the cards, following colour-vision mode', () => {
     const late = vehicle({ delayMin: 7, status: 'late' });
     expect(vehicleTooltipHtml(late)).toContain(getVehicleColors('late').border);

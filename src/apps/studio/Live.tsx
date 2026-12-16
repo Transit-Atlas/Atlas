@@ -20,6 +20,7 @@ import WidgetPanel from '../live/components/tool/WidgetPanel';
 import { useLiveBody } from '../live/components/tool/useLiveBody';
 import { SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
 import { AgencyCard } from '../../components/Interval/AgencyCard';
+import { NO_LIST_FILTERS } from '../../components/Interval/agencyCard/agencyRoutes';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { liveAgencyDayHour } from '../../../shared/liveScheduledHeadway';
 import { usePageMapOverlay, type MapPick } from '../../context/PageMapOverlay';
@@ -30,11 +31,14 @@ import type { LiveAgencyState } from '../live/LiveAgencyPage';
 import { DataUpTo } from '../live/routeReport';
 import { routeLabels } from '../../../shared/format';
 import type { DashboardBand } from '../../../shared/liveDashboard';
-import { DIRECTION_LABEL } from '../../../shared/liveWording';
+import { DIRECTION_LABEL, type LiveRowGap } from '../../../shared/liveWording';
+import { slowerDirectionGap } from '../../../shared/liveGapsNow';
+import { buildRouteKey } from '../../../shared/routeKey';
 import { GAP_MEASURES } from '../../../shared/liveDashboard';
+import { useStudioInfo } from './studioInfo';
 import LiveGlance from './LiveGlance';
 import RouteRightNow from './RouteRightNow';
-import StudioRunningRoutes from './StudioRunningRoutes';
+import StudioRunningRoutes, { useStudioRunning } from './StudioRunningRoutes';
 import LiveVehiclesOnly from './LiveVehiclesOnly';
 import StudioLivePanel from './StudioLivePanel';
 import { useStudioLiveVehicles, type StudioLiveVehicles } from './useStudioLiveVehicles';
@@ -44,7 +48,6 @@ import StudioChips, { type StudioMenu } from './StudioChips';
 import { ChipMenu, ChipOptions, useChipRow } from '../../components/Interval/ChipMenu';
 import PillCount from '../../components/ui/PillCount';
 import { CutoffFigures, cutoffsSection, type SetCutoffs } from './StudioCutoffs';
-import StudioWeekTrend from './StudioWeekTrend';
 import StudioNotSeenByHour from './StudioNotSeenByHour';
 import { findLiveRouteRow, liveRouteNumber } from '../../../shared/liveAgency';
 import { onMapRoutes, useMapRoutesFor } from '../../context/MapRoutes';
@@ -103,9 +106,6 @@ function LiveWithFigures({ live, slug, route, setRoute, state, agencyMenu, heade
   return <Ready live={live} slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} bandSetting={bandSetting} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} />;
 }
 
-/** Studio's Live has no frequency or mode filters of the map's own; the card's mode pills still filter its list. */
-const NO_MAP_FILTERS = { maxHeadway: Infinity, selectedModes: new Set<number>(), hideSpan: false, hideLimitedService: false };
-
 /** CIV-5476: Studio's Frequency view (Studio only; not a Live measure, so the map's measures and steps don't change). */
 const FREQUENCY_VIEW = 'frequency';
 type StudioView = MapMeasure | typeof FREQUENCY_VIEW;
@@ -134,13 +134,26 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const [cutoffs, setCutoffs] = useState<SetCutoffs>({});
   const { buses, cardRef, closeLists } = live;
   const pickRoute = (r: string | null) => { setRoute(r); if (!r) setDir(null); setPick(null); };
+  const onInfoOpen = useStudioInfo();
+  const listed = useStudioRunning(slug, live.vehicles);
   const { agencies } = useAgencies();
   const agencyEntry = agencies.find(a => a.slug === slug) ?? null;
   const geo = useAgencyGeo(slug);
   const layers = useMemo(() => (geo ? { [slug]: geo } : {}), [geo, slug]);
   const m = useLiveBody({ agency: slug, agencyName, s, route, setRoute: pickRoute, dir, setDir, band, measure, pick, setPick, inStudio: true });
   const shownRows = rowLines.route === route ? rowLines.byDir.get(m.shown) : undefined;
-  const networkGaps = useLiveGapsNow(slug, frequencyOn && !route);
+  // CIV-6089: read on the agency panel too (not only for the Frequency view), so its route list shows each route's
+  // live spacing from this same answer; with a route open the list is gone and the Frequency view reads its card rows.
+  const networkGaps = useLiveGapsNow(slug, !route);
+  const routeListGaps = useMemo(() => {
+    const out = new Map<string, LiveRowGap>();
+    if (!networkGaps) return out;
+    for (const row of s.routes) {
+      const gap = slowerDirectionGap(networkGaps.routes[row.route]);
+      if (gap) out.set(buildRouteKey(slug, liveRouteNumber(row)), gap);
+    }
+    return out;
+  }, [networkGaps, s.routes, slug]);
   // CIV-5794 (Ryan: "why without live on do i see less routes with the same filters than with live on"): the network map
   // draws only the routes the map's filters keep (Frequency, Day, Time; MapRoutes); an open route draws whole, and the
   // card's network figures stay whole-network.
@@ -200,10 +213,10 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // Ryan, 2026-11-27 ("Should the sparkline be at the top instead … similar to how live on main map is"): late departures
   // by hour first, where the map's card has its chart, then the destination rows, then the rest.
   const topWidgets = byKey(['late-hours']);
-  const routeWidgets = byKey(['loading', 'held', 'week', 'week-weekdays', 'week-late', 'falls-behind', 'slowest', 'problems']);
+  const routeWidgets = byKey(['loading', 'held', 'week', 'falls-behind', 'slowest']);
 
   // CIV-2001: the top bar's search finds this page's routes; its results take the panel's place while it's open.
-  const searchRoutes = useMemo(() => s.routes.map(r => ({ route: liveRouteNumber(r), longName: r.longName ?? null, routeType: r.mode ?? null })), [s.routes]);
+  const searchRoutes = useMemo(() => [...s.routes, ...s.held].map(r => ({ route: liveRouteNumber(r), longName: r.longName ?? null, routeType: r.mode ?? null })), [s.routes, s.held]);
   const regularRow = route ? findLiveRouteRow(s.routes, route) : null;
   const routeRow = regularRow ?? (route ? findLiveRouteRow(s.held, route) : null);
   const label = route ? routeLabels({ shortName: regularRow ? liveRouteNumber(regularRow) : route, longName: routeRow?.longName ?? null, mode: routeRow?.mode ?? 3, agencyName: s.agency }) : null;
@@ -217,7 +230,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
       <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
     </PanelSectionsProvider>
   );
-  const running = (only: ReadonlySet<string> | null, none: string | null = null) => <StudioRunningRoutes slug={slug} vehicles={live.vehicles} only={only} none={none} onPick={openNumber} />;
+  const running = (only: ReadonlySet<string> | null, none: string | null = null) => <StudioRunningRoutes running={listed} only={only} none={none} gaps={routeListGaps} onPick={openNumber} />;
 
   return (
     <>
@@ -238,7 +251,6 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
                     <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
                     <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
                     {m.v3 && <CutoffFigures v3={m.v3} band={band} set={cutoffs} />}
-                    {m.v3 && <StudioWeekTrend v3={m.v3} band={band} />}
                     {m.v3 && <StudioNotSeenByHour v3={m.v3} band={band} dir={m.shown} />}
                   </>,
                 }} />
@@ -251,7 +263,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
           {/* CIV-5554 (Ryan: "it does not look like an agency card whatsoever"; "i thought we were basically merging this card to look
               like the normal live card"): the main map's agency card itself, with Live's figures and the routes running now in it. */}
           {agencyEntry
-            ? <AgencyCard agency={agencyEntry} layers={layers} day={liveAgencyDayHour(slug).day} period={band} {...NO_MAP_FILTERS} onRouteSelect={openNumber} live={{ figures, routes: running }} />
+            ? <AgencyCard agency={agencyEntry} layers={layers} day={liveAgencyDayHour(slug).day} period={band} {...NO_LIST_FILTERS} onRouteSelect={openNumber} onInfoOpen={onInfoOpen} live={{ figures, listed: listed.names, routes: running }} />
             : <PanelBody className="px-4 pt-2 pb-2">{figures}{running(null)}</PanelBody>}
         </StudioPanel>
       )}

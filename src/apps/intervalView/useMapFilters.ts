@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef, type SetStateAction } from 'react';
 import type { TimePeriod, DayType } from '../../hooks/useIntervalStats';
-import { NOW_PERIOD, useNowPeriod, type PeriodSetting } from '../../utils/nowPeriod';
+import { NOW_PERIOD, nowPeriodOrAll, useNowPeriod, type PeriodSetting } from '../../utils/nowPeriod';
 import type { Agency } from '../../App';
 import { ON_DEMAND_MODE } from '../../../shared/modes';
 import { type CompareSide } from '../../components/Interval/CompareControl';
@@ -13,14 +13,12 @@ import { getSavedView, urlView } from '../../utils/regionView';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { HEADWAY_PREF_KEY, AGENCY_PREF_STORAGE_KEY, readSavedAgenciesOff } from './intervalParts';
 
-export function useMapFilters({ searchParams, agencies, onDemandAllowed, selectedRoute, selectedStop, viewTimezone }: {
+export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTimezone }: {
   searchParams: URLSearchParams;
-  /** CIV-5794: the timezone of the agencies at the map's centre (centreTimezone); Now reads their clock, not the viewer's. */
-  viewTimezone?: string | null;
+  /** The shared Now clock's zone (nowTimezone): the open agency's, else the centre's, else the nearest in view; null with no agency there, so Now never reads the viewer's clock. */
+  nowTimezone?: string | null;
   agencies: Agency[];
   onDemandAllowed: boolean;
-  selectedRoute: string | null;
-  selectedStop: string | null;
 }) {
   const [maxHeadway, setMaxHeadway] = useState<number>(() => {
     const fromLink = readUrlParam(searchParams, MAP_URL.headway);
@@ -78,12 +76,10 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, selecte
   // CIV-4422: the map opens on Now (p=now, or a link with no period), which follows the clock; a link naming a period
   // opens on it. Picking a period holds it; picking Now follows the clock again.
   const [periodSetting, setPeriodSetting] = useState<PeriodSetting>(() => readUrlParam(searchParams, MAP_URL.period) ?? NOW_PERIOD);
-  // A direct link to a specific agency's route/stop reads Now at that agency's own clock, not the viewer's (#245).
-  const [nowTimezone] = useState(() => {
-    const initialSlug = (selectedRoute ?? selectedStop)?.split('::')[0];
-    return (initialSlug ? agencies.find(a => a.slug === initialSlug) : undefined)?.timezone;
-  });
-  const period = useNowPeriod(periodSetting, nowTimezone ?? viewTimezone);
+  // Now reads the shared clock (nowTimezone, resolved live in Interval from the agency open now): with no zone it draws
+  // 'all' rather than the viewer's hour, and its picker is greyed out.
+  const clockPeriod = useNowPeriod(periodSetting, nowTimezone);
+  const period = nowPeriodOrAll(periodSetting, nowTimezone, clockPeriod);
   const periodRef = useRef(period);
   periodRef.current = period;
   const setPeriod = useCallback((next: SetStateAction<TimePeriod>) => {

@@ -591,7 +591,11 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       if (stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, siblingIds, match: { stopHw, matchingStopId } }) != null || !matchingStopId) continue;
       // CIV-3861: whether this pattern has trips at the stop in the period; a row none of whose patterns do is left off below.
       // Overnight on night-verdict data reads the route card's row instead (CIV-1764).
-      const served = periodText || keepLine || (period === 'overnight' && p.directionFilterHeadwayByPeriod !== undefined) || !noTripsAtStopInPeriod(p, matchingStopId, period) ? 1 : 0;
+      // A row kept for its line alone (keepLine) that can name no trips either goes by the same rule: at a stop none of its buses come
+      // to in the period it only said "Irregular" (Chapel Hill FCX westbound at 8552246, weekday AM peak; CIV-3861).
+      const tripsText = period === 'all' ? undefined : keptRowWords(p, period, noNumberRowLabel({ nightView: false }), stopPeriodEdge(p, matchingStopId, period), [...(lone.get(loneKey(slug, p))?.minutes ?? [])], ownTripsAtStop(p, matchingStopId, period), p.stopLoneInOwn?.[matchingStopId]);
+      const namesTrips = tripsText !== noNumberRowLabel({ nightView: false });
+      const served = periodText || (keepLine && namesTrips) || (period === 'overnight' && p.directionFilterHeadwayByPeriod !== undefined) || !noTripsAtStopInPeriod(p, matchingStopId, period) ? 1 : 0;
 
       const dirId = (p as any).directionId ?? 0;
       const facts = buildRouteFacts(p, slug);
@@ -657,7 +661,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           stopId: matchingStopId,
           // #2109 (CIV-3852): the pooled value of the departures going to this destination at the stop (newer data only).
           ...(period !== 'all' && typeof p.stopPeriodDeparturesToward?.[matchingStopId]?.[period] === 'number' ? { toward: p.stopPeriodDeparturesToward[matchingStopId][period] as number } : {}),
-          ...(period !== 'all' ? { tripsText: keptRowWords(p, period, noNumberRowLabel({ nightView: false }), stopPeriodEdge(p, matchingStopId, period), [...(lone.get(loneKey(slug, p))?.minutes ?? [])], ownTripsAtStop(p, matchingStopId, period)) } : {}),
+          ...(tripsText !== undefined ? { tripsText } : {}),
           dirKey,
           patterns,
           served: servedPatterns,
@@ -768,11 +772,12 @@ export { rowOwnEdgeText, stopOwnEdgeText } from './stopEdgeWords';
  * CIV-5405: the stand-in until / from goes only beside a row the card gives a figure (rowTrips' value), never after "Irregular" or a
  * trip count. The row's raw headway is no guide: AVTA 785 weekday evening and CATA 08 Sunday AM peak carry one but read "Irregular"
  * and "2 trips from 8–9 AM" (dry run 49164540608). Read only where a stand-in exists, so other rows pay nothing.
- * Nor at a stop where 1 or 2 of the row's own buses come (ownTrips null, stopOwnTripsFigure): that row reads its trips, so GO 41 at
- * stop 00144, weekday late, says "2 trips", never the stand-in's "every 59 min until 12:59 AM" from another stop's buses.
+ * Nor at a stop that counts the row's own buses (ownTrips a number, or null for 1 or 2: stopOwnTripsFigure). The pipeline read a
+ * late start or early end from those buses (stopOwnEdgeText); where it found none, another stop's clock time is wrong here. GO 41 at
+ * stop 00312, weekday late, said "until 12:59 AM" where its last bus is at 1:00 AM (CIV-6061); at stop 00144 it says "2 trips".
  */
 export function substituteBesideFigure(p: ShapeProperties, period: TimePeriod, ownTrips: number | null | undefined): boolean {
   if (period === 'all' || p.rowSubstituteEdge?.[period as PeriodKey] == null) return false;
-  if (ownTrips === null) return false;
+  if (ownTrips !== undefined) return false;
   return rowTrips(p, period).value != null;
 }

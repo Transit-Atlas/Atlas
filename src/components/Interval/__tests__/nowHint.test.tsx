@@ -38,6 +38,28 @@ describe('Now\'s hint in the pill picker', () => {
   });
 });
 
+describe('Now greyed out with no agency clock to read', () => {
+  it('the pill picker disables Now', () => {
+    render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, pick: () => {}, disabled: true }} />);
+    const button = nowButton() as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.className).toMatch(/opacity-40/);
+  });
+  it('the chip menu disables its Now row', () => {
+    render(
+      <ChipOptions value="midday" onPick={() => {}}
+        options={periodChoices(PERIOD_KEYS, 'midday').map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { disabled: true } : {}) }))} />
+    );
+    const button = nowButton() as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.className).toMatch(/opacity-40/);
+  });
+  it('Now stays enabled where a clock can be read', () => {
+    render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, pick: () => {} }} />);
+    expect((nowButton() as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
 describe('Now\'s hint in the chip menu', () => {
   const menu = (value: string) => (
     <ChipOptions value={value} onPick={() => {}}

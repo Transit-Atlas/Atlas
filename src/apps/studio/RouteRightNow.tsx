@@ -27,6 +27,7 @@ import { liveCardModelNow, liveCardRowKeys, liveNotRunningNow, liveScheduledRows
 import { focusDirectionKey, groupVehiclesByDirection, rowlessGroupShown, mergeIntoCardRows, routeDirectionLabels, rowDirectionKey } from '../../../shared/liveGrouping';
 import { streetJoin } from '../../../shared/stopLabel';
 import { formatBranchLabel } from '../../../shared/format';
+import { liveRouteEmptyNotice } from '../../../shared/noticeCopy';
 import { agencyNameBySlug } from '../../../shared/agencyName';
 import { routeFeatureForShortName } from '../../../shared/routeKey';
 import { directionSummary } from '../live/LiveVehicles';
@@ -119,6 +120,11 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
     return { key, subLabel: directionSummary(vs, modeWord), gap, onClick: () => toggleRow(key), below: openRow === key ? vehicleList : undefined };
   };
   const feedDown = !!degradedBySlug[slug] || !!errorBySlug[slug];
+  // CIV-6048 (#1750): once the feed has answered, a route with no vehicle out says so in main Live's words; "No live reading" only
+  // while there is no answer, or with vehicles out whose gaps can't be read.
+  const emptyNote = vehicles.length === 0 && (vehiclesBySlug[slug] || errorBySlug[slug])
+    ? liveRouteEmptyNotice(agencyNameBySlug(agencies, slug), routeShortName, true, [], errorBySlug[slug] != null)
+    : STUDIO_ROUTE_PANEL_PENDING.noReading;
   // CIV-5297: the route's card as main Live builds it (useLiveRouteCard), from this agency's route layer.
   const wantsCard = !!card;
   const group = wantsCard ? routeId : null;
@@ -137,7 +143,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       onDestinationGaps={model || (card && live.routeCard) ? onDestinationGaps : undefined}
       onRowLines={onRowLines}
       rowVehicles={groups}
-      unavailableMessage={STUDIO_ROUTE_PANEL_PENDING.noReading}
+      unavailableMessage={emptyNote}
       liveEnabled
     />
   );
@@ -172,6 +178,8 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       <LiveRouteCardView
         live={{ ...live, routeCard: live.routeCard }}
         slug={slug}
+        routeShortName={routeShortName}
+        modeWord={modeWord}
         vehicles={vehicles}
         back={card.back}
         onClose={card.back.onClick}
@@ -183,7 +191,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
     );
   }
   if (!model) return <>{card?.header}{reading}{card?.extra}</>;
-  if (vehicles.length === 0) return <>{card?.header}<CardHelpNotice message={STUDIO_ROUTE_PANEL_PENDING.noReading} />{card?.extra}</>;
+  if (vehicles.length === 0) return <>{card?.header}<CardHelpNotice message={emptyNote} />{card?.extra}</>;
   return (
     <>
       {card?.header}

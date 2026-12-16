@@ -1,7 +1,7 @@
 import { apiPath } from './rules/paths.js';
 import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
 import type { AnalyticsFilterRow } from './analyticsFilters.js';
-import { dateTimeText } from './dateText.js';
+import { recentDateTimeText, figuresUpdatedLine } from './dateText.js';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only). Ryan: "Well GA we have been using though", then picked 1: the
@@ -125,7 +125,8 @@ export const ANALYTICS_COPY = {
   /** The top source's line and its 14-day line. */
   sourceShare: (percent: string) => `${percent} of visits`,
   sourceShorter: (days: number, source: string, percent: string) => `Last ${days} days: ${source}, ${percent}`,
-  ownVisits: 'May include the Atlas team’s own visits. Open the site with ?atlas_internal=1 to leave yours out.',
+  /** CIV-6072 (Ryan, of the Internal tab: "it never showed anything in the first place"): the tab is gone; this one line stays. */
+  ownVisits: 'Atlas’s own visits aren’t counted when the site is opened with ?atlas_internal=1.',
   /** "On this page" labels, one or two words each (Ryan, 2026-11-22: "On this page stuff is supposed to be 1-2 words max"). */
   nav: { overview: 'Overview', daily: 'Visitors', actions: 'Actions', sources: 'Sources', pages: 'Pages', where: 'Locations' },
   actions: 'What Visitors Did',
@@ -140,8 +141,6 @@ export const ANALYTICS_COPY = {
   unavailable: 'Analytics can’t be read: the Google Analytics key isn’t on this Mac, or Google didn’t answer.',
   /** CIV-4931: the unavailable line when the local API says why. */
   unavailableBecause: (reason: string) => `Analytics can’t be read: ${reason}.`,
-  /** CIV-5980: when the figures were read from Google. */
-  asOf: (when: string) => `Figures as of ${when}.`,
   /** CIV-5980: the latest read failed, so the page shows the last good figures. */
   staleBecause: (reason: string, when: string) => `Showing figures from ${when}: the latest read failed (${reason}).`,
   /** CIV-4931: the reasons the local API gives (analyticsFailureReason). */
@@ -152,9 +151,6 @@ export const ANALYTICS_COPY = {
     unreachable: 'Google Analytics couldn’t be reached',
   },
   loading: LOADING_LABEL,
-  // CIV-5774 (Ryan: "split up ... all the analytics page(s) into internal and external"): Atlas's own visits never reach Google
-  // Analytics (shared/internalTest.ts), so the Internal tab has no figures. Not asked for: this wording.
-  internalNone: 'Atlas’s own visits aren’t counted: Google Analytics never loads on this machine, the local network or a browser opened with ?atlas_internal=1, so there are no Internal figures. Everything on the External tab is outside visitors.',
   totals: { visits: 'Visits', visitors: 'Visitors', pageViews: 'Page views', visitSeconds: 'Time per visit', returning: 'Returning visitors' },
   pages: 'Top Pages',
   where: 'Where Visitors Are',
@@ -173,7 +169,8 @@ export const ANALYTICS_COPY = {
   daily: 'Visitors per Day',
   dailyAxis: 'Visitors',
   /** The line's hover sentence and screen-reader text for one day. */
-  daySentence: (visitors: string) => `${visitors} visitors`,
+  daySentence: (visitors: string, returning: string | null = null) => `${visitors} visitors${returning == null ? '' : `, ${returning} returning`}`,
+  dayStackSentence: (fresh: string, returning: string) => `${fresh} new, ${returning} returning`,
   dailyLabel: (days: number) => `Line chart of visitors per day over the last ${days} days`,
   // CIV-5783 test (Ryan, 2026-12-14): both charts side by side until he picks one.
   dailyOptionA: 'A: Bar and line',
@@ -256,8 +253,11 @@ export function analyticsFailureReason(error: unknown): string {
   return R.unreachable;
 }
 
-/** CIV-5980: when the figures were read from Google, and why they are older when the latest read failed. */
-export function analyticsAsOfLine(asOf: string, staleBecause?: string): string {
-  const when = dateTimeText(asOf) ?? asOf;
-  return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when) : ANALYTICS_COPY.asOf(when);
+/**
+ * CIV-5980: when the figures were read from Google, and why they are older when the latest read failed. CIV-6102: the
+ * fresh line is the shared "Updated …" words (figuresUpdatedLine), shown in the side menu; a missing reading says so.
+ */
+export function analyticsAsOfLine(asOf: string | undefined, staleBecause?: string): string {
+  const when = asOf ? (recentDateTimeText(asOf) ?? asOf) : null;
+  return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when ?? 'not recorded') : figuresUpdatedLine(when);
 }

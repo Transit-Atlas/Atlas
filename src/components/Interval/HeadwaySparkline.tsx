@@ -162,9 +162,11 @@ interface HourlySparklineProps {
    * smallest bar in the no-tier grey, titled "1 trip" / "2 trips", never blank and never a tier colour; only a 0-trip hour is blank.
    */
   tripsByHour?: Record<number, number>;
+  /** CIV-5473: the chart sits right under its section's heading and has no period to name, so it keeps no room for one. */
+  underHeading?: boolean;
 }
 
-export function HeadwaySparkline({ tripsByHour, byHour, stackedByHour, directionOptions, period, onPeriodChange, onPeriodHover, onHourHover, allowExpand = false, reserveStackedLegendSpace = false, title = SCHEDULE_OVERVIEW_TITLE, titleLabel, expanded = false, tripTime, legendStackedByHour, legendInvisible = false, scaleMaxFreq, sharedHour, onSharedHour, yAxis, hourTitle, colorByHour, periodOnHoverOnly = false }: HourlySparklineProps) {
+export function HeadwaySparkline({ underHeading = false, tripsByHour, byHour, stackedByHour, directionOptions, period, onPeriodChange, onPeriodHover, onHourHover, allowExpand = false, reserveStackedLegendSpace = false, title = SCHEDULE_OVERVIEW_TITLE, titleLabel, expanded = false, tripTime, legendStackedByHour, legendInvisible = false, scaleMaxFreq, sharedHour, onSharedHour, yAxis, hourTitle, colorByHour, periodOnHoverOnly = false }: HourlySparklineProps) {
   const colorMode = useColorMode();
   const [hoveredPeriod, setHoveredPeriod] = useState<string | null>(null);
   const [hoveredHour, setHoveredHour] = useState<number | null>(null);
@@ -284,10 +286,10 @@ export function HeadwaySparkline({ tripsByHour, byHour, stackedByHour, direction
   const pairTripTicks = tripTimeAxisTicks(pairTripMax, pairH);
 
   return (
-    <div className={`relative ${sharedMode ? '' : expanded ? 'mt-2 mb-4' : 'mt-6 mb-4'}`}>
+    <div className={`relative ${sharedMode ? '' : expanded ? 'mt-2 mb-4' : underHeading ? 'mb-1' : 'mt-6 mb-4'}`}>
       {allowExpand && !expanded && <ExpandButton label={EXPAND_SCHEDULE_LABEL} onClick={() => setIsExpanded(true)} />}
       <div
-        className={`relative ${expanded ? 'pt-1' : 'pt-5'} ${interactive ? 'cursor-pointer select-none' : ''}`}
+        className={`relative ${expanded ? 'pt-1' : underHeading ? '' : 'pt-5'} ${interactive ? 'cursor-pointer select-none' : ''}`}
         onClick={handleClick}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
@@ -548,7 +550,7 @@ export function HeadwaySparkline({ tripsByHour, byHour, stackedByHour, direction
  * The chart's bars are trips per hour (1 / headway), so a count draws as 60 / count, in one colour, never expandable: none
  * of the chart's frequency wording ("every N min") can read a count. Hover text comes from `hourTitle`.
  */
-export function CountSparkline({ countByHour, color, ...rest }: Pick<HourlySparklineProps, 'period' | 'title' | 'hourTitle' | 'onPeriodChange' | 'onHourHover' | 'periodOnHoverOnly'> & {
+export function CountSparkline({ countByHour, color, ...rest }: Pick<HourlySparklineProps, 'period' | 'title' | 'hourTitle' | 'onPeriodChange' | 'onHourHover' | 'periodOnHoverOnly' | 'underHeading'> & {
   countByHour: Record<number, number | null>;
   /** One colour, or each hour's by its value (Live's late share by the lateness steps, CIV-3159). */
   color: string | ((value: number, hour: number) => string);

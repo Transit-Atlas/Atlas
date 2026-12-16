@@ -124,6 +124,11 @@ export interface RouteProperties {
    * ("1 trip from 4–5 AM"). Sparse: only where such a trip serves the stop.
    */
   stopLoneDepartures?: Record<string, number[]>;
+  /**
+   * CIV-5410: of those, the minutes the row's own counts at the stop (stopOwnDepartures, stopPeriodEdges) already hold, so the
+   * stop card adds only the rest. Sparse; absent in older data, where every lone trip is added as before.
+   */
+  stopLoneInOwn?: Record<string, number[]>;
   /** #1667: per stop and period, where a pooled period failed the evenness test, the merged list's typical wait: the low end of the range whose top is stopPeriodHeadways (its longest gap). Sparse. */
   stopPeriodRangeLows?: Record<string, HeadwayByPeriod>;
   /** #2109: per stop and period, the pooled value of the departures that run to or past this row's destination (short turns before it out, undrawn patterns' trips in). Sparse: only where fewer than all the stop's departures go there. */

@@ -10,7 +10,8 @@
  */
 import { buildShape, projectOntoShape } from './shapeProjection.js';
 import { tripStopDelays, type ScheduledStopTime } from './stopDelay.js';
-import { serviceDayStartEpoch, gtfsTimeToSec } from './liveVehicleDelay.js';
+import { previousServiceDayStartEpoch, serviceDayStartEpoch, gtfsTimeToSec } from './liveVehicleDelay.js';
+import { tidyStopName } from './liveStopName.js';
 import type { Pattern, PositionSample } from './segmentDelay.js';
 
 /** History's vertex spacing for a pattern's shape (live-segment-delay.ts buildShape(…, 10)). */
@@ -120,7 +121,7 @@ export function measureLateness(file: RouteTripTimes, tripId: string, samples: r
   const times: ScheduledStopTime[] = trip.t.map(([stopId, dep, tp]) => ({ stopId, dep, tp: tp === 1 }));
   const latest = Math.max(...samples.map(s => s.t));
   const today = serviceDayStartEpoch(latest, timeZone);
-  const best = [today, serviceDayStartEpoch(today - 3600, timeZone)]
+  const best = [today, previousServiceDayStartEpoch(today, timeZone)]
     .map(start => tripStopDelays(samples, pattern, times, start))
     .filter(rows => rows.length > 0)
     .sort((a, b) => Math.abs(a[a.length - 1].delaySec) - Math.abs(b[b.length - 1].delaySec))[0];
@@ -130,4 +131,28 @@ export function measureLateness(file: RouteTripTimes, tripId: string, samples: r
     stopId: last.stopId, stopName: file.stops[last.stopId] ?? last.stopId, delaySec: Math.round(last.delaySec), leftAt: Math.round(last.t),
     stops: best.map(r => ({ stopId: r.stopId, delaySec: Math.round(r.delaySec), leftAt: Math.round(r.t) })),
   };
+}
+
+/** A stop as the map's published stops file gives it (the shape local-api/stopNames.ts loads). */
+export interface MapStopPlace { name: string; lonLat: [number, number] | null }
+
+/**
+ * CIV-6091: a timetabled stop's name and place, without trusting a stop id across timetables.
+ * The name is the timetable's own name for the id. The map's name and place are used only when
+ * the two files agree on the id, meaning their names read alike once tidied the way the card
+ * reads stop names (tidyStopName): then the map's name is returned as Next stop reads it, with
+ * its place. Otherwise the place is null, never the map's place for a different stop that
+ * happens to carry the same id. A stop the timetable does not name (or names only by its id)
+ * gives no name, so the map's unverified name is never used alone.
+ */
+export function sameTimetableStopPlace(
+  stopId: string,
+  timetableStops: Readonly<Record<string, string>>,
+  mapPlaces: ReadonlyMap<string, MapStopPlace> | null | undefined,
+): { name: string | null; lonLat: [number, number] | null } {
+  const own = timetableStops[stopId];
+  const name = own && own !== stopId ? own : null;
+  const map = mapPlaces?.get(stopId);
+  if (name && map?.name && tidyStopName(name.trim()) === tidyStopName(map.name.trim())) return { name: map.name, lonLat: map.lonLat };
+  return { name, lonLat: null };
 }
