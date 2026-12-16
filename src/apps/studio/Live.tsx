@@ -205,7 +205,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const routeWidgets = byKey(['loading', 'held', 'week', 'week-weekdays', 'week-late', 'falls-behind', 'slowest', 'problems']);
 
   // CIV-2001: the top bar's search finds this page's routes; its results take the panel's place while it's open.
-  const searchRoutes = useMemo(() => s.routes.map(r => ({ route: liveRouteNumber(r), longName: r.longName ?? null, routeType: r.mode ?? null })), [s.routes]);
+  const searchRoutes = useMemo(() => [...s.routes, ...s.held].map(r => ({ route: liveRouteNumber(r), longName: r.longName ?? null, routeType: r.mode ?? null })), [s.routes, s.held]);
   const regularRow = route ? findLiveRouteRow(s.routes, route) : null;
   const routeRow = regularRow ?? (route ? findLiveRouteRow(s.held, route) : null);
   const label = route ? routeLabels({ shortName: regularRow ? liveRouteNumber(regularRow) : route, longName: routeRow?.longName ?? null, mode: routeRow?.mode ?? 3, agencyName: s.agency }) : null;
