@@ -19,7 +19,7 @@ import { agencyShows } from './agencyShows';
 
 export type SplitRead = (path: string) => Promise<unknown | null>;
 
-export interface SplitManifest { releaseId: string; builtAt: string; agencies: string[] }
+export interface SplitManifest { releaseId: string; builtAt: string; agencies: string[]; /** CIV-6257: how long caches may keep each of the folder's files, set once every file was sent that way. A folder without it is sent whole. */ cacheSeconds?: number }
 
 /** A stop as the stops file writes it: [id, name, longitude, latitude, route ids, parent station (#1778, where it has one)]. */
 /** id, name, lon, lat, routeIds, parent (null when none but bits follow), routePeriodBits (CIV-5730; absent in older releases). */

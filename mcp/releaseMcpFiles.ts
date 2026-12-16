@@ -11,19 +11,20 @@
  * Steps: route files (the release's own agency files, downloaded, or a local folder with --data-dir), History
  * (--history-file, else atlas/history-config.json read from the bucket, which build-history has just written), then
  * splitRelease.ts with that release id (it also builds the ranking index from the summaries it makes), the Live reliability files for each agency Live publishes (CIV-1860), then the
- * upload. manifest.json goes up last: the Worker counts a release as
+ * upload of the files whose content differs from what the release's mcp/ folder already holds (CIV-6257). manifest.json goes up last: the Worker counts a release as
  * ready only once it exists. --dry-run builds everything and uploads nothing. A summary is written to
  * tmp/mcp-release/report.json.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { IMMUTABLE_CACHE_CONTROL, getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PublicUrl, r2PutFile } from '../pipeline/r2';
-import { MCP_UPLOAD_CONCURRENCY, uploadProblems } from './uploadCheck';
+import { getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PublicUrl, r2PutFile } from '../pipeline/r2';
+import { MCP_FILE_CACHE_SECONDS, MCP_UPLOAD_CONCURRENCY, filesToSend, uploadProblems, type BuiltFile } from './uploadCheck';
+import { createHash } from 'node:crypto';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
-import { MCP_ROUTE_SIDECARS, splitPaths } from '../shared/mcpSplitStore';
+import { MCP_ROUTE_SIDECARS, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
@@ -133,28 +134,48 @@ if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.st
 
 // Live figures (CIV-1860) are not in the release: they go to a private bucket (mcp/releaseLivePrivate.ts).
 
-// 4. Upload, manifest last.
+// 4. Upload what changed, manifest last.
+// CIV-6257: the morning rebuild leaves unchanged files as the publish wrote them, so both write the same 5-minute cache (a
+// publish used to say "never changes", and a file skipped one morning and changed on a later one could then stay stale).
+const manifestFile = join(out, splitPaths.manifest);
+writeFileSync(manifestFile, JSON.stringify({ ...JSON.parse(readFileSync(manifestFile, 'utf8')) as SplitManifest, cacheSeconds: MCP_FILE_CACHE_SECONDS } satisfies SplitManifest));
 const files: string[] = [];
 const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else files.push(relative(out, p)); } };
 walk(out);
 const bytes = files.reduce((n, f) => n + statSync(join(out, f)).size, 0);
 const prefix = releaseMcpPrefix(releaseId);
-// CIV-4852: a publish run's files are new and never change (immutable). --live-release rewrites a live release's files, so
-// they cache for 5 minutes only: the public address (the local server, the Worker without its binding) shows them soon.
-const cacheControl = liveRelease ? 'public, max-age=300' : IMMUTABLE_CACHE_CONTROL;
+// CIV-4852: a live release's files are rewritten in place, so the public address (the local server, the Worker without its
+// binding) must show them soon.
+const cacheControl = `public, max-age=${MCP_FILE_CACHE_SECONDS}`;
+/** What the folder holds in R2 now, by key. */
+const inR2 = async () => new Map((await r2ListObjects(`${prefix}/`)).map(o => [o.key, o]));
+/** The built files to send: all of them when the folder's manifest doesn't say they were sent with this cache time. */
+async function changedFiles(built: ReadonlyMap<string, BuiltFile>): Promise<string[]> {
+  const published = await r2Get(`${prefix}/${splitPaths.manifest}`);
+  const sameCache = published != null && (JSON.parse(published) as SplitManifest).cacheSeconds === MCP_FILE_CACHE_SECONDS;
+  return sameCache ? filesToSend(built, await inR2()) : [...built.keys()];
+}
+const body = files.filter(f => f !== splitPaths.manifest);
+const builtFiles = () => new Map(body.map(f => {
+  const bytes = readFileSync(join(out, f));
+  return [`${prefix}/${f}`, { size: bytes.length, md5: createHash('md5').update(bytes).digest('hex') }];
+}));
 const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort() };
 writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
 if (dryRun) {
   console.log(`Dry run: ${files.length} MCP files (${report.megabytes} MB) built for ${releaseId}; would upload to ${prefix}/. Nothing uploaded.`);
+  // With --live-release and read-only keys: what the morning run would send.
+  if (liveRelease) console.log(`Dry run: ${(await changedFiles(builtFiles())).length} of ${body.length} files would be sent.`);
   console.log(`Dry run: ${files.length} files, ${bytes} bytes. Keys:\n${files.map(f => `  ${prefix}/${f}`).join('\n')}`);
 } else {
-  const body = files.filter(f => f !== splitPaths.manifest);
-  await runWithConcurrency(body.map(f => async () => { await r2PutFile(`${prefix}/${f}`, join(out, f), 'application/json', { cacheControl }); }), MCP_UPLOAD_CONCURRENCY);
-  // CIV-5857: every file is in R2 at its built size before the manifest (which publish requires) goes up.
-  const listed = new Map((await r2ListObjects(`${prefix}/`)).map(o => [o.key, o.size]));
-  const problems = uploadProblems(new Map(body.map(f => [`${prefix}/${f}`, statSync(join(out, f)).size])), listed);
-  if (problems.length) throw new Error(`${problems.length} MCP files did not upload whole; no manifest written:\n${problems.slice(0, 50).join('\n')}`);
-  console.log(`Checked: all ${body.length} MCP files are in R2 at their built sizes.`);
-  await r2PutFile(`${prefix}/${splitPaths.manifest}`, join(out, splitPaths.manifest), 'application/json', { cacheControl });
-  console.log(`Uploaded ${files.length} MCP files (${report.megabytes} MB) to ${prefix}/.`);
+  const built = builtFiles();
+  const send = await changedFiles(built);
+  console.log(`Sending ${send.length} of ${body.length} MCP files; the other ${body.length - send.length} are in R2 with the same content.`);
+  await runWithConcurrency(send.map(key => async () => { await r2PutFile(key, join(out, key.slice(prefix.length + 1)), 'application/json', { cacheControl }); }), MCP_UPLOAD_CONCURRENCY);
+  // CIV-5857: every file, sent or skipped, is in R2 as built before the manifest (which publish requires) goes up.
+  const problems = uploadProblems(built, await inR2());
+  if (problems.length) throw new Error(`${problems.length} MCP files are not in R2 as built; no manifest written:\n${problems.slice(0, 50).join('\n')}`);
+  console.log(`Checked: all ${body.length} MCP files are in R2 with their built content.`);
+  await r2PutFile(`${prefix}/${splitPaths.manifest}`, manifestFile, 'application/json', { cacheControl });
+  console.log(`${prefix}/ holds this build's ${files.length} MCP files (${report.megabytes} MB).`);
 }
