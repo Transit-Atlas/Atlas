@@ -217,6 +217,8 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
         return <NewScheduleDataNotice key={notice.code} on="route" agency={routeAgency!} onInfoOpen={info} />;
       case 'N5':
         return <CorrectedDataNotice key={notice.code} on="route" agency={routeAgency!} overrideNote={routeOverrideNote!} onInfoOpen={info} />;
+      case 'N148':
+        return <CardHelpNotice key={notice.code} message={notice.text!} />;
       default:
         // CIV-5431: every other footer notice is one CardHelpNotice; its Learn more passes what its code reads.
         return (

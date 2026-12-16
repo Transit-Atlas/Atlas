@@ -58,6 +58,10 @@ export interface RouteProperties {
   routeDataQualityWarning?: RouteDataQualityWarning;
   /** The feed has schedule data for this route but no usable line geometry. */
   noRouteShape?: boolean;
+  /** CIV-6069: the route's own trips on this day type differ from its ordinary weeks (a holiday or break week). */
+  temporaryService?: boolean;
+  /** The last day of that temporary schedule (ISO date); left out where the feed doesn't show the usual service coming back. */
+  temporaryUntil?: string;
   /** CIV-1006: riders must book ahead (pipeline/bookedRoutes.ts); the route reads as on-demand. */
   bookingRequired?: boolean;
   headwayByHour?: HeadwayByHour;

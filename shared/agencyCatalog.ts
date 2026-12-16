@@ -69,6 +69,9 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   /** CIV-1060: why a hidden agency shows nothing; the card shows hiddenAgencyNoteFor(hiddenReason). */
   hiddenReason?: HiddenAgencyReason;
   feedReviewStatus?: 'review' | 'verified';
+  /** CIV-6069: many of the agency's routes are on a temporary (holiday or break) schedule, and its last day where the feed shows it. */
+  temporaryService?: boolean;
+  temporaryUntil?: string;
   feedQuality?: unknown;
   fare?: number;
   gtfsFares?: boolean;

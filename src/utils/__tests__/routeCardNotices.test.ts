@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { routeCardNotices, type RouteCardNoticeInput } from '../../../shared/routeCardNotices';
 import { formatPeriodRangeLong } from '../../../shared/config';
-import { noServiceInPeriodText } from '../../../shared/noticeCopy';
+import { noServiceInPeriodText, temporaryScheduleNotice } from '../../../shared/noticeCopy';
 
 // N123 reads the map's shared-stretch ranges from the agency's features: a test that passes any says part of the route qualifies.
 vi.mock('../../../shared/routeCardTrunk', async importOriginal => ({
@@ -28,6 +28,15 @@ describe('routeCardNotices (CIV-1200)', () => {
       agency: { name: 'TTC', feedReviewStatus: 'review' },
     });
     expect(n.footer.map(f => [f.code, f.place])).toEqual([['N7', 3], ['N6', 3], ['N25', 3], ['N2', 3], ['N4', 3], ['N1', 3]]);
+  });
+
+  it('N148: a route on a holiday or break week says so, with its last day where the feed shows one (CIV-6069)', () => {
+    const footer = (extra: Record<string, unknown>, more: Partial<RouteCardNoticeInput> = {}) => routeCardNotices({ ...base, ...more, directions: [{ headsign: 'A' } as any, { headsign: 'B', ...extra } as any] }).footer;
+    expect(footer({ temporaryService: true, temporaryUntil: '2027-01-03' })).toEqual([{ code: 'N148', text: temporaryScheduleNotice('route', '2027-01-03'), place: 3 }]);
+    expect(footer({ temporaryService: true })).toEqual([{ code: 'N148', text: temporaryScheduleNotice('route'), place: 3 }]);
+    expect(footer({})).toEqual([]);
+    // An ended timetable says more, so it stands alone.
+    expect(footer({ temporaryService: true }, { routeIsStale: true, expDateStr: 'May 1, 2026' }).map(f => f.code)).toEqual(['N2']);
   });
 
   it('puts a data warning with a Learn more at the bottom, never under the title (#1838, CIV-1142: CapMetro 10)', () => {
