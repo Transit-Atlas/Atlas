@@ -11,7 +11,7 @@ import { compactCountParts, compactCountText, countText, decimalText, percentTex
 import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
 import { shiftDay } from '../../shared/mcpTesters';
 import { MISSING_VALUE } from '../../shared/missingValue';
-import { recentDateTimeText, shortDate } from '../../shared/dateText';
+import { monthDay, recentDateTimeText, shortDate } from '../../shared/dateText';
 import { addTokens, buildStatsStale, chatFamily, BUILD_STATS_DEV_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, type BuildStatsResponse, type TokenCounts } from '../../shared/buildStats';
 
 /**
@@ -71,13 +71,12 @@ export default function BuildStatsPage() {
     });
   const tokenDayText = (d: SparkDay) => C.dayTokens(dayName(d.date), BUILD_STATS_TOOLS.flatMap(tool => {
     const t: TokenCounts | undefined = byDay.get(`${d.date}|${tool}`);
-    return t && tokenTotal(t) ? [C.toolTokens(tool, compactCountText(tokenTotal(t)), compactCountText(t.input), compactCountText(t.cacheRead), compactCountText(t.cacheWrite), compactCountText(t.output))] : [];
-  }).join('; '));
+    return t && tokenTotal(t) ? [C.toolTokens(tool, compactCountText(tokenTotal(t)))] : [];
+  }).join(', '));
   // CIV-5970: the counted days, oldest first (days before the oldest log have no figures).
   const workByDay = new Map((data?.work ?? []).map(w => [w.day, w]));
   const work = shownDays.map(day => workByDay.get(day) ?? { day, yourMinutes: 0, aiMinutes: 0, messages: 0, commits: 0 });
-  const sumWork = (k: 'yourMinutes' | 'aiMinutes' | 'messages' | 'commits') => work.reduce((s, w) => s + (w[k] ?? 0), 0);
-  const workSpark = (k: 'yourMinutes' | 'aiMinutes' | 'commits') => work.map(w => ({ date: w.day, value: w[k] ?? 0 }));
+  const workSpark = (k: 'yourMinutes' | 'aiMinutes' | 'messages' | 'commits') => work.map(w => ({ date: w.day, value: w[k] ?? 0 }));
   // CIV-5969 (Ryan picked 1): one row per chat family (data = data + data2 + data3) with its total, sorted by total, and each of
   // its chats indented under it; a family of one chat is just that chat. Families come from the launcher's list (chatFamily).
   const families = new Map<string, Array<[string, TokenCounts]>>();
@@ -91,10 +90,14 @@ export default function BuildStatsPage() {
     .flatMap(([family, total, chats]) => chats.length === 1 && chats[0][0] === family
       ? [{ key: family, label: family, tokens: total }]
       : [{ key: `family:${family}`, label: family, tokens: total }, ...[...chats].sort(byTotal).map(([chat, tokens]) => ({ key: chat, label: chat, tokens, sibling: true }))]);
+  // CIV-6070: the first counted day, read from the data, named once at the top of the page.
+  const first = shownDays.length ? monthDay(shownDays[0]) ?? shownDays[0] : null;
+  const allTokens = sumBy(data?.days ?? [], () => 'all').get('all') ?? NO_TOKENS;
+  const rereadShare = (t: TokenCounts) => percentText(tokenTotal(t) ? t.cacheRead / tokenTotal(t) : 0);
   return (
     <DocsPageLayout contents={{ title: C.title, items: data ? SECTIONS.map(s => ({ id: s.id, label: s.label })) : [] }}>
       <PageTitle>{C.title}</PageTitle>
-      <p className={PAGE_LEAD}>{C.lead}</p>
+      <p className={PAGE_LEAD}>{C.lead(first)}</p>
       {data && buildStatsStale(data.readAt) && <p role="status" className={`${PAGE_LEAD} font-bold`}>{C.stale(recentDateTimeText(data.readAt) ?? MISSING_VALUE)}</p>}
       {data === null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !data ? <p className={PAGE_LEAD}>{C.unavailable}</p>
@@ -103,41 +106,34 @@ export default function BuildStatsPage() {
               <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
                 <FigureTiles
                   topFour
-                  bottomThree
                   top={BUILD_STATS_TOOLS.map(tool => {
                     const t: TokenCounts = byTool.get(tool) ?? NO_TOKENS;
                     const total = tokenTotal(t), { figure, word } = compactCountParts(total);
-                    return <FigureTile key={tool} name={tool} value={figure} shorter={C.tileUnit(word)} note={C.totalNote(compactCountText(t.output), percentText(total ? t.cacheRead / total : 0))} />;
+                    return <FigureTile key={tool} name={tool} value={figure} shorter={C.tileUnit(word)} 
+                      hint={total ? C.toolHint(C.toolWhere[tool], rereadShare(t), compactCountText(t.output)) : undefined} />;
                   })}
                   bottom={[
-                    ...(work.length ? [
-                      <FigureTile key="you" name={C.yourHours} value={hoursText(sumWork('yourMinutes'))} note={C.yourHoursNote(GAP)} />,
-                      <FigureTile key="ai" name={C.aiHours} value={hoursText(sumWork('aiMinutes'))} note={C.aiHoursNote(GAP)} />,
-                      <FigureTile key="messages" name={C.messages} value={countText(sumWork('messages'))} note={C.messagesNote} />,
-                      <FigureTile key="commits" name={C.commits} value={countText(sumWork('commits'))} note={C.commitsNote} />,
-                    ] : []),
                     <FigureTile key="emails" name={C.emails} value={MISSING_VALUE} note={C.waitsOnKey} />,
                     <FigureTile key="spend" name={C.apiSpend} value={MISSING_VALUE} note={C.waitsOnKey} />,
                   ]}
                 />
-                <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{recentDateTimeText(data.readAt) ? `${C.asOf(recentDateTimeText(data.readAt)!)} ` : ''}{C.logsNote}</p>
-                {tokenDays.length > 0 && <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{C.startsNote(dayName(tokenDays[0].date))}</p>}
+                <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">
+                  {[tokenTotal(allTokens) > 0 && C.rereadNote(rereadShare(allTokens)), recentDateTimeText(data.readAt) && C.asOf(recentDateTimeText(data.readAt)!)].filter(Boolean).join(' ')}
+                </p>
               </PageSection>
               <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label}>
-                {/* CIV-5970 (Ryan: "This could be a sparkline instead"): the shared SparkTile, a bar per day, with the total, the latest day and the dates. */}
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                  {([['yourMinutes', C.yourHours], ['aiMinutes', C.aiHours]] as const).map(([k, label]) => (
-                    <SparkTile key={k} label={label} days={workSpark(k)} valueText={hoursText} totalLabel={() => C.overDays(work.length)}
-                      latestLabel={n => C.latestText(dayHoursText(n))} dayText={d => C.dayHours(dayName(d.date), dayHoursText(d.value))} />
-                  ))}
-                  <SparkTile label={C.commits} days={workSpark('commits')} totalLabel={() => C.overDays(work.length)} latestLabel={C.latestCount} dayText={d => C.dayCount(dayName(d.date), d.value)} />
+                {/* CIV-5970 (Ryan: "This could be a sparkline instead"), CIV-6071: each work figure once, as a card with a bar per day. */}
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <SparkTile label={C.yourHours} hint={C.yourHoursHint(GAP)} days={workSpark('yourMinutes')} valueText={hoursText} dayText={d => C.dayHours(dayName(d.date), dayHoursText(d.value))} />
+                  <SparkTile label={C.aiHours} hint={C.aiHoursHint(GAP)} days={workSpark('aiMinutes')} valueText={hoursText} dayText={d => C.dayHours(dayName(d.date), dayHoursText(d.value))} />
+                  <SparkTile label={C.messages} hint={C.messagesHint} days={workSpark('messages')} dayText={d => C.dayCount(dayName(d.date), d.value)} />
+                  <SparkTile label={C.commits} hint={C.commitsHint} days={workSpark('commits')} dayText={d => C.dayCount(dayName(d.date), d.value)} />
                 </div>
               </PageSection>
               <PageSection id={SECTIONS[2].id} title={SECTIONS[2].label}>
-                {/* CIV-5971 (Ryan: "this could be a stacked bar sparkline or smth"): one bar per day stacked by tool; the kinds of token are in each bar's hover text. */}
+                {/* CIV-5971 (Ryan: "this could be a stacked bar sparkline or smth"): one bar per day stacked by tool; hovering a bar names each tool's tokens. */}
                 <div className="mt-4">
-                  <SparkTile label={C.tokensByDay} days={tokenDays} parts={TOOL_PARTS} valueText={compactCountText} totalLabel={() => C.overDays(tokenDays.length)}
-                    latestLabel={n => C.latestText(compactCountText(n))} dayText={tokenDayText} />
+                  <SparkTile label={C.tokensByDay} days={tokenDays} parts={TOOL_PARTS} valueText={compactCountText} dayText={tokenDayText} />
                 </div>
                 <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">{C.smallToolsNote}</p>
               </PageSection>

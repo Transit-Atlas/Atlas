@@ -360,6 +360,8 @@ src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
+src/components/ui/__tests__/figureCard-6071.test.ts
+src/components/ui/__tests__/hintLabel-6074.test.tsx
 src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx

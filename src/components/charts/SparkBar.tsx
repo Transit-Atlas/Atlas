@@ -40,23 +40,18 @@ export interface SparkColumn {
 
 /**
  * CIV-5976 (Ryan, of the MCP analytics tiles: "Why do these still look different than the route card sparklines"): the route
- * card sparkline's whole bar row, shared, so a tile has the card's columns, not only its bar. Every column is one card slot
- * wide: a row with fewer columns than `slots` (the card's 24 hours) leaves the earlier slots empty, so 14 days sit at the
- * card's spacing, ending at the right edge as the card's day does, instead of spreading 14 bars across the whole width.
+ * card sparkline's whole bar row, shared, so a tile has the card's columns, not only its bar.
  */
-export function SparkColumns({ columns, height, slots = columns.length, listLabel, onHover, className = '' }: {
+export function SparkColumns({ columns, height, listLabel, onHover, className = '' }: {
   columns: readonly SparkColumn[];
   height: number;
-  slots?: number;
   /** Read as a list with this name (each column's `text`). */
   listLabel?: string;
   onHover?: (key: string | number | null) => void;
   className?: string;
 }) {
-  const empty = Math.max(0, slots - columns.length);
   return (
     <div role={listLabel ? 'list' : undefined} aria-label={listLabel} className={`${FULL_DAY_COLUMN_ROW} items-end ${className}`} onMouseLeave={onHover ? () => onHover(null) : undefined}>
-      {Array.from({ length: empty }, (_, i) => <div key={`empty-${i}`} aria-hidden="true" className="flex-1 min-w-0" />)}
       {columns.map(c => (
         <div key={c.key} role={listLabel ? 'listitem' : undefined} className="flex-1 min-w-0 flex flex-col items-center" title={c.title} onMouseEnter={onHover ? () => onHover(c.key) : undefined}>
           {c.text && <span className="sr-only">{c.text}</span>}

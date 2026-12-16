@@ -6,7 +6,6 @@
  */
 import { usageDay } from './mcpTesters.js';
 import { countText } from './numberText.js';
-import { countOf } from './overflowText.js';
 
 /** CIV-6006: the saved figures, served by the dev server from this Mac (a scheduled job writes them; no local API). */
 export const BUILD_STATS_DEV_URL = '/dev-build-stats.json';
@@ -140,29 +139,30 @@ export function sumBy<K extends string>(days: readonly TokenDay[], key: (d: Toke
 export const BUILD_STATS_COPY = {
   title: 'Build stats',
   card: 'AI tokens used to build Atlas, by tool, day and chat.',
-  lead: 'Tokens the AI chats used building Atlas, the hours they ran and the commits they made, counted from their logs on this Mac through the day.',
+  /** CIV-6070 (Ryan: "\"all time\" is incorrect because we only started tracking them Nov 21"): the first counted day, said once for the page. */
+  lead: (since: string | null) => `The AI tokens, hours and commits behind Atlas${since ? ` since ${since}` : ''}, counted from this Mac through the day.`,
   mainCheckout: 'main checkout',
   nav: { overview: 'Overview', work: 'Work', daily: 'By day', chats: 'Claude chats' },
   /** CIV-5968 (Ryan: "You could put my all time messages as a marker? idk. and then sure to both too? idk"): his hours, the AI's, his messages. */
   yourHours: 'Your hours',
-  yourHoursNote: (gap: number) => `Your own messages to the chats, ones under ${gap} minutes apart joined into stretches`,
+  /**
+   * CIV-6070 (Ryan, of the lines under the figures: "half this is method that we don't need in the actual cards itself"): the
+   * cards keep a name, a figure and its unit; how each is counted shows on its name (HintLabel).
+   */
+  yourHoursHint: (gap: number) => `Time you spent messaging the chats. Messages under ${gap} minutes apart count as one stretch.`,
   aiHours: 'AI working hours',
-  aiHoursNote: (gap: number) => `Each chat’s busy time (answers under ${gap} minutes apart joined), added up across chats running side by side`,
-  messages: 'Your messages, all time',
-  messagesNote: 'Messages you typed to the Claude chats; Codex, Gemini and Muse run only as the chats’ helpers',
+  aiHoursHint: (gap: number) => `Time the chats spent working, added together: two chats busy for the same hour count as two hours. Answers under ${gap} minutes apart count as one stretch.`,
+  messages: 'Your messages',
+  messagesHint: 'Messages you typed to the Claude chats. Codex, Gemini and Muse only do jobs for those chats.',
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
-  overDays: (days: number) => `over ${countOf(days, 'day')}`,
-  latestText: (figure: string) => `${figure} on the latest day`,
-  latestCount: (n: number) => `${countText(n)} on the latest day`,
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
   tokensByDay: 'Tokens by day',
-  /** A day's bar's hover words: each tool's total and its kinds of token. */
+  /** A day's bar's hover words: each tool's total. */
   dayTokens: (date: string, tools: string) => `${date}: ${tools}`,
-  toolTokens: (tool: string, total: string, input: string, cacheRead: string, cacheWrite: string, output: string) =>
-    `${tool} ${total} (input ${input}, cache read ${cacheRead}, cache write ${cacheWrite}, output ${output})`,
+  toolTokens: (tool: string, total: string) => `${tool} ${total}`,
   /** CIV-5971 "Not asked for": Claude's cache reads dwarf the other tools, so every tool with any tokens keeps a visible sliver. */
-  smallToolsNote: 'Claude’s cache reads make most of each bar; a tool with any tokens that day still shows as a thin slice. Hover a bar for each tool’s tokens.',
+  smallToolsNote: 'A tool with any tokens that day still shows as a thin slice.',
   /** Ryan asked for emails sent and spend; both wait on keys he gives (CIV-5812). */
   emails: 'Emails sent',
   apiSpend: 'API spend',
@@ -172,14 +172,14 @@ export const BUILD_STATS_COPY = {
   stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
   loading: 'Loading the saved figures.',
   commits: 'Commits',
-  commitsNote: 'To Atlas’s main branch, merges left out',
-  /** The tile's lines: the figure's unit ("billion tokens, all time"), then output and the cache's share. */
-  tileUnit: (word: string) => `${word ? `${word} ` : ''}tokens, all time`,
-  /** CIV-5812 critic: the cache's share leads, since cache reads (context sent again each turn) make most of the total. */
-  totalNote: (output: string, cacheShare: string) => `${cacheShare} are cache reads (context sent again each turn); ${output} output`,
+  commitsHint: 'Commits on Atlas’s main branch, not counting merges.',
+  /** The unit under a tool's figure ("billion tokens"). */
+  tileUnit: (word: string) => `${word ? `${word} ` : ''}tokens`,
+  /** Ryan, of "98% are cache reads (context sent again each turn)": "could be concise lol like also what does this mean anwyway". */
+  rereadNote: (share: string) => `${share} of the tokens are chats re-reading their own history.`,
+  toolHint: (where: string, share: string, output: string) => `Everything it read and wrote ${where}. Each step, a chat reads its whole conversation again: that is ${share} of the total. It wrote ${output}.`,
+  /** Claude's logs are kept by folder, so only Atlas's count; the others' aren't. */
+  toolWhere: { Claude: 'in its Atlas folders', Codex: 'in all its sessions on this Mac', Gemini: 'in all its sessions on this Mac', Muse: 'in all its sessions on this Mac' } satisfies Record<BuildStatsTool, string>,
   columns: { chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
   unavailable: 'No figures are saved on this Mac yet. They’re counted through the day.',
-  logsNote: 'Counts only, from this Mac’s atlas user. Codex, Gemini and Muse count all their sessions here; Claude counts its Atlas folders.',
-  /** The tools delete old logs (Claude Code after 30 days); each day's total is saved once read, so totals start at the oldest log left the first time. */
-  startsNote: (day: string) => `Totals start ${day}: the tools had already deleted older logs. Each day is saved once read, so later totals stay.`,
 } as const;
