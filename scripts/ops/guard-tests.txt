@@ -439,6 +439,7 @@ src/lib/__tests__/releaseHoldsAgency-5958.test.ts
 src/lib/__tests__/umami.dom.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/pages/__tests__/docsParagraphGap-5761.test.ts
+src/pages/__tests__/figureGridOnly.test.ts
 src/pages/__tests__/figureTileShared-5591.test.ts
 src/pages/__tests__/mcpCalls-5501.test.tsx
 src/pages/__tests__/mcpColumnWidths-5501.test.ts
