@@ -183,10 +183,16 @@ export function withMapLinkTags(value: unknown, client: McpClient): unknown {
  * CIV-4391 (#2246): an answer about one agency that gives no schedule end date of its own (the Live tools, on-demand
  * zones) gets the agency's, read as the tool read the agency, so every answer says how current the schedule behind it is.
  */
+/** The agency an answer names, or null when none is named or none is found: a catalog read that fails must not fail the answer. */
+async function namedAgency(args: Args): Promise<Awaited<ReturnType<typeof data.findAgency>>> {
+  if (typeof args.agency !== 'string' || !args.agency.trim()) return null;
+  try { return await data.findAgency(args.agency, await data.publicAgencies()); } catch { return null; }
+}
+
 export async function withAgencyScheduleEnd(result: unknown, args: Args, agency?: Awaited<ReturnType<typeof data.findAgency>>): Promise<unknown> {
   if (!result || typeof result !== 'object' || Array.isArray(result) || 'scheduleValidThrough' in result) return result;
   if (typeof args.agency !== 'string' || !args.agency.trim()) return result;
-  const a = agency !== undefined ? agency : await data.findAgency(args.agency, await data.publicAgencies()).catch(() => null);
+  const a = agency !== undefined ? agency : await namedAgency(args);
   return a ? { ...result, scheduleValidThrough: validThrough(a) } : result;
 }
 
@@ -200,8 +206,8 @@ export function withScheduleWarning<T extends Record<string, (args: Args) => unk
     const raw = await h(args);
     // A one-agency answer's end-date wording reads that agency's own today, as the site does; multi-agency
     // answers keep the UTC default until each row can carry its zone.
-    const named = typeof args.agency === 'string' && args.agency.trim() ? await data.findAgency(args.agency, await data.publicAgencies()).catch(() => null) : null;
-    const out = scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named ?? undefined), agencyTodayIso(named?.slug, named?.timezone));
+    const named = await namedAgency(args);
+    const out = scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone));
     return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out);
   }])) as T;
 }

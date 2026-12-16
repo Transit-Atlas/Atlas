@@ -36,10 +36,14 @@ export const nowMs = () => (env().ATLAS_MCP_NOW_AT ? Number(env().ATLAS_MCP_NOW_
  * else the clock above. With a time zone it is that zone's date, as the site reads each agency's own local date
  * (shared/feedAvailability agencyTodayYmd); with none it stays the UTC date, for answers naming no one agency.
  */
-export const todayIso = (timeZone?: string | null, ms = nowMs()): string =>
-  env().ATLAS_MCP_TODAY || (timeZone
-    ? new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms)
-    : new Date(ms).toISOString().slice(0, 10));
+export const todayIso = (timeZone?: string | null, ms = nowMs()): string => {
+  const fixed = env().ATLAS_MCP_TODAY;
+  if (fixed) return fixed;
+  if (!timeZone) return new Date(ms).toISOString().slice(0, 10);
+  // Built from parts, not a locale's short-date order: the same YYYY-MM-DD on every runtime.
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(ms).map(x => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+};
 
 /** An agency's own today, from its catalog time zone, else the Live table's (the same fallback agencyNow reads). */
 export const agencyTodayIso = (slug?: string | null, timeZone?: string | null, ms?: number): string =>
