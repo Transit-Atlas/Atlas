@@ -30,9 +30,24 @@ describe('useIndexSearch (CIV-6264)', () => {
     const { result, rerender } = search();
     rerender({ q: '50' });
     await waitFor(() => expect(result.current.routes).toHaveLength(2));
+    let answer: (f: SearchRoutesFile) => void = () => {};
+    loadSearchRoutes.mockImplementation(() => new Promise(resolve => { answer = resolve; }));
     rerender({ q: '5' });
     expect(result.current.pending).toBe(true);
-    await waitFor(() => expect(result.current.routes).toHaveLength(2));
+    // What was listed stays while the longer list is on its way.
+    expect(result.current.routes).toHaveLength(2);
+    expect(loadSearchRoutes).toHaveBeenLastCalledWith('5');
+    answer({ ...file, routes: [...file.routes, [0, '3', '5', 'Avenue Rd', 3, 43.6, -79.4]] });
+    await waitFor(() => expect(result.current.routes).toHaveLength(3));
+  });
+
+  it("fetches one letter's routes early when deleting, never when typing", async () => {
+    const { result, rerender } = search();
+    rerender({ q: '50' });
+    rerender({ q: '504' });
+    await waitFor(() => expect(result.current.routes).toHaveLength(1));
+    expect(loadSearchRoutes.mock.calls.flat()).not.toContain('5');
+    rerender({ q: '50' });
     expect(loadSearchRoutes).toHaveBeenLastCalledWith('5');
   });
 

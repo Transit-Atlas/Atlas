@@ -45,7 +45,7 @@ function releasePrefix(release: DataRelease): string {
 
 const contentUrl = (key: string) => `${R2_PUBLIC_URL.replace(/\/$/, '')}/${key}`;
 
-/** The routes a query can match: the splits it reads (CIV-6264), or every route where the release has no splits. */
+/** The routes a query can match: the splits it reads (CIV-6264), or every route where the release has no splits or one can't be read. */
 export async function loadSearchRoutes(query: string): Promise<SearchRoutesFile | null> {
   const release = await resolveDataRelease().catch(() => null);
   if (!release) return null;
@@ -55,7 +55,7 @@ export async function loadSearchRoutes(query: string): Promise<SearchRoutesFile 
     const hashes = [...new Set(queryRouteKeys(query).map(key => splits[key]).filter(Boolean))];
     const files = await Promise.all(hashes.map(hash => fetchJsonOnce<SearchRoutesFile>(contentUrl(searchRouteSplitKey(hash)))));
     const read = files.filter(f => f !== null);
-    return read.length ? mergeRouteFiles(read) : null;
+    if (read.length === files.length) return read.length ? mergeRouteFiles(read) : null;
   }
   return fetchJsonOnce<SearchRoutesFile>(dataReleaseAssetUrl(release, searchRoutesKey(releasePrefix(release))));
 }

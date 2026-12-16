@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewportBounds } from './useIntervalStats';
 import { queryRouteKeys, type SearchRoutesFile, type SearchStopsFile } from '../../shared/searchIndex';
 import { loadSearchRoutes, loadSearchStops } from '../lib/searchIndex';
@@ -14,7 +14,7 @@ export function useIndexSearch(
   agencyNames: ReadonlyMap<string, string>,
 ): { routes: RouteSearchResult[]; stops: StopSearchResult[]; pending: boolean } {
   const q = query.trim();
-  const [loaded, setLoaded] = useState<{ keys: string; file: SearchRoutesFile | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ query: string; keys: string; file: SearchRoutesFile | null } | null>(null);
   const [stops, setStops] = useState<{ query: string; file: SearchStopsFile | null } | null>(null);
 
   // One letter matches too much to be worth its routes; they load from the second. Deleted back to one letter, the list stays.
@@ -24,10 +24,18 @@ export function useIndexSearch(
   useEffect(() => {
     if (!wantsRoutes || loaded?.keys === keys) return;
     let live = true;
-    loadSearchRoutes(q).then(file => { if (live) setLoaded({ keys, file }); });
+    loadSearchRoutes(q).then(file => { if (live) setLoaded({ query: q, keys, file }); });
     return () => { live = false; };
   }, [q, keys, wantsRoutes, loaded]);
-  const routesFile = wantsRoutes && loaded?.keys === keys ? loaded.file : null;
+  // Deleting: the routes already listed that still match stay until the shorter search's own arrive.
+  const routesFile = wantsRoutes && (loaded?.keys === keys || loaded?.query.startsWith(q)) ? loaded.file : null;
+
+  // Deleting down to two letters: one letter's routes are a bigger file, so it starts coming before it is asked for.
+  const before = useRef('');
+  useEffect(() => {
+    if (q.length === 2 && before.current.length > 2 && before.current.startsWith(q)) void loadSearchRoutes(q.slice(0, 1));
+    before.current = q;
+  }, [q]);
 
   useEffect(() => {
     if (!q) return;
