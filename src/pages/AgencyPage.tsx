@@ -52,9 +52,9 @@ import { scheduleEndedNoFiguresNotice, AGENCY_PAGE_NOT_FOUND_TITLE, IRREGULAR_PE
 import { periodShapeParts } from '../utils/headwayText';
 import { edgeHasTimes } from '../../shared/periodEdge';
 
-/** Read this page's numbers from the JSON the prerender embedded next to the app root. */
-function readEmbeddedData(slug: string | undefined): AgencyPageData | null {
-  const data = readEmbeddedJson<AgencyPageData>(AGENCY_DATA_SCRIPT_ID);
+/** Read this page's numbers from the JSON the prerender embedded next to the app root, here or in the page's own HTML (`from`). */
+function readEmbeddedData(slug: string | undefined, from?: Document): AgencyPageData | null {
+  const data = readEmbeddedJson<AgencyPageData>(AGENCY_DATA_SCRIPT_ID, from);
   // CIV-1277: matched on the page's own path, since a parent's page and a moved member's page differ from the agency's slug.
   return data && slug && data.path === parentAgencyPagePath(slug) ? data : null;
 }
