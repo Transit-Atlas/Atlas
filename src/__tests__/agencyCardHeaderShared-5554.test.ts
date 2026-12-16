@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -8,9 +8,13 @@ import { describe, expect, it } from 'vitest';
 const src = (p: string) => readFileSync(join(import.meta.dirname, '..', p), 'utf8');
 
 describe('one agency card head for the main map and Studio Live (CIV-5554)', () => {
-  it('both render AgencyCardHeader', () => {
+  it("Studio Live draws the main map's AgencyCard, and no file in Studio draws an agency card of its own", () => {
     expect(src('components/Interval/AgencyCard.tsx')).toMatch(/<AgencyCardHeader\b/);
-    expect(src('apps/studio/Live.tsx')).toMatch(/<AgencyCardHeader agency=\{agencyEntry\}/);
+    expect(src('apps/studio/Live.tsx')).toMatch(/<AgencyCard agency=\{agencyEntry\}[^\n]*live=\{/);
+    // The card's parts stay inside the card: Studio using one directly would be a second agency card.
+    const studio = readdirSync(join(import.meta.dirname, '../apps/studio'), { recursive: true, encoding: 'utf8' }).filter(f => /\.tsx?$/.test(f) && !f.includes('__tests__'));
+    expect(studio.length).toBeGreaterThan(10);
+    for (const f of studio) expect(src(`apps/studio/${f}`), f).not.toMatch(/\b(AgencyCardHeader|AgencyCardTop|useAgencyCardHead|agencyCardTitle|buildHeaderSummary)\b/);
   });
   it('the head reads name, place and links in one place', () => {
     const card = src('components/Interval/AgencyCard.tsx');

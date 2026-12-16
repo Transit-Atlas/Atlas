@@ -17,7 +17,7 @@ import type { DayType, TimePeriod, ShapeProperties } from '../../hooks/useInterv
 import { CARD_SUMMARY, CardHelpNotice, CardSectionLabel, CardReportButton, CorrectedDataNotice, NewScheduleDataNotice, REPORT_REASON } from './cardUi';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
 import { isoDate } from '../../../shared/dateText';
-import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL, AGENCY_DETAILS_LABEL } from '../../../shared/noticeCopy';
+import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, noRoutesMatchText, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL, AGENCY_DETAILS_LABEL } from '../../../shared/noticeCopy';
 import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
 import ArrowLink from '../ui/ArrowLink';
@@ -54,8 +54,14 @@ interface Props {
   onBackToAgency?: () => void;
   /** Opens one zone's card, as clicking the zone on the map does (the whole-service card's zone rows). */
   onSelectOnDemandZone?: (zoneId: string) => void;
-  /** Closes the card: the "← Map" back link every card with nothing before it gets (CIV-929). */
-  onClose: () => void;
+  /** Closes the card: the "← Map" back link every card with nothing before it gets (CIV-929). None on a page whose own panel the card is. */
+  onClose?: () => void;
+  /**
+   * CIV-5554 (Ryan: "it does not look like an agency card whatsoever"; "i thought we were basically merging this card to look like
+   * the normal live card"): Studio Live's network card is this card, with Live's figures above its route list and the routes
+   * running now as the list (`only`: the routes of the picked mode pill, null for all; `none`: what to say when none of them is out). The page draws the panel around it.
+   */
+  live?: { figures: React.ReactNode; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode };
   /** The agency's route data failed to load (N27). */
   loadFailed?: boolean;
   /** #1899: a hidden agency whose route file was never published; its card shows the hidden-agency note. */
@@ -81,6 +87,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   onBackToAgency,
   onSelectOnDemandZone,
   onClose,
+  live,
   loadFailed = false,
   unpublished = false,
 }, ref) {
@@ -170,17 +177,17 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
         onInfoOpen={onInfoOpen}
         onBackToAgency={onBackToAgency}
         onSelectOnDemandZone={onSelectOnDemandZone}
-        onClose={onClose}
+        onClose={() => onClose?.()}
       />
     );
   }
 
 
-  return (
-    <SidebarReportPanel ref={ref} sidebarLeft={sidebarLeft} searchBarWidth={searchBarWidth}>
+  const content = (
+    <>
       <AgencyCardHeader
           agency={agency}
-          back={{ to: BACK_TO_MAP_LABEL, onClick: onClose }}
+          back={onClose && { to: BACK_TO_MAP_LABEL, onClick: onClose }}
           facts={<>
             {agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(filteredRoutes)}
             {/* CIV-1785 (Ryan): the agency page's link on the route count line, "15 routes · Details →". */}
@@ -277,7 +284,14 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
       </AgencyCardHeader>
 
       <PanelBody>
-        {onDemandOn ? (
+        {live ? (
+          <div className="px-4 pt-2 pb-2">
+            {live.figures}
+            {onDemandChoice && onDemandOn
+              ? <PanelEmpty>{ON_DEMAND_NOT_MAPPED_NOTE}</PanelEmpty>
+              : live.routes(activeFilter ? new Set(filteredRoutes.map(r => r.shortName)) : null, activeFilter ? noRoutesMatchText(activeFilterLabel) : null)}
+          </div>
+        ) : onDemandOn ? (
           <PanelEmpty>{ON_DEMAND_NOT_MAPPED_NOTE}</PanelEmpty>
         ) : filteredRoutes.length === 0 ? (
           (() => {
@@ -329,6 +343,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
           />
         )}
       </PanelBody>
-    </SidebarReportPanel>
+    </>
   );
+  return live ? content : <SidebarReportPanel ref={ref} sidebarLeft={sidebarLeft} searchBarWidth={searchBarWidth}>{content}</SidebarReportPanel>;
 });
