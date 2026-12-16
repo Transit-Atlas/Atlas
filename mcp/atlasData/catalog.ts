@@ -305,10 +305,10 @@ function namesWithWholePlaces(a: CatalogAgency, meta: Awaited<ReturnType<typeof 
   return [...matchNamesOf(a, meta, false), ...places];
 }
 
-/** Every name an agency answers to: its name, short name, id, places and former names (CIV-4445). */
+/** Every name an agency answers to: its name, short name, id, places, former names and full names (CIV-4445, CIV-6268). */
 function matchNamesOf(a: CatalogAgency, meta: Awaited<ReturnType<typeof store.meta>>, withPlaces = true): string[] {
   const m = meta.get(a.slug);
-  return [a.name, m?.shortName ?? '', a.slug.replace(/-/g, ' '), ...(m?.formerNames ?? []), ...(withPlaces ? [...(a.cities ?? []), ...(m?.searchAliases ?? [])] : [])].filter(Boolean);
+  return [a.name, m?.shortName ?? '', a.slug.replace(/-/g, ' '), ...(m?.formerNames ?? []), ...(m?.fullNames ?? []), ...(withPlaces ? [...(a.cities ?? []), ...(m?.searchAliases ?? [])] : [])].filter(Boolean);
 }
 
 /** CIV-4445: the one way every tool says a name matched no agency, with the closest few it may have meant. */

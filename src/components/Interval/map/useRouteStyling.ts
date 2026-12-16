@@ -149,7 +149,7 @@ function matchSearchAgency(ql: string, agencies: Agency[]): string | null {
   const folded = searchFold(ql);
   if (folded && agencies && agencies.length) {
     for (const a of agencies) {
-      if (searchFold(a.slug || '').startsWith(folded) || (folded.length >= MIN_NAME_QUERY_CHARS && searchFold(a.name || '').includes(folded))) return a.slug;
+      if (searchFold(a.slug || '').startsWith(folded) || (folded.length >= MIN_NAME_QUERY_CHARS && [a.name || '', ...(a.fullNames ?? [])].some(name => searchFold(name).includes(folded)))) return a.slug;
     }
   }
   return null;

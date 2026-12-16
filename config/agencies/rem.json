@@ -1,6 +1,9 @@
 {
   "slug": "rem",
   "officialName": "REM",
+  "fullNames": [
+    "Réseau express métropolitain"
+  ],
   "nameQualifier": "Montréal",
   "displayArea": "Montréal",
   "websiteUrl": "https://rem.info/fr",
