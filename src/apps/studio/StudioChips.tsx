@@ -1,7 +1,5 @@
 import { isValidElement, Fragment, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { StudioSettingsGear } from './StudioSettings';
-import type { SettingsSection } from '../../components/Interval/FilterPanel';
 import { ChipMenu, ChipOptions, ChipValues, useChipRow, type ChipOption } from '../../components/Interval/ChipMenu';
 
 /** One of Studio's menus in the top bar: what its chip shows, its choices and the current one. */
@@ -45,15 +43,12 @@ export interface StudioMenu {
  * Studio's menus (agency, route, time of day) in App's top bar, where the main map's chips sit (CIV-1828): the main map's
  * chip and dropdown (ChipMenu), one open at a time.
  */
-export default function StudioChips({ container, menus, settings }: { container: Element | null; menus: ReadonlyArray<StudioMenu | null>; /** The page's own Settings section (CIV-2006). */ settings?: SettingsSection }) {
+export default function StudioChips({ container, menus }: { container: Element | null; menus: ReadonlyArray<StudioMenu | null> }) {
   const { openChip, setOpenChip, toggle, rowRef } = useChipRow<string>();
   if (!container) return null;
-  // CIV-3179: menus that live in Settings come first there, then the page's own section.
-  const sections: SettingsSection[] = [
-    ...menus.flatMap(m => (m?.inSettings ? [{ title: m.label, content: <div className="flex flex-col gap-1"><ChipOptions value={m.value} onPick={m.onPick} options={chipOptions(m)} />{m.after && <div className="pt-2">{m.after}</div>}</div> }] : [])),
-    ...(settings ? [settings] : []),
-  ];
   // CIV-5733: `container` is Studio's fold slot (ModeFoldSlot), so these chips fold in and out with the page.
+  // The Settings gear is not here: the shared bar's one gear (HeaderControls) stays through Studio and the map alike,
+  // and the Studio frame publishes the sections it shows in Studio (Studio.tsx), so no second copy blinks in its place.
   return createPortal(
     <ChipValues fitRef={rowRef} enabled frozen={openChip != null}>
     <div ref={rowRef} className="hidden sm:flex min-w-0 flex-wrap justify-end items-center gap-2 pointer-events-auto">
@@ -68,8 +63,6 @@ export default function StudioChips({ container, menus, settings }: { container:
         {m.after}
         </Fragment>
       ))}
-      {/* CIV-2006: the main app's Settings gear, last in the row as on the main map. */}
-      <StudioSettingsGear section={sections} />
     </div>
     </ChipValues>,
     container,
@@ -77,4 +70,4 @@ export default function StudioChips({ container, menus, settings }: { container:
 }
 
 /** A menu's choices as the shared dropdown rows (CIV-2003): a row's plain-text name is its spoken name and what search finds. */
-const chipOptions = (m: StudioMenu): ChipOption[] => m.options.map(o => ({ key: o[0], label: o[1], ariaLabel: o.length === 3 ? o[2] : undefined }));
+export const chipOptions = (m: StudioMenu): ChipOption[] => m.options.map(o => ({ key: o[0], label: o[1], ariaLabel: o.length === 3 ? o[2] : undefined }));

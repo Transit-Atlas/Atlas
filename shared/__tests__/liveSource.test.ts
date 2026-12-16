@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gzipSync } from 'node:zlib';
-import { asNowSnapshot, latestSnapshot, parseSnapshot, snapshotsBetween, type LiveStore } from '../liveSource';
+import { latestSnapshot, parseSnapshot, snapshotsBetween, type LiveStore } from '../liveSource';
 import { liveSlotKey } from '../liveSlots';
 import type { LiveSnapshotV2 } from '../liveContract';
 
@@ -37,6 +37,6 @@ describe('live v2 reader (CIV-2073)', () => {
     const { get } = store([snap('ttc', 1_795_000_020), snap('ttc', 1_794_999_960)]);
     const got = await snapshotsBetween(get, 'ttc', 1_794_999_900, 1_795_000_049, 30);
     expect(got.map(s => s.capturedAt)).toEqual([1_794_999_960, 1_795_000_020]);
-    expect(asNowSnapshot(got[0])).toEqual({ capturedAt: 1_794_999_960, vehicles: [{ id: 'v1', r: '01', tripId: 't1', d: 0, lat: 43.25, lon: -79.87, t: 1_794_999_955 }] });
+    expect(got[0]).toEqual({ capturedAt: 1_794_999_960, vehicles: [{ id: 'v1', r: '01', tripId: 't1', d: 0, lat: 43.25, lon: -79.87, t: 1_794_999_955 }] });
   });
 });

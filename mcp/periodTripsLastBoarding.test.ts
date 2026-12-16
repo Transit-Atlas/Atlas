@@ -27,12 +27,12 @@ describe('route_frequency counts no trips after the last boarding (#2190)', () =
     expect(periodFigure(express, 'pmPeak').shown).not.toBe('no service');
   });
 
-  it('departuresInPeriodClockHours drops hours after the last boarding only', () => {
+  it('departuresInPeriodClockHours counts the hours after the last boarding in that boarding\'s part of the day', () => {
     const rows = [{ departuresByHour: { '18': 1, '19': 2, '25': 1 } }];
     expect(departuresInPeriodClockHours(rows, 'evening')).toBe(2);
     expect(departuresInPeriodClockHours(rows, 'evening', 18 * 60 + 22)).toBe(0);
-    expect(departuresInPeriodClockHours(rows, 'evening', 19 * 60 + 5)).toBe(2);
-    expect(departuresInPeriodClockHours(rows, 'pmPeak', 18 * 60 + 22)).toBe(1);
+    expect(departuresInPeriodClockHours(rows, 'evening', 19 * 60 + 5)).toBe(3);
+    expect(departuresInPeriodClockHours(rows, 'pmPeak', 18 * 60 + 22)).toBe(4);
   });
 });
 

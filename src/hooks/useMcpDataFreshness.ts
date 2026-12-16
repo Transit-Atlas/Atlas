@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { R2_PUBLIC_URL } from '../../shared/config';
 import { checkMcpRelease } from '../../shared/mcpRelease';
 import { liveCloudNetworkCountUrl } from '../../shared/liveCloud';
-import { LIVE_AGENCY_SLUGS, LIVE_ANALYSIS_ROUTES } from '../../shared/livePollingConfig';
+import { LIVE_AGENCY_SLUGS } from '../../shared/livePollingConfig';
+import { LIVE_ANALYSE_ALL_ROUTES } from '../../shared/rules/live';
 import { liveNowFreshness, livePastFreshness, schedulesFreshness } from '../../shared/liveFreshness';
 import type { LiveStatus } from '../../shared/liveStatus';
 import type { AgencySummary } from '../../shared/liveAgency';
@@ -16,7 +17,7 @@ import { liveRead } from '../lib/liveCloudFetch';
 
 export type McpDataFreshness = Record<'schedules' | 'liveNow' | 'livePast', LiveStatus | null>;
 
-const ANALYSED_AGENCIES = [...new Set(LIVE_ANALYSIS_ROUTES.map(k => k.split('::')[0]))];
+const ANALYSED_AGENCIES: readonly string[] = [...LIVE_ANALYSE_ALL_ROUTES];
 
 async function newestReadingSec(slug: string): Promise<{ slug: string; newestSec: number | null; failed: boolean }> {
   try {

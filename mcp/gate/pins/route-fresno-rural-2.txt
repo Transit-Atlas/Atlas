@@ -57,9 +57,9 @@ ok: true
   {
    "period": "PM peak",
    "hours": "3–7 PM",
-   "schedule": "some trips (2), but no regular frequency",
+   "schedule": "some trips (3), but no regular frequency",
    "map": {
-    "shown": "some trips (2), but no regular frequency",
+    "shown": "some trips (3), but no regular frequency",
     "waitMinutes": null,
     "filter": {
      "wait": null,

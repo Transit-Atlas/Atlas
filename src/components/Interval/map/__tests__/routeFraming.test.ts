@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type * as maplibregl from 'maplibre-gl';
-import { cardInFramingPlace, frameRoute, paddedCenter, routeFitStep, routeFramePadding, selectionFramePadding } from '../routeFraming';
+import { ROUTE_ON_SCREEN_MIN_PX, cardInFramingPlace, ensureRouteOnScreen, frameRoute, isRouteOnScreen, paddedCenter, routeFitStep, routeFramePadding, sameRouteKey, selectionFramePadding } from '../routeFraming';
+import { routeKeyForShortName } from '../../../../../shared/routeKey';
 
 function fakeMap(width = 1200, height = 800, zoom = 10) {
   return {
@@ -188,6 +191,119 @@ describe('routeFitStep', () => {
   it('skips a fit that already ran, card or not', () => {
     expect(routeFitStep('ttc::504|card', 'ttc::504|card', false)).toBe('skip');
     expect(routeFitStep('ttc::504|card', 'ttc::504|card', true)).toBe('skip');
+  });
+});
+
+describe('isRouteOnScreen (CIV-6108)', () => {
+  // Screen x is lon*100, y is -lat*100 on a 1200x800 map. This padding leaves x 320..1120, y 80..720 uncovered:
+  // lon 3.2..11.2, lat -7.2..-0.8.
+  const padding = { top: 80, bottom: 80, left: 320, right: 80 };
+  function screenMap(zoom = 10) {
+    const base = fakeMap(1200, 800, zoom) as unknown as { project: (p: [number, number]) => { x: number; y: number } };
+    base.project = ([lon, lat]) => ({ x: lon * 100, y: -lat * 100 });
+    return base as unknown as maplibregl.Map & { fitBounds: ReturnType<typeof vi.fn>; flyTo: ReturnType<typeof vi.fn> };
+  }
+  const lonForInsidePx = (px: number) => (320 + px) / 100;
+
+  it('is on screen when a noticeable part of the line is in the uncovered part', () => {
+    expect(isRouteOnScreen(screenMap(), [[[5, -4], [8, -4]]], padding)).toBe(true);
+  });
+
+  it('is not on screen when only the part behind a panel shows', () => {
+    expect(isRouteOnScreen(screenMap(), [[[0, -4], [2, -4]]], padding)).toBe(false);
+  });
+
+  it('does not count a speck at the very edge, and counts the least noticeable length', () => {
+    expect(isRouteOnScreen(screenMap(), [[[3, -4], [lonForInsidePx(ROUTE_ON_SCREEN_MIN_PX / 4), -4]]], padding)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), [[[3, -4], [lonForInsidePx(ROUTE_ON_SCREEN_MIN_PX + 1), -4]]], padding)).toBe(true);
+  });
+
+  it('counts pieces across the route together, and a stretch passing through with both ends outside', () => {
+    const pieces = [[[3, -2], [3.45, -2]], [[3, -5], [3.45, -5]]] as const;
+    expect(isRouteOnScreen(screenMap(), [pieces[0]] as unknown as [number, number][][], padding)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), pieces as unknown as [number, number][][], padding)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[5, 0], [5, -9]]], padding)).toBe(true);
+  });
+
+  it('judges a route with no line by its points, and no lines is never on screen', () => {
+    expect(isRouteOnScreen(screenMap(), [[[5, -4]]], padding)).toBe(true);
+    expect(isRouteOnScreen(screenMap(), [[[1, -4]]], padding)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), [], padding)).toBe(false);
+    expect(isRouteOnScreen(screenMap(), [[]], padding)).toBe(false);
+  });
+
+  it('a lone stop inside does not count for a route with a line: only the line px counts', () => {
+    const speck = [[[3, -4], [lonForInsidePx(10), -4]], [[5, -4]]] as unknown as [number, number][][];
+    expect(isRouteOnScreen(screenMap(), speck, padding)).toBe(false);
+    const seen = [[[3, -4], [8, -4]], [[1, -4]]] as unknown as [number, number][][];
+    expect(isRouteOnScreen(screenMap(), seen, padding)).toBe(true);
+  });
+});
+
+describe('ensureRouteOnScreen (CIV-6108)', () => {
+  const padding = { top: 80, bottom: 80, left: 320, right: 80 };
+  function screenMap(zoom = 10) {
+    const base = fakeMap(1200, 800, zoom) as unknown as { project: (p: [number, number]) => { x: number; y: number } };
+    base.project = ([lon, lat]) => ({ x: lon * 100, y: -lat * 100 });
+    return base as unknown as maplibregl.Map & { fitBounds: ReturnType<typeof vi.fn>; flyTo: ReturnType<typeof vi.fn> };
+  }
+
+  it('leaves the map where it is when the route is already on screen', () => {
+    const map = screenMap(9);
+    expect(ensureRouteOnScreen(map, 'user-pick', [[[5, -4], [8, -5]]], { maxZoom: 15, padding, duration: 0 })).toBe(false);
+    expect(map.fitBounds).not.toHaveBeenCalled();
+    expect(map.flyTo).not.toHaveBeenCalled();
+  });
+
+  it('frames an off-screen route with the shared padding, never closer than the current zoom', () => {
+    const map = screenMap(9);
+    expect(ensureRouteOnScreen(map, 'user-pick', [[[20, -4], [24, -6]]], { maxZoom: 15, padding, duration: 0 })).toBe(true);
+    expect(map.fitBounds).toHaveBeenCalledWith([[20, -6], [24, -4]], { padding, maxZoom: 9, duration: 0 });
+    expect(map.flyTo).not.toHaveBeenCalled();
+  });
+
+  it('pans a single off-screen point at the current zoom instead of flying in', () => {
+    const map = screenMap(9);
+    expect(ensureRouteOnScreen(map, 'user-pick', [[[20, -4]]], { maxZoom: 15, padding, duration: 0 })).toBe(true);
+    expect(map.flyTo).toHaveBeenCalledWith({ center: paddedCenter([20, -4], 9, padding), zoom: 9, duration: 0 });
+    expect(map.flyTo.mock.calls[0][0]).not.toHaveProperty('padding');
+  });
+});
+
+describe('sameRouteKey (CIV-6108 positioned link)', () => {
+  it('matches the same route across key forms, ignoring branch', () => {
+    expect(sameRouteKey('ttc::504', 'ttc::504::branch:504A')).toBe(true);
+    expect(sameRouteKey('ttc::504::branch:504A', 'ttc::504')).toBe(true);
+  });
+
+  it('does not match another route or another agency', () => {
+    expect(sameRouteKey('ttc::504', 'ttc::505')).toBe(false);
+    expect(sameRouteKey('ttc::504', 'yrt::504')).toBe(false);
+    expect(sameRouteKey('', '')).toBe(false);
+  });
+
+  it('a Live link short name and the map route_id meet only through the agency features (burlington::1 is 391)', () => {
+    const f = (routeId: string, routeShortName: string) => ({ type: 'Feature', geometry: null, properties: { routeId, routeShortName } }) as unknown as GeoJSON.Feature;
+    const features = [f('391', '1'), f('392', '2')];
+    // The raw forms never matched, which moved a positioned Burlington link off its shared position.
+    expect(sameRouteKey('burlington::391', 'burlington::1')).toBe(false);
+    const normalized = routeKeyForShortName('burlington', features, '1');
+    expect(normalized).toBe('burlington::391');
+    expect(sameRouteKey(normalized ?? '', 'burlington::391')).toBe(true);
+    expect(sameRouteKey(routeKeyForShortName('burlington', features, '2') ?? '', 'burlington::391')).toBe(false);
+  });
+
+  it('the framing hook recognises a hand-off arrival against the route the link opened with', () => {
+    const hook = readFileSync(join(import.meta.dirname, '../useSelectionFraming.ts'), 'utf8');
+    expect(hook).toContain('mountLinkRouteRef');
+    expect(hook).toMatch(/sameRouteKey\(linkRouteKey, mountRoute\)/);
+    expect(hook).toMatch(/sameRouteKey\(linkRouteKey, selectedRoute\)/);
+  });
+
+  it('the framing hook normalizes the mount key through the agency features before comparing it', () => {
+    const hook = readFileSync(join(import.meta.dirname, '../useSelectionFraming.ts'), 'utf8');
+    expect(hook).toMatch(/routeKeyForShortName\(routeSlug, fc\.features, mountParts\.routeId\)/);
+    expect(hook).toMatch(/sameRouteKey\(normalizedMount, selectedRoute\)/);
   });
 });
 

@@ -81,11 +81,11 @@ ok: true
    "name": "LRL — Lionsridge Loop",
    "figures": [
     "every 30 min",
-    "some trips (2), but no regular frequency"
+    "some trips (3), but no regular frequency"
    ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
+    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "6:15 AM",
    "last": "7:45 PM",

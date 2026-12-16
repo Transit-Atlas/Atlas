@@ -25,10 +25,12 @@ function SettingsFold({ hidden, children }: { hidden: boolean; children: React.R
   );
 }
 
-export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel, nightServiceView, historyView, connectionsBar, studioFilters, studioPage = false, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, periodNow, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
+export function HeaderControls({ headerPortalContainer, settingsPortalContainer, studioSettingsSections, showUi, hideFilterPanel, nightServiceView, historyView, connectionsBar, studioFilters, studioPage = false, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, periodNow, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
   /** CIV-5733: a Studio page is open: its own chips show and this row folds every chip away (still mounted). */
   studioPage?: boolean;
   headerPortalContainer: IntervalProps['headerPortalContainer'];
+  settingsPortalContainer?: IntervalProps['settingsPortalContainer'];
+  studioSettingsSections?: IntervalProps['studioSettingsSections'];
   showUi: boolean;
   hideFilterPanel: boolean;
   nightServiceView: boolean;
@@ -67,6 +69,30 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
   stats: ReturnType<typeof useIntervalStats>['stats'];
 }) {
   const rowShown = !studioPage && !!(showUi || nightServiceView || historyView || connectionsBar || studioFilters);
+  // The one Settings gear, for the map and Studio alike: it used to be drawn twice (here folded away in Studio, and by
+  // StudioChips inside Studio's fold slot), so leaving Studio folded one copy out and unfolded the other and the button
+  // blinked. Now this one button stays put through the change (folded only in the modes that hide it at rest: Live,
+  // History, Night...), and only what its menu shows changes: Studio's sections in Studio, the map's settings elsewhere.
+  const studioActive = studioFilters || studioPage;
+  const gearShown = studioActive || !hideFilterPanel;
+  const gear = studioActive ? (
+    <FilterPanel
+      lightMode={filterPanelProps.lightMode}
+      setLightMode={filterPanelProps.setLightMode}
+      showMapLegend={filterPanelProps.showMapLegend}
+      setShowMapLegend={filterPanelProps.setShowMapLegend}
+      dataSaver={filterPanelProps.dataSaver}
+      setDataSaver={filterPanelProps.setDataSaver}
+      extraSection={studioSettingsSections ?? []}
+    />
+  ) : (
+    <FilterPanel
+      contextMetric={contextMetric}
+      setContextMetric={setContextMetric}
+      {...filterPanelProps}
+      limitedServiceRoutes={isLoading ? undefined : stats?.limitedServiceRoutes}
+    />
+  );
   return (
     <>
       {headerPortalContainer && createPortal(
@@ -114,17 +140,21 @@ export function HeaderControls({ headerPortalContainer, showUi, hideFilterPanel,
               {...filterPanelProps}
             />
           )}
-          {/* CIV-1567 (beta): the settings button fades and folds away (History, Live...) instead of vanishing. */}
-          <SettingsFold hidden={hideFilterPanel}>
-              <FilterPanel
-              contextMetric={contextMetric}
-              setContextMetric={setContextMetric}
-              {...filterPanelProps}
-                limitedServiceRoutes={isLoading ? undefined : stats?.limitedServiceRoutes}
-            />
-            </SettingsFold>
+          {/* Without the shared bar's Settings slot the gear keeps its old in-row place; App always gives the slot. */}
+          {!settingsPortalContainer && (
+            <SettingsFold hidden={!gearShown}>{gear}</SettingsFold>
+          )}
         </div>,
         headerPortalContainer
+      )}
+      {/* CIV-1567 (beta): the settings button fades and folds away (History, Live...) instead of vanishing; in the
+          shared slot the same button also stays through map and Studio alike. On phones Studio's chip row is hidden
+          with its gear (StudioChips), so the shared gear steps aside there too, as it did in Studio before. */}
+      {settingsPortalContainer && createPortal(
+        <div className={studioActive ? 'max-sm:hidden' : undefined}>
+          <ModeCollapse open={gearShown}><div className="flex items-center pl-2">{gear}</div></ModeCollapse>
+        </div>,
+        settingsPortalContainer,
       )}
     </>
   );

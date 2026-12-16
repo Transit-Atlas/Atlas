@@ -421,7 +421,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   );
 
   const dayChip = (className: string) => (
-    <ChipMenu className={className} label={DAY_LABEL} value={day !== DAY_TYPES[0] ? day : undefined} ariaLabel={day !== DAY_TYPES[0] ? `${DAY_LABEL}: ${day}` : undefined} active open={openChip === 'day'} onToggle={() => toggle('day')} panelClassName="w-36">
+    <ChipMenu className={className} label={DAY_LABEL} value={day} ariaLabel={`${DAY_LABEL}: ${day}`} active open={openChip === 'day'} onToggle={() => toggle('day')} panelClassName="w-36">
           <ChipOptions value={day} onPick={d => { setDay(d as DayType); setOpenChip(null); }} options={DAY_TYPES.map(d => ({ key: d, label: d }))} />
     </ChipMenu>
   );

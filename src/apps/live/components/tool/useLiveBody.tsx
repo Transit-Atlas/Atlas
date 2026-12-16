@@ -245,20 +245,21 @@ export interface LiveBodyModel {
 
 export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDir, band, measure: picked0, pick, setPick, inStudio = false }: LiveBodyInput): LiveBodyModel {
   const routes = useMemo(() => s.routes.map(r => r.route), [s]);
-  const network = useNetworkData(agency, routes, route);
-  // A route whose file was already fetched with the network opens at once; otherwise it is fetched. Until the new route's
+  // CIV-6170: the network's lines, and its figures once a measure reads them (falls behind and speed have files of their own).
+  const { network: networkV3, done: networkDone } = useNetworkData(agency, routes, band, picked0 != null && picked0 !== 'fallsBehind' && !SPEED_FILE_MEASURES.has(picked0));
+  // An open route loads its own whole file. Until the new route's
   // data is there the previous route's stays on screen and is swapped in place (no blank panel, no map jump).
-  const own = useLiveDashboard(route && !network.has(route) ? agency : null, route);
+  const own = useLiveDashboard(route ? agency : null, route);
   // CIV-2000: Studio also opens a held route, on its gaps-only figures.
   // Kept as one object per load: a fresh held route each render re-ran the map's model and looped Studio's overlay effect.
   const ownReady = useMemo(() => (own.kind === 'done' ? (inStudio ? heldAsReady(own.data, agency) : own.data.status === 'ready' ? own.data : null) : null), [own, inStudio, agency]);
   const fetched = route && ownReady && ownReady.route === route ? ownReady : null;
-  const fresh: ReadyRoute | null = route ? network.get(route) ?? fetched : null;
+  const fresh: ReadyRoute | null = route ? fetched : null;
   const last = useRef<ReadyRoute | null>(null);
   if (fresh) last.current = fresh;
   // #1648: the open route's own load finished with nothing to draw (no Live analysis, or held): the map shows the network
   // and frames it, never the previous route's lines, and never waits for data that isn't coming.
-  const noRouteData = !!route && !fresh && !network.has(route) && (own.kind === 'error' || (own.kind === 'done' && own.data.status !== 'ready'));
+  const noRouteData = !!route && !fresh && (own.kind === 'error' || (own.kind === 'done' && own.data.status !== 'ready'));
   const ready: ReadyRoute | null = route && !noRouteData ? fresh ?? last.current : null;
   const held = !!ready?.held;
   // The computations below need a measure; with none chosen the map draws every segment grey and the list shows names only.
@@ -266,7 +267,6 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   const chosen = held && picked0 && !GAP_MEASURES.has(picked0) ? null : picked0;
   const measure: MapMeasure = chosen ?? 'late';
   const v3 = useMemo(() => { if (!ready) return null; try { return withNiceNames(ready.v3); } catch { return ready.v3; } }, [ready]);
-  const networkV3 = useMemo(() => new Map([...network].map(([r, b]) => [r, b.v3])), [network]);
   // CIV-1828 "Falls behind": every route's stop pairs (the time-loss report), loaded only for that measure.
   const fallsBehind = measure === 'fallsBehind';
   const lossData = useTimeLossData(agency, routes, fallsBehind);
@@ -283,13 +283,12 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
     const loss = (r: string, d: number) => { const x = lossData.get(r); return x ? timeLossBySegment(x, band, d) : undefined; };
     if (v3) return routeMapModel(v3, shown, band, measure, uncertain, route ? loss(route, shown) : undefined, route ? speedData.get(route) : undefined);
     const segments: MapSegment[] = [];
-    for (const [r, nb] of network) {
-      const n3 = nb.v3;
+    for (const [r, n3] of networkV3) {
       const dirs = Object.keys(n3.directionLabels).map(Number).sort((a, b) => a - b);
       dirs.forEach((d, k) => { for (const seg of routeMapModel(n3, d, band, measure, [], loss(r, d), speedData.get(r)).segments) segments.push({ ...seg, route: r, label: r, directionId: d, offset: dirs.length > 1 ? (k === 0 ? 2.5 : -2.5) : 0 }); });
     }
     return { directionId: 0, segments, stops: [] };
-  }, [v3, shown, band, measure, network, lossData, speedData]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [v3, shown, band, measure, networkV3, lossData, speedData]); // eslint-disable-line react-hooks/exhaustive-deps
   // CIV-2191: with no measure, each route's line takes its main-map frequency colour for the period it is now there.
   const geo = useAgencyGeo(agency);
   const colorMode = useColorMode();
@@ -366,7 +365,7 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
     networkDates: [...new Set([...networkV3.values()].flatMap(b => b.window.dates))].sort(),
     dataDates, dataRoute: v3 ? ready?.route ?? '' : '',
     note: showNote ? ready!.note : undefined,
-    frameKey: ready && route ? `route-${ready.route}` : noRouteData && network.size === routes.length ? `route-${route}` : `network-${network.size === routes.length ? 'all' : 'loading'}`,
+    frameKey: ready && route ? `route-${ready.route}` : noRouteData && networkDone ? `route-${route}` : `network-${networkDone ? 'all' : 'loading'}`,
     onMapPick, loadingRoute: own.kind === 'loading', backToNetwork, openRoute,
   };
 }

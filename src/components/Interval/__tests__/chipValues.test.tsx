@@ -69,11 +69,12 @@ describe('filter pills show the picked value', () => {
     expect(screen.getByRole('button', { name: `${AGENCIES_FILTER_LABEL}: ${countOf(2, 'agency', 'agencies')}` }).textContent).toContain(`${AGENCIES_FILTER_LABEL} ${PILL_VALUE_SEPARATOR} 2`);
   });
 
-  it('shows nothing extra at the defaults', () => {
+  it('at the defaults only Day shows its value, since Atlas picks the day', () => {
     render(<FilterChips {...props} maxHeadway={Infinity} day="Weekday" period="all" periodNow={undefined} selectedModes={new Set<number>()} selectedAgencies={new Set(agencies.map(a => a.slug))} variant="full" />);
     expect(screen.getByRole('button', { name: FREQUENCY_LABEL }).textContent?.trim()).toBe(FREQUENCY_LABEL);
-    expect(screen.getByRole('button', { name: DAY_LABEL }).textContent?.trim()).toBe(DAY_LABEL);
-    expect(dotOf(screen.getByRole('button', { name: DAY_LABEL }))?.className).toContain('opacity-100');
+    const dayButton = screen.getByRole('button', { name: `${DAY_LABEL}: Weekday` });
+    expect(dayButton.textContent).toContain(`${DAY_LABEL} ${PILL_VALUE_SEPARATOR} Weekday`);
+    expect(dotOf(dayButton)?.className).toContain('opacity-0');
     expect(screen.getByRole('button', { name: MODE_LABEL }).textContent?.trim()).toBe(MODE_LABEL);
     expect(screen.getByRole('button', { name: AGENCIES_FILTER_LABEL }).textContent?.trim()).toBe(AGENCIES_FILTER_LABEL);
   });

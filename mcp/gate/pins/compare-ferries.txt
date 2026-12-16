@@ -8,7 +8,7 @@ ok: true
    "agency": "BC Ferries",
    "routesOnDay": 23,
    "routesRunningInPeriod": 18,
-   "routesWithSomeTripsOnly": 3,
+   "routesWithSomeTripsOnly": 4,
    "routesMeeting": 0,
    "share": {
     "percent": 0,

@@ -43,6 +43,15 @@ describe('tripOutcomeOf (CIV-4235)', () => {
       expect(tripOutcomeOf(['feed_gap', 'unlisted_cover'], { needsTimedStop })).toBe('unknown');
     }
   });
+  it('counts a trip whose bus never got on the route as not seen, for every agency', () => {
+    const neverOnRoute = Array(12).fill('off_route');
+    expect(tripOutcomeOf(neverOnRoute)).toBe('not_seen');
+    // The TTC already read it this way through its timed-stop setting, so its result does not move.
+    expect(tripOutcomeOf(neverOnRoute, { needsTimedStop: true })).toBe('not_seen');
+    // A bus on the route somewhere still counts as before, detour stops included.
+    expect(tripOutcomeOf(['off_route', 'timing_gap', 'ran'])).toBe('seen');
+    expect(tripOutcomeOf(['off_route', 'timing_gap', 'ran'], { needsTimedStop: true })).toBe('seen');
+  });
 });
 
 describe('delivered', () => {

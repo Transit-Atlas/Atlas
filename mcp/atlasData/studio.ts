@@ -54,9 +54,15 @@ export function frequencyChanges(file: StudioBeforeAfterFile) {
  */
 export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Array<{ route: string; name: string | null; kind: 'added' | 'removed' | 'changed' | 'unchanged' }> {
   const paired = pairedChanges(file);
+  // CIV-6054: a route drawn on both sides ran in both compared schedules, whatever today's feed now lists. The lines
+  // keys are that evidence in the file itself, so they stand in where an older file has no unchanged list (and agree
+  // with it where it has one); a changed route keeps its change entry above.
+  const sideLines = file.lines && !Array.isArray(file.lines) ? file.lines : null;
+  const bothSides = sideLines && sideLines.before && sideLines.after ? Object.keys(sideLines.before).filter(r => Object.prototype.hasOwnProperty.call(sideLines.after, r)) : [];
+  const unchangedRoutes = [...new Set([...(Array.isArray(file.unchanged) ? file.unchanged : []), ...bothSides])];
   const entries = [
     ...paired.map(c => ({ shortName: c.route, name: c.route, longName: c.name, mode: '', route: c.route, kind: (!c.before ? 'added' : !c.after ? 'removed' : 'changed') as 'added' | 'removed' | 'changed' })),
-    ...(Array.isArray(file.unchanged) ? file.unchanged : []).filter(r => !paired.some(c => c.route === r)).map(r => ({ shortName: r, name: r, longName: null, mode: '', route: r, kind: 'unchanged' as const })),
+    ...unchangedRoutes.filter(r => !paired.some(c => c.route === r)).map(r => ({ shortName: r, name: r, longName: null, mode: '', route: r, kind: 'unchanged' as const })),
   ];
   const picked = findRoute(entries, query);
   if (!picked) return [];
