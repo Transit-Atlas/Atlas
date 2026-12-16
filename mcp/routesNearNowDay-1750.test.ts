@@ -11,13 +11,35 @@ import { memoryStore } from '../shared/mcpMemoryStore';
 
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ geometry: unknown; properties: Record<string, any> }> };
 const lineFeatures = FIXTURE.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } }));
-// Sunday's own rows for the same route: first buses in the 8 AM hour, not the weekday 6 AM hour, and its own late
-// and overnight figures, so a span or figure read from the wrong day's file shows.
+// Sunday's own rows for the same route. A figure is read from many stamps (headwayByPeriod, stretchPeriodHeadway,
+// the route and direction filter values, coverage), so every stamp's late and overnight value becomes Sunday's own
+// (44 and 55); changing headwayByPeriod alone left the weekday stretch value (every 10 min) showing, which is how
+// this test first failed. The hourly fields are keyed by service hour instead (late 23-25, overnight 26-29).
+// nightService60 is Sunday rows' own verdict (every 55 overnight passes the 60 grade, as the pipeline stamps it);
+// that makes the route all-night on Sunday, so its span reads "Runs all night" with the 55 figure, as
+// route_frequency gives it (#1867), never a first trip. The weekday rows have no night grade, so that shape can
+// only come from Sunday's rows.
+const sundayPeriod = (node: any, field = ''): any => {
+  if (Array.isArray(node)) return node.map(v => sundayPeriod(v, field));
+  if (!node || typeof node !== 'object') return node;
+  return Object.fromEntries(Object.entries(node).map(([k, v]) => {
+    if (k !== 'late' && k !== 'overnight') return [k, sundayPeriod(v, k)];
+    const every = k === 'late' ? 44 : 55;
+    if (typeof v === 'boolean') return [k, /OneGap/i.test(field) ? false : true];
+    if (/Range/i.test(field) || (v && typeof v === 'object')) return [k, { min: every, max: every }];
+    return [k, every];
+  }));
+};
 const sundayFeatures = lineFeatures.map(f => {
-  const p = JSON.parse(JSON.stringify(f.properties));
+  const p = sundayPeriod(JSON.parse(JSON.stringify(f.properties)));
   p.day = 'Sunday';
-  p.departuresByHour = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String(8 + i), 2]));
-  p.headwayByPeriod = { ...p.headwayByPeriod, late: 44, overnight: 55 };
+  p.nightService60 = true;
+  p.departuresByHour = { ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String(8 + i), 2])), '24': 1, '25': 1, '26': 1, '27': 1, '28': 1, '29': 1 };
+  for (const byHour of [p.headwayByHour, p.maxGapByHour]) {
+    if (!byHour) continue;
+    for (const h of ['23', '24', '25']) byHour[h] = 44;
+    for (const h of ['26', '27', '28', '29']) byHour[h] = 55;
+  }
   return { ...f, properties: p };
 });
 const stopFeatures = [{ geometry: { type: 'Point', coordinates: [-79.39, 43.65] }, properties: { stopId: 's0', stopName: 'Yonge St at Finch Ave West', routeIds: ['29'] } }];
@@ -47,7 +69,9 @@ describe('routes_near "now" reads one service day (#1750)', () => {
     expect(res.day).toBe('Sunday');
     expect(res.now.used).toContain('Sunday');
     expect(route.weekdayService).toBeUndefined();
-    expect(route.service.first).toContain('8 AM');
+    // Sunday runs all night (see the fixture), so the span is the all-night line with Sunday's overnight figure.
+    expect(route.service.first).toBeNull();
+    expect(route.service.runsAllNight).toContain('55');
     expect(route.now).toContain('44');
   });
 
@@ -55,7 +79,8 @@ describe('routes_near "now" reads one service day (#1750)', () => {
     const { res, route } = await route29(await setup(), MONDAY(9, 30));
     expect(res.day).toBe('Sunday');
     expect(route.weekdayService).toBeUndefined();
-    expect(route.service.first).toContain('8 AM');
+    expect(route.service.first).toBeNull();
+    expect(route.service.runsAllNight).toContain('55');
     expect(route.now).toContain('55');
   });
 
