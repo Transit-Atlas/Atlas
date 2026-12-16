@@ -122,7 +122,7 @@ export function useChipRow<K extends string>() {
  * and its dropdown one shared width, so the chip is never narrower than its own list (CIV-1889). `arrow` adds the
  * chevron the phone "More" menu's button uses (ModeTab), for a chip that sits among the tabs and must not read as one.
  */
-export function ChipMenu({ label, value, labelHasValue = false, active, open, onToggle, panelClassName, className = '', ariaLabel, width, arrow, up = false, children }: {
+export function ChipMenu({ label, value, labelHasValue = false, active, open, onToggle, panelClassName, className = '', ariaLabel, title, width, arrow, up = false, children }: {
   label: ReactNode;
   /** The picked value shown light after the label while the row has room ("Frequency · 15 min"); none reads as today. A pill showing its value has no dot; its spoken name (`ariaLabel`) says the full value either way. */
   value?: ReactNode;
@@ -135,6 +135,8 @@ export function ChipMenu({ label, value, labelHasValue = false, active, open, on
   panelClassName: string;
   className?: string;
   ariaLabel?: string;
+  /** The pill's hover text, for what it doesn't spell out. */
+  title?: string;
   /** One width (a Tailwind class) for the chip and its dropdown, which then lines up under it. */
   width?: string;
   /** A dropdown chevron after the label, turning up while open. */
@@ -147,7 +149,7 @@ export function ChipMenu({ label, value, labelHasValue = false, active, open, on
   const showValue = value !== undefined && valuesFit;
   return (
     <div className={`relative ${width ?? ''} ${className}`}>
-      <button onClick={onToggle} className={`${topBarChipClass(active)} ${width ? 'w-full' : ''}`} aria-label={ariaLabel}>
+      <button onClick={onToggle} className={`${topBarChipClass(active)} ${width ? 'w-full' : ''}`} aria-label={ariaLabel} title={title}>
         {showValue ? <PillLabelValue label={label} value={value} /> : label}
         {arrow && <ChevronDown className={`ml-1 w-3.5 h-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}
         <ChipDot show={active && !(valuesFit && (labelHasValue || value !== undefined))} />

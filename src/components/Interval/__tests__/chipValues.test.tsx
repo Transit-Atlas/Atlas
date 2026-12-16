@@ -2,7 +2,7 @@ import { createRef } from 'react';
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChipMenu, ChipValues, useChipValuesFit } from '../ChipMenu';
-import { FilterChips } from '../FilterChips';
+import { AgenciesChip, FilterChips } from '../FilterChips';
 import { agencyNames } from '../../../../shared/agencyName';
 import { headwayAmount, headwayOrBetter, capitalizeFirst } from '../../../../shared/headwayText';
 import { countOf } from '../../../../shared/overflowText';
@@ -39,7 +39,7 @@ const props = {
 const dotOf = (button: HTMLElement) => button.querySelector('span[class*="-top-0.5"]');
 
 describe('filter pills show the picked value', () => {
-  it('Frequency shows the shared amount, Day the day, Time its Now period, Mode the one mode and Agencies the one short name', () => {
+  it('Frequency shows the shared amount, Day the day, Time its Now period, Mode the one mode and Agencies its count', () => {
     render(<FilterChips {...props} variant="full" />);
     const shown = (name: string) => screen.getByRole('button', { name });
     expect(shown(`${FREQUENCY_LABEL}: ${capitalizeFirst(headwayOrBetter(15))}`).textContent).toContain(`${FREQUENCY_LABEL} ${PILL_VALUE_SEPARATOR} ${headwayAmount(15)}`);
@@ -48,8 +48,8 @@ describe('filter pills show the picked value', () => {
     expect(shown(`${MODE_LABEL}: Streetcar`).textContent).toContain(`${MODE_LABEL} ${PILL_VALUE_SEPARATOR} Streetcar`);
     const ttc = agencyNames(agencies[0]);
     const agenciesButton = shown(`${AGENCIES_FILTER_LABEL}: ${ttc.full}`);
-    expect(agenciesButton.textContent).toContain(`${AGENCIES_FILTER_LABEL} ${PILL_VALUE_SEPARATOR} ${ttc.name}`);
-    expect(agenciesButton.querySelector(`span[title="${ttc.full}"]`)).toBeTruthy();
+    expect(agenciesButton.textContent?.trim()).toBe(`${AGENCIES_FILTER_LABEL} ${PILL_VALUE_SEPARATOR} 1`);
+    expect(agenciesButton.title).toBe(ttc.full);
     for (const name of [`${FREQUENCY_LABEL}: ${capitalizeFirst(headwayOrBetter(15))}`, `${DAY_LABEL}: Saturday`, `${MODE_LABEL}: Streetcar`, `${AGENCIES_FILTER_LABEL}: ${ttc.full}`]) {
       expect(dotOf(shown(name))?.className).toContain('opacity-0');
     }
@@ -105,6 +105,21 @@ describe('filter pills show the picked value', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it.each(agencies.map(a => [a.name, a] as const))('the Agencies pill never shows a name: %s', (_name, agency) => {
+    render(<FilterChips {...props} selectedAgencies={new Set([agency.slug])} variant="full" />);
+    const { name, full } = agencyNames(agency);
+    const pill = screen.getByRole('button', { name: `${AGENCIES_FILTER_LABEL}: ${full}` });
+    expect(pill.textContent).not.toContain(name);
+    expect(pill.textContent).not.toContain(full);
+  });
+
+  it('where a page picks one agency at a time, the Agencies pill shows no count and keeps its dot', () => {
+    render(<AgenciesChip agencies={agencies} selectedAgencies={new Set(['ttc'])} setSelectedAgencies={() => {}} bounds={null} open={false} onToggle={() => {}} single />);
+    const pill = screen.getByRole('button', { name: AGENCIES_FILTER_LABEL });
+    expect(pill.textContent?.trim()).toBe(AGENCIES_FILTER_LABEL);
+    expect(dotOf(pill)?.className).toContain('opacity-100');
   });
 
   it('Agencies shows nothing until someone picks, though the list holds an agency the map cannot draw', () => {

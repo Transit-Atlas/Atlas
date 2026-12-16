@@ -10,7 +10,7 @@ import { FEATURES } from '../../../shared/config';
 import { COMPACT_TOP_BAR_QUERY } from '../ModeTabLabel';
 import { FOLD_OUTLINE_OPEN, FOLD_OUTLINE_SHUT, ModeCollapse } from '../ModeTransition';
 import { useMediaQuery, PHONE_MEDIA_QUERY } from '../../hooks/useMediaQuery';
-import { agencyNames, AGENCY_NAME_MAX_CHARS } from '../../../shared/agencyName';
+import { agencyNames } from '../../../shared/agencyName';
 import { countOf } from '../../../shared/overflowText';
 import { agencyGroupName, groupAgencies, groupHome } from '../../../shared/agencyGroups';
 import { bboxInViewport } from '../../utils/agencySearch';
@@ -231,8 +231,9 @@ function AgenciesPanel({ agencies, selectedAgencies, setSelectedAgencies, bounds
 
 /**
  * The main map's Agencies chip and its list (CIV-5718: one piece, so Studio Live's agency filter is the main map's own).
- * `single` picks one agency at a time: the chip always has a value, so it stays filled. With one agency picked the
- * pill shows its shared short name (cut at the shared name length, the full name on hover); with several, the count.
+ * `single` picks one agency at a time: the chip always has a value, so it stays filled, and shows no count. Elsewhere the
+ * pill shows how many are picked, one included, never an agency's name (CIV-6136; Ryan: "Feel like the Agency pill should
+ * not show the name of the agency beside because then it could get big right"). One agency's full name is its hover text.
  */
 export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, bounds, open, onToggle, single = false, mapAgencies = agencies }: Omit<AgenciesPanelProps, 'agencyQuery' | 'setAgencyQuery' | 'agencySearchRef'> & {
   /** The agencies the map can draw, all on until someone picks: the list can hold more (an agency whose schedule ended). */
@@ -247,17 +248,15 @@ export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, 
     setTimeout(() => agencySearchRef.current?.focus(), 50);
   }, [open]);
   const filtered = single || selectedAgencies.size < agencies.length;
-  const picked = single || mapAgencies.some(a => !selectedAgencies.has(a.slug));
+  const picked = !single && mapAgencies.some(a => !selectedAgencies.has(a.slug));
   const only = selectedAgencies.size === 1 ? agencies.find(a => a.slug === [...selectedAgencies][0]) : undefined;
   // The list picks a parent agency (MTA New York, exo) as one row, so its feeds count as one here too.
   const entries = groupAgencies(mapAgencies.filter(a => selectedAgencies.has(a.slug)));
-  const onlyNames = only ? agencyNames(only) : undefined;
-  const value = !picked ? undefined : onlyNames
-    ? <span className="inline-block truncate align-bottom" style={{ maxWidth: `${AGENCY_NAME_MAX_CHARS}ch` }} title={onlyNames.full !== onlyNames.name || onlyNames.name.length > AGENCY_NAME_MAX_CHARS ? onlyNames.full : undefined}>{onlyNames.name}</span>
-    : entries.length === 1 ? agencyGroupName(entries[0], a => a.name) : String(entries.length);
-  const ariaLabel = !picked ? undefined : `${AGENCIES_FILTER_LABEL}: ${onlyNames ? onlyNames.full : entries.length === 1 ? agencyGroupName(entries[0], a => a.name) : countOf(entries.length, 'agency', 'agencies')}`;
+  const onlyName = !picked ? undefined : only ? agencyNames(only).full : entries.length === 1 ? agencyGroupName(entries[0], a => a.name) : undefined;
+  const count = only ? 1 : entries.length;
+  const ariaLabel = !picked ? undefined : `${AGENCIES_FILTER_LABEL}: ${onlyName ?? countOf(count, 'agency', 'agencies')}`;
   return (
-    <ChipMenu label={AGENCIES_FILTER_LABEL} value={value} ariaLabel={ariaLabel} active={filtered} open={open} onToggle={onToggle} panelClassName="w-56">
+    <ChipMenu label={AGENCIES_FILTER_LABEL} value={picked ? String(count) : undefined} ariaLabel={ariaLabel} title={onlyName} active={filtered} open={open} onToggle={onToggle} panelClassName="w-56">
       <AgenciesPanel
         agencies={agencies}
         selectedAgencies={selectedAgencies}
