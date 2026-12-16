@@ -62,7 +62,7 @@ describe('LiveStopStrip (CIV-5299 smooth changes)', () => {
 describe('LiveVehicleCard stop buttons (CIV-6092)', () => {
   it('the next stop on a loop opens the visit after the last left stop, not a name match', () => {
     const onStopClick = vi.fn();
-    const vehicle = { id: '4500', vehicleLabel: '4500', headsign: 'Exhibition Loop', directionId: 0, speedKmh: null, delayMin: null, statusLabel: null, status: 'on_time', nextStop: 'Exhibition Loop', atStop: false, tsEpoch: 1000 } as unknown as LiveVehicle;
+    const vehicle = { id: '4500', lat: 43.63, lon: -79.42, vehicleLabel: '4500', headsign: 'Exhibition Loop', directionId: 0, speedKmh: null, delayMin: null, statusLabel: null, status: 'on_time', nextStop: 'Exhibition Loop', atStop: false, tsEpoch: 1000 } as unknown as LiveVehicle;
     const analysis = { patterns: {}, stopNames: [], stopPatterns: { '0': [{ stops: [
       { stopId: 'loop-a', name: 'Exhibition Loop' },
       { stopId: 'mid', name: 'Princes Gates' },
