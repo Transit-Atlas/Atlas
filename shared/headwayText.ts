@@ -302,6 +302,12 @@ export function periodShapeGap(text: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** CIV-6261: the longest wait the gap words name, one gap or two (withLongGaps' words); null where they name none. */
+export function periodShapeLongestGap(text: string): number | null {
+  const m = /^every [^,]+, with (?:one|two|gaps of [\d.]+ and) ([\d.]+) min(?: gaps?)?$/.exec(text);
+  return m ? Number(m[1]) : null;
+}
+
 /**
  * CIV-5689 (Ryan, 2026-12-14, picked 1): rows at one spacing that stop at different times ("every 8 min until 1:22 AM" and
  * "every 8 min until 1:19 AM", TTC 505 Saturday Late) read as one range of end times: "every 8 min until 1:19–1:22 AM".

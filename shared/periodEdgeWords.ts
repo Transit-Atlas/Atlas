@@ -68,7 +68,7 @@ export function routeCardPeriodShapeText(p: ShapeProperties, period: TimePeriod)
     return periodEdgeText(edge);
   }
   const gap = p.stretchPeriodGap?.[period];
-  return gap ? headwayPeriodShape({ every: gap.every, gap: gap.gap }) : undefined;
+  return gap ? headwayPeriodShape(gap) : undefined;
 }
 
 /**

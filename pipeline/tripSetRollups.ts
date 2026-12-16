@@ -247,7 +247,7 @@ export function rollupDirection(dIn: DirectionStretches): DirectionRollup | null
     // Only where the settled checks count the period as running: a big-gap period that does not
     // run (TTC 504 overnight, 169 minutes against a typical 5) keeps "Irregular".
     period[key].gap = runs && !uneven && !period[key].edge ? periodOneGap(d.main.times, start, end) : null;
-    const long = runs && !uneven && !period[key].edge && !period[key].gap ? periodLongGaps(d.main.times, start, end) : null;
+    const long = runs && !uneven && !period[key].edge && !period[key].gap ? periodLongGaps(d.main.times, start, end, true) : null;
     period[key].twoGaps = long?.gaps?.length === 2 && long.gap <= PERIOD_COVERAGE_MAX_HEADWAY
       ? { every: long.every, gaps: [Math.min(...long.gaps), Math.max(...long.gaps)] } : null;
   }

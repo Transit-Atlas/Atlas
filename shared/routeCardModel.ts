@@ -172,6 +172,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       ? sharedStretchStopsTop(agencyFeatures, group, period, groupCoreHeadway) : null;
     // CIV-3865: a line read from a stretch that runs unevenly in the period says so ("every 15 min, with one 32 min gap").
     const sharedGap = stretchMode && !nightView && !sharedEdge && groupShared == null ? stretchSharedGap(group, period, groupCoreHeadway) : undefined;
+    const trunkGap = (headway: number) => (stretchMode && !nightView ? stretchSharedGap(group, period, headway) : undefined);
     const unevenLow = rowHeadline && stretchMode && !nightView && !rowHeadline.edge && !sharedGap && unevenTop == null && period !== 'all'
       ? sharedStretchUnevenLow(group, period, rowHeadline.headway) : null;
     const sharedRow: CardSharedRow | null = rowHeadline
@@ -258,7 +259,9 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         ...(pieces.trunk.t === 'tail' ? { edgeText: tailText(pieces.trunk), edgeEvery: pieces.trunk.every }
           // CIV-5418 (CIV-5287 case 2): a line held to its best route carries its edge here too ("every 15 min until 12:31 AM").
           : (headline ?? work.headline)?.edge ? { edgeText: periodEdgeText((headline ?? work.headline)!.edge!), edgeEvery: (headline ?? work.headline)!.edge!.every }
-          : (headline ?? work.headline)?.words ? { edgeText: (headline ?? work.headline)!.words! } : (() => {
+          : (headline ?? work.headline)?.words ? { edgeText: (headline ?? work.headline)!.words! }
+          // CIV-6261: one or two long waits are named on this line too, as the shared row above names them (CIV-3865).
+          : trunkGap(trunkValue) ? { edgeText: headwayPeriodShape(trunkGap(trunkValue)!) } : (() => {
           // CIV-3491: the trunk line reads like its stops too.
           const top = period !== 'all' ? sharedStretchStopsTop(agencyFeatures, group, period, trunkValue) : null;
           if (top != null) return { unevenTop: top };

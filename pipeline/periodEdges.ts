@@ -4,7 +4,7 @@
  */
 import type { PeriodEdge } from '../shared/periodEdge.js';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from '../shared/periodEligibility.js';
-import { namedLongWaits, oneLongWait } from '../shared/oneLongWait.js';
+import { isLongWait, namedLongWaits, oneLongWait } from '../shared/oneLongWait.js';
 import { ROW_GAP_WORDS_RATIO, SLOW_START_MIN_DEPARTURES, SLOW_START_STEADY_RATIO, SLOW_START_RAGGED_RATIO, SLOW_START_RAGGED_MIN_SHARE } from '../shared/rules/frequency.js';
 import {
   departuresInWindow,
@@ -274,10 +274,12 @@ export function periodPartialEdge(stretchTimes: readonly number[], start: number
 export interface StretchPeriodGap {
   every: number;
   gap: number;
+  /** CIV-6261: both long waits, shorter first, where a second one starts in the period and ends after it. Words only. */
+  gaps?: number[];
 }
 
 /** CIV-5029: a row's D6 reading, with both long waits where there are two (`gap` is the longer). */
-export type RowPeriodGap = StretchPeriodGap & { gaps?: number[] };
+export type RowPeriodGap = StretchPeriodGap;
 
 /**
  * The one-gap reading of a period at a stretch's reference stop, or null: departures on both sides
@@ -286,18 +288,46 @@ export type RowPeriodGap = StretchPeriodGap & { gaps?: number[] };
  */
 export function periodOneGap(stretchTimes: readonly number[], start: number, end: number): StretchPeriodGap | null {
   const steady = steadyPeriodGaps(stretchTimes, start, end);
-  return steady && oneLongWait(steady.gaps, steady.every);
+  if (!steady) return null;
+  const inside = oneLongWait(steady.gaps, steady.every);
+  const [across] = waitAcrossEnd(stretchTimes, start, end).filter(w => isLongWait(w, steady.every));
+  if (across == null) return inside;
+  // The wait inside the period still decides every number; `gaps` only adds the second wait to the words.
+  if (inside) return { ...inside, gaps: [inside.gap, across].sort((x, y) => x - y) };
+  return namedLongWaits(steady.gaps, steady.every)?.length === 0 ? { every: steady.every, gap: across } : null;
+}
+
+/**
+ * CIV-6261 (Ryan, 2026-12-16, Metro Transit 54: "shouldn't it be 15 mins with one 23 minute wait or 30 min wait"): the real wait
+ * that starts in a period and ends after it, as a list of one, or of none where service stops there: no later bus, or none
+ * within PERIOD_COVERAGE_MAX_HEADWAY. It belongs to the period it starts in, so no wait is named twice.
+ */
+function waitAcrossEnd(times: readonly number[], start: number, end: number): number[] {
+  const t = departuresInWindow(times, start, end, false);
+  const next = Math.min(Infinity, ...times.filter(x => x >= end));
+  const wait = t.length > 0 ? next - t[t.length - 1] : Infinity;
+  return wait <= PERIOD_COVERAGE_MAX_HEADWAY ? [wait] : [];
+}
+
+/**
+ * CIV-6261: whether an "until" names a bus that service runs on from after one long wait across the period's end. The card then
+ * reads "every 15 min, with one 30 min gap" (periodOneGap), never "every 15 min until 10:38 PM" with the next bus at 11:08.
+ */
+export function untilIsOneWait(edge: StretchPeriodEdge, times: readonly number[], start: number, end: number): boolean {
+  if (edge.until == null || edge.from != null || edge.then != null) return false;
+  const [wait] = waitAcrossEnd(times, start, end);
+  return wait != null && periodOneGap(times, start, end)?.gap === wait;
 }
 
 /**
  * CIV-5029 (Ryan, 2026-12-10, CIV-4831, picked 1: "A card names up to two long waits"): a row's own D6 reading with up to two
  * long waits, on periodOneGap's steady-service checks. `gap` is the longest (the row's own wait), `gaps` both where there
  * are two. Null with none, or with three or more (the card names none). Card wording only: the stretch's D6 reading
- * (periodOneGap) still takes exactly one.
+ * (periodOneGap) still takes exactly one. `acrossEnd` adds the wait across the period's end (CIV-6261), as periodOneGap does.
  */
-export function periodLongGaps(times: readonly number[], start: number, end: number): RowPeriodGap | null {
+export function periodLongGaps(times: readonly number[], start: number, end: number, acrossEnd = false): RowPeriodGap | null {
   const steady = steadyPeriodGaps(times, start, end);
-  const long = steady && namedLongWaits(steady.gaps, steady.every);
+  const long = steady && namedLongWaits([...steady.gaps, ...(acrossEnd ? waitAcrossEnd(times, start, end) : [])], steady.every);
   if (!steady || !long || long.length === 0) return null;
   const gap = Math.max(...long);
   return long.length === 2 ? { every: steady.every, gap, gaps: long } : { every: steady.every, gap };
