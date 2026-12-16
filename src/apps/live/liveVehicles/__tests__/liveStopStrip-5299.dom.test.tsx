@@ -84,9 +84,9 @@ describe('LiveVehicleCard stop buttons (CIV-6092)', () => {
       ] }}
       colorMode="default" onBack={() => {}} onStopClick={onStopClick} />);
     fireEvent.click(screen.getByRole('button', { name: 'Next stop: Exhibition Loop' }));
-    expect(onStopClick).toHaveBeenCalledWith('ttc::loop-b', 0);
+    expect(onStopClick).toHaveBeenCalledWith('ttc::loop-b');
     fireEvent.click(screen.getByRole('button', { name: 'Exhibition Loop' }));
-    expect(onStopClick).toHaveBeenCalledWith('ttc::loop-a', 0);
+    expect(onStopClick).toHaveBeenCalledWith('ttc::loop-a');
   });
   it('a stop the analysis lacks opens by the map\'s own lines, and an id with another name never does', () => {
     const onStopClick = vi.fn();
@@ -114,11 +114,11 @@ describe('LiveVehicleCard stop buttons (CIV-6092)', () => {
       colorMode="default" onBack={() => {}} onStopClick={onStopClick} />);
     for (const [name, id] of [['King St West at Wilson Park Rd', '4194'], ['King St West at Dufferin St', '4166'], ['Next stop: King St West at Shaw St', '4162']]) {
       fireEvent.click(screen.getByRole('button', { name }));
-      expect(onStopClick).toHaveBeenLastCalledWith(`ttc::${id}`, 1);
+      expect(onStopClick).toHaveBeenLastCalledWith(`ttc::${id}`);
     }
     expect(screen.queryByRole('button', { name: 'King St West at Nowhere Ave' })).toBeNull();
   });
-  it('reads the analysis in the map\'s direction numbers, so the stop across the street never opens; Studio keeps to the analysis', () => {
+  it('reads the analysis in the map\'s direction numbers, so the stop across the street never opens', () => {
     const at = (stopId: string, name: string) => ({ stopId, name });
     const east = [{ stops: [at('e1', 'Yonge St'), at('e2', 'Church St'), at('e3', 'Jarvis St')] }];
     const west = [{ stops: [at('w3', 'Jarvis St'), at('w2', 'Church St'), at('w1', 'Yonge St')] }];
@@ -134,20 +134,16 @@ describe('LiveVehicleCard stop buttons (CIV-6092)', () => {
       ...Object.entries({ e1: 'Yonge St', e2: 'Church St', e9: 'Parliament St', w1: 'Yonge St', w2: 'Church St', w3: 'Jarvis St' }).map(([stopId, stopName]) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [-79.4, 43.6] }, properties: { stopId, stopName } })),
     ];
     const onStopClick = vi.fn();
-    const card = (analysisStopsOnly: boolean) => (<LiveVehicleCard
+    render(<LiveVehicleCard
       selectedGroup={{ agencySlug: 'ttc', routeShortName: '504' }} cardVehicle={vehicle} routeCardTitle="504 King"
       reportAgencyName="TTC" hasAgencies selectedAgencyName="TTC" allListed={[vehicle]} selectedRouteModeWord="Streetcar" selectedRouteModeLabel={null} cardDirectionLabel="Broadview"
       cardAnalysis={{ patterns: {}, stopNames: [], stopPatterns: { '0': west, '1': east } } as unknown as RouteAnalysisPatterns}
       cardAnalysisSettled cardDirectionsReady cardNowSec={1020}
       measuredLateness={{ stopName: 'Church St', stopId: '77', delaySec: 0, status: 'on_time', stops: [{ stopId: '77', name: 'Church St', delaySec: 0, status: 'on_time' }] }}
-      mapStops={{ type: 'FeatureCollection', features }} analysisStopsOnly={analysisStopsOnly} colorMode="default" onBack={() => {}} onStopClick={onStopClick} />);
-    const { rerender } = render(card(false));
+      mapStops={{ type: 'FeatureCollection', features }} colorMode="default" onBack={() => {}} onStopClick={onStopClick} />);
     fireEvent.click(screen.getByRole('button', { name: 'Church St' }));
-    expect(onStopClick).toHaveBeenLastCalledWith('ttc::e2', 0);
+    expect(onStopClick).toHaveBeenLastCalledWith('ttc::e2');
     fireEvent.click(screen.getByRole('button', { name: 'Next stop: Parliament St' }));
-    expect(onStopClick).toHaveBeenLastCalledWith('ttc::e9', 0);
-    rerender(card(true));
-    expect(screen.getByRole('button', { name: 'Church St' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Next stop: Parliament St' })).toBeNull();
+    expect(onStopClick).toHaveBeenLastCalledWith('ttc::e9');
   });
 });
