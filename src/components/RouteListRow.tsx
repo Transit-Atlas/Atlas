@@ -20,8 +20,6 @@ interface RouteListRowProps {
   className?: string;
   /** A colour dot before the name (the route chooser's frequency tier colour). */
   dotColor?: string;
-  /** CIV-6089: the name stays on one line (cut off, not wrapped) beside a figure that must not wrap either. */
-  singleLine?: boolean;
 }
 
 export default function RouteListRow({
@@ -37,7 +35,6 @@ export default function RouteListRow({
   variant = 'spaced',
   className,
   dotColor,
-  singleLine = false,
 }: RouteListRowProps) {
   // CIV-4607: a row that unmounts under the pointer gets no mouseleave, so its hover would stay on (a search result
   // hovered while the query is cleared left every map line faded with nothing selected). Unmounting ends the hover.
@@ -53,7 +50,7 @@ export default function RouteListRow({
   };
   const fullName = name && name !== shortName ? `${shortName} ${name}` : shortName;
   const text = (
-    <p className={`${LIST_ROW_PRIMARY} ${singleLine ? 'truncate' : 'line-clamp-2 break-words'} ${selected ? SELECTION_ACTIVE_TEXT : ''}`} title={fullName}>
+    <p className={`${LIST_ROW_PRIMARY} line-clamp-2 break-words ${selected ? SELECTION_ACTIVE_TEXT : ''}`} title={fullName}>
       {/* text-xs on the name keeps search's row height exactly as it was (its line box is 16px, the label's 15px). */}
       <RouteRowName shortName={shortName} name={name} nameClassName="text-xs" />
     </p>

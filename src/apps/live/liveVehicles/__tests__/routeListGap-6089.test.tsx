@@ -57,11 +57,11 @@ describe("Live's route list shows how far apart vehicles are (CIV-6089)", () => 
     expect(container.querySelector('.rounded-full')).toBeNull();
   });
 
-  it('the name stays on one line beside the figure at the panel width', () => {
+  it('a long name wraps beside the figure, never cut off, as in every route list', () => {
     const { container } = list(new Map([[buildRouteKey('ttc', '7'), GAP]]));
     const name = [...container.querySelectorAll('p')].find(p => (p.textContent ?? '').includes('Bathurst'))!;
-    expect(name.className).toContain('truncate');
-    expect(name.className).not.toContain('line-clamp-2');
+    expect(name.className).toContain('line-clamp-2');
+    expect(name.className).not.toContain('truncate');
     expect(name.getAttribute('title')).toBe('7 Bathurst');
   });
 });

@@ -61,7 +61,6 @@ export function RouteGroupList({ groups, selectedRoute, colorMode, multipleAgenc
           selected={isSelected}
           onClick={() => onRouteClick(key)}
           variant="spaced"
-          singleLine
           right={
             <div className="flex items-center gap-1.5 shrink-0 ml-3">
               {gap
