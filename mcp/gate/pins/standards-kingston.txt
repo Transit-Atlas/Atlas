@@ -116,11 +116,11 @@ ok: true
    "name": "4 — Downtown - Cataraqui Centre",
    "figures": [
     "every 30 min",
-    "every 30 min until 9:56 PM"
+    "Irregular"
    ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 64 min (every 30 min until 9:56 PM), not every 15 min or better"
+    "Evening: every 64 min (Irregular), not every 15 min or better"
    ],
    "first": "6:15 AM",
    "last": "10:15 PM",
@@ -249,11 +249,11 @@ ok: true
    "name": "16 — First Canada - St Lawrence College",
    "figures": [
     "every 30 min",
-    "every 30 min until 10:04 PM"
+    "every 30 min until 10:24 PM"
    ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min until 10:04 PM), not every 15 min or better"
+    "Evening: every 30 min (every 30 min until 10:24 PM), not every 15 min or better"
    ],
    "first": "5:47 AM",
    "last": "10:15 PM",
