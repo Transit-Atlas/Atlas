@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **MiWay's live buses are listed under the direction they're going**: they read "to Direction 1" apart from their direction, and on routes with one row for both directions Live left some out, because MiWay names no destinations (Transit-Atlas/Atlas-Internal#1916).
+- **Studio's Live lists only the routes on screen for MiWay too**: it listed every running route, wherever the map was.
 - **Studio's Live lists every destination under its own direction**: buses on a less common branch, like the 18's to Caledonia via Bridgeland, sat at the bottom of the card, away from the rest of their direction.
 - **Studio's Live no longer compares buses with a schedule that ended long ago**: over 90 days after a schedule's end it still gave "scheduled 10 min apart", which Live had already stopped doing.
 - **Search results come up sooner on a slow connection**: a search now downloads only the routes it could match, not every route in Canada and the United States.

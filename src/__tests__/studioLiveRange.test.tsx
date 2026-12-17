@@ -17,6 +17,7 @@ vi.mock('../utils/liveResolveVehicles', () => ({ resolveLiveVehicles: (vs: unkno
 vi.mock('../../shared/liveScheduledHeadway', () => ({
   liveCardModelNow: () => ({ fixture: true }),
   liveCardRowKeys: () => [{ key: 'Finch' }],
+  liveCardDirections: () => new Set([0, 1]),
   liveScheduledRowsNow: () => null,
 }));
 vi.mock('../../shared/liveGrouping', async orig => ({

@@ -15,7 +15,7 @@ import RouteCardTitle from '../../components/RouteCardTitle';
 import { useColorVision } from '../../context/ColorVisionContext';
 import { agencyNameBySlug } from '../../../shared/agencyName';
 import { countOf } from '../../../shared/overflowText';
-import { rowlessGroupShown, orderDirectionGroups, splitGroupsByDirection } from '../../../shared/liveGrouping';
+import { groupsAfterCard, orderDirectionGroups, splitGroupsByDirection } from '../../../shared/liveGrouping';
 import { CardDirectionRow, SidebarCardSection, SIDEBAR_CARD_BODY } from '../../components/Interval/cardUi';
 import { buildRouteKey, splitRouteKey } from '../../../shared/routeKey';
 import { useLiveGapsNowMany } from '../../hooks/useLiveGapsNow';
@@ -120,7 +120,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     setVehicleCard, setVehiclePick, setSelectedRoute, setFocusedVehicle,
   });
 
-  const { listVehicles, vehiclesByDirection, canGroupByDirection, focus } = useLiveDirectionModel({
+  const { listVehicles, vehiclesByDirection, canGroupByDirection, focus, cardRows, drawnDirections } = useLiveDirectionModel({
     selectedGroup, selectedRoute, selectedDirection, cardVehicle, routeLayer, agencies, directionLabels,
   });
   const destination = selectedDirection;
@@ -146,7 +146,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const { routeCard, scheduledRowsFor, noTripsAt } = liveCard;
 
   const { destinationGaps, onDestinationGaps, shownDirs, onShownDirections, liveRowFor, sectionGroups } = useLiveRowModel({
-    selectedRoute, selectedGroup, vehiclesByDirection, selectedRouteModeWord, routeCard, canGroupByDirection, directionLabels, setSelectedDirection,
+    selectedRoute, selectedGroup, vehiclesByDirection, selectedRouteModeWord, routeCard, canGroupByDirection, directionLabels, setSelectedDirection, cardRows, drawnDirections,
   });
   // CIV-6089: the route list's live spacing, from the gaps-now answer above (the card reading and map line
   // colours' one source, asked once per agency for both), its slower direction per route; a route with no
@@ -222,8 +222,9 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const liveRouteSections = (claimed: ReadonlySet<string>, onRows = false) => {
     if (!selectedGroup) return null;
     // CIV-3158 follow-up: under the card's rows, vehicles whose direction can't be told get no row of their own, as in Studio
-    // (rowlessGroupShown, the one rule both read).
-    const open = orderDirectionGroups(vehiclesByDirection ?? new Map(), directionLabels).filter(([dirKey]) => !claimed.has(dirKey) && !(onRows && (inSections.has(dirKey) || !rowlessGroupShown(dirKey))));
+    // (groupsAfterCard, the one rule both read).
+    const ordered = orderDirectionGroups(vehiclesByDirection ?? new Map(), directionLabels);
+    const open = onRows ? groupsAfterCard(ordered, claimed, sectionGroups) : ordered.filter(([dirKey]) => !claimed.has(dirKey));
     const grouped = selectedGroup.vehicles.length > 0 && canGroupByDirection && !destination;
     // #1619: groups under a direction's figures block are listed there only; the rest stay in the list after.
     const split = splitGroupsByDirection(open, new Set(grouped ? shownDirs : []));
