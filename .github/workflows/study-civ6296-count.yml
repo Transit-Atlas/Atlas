@@ -1,5 +1,5 @@
-# CIV-6296 and CIV-6303 study, read-only: route cards and lists that disagree, counted on the public release files. No keys. Totals only,
-# never an agency or route. Runs only on a pushed study/civ-6296-count* tag.
+# CIV-6296 and CIV-6303 count, read-only: copies the live release's agency files with the read-only R2 keys (the public address
+# refuses GitHub's machines) and prints totals, never an agency or route. Runs only on a pushed study/civ-6296-count* tag.
 name: study-civ6296-count
 on:
   push:
@@ -7,22 +7,36 @@ on:
 permissions:
   contents: read
 jobs:
-  check:
+  count:
     runs-on: ubuntu-latest
     timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
-    env:
-      TZ: America/Toronto
-      NODE_OPTIONS: --max-old-space-size=13000
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - name: Totals for this eighth of the agencies
-        run: npx tsx scripts/study/civ6296/count.ts --part=${{ matrix.part }}/8 2>/dev/null
+      - name: Copy the live release (read-only keys)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          BUCKET: ${{ secrets.R2_BUCKET_NAME }}
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          D="$RUNNER_TEMP/in/atlas"; mkdir -p "$D"
+          aws s3 cp --only-show-errors --endpoint-url "$ENDPOINT" "s3://$BUCKET/atlas/release.json" "$D/release.json"
+          REL=$(python3 -c "import gzip,json,sys;b=open(sys.argv[1],'rb').read();print(json.loads(gzip.decompress(b) if b[:2]==b'\x1f\x8b' else b)['releaseId'])" "$D/release.json")
+          aws s3 sync --only-show-errors --endpoint-url "$ENDPOINT" "s3://$BUCKET/atlas/releases/$REL/agencies/" "$D/releases/$REL/agencies/" --exclude '*/*'
+          find "$D" -name '*.json' | wc -l; du -sh "$D"
+      - name: Count the cards and lists that disagree
+        run: |
+          export ATLAS_PUBLIC_DATA="$RUNNER_TEMP/in" NODE_OPTIONS=--max-old-space-size=3600
+          for p in 0 1 2 3; do npx tsx scripts/study/civ6296/count.ts --part=$p/4 > "$RUNNER_TEMP/t$p.txt" 2> "$RUNNER_TEMP/e$p.txt" || touch "$RUNNER_TEMP/failed$p" & done; wait
+          cat "$RUNNER_TEMP"/e?.txt | cut -c1-160 | sort | uniq -c | head -20
+          awk -F'\t' '$1=="TOTAL" {t[$3]+=$2} END {for (x in t) printf "SUM %9d %s\n", t[x], x;}' "$RUNNER_TEMP"/t?.txt | sort -k3
+          if ls "$RUNNER_TEMP"/failed? >/dev/null 2>&1; then echo "a part failed: the sums above are incomplete"; exit 1; fi

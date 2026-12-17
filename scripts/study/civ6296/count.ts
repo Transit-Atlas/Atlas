@@ -1,5 +1,6 @@
 /** CIV-6296 and CIV-6303, read-only: the live release's weekday cards and lists. Totals only; a name goes to stderr with --names. */
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { buildCurrentRoute } from '../../../shared/routeCardRoute';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel } from '../../../shared/routeCardRows';
@@ -13,6 +14,14 @@ const [part, parts] = (arg('part') ?? '0/1').split('/').map(Number);
 const only = arg('only')?.split(',');
 const slugs = only ?? readdirSync('config/agencies').filter(f => f.endsWith('.json') && f !== 'order.json').map(f => f.slice(0, -5)).sort().filter((_, i) => i % parts === part);
 const base = 'https://data.transitatlas.fyi';
+/** The copied release (ATLAS_PUBLIC_DATA: the public address refuses GitHub's machines), else the public address. Null when the file isn't there. */
+const local = process.env.ATLAS_PUBLIC_DATA;
+async function readJson(path: string): Promise<any> {
+  if (!local) { const r = await fetch(`${base}/${path}`); if (r.status === 404) return null; if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }
+  if (!existsSync(`${local}/${path}`)) return null;
+  const b = readFileSync(`${local}/${path}`);
+  return JSON.parse((b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b).toString('utf8'));
+}
 const G = globalThis as { STUDY_A?: boolean };
 const n: Record<string, number> = {}, seen: Record<string, Set<string>> = {};
 const add = (k: string, agency: string, route: string, note = '') => {
@@ -22,11 +31,11 @@ const add = (k: string, agency: string, route: string, note = '') => {
   if (only) console.error(k, agency, route, note);
 };
 async function main() {
-  const { releaseId } = await (await fetch(`${base}/atlas/release.json`)).json() as { releaseId: string };
+  const { releaseId } = await readJson('atlas/release.json') as { releaseId: string };
   for (const slug of slugs) {
     let j: any;
-    for (let i = 0; i < 4 && !j; i++) try { const r = await fetch(`${base}/atlas/releases/${releaseId}/agencies/${slug}.json`); if (r.status === 404) break; j = await r.json(); } catch { /* try again */ }
-    if (!j) { n['not read'] = (n['not read'] ?? 0) + 1; continue; }
+for (let i = 0; i < 3 && !j; i++) try { j = await readJson(`atlas/releases/${releaseId}/agencies/${slug}.json`); if (!j) break; } catch (e) { if (i === 2) console.error('read failed', (e as Error).message.slice(0, 80)); }
+    if (!j) { n['not read (not published, or a failed read)'] = (n['not read (not published, or a failed read)'] ?? 0) + 1; continue; }
     n.read = (n.read ?? 0) + 1;
     normalizeRouteFilterFeatures(j.features);
     const keys = new Map<string, string>();
