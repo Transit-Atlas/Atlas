@@ -529,7 +529,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         if (filtersEmptyNotice.clears !== 'frequency') setSelectedModes(new Set());
         if (filtersEmptyNotice.clears === 'agencies') setSelectedAgenciesByUser(new Set([...selectedAgencies, ...offAgenciesInView]));
       } }}>{filtersEmptyNotice.text}</MapNote>}
-      <PageMapKey shown={showMapLegend} nightService={!!nightServiceView} live={liveRoutesOnly} pageView={!!pageView} contextMetric={contextLayerAvailable() ? contextMetric : null} />
+      <PageMapKey shown={showMapLegend} ownKey={!!nightServiceView || !!frequentServiceView} live={liveRoutesOnly} pageView={!!pageView} contextMetric={contextLayerAvailable() ? contextMetric : null} />
 
       <MapFooterRow
         footerRowRef={footerRowRef} compareActive={compareActive} contextMetric={contextMetric} contextYear={contextYear} liveOverlay={liveOverlay} agencies={agencies}
