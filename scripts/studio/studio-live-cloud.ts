@@ -248,10 +248,11 @@ console.log(`Studio Live: of those kept, ${keptNoRoutes} had no route analysed, 
 console.log(keptCountsLine(keptGoodDays, failedStages));
 console.log(`Studio Live: ${Object.keys(built).length} agencies rebuilt (${fileCount} files), ${thin} kept their last files (thin week or no routes), ${failed} could not be built (see the private log); ${Object.keys(pointer.agencies).length} agencies in the new pointer.`);
 
-// CIV-5681: a run that could not build every agency says so in a file the workflow reads (count only, #1811), so the day's
-// later scheduled runs try again instead of skipping as "already refreshed today" (TTC stale from Dec 13 while the 06:24 UTC
+// CIV-5681: a run that could not build every agency says so in files the workflow reads (counts only, #1811): how many failed
+// (CIV-6311: all of them), and how many of those built before, for which the day's later scheduled runs try again instead of skipping as "already refreshed today" (TTC stale from Dec 13 while the 06:24 UTC
 // run succeeded and the 08:46 one skipped).
-writeFileSync(join(work, 'not-built'), String(failedBuiltBefore(failedSlugs, previous)));
+writeFileSync(join(work, 'not-built'), String(failedSlugs.length));
+writeFileSync(join(work, 'retry-today'), String(failedBuiltBefore(failedSlugs, previous)));
 
 // #1811: agency names stay in the private log; the public log gets only the totals.
 for (const [slug, c] of [...partway].sort((a, b) => b[1].runs - a[1].runs)) appendFileSync(log, `\n#1789 ${slug}: ${c.runs} runs started partway, of ${c.starts} rated trip starts\n`);
@@ -287,16 +288,19 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
   const thinRecorders = thinRecorderDays(minutesBySlug, s => lastDays.get(s)!);
   const collapsedFeeds = matchRateCollapsed(healthBySlug, s => lastDays.get(s)!);
   appendFileSync(log, `\nwatch: stale ${staleBuilds.join(',') || 'none'}; thin ${thinRecorders.join(',') || 'none'}; match rate collapsed ${collapsedFeeds.join(',') || 'none'}; listing failed ${listFailed.join(',') || 'none'}\n`);
-  const staleCount = staleBuilds.length, thinCount = thinRecorders.length + listFailed.length, collapsedCount = collapsedFeeds.length;
+  // CIV-6311: one that has never built has no old build to go stale, so it failed for days with nobody told.
+  const neverBuilt = failedSlugs.filter(s => !previous?.agencies[s]);
+  const neverBuiltCount = neverBuilt.length, staleCount = staleBuilds.length, thinCount = thinRecorders.length + listFailed.length, collapsedCount = collapsedFeeds.length;
   const runUrl = process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY && process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
   const days = [...new Set(lastDays.values())].sort();
   const day = days.length > 1 ? `${days[0]} to ${days.at(-1)}` : days[0] ?? 'none';
   let namesKey: string | undefined;
-  if (!dryRun && (staleCount || thinCount || collapsedCount)) {
+  if (!dryRun && (staleCount || neverBuiltCount || thinCount || collapsedCount)) {
     const names = {
       runUrl,
       stale: staleBuilds.map(slug => ({ slug, builtAt: pointer.agencies[slug]?.builtAt })),
+      neverBuilt,
       thin: thinRecorders.map(slug => ({ slug, serviceDay: lastDays.get(slug), minutes: minutesBySlug.get(slug)?.get(lastDays.get(slug)!) ?? 0 })),
       collapsed: collapsedFeeds.map(slug => ({ slug, serviceDay: lastDays.get(slug), rows: healthBySlug.get(slug)?.slice(-8) })),
       listFailed,
@@ -315,12 +319,12 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
       healthWritten++;
     } catch (e) { appendFileSync(log, `\nwatch health ${slug}: ${(e as Error).stack ?? e}\n`); }
   }
-  const report = watchReport({ stale: staleCount, recording: recording.length, thin: thinCount, collapsed: collapsedCount, recorders: recorders.length, day, runUrl, namesKey });
+  const report = watchReport({ stale: staleCount, neverBuilt: neverBuiltCount, recording: recording.length, thin: thinCount, collapsed: collapsedCount, recorders: recorders.length, day, runUrl, namesKey });
   if (!dryRun) {
     writeFileSync(join(work, 'watch.md'), report.body);
     writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');
   }
-  console.log(`Watch: ${staleCount} stale builds, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files.`);
+  console.log(`Watch: ${staleCount} stale builds, ${neverBuiltCount} never built, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files.`);
 }
 
 if (dryRun) {

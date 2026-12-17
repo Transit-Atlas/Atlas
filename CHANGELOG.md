@@ -6,7 +6,15 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Cards no longer name an early bus that doesn't run**: where two buses come hours apart before the steady service, the card worked out one wrong time (9:35 AM at Aspen's Rubey Park), and now gives both, 9:05 AM and 1:20 PM.
+- **How far apart the TTC's vehicles are comes up sooner**: since it covers every route, a fresh reading took about 15 seconds, most of it spent placing each vehicle on its line.
+- **MiWay's live buses are listed under the direction they're going**: they read "to Direction 1" apart from their direction, and on routes with one row for both directions Live left some out, because MiWay names no destinations (Transit-Atlas/Atlas-Internal#1916).
+- **Studio's Live lists only the routes on screen for MiWay too**: it listed every running route, wherever the map was.
+- **Studio's Live lists every destination under its own direction**: buses on a less common branch, like the 18's to Caledonia via Bridgeland, sat at the bottom of the card, away from the rest of their direction.
+- **Studio's Live no longer compares buses with a schedule that ended long ago**: over 90 days after a schedule's end it still gave "scheduled 10 min apart", which Live had already stopped doing.
+- **A Studio link opens the agency it names**: with Studio last on the TTC, a link to Brampton or Hamilton turned into the TTC about a second after it opened. The map now goes there too, unless the link has its own map position (#2417).
+- **Studio's Live map shows its colour key**: with the key switched on, Live's map had one and Studio's never did, so its line colours went unexplained.
 - **Search results come up sooner on a slow connection**: a search now downloads only the routes it could match, not every route in Canada and the United States.
+- **Search finds agencies by their full name, not only their letters**: "société de transport de Montréal" now finds the STM and "Southeastern Pennsylvania" finds SEPTA, on the site and in the MCP.
 - **Every search box finds a name however it's typed**: "societe" missed Société de transport de Montréal, "50-U" missed Guelph's 50 U, and North Station couldn't be found from another city.
 - **Zooming out now shows only the lines you can click**: zoomed out, lines with spacings up to 60 minutes drew even though only the most frequent ones showed a pointer and opened on a click.
 - **The stop you picked stands out on the map**: its dot now takes the accent colour, so your stop is marked among its neighbours instead of staying grey like every other dot.
@@ -24,7 +32,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Keyboard navigation now works through the site's pages and dialogs**: a skip link in the header jumps past it, a new page starts focus on its title, dialogs keep focus inside and give it back on close, filter menus close with Escape, and search boxes show a ring when tabbed to.
 - **Escape now closes one layer at a time**: pressing it in a filter menu, the report form or a chart's wide view also cleared the map card behind, so the card vanished on the same press.
 - **What's New and Privacy settings now hold keyboard focus while open**: tabbing in them walked into the page behind, and Privacy settings ignored Escape.
-- **The top bar's filter pills show the picked value when there is room**: Frequency, Day, Mode and Agencies now read like Time does, so a picked filter no longer hides behind a dot alone, and Day always says which day Atlas shows; when the row is too tight they go back to their short names together, while Time always reads its period as before.
+- **The filter pills show the picked value when there is room, in the top bar and on each side of Compare**: Frequency, Day, Mode and Agencies now read like Time does, so a picked filter no longer hides behind a dot alone, and Day always says which day Atlas shows; when the row is too tight they go back to their short names together, while Time always reads its period as before.
 - **An agency page with no weekday routes no longer shows an empty weekday section**: Moose Jaw's had the heading with nothing under it, and its search description promised weekday frequency.
 - **The map and the picture pages load less**: the agency list every map visit downloads is about half the size, and a page no longer downloads both the light and dark version of each picture.
 - **History's "Biggest changes first" goes by the year you picked, changes up to today show again, and an agency with several feeds never opens with one missing**: later changes were setting the order for earlier years, today's schedule was taken for an older reading, and a feed that couldn't be read was dropped without a word.
@@ -193,7 +201,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Routes near a place find "Union Station Toronto"**: routes_near said no stop matched that place while the exact stop name worked; it now uses the closest-matching stops and names them.
 - **Routes near a place find "Union Station Toronto"**: routes_near said no stop matched that place while the exact stop name worked; it now uses the closest-matching stops and names them. Its answers now also state the total routes found and whether the list is complete, and route_speed gives the fastest stretch's speed over every stretch with a figure beside its slowest list.
 - **Live says it is recording an agency still collecting its first days**: MiWay's Live report and the Live map said Live didn't cover any of its routes while Live was recording them.
-- **The beta site counts its visits in Umami, as a site of its own**: beta visits weren't counted at all; they stay apart from the public site's, and internal and localhost visits still aren't counted.
 - **The map settles sooner after it first opens**: route lines were restyled again for nothing each time an agency's data arrived.
 - **The MCP page's example map says which hours it shows**: it read "Sunday · Midday" beside a question about Sunday mornings; it now shows AM peak and Midday side by side, labelled "Sunday · AM peak and Midday, 6 AM–3 PM", covering every hour the question asks about.
 - **Line charts show the highest point's number beside its dot**: the figure showed only while hovering, so a chart's peak had to be found by hand; hovering or tapping another point shows that one's instead.

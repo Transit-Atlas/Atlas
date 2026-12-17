@@ -58,6 +58,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   liveDeliveredNeedsTimedStop?: boolean;
   /** CIV-5258: Live's timetable gives the map's stop IDs as stop_code (shared/liveStopIds.ts). */
   liveTimetableStopCodes?: boolean;
+  /** CIV-6311: the first service date whose Live recordings count (shared/liveAgencyConfig.ts recordedFrom). */
+  liveRecordedFrom?: string;
   staged?: boolean;
   shows?: ShowsSetting;
   issueUrl?: string;

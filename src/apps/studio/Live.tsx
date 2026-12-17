@@ -212,9 +212,11 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // CIV-6108: the opened route's drawn lines (the shown direction and its stops), for the shared on-screen check.
   const openRouteLines = useMemo(() => route ? { key: `${slug}:${route}`, lines: [...m.model.segments.map(s => s.coordinates), ...m.model.stops.map(s => [s.lonLat] as const)] } : null, [slug, route, m.model]);
   const vehicleCardOpen = buses.card != null;
+  // CIV-6300: what the map's key explains. With no view picked each line takes its main-map frequency colour (CIV-2191); a measure has colours of its own.
+  const lineColours = frequencyOn ? 'frequencyNow' : measure ? null : 'frequency';
   useEffect(() => {
-    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
-  }, [setOverlay, mapModel, measure, m.heat, pick, onPick, closeLists, m.anchor, m.card, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
+    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, lineColours, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
+  }, [setOverlay, mapModel, measure, lineColours, m.heat, pick, onPick, closeLists, m.anchor, m.card, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
 
   const directionMenu: StudioMenu | null = route && m.v3 && m.ids.length > 1
@@ -251,15 +253,13 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // Off screen, its card would open where nobody can see it (the map shows the route, the stop can sit far along it):
   // the map moves there as opening a vehicle moves it. Either way Follow ends, as on main Live; a stop already in view leaves the map alone.
   // A vehicle going the other way: its stops are not in the shown direction's model, so that direction becomes the
-  // shown one (its card then resolves there). The direction comes from the analysis's own stop list, in the shown
-  // pills' numbering, with the vehicle's direction as a fallback; the stop's place is read from that list, else the
-  // agency map, whichever direction it is in.
-  const openVehicleStop = (compositeId: string, directionId?: number | null) => {
+  // shown one (its card then resolves there), read from the analysis's own stop list, in the shown pills' numbering (never
+  // the vehicle's, which is the map's: the TTC's two are opposite). A stop only the agency map holds leaves the direction alone.
+  const openVehicleStop = (compositeId: string) => {
     const stopId = compositeId.split('::')[1] ?? compositeId;
     const stop = m.model.stops.find(s => s.stopId === stopId);
     const analysisStop = stop ? undefined : m.v3?.stops.find(s => s.stopId === stopId);
     if (analysisStop && m.ids.includes(analysisStop.directionId)) setDir(analysisStop.directionId);
-    else if (!stop && directionId != null && m.ids.includes(directionId)) setDir(directionId);
     onPick({ kind: 'stop', stopId });
     const geoStop = geo?.features.find(f => f.geometry.type === 'Point' && f.properties?.stopId === stopId);
     const geoPoint = geoStop && geoStop.geometry.type === 'Point' ? geoStop.geometry : null;
