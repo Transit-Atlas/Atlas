@@ -19,7 +19,7 @@ import { centreAgencySlugs, inAgencyArea } from '../../hooks/useAgencyData';
 import { getSavedStudioAgency, saveStudioAgency, studioAgencyAtMap, studioAgencyToFollow } from '../../utils/studioAgency';
 import { useSidebarFrame } from '../../context/SidebarFrame';
 import { PAGE_NAMES, tabTitle } from '../../../shared/pageNames';
-import { STUDIO_LEGACY_PARAMS, STUDIO_MANIFEST_DEV_URL, STUDIO_PAGES, parseStudioPath, studioAgencyFrom, studioAgencyListFrom, studioAddressFor, studioPageFor, studioPath, type StudioLocation, type StudioPageKey } from '../../../shared/studioAgencies';
+import { STUDIO_MANIFEST_DEV_URL, STUDIO_PAGES, parseStudioPath, studioAgencyFrom, studioAgencyListFrom, studioAddressFor, studioPageFor, studioPath, studioQueryAfterLegacy, type StudioLocation, type StudioPageKey } from '../../../shared/studioAgencies';
 import { agencyFrameBounds } from '../../hooks/useAgencyData';
 import { LIVE_AGENCY_BBOXES, LIVE_AGENCY_COUNT, LIVE_AGENCY_SLUGS } from '../../../shared/livePollingConfig';
 import { LIVE_STUDIO_AGENCIES_URL, liveStudioMenu, liveStudioVehiclesOnly, type LiveStudioCoverage } from '../../../shared/liveStudioAgencies';
@@ -111,9 +111,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, onSett
   useEffect(() => {
     if (!legacy) return;
     if (legacy.agency) saveStudioAgency(legacy.agency);
-    const rest = new URLSearchParams(search);
-    for (const k of STUDIO_LEGACY_PARAMS) rest.delete(k);
-    const qs = rest.toString();
+    const qs = studioQueryAfterLegacy(search);
     navigate({ pathname: studioPath(legacy), search: qs ? `?${qs}` : '' }, { replace: true });
   }, [search, page]); // eslint-disable-line react-hooks/exhaustive-deps
   const pageAgencies = page ? listOf(page === 'live' ? liveList : fleetList) : null;
