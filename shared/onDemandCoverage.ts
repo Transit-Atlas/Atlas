@@ -19,8 +19,6 @@ export const ON_DEMAND_NOT_MAPPED: Readonly<Record<string, OnDemandNotMapped>> =
   // Confirmed 2026-10-27 (CIV-1063): https://www.rmwb.ca/programs-and-services/transit/transit-on-demand/
   'fort-mcmurray': { serviceName: 'On-demand service' },
   'sunline': { serviceName: 'SunRide' },
-  // Confirmed 2026-10-27 (CIV-1063): https://www.oakvilletransit.ca/schedules-maps/oakville-transit-on-demand/
-  'oakville': { serviceName: 'Ride On-Demand' },
   'saskatoon': { serviceName: 'On-Demand Transit' },
   // Confirmed 2026-10-27 (CIV-1063): https://sctbus.org/On-Demand
   'sct': { serviceName: 'Suffolk On-Demand' },
