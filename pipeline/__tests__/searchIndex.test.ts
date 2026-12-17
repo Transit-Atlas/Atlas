@@ -78,6 +78,26 @@ describe('search index stops (CIV-1048)', () => {
     expect(queryStopKey('st', sizeOf)).toBeNull();
     expect(indexedWords('Union Station')).toEqual(['union']);
   });
+
+  it('files a stop made only of common words under each of them, and keeps those splits to such names (CIV-6193)', () => {
+    expect(['North Station', 'Bay St', '96 St', 'WB 17 AV SE', 'St', 'King Station'].map(indexedWords)).toEqual([['north', 'station'], ['bay'], ['96st'], [], [], ['king']]);
+    const agency: SearchAgencyInput = {
+      slug: 'mbta', routes: { features: [] },
+      stops: { n: { name: 'North Station', lat: 42.36, lon: -71.06 }, s: { name: 'South Station', lat: 42.35, lon: -71.05 }, k: { name: 'King Station', lat: 42.3, lon: -71 } },
+    };
+    const splits = buildSearchStops([agency]);
+    expect(splits.get('sta')!.mbta.map(r => r[0])).toEqual(['North Station', 'South Station']);
+    expect(splits.get('nor')!.mbta.map(r => r[0])).toEqual(['North Station']);
+    // The query side reads a split that holds the stop, as it is typed too.
+    for (const typed of ['north station', 'North Stat', 'north', '96 st']) {
+      const key = queryStopKey(typed, k => (splits.has(k) ? 1 : undefined));
+      if (typed === '96 st') expect(key).toBeNull();
+      else expect(splits.get(key!)!.mbta.map(r => r[0]), typed).toContain('North Station');
+    }
+    // A split too large still divides where queryStopKey looks.
+    const divided = buildSearchStops([agency], 10);
+    expect(divided.get(queryStopKey('south station', k => (divided.has(k) ? 1 : undefined))!)!.mbta.map(r => r[0])).toContain('South Station');
+  });
 });
 
 describe('search index upload (CIV-1048)', () => {

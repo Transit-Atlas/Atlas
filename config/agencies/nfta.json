@@ -1,6 +1,9 @@
 {
   "slug": "nfta",
   "officialName": "NFTA",
+  "fullNames": [
+    "Niagara Frontier Transportation Authority"
+  ],
   "displayArea": "Niagara Frontier",
   "nameQualifier": "Buffalo",
   "websiteUrl": "http://www.nfta.com/",

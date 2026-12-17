@@ -1,6 +1,9 @@
 {
   "slug": "marta",
   "officialName": "MARTA",
+  "fullNames": [
+    "Metropolitan Atlanta Rapid Transit Authority"
+  ],
   "displayArea": "Fulton, DeKalb and Clayton",
   "nameQualifier": "Atlanta",
   "shortName": "MARTA",

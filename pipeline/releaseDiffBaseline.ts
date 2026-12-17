@@ -1,4 +1,5 @@
 /** Release diff gate: reading what is live, to compare against (CIV-4129, split out of releaseDiff.ts). */
+import { carriedServiceOf, withCarriedService } from './carriedService.js';
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
 import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
 
@@ -89,6 +90,14 @@ export function publicBucketGetter(baseUrl: string, retries = 4): (key: string) 
       await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
     }
   };
+}
+
+/**
+ * CIV-6050: an agency's route file with the lines live has out for a holiday or a break carried on, for the scripts that upload
+ * one outside the refresh and the rebuild.
+ */
+export async function withCarriedFromLive(readLive: (slug: string) => Promise<ArtifactSummary | null>, slug: string, geojson: string, stopsJson: string): Promise<string> {
+  return withCarriedService(geojson, carriedServiceOf(await readLive(slug), summarizeArtifact(geojson, stopsJson, slug)));
 }
 
 // ── Overrides ──────────────────────────────────────────────────────────────

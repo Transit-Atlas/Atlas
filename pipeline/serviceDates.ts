@@ -132,6 +132,23 @@ function occasionalWeekendServices(
   return out;
 }
 
+/**
+ * CIV-6050: the calendar without a weekday line's occasional weekend runs, for an agency that opts in (Sound Transit; Ryan, 2026-10-24,
+ * CIV-445: leave Sounder's game-day trains out of Sunday), so the running week's Sunday has none either. Saturday and Sunday
+ * flags and added dates of those services go; everything else is unchanged.
+ */
+export function withoutWeekendEvents<C extends GtfsCalendar, D extends GtfsCalendarDate>(
+  calendar: readonly C[], calendarDates: readonly D[], trips: ReadonlyArray<{ service_id: string; route_id: string }>,
+): { calendar: C[]; calendarDates: D[] } {
+  const routesByService = new Map<string, Set<string>>();
+  for (const t of trips) routesByService.set(t.service_id, (routesByService.get(t.service_id) ?? new Set<string>()).add(t.route_id));
+  const events = occasionalWeekendServices(calendar, calendarDates, routesByService);
+  return {
+    calendar: calendar.map(c => ({ ...c, ...(events.Saturday.has(c.service_id) ? { saturday: '0' } : {}), ...(events.Sunday.has(c.service_id) ? { sunday: '0' } : {}) })),
+    calendarDates: calendarDates.filter(cd => { const kind = dayKind(cd.date); return kind === 'Weekday' || cd.exception_type !== '1' || !events[kind].has(cd.service_id); }),
+  };
+}
+
 export interface NextServiceDatesOptions {
   /** Skip a weekday line's occasional weekend services (Sounder game days); see occasionalWeekendServices. */
   skipWeekendEvents?: boolean;

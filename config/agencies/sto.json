@@ -1,6 +1,9 @@
 {
   "slug": "sto",
   "officialName": "STO",
+  "fullNames": [
+    "Société de transport de l'Outaouais"
+  ],
   "displayArea": "Gatineau",
   "nameQualifier": "Gatineau",
   "websiteUrl": "http://www.sto.ca",

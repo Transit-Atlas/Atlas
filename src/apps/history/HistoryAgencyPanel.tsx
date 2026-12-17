@@ -65,7 +65,6 @@ export function HistoryAgencyPanel({
   }, [agencyHistory]);
 
   const routeRows = useMemo(() => {
-    const q = routeQuery.trim().toLowerCase();
     // "Biggest changes first", among the routes that ran in the selected year and by their change up to that year.
     return yearRoutes
       // Only routes within the Frequency limit in the chosen period, as on the map (CIV-392).
@@ -81,7 +80,7 @@ export function HistoryAgencyPanel({
         return { route, ratio, worse, better, yearSnapshot };
       })
       .filter((r): r is NonNullable<typeof r> => r !== null)
-      .filter(({ route }) => historyRouteMatchesQuery(route, q))
+      .filter(({ route }) => historyRouteMatchesQuery(route, routeQuery))
       .sort((a, b) => {
         // Biggest frequency swing first (worse, then better, then flat)
         if (a.worse && b.worse) return b.ratio - a.ratio;

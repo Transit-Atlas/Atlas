@@ -1,5 +1,6 @@
 import { metresBetween } from '../../shared/geoDistance';
-import { getSavedView, isValidLatitude } from './regionView';
+import { getSavedView } from './regionView';
+import { MAP_URL, readLink } from '../../shared/urlSchema';
 const KEY = 'atlas_studio_agency';
 
 /** CIV-1883: the agency Studio was last on, kept in this browser so Studio reopens on it (storage can be blocked: null then). */
@@ -40,9 +41,9 @@ export function studioAgencyInView(
 
 /** The centre the map opens on: the address's ?lat=&lon=, else the saved view (CIV-5715), else none (a first visit). */
 export function mapCentre(search: string, saved: { lat: number; lon: number } | null = getSavedView()): { lat: number; lon: number } | null {
-  const q = new URLSearchParams(search);
-  const lat = Number(q.get('lat')), lon = Number(q.get('lon'));
-  if (q.get('lat') && q.get('lon') && isValidLatitude(lat) && Number.isFinite(lon)) return { lat, lon };
+  // CIV-6349: read through urlSchema, whose lat and lon checks hold both to the globe's range.
+  const { lat, lon } = readLink(search, { lat: MAP_URL.lat, lon: MAP_URL.lon });
+  if (lat != null && lon != null) return { lat, lon };
   return saved ? { lat: saved.lat, lon: saved.lon } : null;
 }
 

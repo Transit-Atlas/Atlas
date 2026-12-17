@@ -171,6 +171,11 @@ export function headwayTierNumber(maxMinutes: number): string {
   return isUsable(maxMinutes) ? `≤${num(maxMinutes)}` : MISSING;
 }
 
+/** "16–30": the band between two tiers without the unit, for the same heading. */
+export function headwayBandNumber(lowMinutes: number, highMinutes: number): string {
+  return isUsable(lowMinutes) && isUsable(highMinutes) ? `${num(lowMinutes)}–${num(highMinutes)}` : MISSING;
+}
+
 /** "16–30 min": the band between two tiers. */
 export function headwayBandLabel(lowMinutes: number, highMinutes: number): string {
   return isUsable(lowMinutes) && isUsable(highMinutes) ? `${num(lowMinutes)}–${num(highMinutes)} min` : MISSING;

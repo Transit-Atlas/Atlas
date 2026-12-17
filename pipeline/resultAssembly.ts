@@ -31,7 +31,7 @@ export interface ResultAssemblyContext extends Omit<StretchShadowContext, 'headl
   onStatus: ((msg: string) => void) | undefined;
   routeById: Parameters<typeof computeRunningTimes>[1];
   shapeFilterForPhase1: Week['shapes']['shapeFilterForPhase1'];
-  week: Pick<Week, 'feedCalendar' | 'feedCalendarDates' | 'riderWeek' | 'resumingRoutes' | 'endedRoutes' | 'anchorWeekRoutes' | 'routeLastDates' | 'refDate' | 'activeServiceIdsByCalendarDay' | 'noTripPeriodsByRoute' | 'shapes'>;
+  week: Pick<Week, 'feedCalendar' | 'feedCalendarDates' | 'riderWeek' | 'resumingRoutes' | 'endedRoutes' | 'anchorWeekRoutes' | 'ordinaryService' | 'routeLastDates' | 'refDate' | 'activeServiceIdsByCalendarDay' | 'noTripPeriodsByRoute' | 'shapes'>;
   validation: ValidationReport;
   directionSplit: ReturnType<typeof mergeDirectionSplitRoutes>;
   stopFeatures: ReturnType<typeof buildStopFeatures>;
@@ -45,7 +45,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     onStatus, gtfs, options, features, routeById, featureStopHeadwaySlots, stopsById, featureShapeId, shapeFilterForPhase1,
     validation, directionSplit, stopFeatures, stopsMeta, stopTimesByTripId, addOffEndTripsToDayCounts,
   } = ctx;
-  const { feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, anchorWeekRoutes, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute } = ctx.week;
+  const { feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, anchorWeekRoutes, ordinaryService, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute } = ctx.week;
   const shapes = ctx.week.shapes;
   // A day where one origin of a slot is drawn alone gets its plain row back (CIV-221).
   closeOriginRows(features as Array<{ properties: Record<string, unknown> }>, options?.convergingOriginRows, options?.originOwnTripRows);
@@ -118,7 +118,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
   const tripsLookup = buildTripsLookup(gtfs, stopTimesByTripId);
 
   return {
-    geojson: JSON.stringify({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features: mainFeatures, runningTimes: runningTimesJson(runningTimes), ...(runningTimePatterns.size ? { runningTimePatterns: runningTimePatternsJson(runningTimePatterns) } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.length ? { anchorWeekRoutes } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(gtfs.letterBranchMerges?.length ? { letterBranches: gtfs.letterBranchMerges } : {}) }),
+    geojson: JSON.stringify({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features: mainFeatures, runningTimes: runningTimesJson(runningTimes), ...(runningTimePatterns.size ? { runningTimePatterns: runningTimePatternsJson(runningTimePatterns) } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.length ? { anchorWeekRoutes } : {}), ...(ordinaryService ? { ordinaryService } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(gtfs.letterBranchMerges?.length ? { letterBranches: gtfs.letterBranchMerges } : {}) }),
     corridorsGeojson: JSON.stringify({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: JSON.stringify(stopsIndex),
     tripsJson: JSON.stringify(tripsLookup),
@@ -134,6 +134,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     blanketYearEnd,
     listingEnd: riderWeek?.listingEnd?.date ?? null,
     referenceDate: refDate,
+    unusualWeek: riderWeek?.unusual ?? null,
     serviceWeekStart: riderWeek ? riderWeek.week.weekStart ?? riderWeek.week.dates.Monday ?? null : null,
     feedVersion: feedInfo?.feed_version ?? null,
     shapeAnomalies: gtfs.shapeAnomalies,

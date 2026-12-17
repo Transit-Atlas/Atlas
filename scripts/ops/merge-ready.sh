@@ -30,6 +30,10 @@
 #      passing branch, in order, holding the files the cloud checked (exit 8 if not). So no merge, hook or rebuild runs
 #      on the Mac before main moves, and nothing here waits in the check queues. The tag deletes itself;
 #      MERGE_CLOUD_WAIT_MIN caps the wait (120).
+#   CIV-6361: before merging and again after main moves, node_modules here must hold package-lock.json's versions
+#      (scripts/ops/check-installed.mjs). When it doesn't (a merge changed the lockfile, or it was missed before), it runs
+#      npm ci here through run-heavy.sh and checks again; still wrong, it stops before merging (exit 9), or after main
+#      moved says so and ends with exit 9. Ten packages were left a Dependabot batch behind for three days without it.
 #   5. Deletes each merged branch (and a short-lived worktree holding it; chat homes stay and are named).
 #   6. Brings the review bundle (worktree `bundle`) up to main.
 #   7. Prints each merge SHA and the Linear line to post (Ready to Ship). Linear stays out of the script.
@@ -190,6 +194,18 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
 fi
 before="$(git rev-parse HEAD)"
 back_to_main() { git switch --quiet main && detached=0; }
+tools="${ATLAS_TOOLS_DIR:-$root/../Atlas-worktrees/_tools}"
+[ -x "$tools/run-checks.sh" ] || tools="$root/../_tools"
+checks="$tools/run-checks.sh"; heavy="$tools/run-heavy.sh"
+# CIV-6361: node_modules here holds the lockfile's versions, or is reinstalled (npm ci, queued as heavy) until it does.
+ensure_installed() {
+  node "$here/check-installed.mjs" "$root" && return 0
+  [ -x "$heavy" ] || { echo "run-heavy.sh not found in $tools: can't reinstall node_modules." >&2; return 1; }
+  echo "Reinstalling node_modules from package-lock.json (npm ci, through the heavy queue)."
+  ( cd "$root" && "$heavy" npm ci --no-audit --no-fund >/dev/null ) || { echo "npm ci failed here." >&2; return 1; }
+  node "$here/check-installed.mjs" "$root"
+}
+ensure_installed || { echo "FAILED: node_modules doesn't match package-lock.json. main is unchanged." >&2; exit 9; }
 # trial_merges (CIV-5842): the whole batch tried with git merge-tree before anything else: nothing checked out, no
 # hook and no rebuild run. Every branch that clashes (with main or with a branch before it in the batch) is found in
 # this one pass and left out (CLASH[i] names the files and the other side); the rest are tried on together. Clashes
@@ -268,11 +284,12 @@ cloud_checks() {
   cloud_run_tag "$name" "$msg" "$tip" || { rc=$?; echo "main is unchanged." >&2; return "$rc"; }
   cloud_wait=$((SECONDS - waited_from))
   url="$CLOUD_URL" dir="$(dirname "$CLOUD_RESULT")"
-  todo=() bad=() WHY=()
+  todo=() bad=() WHY=() WHY_LOG=()
   while read -r kind i rest; do
     case "$kind" in
       pass) todo+=("$i") ;;
       fail) bad+=("$i"); WHY[$i]="$rest" ;;
+      log) WHY_LOG[$i]="${WHY_LOG[$i]:-}  $rest"$'\n' ;;
       tree) tree="$i" ;;
       final) final="$i" ;;
       stop) echo "The cloud run stopped: $i $rest ($url). main is unchanged." >&2; rm -rf "$dir"; return 4 ;;
@@ -342,9 +359,6 @@ fi
 if [ "$cloud" = 1 ]; then
   cloud_checks || exit $?
 else
-  tools="${ATLAS_TOOLS_DIR:-$root/../Atlas-worktrees/_tools}"
-  [ -x "$tools/run-checks.sh" ] || tools="$root/../_tools"
-  checks="$tools/run-checks.sh"; heavy="$tools/run-heavy.sh"
   if [ ! -x "$checks" ] || [ ! -x "$heavy" ]; then
     echo "FAILED: run-checks.sh / run-heavy.sh not found in $tools (set ATLAS_TOOLS_DIR). main is unchanged." >&2; exit 5
   fi
@@ -354,7 +368,7 @@ fi
 
 if [ ${#todo[@]} -eq 0 ]; then
   for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
-  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}." >&2; done
+  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}." >&2; why_lines "$i"; done
   echo "Undoing the merge: main stays at $(git rev-parse --short "$before"), where it was." >&2
   exit 5
 fi
@@ -365,6 +379,8 @@ sha="$(git rev-parse --short=7 HEAD)"
 if git update-ref -m "merge-ready: $what" refs/heads/main "$merged" "$before"; then
   back_to_main
   echo "main moved to $sha."
+  install_failed=0
+  ensure_installed || { install_failed=1; echo "FAILED: main moved, but node_modules here doesn't match its package-lock.json; local checks would run old versions." >&2; }
 else
   back_to_main
   echo "main moved while the checks ran (now $(git rev-parse --short main)): it is left as it is, without $sha. Rerun merge-ready." >&2
@@ -452,7 +468,8 @@ echo "Time: ${SECONDS}s in all${cloud_wait:+, ${cloud_wait}s waiting on the clou
 for i in "${todo[@]}"; do echo "Linear (${C[$i]}): Ready to Ship, merged ${SHA[$i]}."; done
 for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
 if [ ${#bad[@]} -gt 0 ]; then
-  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; done
+  for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; why_lines "$i"; done
   exit 5
 fi
 [ ${#dropped[@]} -eq 0 ] || exit 5
+[ "$install_failed" = 0 ] || exit 9

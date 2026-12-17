@@ -1,6 +1,9 @@
 {
   "slug": "springfield-il",
   "officialName": "SMTD",
+  "fullNames": [
+    "Sangamon Mass Transit District"
+  ],
   "displayArea": "Springfield, IL",
   "nameQualifier": "Springfield IL",
   "websiteUrl": "https://www.smtd.org",

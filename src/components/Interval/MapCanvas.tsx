@@ -328,7 +328,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   useSelectionFraming(mapRef, mapLoaded, {
     // CIV-5990: a Studio page's open route styles the map but never frames it (CIV-5737).
     agencies, layers, selectedAgencySlug, selectedRoute: pageView ? selectedRoute : mapSelectedRoute, selectedStop, initialOnDemandSlug,
-    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding,
+    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding, frameCard: liveCardRef,
     // A Live vehicle card frames its vehicle; the route it belongs to must not refit over that.
     vehicleCardOpen: !selectedRoute && !!liveOverlay?.vehicleCardId,
     stopFromVehicleCard: vehicleCardStop,
@@ -351,6 +351,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     // CIV-6107: Live's gaps-now answers (main Live's, Studio's), so its lines take the live gaps' colours; off outside Live,
     // where the schedule's colours return at once.
     liveGaps: liveRoutesOnly || pageView ? liveOverlay?.gapsByAgency : undefined,
+    onlyRoutes: liveOverlay?.onlyRoutes ?? null,
   });
   // CIV-1567 (beta): entering History, the map keeps its old picture until it has redrawn for History's agencies.
   const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, true);

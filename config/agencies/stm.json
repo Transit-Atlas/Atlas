@@ -1,6 +1,9 @@
 {
   "slug": "stm",
   "officialName": "STM",
+  "fullNames": [
+    "Société de transport de Montréal"
+  ],
   "nameQualifier": "Montréal",
   "shortName": "STM",
   "displayArea": "Montréal",

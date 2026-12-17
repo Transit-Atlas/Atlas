@@ -12,7 +12,7 @@ import {
   type RouteSearchResult,
   type StopSearchResult,
 } from '../../utils/searchResults';
-import { TRANSITION_BASE, Z_PANEL, Z_DROPDOWN, sidebarFrameStyle, sidebarCardFrame } from '../../styles';
+import { TRANSITION_BASE, Z_PANEL, Z_DROPDOWN, compareCardPlace, sidebarFrameStyle, sidebarCardFrame } from '../../styles';
 import { compareSearchMaxWidth } from '../../mapOverlayLayout';
 import { DisambiguationPanel } from './panels/DisambiguationPanel';
 import { StopCard } from './panels/StopCard';
@@ -527,6 +527,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             filteredStopRoutes={filteredStopRoutes as StopRoute[]}
             stopRoutes={stopRoutes as StopRoute[]}
             period={period}
+            day={currentDay}
             nearbyConnections={nearbyConnections as NearbyConnection[]}
             liveStop={FEATURES.live && currentStop.agencySlug && currentStop.stopId
               ? { slug: currentStop.agencySlug as string, stopId: currentStop.stopId as string, lat: currentStop.lat as number, lon: currentStop.lon as number }
@@ -611,8 +612,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
         className={sidebarCardFrame(panelVisible)}
         style={{
           ...sidebarFrameStyle(sidebarLeft, matchSearchBarWidth ? searchBarWidth : undefined),
-          top: `${compareTop}px`,
-          maxHeight: `calc(100vh - ${compareTop! + 64}px)`,
+          ...compareCardPlace(compareTop!),
           // Map B starts half a gap past the middle (the maps sit 4px apart).
           '--sidebar-left': `calc(50% + 2px + ${COMPARE_PANEL_LEFT}px)`,
         } as React.CSSProperties}
