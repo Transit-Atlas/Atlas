@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **How far apart the TTC's vehicles are comes up sooner**: since it covers every route, a fresh reading took about 15 seconds, most of it spent placing each vehicle on its line.
 - **Search results come up sooner on a slow connection**: a search now downloads only the routes it could match, not every route in Canada and the United States.
 - **Search finds agencies by their full name, not only their letters**: "société de transport de Montréal" now finds the STM and "Southeastern Pennsylvania" finds SEPTA, on the site and in the MCP.
 - **Every search box finds a name however it's typed**: "societe" missed Société de transport de Montréal, "50-U" missed Guelph's 50 U, and North Station couldn't be found from another city.
