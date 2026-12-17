@@ -53,10 +53,10 @@ function importsOf(file, text) {
 }
 
 const graphs = new Map();
-/** Every repo file in `entry`'s import graph, `entry` included. */
-export function importGraph(entry) {
+/** Every repo file in the import graph of the test at `entry` (holding `text`), `entry` included. */
+export function importGraph(entry, text) {
   if (graphs.has(entry)) return graphs.get(entry);
-  const seen = new Set(); const stack = [normalize(entry)];
+  const seen = new Set([normalize(entry)]); const stack = importsOf(entry, text);
   while (stack.length) {
     const f = stack.pop();
     if (seen.has(f)) continue;
@@ -113,7 +113,7 @@ export function guardReason(path, text, rootFiles) {
   if (RUNTIME_IMPORT.test(text)) return 'imports code by a path built at run time';
   if (!READS.test(text)) return null;
   if (WALKS.test(text)) return 'walks the repo';
-  const outside = namedPaths(path, text, rootFiles).find(({ files }) => !files.some(f => importGraph(path).has(f)));
+  const outside = namedPaths(path, text, rootFiles).find(({ files }) => !files.some(f => importGraph(path, text).has(f)));
   return outside ? `reads ${outside.p}, which it doesn't import` : null;
 }
 
@@ -139,7 +139,7 @@ export function listReason(path, text, rootFiles) {
   if (why) return why;
   if (!READS.test(text)) return null;
   if (!readsAreSpelledOut(text)) return 'reads paths built at run time';
-  const outside = spelledOutReads(path, text).find(f => !NOT_REPO.test(f) && !importGraph(path).has(f));
+  const outside = spelledOutReads(path, text).find(f => !NOT_REPO.test(f) && !importGraph(path, text).has(f));
   return outside ? `reads ${outside}, which it doesn't import` : null;
 }
 
