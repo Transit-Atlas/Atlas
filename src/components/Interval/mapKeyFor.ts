@@ -9,17 +9,17 @@ export type LineColours = 'frequency' | 'frequencyNow' | null;
  * never by which page it is: the main map left the key out on Studio's pages, so Studio's Live never had Live's. A page drawn
  * on the map says what its lines are coloured by (PageMapOverlay.lineColours, which it can't leave out).
  */
-export function mapKeyFor({ shown, nightService, live, page }: {
+export function mapKeyFor({ shown, ownKey, live, page }: {
   /** Settings, "Show map legend". */
   shown: boolean;
-  /** Night service draws its own lines, not these colours. */
-  nightService: boolean;
+  /** Night and Frequent Service draw lines in their own colours, with their own key (ResearchLegend). */
+  ownKey: boolean;
   /** Live is on over the main map. */
   live: boolean;
   /** The page drawn on the map and its lines' colours; null on the main map itself. */
   page: { lineColours: LineColours } | null;
 }): LineColours {
-  if (!shown || nightService) return null;
+  if (!shown || ownKey) return null;
   if (page) return page.lineColours;
   return live ? 'frequencyNow' : 'frequency';
 }

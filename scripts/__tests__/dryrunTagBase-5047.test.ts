@@ -37,3 +37,19 @@ describe('dry-run tag base (CIV-5047)', () => {
     expect(compare.run).toMatch(/rev-parse HEAD\)" = "\$BASE"/);
   });
 });
+
+describe('dry-run tag run date (CIV-6050)', () => {
+  const fn = plan.slice(plan.indexOf('run_at_of() {'), plan.indexOf('\n  }', plan.indexOf('run_at_of() {')) + 4);
+  const runAt = (message: string) => {
+    try { return { ok: true, out: execFileSync('bash', ['-c', `${fn}\nrun_at_of`], { env: { ...process.env, message }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() }; }
+    catch { return { ok: false, out: '' }; }
+  };
+  it('reads the tag\'s run date, and falls back to now without one', () => {
+    expect(runAt('base=abc1234\nrun_at=2026-12-21T06:00:00Z')).toEqual({ ok: true, out: '2026-12-21T06:00:00Z' });
+    expect(runAt('base=abc1234')).toEqual({ ok: true, out: '' });
+    expect(plan).toContain('run_at="${run_at_named:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"');
+  });
+  it('stops on a run date that is not a real UTC time', () => {
+    for (const bad of ['2026-12-21', '2026-12-21T06:00:00', '2026-02-30T06:00:00Z', '2026-13-01T06:00:00Z', 'monday', '', '2026-12-21T06:00:00Z; echo x']) expect(runAt(`run_at=${bad}`).ok, bad).toBe(false);
+  });
+});

@@ -1,4 +1,5 @@
 import type { Map as MaplibreMap, MapGeoJSONFeature } from 'maplibre-gl';
+import { PART_PERIOD_ROUTES_LAYER } from './routeStyle';
 
 /**
  * Every map layer that draws a route's line (CIV-989). The "routes in view" counter, its list, Compare's route counts and
@@ -7,6 +8,7 @@ import type { Map as MaplibreMap, MapGeoJSONFeature } from 'maplibre-gl';
  * Hit layers are invisible click targets and are left out.
  */
 export const DRAWN_ROUTE_LAYERS = [
+  PART_PERIOD_ROUTES_LAYER,
   'overview-routes-layer',
   'routes-layer',
   'local-routes-layer',

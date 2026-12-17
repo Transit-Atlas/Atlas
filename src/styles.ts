@@ -130,6 +130,11 @@ export const SCROLL_BELOW_HEADER = 'scroll-mt-[calc(var(--page-header-h,3.25rem)
 /** The bottom map pills' height (About Atlas, What's New, Feedback, the OpenStreetMap credit, counts); the map key's colour bar uses it too (CIV-4910). 28px at the 14px root; 32px on phones, as tall as the round map buttons. */
 export const MAP_PILL_HEIGHT = 'h-8 max-sm:h-[32px]';
 export const MAP_BADGE = 'flex items-center gap-1.5 bg-[var(--bg-panel)] backdrop-blur-md border border-[var(--border-primary)] rounded-full px-3';
+/** The map key's pill (CIV-4910): it clips its colours to its own ends and has no border, which would show as a rim round them. */
+export const MAP_KEY_PILL = 'flex w-max max-w-full items-stretch overflow-hidden rounded-full';
+/** Its white part: MAP_BADGE's surface and border, on the left end only, meeting the first colour in a straight edge.
+ *  Where a phone has no room for it all, the unit drops under the word, so the last colour is never cut off. */
+export const MAP_KEY_PILL_HEADING = 'flex min-w-min flex-wrap content-center items-center gap-x-[0.3em] leading-none rounded-l-full border border-r-0 border-[var(--border-primary)] bg-[var(--bg-panel)] backdrop-blur-md pl-3 max-sm:pl-2.5 pr-2 max-[24.3125rem]:pr-1 text-xs whitespace-nowrap text-[var(--text-muted)]';
 export const MAP_BADGE_COUNT = 'text-xs font-black text-[var(--text-primary)]';
 /**
  * A 44px tap area on phones for a control drawn smaller (a 25px pill), without changing how it looks: an invisible
@@ -259,8 +264,8 @@ export const SIDEBAR_CARD = `${SIDEBAR_CARD_SLOT} ${Z_PANEL}`;
 // CIV-4612: one step above the map's overlays, so the map's footer ("0 routes, 0 agencies" for the hidden map) no longer shows
 // over the page; the top bar (Z_HEADER) stays above it.
 export const MAP_APP_PAGE = `fixed inset-0 ${Z_PANEL_RAISED} overflow-y-auto bg-[var(--bg-app)] text-[var(--text-primary)]`;
-/** The centred column of a MAP_APP_PAGE, starting below the app's top bar. */
-export const MAP_APP_PAGE_COLUMN = 'mx-auto flex w-full max-w-3xl flex-col px-4 pt-20 pb-10 sm:px-6';
+/** The centred column of a MAP_APP_PAGE, starting below the app's top bar, however many rows its buttons take (CIV-6286). */
+export const MAP_APP_PAGE_COLUMN = 'mx-auto flex w-full max-w-3xl flex-col px-4 pt-20 sm:pt-[calc(5rem+var(--map-top-bar-extra,0px))] pb-10 sm:px-6';
 /** Every sidebar card's tallest size: it stops above the bottom pills, on sm and up however far the footer row wraps,
  *  and its list scrolls inside. */
 export const SIDEBAR_CARD_MAX_H = `${SIDEBAR_CARD_BOTTOM_LIMIT} max-sm:max-h-[calc(100dvh-118px)] ${SIDEBAR_CARD_MAX_H_BELOW_CONSENT}`;
@@ -275,6 +280,12 @@ export function sidebarCardFrame(visible: boolean, { z = Z_PANEL, extra = '' }: 
 
 /** Fallback sidebar left offset (px) — used until ResizeObserver measures the real position */
 export const SIDEBAR_LEFT_FALLBACK = 182;
+
+/** Compare: map B's card under its filter pill, which starts lower where the top bar's buttons wrap (CIV-6286), and the height left. */
+export const compareCardPlace = (top: number) => ({
+  top: `calc(${top}px + var(--map-top-bar-extra, 0px))`,
+  maxHeight: `calc(100vh - ${top + 64}px - var(--map-top-bar-extra, 0px))`,
+});
 
 /**
  * Inline placement every sidebar card shares: its left edge (--sidebar-left, the fallback until the

@@ -9,7 +9,7 @@ import { LiveDestinationRows } from '../live/liveVehicles/LiveDestinationRows';
 import { useSelectedRouteInfo } from '../live/liveVehicles/useSelectedRouteInfo';
 import { liveRouteDisplayName } from '../live/liveVehicles/useLiveRouteGroups';
 import { useVehicleCardReadings } from '../live/liveVehicles/useVehicleCardReadings';
-import { useVehicleListFit } from '../live/liveVehicles/useVehicleListFit';
+import { useVehicleList } from '../live/liveVehicles/useVehicleList';
 import { vehicleCardBack } from '../live/liveVehicles/vehicleCardBack';
 import RouteCardTitle from '../../components/RouteCardTitle';
 import { useColorMode } from '../../hooks/useColorMode';
@@ -85,9 +85,9 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   useEffect(() => { if (rowGone) setOpenRow(null); }, [rowGone, setOpenRow]);
   const toggleRow = (key: string) => setOpenRow(openRow === key ? null : key);
   const routeLayer = useCallback((s: string) => (s === slug ? geo ?? undefined : undefined), [slug, geo]);
-  const { allListed, vehicleListRef, shownVehicles, hiddenVehicles } = useVehicleListFit({ destination: openRow, vehiclesByDirection: groups, listVehicles: vehicles, selectedGroup: routeId, routeLayer, selectedRoute: routeKey, selectedDirection: openRow, fit: false });
+  const { allListed } = useVehicleList({ destination: openRow, vehiclesByDirection: groups, listVehicles: vehicles, selectedGroup: routeId, routeLayer, selectedRoute: routeKey, selectedDirection: openRow });
   const colorMode = useColorMode();
-  const vehicleList = <LiveVehicleList listRef={vehicleListRef} shownVehicles={shownVehicles} hiddenVehicles={hiddenVehicles} colorMode={colorMode} selectedRouteModeWord={modeWord} onVehicleClick={buses.openVehicle} />;
+  const vehicleList = <LiveVehicleList vehicles={allListed} colorMode={colorMode} selectedRouteModeWord={modeWord} onVehicleClick={buses.openVehicle} />;
   // The open vehicle, on this route's own panel only.
   const cardVehicle = card && buses.card ? vehicles.find(v => v.id === buses.card!.id) ?? null : null;
   const readings = useVehicleCardReadings(routeId, cardVehicle);

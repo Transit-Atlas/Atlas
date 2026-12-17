@@ -61,8 +61,9 @@ import { basename, resolve } from 'node:path';
 import './loadEnv.js';
 import { downloadFeedBuffer, loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type AgencyProcessingOptions } from './agencyFeeds.js';
 import { loadFareOverrides, manualBaseFareFor, type FareOverrides } from './fareOverrides.js';
-import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects, r2Put } from './r2.js';
-import { feedPeriodStart, recordedFeedExpiry, stampReprocessedFeedExpiry } from './refreshMeta.js';
+import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects, r2Put, rawFeedDigest } from './r2.js';
+import { serviceWeekRead } from './serviceWeekKey.js';
+import { feedPeriodStart, rawArchiveKeyDigest, recordedFeedExpiry, stampReprocessedFeedExpiry } from './refreshMeta.js';
 import { timetableContentKey } from './feedPeek.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import { runWithConcurrency } from './utils.js';
@@ -77,17 +78,23 @@ import {
   blockReason,
   buildGateReport,
   cachedSummaryReader,
+  acceptCalendarSwitch,
   acceptSameWeekDrop,
+  carriedServiceOf,
   dropIsDayCountsOnly,
   evaluateRun,
   formatGateSummary,
   gateRunId,
   gateOverridesForRun,
+  hasRedHeadwayShift,
+  isSameFeedCalendarSwitch,
   releaseBaselineReader,
   summarizeArtifact,
   unknownOverrideSlugs,
+  withCarriedService,
   writeGateReport,
   type ArtifactSummary,
+  type CalendarSwitchWeeks,
   type GateCandidate,
   type RecordedSameWeek,
   type SameWeekLive,
@@ -124,6 +131,12 @@ interface Agency extends AgencyProcessingOptions {
   /** CIV-5516 (a): the processing-settings key these files were built with (processConfigKey, CIV-5468). */
   lastProcessConfigKey?: string | null;
   sameWeekDrop?: RecordedSameWeek | null;
+  /** The service week the live files were read for, and the timetable they hold (the refresh's keys, CIV-5547). */
+  lastServiceWeek?: string | null;
+  lastTimetableKey?: string | null;
+  calendarSwitchMatch?: (CalendarSwitchWeeks & { refreshedAt: string }) | null;
+  region?: string | null;
+  nextServiceDatesSkipWeekendEvents?: boolean;
   lastRefreshedAt?: string | null;
   /** When Atlas first obtained the current main feed file (YYYYMMDD). */
   feedObtainedAt?: string | null;
@@ -161,7 +174,7 @@ class Refusal extends Error {}
 
 /** Gate inputs per processed agency, kept out of the JSON report. */
 // sameWeek (CIV-4814): the live feed read on this run's week, where the live output's week made a day-count drop.
-const gateInputs = new Map<string, { candidate: GateCandidate; live: ArtifactSummary | null; sameWeek?: SameWeekLive | null }>();
+const gateInputs = new Map<string, { candidate: GateCandidate; live: ArtifactSummary | null; sameWeek?: SameWeekLive | null; calendarSwitch?: CalendarSwitchWeeks | null }>();
 // Live data for the drop and gate checks: the public release first (CIV-522).
 const readBaseline = releaseBaselineReader(r2Get);
 /**
@@ -296,7 +309,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const sameWeek = live && dropIsDayCountsOnly(live.counts, next.counts)
       ? await sameWeekLiveCounts(agency as AgencyEntry, agency.lastRawArchiveKey, result.serviceWeekStart, message => process.stdout.write(`  ${message}`))
       : null;
-    gateInputs.set(agency.slug, { sameWeek, candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center } }, live });
+    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
@@ -308,7 +321,8 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
 
     const agencyDir = resolve(outputDir, agency.slug);
     mkdirSync(agencyDir, { recursive: true });
-    writeFileSync(resolve(agencyDir, `${agency.slug}.json`), result.geojson);
+    // CIV-6050: with the lines out for a holiday or a break, so a later file without them is held.
+    writeFileSync(resolve(agencyDir, `${agency.slug}.json`), withCarriedService(result.geojson, carriedServiceOf(live, next, gateInputs.get(agency.slug)!.candidate.service)));
     writeFileSync(resolve(agencyDir, `${agency.slug}-stops.json`), result.stopsJson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-corridors.json`), result.corridorsGeojson);
     writeFileSync(resolve(agencyDir, `${agency.slug}-trips.json`), result.tripsJson);
@@ -358,6 +372,21 @@ function writeStudioVehicles(slug: string, days: ServiceDays | null, feed: strin
 }
 
 /**
+ * CIV-5547's pass, as the refresh gives it (CIV-6050: without it a dry run held agencies no refresh would): the same file, or
+ * the same timetable in a new one, read for a week with other services. With the services unmoved it is our code that changed
+ * the figures, so it stays held.
+ */
+async function calendarSwitchOf(agency: Agency, body: Buffer): Promise<CalendarSwitchWeeks | null> {
+  // The key alone: the refresh adds '+w...' for the files it watches.
+  const live = agency.lastServiceWeek?.split('+')[0] ?? null;
+  const next = (await serviceWeekRead(body, undefined, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents }))?.key ?? null;
+  return live && next && isSameFeedCalendarSwitch({
+    liveDigest: rawArchiveKeyDigest(agency.lastRawArchiveKey), nextDigest: rawFeedDigest(body), liveWeek: live, nextWeek: next,
+    liveTimetableKey: agency.lastTimetableKey, nextTimetableKey: timetableContentKey(body),
+  }) ? { live, next } : null;
+}
+
+/**
  * Run the release diff gate over every processed agency before any R2 write.
  * Blocked agencies become refusals and their local output is removed, so a
  * preview build from outputDir matches what would be published.
@@ -376,6 +405,8 @@ async function gateProcessedRows(rows: ReportRow[], registry: Agency[]): Promise
   for (const row of processed) {
     const input = gateInputs.get(row.slug)!;
     if (input.sameWeek) sameWeekFlags = acceptSameWeekDrop(sameWeekFlags, row.slug, input.sameWeek, input.candidate.next.counts);
+    if (input.calendarSwitch && hasRedHeadwayShift(sameWeekFlags, row.slug)) sameWeekFlags = acceptCalendarSwitch(sameWeekFlags, row.slug, input.calendarSwitch);
+    else delete input.calendarSwitch;
   }
   const result = applyOverrides(sameWeekFlags, overrides);
   const report = buildGateReport(gateRunId(writeToR2 ? 'reprocess' : 'reprocess-dry'), 'reprocess-derived-artifacts', processed.map(row => row.slug), overrides, result);
@@ -423,7 +454,11 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
   const sameWeek = input?.sameWeek && !outputDropRefusal(input.sameWeek.counts, input.candidate.next.counts)
     ? { ...input.sameWeek, forCounts: input.candidate.next.counts }
     : null;
-  const recordSameWeek = (target: Agency) => { if (sameWeek) target.sameWeekDrop = sameWeek; else delete target.sameWeekDrop; };
+  const calendarSwitch = input?.calendarSwitch && agency.lastRefreshedAt ? { ...input.calendarSwitch, refreshedAt: agency.lastRefreshedAt } : null;
+  const recordSameWeek = (target: Agency) => {
+    if (sameWeek) target.sameWeekDrop = sameWeek; else delete target.sameWeekDrop;
+    if (calendarSwitch) target.calendarSwitchMatch = calendarSwitch; else delete target.calendarSwitchMatch;
+  };
   recordSameWeek(agency);
   qualityUpdates++;
   const configPath = resolve('config/agencies', `${agency.slug}.json`);

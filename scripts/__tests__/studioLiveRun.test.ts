@@ -143,9 +143,11 @@ describe('the cloud script (public repository)', () => {
     expect(src).toMatch(/startsWith\('studio-live\/runs\/'\)/);
   });
 
-  it('the workflow uploads no artifact, saves no cache, and schedules only behind STUDIO_LIVE_DAILY', () => {
+  it('the workflow uploads no artifact, saves no cache (CIV-6350: restores only the Live refresh archive), and schedules only behind STUDIO_LIVE_DAILY', () => {
     const wf = readFileSync(resolve(__dirname, '../../.github/workflows/studio-live-refresh.yml'), 'utf8');
-    expect(wf).not.toMatch(/upload-artifact|actions\/cache/);
+    expect(wf).not.toMatch(/upload-artifact|actions\/cache\/save|actions\/cache@/);
+    // CIV-6350: it may restore only live-report-refresh.yml's archive cache (positions the public refresh already fetched).
+    expect([...wf.matchAll(/uses: actions\/cache\/restore@\S+\n\s+with:\n\s+path: (.+)/g)].map(m => m[1])).toEqual(['${{ runner.temp }}/live-data/archive']);
     expect(wf).toMatch(/github\.event_name != 'schedule' \|\| vars\.STUDIO_LIVE_DAILY == '1'/);
     expect(wf).toMatch(/refs\/heads\/main/);
   });

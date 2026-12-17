@@ -33,7 +33,7 @@ const SENT: ReadonlyMap<string, Fits> = new Map<string, Fits>([
   [LIVE_ROUTE_URL.view.key, parsed(LIVE_ROUTE_URL.view, LIVE_MAP_URL.details)],
   [MAP_URL.day.key, parsed(MAP_URL.day, LIVE_ROUTE_URL.day)], [HISTORY_VIEW_URL.day.key, parsed(HISTORY_VIEW_URL.day)], [COMPARE_DAY_PARAM, parsed(MAP_URL.day)],
   [FREQUENT_URL.days.key, parsed(FREQUENT_URL.days)], [HISTORY_YEAR_PARAM, number],
-  [MAP_URL.period.key, parsed(MAP_URL.period)], [COMPARE_PERIOD_PARAM, parsed(MAP_URL.period)], [LIVE_ROUTE_URL.band.key, parsed(LIVE_ROUTE_URL.band)],
+  [MAP_URL.period.key, parsed(MAP_URL.period)], [COMPARE_PERIOD_PARAM, parsed(MAP_URL.period)], ...(LIVE_ROUTE_URL.band.aliases ?? []).map(k => [k, parsed(LIVE_ROUTE_URL.band)] as [string, Fits]),
   [FREQUENT_URL.window.key, parsed(FREQUENT_URL.window)],
   [MAP_URL.headway.key, parsed(MAP_URL.headway)], [COMPARE_HEADWAY_PARAM, parsed(MAP_URL.headway)],
   [MAP_URL.hideSpan.key, number], [MAP_URL.hideLimited.key, number], [MODES_PARAM, word], [APP_URL.hideLowQuality.key, number],
@@ -53,6 +53,12 @@ export const NEVER_SENT: readonly string[] = [
 /** Whether a setting can go to a visit counter at all. */
 export const sentToAnalytics = (key: string): boolean => SENT.has(key);
 
+/** Whether a setting is sent with this value. */
+function fits(key: string, value: string): boolean {
+  const rule = SENT.get(key);
+  return typeof rule === 'function' && rule(value);
+}
+
 /** An Atlas address as the visit counters get it. A relative one stays relative; one that can't be read becomes ''. */
 export function analyticsAddress(href: string): string {
   let u: URL;
@@ -62,7 +68,7 @@ export function analyticsAddress(href: string): string {
   } catch {
     return '';
   }
-  const kept = new URLSearchParams([...u.searchParams].filter(([key, value]) => SENT.get(key)?.(value)));
+  const kept = new URLSearchParams([...u.searchParams].filter(([key, value]) => fits(key, value)));
   const search = kept.size ? `?${kept}` : '';
   // A page's own section (#frequency); anything else after # is left out.
   const hash = /^#[\w-]{1,60}$/.test(u.hash) ? u.hash : '';

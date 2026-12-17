@@ -3,8 +3,8 @@ import type { ShapeProperties } from '../../../../../shared/cardTypes';
 import { evaluateMapFilter, routeFilterTileProps } from '../../../../../shared/routeHeadwayFilter';
 import { normalizeRouteFilterFeatures } from '../../../../../shared/routeFilterNormalize';
 import { buildTileHeadwayFilterClause } from '../../../../../shared/tileFilterExprs';
-import { buildRouteTileFilter } from '../../../../../shared/routeTileFilter';
-import { PART_PERIOD_LINE_OPACITY_BY_ZOOM, partPeriodLineFilter } from '../routeStyle';
+import { buildRouteTileFilter, partPeriodLineFilter, routeFeaturePassesMapFilter } from '../../../../../shared/routeTileFilter';
+import { PART_PERIOD_LINE_OPACITY_BY_ZOOM } from '../routeStyle';
 import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../../shared/rules/limits';
 import cta35 from '../../../../../shared/__tests__/fixtures/cta-35-weekday.json';
 
@@ -40,6 +40,20 @@ describe('the faded part-period layer (CIV-4269)', () => {
       expect(evaluateMapFilter(filter(Infinity), tile)).toBe(false);
       expect(evaluateMapFilter(partPeriodLineFilter('late', filter(Infinity), Infinity), tile)).toBe(true);
       expect(evaluateMapFilter(partPeriodLineFilter('late', filter(30), 30), tile)).toBe(false);
+    }
+  });
+
+  it('counts them where the map draws them, and only when asked to (CIV-6342)', () => {
+    const marked = tileLines().filter(l => l.partPeriodLineByPeriod?.late);
+    const counted = (line: ShapeProperties, change: object = {}) => routeFeaturePassesMapFilter({ ...line, day: 'Weekday' },
+      { agencies: new Set(['cta']), day: 'Weekday', period: 'late', maxHeadway: Infinity, modes: new Set<number>(), partPeriodLines: true, ...change }, 'cta');
+    for (const line of marked) {
+      expect(counted(line)).toBe(true);
+      expect(counted(line, { partPeriodLines: false })).toBe(false);
+      expect(counted(line, { maxHeadway: 30 })).toBe(false);
+      expect(counted(line, { day: 'Sunday' })).toBe(false);
+      expect(counted(line, { agencies: new Set(['metra']) })).toBe(false);
+      expect(counted(line, { modes: new Set([1]) })).toBe(false);
     }
   });
 
