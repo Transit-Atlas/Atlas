@@ -92,9 +92,15 @@ export const MAP_COUNTS_COMPARE_SLOT = `sm:fixed sm:${R.edge} sm:${E.footerRight
 export function compareSearchMaxWidth(left: number): string {
   return `calc(50vw - 2px - 1.5rem - ${left}px)`;
 }
-/** On the top bar in Compare, in windows too narrow for it: a folded tab's name doesn't unfold on hover or focus, where it
- *  pushed the Mode and Agencies buttons over each other (CIV-6323). The tab's tooltip still names it. */
-export const COMPARE_TABS_STAY_FOLDED = 'max-[950px]:[&_[data-tab-folded]]:!grid-cols-[0fr] max-[950px]:[&_[data-tab-folded]]:!opacity-0 max-[950px]:[&_button:has([data-tab-folded])]:!gap-0 max-[950px]:[&_button:has([data-tab-folded])]:!pr-2.5';
+/** On the top bar in Compare, in windows too narrow for it: a folded tab's name shows as a small label just under its button,
+ *  at once on hover or keyboard focus. Unfolding in the row, as elsewhere, pushed the Mode and Agencies buttons over each other
+ *  (CIV-6323), and CIV-398 asks that the name never moves its neighbours. */
+export const COMPARE_TAB_NAMES_BELOW = [
+  'max-[1023px]:[&_button:has([data-tab-folded])]:relative max-[1023px]:[&_button:has([data-tab-folded])]:!gap-0 max-[1023px]:[&_button:has([data-tab-folded])]:!pr-2.5',
+  'max-[1023px]:[&_[data-tab-folded]]:absolute max-[1023px]:[&_[data-tab-folded]]:w-max max-[1023px]:[&_[data-tab-folded]]:left-1/2 max-[1023px]:[&_[data-tab-folded]]:top-full max-[1023px]:[&_[data-tab-folded]]:z-20 max-[1023px]:[&_[data-tab-folded]]:mt-1.5 max-[1023px]:[&_[data-tab-folded]]:-translate-x-1/2',
+  'max-[1023px]:[&_[data-tab-folded]]:!grid-cols-[1fr] max-[1023px]:[&_[data-tab-folded]]:![transition:none] max-[1023px]:[&_[data-tab-folded]]:pointer-events-none',
+  'max-[1023px]:[&_[data-tab-folded]]:rounded-md max-[1023px]:[&_[data-tab-folded]]:border max-[1023px]:[&_[data-tab-folded]]:border-[var(--border-primary)] max-[1023px]:[&_[data-tab-folded]]:bg-[var(--bg-header)] max-[1023px]:[&_[data-tab-folded]]:px-2 max-[1023px]:[&_[data-tab-folded]]:py-1 max-[1023px]:[&_[data-tab-folded]]:text-[var(--text-primary)]',
+].join(' ');
 /** Compare (sm and up): the room the top bar keeps for the search box, up to just past the divider. The box itself stops
  *  before the divider (above), so keeping its full width left empty space that pushed the Mode and Agencies buttons over
  *  each other and off the screen under about 750px (CIV-6323). `min` is the box's usual narrowest width. */

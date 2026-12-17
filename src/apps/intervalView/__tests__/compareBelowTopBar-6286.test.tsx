@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COMPARE_TABS_STAY_FOLDED, MAP_BELOW_TOP_BAR_DESKTOP, MAP_OVERLAY_VARS, compareSearchMaxWidth, compareSearchRoom, topBarExtra } from '../../../mapOverlayLayout';
+import { COMPARE_TAB_NAMES_BELOW, MAP_BELOW_TOP_BAR_DESKTOP, MAP_OVERLAY_VARS, compareSearchMaxWidth, compareSearchRoom, topBarExtra } from '../../../mapOverlayLayout';
 import { compareCardPlace, MAP_APP_PAGE_COLUMN } from '../../../styles';
 import { ModeTabLabel } from '../../../components/ModeTabLabel';
 import { CompareSideSlot } from '../intervalParts';
@@ -36,10 +36,14 @@ describe('Compare leaves the Mode and Agencies buttons room in a narrow window',
     expect(compareSearchMaxWidth(149)).toBe('calc(50vw - 2px - 1.5rem - 149px)');
   });
 
-  it("holds a folded tab's name shut there, and only a folded one's", () => {
+  it("shows a folded tab's name under its button there, out of the row (CIV-398: never moves its neighbours), and only a folded one's", () => {
     const { container } = render(<><ModeTabLabel collapsed>History</ModeTabLabel><ModeTabLabel collapsed={false}>Compare</ModeTabLabel></>);
     expect([...container.querySelectorAll('[data-tab-folded]')].map(e => e.textContent)).toEqual(['History']);
-    expect(COMPARE_TABS_STAY_FOLDED).toContain('[data-tab-folded]');
-    expect(readFileSync('src/appView/AppHeaderBar.tsx', 'utf8')).toContain("compareActive ? COMPARE_TABS_STAY_FOLDED : ''");
+    expect(COMPARE_TAB_NAMES_BELOW).toContain('[&_[data-tab-folded]]:absolute');
+    expect(COMPARE_TAB_NAMES_BELOW).toContain('[&_[data-tab-folded]]:top-full');
+    expect(COMPARE_TAB_NAMES_BELOW).toContain('[&_[data-tab-folded]]:w-max');
+    expect(COMPARE_TAB_NAMES_BELOW).not.toContain('opacity');
+    expect(container.querySelector('[data-tab-folded]')?.className).toMatch(/group-hover\/tab:opacity-100.*group-focus-visible\/tab:opacity-100/);
+    expect(readFileSync('src/appView/AppHeaderBar.tsx', 'utf8')).toContain("compareActive ? COMPARE_TAB_NAMES_BELOW : ''");
   });
 });

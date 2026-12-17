@@ -7,7 +7,7 @@ import ModeTab from '../components/ModeTab';
 import SearchClearButton from '../components/ui/SearchClearButton';
 import AtlasLogo from '../components/AtlasLogo';
 import { MAP_TOP_BAR_SLOT, TOP_BAR_PILL_SURFACE, TOP_BAR_ICON_BTN, FLOATING_CARD, SEARCH_BAR_WIDTH, SEARCH_BAR_MIN_WIDTH, TOP_BAR_KEEP_WIDTH, Z_HEADER, Z_MODAL_TOP, SEARCH_ICON, CARD_NOTE, TOP_BAR_DIVIDER } from '../styles';
-import { COMPARE_TABS_STAY_FOLDED, compareSearchMaxWidth, compareSearchRoom, MAP_OVERLAY_VARS, publishMapOverlayVar, topBarExtra } from '../mapOverlayLayout';
+import { COMPARE_TAB_NAMES_BELOW, compareSearchMaxWidth, compareSearchRoom, MAP_OVERLAY_VARS, publishMapOverlayVar, topBarExtra } from '../mapOverlayLayout';
 import { LIVE_MAP_TITLE } from '../../shared/liveWording';
 import { SEARCH_SHORT_PLACEHOLDER, HISTORY_BUTTON_ACTIVE_LABEL, HISTORY_BUTTON_LABEL, ABOUT_ATLAS, ATLAS_HOME_LABEL, ATLAS_HOME_PURPOSE, LIVE_TAB_LABEL, MORE_APPS_LABEL, COMPARE_LABEL, MORE_LABEL } from '../../shared/noticeCopy';
 import { type AppId } from '../../shared/appGate';
@@ -88,7 +88,7 @@ export function AppHeaderBar({
     return () => { observer.disconnect(); publishMapOverlayVar(MAP_OVERLAY_VARS.topBarExtra, null); };
   }, []);
   return (
-      <div ref={barRef} className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none ${compareActive ? COMPARE_TABS_STAY_FOLDED : ''}`} data-map-overlay="top-bar">
+      <div ref={barRef} className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none ${compareActive ? COMPARE_TAB_NAMES_BELOW : ''}`} data-map-overlay="top-bar">
       <div ref={headerLeftRef} className={`flex items-center gap-2 pointer-events-auto flex-1 ${TOP_BAR_KEEP_WIDTH} ${phoneSearchExpanded ? '' : 'max-w-[calc(100%-3rem)] mr-2'} sm:max-w-none sm:mr-0`}>
         {/* The logo is "home": it clears every selection, mode and URL parameter, like a fresh visit to "/". */}
         <AtlasLogo
