@@ -290,7 +290,45 @@ export function orderAlongRoute<V extends Pick<LiveVehicle, 'lat' | 'lon' | 'dir
 }
 
 /** One destination row the route card draws: its key (rowDirectionKey) and its direction. */
-export interface CardRowKey { key: string; directionId: number }
+export interface CardRowKey { key: string; directionId: number; /** The card's one row for both directions (#1916). */ bothDirections?: boolean }
+
+/**
+ * The card row a live figure belongs to: its destination (rowDirectionKey), else, for a row the agency gives no destination, the
+ * direction itself, where that row is its direction's only one (liveCardRowKeys). #1916: MiWay names no destinations, so its
+ * rows matched nothing and its buses read "to Direction 1" under the card's own Westbound row.
+ */
+export function cardRowKey(row: { headsign?: unknown; directionId?: number | null }, routeShortName: string, has: (key: string) => boolean): string | null {
+  const named = rowDirectionKey(row.headsign, routeShortName);
+  if (named || row.directionId == null) return named;
+  const direction = directionBranchFallback(row.directionId);
+  return has(direction) ? direction : null;
+}
+
+/**
+ * The destinations none of the card's rows carries that sit in their own direction's section, by direction (#1877, #1108):
+ * every vehicle in the group runs that one direction and its last stop is known. The one rule for Live's card and Studio's
+ * (CIV-6304). `drawn`: the directions the card draws now (liveCardDirections); a direction with no section keeps its
+ * destinations out, so the caller still lists them after the card (#1916: 3 of MiWay 101's 8 buses were in neither).
+ */
+export function directionSectionGroups(groups: ReadonlyMap<string, LiveVehicle[]>, rowKeys: ReadonlySet<string>, directionLabels: ReadonlyMap<number, string>, drawn: ReadonlySet<number>): Map<number, [string, LiveVehicle[]][]> {
+  const out = new Map<number, [string, LiveVehicle[]][]>();
+  for (const [key, vehicles] of orderDirectionGroups(groups, directionLabels)) {
+    const dir = vehicles[0]?.directionId;
+    if (rowKeys.has(key) || !rowlessGroupShown(key) || dir == null || !drawn.has(dir) || !vehicles.every(v => v.directionId === dir && v.lastStop)) continue;
+    (out.get(dir) ?? out.set(dir, []).get(dir)!).push([key, vehicles]);
+  }
+  return out;
+}
+
+/**
+ * The destinations listed after the card: every group no row carries (`claimed`) and no section holds (directionSectionGroups).
+ * With those two, every vehicle of the route is on the card once; only the Direction unclear group gets no row
+ * (rowlessGroupShown). Live's card and Studio's both read this (#1916).
+ */
+export function groupsAfterCard(groups: Iterable<readonly [string, LiveVehicle[]]>, claimed: ReadonlySet<string>, sections: ReadonlyMap<number, readonly (readonly [string, LiveVehicle[]])[]>): [string, LiveVehicle[]][] {
+  const inSections = new Set([...sections.values()].flat().map(([key]) => key));
+  return [...groups].filter(([key, vehicles]) => vehicles.length > 0 && rowlessGroupShown(key) && !claimed.has(key) && !inSections.has(key)).map(([key, vehicles]) => [key, vehicles]);
+}
 
 const words = (s: string) => s.toLowerCase().replace(/^to\s+/, '').split(/[\s&/,]+/).filter(Boolean);
 /** "St Clair" and "St Clair Station": one name is the other's first words. */
@@ -319,7 +357,7 @@ export function mergeIntoCardRows(groups: ReadonlyMap<string, LiveVehicle[]>, ro
     const dir = vs[0]?.directionId;
     const oneDir = dir != null && vs.every(v => v.directionId === dir);
     // A group with no single direction (the feed gives none) is matched by name among every row.
-    const pool = [...new Set(rows.filter(r => !oneDir || r.directionId === dir).map(r => r.key))];
+    const pool = [...new Set(rows.filter(r => !oneDir || r.bothDirections || r.directionId === dir).map(r => r.key))];
     const stops = [...new Set(vs.map(v => v.lastStop?.name).filter((n): n is string => !!n))];
     // "Broadview Ave", "Broadview & Queen" → "Broadview": the names' shared first words. A feed whose direction id
     // disagrees with the schedule's still finds its row by name among every row.

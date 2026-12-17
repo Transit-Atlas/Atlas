@@ -63,6 +63,14 @@ export function serviceWindowFolders(n: number, nowMs: number, clock: ServiceClo
   return out;
 }
 
+/**
+ * CIV-6350: whether a day folder (a UTC day) ends a whole day or more before `recordedFrom` (epoch seconds), so none of its
+ * snapshots can count. The extra day leaves room for any folder holding a snapshot dated a little past its own day.
+ */
+export function beforeRecordings(day: string, recordedFrom: number | null): boolean {
+  return recordedFrom != null && Date.parse(`${day}T00:00:00Z`) / 1000 + 2 * 86400 <= recordedFrom;
+}
+
 /** Dates from --days, or every date from --from to --to (inclusive). */
 export function datesFromArgs(args: Record<string, string | undefined>, clock: ServiceClock = TORONTO_CLOCK): string[] {
   if (args.days && /^\d+$/.test(args.days)) return serviceWindowFolders(Number(args.days), Date.now(), clock).map(f => f.day);
@@ -105,11 +113,12 @@ type Vehicle = { id: string; r: string; tripId?: string; lat: number; lon: numbe
 /**
  * One snapshot split by route: route -> its line for the day file. Routes in `always` get a line even with no vehicles
  * (as the old one-route fetcher wrote), so the analysis sees every snapshot time and does not read quiet spells as
- * feed outages. Snapshots at or after `cutBefore` (epoch seconds) are dropped.
+ * feed outages. Snapshots at or after `cutBefore` (epoch seconds), or before `from`, are dropped.
  */
-export function splitSnapshot(snap: { capturedAt?: number; ts?: number; vehicles?: Vehicle[] }, keep: (route: string) => boolean, cutBefore: number | null = null, always: Iterable<string> = []): Map<string, string> {
+export function splitSnapshot(snap: { capturedAt?: number; ts?: number; vehicles?: Vehicle[] }, keep: (route: string) => boolean, cutBefore: number | null = null, always: Iterable<string> = [], from: number | null = null): Map<string, string> {
   const ts = snap.capturedAt ?? snap.ts;
   if (cutBefore != null && (ts == null || ts >= cutBefore)) return new Map();
+  if (from != null && (ts == null || ts < from)) return new Map();
   const byRoute = new Map<string, unknown[][]>();
   for (const r of always) byRoute.set(r, []);
   for (const x of snap.vehicles ?? []) {
@@ -138,6 +147,8 @@ async function main() {
   // snapshots already hold the whole network; --routes all asks for the same).
   const only = !args.routes || args.routes === 'all' ? null : new Set(args.routes.split(','));
   const keep = (r: string) => !only || only.has(r);
+  // CIV-6311: nothing from before the agency's recordings count (a feed that was broken until then).
+  const recordedFrom = live.recordedFrom ? localServiceStart(live.recordedFrom, live.timeZone, live.serviceDayEndHour) : null;
   const concurrency = Number(args.concurrency ?? 12);
   const client = liveArchiveClient();
   if (!client) { console.error('live-fetch-archive: no R2 keys in .env.local'); process.exit(1); }
@@ -159,6 +170,9 @@ async function main() {
 
   const report: FetchDayReport[] = [];
   for (const { day, cutBefore } of folders) {
+    // CIV-6350: a folder wholly before the recordings count holds nothing splitSnapshot keeps; reading it anyway cost GRT
+    // 19 minutes (eleven empty days, one stuck 16 minutes).
+    if (beforeRecordings(day, recordedFrom)) { console.log('skip', day, '(before recordings count)'); continue; }
     const allMarker = resolve(dir, `.${fileSafe(agency)}-${fileSafe(day)}.all`);
     const marker = resolve(dir, `.${fileSafe(agency)}-${fileSafe(day)}.${routeSetTag}`);
     if (dayIsDone({ force: args.force === 'true', cutBefore, markerExists: existsSync(allMarker) || existsSync(marker) })) {
@@ -168,7 +182,7 @@ async function main() {
     }
     const started = Date.now();
     // CIV-2217: the recorder's v2 snapshots for an agency on it, v1 only before them (shared/liveArchiveDay.ts).
-    const read = await mapArchiveDay(agency, day, live.positionsPrefix(day), store, snap => splitSnapshot(snap, keep, cutBefore, only ?? []), { concurrency });
+    const read = await mapArchiveDay(agency, day, live.positionsPrefix(day), store, snap => splitSnapshot(snap, keep, cutBefore, only ?? [], recordedFrom), { concurrency });
     const parts = read.results;
     const snapshots = read.fromV2 + read.fromV1 + read.failed;
     const lines = new Map<string, string[]>();

@@ -46,7 +46,7 @@ export function filterDegradedFeeds(hiddenFeedAgencies: readonly Agency[], query
   return hiddenFeedAgencies
     .filter(agency => {
       const quality = agency.feedQuality!;
-      return searchFinds(query, [agency.name, ...(agency.cities ?? []), agency.displayArea ?? '', quality.status, ...quality.reasons.map(presentFeedQualityReason), ...feedQualityListItems(quality.reasons)]);
+      return searchFinds(query, [agency.name, ...(agency.fullNames ?? []), ...(agency.cities ?? []), agency.displayArea ?? '', quality.status, ...quality.reasons.map(presentFeedQualityReason), ...feedQualityListItems(quality.reasons)]);
     })
     .sort((a, b) => compareAgencyName(a.name, b.name) || a.slug.localeCompare(b.slug));
 }

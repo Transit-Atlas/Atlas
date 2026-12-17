@@ -1,6 +1,9 @@
 {
   "slug": "dash",
   "officialName": "DASH",
+  "fullNames": [
+    "Alexandria Transit Company"
+  ],
   "displayArea": "Alexandria",
   "nameQualifier": "Alexandria",
   "websiteUrl": "https://www.dashbus.com/",

@@ -1,6 +1,9 @@
 {
   "slug": "fred-transit",
   "officialName": "FXBGO!",
+  "fullNames": [
+    "Fredericksburg Regional Transit"
+  ],
   "displayArea": "Fredericksburg",
   "nameQualifier": "Fredericksburg",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/370",

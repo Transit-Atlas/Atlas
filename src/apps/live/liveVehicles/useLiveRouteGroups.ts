@@ -17,6 +17,20 @@ export function useLiveRouteGroups(
   layers: Record<string, GeoJSON.FeatureCollection>,
   localLayers: Record<string, GeoJSON.FeatureCollection>,
 ): RouteGroup[] {
+  // The routes' long names, from the layers alone: a poll (new vehicles) or a search keystroke must not
+  // rescan every feature of every loaded agency to relearn names that only change with the layers.
+  const routeNamesByKey = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const [slug, collection] of Object.entries({ ...localLayers, ...layers })) {
+      for (const feature of collection.features) {
+        const properties = feature.properties as { routeShortName?: string | null; routeLongName?: string | null } | null;
+        if (!properties?.routeShortName || !properties.routeLongName) continue;
+        names.set(buildRouteKey(slug, properties.routeShortName), properties.routeLongName);
+      }
+    }
+    return names;
+  }, [layers, localLayers]);
+
   // Filter + group by (agencySlug, routeShortName)
   return useMemo<RouteGroup[]>(() => {
     const q = searchFold(query);
@@ -35,15 +49,6 @@ export function useLiveRouteGroups(
       map.get(key)!.push(v);
     }
 
-    const routeNamesByKey = new Map<string, string>();
-    for (const [slug, collection] of Object.entries({ ...localLayers, ...layers })) {
-      for (const feature of collection.features) {
-        const properties = feature.properties as { routeShortName?: string | null; routeLongName?: string | null } | null;
-        if (!properties?.routeShortName || !properties.routeLongName) continue;
-        routeNamesByKey.set(buildRouteKey(slug, properties.routeShortName), properties.routeLongName);
-      }
-    }
-
     return [...map.entries()]
       .map(([key, vs]) => {
         const { agencySlug, routeId: routeShortName } = splitRouteKey(key);
@@ -55,5 +60,5 @@ export function useLiveRouteGroups(
         return { agencySlug, routeShortName, displayName, vehicles: vs, lateCount, earlyCount, dominantStatus };
       })
       .sort(compareLiveRoutes);
-  }, [allVehicles, query, layers, localLayers]);
+  }, [allVehicles, query, routeNamesByKey]);
 }

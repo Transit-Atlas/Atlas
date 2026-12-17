@@ -1,6 +1,6 @@
 // Overlap check for the map's fixed overlays (CIV-1011 #12, CIV-1136). Usage:
 //   node scripts/audit/check-overlay-overlap.mjs <baseUrl> [screenshotDir] [--scenes=frequency,history,...]
-// Needs a running dev server. At 360, 390, 768, 1024 and 1280 wide it opens each map scene: the Frequency map as a
+// Needs a running dev server. At 360, 390, 768, 820, 1024, 1280 and 1440 wide it opens each map scene: the Frequency map as a
 // default visitor, as one from a strict-consent country (so the analytics prompt shows), with the on-demand areas failing
 // to load (so the notice pill shows, CIV-1057), and with both; the map key switched on (with and without the notice);
 // Night; Frequent Service; History with an agency open (its year scrubber); Compare; and Live. It measures every overlay
@@ -23,10 +23,10 @@ const SCENES = [
   // An agency with several years, so the year scrubber shows (History is off on phones: the map shows instead).
   { name: 'history', path: '/apps/history?agency=marta', visitors: ['default'] },
   // Compare is off on phones (phoneModeFlags), so it starts at the sm width.
-  { name: 'compare', path: '/', visitors: ['default', 'loading', 'unlinked-loading', 'error'], minWidth: 640, open: page => page.getByRole('button', { name: 'Compare two maps' }).click() },
+  { name: 'compare', path: '/', visitors: ['default', 'loading', 'unlinked-loading', 'error'], minWidth: 640, open: page => page.getByRole('button', { name: 'Compare 2 maps' }).click() },
   { name: 'live', path: '/apps/live', visitors: ['default'] },
 ].filter(s => !only || only.includes(s.name));
-const WIDTHS = [360, 390, 768, 1024, 1280, 1440];
+const WIDTHS = [360, 390, 768, 820, 1024, 1280, 1440]; // 820: the top bar's buttons wrap onto a second row (CIV-6286)
 const HEIGHT = 900;
 const SETTLE_MS = 6000;
 
