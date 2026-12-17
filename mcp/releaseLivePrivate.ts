@@ -15,7 +15,7 @@
  * (#1801: built / too few days / no route ready / failed: <stage>). Child output goes
  * to --log (default <work>/private.log), which is never uploaded.
  *
- *   npx tsx mcp/releaseLivePrivate.ts [--dry-run] [--days 15] [--work <dir>] [--only <slug,...>]
+ *   npx tsx mcp/releaseLivePrivate.ts [--dry-run] [--days 15] [--work <dir>] [--only <slug,...> | --except <slug,...>] [--analysed <file>]
  * Env: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (reads the Live archives and atlas-archive, writes the
  * private bucket), R2_BUCKET_NAME (Live's published TTC files), R2_ARCHIVE_BUCKET_NAME, MCP_LIVE_BUCKET (the private bucket).
  */
@@ -34,8 +34,23 @@ import { getR2Client, privateLiveBucketName, requireEnv } from '../pipeline/r2';
 import type { AgencySummary } from '../shared/liveAgency';
 import { liveIndexPath, liveIndexWithKeptAgencies, liveSplitPaths, manifestWeeks, onlyLiveRunBlocked, slimRanking, staleLiveKeys, type LiveIndex, type LiveManifest } from './liveData';
 import { liveRunOptions, liveStepRunner } from '../scripts/lib/liveStepRunner';
+import { readStudioAnalysed } from '../scripts/studioLiveRun';
 
-const { dryRun, days, work, log, only } = liveRunOptions(process.argv.slice(2), 'mcp-live-private');
+const { opt, dryRun, days, work, log, only: onlyFlag } = liveRunOptions(process.argv.slice(2), 'mcp-live-private', { '--analysed': 'value', '--except': 'value' });
+// CIV-5878: with the Mac-only agencies (Spokane), into this private bucket only: the readers take them only on the Mac and for
+// the one tester link opened for them (shared/liveAccess.ts liveAnalysisReadable).
+const PUBLISHED_SLUGS = [...LIVE_ARCHIVE_SLUGS, ...MAC_ONLY_ANALYSIS_SLUGS.filter(s => !LIVE_ARCHIVE_SLUGS.includes(s))];
+// CIV-6363: --except ttc builds every agency but those (Studio's run, which has just analysed them); the TTC's own run is
+// --only ttc, right after Live's report publishes. Each keeps the other's entries in the index.
+const except = opt('--except')?.split(',');
+const only = except ? (onlyFlag ?? PUBLISHED_SLUGS).filter(s => !except.includes(s)) : onlyFlag;
+/**
+ * CIV-6363: the analysis Studio's Live run (scripts/studio/studio-live-cloud.ts) has just done on this runner, with the same
+ * scripts, window and timetables, so an agency it analysed is not analysed again here (41-49 minutes a day). An agency it
+ * did not analyse (paused, too few good days for Studio, failed) is analysed here as before.
+ */
+const analysedFile = opt('--analysed');
+const analysedBy = analysedFile && existsSync(analysedFile) ? readStudioAnalysed(readFileSync(analysedFile, 'utf8')) : {};
 
 const s3 = getR2Client();
 const PRIVATE = dryRun ? process.env.MCP_LIVE_BUCKET ?? '' : privateLiveBucketName();
@@ -97,7 +112,10 @@ async function fromPublished(slug: string): Promise<Built> {
 /** Any other agency: fetch its archive and timetables, run Live's analysis per route, keep the routes with enough good days. */
 function fromArchive(slug: string): Built {
   const files = new Map<string, unknown>();
-  const { outDir: out, shortOf, routes: analysed } = analyseArchivedAgency(slug, { work, days, run, lastError });
+  const done = analysedBy[slug];
+  const { outDir: out, shortOf, routes: analysed } = done
+    ? { outDir: done.outDir, shortOf: new Map(done.shortOf), routes: new Map(done.routes.map(([route, file, generatedAt]) => [route, { file, generatedAt, v3: (JSON.parse(readFileSync(file, 'utf8')) as { v3?: LiveV3 }).v3 }])) }
+    : analyseArchivedAgency(slug, { work, days, run, lastError });
   const short = (id: string) => shortOf.get(id) ?? id;
   const ready = new Map<string, { generatedAt: string; v3: LiveV3 }>();
   for (const [route, r] of analysed) if (r.v3 && liveFiguresReady(r.v3, liveRouteKey(slug, short(route)))) ready.set(route, { generatedAt: r.generatedAt ?? new Date().toISOString(), v3: r.v3 });
@@ -128,9 +146,6 @@ const kept: string[] = []; // agencies whose old files stay (build failed)
 let failed = 0;
 // #1801: why each agency has figures or not, as reason codes and counts only (public log; never routes or figures).
 const reasons: string[] = [];
-// CIV-5878: with the Mac-only agencies (Spokane), into this private bucket only: the readers take them only on the Mac and for
-// the one tester link opened for them (shared/liveAccess.ts liveAnalysisReadable).
-const PUBLISHED_SLUGS = [...LIVE_ARCHIVE_SLUGS, ...MAC_ONLY_ANALYSIS_SLUGS.filter(s => !LIVE_ARCHIVE_SLUGS.includes(s))];
 // Agencies this --only run did not build keep their previous entry; built and failed agencies are set in the loop below.
 Object.assign(index.agencies, liveIndexWithKeptAgencies(previous, PUBLISHED_SLUGS, only));
 for (const slug of PUBLISHED_SLUGS.filter(s => !only || only.includes(s))) {
@@ -165,6 +180,12 @@ if (dryRun) {
 } else try {
   const put = (Key: string, v: unknown) => s3.send(new PutObjectCommand({ Bucket: PRIVATE, Key, Body: JSON.stringify(v), ContentType: 'application/json', CacheControl: 'no-cache' }));
   for (const [k, v] of written) await put(k, v);
+  // CIV-6363: two runs write this index (the TTC's and Studio's), so the agencies this run left alone are taken from the index
+  // as it is now, not as it was when the run started.
+  if (only?.length) {
+    const latest = JSON.parse(await getText(PRIVATE, liveIndexPath) ?? 'null') as LiveIndex | null;
+    if (latest) Object.assign(index.agencies, liveIndexWithKeptAgencies(latest, PUBLISHED_SLUGS, only));
+  }
   await put(liveIndexPath, index);
   // A route or agency that dropped out stops being served: the index no longer lists it, and its old files go.
   // Agencies a --only run left alone are protected with the failed ones: their entries stay in the index above.
