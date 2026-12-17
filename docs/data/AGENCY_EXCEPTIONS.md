@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1232 config exceptions across 414 agencies (227 with reason, link and date); 39 in code.
+1233 config exceptions across 414 agencies (228 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -71,6 +71,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Feed kept by hand | `manualFeedSource` | 3 | 3 | 0 | 0 | 0 |
 | Live: a trip counts as run only after a timed stop | `liveDeliveredNeedsTimedStop` | 1 | 1 | 1 | 1 | 1 |
 | Live: stops keyed by the timetable's stop_code | `liveTimetableStopCodes` | 1 | 1 | 1 | 1 | 1 |
+| Live: recordings before this date left out | `liveRecordedFrom` | 1 | 1 | 1 | 1 | 1 |
 
 ## In code
 
@@ -1652,3 +1653,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | ttc | — | Live reads the TTC's surface GTFS (its trip numbers match the vehicle feed), which keys stops by its own stop_id and gives the map's stop_id as stop_code: Live… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1615 | 2026-12-13 |
+
+## Live: recordings before this date left out (`liveRecordedFrom`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| grt | 2026-12-15 | Until the evening of 2026-12-14 the Live recorder read GRT's frozen vehicle feed (stuck on 2026-02-17), whose trips no GRT timetable has: 0% of them matched on… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1804 | 2026-12-16 |
