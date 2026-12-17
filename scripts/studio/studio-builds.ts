@@ -21,7 +21,10 @@ import { STUDIO_VEHICLES_PASS_DIR } from '../../pipeline/studioVehiclesFile';
 import { arg } from '../lib/cliArg';
 
 type FeedSource = { archive: string } | { mdb: string };
-type Side = { feed: FeedSource; date: string };
+/** No date: the side reads the week the pipeline picks for that feed, as the map does (an after side on the map's feed). */
+type Side = { feed: FeedSource; date?: string };
+/** compare-feed-dates' --before/--after value: the zip, with @date only when the side pins one. */
+export const sideArg = (zip: string, side: Pick<Side, 'date'>): string => (side.date ? `${zip}@${side.date}` : zip);
 /**
  * vehicles.feed and anchor are a fallback: buses needed reads the feed the map's current release processed (the
  * agency's lastRawArchiveKey) unless `pinned` holds it on purpose (CIV-3172).
@@ -103,7 +106,7 @@ async function main(): Promise<void> {
       }
       const before = await fetchFeed(slug, b.before.feed);
       const after = await fetchFeed(slug, b.after.feed);
-      run('scripts/audit/compare-feed-dates.ts', ['--slug', slug, '--before', `${before}@${b.before.date}`, '--after', `${after}@${b.after.date}`, '--json', join(out, `${slug}-before-after.json`)]);
+      run('scripts/audit/compare-feed-dates.ts', ['--slug', slug, '--before', sideArg(before, b.before), '--after', sideArg(after, b.after), '--json', join(out, `${slug}-before-after.json`)]);
       console.log(`studio-builds: ${slug} done`);
     } catch (e) {
       failed.push(slug);

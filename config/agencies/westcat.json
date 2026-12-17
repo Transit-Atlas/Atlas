@@ -1,6 +1,9 @@
 {
   "slug": "westcat",
   "officialName": "WestCAT",
+  "fullNames": [
+    "Western Contra Costa Transit Authority"
+  ],
   "nameQualifier": "Pinole",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1393",
   "displayArea": "West Contra Costa",

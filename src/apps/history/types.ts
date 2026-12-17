@@ -51,4 +51,4 @@ export interface AgencyHistory {
 }
 
 /** The app's agency catalog: History names agencies from it, as the agency card and About list do. */
-export type HistoryAgencyCatalog = readonly { slug: string; name: string; cities?: string[]; displayArea?: string; nameQualifier?: string; parentAgency?: string }[];
+export type HistoryAgencyCatalog = readonly { slug: string; name: string; cities?: string[]; displayArea?: string; nameQualifier?: string; parentAgency?: string; fullNames?: string[] }[];

@@ -73,6 +73,8 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   /** #1692: a credit the feed's publisher requires (shared/feedCredits.ts), set from the feed URL at build time. */
   feedCredit?: FeedCreditKey;
   searchAliases?: string[];
+  /** CIV-6268: the official full name behind an agency Atlas names by its letters (STM). Search reads it; nothing shows it. */
+  fullNames?: string[];
   cities?: string[];
   timezone?: string | null;
   /** CIV-251: wins over the feed's agency_timezone (see shared/agencyTimezone.ts). */
@@ -98,7 +100,7 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
  */
 const CATALOG_FIELDS: Record<Exclude<keyof AgencyCatalogEntry, 'shows' | 'feedCredit'>, true> = {
   slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true,
-  region: true, cities: true, officialName: true, commonName: true, nameQualifier: true, searchAliases: true, websiteUrl: true,
+  region: true, cities: true, officialName: true, commonName: true, nameQualifier: true, searchAliases: true, fullNames: true, websiteUrl: true,
   lastFeedExpiry: true, noFeedEnd: true, noFeedEndRolling: true, timetableChangedAt: true, listingEndedOn: true,
   lastSupplementalFeeds: true, lastRefreshedAt: true, lastFeedCheckAt: true, expiredFeedCheckCount: true, expiredFeedCheckSince: true,
   rolloutNotice: true, pmtilesPending: true, issueUrl: true, issueUrls: true, overrideNote: true, overrideNoteRoutes: true,

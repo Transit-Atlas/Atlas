@@ -9,6 +9,8 @@ export interface FeedMetaFields {
   lastFeedExpiry?: string | null;
   /** CIV-1011 stage 4: the picked week's key at the last refresh (serviceWeekKey). */
   lastServiceWeek?: string | null;
+  /** CIV-6050: the last processing read a holiday or break week, so History still has the reading before it; gone once an ordinary week is saved. */
+  historyWaiting?: 'holiday' | 'break';
   /** When Atlas first obtained the current main feed file (YYYYMMDD); the listing-end safeguard reads it. */
   feedObtainedAt?: string | null;
   /** CIV-1011: the date most routes stopped being listed with nothing replacing them (YYYYMMDD); the agency shows Ryan's notice. Absent otherwise. */
@@ -50,6 +52,8 @@ export interface FeedMetaFields {
   /** CIV-4140: noFeedEnd set by hand for a feed whose far-future feed_info end is a placeholder the rule can't see. Holds
    * while the recorded expiry is still this date; a feed with any other end goes back to the rule. */
   noFeedEndFor?: string;
+  /** CIV-6256 (Athens, Ohio): routes left out when the schedule's end date is read, by short name or, with none, long name (feedDates.ts routesSettingEndDate). */
+  endDateWithoutRoutes?: string[];
   /** CIV-5548: noFeedEnd because feed_info's end rolls ahead of a blanket-year calendar (isRollingFeedEnd); absent otherwise. */
   noFeedEndRolling?: boolean;
   /** CIV-3115: the timetable's content key (timetableContentKey) at the last refresh. */
@@ -596,6 +600,8 @@ export function decideRefreshSkipUnchanged(opts: {
   /** CIV-1011 stage 4: the picked week's key now (serviceWeekKey) and at the last refresh; a moved week reprocesses. */
   serviceWeek?: string | null;
   lastServiceWeek?: string | null;
+  /** CIV-6050: History was not saved at the last processing (a holiday or break week) and this week is an ordinary one, so it is now. */
+  historyDue?: boolean;
   /** #1423: the downloaded zip's content hash (rawFeedDigest). */
   zipDigest?: string | null;
   /** #1423: the archive key of the zip the live artifacts were built from; its hash suffix is compared with zipDigest. */
@@ -612,6 +618,7 @@ export function decideRefreshSkipUnchanged(opts: {
 }): RefreshSkipReason {
   if (opts.configKey && opts.lastConfigKey && opts.configKey !== opts.lastConfigKey) return { skip: false };
   if (opts.forceRefresh || opts.hasSupplementals || opts.feedExpired || (opts.referenceDateFromRunDate && !opts.serviceWeek)) return { skip: false };
+  if (opts.historyDue) return { skip: false };
   if (opts.serviceWeek && opts.serviceWeek !== (opts.lastServiceWeek ?? null)) return { skip: false };
   // The files inside the zip decide when both content keys are known, so a publisher that re-zips the
   // same files every download is not reprocessed weekly. Else, when the last ingested zip's hash is

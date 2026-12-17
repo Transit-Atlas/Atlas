@@ -21,9 +21,12 @@ describe('card link param names', () => {
     expect(new Set([AGENCY_CARD_PARAM, ROUTE_CHOOSER_PARAM, STOP_BACK_PARAM]).size).toBe(3);
   });
 
-  it('leaves History reading its own agency, not the agency card', () => {
-    expect(parseHistoryUrlState('?operator=ttc').agency).toBeNull();
-    expect(parseAgencyCardParam('?agency=ttc')).toBeNull();
+  // CIV-6349 (Ryan: "Do we need to see if this issue is bigger than just Studio"): one agency word, each page's own spelling first.
+  it('reads the agency written either way, History and the agency card each preferring their own spelling', () => {
+    expect(parseHistoryUrlState('?operator=ttc').agency).toBe('ttc');
+    expect(parseAgencyCardParam('?agency=ttc')).toBe('ttc');
+    expect(parseHistoryUrlState('?operator=ttc&agency=miway').agency).toBe('miway');
+    expect(parseAgencyCardParam('?operator=ttc&agency=miway')).toBe('ttc');
   });
 });
 

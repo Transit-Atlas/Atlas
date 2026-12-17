@@ -136,46 +136,53 @@ export function withStats(line: LineModel, band: SegmentBand): LineStop[] {
   return line.stops.map(s => ({ ...s, stat: stopGapStat(s, band) }));
 }
 
-/** Place a point on the line: the stop pair it's on and how far along (0..1). */
-/** Each segment's piece lengths and total, worked out once per line (CIV-5193: placeOnLine ran them for every reading). */
-const pieceLengths = new WeakMap<readonly (readonly number[])[], { lens: number[]; total: number }>();
-function lengthsOf(c: readonly (readonly number[])[]): { lens: number[]; total: number } {
-  let v = pieceLengths.get(c);
+/** A segment's pieces, worked out once per line (CIV-5193, CIV-6302: placing every reading ran them again): each one's length, box and the metres a degree east is at its middle latitude. */
+interface LinePieces { lens: number[]; total: number; south: number[]; north: number[]; west: number[]; east: number[]; metresPerDegreeEast: number[] }
+const linePieces = new WeakMap<readonly (readonly number[])[], LinePieces>();
+function piecesOf(c: readonly (readonly number[])[]): LinePieces {
+  let v = linePieces.get(c);
   if (!v) {
-    const lens: number[] = [];
-    let total = 0;
-    for (let i = 1; i < c.length; i++) { const d = lonLatDist(c[i - 1], c[i]); lens.push(d); total += d; }
-    pieceLengths.set(c, v = { lens, total });
+    v = { lens: [], total: 0, south: [], north: [], west: [], east: [], metresPerDegreeEast: [] };
+    for (let i = 1; i < c.length; i++) {
+      const a = c[i - 1], b = c[i], d = lonLatDist(a, b);
+      v.lens.push(d);
+      v.total += d;
+      v.south.push(Math.min(a[1], b[1])); v.north.push(Math.max(a[1], b[1]));
+      v.west.push(Math.min(a[0], b[0])); v.east.push(Math.max(a[0], b[0]));
+      v.metresPerDegreeEast.push(METRES_PER_DEGREE * Math.cos(((a[1] + b[1]) / 2) * RAD));
+    }
+    linePieces.set(c, v);
   }
   return v;
 }
 const METRES_PER_DEGREE = RAD * EARTH_RADIUS_M;
 
+/** Place a point on the line: the stop pair it's on and how far along (0..1); null when the line is over `maxM` away. */
 export function placeOnLine(line: LineModel, lonLat: [number, number], maxM = MAX_PLACE_M): { segIndex: number; frac: number; distM: number } | null {
-  let best: { segIndex: number; frac: number; distM: number } | null = null;
+  let segBest = -1, fracBest = 0, distBest = Infinity;
   const p = lonLatPoint(lonLat);
-  line.segments.forEach((seg, segIndex) => {
-    const c = seg.coordinates;
-    if (c.length < 2) return;
-    const { lens, total } = lengthsOf(c);
+  for (let segIndex = 0; segIndex < line.segments.length; segIndex++) {
+    const c = line.segments[segIndex].coordinates;
+    if (c.length < 2) continue;
+    const { lens, total, south, north, west, east, metresPerDegreeEast } = piecesOf(c);
     let run = 0;
-    for (let i = 1; i < c.length; i++) {
-      const a = c[i - 1], b = c[i];
+    for (let i = 0; i < lens.length; i++) {
       // CIV-5193: a piece whose box is already farther than the best match can't beat it, in projectOntoSegment's own frame
-      // (its distance is at least the north and the east gap to the box), so it is skipped; the answer is unchanged.
-      const bound = Math.max(boxGap(p.lat, a[1], b[1]) * METRES_PER_DEGREE, boxGap(p.lon, a[0], b[0]) * METRES_PER_DEGREE * Math.cos(((a[1] + b[1]) / 2) * RAD));
-      if (bound <= (best ? (best as { distM: number }).distM : Infinity) + 1e-6) {
-        const { t, offM: d } = projectOntoSegment(p, a, b);
-        if (!best || d < best.distM) best = { segIndex, frac: total > 0 ? (run + lens[i - 1] * t) / total : 0, distM: d };
+      // (its distance is at least the north and the east gap to the box), so it is skipped; nor can one farther than maxM
+      // be an answer (CIV-6302). The answer is unchanged.
+      const reach = Math.min(distBest, maxM) + 1e-6;
+      if (outside(p.lat, south[i], north[i]) * METRES_PER_DEGREE <= reach && outside(p.lon, west[i], east[i]) * metresPerDegreeEast[i] <= reach) {
+        const { t, offM: d } = projectOntoSegment(p, c[i], c[i + 1]);
+        if (segBest < 0 || d < distBest) { segBest = segIndex; fracBest = total > 0 ? (run + lens[i] * t) / total : 0; distBest = d; }
       }
-      run += lens[i - 1];
+      run += lens[i];
     }
-  });
-  return best && (best as { distM: number }).distM <= maxM ? best : null;
+  }
+  return segBest >= 0 && distBest <= maxM ? { segIndex: segBest, frac: fracBest, distM: distBest } : null;
 }
 
-/** How far x lies outside the range of u and v (0 inside it), in the same units. */
-const boxGap = (x: number, u: number, v: number) => Math.max(0, Math.min(u, v) - x, x - Math.max(u, v));
+/** How far x lies outside low..high (0 inside it), in the same units. */
+const outside = (x: number, low: number, high: number) => (x < low ? low - x : x > high ? x - high : 0);
 
 /** The passing time is interpolated only between reports at most this far apart (as in the analysis). */
 export const MAX_BRACKET_SEC = SEGMENT_DEFAULTS.maxBracketGapSec;
@@ -292,9 +299,16 @@ export function liveGaps(data: SegmentDelayData & { tripDirections?: Record<stri
   // Every recorded stop pair of this direction, branches included: a car near one of them is on a
   // known street even when it isn't on the drawn line.
   const recorded: LineModel = { ...line, segments: data.segments.filter(s => s.directionId === line.directionId) };
+  // A vehicle's report is in several snapshots and read in three passes below: each place is worked out once (CIV-6302).
+  const placed = new Map<string, { m: number; segIndex: number } | null>();
   const along = (lon: number, lat: number) => {
+    const key = `${lon},${lat}`;
+    const had = placed.get(key);
+    if (had !== undefined) return had;
     const p = placeOnLine(line, [lon, lat]);
-    return p ? { m: start[p.segIndex] + p.frac * len[p.segIndex], segIndex: p.segIndex } : null;
+    const at = p ? { m: start[p.segIndex] + p.frac * len[p.segIndex], segIndex: p.segIndex } : null;
+    placed.set(key, at);
+    return at;
   };
   const known = new Set([...Object.values(data.tripDirections ?? {}).flat(), ...(opts.extraTrips ?? [])]);
   // Trips the timetable doesn't list (e.g. added buses with negative trip numbers) count in this

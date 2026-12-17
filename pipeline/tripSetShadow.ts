@@ -38,6 +38,7 @@ export const STRETCH_SHADOW_KEYS = [
   'stretchPeriodEdge',
   'stretchPeriodGap',
   'stretchPeriodTwoGaps',
+  'stretchPeriodWaitAcross',
   'stretchRoutePeriodHeadway',
   'stretchPeriodRange',
   'stretchNight30',
@@ -248,6 +249,10 @@ export function stampStretchShadow(
       const twoGaps = Object.fromEntries(PERIOD_WINDOWS.flatMap(({ key }) => (key !== 'overnight' && dir.period[key].twoGaps ? [[key, dir.period[key].twoGaps]] : [])));
       if (Object.keys(twoGaps).length > 0) p.stretchPeriodTwoGaps = twoGaps;
       else delete p.stretchPeriodTwoGaps;
+      // CIV-6261: the main stretch's one long wait across the period's end, for the words only.
+      const across = Object.fromEntries(PERIOD_WINDOWS.flatMap(({ key }) => (key !== 'overnight' && dir.period[key].waitAcross ? [[key, dir.period[key].waitAcross]] : [])));
+      if (Object.keys(across).length > 0) p.stretchPeriodWaitAcross = across;
+      else delete p.stretchPeriodWaitAcross;
     }
     p.stretchRoutePeriodHeadway = byPeriod(k => route.period[k].value);
     p.stretchPeriodRange = byPeriod(k => k === 'overnight' ? null : route.period[k].range);

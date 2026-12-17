@@ -104,13 +104,13 @@ describe('cloud recorder step B (CIV-2073)', () => {
     const fetched: string[] = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (u: unknown) => {
       fetched.push(String(u));
-      return new Response(new Uint8Array(String(u).includes('/vp') ? fixturePositions() : fixtureTrips()).buffer, { status: 200 });
+      return new Response(new Uint8Array(String(u).includes('/vp') ? fixturePositions(String(u).includes('//y/') ? '-second' : '') : fixtureTrips()).buffer, { status: 200 });
     });
     const one = await snapshotFor(feed, { BUCKET: bucket().BUCKET }, FIXTURE_NOW);
     fetched.length = 0;
     const two = await snapshotFor({ ...feed, extraFeeds: [{ positionsUrl: 'https://y/vp', tripsUrl: 'https://y/tu' }] }, { BUCKET: bucket().BUCKET }, FIXTURE_NOW);
     expect(fetched.sort()).toEqual(['https://x/tu', 'https://x/vp', 'https://y/tu', 'https://y/vp']);
-    // The same fixture twice: every vehicle comes twice, joined to the trip updates as one feed.
+    // The second feed numbers its vehicles as the first does but runs its own trips: all are kept, joined as one feed (Atlas-Internal#1917).
     expect(two.records).toHaveLength(one.records.length * 2);
     expect(two.tripsOk).toBe(true);
   });

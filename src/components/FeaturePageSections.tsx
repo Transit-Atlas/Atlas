@@ -33,7 +33,7 @@ export function PageHero({ title, subtitle, intro, picture, actions, boldIntro =
           {actions}
         </div>
       </div>
-      {picture && <ThemedPicture base={picture} ext="webp" className="block aspect-[10/9] w-full rounded-2xl border sm:aspect-[16/9] lg:aspect-[10/9] border-[var(--border-primary)] object-cover" />}
+      {picture && <ThemedPicture base={picture} ext="webp" phone className="block aspect-[10/9] w-full rounded-2xl border sm:aspect-[16/9] lg:aspect-[10/9] border-[var(--border-primary)] object-cover" />}
     </section>
   );
 }

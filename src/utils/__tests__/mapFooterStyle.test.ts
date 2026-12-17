@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAP_FOOTER_HEIGHT_FALLBACK, MAP_NOTICE_SLOT, MAP_NOTICE_SLOT_RAISED, mapFooterStyle } from '../../styles';
+import { MAP_FOOTER_HEIGHT_FALLBACK, MAP_NOTICE_SLOT, MAP_NOTICE_SLOT_RAISED, SIDEBAR_CARD_MAX_H, mapFooterStyle, sidebarCardFrame } from '../../styles';
 
 // CIV-1057: the map notice pill sits above the bottom-left pills, never on their row.
 describe('mapFooterStyle', () => {
@@ -24,5 +24,14 @@ describe('map notice slots', () => {
     expect(MAP_NOTICE_SLOT).toMatch(/(^| )bottom-\[calc\(6\.5rem\+var\(--map-key-h,0px\)\)\]/);
     expect(MAP_NOTICE_SLOT_RAISED).toMatch(/(^| )bottom-\[calc\(9rem\+var\(--map-key-h,0px\)\)\]/);
     expect(MAP_NOTICE_SLOT).not.toMatch(/(^| )bottom-6( |$)/);
+  });
+});
+
+// CIV-6301: Live's route list ran down over the map key on a shorter window; only Studio's panels stopped above it.
+describe('sidebar cards', () => {
+  it("stop above the map key as well as the footer row, by the one height every left card takes", () => {
+    const limit = 'max-h-[calc(100vh-80px-var(--map-footer-h,2rem)-var(--map-key-h,0px))]';
+    expect(SIDEBAR_CARD_MAX_H.split(' ')).toContain(limit);
+    expect(sidebarCardFrame(true).split(' ')).toContain(limit);
   });
 });

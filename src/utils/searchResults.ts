@@ -96,7 +96,7 @@ export function isRoutePrimaryQuery(query: string): boolean {
 export function isStrongAgencyQuery(query: string, agencies: AgencySearchGroup[]): boolean {
   const q = searchFold(query);
   if (!q || agencies.length === 0) return false;
-  return agencies.some(a => searchFold(a.slug) === q || searchFold(a.name) === q);
+  return agencies.some(a => [a.slug, a.name, ...(a.fullNames ?? [])].some(name => searchFold(name) === q));
 }
 
 /** Most route hits are only because the agency slug matched, not the route fields. */

@@ -123,7 +123,7 @@ describe('refresh gate reads the expiry refresh records (#1304)', () => {
 
   it('refresh.ts passes that end to its gate', () => {
     expect(refreshSource).toMatch(/const serviceEnd = refreshedFeedExpiry\(\{ feedExpiry, peekedExpiry, .*calendarExpiry: keptCalendarExpiry, calendarOnlyEnd \}\);/);
-    expect(refreshSource).toMatch(/service: \{ start: feedStart, end: serviceEnd,/);
+    expect(refreshSource).toMatch(/const service: ServiceWindow = \{ start: feedStart, end: serviceEnd,/);
   });
 });
 

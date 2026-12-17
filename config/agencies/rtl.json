@@ -1,6 +1,10 @@
 {
   "slug": "rtl",
   "officialName": "RTL",
+  "fullNames": [
+    "Réseau de transport de Longueuil",
+    "Réseau de transport de l'agglomération de Longueuil"
+  ],
   "displayArea": "Longueuil",
   "nameQualifier": "Longueuil",
   "websiteUrl": "http://www.rtl-longueuil.qc.ca",

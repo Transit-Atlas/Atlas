@@ -195,14 +195,19 @@ export function stretchSharedGap(
   group: { directionFeatures?: ShapeProperties[] },
   period: TimePeriod,
   headway: number | null,
-): { every: number; gap: number; gaps?: readonly number[] } | undefined {
+  /** CIV-6261: false leaves out the wait across the period's end (the lists add it last). */
+  waitAcross = true,
+): { every: number; gap: number; gaps?: readonly number[]; acrossEnd?: true } | undefined {
   if (period === 'all' || headway == null || !group.directionFeatures) return undefined;
   const meta = stretchMetaFeature(group.directionFeatures);
   const gap = meta?.stretchPeriodGap?.[period];
   if (gap) return gap.every === headway && gap.gap > gap.every ? gap : undefined;
   // CIV-5037: two long waits are both named ("every 15 min, with gaps of 32 and 40 min"), on the line's own number.
   const two = meta?.stretchPeriodTwoGaps?.[period];
-  return two && two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
+  if (two) return two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
+  // CIV-6261: else the one long wait that starts in the period and ends after it.
+  const across = waitAcross ? meta?.stretchPeriodWaitAcross?.[period] : undefined;
+  return across && across.every === headway ? { ...across, acrossEnd: true } : undefined;
 }
 
 /**

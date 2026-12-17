@@ -35,7 +35,8 @@ jobs:
   check:
     name: Check ${{ matrix.group }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # CIV-6344: two tries of the group's own limit (below), plus setup.
+    timeout-minutes: ${{ matrix.group == 'tests' && 70 || 35 }}
     permissions:
       contents: read
     strategy:
@@ -71,9 +72,12 @@ jobs:
           CHECK_ONLY: '1'
           CHECK_GROUPS: ${{ matrix.group }}
           MERGE_CHECK_INSTALLED: '1'
+          # CIV-6344: about 3x each group's usual time (types and build ~4 min, static ~2, tests 4-9); a hang runs once more.
+          LIMIT: ${{ matrix.group == 'tests' && 30 || (matrix.group == 'static' && 8 || 12) }}
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/out/${{ matrix.group }}.txt"
+          result="$RUNNER_TEMP/out/${{ matrix.group }}.txt"
+          bash scripts/ops/hang-retry.sh "${{ matrix.group }}" "$LIMIT" "$result" -- bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$result"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -134,7 +138,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.failed != '' && needs.plan.outputs.stop == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # CIV-6344: two tries of 30 minutes, plus setup.
+    timeout-minutes: 70
     permissions:
       contents: read
     strategy:
@@ -173,7 +178,8 @@ jobs:
           MERGE_CHECK_INSTALLED: '1'
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/out/alone-${{ matrix.index }}.txt"
+          result="$RUNNER_TEMP/out/alone-${{ matrix.index }}.txt"
+          bash scripts/ops/hang-retry.sh "branch ${{ matrix.index }} alone" 30 "$result" -- bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$result"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -235,8 +241,11 @@ jobs:
           rest="" left=""
           for i in $(seq 0 $((n - 1))); do
             f="$RUNNER_TEMP/alone/alone-$i.txt"
+            # CIV-6344: a part that hung twice stops the run, naming it; it is not that branch's failure.
+            if grep -q '^stop' "$f" 2>/dev/null; then head -1 "$f" > "$out"; cat "$out"; exit 0; fi
             if [ -n "$FAILED_GROUPS" ] && { [ ! -s "$f" ] || ! grep -q '^ok' "$f"; }; then
               left="${left}fail $i $(sed -n 's/^fail //p' "$f" 2>/dev/null | head -1)"$'\n'
+              left="${left}$(sed -n "s/^log - /log $i /p" "$f" 2>/dev/null)"$'\n'
             else
               rest="$rest $i"
             fi
@@ -270,7 +279,7 @@ jobs:
           red=0
           while read -r kind a rest; do
             case "$kind" in
-              pass|tree|final|'') ;;
+              pass|tree|final|log|'') ;;
               fail)
                 branch="$(grep '^merge=' "$RUNNER_TEMP/tag-message.txt" | sed -n "$((a + 1))p" | cut -d' ' -f2)"
                 echo "::error::${branch:-Branch $a} fails ${rest:-a check}"; red=1 ;;

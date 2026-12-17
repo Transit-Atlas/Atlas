@@ -1,6 +1,9 @@
 {
   "slug": "evansville",
   "officialName": "METS",
+  "fullNames": [
+    "Metropolitan Evansville Transit System"
+  ],
   "displayArea": "Evansville",
   "nameQualifier": "Evansville",
   "websiteUrl": "https://www.evansvillegov.org/city/department/index.php?structureid=225",

@@ -14,6 +14,7 @@ import { ownDeparturesInPeriod } from './ownDepartures';
 import { liveNotRunningText, noServiceInPeriodText } from './noticeCopy';
 import { buildRouteCardModel, cardGroupLines, type RouteCardModel } from './routeCardRows';
 import { rowDirectionKey, type CardRowKey } from './liveGrouping';
+import { directionBranchFallback } from './headsignDisplay';
 import { lineCoords } from './directionLabel';
 
 /** The main map's route card model for a route now, the one source Live reads its scheduled figures from (#1234, CIV-2045). */
@@ -300,5 +301,16 @@ export function liveCardModelAt(
 
 /** The destination rows the route card draws now (every row and span row, by direction), for placing live vehicles under them (#1877). */
 export function liveCardRowKeys(model: RouteCardModel | null, routeShortName: string): CardRowKey[] {
-  return (model?.groups ?? []).flatMap(g => [...g.rows, ...g.spanRows].flatMap(r => { const k = rowDirectionKey(r.feature?.headsign, routeShortName); return k ? [{ key: k, directionId: g.dirId }] : []; }));
+  return (model?.groups ?? []).flatMap(g => {
+    const rows = [...g.rows, ...g.spanRows];
+    // #1916: a row with no destination stands for its whole direction when it is the only one, and for both directions when
+    // the card folds them into one row (collapseGroups: no destinations, the same frequency both ways).
+    if (rows.length === 1 && !rowDirectionKey(rows[0].feature?.headsign, routeShortName)) return [{ key: directionBranchFallback(g.dirId), directionId: g.dirId, ...(model!.collapseGroups ? { bothDirections: true } : {}) }];
+    return rows.flatMap(r => { const k = rowDirectionKey(r.feature?.headsign, routeShortName); return k ? [{ key: k, directionId: g.dirId }] : []; });
+  });
+}
+
+/** The directions the route card draws a section for now. */
+export function liveCardDirections(model: RouteCardModel | null): Set<number> {
+  return new Set((model?.groups ?? []).map(g => g.dirId));
 }

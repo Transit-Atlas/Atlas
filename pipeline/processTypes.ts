@@ -99,6 +99,10 @@ export interface ProcessOptions extends GtfsTransformOptions {
   skipBlockTripHeadways?: boolean;
   /** CIV-5563: agency opt-in (WSF); read the anchor week when the picked week would leave out routes that run in it (pickRiderWeek). */
   anchorWeekWhenRoutesDrop?: boolean;
+  /** CIV-6050: with riderWeek, read the week running on the anchor as it runs (runningWeekOf), not the voted one. The live map; History reads the usual week. */
+  runningWeek?: boolean;
+  /** The agency's province, state or region (config `region`), for its public holidays. */
+  region?: string | null;
   /** Read-only view of the phase 2 results, for tests and audits. Does not change the output. */
   onAnalysisResults?: (results: readonly AnalysisResult[]) => void;
   /** Tests only (frequency focus step 3): the stretch selector's output beside stopDepsByGroup, for the trip-membership check. */
@@ -144,6 +148,8 @@ export interface ProcessResult {
   referenceDate: string;
   /** Monday of the week the new picker read; null on the old picker. */
   serviceWeekStart: string | null;
+  /** CIV-6050: the week read is a holiday or break week (RiderWeek.unusual), so History keeps its last ordinary reading. */
+  unusualWeek?: 'holiday' | 'break' | null;
   feedVersion: string | null;  // feed_version from feed_info.txt, or null if absent
   shapeAnomalies?: import('../types/gtfs.js').ShapeAnomaly[];
   feedQuality: FeedQuality;
