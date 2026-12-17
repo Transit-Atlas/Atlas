@@ -52,6 +52,12 @@ function importsOf(file, text) {
   return specs.map(s => resolveSpec(file, s)).filter(Boolean);
 }
 
+// Each source file's imports are read once, however many tests' graphs pass through it.
+const importsCache = new Map();
+const fileImports = f => {
+  if (!importsCache.has(f)) importsCache.set(f, importsOf(f, readFileSync(f, 'utf8')));
+  return importsCache.get(f);
+};
 const graphs = new Map();
 /** Every repo file in the import graph of the test at `entry` (holding `text`), `entry` included. */
 export function importGraph(entry, text) {
@@ -61,7 +67,7 @@ export function importGraph(entry, text) {
     const f = stack.pop();
     if (seen.has(f)) continue;
     seen.add(f);
-    if (/\.(?:m?[jt]sx?|cjs|mts)$/.test(f) && !f.includes('node_modules')) stack.push(...importsOf(f, readFileSync(f, 'utf8')));
+    if (/\.(?:m?[jt]sx?|cjs|mts)$/.test(f) && !f.includes('node_modules')) stack.push(...fileImports(f));
   }
   graphs.set(entry, seen);
   return seen;

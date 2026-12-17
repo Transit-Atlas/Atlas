@@ -15,7 +15,8 @@ import { guardReason, listReason, readGuardList } from './guardReach.mjs';
 
 const LIST = 'scripts/ops/guard-tests.txt';
 
-describe('guard tests are a declared set (scripts/ops/guard-tests.txt)', () => {
+// Following ~2,000 tests' import graphs takes a few seconds; under a full guard-set run it passed vitest's 5 s default.
+describe('guard tests are a declared set (scripts/ops/guard-tests.txt)', { timeout: 60_000 }, () => {
   const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
   const rootFiles = new Set(tracked.filter(f => !f.includes('/')));
   const tests = tracked.filter(f => /\.test\.tsx?$/.test(f) && existsSync(f));
