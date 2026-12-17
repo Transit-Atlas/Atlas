@@ -1,12 +1,12 @@
+import { useLivePlace } from './useLivePlace';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
 import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
 import { FEATURES } from '../../../shared/config';
 import { useLiveRouteSeo } from '../../hooks/useLiveRouteSeo';
 import { useLiveDashboard, liveAgencyPath } from '../../hooks/useLiveDashboard';
 import { devOnly } from '../../lib/liveReportData';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
-import { LIVE_ROUTE_URL, currentSearch, linkUpdate, readUrlParam } from '../../../shared/urlSchema';
+import { LIVE_ROUTE_URL, currentSearch, linkUpdate, readLink, readUrlParam } from '../../../shared/urlSchema';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import DocsPageLayout from '../../components/ui/DocsPageLayout';
 import EmptyPage from '../../components/ui/EmptyPage';
@@ -24,12 +24,14 @@ import { RouteReportHeader, withNiceNames } from './routeReport';
 
 /** The Summary (CIV-284): the route page's default, and every shared link's landing page. Its Full report link opens the Full report. */
 function SummaryPage({ onFull }: { onFull: (hash: string) => void }) {
-  const { agency = '', route = '' } = useParams();
+  const { agency, route } = useLivePlace();
   const agencyName = useLiveAgencyName(agency);
   const state = useLiveDashboard(FEATURES.liveReports ? agency : null, route);
-  // The whole day, both directions; a direction in the address is kept for the Full report it links to.
-  const [dir] = useState<number | null>(() => readUrlParam(currentSearch(), LIVE_ROUTE_URL.dir) ?? null);
-  useEffect(() => { syncUrlParams(linkUpdate(LIVE_ROUTE_URL, { band: null, day: null, dir, view: 'lite' })); }, [dir]);
+  // The whole day, both directions; a direction, day and period in the address are kept for the Full report it links to
+  // (CIV-6349: the Summary cleared ?day= and the period, so a link's period was lost on the way to the Full report).
+  const [link] = useState(() => readLink(currentSearch(), LIVE_ROUTE_URL));
+  useEffect(() => { syncUrlParams(linkUpdate(LIVE_ROUTE_URL, { band: link.band ?? null, day: link.day ?? null, dir: link.dir ?? null, view: 'lite' })); }, [link]);
+  const dir = link.dir ?? null;
   useLiveRouteSeo(agency, route, agencyName, state);
   if (!FEATURES.liveReports) return <LiveOffNotice report />;
   const title = `${agencyName} ${route}`;
