@@ -259,8 +259,8 @@ export const SIDEBAR_CARD = `${SIDEBAR_CARD_SLOT} ${Z_PANEL}`;
 // CIV-4612: one step above the map's overlays, so the map's footer ("0 routes, 0 agencies" for the hidden map) no longer shows
 // over the page; the top bar (Z_HEADER) stays above it.
 export const MAP_APP_PAGE = `fixed inset-0 ${Z_PANEL_RAISED} overflow-y-auto bg-[var(--bg-app)] text-[var(--text-primary)]`;
-/** The centred column of a MAP_APP_PAGE, starting below the app's top bar. */
-export const MAP_APP_PAGE_COLUMN = 'mx-auto flex w-full max-w-3xl flex-col px-4 pt-20 pb-10 sm:px-6';
+/** The centred column of a MAP_APP_PAGE, starting below the app's top bar, however many rows its buttons take (CIV-6286). */
+export const MAP_APP_PAGE_COLUMN = 'mx-auto flex w-full max-w-3xl flex-col px-4 pt-20 sm:pt-[calc(5rem+var(--map-top-bar-extra,0px))] pb-10 sm:px-6';
 /** Every sidebar card's tallest size: it stops above the bottom pills, on sm and up however far the footer row wraps,
  *  and its list scrolls inside. */
 export const SIDEBAR_CARD_MAX_H = `${SIDEBAR_CARD_BOTTOM_LIMIT} max-sm:max-h-[calc(100dvh-118px)] ${SIDEBAR_CARD_MAX_H_BELOW_CONSENT}`;
