@@ -153,9 +153,10 @@ export function joinLiveFeed(
   }
 
   const records: LiveRecord[] = [];
-  // Atlas-Internal#1917: one record per vehicle, its newest, the first of two sent at the same time. Halifax sends an extra bus
+  // Atlas-Internal#1917: one record per vehicle and trip, its newest, the first of two sent at the same time. Halifax sends an extra bus
   // twice, once as an added trip and once as a duplicated one, alike in everything else, and its card counted one bus too
-  // many. A vehicle with no id of its own can't be told from another, so it is always kept.
+  // many. The trip has to match too: two feeds of one agency can number different vehicles alike (CIV-5313). A vehicle with
+  // no id of its own can't be told from another, so it is always kept.
   const placeOf = new Map<string, number>();
   for (const entity of positions.entity ?? []) {
     const vehicle = entity.vehicle;
@@ -190,12 +191,13 @@ export function joinLiveFeed(
       ...(stopId !== undefined ? { stopId } : {}),
       ...(stopSequence !== undefined ? { stopSequence } : {}),
     };
-    const held = vehicle.vehicle?.id ? placeOf.get(record.id) : undefined;
+    const same = vehicle.vehicle?.id ? `${record.id}|${tripId}` : null;
+    const held = same ? placeOf.get(same) : undefined;
     if (held !== undefined) {
       if ((record.t ?? 0) > (records[held].t ?? 0)) records[held] = record;
       continue;
     }
-    if (vehicle.vehicle?.id) placeOf.set(record.id, records.length);
+    if (same) placeOf.set(same, records.length);
     records.push(record);
   }
   return { records, headways };

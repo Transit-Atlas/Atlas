@@ -108,12 +108,15 @@ describe('joinLiveFeed: one record per vehicle (Atlas-Internal#1917)', () => {
     expect(records.map(r => r.id)).toEqual(['3202', '3290']);
   });
   it('keeps the newest of the two, wherever it comes', () => {
-    const old = at('1', { timestamp: 900, trip: { tripId: 'old', routeId: '7' } }), now = at('1', { timestamp: 990, trip: { tripId: 'now', routeId: '7' } });
-    expect(join(old, now).map(r => r.tripId)).toEqual(['now']);
-    expect(join(now, old).map(r => r.tripId)).toEqual(['now']);
+    const old = at('1', { timestamp: 900 }), now = at('1', { timestamp: 990 });
+    expect(join(old, now).map(r => r.t)).toEqual([990]);
+    expect(join(now, old).map(r => r.t)).toEqual([990]);
   });
   it('a newer entry with no place or route never hides the bus', () => {
     expect(join(at('1'), at('1', { timestamp: 999, position: {} }), at('1', { timestamp: 999, trip: {} }))).toHaveLength(1);
+  });
+  it('two vehicles numbered alike on different trips are both kept (an agency with two feeds)', () => {
+    expect(join(at('1'), at('1', { trip: { tripId: 't2', routeId: '7' } }))).toHaveLength(2);
   });
   it('vehicles the feed gives no id are all kept', () => {
     expect(join(at(undefined), at(undefined))).toHaveLength(2);
