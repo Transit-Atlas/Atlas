@@ -51,9 +51,9 @@ const R = MAP_OVERLAY_ROWS, E = MAP_OVERLAY_EDGES;
 /**
  * The measured sizes the rows read, published on the page root so every overlay can read them, inside the map or not
  * (History and the update banner sit outside the map app): the footer row's height, and the map key's height plus its
- * gap (absent without a key).
+ * gap (absent without a key), and how far the top bar's buttons run below its first row where they wrap (absent on one row).
  */
-export const MAP_OVERLAY_VARS = { footerHeight: '--map-footer-h', keyHeight: '--map-key-h' } as const;
+export const MAP_OVERLAY_VARS = { footerHeight: '--map-footer-h', keyHeight: '--map-key-h', topBarExtra: '--map-top-bar-extra' } as const;
 export function publishMapOverlayVar(name: (typeof MAP_OVERLAY_VARS)[keyof typeof MAP_OVERLAY_VARS], value: string | null): void {
   if (typeof document === 'undefined') return;
   if (value == null) document.documentElement.style.removeProperty(name);
@@ -62,6 +62,16 @@ export function publishMapOverlayVar(name: (typeof MAP_OVERLAY_VARS)[keyof typeo
 
 /** The header row: logo and search on the left, mode tabs and buttons on the right. */
 export const MAP_TOP_BAR_SLOT = 'top-6 left-6 right-6 h-[28px]';
+/** CIV-6286: under the top bar on the side its buttons wrap on, however many rows they take: 56px (SIDEBAR_CARD_TOP_DESKTOP)
+ *  plus the rows below the first. */
+export const MAP_BELOW_TOP_BAR_DESKTOP = 'sm:top-[calc(56px+var(--map-top-bar-extra,0px))]';
+/** Less than this below the bar is a tall chip in its one row (Compare's outlined pair), not another row, in px. */
+const WRAPPED_ROW_MIN = 14;
+/** How far the top bar's buttons run below the bar, for MAP_OVERLAY_VARS.topBarExtra; null while they fit in one row. */
+export function topBarExtra(barBottom: number, buttonsBottom: number): string | null {
+  const extra = Math.round(buttonsBottom - barBottom);
+  return extra > WRAPPED_ROW_MIN ? `${extra}px` : null;
+}
 /** How a reader inside the top bar finds the bar AppHeaderBar placed (one spelling of its overlay name). */
 export const MAP_TOP_BAR_SELECTOR = '[data-map-overlay="top-bar"]';
 /** sm and up: the bottom-left pills and the bottom-right counts share one row, so the pills wrap upward before the counts. Phones drop it (contents). */

@@ -330,6 +330,7 @@ src/__tests__/thousandsCommaGuard.test.ts
 src/__tests__/viewLoadingPill.test.tsx
 src/apps/__tests__/failedAgenciesPill.test.ts
 src/apps/history/__tests__/historyScheduleChanges-5227.test.ts
+src/apps/intervalView/__tests__/compareBelowTopBar-6286.test.tsx
 src/apps/intervalView/__tests__/filtersEmptyView-5801.test.ts
 src/apps/live/__tests__/liveCardTripsToday-5473.test.tsx
 src/apps/live/__tests__/liveDirectionOnceGuard-1619.test.ts
