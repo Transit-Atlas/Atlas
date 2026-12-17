@@ -124,5 +124,9 @@ describe('CIV-3866 Studio Live watch', () => {
     expect(r.problem).toBe(true);
     expect(r.body).toContain('fell under half their 7-day level: 2 of 9');
     expect(watchReport({ stale: 0, recording: 11, thin: 0, recorders: 9, day: '2026-12-10' }).problem).toBe(false);
+    // CIV-6311: GRT never built, so it was never stale, and failed for days unseen.
+    const never = watchReport({ stale: 0, neverBuilt: 1, recording: 12, thin: 0, recorders: 11, day: '2026-12-16' });
+    expect(never.problem).toBe(true);
+    expect(never.body).toContain('never built before: 1.');
   });
 });

@@ -46,10 +46,10 @@ export function firstFullWeekAnchor(input: Pick<ServiceDayTableInput, 'calendar'
   const inForce = (min: number) => weeks.find(w => w.dayTrips.filter(n => n >= min).length >= MIN_DAYS_IN_FORCE);
   return ymdOf((inForce(floor) ?? inForce(1))?.monday ?? first);
 }
-/** A day's trips: the sum of its trips-per-route signature (`route:n,...`). */
-function signatureTrips(signature: string): number {
+/** A day's trips: the sum of its trips-per-route signature (`route:n,...`). A part with no count is a piece of a route id that holds a comma. */
+export function signatureTrips(signature: string): number {
   let n = 0;
-  for (const part of signature.split(',')) n += Number(part.slice(part.lastIndexOf(':') + 1)) || 0;
+  for (const part of signature.split(',')) if (part.includes(':')) n += Number(part.slice(part.lastIndexOf(':') + 1)) || 0;
   return n;
 }
 /** firstFullWeekAnchor: a day under this share of the feed's busiest day doesn't count toward a week in force (CIV-1885). */

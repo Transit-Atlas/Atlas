@@ -28,7 +28,8 @@ jobs:
   check:
     name: Check
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # CIV-6344: two tries of 20 minutes (the check step's limit), plus setup.
+    timeout-minutes: 50
     permissions:
       contents: read
     steps:
@@ -82,8 +83,10 @@ jobs:
           ci=()
           if [ "$tool" = vitest ] && ! printf '%s\n' ${args[@]+"${args[@]}"} | grep -qxE -- '-u|--update'; then ci=(CI=true); fi
           echo "Running: $tool ${args[*]}"
-          env ${ci[@]+"${ci[@]}"} ${envs[@]+"${envs[@]}"} npx "$tool" "${args[@]}" > "$out/output.txt" 2>&1
+          # CIV-6344: 20 minutes a try (a worker's check takes a few); a hang runs once more, then fails naming itself.
+          bash scripts/ops/hang-retry.sh "$tool" 20 "$out/hang.txt" -- env ${ci[@]+"${ci[@]}"} ${envs[@]+"${envs[@]}"} npx "$tool" "${args[@]}" > "$out/output.txt" 2>&1
           code=$?
+          [ -s "$out/hang.txt" ] && cat "$out/hang.txt" >> "$out/output.txt"
           # A `vitest related` over changed files that finds no test file is not a pass: vitest exits 0, and chats read it
           # as green. Fail it, with the reason in the output.
           if [ "$tool" = vitest ] && [ "${args[0]:-}" = related ] && grep -q 'No affected test files found' "$out/output.txt"; then
@@ -100,8 +103,9 @@ jobs:
             guards=()
             while IFS= read -r g; do guards+=("$g"); done < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' scripts/ops/guard-tests.txt)
             echo "Running the guard set: ${#guards[@]} files" | tee -a "$out/output.txt"
-            env ${ci[@]+"${ci[@]}"} ${envs[@]+"${envs[@]}"} npx vitest run ${guards[@]+"${guards[@]}"} >> "$out/output.txt" 2>&1
+            bash scripts/ops/hang-retry.sh "guard set" 20 "$out/hang.txt" -- env ${ci[@]+"${ci[@]}"} ${envs[@]+"${envs[@]}"} npx vitest run ${guards[@]+"${guards[@]}"} >> "$out/output.txt" 2>&1
             gcode=$?
+            [ -s "$out/hang.txt" ] && grep -q 'guard set' "$out/hang.txt" && cat "$out/hang.txt" >> "$out/output.txt"
             if [ "$gcode" != 0 ] && [ "$code" = 0 ]; then code=$gcode; fi
           fi
           echo "$code" > "$out/exit-code.txt"

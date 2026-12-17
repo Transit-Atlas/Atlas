@@ -46,7 +46,7 @@ export interface PinnedRead {
 export function pinnedReadFor(sc: Pick<HistoryV2Sidecar, 'refDate' | 'refDateQuality'>): PinnedRead {
   const q = sc.refDateQuality;
   if (q?.pickedBy === 'vote' && q.weekStart) {
-    return { refDate: sc.refDate, how: `vote-picked week from ${q.weekStart}`, overrides: { serviceAnchor: q.weekStart } };
+    return { refDate: sc.refDate, how: `vote-picked week from ${q.weekStart}`, overrides: { serviceAnchor: q.weekStart, usualWeek: true } };
   }
   return { refDate: sc.refDate, how: 'old picker at the published refDate', overrides: { referenceDate: sc.refDate, legacyReferenceDate: true } };
 }

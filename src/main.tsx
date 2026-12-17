@@ -1,8 +1,9 @@
+import { parseLivePath, parsePageSlug } from '../shared/urlSchema';
 import './lib/loadedPath';
 import React from 'react';
 import { DIAGNOSTICS_PERFORMANCE_PATH } from '../shared/internalPages';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router';
 import App from './App';
 import NotFoundPage from './pages/NotFoundPage';
 import './styles/index.css';
@@ -81,8 +82,8 @@ function StudioSchedulesRedirect({ from }: { from: string }) {
 
 /** CIV-3481: the old Live tool page is retired; its addresses open Studio's Live page for the same agency and route. */
 function RetiredLiveToolRedirect() {
-  const { agency = '' } = useParams();
-  const { search, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const agency = parseLivePath(pathname.replace(/\/tool\/?$/, ''))?.agency ?? '';
   return <Navigate to={`${studioLiveFromRetiredTool(agency, search)}${hash}`} replace />;
 }
 
@@ -103,8 +104,8 @@ function MapOrNotFound() {
 
 /** CIV-4895: an agency page's old address (/agency/<slug>) opens its page at /agencies/<slug>; vercel.json does the same on the server. */
 function OldAgencyPageRedirect() {
-  const { slug = '' } = useParams();
-  const { search, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const slug = parsePageSlug(pathname, OLD_AGENCY_PATH_PREFIX) ?? '';
   return <Navigate to={`${AGENCY_PATH_PREFIX}${encodeURIComponent(slug)}${search}${hash}`} replace />;
 }
 

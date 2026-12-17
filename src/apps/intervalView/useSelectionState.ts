@@ -1,3 +1,4 @@
+import { rawParam, readUrlParam } from '../../../shared/urlSchema';
 import { useOnDemandServiceSlugs } from '../../hooks/useOnDemandData';
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { routeKey, type HoveredBranch, type ShapeProperties } from '../../hooks/useIntervalStats';
@@ -86,7 +87,7 @@ export function useStopBackTarget({ searchParams, selectedRoute, selectedStop, s
   // showing keeps that card's target: back never chains from stop to stop.
   // A link (or reload) that opens a stop keeps its back target from ?from= (CIV-919).
   const [stopBackTargetState, setStopBackTargetState] = useState<StopBackTarget | null>(() => (
-    selectedStop ? parseStopBackTarget(searchParams.get(STOP_BACK_PARAM)) : null
+    selectedStop ? parseStopBackTarget(readUrlParam(searchParams, rawParam(STOP_BACK_PARAM)) ?? null) : null
   ));
   const prevSelectedStopRef = useRef(selectedStop);
   useLayoutEffect(() => {

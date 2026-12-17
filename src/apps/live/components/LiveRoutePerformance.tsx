@@ -20,7 +20,7 @@ import { LIVE_SHARED_GAP_KEY, ON_TIME_LABEL, type LiveRowGap } from '../../../..
 import type { LiveRowLine } from '../../../utils/liveFrequencyColours';
 import { liveOrScheduleProps } from '../../../utils/liveRowValue';
 import { median } from '../../../../shared/segmentDelay';
-import { rowDirectionKey, soleDestinationRow } from '../../../../shared/liveGrouping';
+import { cardRowKey, soleDestinationRow } from '../../../../shared/liveGrouping';
 import { LIVE_RECENT_REFRESH_SEC, LIVE_STALE_SEC, RIGHT_NOW_STALE_SEC } from '../../../../shared/rules/live';
 import { CARD_NOTE } from '../../../styles';
 
@@ -110,12 +110,12 @@ interface Props {
   /**
    * #1877 (Ryan: "I don't like how the Live vehicles is separate here from the regular destinations"): main Live's route
    * card shows each destination once, on its own row, with its vehicles and its gap. Given this, "Right now" draws nothing
-   * and hands each direction's destination gaps (longest, in minutes, keyed as rowDirectionKey names the destination) to
+   * and hands each direction's destination gaps (longest, in minutes, keyed as cardRowKey names the destination) to
    * the card instead. Must be stable (a state setter or useCallback).
    */
   onDestinationGaps?: (directionId: number, gaps: ReadonlyMap<string, LiveRowGap>) => void;
   /**
-   * #1958: with onDestinationGaps, the vehicles each card row counts (mergeIntoCardRows), keyed as rowDirectionKey names
+   * #1958: with onDestinationGaps, the vehicles each card row counts (mergeIntoCardRows), keyed as cardRowKey names
    * the destination. Each row's gaps are measured over exactly these, so a row showing vehicles also gets their gaps.
    */
   rowVehicles?: ReadonlyMap<string, readonly LiveVehicle[]>;
@@ -386,7 +386,7 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
     const sole = soleDestinationRow(destRows)?.key ?? null;
     for (const r of scheduledRows) {
       const all = r.key === 'shared' || r.key === sole;
-      const counted = rowVehicles ? rowDirectionKey(r.headsign, routeShortName) : null;
+      const counted = rowVehicles ? cardRowKey({ headsign: r.headsign, directionId: r.cardDirId ?? directionId }, routeShortName, k => rowVehicles.has(k)) : null;
       const mine = all ? cars : counted ? rowVehicles!.get(counted) ?? [] : groups.get(r.key) ?? [];
       if (!all && !counted && !only.has(r.key)) continue;
       // As main measures it: the shared stretch and a direction's only row over every car, other rows over their own
@@ -427,7 +427,7 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
   // #1877: each destination row's longest gap, keyed as the card names the destination (the first row naming it).
   const gapsKey = rowFigures && scheduledRows ? scheduledRows.flatMap(r => {
     // The shared stretch rides along under its own key, so the card's shared row reads live/schedule too (CIV-3158 follow-up).
-    const dest = r.key === 'shared' ? LIVE_SHARED_GAP_KEY : rowDirectionKey(r.headsign, routeShortName);
+    const dest = r.key === 'shared' ? LIVE_SHARED_GAP_KEY : cardRowKey({ headsign: r.headsign, directionId: r.cardDirId ?? directionId }, routeShortName, k => !!rowVehicles?.has(k));
     const f = rowFigures.get(r.key);
     const ext = f?.extremes;
     return dest && ext && f.median != null ? [`${dest}\t${ext.rangeFrom ?? ''}\t${ext.longest.min}\t${f.median}`] : [];
@@ -454,7 +454,7 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
       if (!byDest.has(k)) byDest.set(k, { from: from === '' ? null : Number(from), longest: Number(longest), median: Number(mid) });
     }
     onRowLines(directionId, (scheduledRows ?? []).map(r => {
-      const dest = r.key === 'shared' ? LIVE_SHARED_GAP_KEY : rowDirectionKey(r.headsign, routeShortName);
+      const dest = r.key === 'shared' ? LIVE_SHARED_GAP_KEY : cardRowKey({ headsign: r.headsign, directionId: r.cardDirId ?? directionId }, routeShortName, k => !!rowVehicles?.has(k));
       return { shared: r.key === 'shared', gap: dest ? byDest.get(dest) ?? null : null, coordinates: r.coordinates ?? null };
     }));
   }, [onRowLines, gapsKey, rowsKey, directionId]); // eslint-disable-line react-hooks/exhaustive-deps

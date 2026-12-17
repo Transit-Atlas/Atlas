@@ -6,6 +6,7 @@ import Studio from '../apps/studio/Studio';
 import { AppHeaderBar } from '../appView/AppHeaderBar';
 import { HeaderControls } from '../apps/intervalView/HeaderControls';
 import type { SettingsSection } from '../components/Interval/FilterPanel';
+import { ViewportProvider } from '../context/ViewportContext';
 import { PageMapOverlayProvider } from '../context/PageMapOverlay';
 import { ABOUT_ATLAS, ATLAS_HOME_PURPOSE, FREQUENCY_LABEL, SEARCH_SHORT_PLACEHOLDER, SETTINGS_SECTION_APPEARANCE, SETTINGS_SECTION_ROUTES_SHOWN } from '../../shared/noticeCopy';
 import { atlasBrandText } from '../components/AtlasBrand';
@@ -92,9 +93,9 @@ function Rig({ initialMode }: { initialMode: Mode }) {
 function renderRig(entry: string, mode: Mode) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
-      <PageMapOverlayProvider>
+      <ViewportProvider><PageMapOverlayProvider>
         <Rig initialMode={mode} />
-      </PageMapOverlayProvider>
+      </PageMapOverlayProvider></ViewportProvider>
     </MemoryRouter>,
   );
 }
