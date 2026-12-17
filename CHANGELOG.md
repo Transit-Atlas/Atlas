@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **How far apart the TTC's vehicles are comes up sooner**: since it covers every route, a fresh reading took about 15 seconds, most of it spent placing each vehicle on its line.
+- **Studio's Live lists every destination under its own direction**: buses on a less common branch, like the 18's to Caledonia via Bridgeland, sat at the bottom of the card, away from the rest of their direction.
 - **Studio's Live no longer compares buses with a schedule that ended long ago**: over 90 days after a schedule's end it still gave "scheduled 10 min apart", which Live had already stopped doing.
 - **A Studio link opens the agency it names**: with Studio last on the TTC, a link to Brampton or Hamilton turned into the TTC about a second after it opened. The map now goes there too, unless the link has its own map position (#2417).
 - **Studio's Live map shows its colour key**: with the key switched on, Live's map had one and Studio's never did, so its line colours went unexplained.

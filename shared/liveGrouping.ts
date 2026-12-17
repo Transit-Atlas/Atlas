@@ -292,6 +292,22 @@ export function orderAlongRoute<V extends Pick<LiveVehicle, 'lat' | 'lon' | 'dir
 /** One destination row the route card draws: its key (rowDirectionKey) and its direction. */
 export interface CardRowKey { key: string; directionId: number }
 
+/**
+ * The destinations none of the card's rows carries that sit in their own direction's section, by direction (#1877, #1108):
+ * every vehicle in the group runs that one direction and its last stop is known. The one rule for Live's card and Studio's
+ * (CIV-6304). `drawn`: the directions the card draws now, when the caller knows them; a direction with no section keeps its
+ * destinations out, so the caller can still list them after the card.
+ */
+export function directionSectionGroups(groups: ReadonlyMap<string, LiveVehicle[]>, rowKeys: ReadonlySet<string>, directionLabels: ReadonlyMap<number, string>, drawn?: ReadonlySet<number>): Map<number, [string, LiveVehicle[]][]> {
+  const out = new Map<number, [string, LiveVehicle[]][]>();
+  for (const [key, vehicles] of orderDirectionGroups(groups, directionLabels)) {
+    const dir = vehicles[0]?.directionId;
+    if (rowKeys.has(key) || !rowlessGroupShown(key) || dir == null || (drawn && !drawn.has(dir)) || !vehicles.every(v => v.directionId === dir && v.lastStop)) continue;
+    (out.get(dir) ?? out.set(dir, []).get(dir)!).push([key, vehicles]);
+  }
+  return out;
+}
+
 const words = (s: string) => s.toLowerCase().replace(/^to\s+/, '').split(/[\s&/,]+/).filter(Boolean);
 /** "St Clair" and "St Clair Station": one name is the other's first words. */
 const leadsWith = (a: string, b: string) => { const x = words(a), y = words(b); const n = Math.min(x.length, y.length); return n > 0 && x.slice(0, n).join(' ') === y.slice(0, n).join(' '); };
