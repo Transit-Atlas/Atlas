@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Live lists every vehicle on the destination you open**: on a busy route it named one or two and counted the rest ("and 11 other vehicles"), which you could open only from the map. The card scrolls when the list is long.
 - **Live's card keeps every vehicle listed while a destination is open**: opening one hid the others that have no row of their own at that hour, such as 6 streetcars to Long Branch on the 501 (Transit-Atlas/Atlas-Internal#1918).
 - **Live counts each bus once**: Halifax lists an extra bus twice in its feed, so a route's card said one bus too many (Transit-Atlas/Atlas-Internal#1917).
 - **In a narrow window, Compare's Mode and Agencies buttons no longer overlap or run off the screen**: the search box held more room than it used, and the History and Compare buttons' names now show just under them.
