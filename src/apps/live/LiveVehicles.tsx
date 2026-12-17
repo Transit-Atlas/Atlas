@@ -207,9 +207,9 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       }}
     />
   );
-  const directionExtra = (dirId: number) => (
+  const destinationRows = (groups: readonly (readonly [string, LiveVehicle[]])[]) => (
     <LiveDestinationRows
-      groups={sectionGroups.get(dirId) ?? []}
+      groups={groups}
       modeWord={selectedRouteModeWord}
       routeShortName={selectedGroup?.routeShortName ?? ''}
       routeLongName={routeCard?.currentRoute.routeLongName ?? ''}
@@ -218,6 +218,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       vehicleList={vehicleListEl}
     />
   );
+  const directionExtra = (dirId: number) => destinationRows(sectionGroups.get(dirId) ?? []);
   const inSections = new Set([...sectionGroups.values()].flat().map(([key]) => key));
   const liveRouteSections = (claimed: ReadonlySet<string>, onRows = false) => {
     if (!selectedGroup) return null;
@@ -225,6 +226,9 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     // (groupsAfterCard, the one rule both read).
     const ordered = orderDirectionGroups(vehiclesByDirection ?? new Map(), directionLabels);
     const open = onRows ? groupsAfterCard(ordered, claimed, sectionGroups) : ordered.filter(([dirKey]) => !claimed.has(dirKey));
+    // Atlas-Internal#1918: under the card's rows, the destinations no row carries keep their own rows while another one is open
+    // (they were hidden then, so their vehicles were on no row at all), each opening its vehicles under it, as Studio's do.
+    const ownRows = onRows && selectedGroup.vehicles.length > 0 && canGroupByDirection;
     const grouped = selectedGroup.vehicles.length > 0 && canGroupByDirection && !destination;
     // #1619: groups under a direction's figures block are listed there only; the rest stay in the list after.
     const split = splitGroupsByDirection(open, new Set(grouped ? shownDirs : []));
@@ -255,7 +259,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
         directionFooter={grouped ? id => split.byDirection.get(id)?.map(directionRow) ?? null : undefined}
       />
       {/* An open destination that a row carries lists its vehicles under that row, never here. */}
-      {!(grouped && unclaimed.length === 0) && !(onRows && destination != null && (claimed.has(destination) || inSections.has(destination))) && <SidebarCardSection label={destination ?? (vehiclesOpen ? selectedRouteHeadwayLine : null) ?? undefined}>
+      {ownRows ? (open.length > 0 && <SidebarCardSection>{destinationRows(open)}</SidebarCardSection>) : !(grouped && unclaimed.length === 0) && !(onRows && destination != null && (claimed.has(destination) || inSections.has(destination))) && <SidebarCardSection label={destination ?? (vehiclesOpen ? selectedRouteHeadwayLine : null) ?? undefined}>
         {/* Match static route cards: destinations first, live vehicles second. */}
         {selectedGroup.vehicles.length === 0 ? (
           <PanelEmpty>{LIVE_NO_VEHICLES_ON_ROUTE}</PanelEmpty>

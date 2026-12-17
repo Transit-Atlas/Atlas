@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Live's card keeps every vehicle listed while a destination is open**: opening one hid the others that have no row of their own at that hour, such as 6 streetcars to Long Branch on the 501 (Transit-Atlas/Atlas-Internal#1918).
 - **Live counts each bus once**: Halifax lists an extra bus twice in its feed, so a route's card said one bus too many (Transit-Atlas/Atlas-Internal#1917).
 - **In a narrow window, the top buttons no longer cover the second map's heading in Compare, or the title of Studio's Schedules page**: they wrapped onto a second row and sat on top of it.
 - **The map key's colours fill the whole pill, on every map and in exported images**: they sat in a smaller pill inside it, with a white rim.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import type { LiveRowGap } from '../../../../shared/liveWording';
 import { sameLiveRowGap } from '../../../utils/liveRowValue';
-import { cardRowKey, directionSectionGroups, rowDirectionKey, type CardRowKey } from '../../../../shared/liveGrouping';
+import { cardRowKey, directionSectionGroups, type CardRowKey } from '../../../../shared/liveGrouping';
 import { directionSummary } from './directionSummary';
 import type { RouteGroup, SetState } from './types';
 import type { useLiveRouteCard } from './useLiveRouteCard';
@@ -56,7 +56,8 @@ export function useLiveRowModel({ selectedRoute, selectedGroup, vehiclesByDirect
   // the stop) sit in their own direction's section, as a row of their own, never in a list after the card.
   const sectionGroups = useMemo(() => {
     if (!routeCard || !selectedGroup || !vehiclesByDirection || !canGroupByDirection) return new Map<number, [string, LiveVehicle[]][]>();
-    const rowKeys = new Set([...cardRows.map(r => r.key), ...routeCard.currentRoute.directions.map(d => rowDirectionKey(d.headsign, selectedGroup.routeShortName)).filter((k): k is string => !!k)]);
+    // The rows the card draws now, as in Studio: a destination whose own row isn't drawn at this hour still gets its place.
+    const rowKeys = new Set(cardRows.map(r => r.key));
     return directionSectionGroups(vehiclesByDirection, rowKeys, directionLabels, drawnDirections);
   }, [routeCard, selectedGroup, vehiclesByDirection, canGroupByDirection, directionLabels, cardRows, drawnDirections]);
 
