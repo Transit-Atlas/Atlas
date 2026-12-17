@@ -122,24 +122,11 @@ jobs:
       # One check of the Cloudflare secrets for both Worker deploys below; the cleaned values go to the later steps' env.
       - name: Check the Cloudflare token
         id: cloudflare
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::The CLOUDFLARE_API_TOKEN secret is missing: the hosted MCP and atlas-live-read were not deployed."; exit 1; fi
-          # CIV-3165: a pasted secret can carry a newline or space, which wrangler refuses as a header value ("is an invalid
-          # header value"). Spaces and newlines at either end are dropped; anything left that isn't a letter, digit, _ or -
-          # (such as a second line) fails here with a plain message. Only lengths and counts are printed, never the value.
-          token=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
-          account=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')
-          removed=$(( ${#CLOUDFLARE_API_TOKEN} - ${#token} ))
-          if [ "$removed" -gt 0 ]; then echo "::warning::CLOUDFLARE_API_TOKEN had $removed space or newline character(s) at its ends; they were dropped. Re-save the secret without them."; fi
-          lines=$(printf '%s\n' "$token" | grep -c .)
-          other=$(printf '%s' "$token" | tr -d 'A-Za-z0-9_-' | wc -c | tr -d ' ')
-          if [ "$other" -gt 0 ]; then echo "::error::CLOUDFLARE_API_TOKEN is ${#token} characters on $lines line(s), with $other character(s) a token can't have: re-save the secret with only the token, on one line."; exit 1; fi
-          echo "::add-mask::$token"
-          echo "CLOUDFLARE_API_TOKEN=$token" >> "$GITHUB_ENV"
-          echo "CLOUDFLARE_ACCOUNT_ID=$account" >> "$GITHUB_ENV"
+        uses: ./.github/actions/cloudflare-token
+        with:
+          token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          missing-note: the hosted MCP and atlas-live-read were not deployed.
       - name: Type Check the MCP Worker
         if: ${{ !inputs.check_only }}
         run: npm run typecheck:mcp-worker

@@ -82,3 +82,20 @@ describe('the Cloudflare cron asks the watch hourly (CIV-6347)', () => {
     expect([...wf.matchAll(/secrets\.(\w+)/g)].map(m => m[1]).sort()).toEqual(['ATLAS_INTERNAL_ISSUES_TOKEN', 'GITHUB_TOKEN']);
   });
 });
+
+describe('the cron Worker deploys itself when main changes it (CIV-6347, one-week bar)', () => {
+  const deploy = readFileSync('.github/workflows/cron-worker-deploy.yml', 'utf8');
+  const daily = readFileSync('.github/workflows/vercel-daily-deploy.yml', 'utf8');
+
+  it('deploys on a push to main that touches the Worker or the repo name it imports, with its own wrangler config', () => {
+    expect(deploy).toMatch(/push:\s*\n\s*branches: \[main\]\s*\n\s*paths:\s*\n\s*- 'workers\/daily-deploy-cron\/\*\*'\s*\n\s*- 'shared\/codeRepo\.ts'/);
+    expect(deploy).toMatch(/wrangler@[\d.]+ deploy -c workers\/daily-deploy-cron\/wrangler\.jsonc/);
+    expect(readFileSync('workers/daily-deploy-cron/src/index.ts', 'utf8').match(/from '(\.\.\/)+shared\/(\w+)'/g)).toEqual(["from '../../../shared/codeRepo'"]);
+  });
+
+  it('uses only the existing Cloudflare secrets, through the same token check as the daily deploy', () => {
+    expect([...deploy.matchAll(/secrets\.(\w+)/g)].map(m => m[1]).sort()).toEqual(['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']);
+    for (const wf of [deploy, daily]) expect(wf).toMatch(/uses: \.\/\.github\/actions\/cloudflare-token/);
+    expect(deploy.match(/wrangler@([\d.]+)/)![1]).toBe(daily.match(/wrangler@([\d.]+)/)![1]);
+  });
+});
