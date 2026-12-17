@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, renderHook, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { AGENCY_PATH_PREFIX, AREA_PATH_PREFIX, REGION_PATH_PREFIX } from '../../../shared/rules/paths';
 import { createHash } from 'node:crypto';
 import type { ComponentType } from 'react';
 import AgencyPage from '../AgencyPage';
@@ -43,10 +44,13 @@ const CASES: Case[] = [
   { name: 'AgencyPage', Page: AgencyPage as Case['Page'], scriptId: AGENCY_DATA_SCRIPT_ID, slug: 'gcrta', data: devAgencyPageData('gcrta'), h1: 'GCRTA', notFoundH1: 'No Page for This Agency', notFoundSha: '0e0559a8d8422a71cab044501ff646b6dc2b6bcad65f72a56db93cfcadef5d86' },
 ];
 
+// CIV-6349: each page reads its slug from its own address (parsePageSlug), so it is mounted at its real one.
+const PREFIX: Record<string, string> = { AreaPage: AREA_PATH_PREFIX, RegionPage: REGION_PATH_PREFIX, AgencyPage: AGENCY_PATH_PREFIX };
 function mount(Page: Case['Page'], slug: string, data?: unknown) {
+  const prefix = PREFIX[CASES.find(c => c.Page === Page)!.name];
   return render(
-    <MemoryRouter initialEntries={[`/x/${slug}`]}>
-      <Routes><Route path="/x/:slug" element={<Page data={data} />} /></Routes>
+    <MemoryRouter initialEntries={[`${prefix}${slug}`]}>
+      <Routes><Route path={`${prefix}:slug`} element={<Page data={data} />} /></Routes>
     </MemoryRouter>,
   );
 }

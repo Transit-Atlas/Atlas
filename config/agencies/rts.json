@@ -1,6 +1,9 @@
 {
   "slug": "rts",
   "officialName": "RTS",
+  "fullNames": [
+    "Regional Transit System"
+  ],
   "displayArea": "Gainesville",
   "nameQualifier": "Gainesville",
   "center": [

@@ -9,15 +9,16 @@ export const FIXTURE_NOW = 1_795_000_000;
 const { FeedMessage } = GtfsRealtimeBindings.transit_realtime;
 const T = FIXTURE_NOW;
 
-export function fixturePositions(): Uint8Array {
+/** `feed`: ends every trip id, for a second feed whose trips are its own. */
+export function fixturePositions(feed = ''): Uint8Array {
   return FeedMessage.encode(FeedMessage.create({
     header: { gtfsRealtimeVersion: '2.0', timestamp: T },
     entity: [
-      { id: 'a', vehicle: { trip: { tripId: 't1', routeId: '5677', directionId: 0 }, position: { latitude: 43.25, longitude: -79.87, bearing: 90 }, timestamp: T - 20, vehicle: { id: 'v1', label: '0401' } } },
-      { id: 'b', vehicle: { trip: { tripId: 'tX', routeId: '5677', directionId: 1 }, position: { latitude: 43.26, longitude: -79.86 }, timestamp: T - 5, vehicle: { id: 'v2' } } },
-      { id: 'c', vehicle: { trip: { tripId: 't9', routeId: '99' }, position: { latitude: 43.2, longitude: -79.8 }, timestamp: T - 1, vehicle: { id: 'v3' } } },
+      { id: 'a', vehicle: { trip: { tripId: `t1${feed}`, routeId: '5677', directionId: 0 }, position: { latitude: 43.25, longitude: -79.87, bearing: 90 }, timestamp: T - 20, vehicle: { id: 'v1', label: '0401' } } },
+      { id: 'b', vehicle: { trip: { tripId: `tX${feed}`, routeId: '5677', directionId: 1 }, position: { latitude: 43.26, longitude: -79.86 }, timestamp: T - 5, vehicle: { id: 'v2' } } },
+      { id: 'c', vehicle: { trip: { tripId: `t9${feed}`, routeId: '99' }, position: { latitude: 43.2, longitude: -79.8 }, timestamp: T - 1, vehicle: { id: 'v3' } } },
       // At its trip's last stop: its own update has nothing ahead, the next trip's (same vehicle) does (#1673).
-      { id: 'd', vehicle: { trip: { tripId: 't4', routeId: '5677', directionId: 0 }, position: { latitude: 43.27, longitude: -79.85 }, timestamp: T - 3, currentStatus: 1, vehicle: { id: 'v4' } } },
+      { id: 'd', vehicle: { trip: { tripId: `t4${feed}`, routeId: '5677', directionId: 0 }, position: { latitude: 43.27, longitude: -79.85 }, timestamp: T - 3, currentStatus: 1, vehicle: { id: 'v4' } } },
     ],
   })).finish();
 }

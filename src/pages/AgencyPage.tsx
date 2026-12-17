@@ -1,8 +1,9 @@
+import { usePageSlug } from '../hooks/usePageSlug';
+import { AGENCY_PATH_PREFIX } from '../../shared/rules/paths';
 import { useEffect } from 'react';
 import AppLink from '../components/ui/AppLink';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { countText } from '../../shared/numberText';
-import { useParams } from 'react-router';
 import {
   bandCounts,
   agencyDatesText,
@@ -152,8 +153,8 @@ const loadDevData = (slug: string | undefined) => import('./agencyPageDevData').
  * loads from the full summary file instead (dead code in production builds).
  */
 export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }) {
-  const params = useParams();
-  const { data, lookedUp } = useEmbeddedPageData(dataProp, params.slug, readEmbeddedData, loadDevData);
+  const slug = usePageSlug(AGENCY_PATH_PREFIX);
+  const { data, lookedUp } = useEmbeddedPageData(dataProp, slug, readEmbeddedData, loadDevData);
   const agency = data?.agency;
 
   useEffect(() => {

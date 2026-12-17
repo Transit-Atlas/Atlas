@@ -55,16 +55,15 @@ describe("a stop opened from Studio's vehicle card (off screen)", () => {
     expect(open).toContain('flyToStop?.(lonLat)');
     expect(open).toContain('endFollow?.()');
     // A vehicle going the other way than the shown direction pill: its direction becomes the shown one, so the
-    // pick resolves there. The direction is read from the analysis's own stop list (the pills' numbering), with
-    // the vehicle's direction as a fallback, and the stop's place from that list when the shown model has none.
+    // pick resolves there. The direction is read from the analysis's own stop list (the pills' numbering),
+    // never from the vehicle's, which is the map's (the TTC's two are opposite), and the stop's place from that list when the shown model has none.
     expect(open).toContain('m.v3?.stops.find(s => s.stopId === stopId)');
     expect(open).toContain('setDir(analysisStop.directionId)');
-    expect(open).toContain('m.ids.includes(directionId)');
-    expect(open).toContain('setDir(directionId)');
+    expect(open).not.toContain('setDir(directionId)');
     expect(open).toContain('f.properties?.stopId === stopId');
     expect(open).toContain('geoPoint.coordinates');
     const card = read('live/liveVehicles/LiveVehicleCard.tsx');
-    expect(card).toContain('onStopClick(compositeId, cardVehicle.directionId ?? null)');
+    expect(card).toContain('onStopClick={onStopClick}');
     const layer = readFileSync(join(import.meta.dirname, '../../../components/Interval/map/useLiveVehiclesLayer.ts'), 'utf8');
     const fly = layer.slice(layer.indexOf('liveOverlay?.stopFly'));
     expect(fly.slice(0, fly.indexOf('}, ['))).toContain('frameRoute(');

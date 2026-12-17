@@ -15,7 +15,7 @@
 #   merge=<sha> <branch> <CIV-ID>
 # It merges the tips onto the base and runs the MANAGER.md §5 checks plus the .vercelignore build, bisecting on a
 # failure, all through merge-batch-lib.sh, the same code merge-ready.sh runs on the Mac. The result file gets one line
-# per branch ("pass <index>" or "fail <index> <check>"), then "tree <sha>" for the files that passed, or one
+# per branch ("pass <index>" or "fail <index> <check>", with "log <index> <line>" lines saying why), then "tree <sha>" for the files that passed, or one
 # "stop <reason>" line when the batch could not be merged. With message= and ident= lines in the tag (CIV-5842) it
 # also makes main's merges: "final <sha>" and merged.bundle beside the result. merge-ready.sh reads it and moves main.
 set -uo pipefail
@@ -51,6 +51,8 @@ after_build() {
   [ "$(git rev-parse HEAD:package-lock.json 2>/dev/null)" = "$installed" ] || install || return 1
   ${MERGE_CHECK_AGENCY_DATA:-node_modules/.bin/tsx scripts/write-agency-data.ts}
 }
+# log_lines <index> <text>: the lines that say why a branch failed, one "log <index> <line>" each (CIV-6282).
+log_lines() { [ -z "$2" ] || printf '%s\n' "$2" | sed "s/^/log $1 /"; }
 git config user.name "Atlas merge check"
 git config user.email "merge-check@users.noreply.github.com"
 no_hooks
@@ -60,8 +62,8 @@ if [ "${CHECK_ONLY:-0}" = 1 ]; then
   # shellcheck disable=SC2086
   build ${MERGE_ONLY:-${!B[@]}} || { echo "stop merging failed: see the run log" > "$result"; exit 1; }
   after_build || { echo "stop setup failed (install or agency data): see the run log" > "$result"; echo "::error::Setup failed: install or agency data" >&2; exit 1; }
-  if check_head; then echo "ok" > "$result"; else echo "fail $FAILED" > "$result"; fi
-  echo "${CHECK_GROUPS:-all}: $(cat "$result")" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+  if check_head; then echo "ok" > "$result"; else { echo "fail $FAILED"; log_lines - "$FAILED_LOG"; } > "$result"; fi
+  echo "${CHECK_GROUPS:-all}: $(head -1 "$result")" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
   exit 0
 fi
 after_build || { echo "stop setup failed on the base (install or agency data)" > "$result"; echo "::error::Setup failed on the base" >&2; exit 2; }
@@ -74,7 +76,7 @@ if [ "$rc" != 0 ]; then
 fi
 : > "$result"
 for i in ${todo[@]+"${todo[@]}"}; do echo "pass $i" >> "$result"; done
-for i in ${bad[@]+"${bad[@]}"}; do echo "fail $i ${WHY[$i]:-a check}" >> "$result"; done
+for i in ${bad[@]+"${bad[@]}"}; do { echo "fail $i ${WHY[$i]:-a check}"; log_lines "$i" "${WHY_LOG[$i]:-}"; } >> "$result"; done
 [ ${#todo[@]} -gt 0 ] && echo "tree $(git rev-parse 'HEAD^{tree}')" >> "$result"
 
 # CIV-5842: main's merges, made here so the Mac runs no merge, hook or rebuild. When the tag sends each merge's message

@@ -706,7 +706,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               // CIV-3216: Studio's cold open shows the map's own loading pill, not a card.
               <React.Suspense fallback={inStudio ? <ViewLoadingPill what={PAGE_NAMES.studio} /> : null}>
                 <MapRoutesProvider value={mapRoutes}>
-                  <Studio active={inStudio} onInfoOpen={openInfo} agencyCatalog={agencies} centreSlugs={centreAgencySlugs} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} onSettingsSections={setStudioSettingsSections} searchBox={studioSearch} />
+                  <Studio active={inStudio} onInfoOpen={openInfo} agencyCatalog={agencies} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} onSettingsSections={setStudioSettingsSections} searchBox={studioSearch} />
                 </MapRoutesProvider>
               </React.Suspense>
             )}

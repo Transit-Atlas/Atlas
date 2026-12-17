@@ -1,6 +1,9 @@
 {
   "slug": "septa",
   "officialName": "SEPTA",
+  "fullNames": [
+    "Southeastern Pennsylvania Transportation Authority"
+  ],
   "nameQualifier": "Philadelphia",
   "shortName": "SEPTA",
   "displayArea": "Southeastern Pennsylvania",

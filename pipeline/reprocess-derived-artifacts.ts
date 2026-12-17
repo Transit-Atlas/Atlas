@@ -127,6 +127,7 @@ interface Agency extends AgencyProcessingOptions {
   lastPeekedExpiry?: string | null;
   lastFeedStart?: string | null;
   lastRawArchiveKey?: string | null;
+  endDateWithoutRoutes?: string[];
   /** CIV-5516 (a): the processing-settings key these files were built with (processConfigKey, CIV-5468). */
   lastProcessConfigKey?: string | null;
   sameWeekDrop?: RecordedSameWeek | null;
@@ -276,7 +277,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     console.log(`\n${agency.slug}: ${row.sourceKey} (${row.selection})`);
     // The same expiry the publish step reads from index.json (#875): a placeholder calendar
     // never keeps an expired feed_info in service here while the release gate calls it expired.
-    const processedDates = await peekFeedDates(body, agency.excludeRouteShortNames);
+    const processedDates = await peekFeedDates(body, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd });
     const { feedStart, feedExpiry: calendarEnd, feedInfoEnd, calendarOnlyEnd, feedContact } = processedDates;
     const feedExpiry = recordedFeedExpiry(feedInfoEnd, calendarEnd, todayYmd, calendarOnlyEnd);
     row.feedExpiry = feedExpiry;
@@ -310,7 +311,9 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
       : null;
     gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
-    processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, blanketYearEnd: result.blanketYearEnd, listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), runDate: todayYmd });
+    processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
+      ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
+      : { calendarExpiry: result.calendarExpiry, calendarOnlyEnd: result.calendarOnlyEnd, blanketYearEnd: result.blanketYearEnd }), listingEnd: result.listingEnd, feedStart: feedPeriodStart(processedDates), feedQuality: result.feedQuality, timetableKey: timetableContentKey(body), runDate: todayYmd });
     row.feedQuality = { status: result.feedQuality.status, score: result.feedQuality.score };
     const countRules = assessByCounts({ ...result.feedQuality.metrics, checkedAt: result.feedQuality.checkedAt });
     row.feedQualityCountRules = { status: countRules.status, score: countRules.score };

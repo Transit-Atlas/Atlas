@@ -1,6 +1,9 @@
 {
   "slug": "stl",
   "officialName": "STL",
+  "fullNames": [
+    "Société de transport de Laval"
+  ],
   "displayArea": "Laval",
   "nameQualifier": "Laval",
   "websiteUrl": "https://stlaval.ca",

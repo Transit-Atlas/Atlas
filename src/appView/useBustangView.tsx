@@ -4,7 +4,7 @@ import { NEARBY_METERS, parseNearbyChoice, type NearbyChoice } from '../../share
 import { splitRouteKey } from '../../shared/routeKey';
 import { type DayType } from '../../shared/dayTypes';
 import { syncUrlParams } from '../../shared/syncUrlParams';
-import { currentSearch } from '../../shared/urlSchema';
+import { currentSearch, rawParam, readUrlParam } from '../../shared/urlSchema';
 import { BustangRouteDepartures, BustangStopConnections } from '../components/research/BustangCardSections';
 import { BUSTANG_WITHIN_PARAM, bustangMapSlugs, bustangStopFor, useBustangData } from '../utils/bustangConnections';
 import type { StopCardExtraInput } from '../components/Interval/SidebarControls';
@@ -12,7 +12,7 @@ import type { StopCardExtraInput } from '../components/Interval/SidebarControls'
 /** Bustang connections' data, its walking distance, top bar and card sections. */
 export function useBustangView({ inBustang, day, pathname }: { inBustang: boolean; day: DayType; pathname: string }) {
   const bustangData = useBustangData(inBustang);
-  const [bustangWithin, setBustangWithin] = useState<NearbyChoice>(() => parseNearbyChoice(new URLSearchParams(currentSearch()).get(BUSTANG_WITHIN_PARAM)));
+  const [bustangWithin, setBustangWithin] = useState<NearbyChoice>(() => parseNearbyChoice(readUrlParam(currentSearch(), rawParam(BUSTANG_WITHIN_PARAM)) ?? null));
   useEffect(() => {
     if (inBustang) syncUrlParams({ [BUSTANG_WITHIN_PARAM]: bustangWithin === NEARBY_METERS ? null : String(bustangWithin) });
   }, [inBustang, bustangWithin, pathname]);

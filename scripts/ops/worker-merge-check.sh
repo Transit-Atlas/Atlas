@@ -57,14 +57,16 @@ trap 'git tag -d "$name" >/dev/null 2>&1' EXIT
 cloud_run_tag "$name" "base=$before"$'\n'"merge=$tip $branch $civ" "$commit" || exit $?
 
 # Step 3: the result (merge-check-cloud.sh: "pass 0", "fail 0 <check>", "stop <reason>", "tree <sha>").
-verdict=""
+verdict="" why=""
 while read -r kind a rest; do
   case "$kind" in
     pass) verdict="PASS: $branch ($(git rev-parse --short "$tip")) passes every merge check on main $(git rev-parse --short "$before")" ;;
     fail) verdict="FAIL: $branch fails $rest when merged into main $(git rev-parse --short "$before")" ;;
     stop) verdict="STOPPED: $a $rest" ;;
+    log) why="$why  $rest"$'\n' ;;
   esac
 done < "$CLOUD_RESULT"
 rm -rf "$(dirname "$CLOUD_RESULT")"
 echo "${verdict:-STOPPED: the run gave no verdict} ($CLOUD_URL)"
+printf '%s' "$why"
 case "$verdict" in PASS:*) exit 0 ;; FAIL:*) exit 1 ;; *) exit 5 ;; esac

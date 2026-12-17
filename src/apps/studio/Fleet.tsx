@@ -393,7 +393,7 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   // Studio's frame owns where the map is framed (CIV-1925).
   const { frameKey, framedMemory, holdFrame } = useStudioMapFrame();
   useEffect(() => {
-    setOverlay({ layer: { kind: 'lines', lines }, selected: null, onPick, highlightRoute: openRoute, frameKey, framedMemory, holdFrame, frameCard: cardRef });
+    setOverlay({ layer: { kind: 'lines', lines }, lineColours: null, selected: null, onPick, highlightRoute: openRoute, frameKey, framedMemory, holdFrame, frameCard: cardRef });
   }, [setOverlay, lines, onPick, openRoute, frameKey, framedMemory, holdFrame]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
 

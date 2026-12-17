@@ -1,6 +1,9 @@
 {
   "slug": "smart",
   "officialName": "SMART",
+  "fullNames": [
+    "Suburban Mobility Authority for Regional Transportation"
+  ],
   "nameQualifier": "Detroit suburbs",
   "displayArea": "Detroit suburbs",
   "region": "Michigan",

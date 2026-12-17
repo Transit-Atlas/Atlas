@@ -1,6 +1,9 @@
 {
   "slug": "wmata",
   "officialName": "WMATA",
+  "fullNames": [
+    "Washington Metropolitan Area Transit Authority"
+  ],
   "displayArea": "Washington, DC region",
   "nameQualifier": "Washington, DC",
   "shortName": "WMATA",
