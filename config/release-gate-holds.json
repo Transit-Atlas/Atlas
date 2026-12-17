@@ -1216,6 +1216,17 @@
       "cause": "needs Ryan: headway-shift: 8 of 10 lines' filter headway halves or doubles in some day and period (80%; TL-16 Weekday all 15->30 min, TL-17 Weekday all 30->60 min, TL-18 Weekday all 30->60 min, TL-25 Weekday all 30->60 min, TL-31 Weekday all 30->60 min, TL-38 Weekday all 30->60 min, ...)",
       "sort": "ryan",
       "outcomeOn": "2026-12-15"
+    },
+    {
+      "slug": "srta",
+      "check": "line-lost",
+      "firstHeld": "2026-12-16",
+      "lastHeld": "2026-12-16",
+      "runs": 1,
+      "message": "1 line live has is gone, with no later service in this feed (9X not in the feed)",
+      "outcome": "held",
+      "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (9X not in the feed)",
+      "sort": "ryan"
     }
   ]
 }

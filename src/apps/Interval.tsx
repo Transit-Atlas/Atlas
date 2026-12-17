@@ -10,7 +10,7 @@ import { centreAgencySlugs, useAgencyData, viewportAgencySlugs } from '../hooks/
 import { useIntervalStats } from '../hooks/useIntervalStats';
 import { longEndedSlugs, slugsWithFigures } from '../../shared/feedAvailability';
 import { useNearbyRoutes } from '../hooks/useNearbyRoutes';
-import { PersistentMapLegend } from '../components/Interval/PersistentMapLegend';
+import { PageMapKey } from '../components/Interval/PageMapKey';
 import { contextLayerAvailable } from '../components/Interval/map/useContextLayer';
 import type { ContextMetric } from '../utils/contextLayer';
 import { SidebarControls } from '../components/Interval/SidebarControls';
@@ -529,7 +529,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         if (filtersEmptyNotice.clears !== 'frequency') setSelectedModes(new Set());
         if (filtersEmptyNotice.clears === 'agencies') setSelectedAgenciesByUser(new Set([...selectedAgencies, ...offAgenciesInView]));
       } }}>{filtersEmptyNotice.text}</MapNote>}
-      {showMapLegend && !nightServiceView && !pageView && <PersistentMapLegend contextMetric={contextLayerAvailable() ? contextMetric : null} live={liveRoutesOnly} />}
+      <PageMapKey shown={showMapLegend} nightService={!!nightServiceView} live={liveRoutesOnly} pageView={!!pageView} contextMetric={contextLayerAvailable() ? contextMetric : null} />
 
       <MapFooterRow
         footerRowRef={footerRowRef} compareActive={compareActive} contextMetric={contextMetric} contextYear={contextYear} liveOverlay={liveOverlay} agencies={agencies}

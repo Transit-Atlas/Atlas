@@ -221,6 +221,7 @@ scripts/__tests__/scriptsBundle.test.ts
 scripts/__tests__/scriptsCopies-5349.test.ts
 scripts/__tests__/sharedValueCopies.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
+scripts/__tests__/stopTimesByRoute-6291.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
@@ -439,7 +440,6 @@ src/lib/__tests__/errorReports.dom.test.tsx
 src/lib/__tests__/liveFollowsHere-5998.test.ts
 src/lib/__tests__/loadFailures-5466.dom.test.ts
 src/lib/__tests__/releaseHoldsAgency-5958.test.ts
-src/lib/__tests__/umami.dom.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
 src/pages/__tests__/docsParagraphGap-5761.test.ts
 src/pages/__tests__/figureGridOnly.test.ts

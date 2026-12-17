@@ -74,7 +74,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
   const openRouteLines = useMemo(() => route ? { key: `${slug}:${route}`, lines: geo ? routeLinesForFit(geo.features, p => p.routeShortName === route) : [] } : null, [geo, route, slug]);
   const vehicleCardOpen = buses.card != null;
   useEffect(() => {
-    setOverlay({ layer: { kind: 'lines', lines: [], frameTo: frameTo ?? undefined }, selected: null, onPick: () => {}, closeOpen: closeLists, frameKey, framedMemory, frameCard: cardRef, openRouteLines, vehicleCardOpen });
+    setOverlay({ layer: { kind: 'lines', lines: [], frameTo: frameTo ?? undefined }, lineColours: 'frequency', selected: null, onPick: () => {}, closeOpen: closeLists, frameKey, framedMemory, frameCard: cardRef, openRouteLines, vehicleCardOpen });
   }, [setOverlay, frameTo, frameKey, framedMemory, cardRef, closeLists, openRouteLines, vehicleCardOpen]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
   // The live vehicles on the map, drawn by the map's own Live vehicle layer (the Live map's dots); an open route stays at

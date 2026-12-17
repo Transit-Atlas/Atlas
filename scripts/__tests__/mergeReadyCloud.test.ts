@@ -67,12 +67,15 @@ case "$1 $2" in
   "run download")
     [ -z "$NO_RESULT" ] || exit 1
     out="\${@: -1}"
+    # A run picked up again: its tag is gone, its result is still there (CIV-6282).
+    [ ! -d "${join(dir, 'result')}" ] || [ -n "$(git -C "${origin}" tag --list 'check/*')" ] || { cp "${join(dir, 'result')}"/* "$out/"; exit 0; }
     tag="$(git -C "${origin}" for-each-ref --sort=-creatordate --format='%(refname:short)' 'refs/tags/check/*' | head -1)"
     work="$(mktemp -d)"
     git clone -q "${origin}" "$work/c" && cd "$work/c" && git checkout -q "$tag"
     git cat-file tag "$tag" | sed '1,/^$/d' > "$work/msg"
     MERGE_CHECK_HEAVY="${tools}/run-heavy.sh" MERGE_CHECK_RUNNER="${tools}/run-checks.sh" MERGE_CHECK_INSTALL=true MERGE_CHECK_AGENCY_DATA=true \\
       bash "${CLOUD}" "$work/msg" "$out/result.txt" > "${join(dir, 'cloud.log')}" 2>&1
+    rm -rf "${join(dir, 'result')}"; cp -R "$out" "${join(dir, 'result')}"
     # MOVE_BRANCH: a chat commits to that branch while the cloud runs (CIV-4856's first real run).
     [ -z "$MOVE_BRANCH" ] || { git -C "${repo}" commit-tree -p "$MOVE_BRANCH" -m later "$MOVE_BRANCH^{tree}" | xargs git -C "${repo}" update-ref "refs/heads/$MOVE_BRANCH"; }
     [ -z "$FAKE_TREE" ] || sed -i.bak "s/^tree .*/tree $FAKE_TREE/" "$out/result.txt"
@@ -141,6 +144,29 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
     const r = merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud');
     expect(r.status, r.stdout + r.stderr).toBe(5);
     expect(r.stderr).toContain('The cloud run ended without a result (https://example.test/run/1)');
+  });
+
+  it('a merge that lost its result picks up the same run the next time (CIV-6282)', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    expect(merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
+    const r = merge({}, 'admin/good', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toContain('Picking up the cloud run already made for these commits');
+    expect(r.stdout).not.toContain('Pushed check/');
+    expect(r.stdout).toContain("Took the cloud's merges");
+  });
+
+  it('checks again when main or the branch moved, when the run is old, or when it failed a branch (CIV-6282)', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    const lose = () => expect(merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
+    lose();
+    write('docs/a.md', 'v2\n'); commit('main moves');
+    lose();
+    execFileSync('sleep', ['1.1']); // a tag's name ends in the second it was made
+    const old = merge({ MERGE_CLOUD_REUSE_MIN: '0' }, 'admin/good', 'CIV-1', '--cloud');
+    expect(old.stdout, old.stderr).toContain('Pushed check/civ-1-');
+    branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
+    for (let k = 0; k < 2; k++) expect(merge({}, 'admin/bad', 'CIV-2', '--cloud').stdout).toContain('Pushed check/civ-2-');
   });
 
   it('merges the tip the cloud checked when the branch moves during the wait, and keeps the branch', () => {
@@ -284,6 +310,16 @@ describe('worker-merge-check.sh reads the same result (CIV-6282)', { timeout: 60
     expect(r.status, r.stdout + r.stderr).toBe(1);
     expect(r.stdout).toContain('FAIL: admin/work fails the related tests');
     expect(r.stdout).toContain('AssertionError: expected 3 to be 2');
+  });
+
+  it("the merge right after a branch's own check picks up that run, with the merge's own message", () => {
+    branch('admin/work', 'src/x.ts', 'export const x = 2;\n');
+    expect(check().status).toBe(0);
+    const r = merge({}, 'admin/work', 'CIV-2', '--summary', 'x is 2', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toContain('Picking up the cloud run already made for these commits');
+    expect(r.stdout).not.toContain('Pushed check/');
+    expect(git('log', '-1', '--format=%s')).toBe('Merge admin/work (CIV-2: x is 2)');
   });
 
   it('a failed job with no result: the job and its last lines; with no failed job: "without a result"', () => {
