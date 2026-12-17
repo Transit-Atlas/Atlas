@@ -29,7 +29,7 @@ import { loadingText, LIVE_NO_ROUTE_MATCHES, LIVE_NO_VEHICLES_ON_ROUTE, ABOUT_AT
 import type { Props } from './liveVehicles/types';
 import { directionSummary } from './liveVehicles/directionSummary';
 import { LiveDestinationRows } from './liveVehicles/LiveDestinationRows';
-import { useVehicleListFit } from './liveVehicles/useVehicleListFit';
+import { useVehicleList } from './liveVehicles/useVehicleList';
 import { useLiveStatusList } from './liveVehicles/useLiveStatusList';
 import { useLiveRouteCard } from './liveVehicles/useLiveRouteCard';
 import { useLiveMapOverlay } from './liveVehicles/useLiveMapOverlay';
@@ -135,7 +135,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     selectedRoute, selectedGroup, selectedDirection, cardVehicle, pickVehicles, headwaysBySlug, errorBySlug, isLoading, routeLayer, agencies,
   });
 
-  const { allListed, vehiclesOpen, setVehiclesOpen, vehicleListRef, shownVehicles, hiddenVehicles } = useVehicleListFit({ destination, vehiclesByDirection, listVehicles, selectedGroup, routeLayer, selectedRoute, selectedDirection });
+  const { allListed, vehiclesOpen, setVehiclesOpen } = useVehicleList({ destination, vehiclesByDirection, listVehicles, selectedGroup, routeLayer, selectedRoute, selectedDirection });
 
   const foundVehicles = useVehiclesByNumber(allVehicles, query);
   const totalVehicles = allVehicles.length;
@@ -195,9 +195,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   // The open destination's vehicles, one row each; listed right under that destination's row (Ryan, 2026-11-27).
   const vehicleListEl = (
     <LiveVehicleList
-      listRef={vehicleListRef}
-      shownVehicles={shownVehicles}
-      hiddenVehicles={hiddenVehicles}
+      vehicles={allListed}
       colorMode={colorMode}
       selectedRouteModeWord={selectedRouteModeWord}
       onVehicleClick={v => {
