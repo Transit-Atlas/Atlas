@@ -113,6 +113,32 @@ export function withoutSecrets(text: string, env: Readonly<Record<string, string
   return out.replace(/([?&](?:api_?key|key|token|access_token)=)[^&\s"']+/gi, '$1[redacted]');
 }
 
+/** CIV-6350: what the TTC lane (scripts/studio/studio-live-ttc.ts) hands back: its folders and each route's analysis file. */
+export interface TtcLaneResult { outDir: string; feedDirs: string[]; routes: Array<[route: string, file: string]> }
+export function ttcLaneResult(a: { outDir: string; feedDirs: string[]; routes: ReadonlyMap<string, { file: string }> }): TtcLaneResult {
+  return { outDir: a.outDir, feedDirs: a.feedDirs, routes: [...a.routes].map(([route, r]) => [route, r.file]) };
+}
+/** The lane's outcome as the parent reads it: what it built, or the stage it failed at (a missing file is a failed analysis). */
+export function readTtcLaneResult(text: string | null): TtcLaneResult | { failed: string; stack?: string } {
+  if (!text) return { failed: 'analysis', stack: 'the TTC lane wrote no result' };
+  const r = JSON.parse(text) as TtcLaneResult | { failed: string; stack?: string };
+  return 'failed' in r ? r : { outDir: r.outDir, feedDirs: r.feedDirs, routes: r.routes };
+}
+
+/**
+ * CIV-6350: the most good days an agency's newest week can have, before any of it is analysed: its recordings count
+ * only from `recordedFrom` (liveRecordedFrom; CIV-6311), and the newest week ends on the last full service day, the
+ * day before `today` (the fetch cuts today at the service day's start). Null when every day of the window can count.
+ * Below LIVE_MIN_HEALTHY_DAYS_PER_WEEK the build is kept whatever the analysis finds (acceptStudioLiveBuild), so it is
+ * not analysed (GRT, 2026-12-17: 2 days possible).
+ */
+export function goodDaysCeiling(recordedFrom: string | null, today: string): number | null {
+  if (!recordedFrom) return null;
+  const days = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${recordedFrom}T12:00:00Z`)) / 86400_000);
+  return Math.max(0, days);
+}
+/** Whether the ceiling alone keeps the agency's last files (the newest week can't reach the bar). */
+export const cannotReachGoodDays = (ceiling: number | null): boolean => ceiling != null && ceiling < LIVE_MIN_HEALTHY_DAYS_PER_WEEK;
 /**
  * CIV-6363: each agency Studio's run analysed in full (scripts/studio/studio-live-cloud.ts writes it to <work>/analysed.json),
  * for the hosted MCP's Live build on the same runner (mcp/releaseLivePrivate.ts --analysed): the output folder, each
