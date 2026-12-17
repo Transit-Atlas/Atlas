@@ -4,7 +4,7 @@ import { useHeadwayTiers } from '../../hooks/useHeadwayTiers';
 import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_NOW, MAP_KEY_FREQUENCY_UNIT, MAP_KEY_PART_PERIOD, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
 import { NOT_MEASURED_LABEL } from '../../../shared/liveWording';
 import { FEATURES } from '../../../shared/config';
-import { PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY } from './map/routeStyle';
+import { LIVE_CONTEXT_OPACITY, NOT_MEASURED_LINE_COLOUR, partPeriodLine } from './map/routeStyle';
 import { headwayTierNumber } from '../../../shared/headwayText';
 import { ContextKey } from './ContextLegend';
 import type { ContextMetric } from '../../utils/contextLayer';
@@ -18,12 +18,14 @@ import type { ContextMetric } from '../../utils/contextLayer';
  * ("≤10"); Infrequent keeps its word. CIV-4686 (Ryan, 2026-12-08: "could it say Frequency in mins w the colours beside it instead
  * to make it a little shorter"): "Frequency (min)" sits left of the colours. CIV-4910: the key is one pill (MapKeyPill).
  */
-export function PersistentMapLegend({ contextMetric = null, live = false }: { /** The population / income shading that is on, if any: its scale joins this card. */ contextMetric?: ContextMetric | null; /** CIV-6107: Live is on, so the colours read the live gaps (Frequency now) and grey says not measured. */ live?: boolean } = {}) {
+export function PersistentMapLegend({ contextMetric = null, live = false, lightMode = true }: { /** The population / income shading that is on, if any: its scale joins this card. */ contextMetric?: ContextMetric | null; /** CIV-6107: Live is on, so the colours read the live gaps (Frequency now) and grey says not measured. */ live?: boolean; /** The faded line's colour follows the theme (partPeriodLine). */ lightMode?: boolean } = {}) {
   const tiers = useHeadwayTiers();
   // The faded line's step (CIV-4269, Ryan 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"), in the map
   // layer's own colour and opacity. In Live a line drawn that way has no live reading (CIV-6107), so it says so instead.
   const fadedLabel = live ? NOT_MEASURED_LABEL : FEATURES.partPeriodLines ? MAP_KEY_PART_PERIOD : null;
-  const faded: MapKeyPillFaded | null = fadedLabel ? { color: PART_PERIOD_LINE_COLOUR, opacity: PART_PERIOD_LINE_OPACITY, label: fadedLabel, fitsFrom: live ? 375 : 360 } : null;
+  // Each in the colour and strength its lines are drawn at: Live's context lines, or the faded line for the theme.
+  const line = live ? { colour: NOT_MEASURED_LINE_COLOUR, opacity: LIVE_CONTEXT_OPACITY } : partPeriodLine(lightMode);
+  const faded: MapKeyPillFaded | null = fadedLabel ? { color: line.colour, opacity: line.opacity, label: fadedLabel, fitsFrom: live ? 375 : 360 } : null;
   return (
     // CIV-4909: the card takes its content's width (w-max), so it always wraps the bar and the numbers; MapLegendCard's
     // max-w still caps it at the screen.

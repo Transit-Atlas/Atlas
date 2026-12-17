@@ -47,7 +47,7 @@ describe('map key bar and bottom pills share one height (CIV-4910)', () => {
     expect(src).not.toMatch(/data-legend-faded className=[^\n]*(rounded|border)/);
     const key = read('../components/Interval/PersistentMapLegend.tsx');
     expect(key).toContain("aboveClassName={contextMetric || !faded ? '' : fadedLineAbove(faded)}");
-    expect(key).toContain('opacity: PART_PERIOD_LINE_OPACITY');
+    expect(key).toContain('partPeriodLine(lightMode)');
   });
 
   it('every map draws that one pill: the main map, Live and Studio, and Night and Frequent Service', () => {

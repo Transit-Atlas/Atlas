@@ -14,7 +14,7 @@ import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, sele
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
 import type { OnDemandFocusTarget } from './onDemandFocus';
 import { FEATURES } from '../../../../shared/config';
-import { concatFilters, routeKeyMatchExpression, buildServingStopMatchExpression, buildEffectiveHeadwayColorExpression, buildLiveGapColourExpression, buildLiveGapRankExpression, buildFriendlyRouteWidthExpression, ROUTE_LINE_WIDTH_BY_ZOOM, SELECTED_ROUTE_WIDTH_BY_ZOOM, selectedRouteFade, setRouteLayerFade, liveContextPaint, hoveredBranchWidth, hoveredCoreRowWidth, stopServingWidth, agencyFocusWidth, setRouteLayerPaint, resetRoutesLayerDefaultPaint, frequentServiceColorExpression, researchOverlayPaint, RESEARCH_OVERLAY_LAYERS, PART_PERIOD_ROUTES_LAYER, PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY_BY_ZOOM, withPartPeriodHits, setLineWidth, setRouteLayerWidth } from './routeStyle';
+import { concatFilters, routeKeyMatchExpression, buildServingStopMatchExpression, buildEffectiveHeadwayColorExpression, buildLiveGapColourExpression, buildLiveGapRankExpression, buildFriendlyRouteWidthExpression, ROUTE_LINE_WIDTH_BY_ZOOM, SELECTED_ROUTE_WIDTH_BY_ZOOM, selectedRouteFade, setRouteLayerFade, liveContextPaint, hoveredBranchWidth, hoveredCoreRowWidth, stopServingWidth, agencyFocusWidth, setRouteLayerPaint, resetRoutesLayerDefaultPaint, frequentServiceColorExpression, researchOverlayPaint, RESEARCH_OVERLAY_LAYERS, PART_PERIOD_ROUTES_LAYER, NOT_MEASURED_LINE_COLOUR, partPeriodLine, partPeriodOpacityByZoom, withPartPeriodHits, setLineWidth, setRouteLayerWidth } from './routeStyle';
 import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
 import { liveNetworkColours } from '../../../utils/liveFrequencyColours';
 import type { NetworkGapsNow } from '../../../../shared/liveGapsNow';
@@ -294,6 +294,7 @@ function applyLiveContextPaint(map: maplibregl.Map, period: TimePeriod, colorMod
 
 interface RouteLayerFilterInput {
   routeFilter: any;
+  lightMode: boolean;
   period: TimePeriod;
   maxHeadway: number;
   fadeMatch: any;
@@ -309,14 +310,16 @@ interface RouteLayerFilterInput {
 
 /** The route lines' filters and draw order, the part-period lines and the click targets. */
 function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
-  routeFilter, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes,
+  routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes,
 }: RouteLayerFilterInput) {
   if (has.hasOverviewRoutes) map.setFilter('overview-routes-layer', routeFilter as any);
   if (has.hasRoutes) map.setFilter('routes-layer', routeFilter as any);
   // CIV-4269: the faded part-period lines, from the same route filter; hidden while a route is picked so only it stands out.
   if (map.getLayer(PART_PERIOD_ROUTES_LAYER)) {
     map.setFilter(PART_PERIOD_ROUTES_LAYER, partPeriodLineFilter(period, routeFilter, maxHeadway) as any);
-    map.setPaintProperty(PART_PERIOD_ROUTES_LAYER, 'line-opacity', (fadeMatch ? 0 : PART_PERIOD_LINE_OPACITY_BY_ZOOM) as any);
+    // CIV-4910: the line's colour and strength follow the theme (partPeriodLine).
+    map.setPaintProperty(PART_PERIOD_ROUTES_LAYER, 'line-color', partPeriodLine(lightMode).colour);
+    map.setPaintProperty(PART_PERIOD_ROUTES_LAYER, 'line-opacity', (fadeMatch ? 0 : partPeriodOpacityByZoom(lightMode)) as any);
   }
   // Local (non-tile) routes: Live's route allowlist as a layer filter, so switching modes never
   // rebuilds the local route data.
@@ -659,8 +662,8 @@ export function useRouteStyling(
     // section colours over the lines are scheduled grades, so they stand down while Live is on and return with it off.
     const liveColours = liveRoutesOnly || liveGaps ? liveNetworkColours(liveGaps ?? {}, colorMode) : null;
     const liveLines = liveColours ? {
-      network: buildLiveGapColourExpression(liveColours.directions, PART_PERIOD_LINE_COLOUR),
-      selected: buildLiveGapColourExpression(liveColours.routes, PART_PERIOD_LINE_COLOUR),
+      network: buildLiveGapColourExpression(liveColours.directions, NOT_MEASURED_LINE_COLOUR),
+      selected: buildLiveGapColourExpression(liveColours.routes, NOT_MEASURED_LINE_COLOUR),
       rank: buildLiveGapRankExpression(liveColours.directions),
     } : undefined;
     applyLiveContextPaint(map, period, colorMode, selectedRoute, liveLines);
@@ -670,7 +673,7 @@ export function useRouteStyling(
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', liveRoutesOnly ? 'none' : 'visible');
     }
     applyRouteLayerFilters(map, has, {
-      routeFilter, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
+      routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
       liveRankExpr: mainLive?.rank, onlyRoutes,
     });
 

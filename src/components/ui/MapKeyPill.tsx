@@ -1,5 +1,5 @@
 import { MAP_KEY_PILL, MAP_KEY_PILL_HEADING, MAP_PILL_HEIGHT } from '../../styles';
-import { readableTextOn } from '../../../shared/colors';
+import { readableTextOn, readableTextOnFaded } from '../../../shared/colors';
 
 /** One colour of the map's frequency key, its words inside it. */
 export interface MapKeyPillStep { color: string; label: string }
@@ -68,7 +68,7 @@ export function MapKeyPill({ heading, unit, steps, faded, label }: { heading: st
           </span>
         ))}
         {faded && (
-          <span data-legend-step={steps.length} data-legend-faded className={`${STEP} ${STEP_BESIDE_FADED} ${FADED_FROM[faded.fitsFrom].step} last:max-[25.8125rem]:!pr-2 last:max-[24.3125rem]:!pr-1 text-[var(--text-primary)]`} style={{ background: fadedFill(faded) }}>
+          <span data-legend-step={steps.length} data-legend-faded className={`${STEP} ${STEP_BESIDE_FADED} ${FADED_FROM[faded.fitsFrom].step} last:max-[25.8125rem]:!pr-2 last:max-[24.3125rem]:!pr-1`} style={{ background: fadedFill(faded), color: readableTextOnFaded(faded.color, faded.opacity) ?? 'var(--text-primary)' }}>
             <span data-legend-number={steps.length} className="max-sm:leading-none"><TwoLinesOnPhones text={faded.label} /></span>
           </span>
         )}

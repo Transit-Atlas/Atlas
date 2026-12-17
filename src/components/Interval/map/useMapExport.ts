@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import { EXPORT_CASING_WIDTH_PX, EXPORT_ROUTE_WIDTH_PX, PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY, lineWidthOf, lineWidthPaint, setLineWidth } from './routeStyle';
+import { EXPORT_CASING_WIDTH_PX, EXPORT_ROUTE_WIDTH_PX, partPeriodLine, lineWidthOf, lineWidthPaint, setLineWidth } from './routeStyle';
 import { partPeriodLineDrawn, queryDrawnRouteFeatures } from './drawnRoutes';
 import type { Agency } from '../../../App';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
@@ -207,7 +207,7 @@ export function useMapExport(
       routeLabel,
       routeShortName,
       routeColor,
-      fadedLine: map && view === 'frequency' && partPeriodLineDrawn(map, box) ? { color: PART_PERIOD_LINE_COLOUR, opacity: PART_PERIOD_LINE_OPACITY } : null,
+      fadedLine: map && view === 'frequency' && partPeriodLineDrawn(map, box) ? { color: partPeriodLine(state.lightMode).colour, opacity: partPeriodLine(state.lightMode).opacity } : null,
       nightServiceFrequency: state.nightServiceFrequency,
       frequentServiceDays: state.frequentServiceDays,
       frequentServiceFrequency: state.frequentServiceFrequency,

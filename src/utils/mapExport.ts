@@ -1,5 +1,5 @@
 import { FEATURES } from '../../shared/config';
-import { readableTextOn } from '../../shared/colors';
+import { readableTextOn, readableTextOnFaded } from '../../shared/colors';
 import { withShareTags, SHARE_UTM_MEDIUM_IMAGE } from '../lib/analytics';
 import { slugifyForFilename } from './mapExportDetails';
 import { DEFAULT_EXPORT_TITLE, MAP_EXPORT_BLOCKED_MESSAGES, ATLAS_BYLINE } from '../../shared/noticeCopy';
@@ -153,7 +153,7 @@ export async function createMapExport({ source, lightMode, size = DEFAULT_MAP_EX
     }
     context.restore();
     for (const cell of row.cells) {
-      context.fillStyle = cell.opacity != null ? colors.foreground : cell.color ? readableTextOn(cell.color) : colors.muted;
+      context.fillStyle = cell.opacity != null ? (cell.color && readableTextOnFaded(cell.color, cell.opacity)) || colors.foreground : cell.color ? readableTextOn(cell.color) : colors.muted;
       context.fillText(cell.label, left + (cell.x + cell.textX) * s, y);
     }
   }

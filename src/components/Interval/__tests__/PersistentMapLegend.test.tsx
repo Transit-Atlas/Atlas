@@ -8,6 +8,7 @@ let friendly = false;
 vi.mock('../../../context/ColorVisionContext', () => ({ useColorVision: () => ({ colorVisionFriendly: friendly, setColorVisionFriendly: () => {} }) }));
 
 import { PersistentMapLegend } from '../PersistentMapLegend';
+import { PART_PERIOD_LINE } from '../map/routeStyle';
 import { FrequencyBar } from '../../../pages/pageParts';
 
 // CIV-4910: each step is its colour with its number inside (data-legend-step).
@@ -58,4 +59,26 @@ describe('the map legend names its unit once (CIV-4077, CIV-4686)', () => {
     for (const t of finite) expect(container.textContent).not.toContain(t.label);
     expect(container.textContent).toContain(tiers.at(-1)!.label);
   });
+});
+
+// CIV-4910, Ryan's words for the key: "not a pill in pill format here for the colour part specifically but for them to be the size
+// of the pill" and "why would it not be integrated with the colour pill then". The faded line's step, in either theme, is one more
+// step of the colour pill, filled top to bottom in the colour its line is drawn in, with no pill or rounding of its own.
+describe('the "Part of the time" step is part of the colour pill, in both themes', () => {
+  for (const lightMode of [true, false]) {
+    it(lightMode ? 'light' : 'dark', () => {
+      friendly = false;
+      const { container } = render(<PersistentMapLegend lightMode={lightMode} />);
+      const step = container.querySelector<HTMLElement>('[data-legend-faded]')!;
+      expect(step.parentElement!.hasAttribute('data-legend-colours')).toBe(true);
+      expect(step.parentElement!.parentElement!.hasAttribute('data-legend-pill')).toBe(true);
+      expect(step.className).not.toMatch(/rounded|border|\bh-\d/);
+      expect(step.querySelector('.rounded-full, [class*="rounded"]')).toBeNull();
+      const line = PART_PERIOD_LINE[lightMode ? 'light' : 'dark'];
+      expect(step.style.background).toContain(`${line.opacity * 100}%`);
+      expect(step.style.background.toLowerCase()).toMatch(new RegExp(`${line.colour}|rgb\\(${[1, 3, 5].map(i => parseInt(line.colour.slice(i, i + 2), 16)).join(', ')}\\)`));
+      // Words readable on it: the line's contrast colour on a near-solid fill, the panel's own text on a faint one.
+      expect(step.style.color).toBe(lightMode ? 'var(--text-primary)' : 'rgb(17, 24, 39)');
+    });
+  }
 });

@@ -3,7 +3,7 @@ import { nightServiceTierColorExpression, type ColorVisionMode } from '../../../
 import { getAtlasPmtilesUrl, getAtlasOverviewPmtilesUrl } from '../../../lib/mapStyle';
 import { tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
-import { ROUTE_LINE_WIDTH_BY_ZOOM, ROUTE_LINE_OPACITY_BY_ZOOM, LOCAL_ROUTE_LINE_OPACITY, SELECTED_ROUTE_WIDTH_BY_ZOOM, ROUTE_HIT_WIDTH_PX, OVERVIEW_ROUTE_WIDTH_BY_ZOOM, OVERVIEW_ROUTE_OPACITY_BY_ZOOM, ON_DEMAND_OUTLINE_WIDTH_PX, DEBUG_HIGHLIGHT_WIDTH_BY_ZOOM, QUALIFYING_SEGMENT_WIDTH_BY_ZOOM, SHARED_HOVER_WIDTH_BY_ZOOM, NIGHT_SERVICE_WIDTH_BY_ZOOM, FREQUENT_SERVICE_WIDTH_BY_ZOOM, OVERLAY_ROUTE_OPACITY, frequentServiceColorExpression, contextLinePaint, LIVE_CONTEXT_OPACITY, PART_PERIOD_ROUTES_LAYER, PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY_BY_ZOOM, lineWidthPaint } from './routeStyle';
+import { ROUTE_LINE_WIDTH_BY_ZOOM, ROUTE_LINE_OPACITY_BY_ZOOM, LOCAL_ROUTE_LINE_OPACITY, SELECTED_ROUTE_WIDTH_BY_ZOOM, ROUTE_HIT_WIDTH_PX, OVERVIEW_ROUTE_WIDTH_BY_ZOOM, OVERVIEW_ROUTE_OPACITY_BY_ZOOM, ON_DEMAND_OUTLINE_WIDTH_PX, DEBUG_HIGHLIGHT_WIDTH_BY_ZOOM, QUALIFYING_SEGMENT_WIDTH_BY_ZOOM, SHARED_HOVER_WIDTH_BY_ZOOM, NIGHT_SERVICE_WIDTH_BY_ZOOM, FREQUENT_SERVICE_WIDTH_BY_ZOOM, OVERLAY_ROUTE_OPACITY, frequentServiceColorExpression, contextLinePaint, LIVE_CONTEXT_OPACITY, PART_PERIOD_ROUTES_LAYER, partPeriodLine, partPeriodOpacityByZoom, lineWidthPaint } from './routeStyle';
 import { ON_DEMAND_FOCUSED_PROP } from './onDemandFocus';
 import { stopDotPaint } from './stopStyle';
 import { MAP_HALO, ON_DEMAND_AREA_COLOR, ROUTE_LINE_PLACEHOLDER } from '../../../../shared/rules/colours';
@@ -152,7 +152,7 @@ function addLiveContextLocalLayer(map: maplibregl.Map) {
 
 /** Route lines from PMTiles: overview below zoom 8, detailed above, each with a wide hit layer. useOverviewHandoff moves
  * the line layers' handover until the detailed tiles for the view have loaded (CIV-4676). */
-function addRouteLayers(map: maplibregl.Map) {
+function addRouteLayers(map: maplibregl.Map, lightMode: boolean) {
   // Broad maps use simplified route geometry; detailed geometry takes over
   // once the map is close enough for the extra vertices to matter.
   map.addLayer({
@@ -187,9 +187,9 @@ function addRouteLayers(map: maplibregl.Map) {
     minzoom: ROUTE_DETAIL_MIN_ZOOM,
     filter: ['==', ['get', 'agencySlug'], ''] as any,
     paint: {
-      'line-color': PART_PERIOD_LINE_COLOUR,
+      'line-color': partPeriodLine(lightMode).colour,
       ...lineWidthPaint(ROUTE_LINE_WIDTH_BY_ZOOM),
-      'line-opacity': PART_PERIOD_LINE_OPACITY_BY_ZOOM as any,
+      'line-opacity': partPeriodOpacityByZoom(lightMode) as any,
     },
     layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
   });
@@ -501,7 +501,7 @@ export function addMapLayers(map: maplibregl.Map, { lightMode, colorMode, highli
   addPmtilesSources(map);
   addOnDemandLayers(map);
   addLiveContextLayers(map);
-  addRouteLayers(map);
+  addRouteLayers(map, lightMode);
   addLocalRouteLayers(map);
   addLiveContextLocalLayer(map);
   addSectionColourLayers(map);

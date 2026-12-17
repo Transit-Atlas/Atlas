@@ -12,7 +12,7 @@ vi.mock('../../../context/ColorVisionContext', () => ({ useColorVision: () => ({
 
 import { PageMapKey } from '../PageMapKey';
 
-const key = (props: Partial<Parameters<typeof PageMapKey>[0]>) => render(<PageMapKey shown ownKey={false} live={false} pageView={false} contextMetric={null} {...props} />).container;
+const key = (props: Partial<Parameters<typeof PageMapKey>[0]>) => render(<PageMapKey lightMode shown ownKey={false} live={false} pageView={false} contextMetric={null} {...props} />).container;
 const heading = (c: HTMLElement) => [...c.querySelectorAll('[data-legend-bar] p .font-bold')].map(e => e.textContent).join(' ') || null;
 beforeEach(() => { page.overlay = null; });
 

@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Routes that run for only part of the chosen time now show on the map, as a plain grey line with its own step in the key, "Part of the time"**: a route like Chicago's 35, which runs until 12:10 AM on weekday Late, had no line at all.
+- **The dark map's streets are dimmer, and its place names stay as bright as before**: every route stands out more against the streets.
 - **Frequent Service shows one map key**: with the map key on, the main map's key showed beside the page's own.
 - **Live lists every vehicle on the destination you open**: on a busy route it named one or two and counted the rest ("and 11 other vehicles"), which you could open only from the map. The card scrolls when the list is long.
 - **Live's card keeps every vehicle listed while a destination is open**: opening one hid the others that have no row of their own at that hour, such as 6 streetcars to Long Branch on the 501 (Transit-Atlas/Atlas-Internal#1918).
