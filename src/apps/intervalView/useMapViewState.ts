@@ -94,7 +94,8 @@ export function useMergedSearch({ agencies, searchFocused, query, bounds, layers
 }) {
   // Routes and stops of agencies not loaded yet, from the release's search index (CIV-1048).
   const catalogAgencyNames = useMemo(() => new Map(agencies.map(a => [a.slug, a.name])), [agencies]);
-  const indexSearch = useIndexSearch(searchFocused ? query : '', bounds ?? null, catalogAgencyNames);
+  const timezones = useMemo(() => new Map(agencies.map(a => [a.slug, a.timezone])), [agencies]);
+  const indexSearch = useIndexSearch(searchFocused ? query : '', bounds ?? null, catalogAgencyNames, timezones);
   const loadedSearchSlugs = useMemo(() => new Set(Object.keys(layers)), [layers]);
   const searchMatchResults = useMemo(
     () => mergeRouteResults(loadedRouteMatches, indexSearch.routes, loadedSearchSlugs),

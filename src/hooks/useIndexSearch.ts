@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewportBounds } from './useIntervalStats';
 import { queryRouteKeys, type SearchRoutesFile, type SearchStopsFile } from '../../shared/searchIndex';
+import { localDateIn } from '../../shared/onDemandAvailability';
 import { loadSearchRoutes, loadSearchStops } from '../lib/searchIndex';
 import { searchIndexRouteResults, searchIndexStopResults, type RouteSearchResult, type StopSearchResult } from '../utils/searchResults';
 
@@ -15,6 +16,8 @@ export function useIndexSearch(
   query: string,
   bounds: ViewportBounds | null,
   agencyNames: ReadonlyMap<string, string>,
+  /** Each agency's time zone: a stopped route's row goes on the day it's back there (CIV-6292). */
+  timezones?: ReadonlyMap<string, string | null | undefined>,
 ): { routes: RouteSearchResult[]; stops: StopSearchResult[]; pending: boolean } {
   const q = query.trim();
   const [loaded, setLoaded] = useState<{ query: string; keys: string; file: SearchRoutesFile | null } | null>(null);
@@ -50,9 +53,10 @@ export function useIndexSearch(
   }, [q]);
 
   const nameOf = useMemo(() => (slug: string) => agencyNames.get(slug) ?? null, [agencyNames]);
+  const todayOf = useMemo(() => (slug: string) => localDateIn(timezones?.get(slug)), [timezones]);
   const routes = useMemo(
-    () => (q && routesFile ? searchIndexRouteResults(routesFile, q, bounds, nameOf) : []),
-    [q, routesFile, bounds, nameOf],
+    () => (q && routesFile ? searchIndexRouteResults(routesFile, q, bounds, nameOf, todayOf) : []),
+    [q, routesFile, bounds, nameOf, todayOf],
   );
   const stopFile = stops?.query === q ? stops.file : null;
   const stopResults = useMemo(

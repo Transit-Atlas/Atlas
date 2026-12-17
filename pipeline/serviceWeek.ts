@@ -16,6 +16,7 @@ import { readWeekOf } from './readWeek.js';
 import { DAY_NAMES, serviceAnchor } from './serviceDays.js';
 import { ordinaryServiceByLine } from './ordinaryService.js';
 import { temporaryServiceByLine } from './temporaryService.js';
+import { stoppedRoutes } from './stoppedRoutes.js';
 import { endedServiceByRoute, holidayGapRoutes, laterServiceByRoute, lastServiceByRoute } from './seasonalPause.js';
 import { nearDuplicateTripIds } from './nearDuplicateTrips.js';
 import { labelOriginRowVariants } from './originRows.js';
@@ -114,6 +115,8 @@ export function readServiceWeek(
   const ordinaryService = weekInput ? ordinaryServiceByLine(weekInput) : null;
   // CIV-6069: the lines on a temporary schedule this week, and its last day, for the card's note.
   const temporaryService = weekInput ? temporaryServiceByLine(weekInput) : {};
+  // CIV-6292: the routes out for a break and the day each is back, for search.
+  const stopped = weekInput ? stoppedRoutes(temporaryService, weekInput, gtfs.stopTimes ?? [], gtfs.stops ?? []) : [];
   // CIV-4398: every route's last service date in the feed, so a later release gate can tell a line whose own service
   // ended (a seasonal line) from one lost for no visible reason.
   const routeLastDates = riderWeek && !gtfs.calendarSynthesized
@@ -187,5 +190,5 @@ export function readServiceWeek(
   const analyzed = analyze(raw);
   options?.onAnalysisResults?.(analyzed);
 
-  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, anchorWeekRoutes, ordinaryService, temporaryService, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed, loneGroups };
+  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, anchorWeekRoutes, ordinaryService, temporaryService, stopped, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed, loneGroups };
 }
