@@ -62,9 +62,16 @@ describe('Live right now: one way of reading a route (CIV-3177)', () => {
   it('Studio reads a route right now through the map card\'s own pieces, not a copy', () => {
     const studio = read('src/apps/studio/RouteRightNow.tsx');
     const map = readLiveMap();
-    for (const piece of ['LiveRoutePerformance', 'resolveLiveVehicles', 'useLiveFeeds', 'useLiveTripDirections', 'mergeIntoCardRows', 'groupVehiclesByDirection', 'directionSummary']) {
+    for (const piece of ['LiveRoutePerformance', 'resolveLiveVehicles', 'useLiveTripDirections', 'mergeIntoCardRows', 'groupVehiclesByDirection', 'directionSummary']) {
       expect(studio, `Studio's route panel should use ${piece}`).toContain(piece);
       expect(map, `main Live should use ${piece}`).toContain(piece);
+    }
+    // CIV-6304: each page polls the feed once, for its map and its card alike, and reads the timetable through one hook.
+    for (const page of [read('src/apps/studio/useStudioLiveVehicles.ts'), map]) expect(page).toContain('useLiveFeeds');
+    expect(studio).not.toContain('useLiveFeeds');
+    for (const card of [studio, read('src/apps/live/liveVehicles/useLiveRouteCard.ts')]) {
+      expect(card).toContain('useLiveRouteSchedule(');
+      expect(card).not.toMatch(/liveScheduledRowsNow\(|liveNotRunningNow\(/);
     }
   });
 

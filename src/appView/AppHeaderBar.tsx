@@ -7,7 +7,7 @@ import ModeTab from '../components/ModeTab';
 import SearchClearButton from '../components/ui/SearchClearButton';
 import AtlasLogo from '../components/AtlasLogo';
 import { MAP_TOP_BAR_SLOT, TOP_BAR_PILL_SURFACE, TOP_BAR_ICON_BTN, FLOATING_CARD, SEARCH_BAR_WIDTH, SEARCH_BAR_MIN_WIDTH, TOP_BAR_KEEP_WIDTH, Z_HEADER, Z_MODAL_TOP, SEARCH_ICON, CARD_NOTE, TOP_BAR_DIVIDER } from '../styles';
-import { compareSearchMaxWidth } from '../mapOverlayLayout';
+import { compareSearchMaxWidth, MAP_OVERLAY_VARS, publishMapOverlayVar, topBarExtra } from '../mapOverlayLayout';
 import { LIVE_MAP_TITLE } from '../../shared/liveWording';
 import { SEARCH_SHORT_PLACEHOLDER, HISTORY_BUTTON_ACTIVE_LABEL, HISTORY_BUTTON_LABEL, ABOUT_ATLAS, ATLAS_HOME_LABEL, ATLAS_HOME_PURPOSE, LIVE_TAB_LABEL, MORE_APPS_LABEL, COMPARE_LABEL, MORE_LABEL } from '../../shared/noticeCopy';
 import { type AppId } from '../../shared/appGate';
@@ -75,6 +75,18 @@ export function AppHeaderBar({
   // CIV-5733: the one place every app's and mode's chips and tabs fold, so a page held by a closing view can't skip the fold.
   const barRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => (barRef.current ? steadyFolds(barRef.current) : undefined), []);
+  // CIV-6286: the buttons wrap onto more rows in a narrow window; what sits under them on that side starts below the last one.
+  const rightRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = rightRef.current;
+    const bar = barRef.current;
+    if (!el || !bar || typeof ResizeObserver === 'undefined') return;
+    const measure = () => publishMapOverlayVar(MAP_OVERLAY_VARS.topBarExtra, topBarExtra(bar.getBoundingClientRect().bottom, el.getBoundingClientRect().bottom));
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => { observer.disconnect(); publishMapOverlayVar(MAP_OVERLAY_VARS.topBarExtra, null); };
+  }, []);
   return (
       <div ref={barRef} className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none`} data-map-overlay="top-bar">
       <div ref={headerLeftRef} className={`flex items-center gap-2 pointer-events-auto flex-1 ${TOP_BAR_KEEP_WIDTH} ${phoneSearchExpanded ? '' : 'max-w-[calc(100%-3rem)] mr-2'} sm:max-w-none sm:mr-0`}>
@@ -213,7 +225,7 @@ export function AppHeaderBar({
         </div>}
       </div>
       {/* Portal target for Interval's right header (FilterChips + Now + FilterPanel) */}
-      <div className={`${phoneSearchExpanded ? 'hidden' : 'flex'} items-center gap-2 min-w-0 sm:flex-wrap sm:justify-end sm:self-start pointer-events-none [&>button]:pointer-events-auto`}>
+      <div ref={rightRef} className={`${phoneSearchExpanded ? 'hidden' : 'flex'} items-center gap-2 min-w-0 sm:flex-wrap sm:justify-end sm:self-start pointer-events-none [&>button]:pointer-events-auto`}>
         {/* CIV-449: on every phone width the search rests as a round button in the right group, just left of the
             filter button (Ryan, 2026-10-30), and opens into the box, which takes the whole bar while the other
             buttons step aside (#698). */}

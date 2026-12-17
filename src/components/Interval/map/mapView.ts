@@ -65,6 +65,20 @@ export function takeFirstVisit(): boolean {
   return was;
 }
 
+/**
+ * CIV-6324: the page address this visit opened on and where the map was last left, when the link carries no map position of its
+ * own; null when it carries one (that position is used) or nothing is saved (a first visit, above). Read once, as above: the
+ * map writes its own position into the link moments later.
+ */
+const openedLink: { pathname: string; lastView: { lat: number; lon: number } } | null = (() => {
+  if (typeof window === 'undefined' || parseUrlView(new URLSearchParams(currentSearch()))) return null;
+  const lastView = getSavedView();
+  return lastView ? { pathname: window.location.pathname, lastView } : null;
+})();
+export function linkWithoutView(): typeof openedLink {
+  return openedLink;
+}
+
 /** Every map move in Atlas goes through here, with its reason. */
 export function moveMapView(map: CameraMap, reason: MapViewReason, move: MapViewMove): void {
   void reason;

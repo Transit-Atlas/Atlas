@@ -25,6 +25,8 @@ import { StudioRouteSearch } from './StudioSearch';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import RouteRightNow from './RouteRightNow';
 import StudioLivePanel from './StudioLivePanel';
+import { useStudioRunning } from './StudioRunningRoutes';
+import { OutsideViewHead } from '../live/liveVehicles/OutsideViewHead';
 
 /**
  * CIV-3188 (b), CIV-3173 (Ryan picked 1: "Until each has a week of data, Studio lists all 5 with live buses only"): Studio
@@ -80,11 +82,10 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
   // The live vehicles on the map, drawn by the map's own Live vehicle layer (the Live map's dots); an open route stays at
   // full strength and the others fade, as on the Live map.
   const { vehicles, answered, feedError } = live;
-  // The routes running now, in route order, each drawn with the Live route card's own rows.
-  const running = useMemo(() => {
-    const live = new Set(vehicles.map(v => v.routeShortName));
-    return routes.filter(r => live.has(r.route)).sort((a, b) => compareRouteNumber(a.route, b.route, a.longName, b.longName));
-  }, [routes, vehicles]);
+  // The routes running on screen now, in route order, each drawn with the Live route card's own rows: the same routes main Live
+  // and Studio's other cities list (Ryan on CIV-3049, "The list always matches the map"; CIV-6304).
+  const { names, offScreenOnly } = useStudioRunning(slug, vehicles);
+  const running = useMemo(() => routes.filter(r => names.has(r.route)).sort((a, b) => compareRouteNumber(a.route, b.route, a.longName, b.longName)), [routes, names]);
 
   return (
     <>
@@ -116,6 +117,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
           {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={liveAgencyDayHour(slug).day} period="all" />}
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
+              {offScreenOnly && <OutsideViewHead vehicles={vehicles.length} />}
               {running.map(r => (
                 <section key={r.route} aria-label={r.label.text} className="mb-4">
                   {/* The route's row as the Live map's route list draws it; opens the route's own panel. */}
