@@ -7,6 +7,7 @@
 
 import { STUDIO_DEFAULT_AGENCY } from './rules/focus.js';
 import { STUDIO_PATH } from './rules/paths.js';
+import { STUDIO_AGENCY_PARAM } from './urlSchema.js';
 
 /** The agency Studio opens on when the address names none (or one it has no file for): the focus list's demo agency. */
 export { STUDIO_DEFAULT_AGENCY };
@@ -77,7 +78,15 @@ export function studioPageFor(pageParam: string | null, agencyParam: string | nu
  */
 export interface StudioLocation { page: StudioPageKey | null; agency: string | null; route: string | null }
 
-export function parseStudioPath(pathname: string): StudioLocation | null {
+export function parseStudioPath(pathname: string, search = ''): StudioLocation | null {
+  const loc = parseStudioPathOnly(pathname);
+  // CIV-6324: the one reader takes the old query form too (/studio?agency=miway, CIV-1828), so a link reads the same place
+  // either way; Studio then replaces the address with its path form (studioAddressFor).
+  const legacy = loc && search ? studioLegacyLocation(search, loc.page) : null;
+  return legacy ? { page: legacy.page, agency: legacy.agency ?? loc!.agency, route: legacy.page ? legacy.route ?? loc!.route : null } : loc;
+}
+
+function parseStudioPathOnly(pathname: string): StudioLocation | null {
   const path = pathname.replace(/\/+$/, '');
   if (path === STUDIO_PATH) return { page: null, agency: null, route: null };
   if (!path.startsWith(`${STUDIO_PATH}/`)) return null;
@@ -116,7 +125,7 @@ export function studioLiveFromRetiredTool(agency: string, search: string): strin
 }
 
 /** The query keys Studio's addresses used before they became paths (CIV-1924). */
-export const STUDIO_LEGACY_PARAMS = ['page', 'agency', 'route', 'panel'] as const;
+export const STUDIO_LEGACY_PARAMS = ['page', STUDIO_AGENCY_PARAM, 'route', 'panel'] as const;
 
 /**
  * An old query address (`/studio?page=live&agency=ttc&route=504`, `?panel=closed`) as its path, or null when the address
@@ -130,5 +139,20 @@ export function studioLegacyLocation(search: string, pathPage: StudioPageKey | n
   if (!STUDIO_LEGACY_PARAMS.some(k => k !== 'route' && q.has(k))) return null;
   const named = q.get('page');
   const page = q.get('panel') === 'closed' ? null : named === 'changes' ? 'schedules' : named && (STUDIO_PAGES as readonly string[]).includes(named) ? named as StudioPageKey : named ? null : pathPage;
-  return { page, agency: q.get('agency'), route: page ? q.get('route') : null };
+  return { page, agency: q.get(STUDIO_AGENCY_PARAM), route: page ? q.get('route') : null };
+}
+
+/**
+ * CIV-6324 (CIV-1828, Ryan: "I opened …/studio?agency=rtd-denver and it is showing me the city of toronto"): the path an
+ * old query address is replaced with. One naming an agency but no page (and not closing the panel) opens the page Studio
+ * picks for that agency (`pickedPage`, studioPageFor), the same place as /studio/live/<agency>, never bare /studio, which
+ * dropped the agency. Undefined while that page isn't known (its lists are loading); null when there is nothing to replace.
+ */
+export function studioAddressFor(pathname: string, search: string, pickedPage: StudioPageKey | null): StudioLocation | null | undefined {
+  const loc = parseStudioPathOnly(pathname);
+  const legacy = loc ? studioLegacyLocation(search, loc.page) : null;
+  if (!loc || !legacy) return null;
+  const q = new URLSearchParams(search);
+  if (!legacy.agency || legacy.page || q.has('page') || q.get('panel') === 'closed') return parseStudioPath(pathname, search);
+  return pickedPage ? { page: pickedPage, agency: legacy.agency, route: q.get('route') } : undefined;
 }

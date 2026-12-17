@@ -70,10 +70,10 @@ export function takeFirstVisit(): boolean {
  * own; null when it carries one (that position is used) or nothing is saved (a first visit, above). Read once, as above: the
  * map writes its own position into the link moments later.
  */
-const openedLink: { pathname: string; lastView: { lat: number; lon: number } } | null = (() => {
+const openedLink: { pathname: string; search: string; lastView: { lat: number; lon: number } } | null = (() => {
   if (typeof window === 'undefined' || parseUrlView(new URLSearchParams(currentSearch()))) return null;
   const lastView = getSavedView();
-  return lastView ? { pathname: window.location.pathname, lastView } : null;
+  return lastView ? { pathname: window.location.pathname, search: currentSearch(), lastView } : null;
 })();
 export function linkWithoutView(): typeof openedLink {
   return openedLink;
