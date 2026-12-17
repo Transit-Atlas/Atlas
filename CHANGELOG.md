@@ -12,6 +12,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **In a narrow window, Compare's Mode and Agencies buttons no longer overlap or run off the screen**: the search box held more room than it used, and the History and Compare buttons' names now show just under them.
 - **In a narrow window, the top buttons no longer cover the second map's heading in Compare, or the title of Studio's Schedules page**: they wrapped onto a second row and sat on top of it.
 - **The map key's colours fill the whole pill, on every map and in exported images**: they sat in a smaller pill inside it, with a white rim.
+- **Live's map key is one pill, "Not measured" included**: the grey line had a box of its own above the colours.
+- **The map key fits the smallest phones**: "Infrequent" was cut off on them.
 - **How far apart the TTC's vehicles are comes up sooner**: since it covers every route, a fresh reading took about 15 seconds, most of it spent placing each vehicle on its line.
 - **MiWay's live buses are listed under the direction they're going**: they read "to Direction 1" apart from their direction, and on routes with one row for both directions Live left some out, because MiWay names no destinations (Transit-Atlas/Atlas-Internal#1916).
 - **Studio's Live lists only the routes on screen for MiWay too**: it listed every running route, wherever the map was.

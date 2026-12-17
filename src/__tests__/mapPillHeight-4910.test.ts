@@ -26,8 +26,8 @@ describe('map key bar and bottom pills share one height (CIV-4910)', () => {
   it('the key is one pill at MAP_PILL_HEIGHT, and its colours fill it: no height, rim or rounded ends of their own', () => {
     const src = read('../components/ui/MapKeyPill.tsx');
     expect(src.split('\n').find(l => l.includes('data-legend-pill'))).toContain('${MAP_KEY_PILL} ${MAP_PILL_HEIGHT}');
-    const colours = src.split('\n').filter(l => /data-legend-(colours|step)/.test(l));
-    expect(colours).toHaveLength(2);
+    const colours = src.split('\n').filter(l => /data-legend-(colours|step)|^const (STEP|STEP_BESIDE_FADED) =|^  3\d\d: \{ step:/.test(l));
+    expect(colours).toHaveLength(7);
     for (const line of colours) expect(line).not.toMatch(/rounded|border|(?<![\w-])(h|py|pt|pb|my|mt|mb|m|p)-/);
     // The pill clips the colours to its own ends, stretches them to its height, and has no padding or border to show round them.
     const pill = MAP_KEY_PILL.split(' ');
@@ -35,6 +35,19 @@ describe('map key bar and bottom pills share one height (CIV-4910)', () => {
     expect(MAP_KEY_PILL).not.toMatch(/(?<![\w-])(p[xytrbl]?-|border|gap-|bg-)/);
     expect(MAP_KEY_PILL_HEADING).toContain('border-r-0');
     expect(MAP_KEY_PILL_HEADING).not.toMatch(/rounded-(r|full)/);
+  });
+
+  // Ryan, 2026-12-16: "and why would it not be integrated with the colour pill then".
+  it('the faded line is a step of the pill, with a card of its own only where a phone is too narrow for it', () => {
+    const src = read('../components/ui/MapKeyPill.tsx');
+    // Hidden in the pill up to a width, above the pill only up to the same width: always in exactly one place.
+    for (const [from, below] of [['22.5', '22.4375'], ['23.4375', '23.375']]) {
+      expect(src).toContain(`step: 'max-[${below}rem]:hidden', lastColour: 'max-[${below}rem]:!pr-[7px]', above: 'min-[${from}rem]:hidden'`);
+    }
+    expect(src).not.toMatch(/data-legend-faded className=[^\n]*(rounded|border)/);
+    const key = read('../components/Interval/PersistentMapLegend.tsx');
+    expect(key).toContain("aboveClassName={contextMetric || !faded ? '' : fadedLineAbove(faded)}");
+    expect(key).toContain('opacity: PART_PERIOD_LINE_OPACITY');
   });
 
   it('every map draws that one pill: the main map, Live and Studio, and Night and Frequent Service', () => {

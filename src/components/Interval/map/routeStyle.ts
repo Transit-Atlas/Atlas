@@ -3,6 +3,7 @@ import { getHeadwayTiers, getTierColor, buildDefaultRouteLineOpacityExpression, 
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
 import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
 import { splitRouteKey } from '../../../../shared/routeKey';
+import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
 import { buildPartialMatchFilterExpression, type computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
 import { CONTEXT_LINE_COLOUR, FALLBACK_GREY } from '../../../../shared/rules/colours';
@@ -175,6 +176,16 @@ export const PART_PERIOD_LINE_OPACITY = 0.5;
 /** The zoom from which the map draws every route (the zoom gate's no-limit step): the faded lines show from there on. */
 const ALL_ROUTES_ZOOM = MAP_ZOOM_HEADWAY_STEPS.find(([, max]) => max >= NO_HEADWAY_LIMIT)![0];
 export const PART_PERIOD_LINE_OPACITY_BY_ZOOM = ['step', ['zoom'], 0, ALL_ROUTES_ZOOM, PART_PERIOD_LINE_OPACITY] as const;
+
+/**
+ * The route lines' click targets with the faded lines added, where the map draws those (CIV-4910): from the all-routes zoom, and
+ * not behind a picked route. Without them a faded line is on the map but opens no card.
+ */
+export function withPartPeriodHits(hitFilter: unknown, period: TimePeriod, routeFilter: unknown, maxHeadway: number, routePicked: boolean): unknown {
+  if (routePicked) return hitFilter;
+  const drawn = concatFilters(partPeriodLineFilter(period, routeFilter, maxHeadway), ['step', ['zoom'], false, ALL_ROUTES_ZOOM, true]);
+  return ['any', hitFilter, drawn];
+}
 
 /** Live's context lines' opacity with no route picked; a picked route fades the others (liveContextPaint). */
 export const LIVE_CONTEXT_OPACITY = 0.85;

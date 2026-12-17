@@ -4,7 +4,7 @@ import { evaluateMapFilter, routeFilterTileProps } from '../../../../../shared/r
 import { normalizeRouteFilterFeatures } from '../../../../../shared/routeFilterNormalize';
 import { buildTileHeadwayFilterClause } from '../../../../../shared/tileFilterExprs';
 import { buildRouteTileFilter, partPeriodLineFilter, routeFeaturePassesMapFilter } from '../../../../../shared/routeTileFilter';
-import { PART_PERIOD_LINE_OPACITY_BY_ZOOM } from '../routeStyle';
+import { PART_PERIOD_LINE_OPACITY_BY_ZOOM, withPartPeriodHits } from '../routeStyle';
 import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../../shared/rules/limits';
 import cta35 from '../../../../../shared/__tests__/fixtures/cta-35-weekday.json';
 
@@ -65,6 +65,15 @@ describe('the faded part-period layer (CIV-4269)', () => {
       expect(evaluateMapFilter(partPeriodLineFilter('overnight', null, Infinity), tile)).toBe(false);
       expect(evaluateMapFilter(partPeriodLineFilter('all', null, Infinity), tile)).toBe(false);
     }
+  });
+
+  it('can be clicked where it is drawn: from that zoom, and not behind a picked route (CIV-4910)', () => {
+    const all = buildTileHeadwayFilterClause('late', Infinity);
+    const hit = withPartPeriodHits(['==', ['get', 'agencySlug'], 'none'], 'late', all, Infinity, false) as unknown[];
+    expect(hit[0]).toBe('any');
+    expect(JSON.stringify(hit[2])).toContain(JSON.stringify(['step', ['zoom'], false, PART_PERIOD_LINE_OPACITY_BY_ZOOM[3], true]));
+    expect(JSON.stringify(hit[2])).toContain('ppl_late');
+    expect(withPartPeriodHits('gated', 'late', all, Infinity, true)).toBe('gated');
   });
 
   it('shows from the zoom where the map draws every route', () => {

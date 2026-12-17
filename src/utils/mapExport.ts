@@ -127,10 +127,18 @@ export async function createMapExport({ source, lightMode, size = DEFAULT_MAP_EX
     keyPill();
     context.clip();
     for (const cell of row.cells) {
-      context.fillStyle = cell.color ?? colors.keyHeading;
+      const faded = cell.opacity != null;
+      context.fillStyle = (faded ? null : cell.color) ?? colors.keyHeading;
       // Whole pixels, so no light line shows between two colours.
       const from = Math.round(left + cell.x * s);
       context.fillRect(from, y - height / 2, Math.round(left + (cell.x + cell.width) * s) - from, height);
+      if (faded && cell.color) {
+        // A line drawn faded on the map: its colour at that opacity, as the map key shows it.
+        context.globalAlpha = cell.opacity!;
+        context.fillStyle = cell.color;
+        context.fillRect(from, y - height / 2, Math.round(left + (cell.x + cell.width) * s) - from, height);
+        context.globalAlpha = 1;
+      }
     }
     const title = row.cells.find(cell => !cell.color);
     if (title) {
@@ -145,7 +153,7 @@ export async function createMapExport({ source, lightMode, size = DEFAULT_MAP_EX
     }
     context.restore();
     for (const cell of row.cells) {
-      context.fillStyle = cell.color ? readableTextOn(cell.color) : colors.muted;
+      context.fillStyle = cell.opacity != null ? colors.foreground : cell.color ? readableTextOn(cell.color) : colors.muted;
       context.fillText(cell.label, left + (cell.x + cell.textX) * s, y);
     }
   }

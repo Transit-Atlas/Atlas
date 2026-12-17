@@ -134,6 +134,6 @@ describe('both pages, one path (CIV-6107 guard)', () => {
     const legend = read('src/components/Interval/PersistentMapLegend.tsx');
     expect(legend).toContain('MAP_KEY_FREQUENCY_NOW');
     expect(legend).toContain('NOT_MEASURED_LABEL');
-    expect(legend).toContain('data-legend-not-measured');
+    expect(legend).toContain('live ? NOT_MEASURED_LABEL');
   });
 });

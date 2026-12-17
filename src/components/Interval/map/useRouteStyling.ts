@@ -13,7 +13,8 @@ import { selectedRouteFadeMatch, studioAgencyFocus } from './selectedRouteFadeMa
 import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedSharedStretchRoutes, type computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
 import type { OnDemandFocusTarget } from './onDemandFocus';
-import { concatFilters, routeKeyMatchExpression, buildServingStopMatchExpression, buildEffectiveHeadwayColorExpression, buildLiveGapColourExpression, buildLiveGapRankExpression, buildFriendlyRouteWidthExpression, ROUTE_LINE_WIDTH_BY_ZOOM, SELECTED_ROUTE_WIDTH_BY_ZOOM, selectedRouteFade, setRouteLayerFade, liveContextPaint, hoveredBranchWidth, hoveredCoreRowWidth, stopServingWidth, agencyFocusWidth, setRouteLayerPaint, resetRoutesLayerDefaultPaint, frequentServiceColorExpression, researchOverlayPaint, RESEARCH_OVERLAY_LAYERS, PART_PERIOD_ROUTES_LAYER, PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY_BY_ZOOM, setLineWidth, setRouteLayerWidth } from './routeStyle';
+import { FEATURES } from '../../../../shared/config';
+import { concatFilters, routeKeyMatchExpression, buildServingStopMatchExpression, buildEffectiveHeadwayColorExpression, buildLiveGapColourExpression, buildLiveGapRankExpression, buildFriendlyRouteWidthExpression, ROUTE_LINE_WIDTH_BY_ZOOM, SELECTED_ROUTE_WIDTH_BY_ZOOM, selectedRouteFade, setRouteLayerFade, liveContextPaint, hoveredBranchWidth, hoveredCoreRowWidth, stopServingWidth, agencyFocusWidth, setRouteLayerPaint, resetRoutesLayerDefaultPaint, frequentServiceColorExpression, researchOverlayPaint, RESEARCH_OVERLAY_LAYERS, PART_PERIOD_ROUTES_LAYER, PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY_BY_ZOOM, withPartPeriodHits, setLineWidth, setRouteLayerWidth } from './routeStyle';
 import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
 import { liveNetworkColours } from '../../../utils/liveFrequencyColours';
 import type { NetworkGapsNow } from '../../../../shared/liveGapsNow';
@@ -328,12 +329,9 @@ function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
     // Keep the transparent hit target in sync with the route line's zoom/headway
     // visibility gate. Without this, a route with no service in the active period
     // has an invisible but clickable 18px-wide hitbox (e.g. GO 37 at midday).
-    const hitRouteFilter = (!nightServiceView && !frequentServiceView)
-      ? concatFilters(
-          routeFilter,
-          buildZoomHeadwayGateExpression(gateHeadwayExpr),
-        )
-      : routeFilter;
+    const gated = concatFilters(routeFilter, buildZoomHeadwayGateExpression(gateHeadwayExpr));
+    const hitRouteFilter = nightServiceView || frequentServiceView ? routeFilter
+      : FEATURES.partPeriodLines ? withPartPeriodHits(gated, period, routeFilter, maxHeadway, !!fadeMatch) : gated;
     if (has.hasOverviewRoutesHit) map.setFilter('overview-routes-hit-layer', hitRouteFilter as any);
     if (has.hasRoutesHit) map.setFilter('routes-hit-layer', hitRouteFilter as any);
   }

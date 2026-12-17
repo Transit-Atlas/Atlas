@@ -13,7 +13,7 @@ vi.mock('../../../context/ColorVisionContext', () => ({ useColorVision: () => ({
 import { PageMapKey } from '../PageMapKey';
 
 const key = (props: Partial<Parameters<typeof PageMapKey>[0]>) => render(<PageMapKey shown ownKey={false} live={false} pageView={false} contextMetric={null} {...props} />).container;
-const heading = (c: HTMLElement) => c.querySelector('[data-legend-bar] .font-bold')?.textContent ?? null;
+const heading = (c: HTMLElement) => [...c.querySelectorAll('[data-legend-bar] p .font-bold')].map(e => e.textContent).join(' ') || null;
 beforeEach(() => { page.overlay = null; });
 
 describe('the map has one key, by what its lines are coloured by', () => {

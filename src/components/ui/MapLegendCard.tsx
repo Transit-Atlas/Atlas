@@ -9,7 +9,7 @@ import { MAP_OVERLAY_VARS, publishMapOverlayVar } from '../../mapOverlayLayout';
  * `pill` (CIV-4910): the key itself is a pill (MapKeyPill), drawn with no card round it; `above` holds any extra key lines in
  * a small card over it.
  */
-export function MapLegendCard({ label, className = 'w-72', pill = false, above = null, children }: { label: string; /** Width; the regular map's is w-80 (CIV-4686: its label sits beside the bar). */ className?: string; pill?: boolean; above?: ReactNode; children: ReactNode }) {
+export function MapLegendCard({ label, className = 'w-72', pill = false, above = null, aboveClassName = '', children }: { label: string; /** Width; the regular map's is w-80 (CIV-4686: its label sits beside the bar). */ className?: string; pill?: boolean; above?: ReactNode; /** Where the card over the pill shows. */ aboveClassName?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -23,7 +23,7 @@ export function MapLegendCard({ label, className = 'w-72', pill = false, above =
   if (pill) {
     return (
       <aside ref={ref} aria-label={label} data-map-overlay="legend" className={`${MAP_LEGEND_SLOT} ${Z_MAP_OVERLAY} flex max-w-[calc(100vw-2.5rem)] flex-col items-start gap-2 pointer-events-auto`}>
-        {above && <div className={`${FLOATING_CARD} ${className} max-w-full p-3`}>{above}</div>}
+        {above && <div className={`${FLOATING_CARD} ${className} ${aboveClassName} max-w-full p-3`}>{above}</div>}
         {children}
       </aside>
     );

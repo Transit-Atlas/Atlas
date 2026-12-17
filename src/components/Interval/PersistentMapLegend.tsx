@@ -1,4 +1,4 @@
-import { MapKeyPill } from '../ui/MapKeyPill';
+import { FadedLineRow, MapKeyPill, fadedLineAbove, type MapKeyPillFaded } from '../ui/MapKeyPill';
 import { MapLegendCard } from '../ui/MapLegendCard';
 import { useHeadwayTiers } from '../../hooks/useHeadwayTiers';
 import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_NOW, MAP_KEY_FREQUENCY_UNIT, MAP_KEY_PART_PERIOD, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
@@ -20,6 +20,10 @@ import type { ContextMetric } from '../../utils/contextLayer';
  */
 export function PersistentMapLegend({ contextMetric = null, live = false }: { /** The population / income shading that is on, if any: its scale joins this card. */ contextMetric?: ContextMetric | null; /** CIV-6107: Live is on, so the colours read the live gaps (Frequency now) and grey says not measured. */ live?: boolean } = {}) {
   const tiers = useHeadwayTiers();
+  // The faded line's step (CIV-4269, Ryan 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"), in the map
+  // layer's own colour and opacity. In Live a line drawn that way has no live reading (CIV-6107), so it says so instead.
+  const fadedLabel = live ? NOT_MEASURED_LABEL : FEATURES.partPeriodLines ? MAP_KEY_PART_PERIOD : null;
+  const faded: MapKeyPillFaded | null = fadedLabel ? { color: PART_PERIOD_LINE_COLOUR, opacity: PART_PERIOD_LINE_OPACITY, label: fadedLabel, fitsFrom: live ? 375 : 360 } : null;
   return (
     // CIV-4909: the card takes its content's width (w-max), so it always wraps the bar and the numbers; MapLegendCard's
     // max-w still caps it at the screen.
@@ -27,32 +31,19 @@ export function PersistentMapLegend({ contextMetric = null, live = false }: { /*
       label={MAP_LEGEND_LABEL}
       className="w-max"
       pill
-      above={(FEATURES.partPeriodLines || contextMetric || live) ? (
+      above={(contextMetric || faded) && (
         <div className="space-y-1.5">
-          {/* CIV-6107: in Live, grey is a line with no live reading (the paint's no-reading grey, as the faded line
-              below draws its own): the key says so, in the shared not-measured words. */}
-          {live && (
-            <div data-legend-not-measured className="flex items-center gap-2">
-              <span aria-hidden className="h-1 w-6 flex-none rounded-full" style={{ background: PART_PERIOD_LINE_COLOUR, opacity: PART_PERIOD_LINE_OPACITY }} />
-              <p className="text-xs whitespace-nowrap text-[var(--text-muted)]">{NOT_MEASURED_LABEL}</p>
-            </div>
-          )}
-          {/* CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): the faded line's own entry,
-              drawn in the map layer's colour and opacity. The dev server only (FEATURES.partPeriodLines). */}
-          {FEATURES.partPeriodLines && (
-            <div data-legend-part-period className="flex items-center gap-2">
-              <span aria-hidden className="h-1 w-6 flex-none rounded-full" style={{ background: PART_PERIOD_LINE_COLOUR, opacity: PART_PERIOD_LINE_OPACITY }} />
-              <p className="text-xs whitespace-nowrap text-[var(--text-muted)]">{MAP_KEY_PART_PERIOD}</p>
-            </div>
-          )}
-          {contextMetric && <div className={FEATURES.partPeriodLines || live ? 'border-t border-[var(--border-primary)] pt-1.5' : ''}><ContextKey metric={contextMetric} /></div>}
+          {faded && <FadedLineRow faded={faded} />}
+          {contextMetric && <ContextKey metric={contextMetric} />}
         </div>
-      ) : null}
+      )}
+      aboveClassName={contextMetric || !faded ? '' : fadedLineAbove(faded)}
     >
       <MapKeyPill
         heading={live ? MAP_KEY_FREQUENCY_NOW : MAP_KEY_FREQUENCY}
         unit={MAP_KEY_FREQUENCY_UNIT}
         steps={tiers.map(tier => ({ color: tier.color, label: Number.isFinite(tier.max) ? headwayTierNumber(tier.max) : tier.label }))}
+        faded={faded}
       />
     </MapLegendCard>
   );

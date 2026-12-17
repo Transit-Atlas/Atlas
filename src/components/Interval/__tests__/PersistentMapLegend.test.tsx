@@ -49,8 +49,9 @@ describe('the map legend names its unit once (CIV-4077, CIV-4686)', () => {
     expect(heading.className).not.toContain('font-bold');
     expect(heading.querySelector('.font-bold')!.textContent).toBe(MAP_KEY_FREQUENCY);
     // CIV-4686 (Ryan: "Frequency in mins w the colours beside it"): the label and the bar share one row.
-    // CIV-4910: the colours beside it have a column per step, the number steps one width, the last its word's.
-    expect((heading.nextElementSibling as HTMLElement).style.gridTemplateColumns).toMatch(/^repeat\(\d+, minmax\(max-content, 1fr\)\) max-content$/);
+    // CIV-4910: the colours beside it have a column per step, the number steps one width, the last its word's,
+    // then the faded line's step.
+    expect((heading.nextElementSibling as HTMLElement).style.gridTemplateColumns).toMatch(/^repeat\(\d+, minmax\(max-content, 1fr\)\) max-content max-content$/);
     const tiers = getHeadwayTiers('default');
     const finite = tiers.filter(t => Number.isFinite(t.max));
     for (const t of finite) expect(container.textContent).toContain(headwayTierNumber(t.max));
