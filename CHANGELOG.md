@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A Studio link opens the agency it names**: with Studio last on the TTC, a link to Brampton or Hamilton turned into the TTC about a second after it opened (#2417).
+- **Studio's Live map shows its colour key**: with the key switched on, Live's map had one and Studio's never did, so its line colours went unexplained.
 - **Search results come up sooner on a slow connection**: a search now downloads only the routes it could match, not every route in Canada and the United States.
 - **Search finds agencies by their full name, not only their letters**: "société de transport de Montréal" now finds the STM and "Southeastern Pennsylvania" finds SEPTA, on the site and in the MCP.
 - **Every search box finds a name however it's typed**: "societe" missed Société de transport de Montréal, "50-U" missed Guelph's 50 U, and North Station couldn't be found from another city.
