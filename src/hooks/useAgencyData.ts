@@ -113,10 +113,13 @@ export function viewportAgencySlugs(agencies: Agency[], bounds: ViewportBounds |
 export function centreAgencySlugs(agencies: Agency[], bounds: ViewportBounds | null): string[] {
   const vp = bounds ?? INITIAL_BOUNDS;
   const [lat, lon] = viewportCenter(vp);
-  return agencies.filter(a => {
-    const [s, w, n, e] = getAgencyBbox(a);
-    return lat >= s && lat <= n && lon >= w && lon <= e;
-  }).map(a => a.slug);
+  return agencies.filter(a => inAgencyArea(a, { lat, lon })).map(a => a.slug);
+}
+
+/** Whether a place is inside an agency's area (getAgencyBbox), the test above. */
+export function inAgencyArea(agency: Agency, { lat, lon }: { lat: number; lon: number }): boolean {
+  const [s, w, n, e] = getAgencyBbox(agency);
+  return lat >= s && lat <= n && lon >= w && lon <= e;
 }
 
 export function useAgencyData(
