@@ -6,6 +6,7 @@ import { type GateFlagName, type GateLevel, type GateFlag, type HoldSort, HEADWA
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { routeSimilarity, headwayShift, routeShifts, dayChanges, dayCounts, seasonalPause, type LostLine, lostLines, spanShifts } from './releaseDiffChecks.js';
 import { weekEvidence } from './releaseDiffWeek.js';
+import { stackedHold } from './releaseDiffStacked.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 import { endedScheduleHidden } from '../shared/feedAvailability.js';
 
@@ -79,6 +80,8 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   if (week?.ordinaryDrop.length) {
     flags.push(flag(slug, 'ordinary-drop', 'red', `the file's ordinary weeks have far fewer departures than live had in one (${week.ordinaryDrop.join(', ')}); the live map shows a holiday or a break`));
   }
+  const stackedFlag = stackedHold(live, next, input.home?.names);
+  if (stackedFlag) flags.push(flag(slug, 'stacked-timetables', stackedFlag.level, stackedFlag.message));
   // CIV-3961: route ids are not a drop measure; a sharp fall in them with lines, stops and departures holding is a note.
   const idNote = live && !drop ? routeIdDropNote(live.counts, next.counts) : null;
   if (idNote) flags.push(flag(slug, 'drop', 'yellow', idNote));
@@ -260,7 +263,7 @@ const LOSS_FLAGS = new Set<GateFlagName>(['drop', 'empty', 'line-lost']);
 /**
  * CIV-3979 (Ryan picked "1" on CIV-3975): every red flag gets who it goes to and the gate's own cause. A lost line whose
  * calendar contradicts its own name ("Nov - May" ending Dec 1) holds for the publisher, and so do the losses it explains
- * (drop, empty, line-lost); so does a feed whose weekday calendar has no trips (CIV-6258); everything else red goes to Ryan with its message as proof. Passes need nothing here: an
+ * (drop, empty, line-lost); so do a feed whose weekday calendar has no trips (CIV-6258) and one running two timetables at once (CIV-6325); everything else red goes to Ryan with its message as proof. Passes need nothing here: an
  * ID-only change, a seasonal pause and a same-season match are already yellow.
  */
 export function sortHolds(flags: GateFlag[], gone: readonly LostLine[], contact: string | null): GateFlag[] {
@@ -270,7 +273,7 @@ export function sortHolds(flags: GateFlag[], gone: readonly LostLine[], contact:
     if (contradictions.length && LOSS_FLAGS.has(f.flag)) {
       return { ...f, sort: 'publisher' as const, cause: `broken feed: ${contradictions.map(g => g.contradiction).join('; ')}`, contact };
     }
-    if (f.flag === 'weekday-empty') return { ...f, sort: 'publisher' as const, cause: `broken feed: ${f.message}`, contact };
+    if (f.flag === 'weekday-empty' || f.flag === 'stacked-timetables') return { ...f, sort: 'publisher' as const, cause: `broken feed: ${f.message}`, contact };
     return { ...f, sort: 'ryan' as const, cause: `needs Ryan: ${f.flag}: ${f.message}` };
   });
 }

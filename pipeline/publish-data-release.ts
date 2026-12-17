@@ -19,6 +19,7 @@
  * `--allow <slug>:<flag>` (or reviewed drops with `--allow-drop`). The report
  * is written to tmp/release-diff/<releaseId>.md and .json.
  */
+import { configNames } from './agencyIdentity.js';
 import fs from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import path from 'path';
@@ -210,6 +211,7 @@ function configField(slug: string, field: string, rev?: string): string | null {
   }
 }
 console.log(`Release diff gate: comparing ${includedSlugs.length} agencies in ${manifest.releaseId} with ${currentRelease?.releaseId ?? 'atlas/<slug>.json'}...`);
+const homeOf = (entry: Record<string, unknown> | undefined) => ({ center: entry?.center, names: configNames(entry ?? {}) });
 const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(slug => async () => ({
   slug,
   // A snapshot missing from the new release counts as empty output.
@@ -221,7 +223,7 @@ const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(s
     pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null,
   },
   // CIV-3282: another agency's stops under this slug are held (wrong-place).
-  home: { center: indexAgencies.find(a => a.slug === slug)?.center },
+  home: homeOf(indexAgencies.find(a => a.slug === slug)),
 })), 6);
 const gateFlags = acceptRecordedSameWeek(acceptRecordedCalendarSwitch(acceptRecordedNewPeriod(acceptRecordedSameSeason(await evaluateRun({
   candidates,
