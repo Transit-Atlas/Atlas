@@ -1,7 +1,8 @@
 {
   // CIV-3277: starts the site's daily deploy at 10:05 UTC (5:05 AM Toronto in winter), in place of GitHub's late cron.
   // CIV-4015: the same cron starts the uptime check every 15 minutes (one cron for both: the free plan allows five).
-  // Deploy: npx wrangler deploy -c workers/daily-deploy-cron/wrangler.jsonc; secret: GITHUB_DISPATCH_TOKEN (see src/index.ts).
+  // Deploy: .github/workflows/cron-worker-deploy.yml, whenever main changes this folder (CIV-6347); by hand: npx wrangler deploy
+  // -c workers/daily-deploy-cron/wrangler.jsonc. Secret: GITHUB_DISPATCH_TOKEN (see src/index.ts), kept across deploys.
   "name": "atlas-daily-deploy-cron",
   "account_id": "334f99db1478f9e95eaea65b3b9e1fdd",
   "main": "src/index.ts",
