@@ -137,7 +137,8 @@ function fromArchive(slug: string): Built {
 
 const today = new Date().toISOString().slice(0, 10);
 // The last index, so an agency whose build fails keeps serving what it had instead of losing it.
-const previous = PRIVATE ? JSON.parse(await getText(PRIVATE, liveIndexPath) ?? 'null') as LiveIndex | null : null;
+// A dry run may run with read-only keys that can't read the private bucket (Studio's dry run, CIV-6363): it then starts from no index.
+const previous = PRIVATE ? JSON.parse(await getText(PRIVATE, liveIndexPath).catch(e => { if (dryRun) return null; throw e; }) ?? 'null') as LiveIndex | null : null;
 // A --only run keeps the other agencies from the previous index; with none read, it would unlist and delete them all.
 if (onlyLiveRunBlocked(only, dryRun, previous)) throw new Error('Refusing a single-agency Live update: the previous Live index could not be read, so the other agencies cannot be kept.');
 const index: LiveIndex = { generatedAt: new Date().toISOString(), agencies: {} };
