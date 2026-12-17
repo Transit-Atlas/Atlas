@@ -22,7 +22,7 @@ import { DEFAULT_NIGHT_GRADE } from '../../shared/nightService';
 import type * as maplibregl from 'maplibre-gl';
 import { CompareTab, CompareMenuItem } from '../components/Interval/CompareControl';
 import { compareSideBView } from '../utils/compareMapSync';
-import { MAP_URL, readUrlParam, urlParamUpdate } from '../../shared/urlSchema';
+import { MAP_URL, LINK_SWITCHES, readUrlParam, urlParamUpdate } from '../../shared/urlSchema';
 import { syncUrlParams } from '../../shared/syncUrlParams';
 import { parseAreaBounds, parseRouteChooserParam, ROUTE_CHOOSER_PARAM } from '../../shared/shareUrlState';
 import { comparePanelTop, searchOverlayHidesPanel } from '../../shared/format';
@@ -68,7 +68,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   const [mapContextOpen, setMapContextOpen] = useState(false);
   // CIV-1092 corridor mode: a Settings switch, off until switched on (or opened with ?corridors=1
   // for review), never remembered.
-  const [corridorsOn, setCorridorsOn] = useState(() => FEATURES.corridors && searchParams.get('corridors') === '1');
+  const [corridorsOn, setCorridorsOn] = useState(() => FEATURES.corridors && !!readUrlParam(searchParams, LINK_SWITCHES.corridors));
   const [mapContextView, setMapContextView] = useState<'agencies' | 'routes'>('routes');
   const [mapContextAgencyCount, setMapContextAgencyCount] = useState<number | null>(null);
   const [mapContextRouteCount, setMapContextRouteCount] = useState<number | null>(null);
@@ -529,7 +529,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         if (filtersEmptyNotice.clears !== 'frequency') setSelectedModes(new Set());
         if (filtersEmptyNotice.clears === 'agencies') setSelectedAgenciesByUser(new Set([...selectedAgencies, ...offAgenciesInView]));
       } }}>{filtersEmptyNotice.text}</MapNote>}
-      <PageMapKey shown={showMapLegend} nightService={!!nightServiceView} live={liveRoutesOnly} pageView={!!pageView} contextMetric={contextLayerAvailable() ? contextMetric : null} />
+      <PageMapKey shown={showMapLegend} ownKey={!!nightServiceView || !!frequentServiceView} live={liveRoutesOnly} pageView={!!pageView} contextMetric={contextLayerAvailable() ? contextMetric : null} />
 
       <MapFooterRow
         footerRowRef={footerRowRef} compareActive={compareActive} contextMetric={contextMetric} contextYear={contextYear} liveOverlay={liveOverlay} agencies={agencies}

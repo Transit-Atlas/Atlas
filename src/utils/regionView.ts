@@ -12,7 +12,7 @@ export function isValidLatitude(lat: number): boolean {
 }
 
 /** The ?lat, ?lon and ?z share-link values, or undefined when any is missing or unusable. */
-export function parseUrlView(params: URLSearchParams): { lat: number; lon: number; zoom: number } | undefined {
+export function parseUrlView(params: string | URLSearchParams): { lat: number; lon: number; zoom: number } | undefined {
   const { lat, lon, zoom } = readLink(params, { lat: MAP_URL.lat, lon: MAP_URL.lon, zoom: MAP_URL.zoom });
   if (lat != null && lon != null && zoom != null && isValidLatitude(lat)) return { lat, lon, zoom };
   return undefined;

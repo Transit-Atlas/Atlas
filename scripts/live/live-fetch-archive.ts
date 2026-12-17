@@ -63,6 +63,14 @@ export function serviceWindowFolders(n: number, nowMs: number, clock: ServiceClo
   return out;
 }
 
+/**
+ * CIV-6350: whether a day folder (a UTC day) ends a whole day or more before `recordedFrom` (epoch seconds), so none of its
+ * snapshots can count. The extra day leaves room for any folder holding a snapshot dated a little past its own day.
+ */
+export function beforeRecordings(day: string, recordedFrom: number | null): boolean {
+  return recordedFrom != null && Date.parse(`${day}T00:00:00Z`) / 1000 + 2 * 86400 <= recordedFrom;
+}
+
 /** Dates from --days, or every date from --from to --to (inclusive). */
 export function datesFromArgs(args: Record<string, string | undefined>, clock: ServiceClock = TORONTO_CLOCK): string[] {
   if (args.days && /^\d+$/.test(args.days)) return serviceWindowFolders(Number(args.days), Date.now(), clock).map(f => f.day);
@@ -162,6 +170,9 @@ async function main() {
 
   const report: FetchDayReport[] = [];
   for (const { day, cutBefore } of folders) {
+    // CIV-6350: a folder wholly before the recordings count holds nothing splitSnapshot keeps; reading it anyway cost GRT
+    // 19 minutes (eleven empty days, one stuck 16 minutes).
+    if (beforeRecordings(day, recordedFrom)) { console.log('skip', day, '(before recordings count)'); continue; }
     const allMarker = resolve(dir, `.${fileSafe(agency)}-${fileSafe(day)}.all`);
     const marker = resolve(dir, `.${fileSafe(agency)}-${fileSafe(day)}.${routeSetTag}`);
     if (dayIsDone({ force: args.force === 'true', cutBefore, markerExists: existsSync(allMarker) || existsSync(marker) })) {

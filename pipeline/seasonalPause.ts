@@ -9,6 +9,7 @@ import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 import { CALENDAR_DAY_FIELDS } from '../shared/rules/days.js';
 import { addDaysYmd, servicesRunningOn } from './serviceDates.js';
 import { isPublicHoliday } from './serviceDays.js';
+import { mondayOf } from './ordinaryService.js';
 
 /** How far past the read week a route's next service counts as a resumption (as the listing-end lookahead). */
 export const RESUME_LOOKAHEAD_DAYS = 400;
@@ -240,11 +241,6 @@ export function calendarNameOutlivesEnd(service: string, endYmd: string): string
   return m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
 }
 
-/** Monday (YYYYMMDD) of the week holding a date. */
-const mondayOf = (ymd: string): string => {
-  const day = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8))).getUTCDay();
-  return addDaysYmd(ymd, -((day + 6) % 7));
-};
 const weekOf = (monday: string): string[] => Array.from({ length: 7 }, (_, i) => addDaysYmd(monday, i));
 
 /** How many weeks to look each way for one with no public holiday. */

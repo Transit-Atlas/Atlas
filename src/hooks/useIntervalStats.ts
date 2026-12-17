@@ -2,7 +2,7 @@ import { useMemo, useCallback, useDeferredValue } from 'react';
 import type { AgencyLayers as BaseAgencyLayers } from '../hooks/useAgencyData';
 import type { HoveredBranch, ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { featureBbox, featureInViewport, matchesRouteQuery, searchRouteResults, searchStopResults } from '../utils/searchResults';
-import { PERIOD_LABELS, PERIOD_KEYS, type PeriodKey } from '../../shared/config';
+import { FEATURES, PERIOD_LABELS, PERIOD_KEYS, type PeriodKey } from '../../shared/config';
 import { buildRouteTileFilter } from '../../shared/routeTileFilter';
 import { collectStopHubSiblings, stopHubCandidates } from '../utils/stopHub';
 import { isLimitedService } from '../../shared/irregularRoutes';
@@ -208,7 +208,8 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
       const p = f.properties as unknown as ShapeProperties;
       let passes = passesCache.get(p);
       if (passes === undefined) {
-        passes = passesRouteFilter(p, p.agencySlug ?? '', filters, routesForStop);
+        // CIV-6342: the lines the map draws faded count as routes on it.
+        passes = passesRouteFilter(p, p.agencySlug ?? '', { ...filters, partPeriodLines: FEATURES.partPeriodLines }, routesForStop);
         passesCache.set(p, passes);
       }
       return passes && !cardIrregular?.has(p);
@@ -269,7 +270,7 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
     // the map's empty-view note blames the frequency only when it is the cause (rail in Kingston is the mode filter's doing).
     // Then the same with any mode too, so the note knows which filter to name and clear.
     const inViewWithout = (cleared: Partial<IntervalFilters>) => new Set(routesOnly
-      .filter(f => { const p = f.properties as unknown as ShapeProperties; return passesRouteFilter(p, p.agencySlug ?? '', { ...filters, ...cleared }, routesForStop) && !cardIrregular?.has(p); })
+      .filter(f => { const p = f.properties as unknown as ShapeProperties; return passesRouteFilter(p, p.agencySlug ?? '', { ...filters, ...cleared, partPeriodLines: FEATURES.partPeriodLines }, routesForStop) && !cardIrregular?.has(p); })
       .map(f => routeKey(f.properties as unknown as ShapeProperties))).size;
     const emptyView = visibleRoutesOnly.length ? null : {
       ...(Number.isFinite(maxHeadway) ? { matchingAnyFrequency: inViewWithout({ maxHeadway: Infinity }) } : {}),
