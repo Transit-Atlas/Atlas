@@ -7,7 +7,7 @@ import ModeTab from '../components/ModeTab';
 import SearchClearButton from '../components/ui/SearchClearButton';
 import AtlasLogo from '../components/AtlasLogo';
 import { MAP_TOP_BAR_SLOT, TOP_BAR_PILL_SURFACE, TOP_BAR_ICON_BTN, FLOATING_CARD, SEARCH_BAR_WIDTH, SEARCH_BAR_MIN_WIDTH, TOP_BAR_KEEP_WIDTH, Z_HEADER, Z_MODAL_TOP, SEARCH_ICON, CARD_NOTE, TOP_BAR_DIVIDER } from '../styles';
-import { compareSearchMaxWidth, MAP_OVERLAY_VARS, publishMapOverlayVar, topBarExtra } from '../mapOverlayLayout';
+import { COMPARE_TABS_STAY_FOLDED, compareSearchMaxWidth, compareSearchRoom, MAP_OVERLAY_VARS, publishMapOverlayVar, topBarExtra } from '../mapOverlayLayout';
 import { LIVE_MAP_TITLE } from '../../shared/liveWording';
 import { SEARCH_SHORT_PLACEHOLDER, HISTORY_BUTTON_ACTIVE_LABEL, HISTORY_BUTTON_LABEL, ABOUT_ATLAS, ATLAS_HOME_LABEL, ATLAS_HOME_PURPOSE, LIVE_TAB_LABEL, MORE_APPS_LABEL, COMPARE_LABEL, MORE_LABEL } from '../../shared/noticeCopy';
 import { type AppId } from '../../shared/appGate';
@@ -88,7 +88,7 @@ export function AppHeaderBar({
     return () => { observer.disconnect(); publishMapOverlayVar(MAP_OVERLAY_VARS.topBarExtra, null); };
   }, []);
   return (
-      <div ref={barRef} className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none`} data-map-overlay="top-bar">
+      <div ref={barRef} className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none ${compareActive ? COMPARE_TABS_STAY_FOLDED : ''}`} data-map-overlay="top-bar">
       <div ref={headerLeftRef} className={`flex items-center gap-2 pointer-events-auto flex-1 ${TOP_BAR_KEEP_WIDTH} ${phoneSearchExpanded ? '' : 'max-w-[calc(100%-3rem)] mr-2'} sm:max-w-none sm:mr-0`}>
         {/* The logo is "home": it clears every selection, mode and URL parameter, like a fresh visit to "/". */}
         <AtlasLogo
@@ -113,7 +113,7 @@ export function AppHeaderBar({
         {/* The outer box keeps the search slot's width, which the side cards measure; in Compare only the pill inside
             stops short of the divider, so the cards keep their width (CIV-844). */}
         {/* CIV-2001: Studio uses this same box for its page's routes (StudioSearch.tsx); the map's own search stays off there. */}
-        <div ref={searchBarRef} className={`${SEARCH_BAR_WIDTH} min-w-0 relative ${phoneSearchCollapsed ? 'hidden' : ''}`} style={isPhone ? undefined : { minWidth: SEARCH_BAR_MIN_WIDTH }}>
+        <div ref={searchBarRef} className={`${SEARCH_BAR_WIDTH} min-w-0 relative ${phoneSearchCollapsed ? 'hidden' : ''}`} style={isPhone ? undefined : compareActive ? compareSearchRoom(sidebarLeft, SEARCH_BAR_MIN_WIDTH) : { minWidth: SEARCH_BAR_MIN_WIDTH }}>
         <div data-focus-ring className={`relative w-full min-w-0 ${TOP_BAR_PILL_SURFACE} pl-1 pr-3 transition-[max-width] ${MODE_EASE}`} style={compareActive && !isPhone ? { maxWidth: compareSearchMaxWidth(sidebarLeft) } : { maxWidth: '100%' }}>
           <Search className={`absolute left-2 top-1/2 -translate-y-1/2 ${SEARCH_ICON} pointer-events-none`} />
           <input

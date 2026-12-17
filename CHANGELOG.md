@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **In a narrow window, Compare's Mode and Agencies buttons no longer overlap or run off the screen**: the search box held more room than it used, and the History and Compare buttons' names opened over them.
 - **In a narrow window, the top buttons no longer cover the second map's heading in Compare, or the title of Studio's Schedules page**: they wrapped onto a second row and sat on top of it.
 - **How far apart the TTC's vehicles are comes up sooner**: since it covers every route, a fresh reading took about 15 seconds, most of it spent placing each vehicle on its line.
 - **Studio's Live no longer compares buses with a schedule that ended long ago**: over 90 days after a schedule's end it still gave "scheduled 10 min apart", which Live had already stopped doing.

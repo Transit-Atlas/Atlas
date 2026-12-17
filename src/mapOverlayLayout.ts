@@ -92,6 +92,16 @@ export const MAP_COUNTS_COMPARE_SLOT = `sm:fixed sm:${R.edge} sm:${E.footerRight
 export function compareSearchMaxWidth(left: number): string {
   return `calc(50vw - 2px - 1.5rem - ${left}px)`;
 }
+/** On the top bar in Compare, in windows too narrow for it: a folded tab's name doesn't unfold on hover or focus, where it
+ *  pushed the Mode and Agencies buttons over each other (CIV-6323). The tab's tooltip still names it. */
+export const COMPARE_TABS_STAY_FOLDED = 'max-[950px]:[&_[data-tab-folded]]:!grid-cols-[0fr] max-[950px]:[&_[data-tab-folded]]:!opacity-0 max-[950px]:[&_button:has([data-tab-folded])]:!gap-0 max-[950px]:[&_button:has([data-tab-folded])]:!pr-2.5';
+/** Compare (sm and up): the room the top bar keeps for the search box, up to just past the divider. The box itself stops
+ *  before the divider (above), so keeping its full width left empty space that pushed the Mode and Agencies buttons over
+ *  each other and off the screen under about 750px (CIV-6323). `min` is the box's usual narrowest width. */
+export function compareSearchRoom(left: number, min: string): { minWidth: string; maxWidth: string } {
+  const room = `calc(50vw + 0.75rem - ${left}px)`;
+  return { minWidth: `min(${min}, ${room})`, maxWidth: room };
+}
 /** Phones: the About pill and the credit along the bottom edge. They always stop short of the map controls in the
  *  bottom-right corner (CIV-5010: a long agency credit ran under the round map button), and the credit shrinks, dropping
  *  agency names, rather than wrapping: 1.5rem left inset + the row + a 0.75rem gap + the 2rem controls + their 1.5rem
