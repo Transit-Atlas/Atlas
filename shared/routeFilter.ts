@@ -14,7 +14,7 @@ import { isHiddenByIrregularFilter, isLimitedService } from './irregularRoutes';
 export function passesRouteFilter(
   p: ShapeProperties,
   slug: string,
-  filters: { maxHeadway: number; agencies: Set<string>; modes: Set<number>; day: string; period?: TimePeriod; hideSpan?: boolean; hideLimitedService?: boolean; livePollingOnly?: boolean; showCorridorBand?: boolean; selectedRoute?: string | null },
+  filters: { maxHeadway: number; agencies: Set<string>; modes: Set<number>; day: string; period?: TimePeriod; hideSpan?: boolean; hideLimitedService?: boolean; livePollingOnly?: boolean; showCorridorBand?: boolean; selectedRoute?: string | null; partPeriodLines?: boolean },
   routesForStop: { slug: string; routeIds: Set<string> } | null,
   // skipFrequency: day/agency/mode/hideSpan/live-polling still apply, but the frequency check
   // does not. Used only to feed the #317 qualifying-segment overlay, which applies the same
@@ -49,6 +49,7 @@ export function passesRouteFilter(
       maxHeadway: options?.skipFrequency ? Infinity : filters.maxHeadway,
       hideSpan: filters.hideSpan,
       hideLimitedService: filters.hideLimitedService,
+      partPeriodLines: filters.partPeriodLines,
     }, agencySlug);
   }
 
