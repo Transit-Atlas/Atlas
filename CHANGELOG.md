@@ -6,6 +6,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **How far apart the TTC's vehicles are comes up sooner**: since it covers every route, a fresh reading took about 15 seconds, most of it spent placing each vehicle on its line.
+- **MiWay's live buses are listed under the direction they're going**: they read "to Direction 1" apart from their direction, and on routes with one row for both directions Live left some out, because MiWay names no destinations (Transit-Atlas/Atlas-Internal#1916).
+- **Studio's Live lists only the routes on screen for MiWay too**: it listed every running route, wherever the map was.
 - **Studio's Live lists every destination under its own direction**: buses on a less common branch, like the 18's to Caledonia via Bridgeland, sat at the bottom of the card, away from the rest of their direction.
 - **Studio's Live no longer compares buses with a schedule that ended long ago**: over 90 days after a schedule's end it still gave "scheduled 10 min apart", which Live had already stopped doing.
 - **A Studio link opens the agency it names**: with Studio last on the TTC, a link to Brampton or Hamilton turned into the TTC about a second after it opened. The map now goes there too, unless the link has its own map position (#2417).
