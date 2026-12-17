@@ -6,7 +6,8 @@ import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel } from '../../../shared/routeCardRows';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { buildRouteFacts } from '../../../shared/routeFacts';
-import { routeListDisplay } from '../../../shared/routeListDisplay';
+import { routeListDisplay, routeListFilterDisplay } from '../../../shared/routeListDisplay';
+import { tierOfHeadway } from '../../../shared/colors';
 import { rowOwnTripsEven } from '../../../shared/rowTrips';
 
 const arg = (n: string) => process.argv.find(a => a.startsWith(`--${n}=`))?.split('=')[1];
@@ -62,6 +63,9 @@ for (let i = 0; i < 3 && !j; i++) try { j = await readJson(`atlas/releases/${rel
           const words = w.v.headwayLabel ?? `every ${w.v.shownHeadway ?? w.v.headway}`;
           add('6296 rows Irregular to a figure', slug, name, `${view} ${r.label}: ${words}`);
           if (w.v.edgeText) add('6296 of those, with from or until', slug, name);
+          const shown = w.v.shownHeadway ?? w.v.headway, own = r.d.headwayByPeriod?.[period], kind = w.v.edgeText ? 'starts or stops partway' : 'runs through';
+          add(`6296 split: ${kind}, ${shown > 60 ? 'over 60' : '60 or under'}`, slug, name, `${view} ${r.label}: ${words} | own spacing ${own}, longest gap ${r.d.maxGapByPeriod?.[period]}, trips by hour ${JSON.stringify(r.d.departuresByHour)}`);
+          if (typeof own === 'number' && Math.abs(shown - own) > Math.max(5, own * 0.25)) add(`6296 split: ${kind}, shown is not the trips' own spacing`, slug, name, `${view} ${r.label}: ${words} | own spacing ${own}`);
           if ((w.v.shownHeadway ?? w.v.headway) > 60) add('6296 of those, over 60', slug, name);
           if (g.rows.length === 1 && !g.shared) add("6296 of those, the direction's only line", slug, name, `${view} ${r.label}: ${words}`);
         }));
@@ -79,6 +83,12 @@ for (let i = 0; i < 3 && !j; i++) try { j = await readJson(`atlas/releases/${rel
           else {
             add(`6303 ${kind}: every line has a figure, 60 or under`, slug, name, `${view}: ${all.join(' ; ')}`);
             if (rows.every((r: any) => r.v.edgeText)) add(`6303 ${kind}: of those, every line says from or until`, slug, name);
+if (kind === 'list Irregular') {
+              const wait = routeListFilterDisplay(card.directions, period).headway, grey = wait == null || tierOfHeadway(wait) === 'infrequent';
+              const partway = rows.some((r: any) => r.v.edgeText && /\b(from|until)\b/.test(r.v.headwayLabel ?? r.v.edgeText));
+              const stretchEdge = card.directions.some((d: any) => { const e = d.stretchPeriodEdge?.[period]; return e && (e.from != null || e.until != null); });
+              add(`2954 split: map ${grey ? 'grey' : 'coloured'}, ${!partway ? 'no line starts or stops partway' : stretchEdge ? 'a line starts or stops partway, its stretch has the time' : 'a line starts or stops partway, its stretch has no time'}`, slug, name, `${view}: ${all.join(' ; ')} | filter ${wait}`);
+            }
             if (rows.some((r: any) => (r.d.stretchMeta?.main?.maxGap?.[period] ?? 0) > 60)) add(`6303 ${kind}: of those, a pause over an hour inside it`, slug, name, `${view}: ${all.join(' ; ')}`);
           }
         }
