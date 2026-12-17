@@ -69,7 +69,8 @@ export interface PosterMetrics {
   route: { size: number; row: number; gap: number; swatch: [number, number] };
   headerPad: number;
   footerGap: number;
-  key: { size: number; row: number; swatch: [number, number]; gap: number; columnGap: number };
+  /** The colour key's pill (CIV-4910): `height` of the pill, `pad` either side of each colour's words, `end` at the pill's two ends. */
+  key: { size: number; row: number; height: number; pad: number; end: number };
   brand: { size: number; row: number };
   source: { size: number; row: number };
   credit: { size: number; row: number };
@@ -87,7 +88,7 @@ const LANDSCAPE: PosterMetrics = {
   route: { size: 18, row: 34, gap: 10, swatch: [30, 7] },
   headerPad: 32,
   footerGap: 20,
-  key: { size: 15, row: 26, swatch: [26, 6], gap: 8, columnGap: 28 },
+  key: { size: 15, row: 36, height: 28, pad: 10, end: 14 },
   brand: { size: 16, row: 0 },
   source: { size: 12, row: 20 },
   credit: { size: 11, row: 20 },
@@ -105,7 +106,7 @@ const PORTRAIT: PosterMetrics = {
   route: { size: 15, row: 30, gap: 14, swatch: [28, 7] },
   headerPad: 18,
   footerGap: 18,
-  key: { size: 13, row: 22, swatch: [26, 6], gap: 8, columnGap: 24 },
+  key: { size: 13, row: 32, height: 24, pad: 9, end: 12 },
   brand: { size: 13, row: 20 },
   source: { size: 12, row: 19 },
   credit: { size: 10.5, row: 19 },
@@ -177,6 +178,9 @@ export function wrapExportLine(measure: (text: string) => number, text: string, 
 export interface KeyCell {
   /** Offset from the row start, in layout units. */
   x: number;
+  width: number;
+  /** Where its words start, from x. */
+  textX: number;
   label: string;
   /** Missing for the key's title cell. */
   color?: string;
@@ -250,20 +254,25 @@ export function planMapExport(text: MapExportText, portrait: boolean, measure: M
   const keyWidth = portrait ? textWidth : textWidth - brandWidth - 40;
   const cells: Array<{ width: number; label: string; color?: string }> = [];
   const key = text.key ?? [];
-  if (key.length > 0 && text.keyTitle) cells.push({ width: measure(text.keyTitle, KEY_WEIGHT, m.key.size), label: text.keyTitle });
+  if (key.length > 0 && text.keyTitle) cells.push({ width: m.key.pad * 2 + measure(text.keyTitle, KEY_WEIGHT, m.key.size), label: text.keyTitle });
   for (const entry of key) {
-    cells.push({ width: m.key.swatch[0] + m.key.gap + measure(entry.label, KEY_WEIGHT, m.key.size), label: entry.label, color: entry.color });
+    cells.push({ width: m.key.pad * 2 + measure(entry.label, KEY_WEIGHT, m.key.size), label: entry.label, color: entry.color });
   }
   const rows: KeyCell[][] = [];
   let x = 0;
   for (const cell of cells) {
-    if (rows.length === 0 || (x > 0 && x + cell.width > keyWidth)) {
+    // Each row is one pill, its two ends a little wider so the words clear the curve.
+    const extra = m.key.end - m.key.pad;
+    const starts = rows.length === 0 || x + cell.width + extra > keyWidth;
+    if (starts) {
       rows.push([]);
       x = 0;
     }
-    rows[rows.length - 1].push({ x, label: cell.label, color: cell.color });
-    x += cell.width + m.key.columnGap;
+    const width = cell.width + (starts ? extra : 0);
+    rows[rows.length - 1].push({ x, width, textX: starts ? m.key.end : m.key.pad, label: cell.label, color: cell.color });
+    x += width;
   }
+  for (const row of rows) row[row.length - 1].width += m.key.end - m.key.pad;
 
   const footer = rowStack(m.footerGap);
   const keyRows = rows.map(cellsInRow => ({ cells: cellsInRow, y: footer.place(m.key.row) }));

@@ -13,7 +13,7 @@ describe('stop card with none of its routes in the chosen time', () => {
         setSelectedStop={vi.fn()} setSelectedRoute={vi.fn()}
         stopAgencies={['MiWay']} stopAgencyFilter={null} setStopAgencyFilter={vi.fn()}
         filteredStopRoutes={[]} stopRoutes={[]}
-        period="midday"
+        period="midday" day="Sunday"
         nearbyConnections={[{ rKey: 'miway::10', routeShortName: '10', label: { text: '10', primary: '10', secondary: 'Bristol' } as never, routeLongName: 'Bristol', agencyName: 'MiWay', headway: 25, nearestStopName: 'Bristol Rd At Lismic Blvd', distanceMeters: 489 }]}
       />,
     ).container.textContent?.replace(/⁠/g, '').replace(/ /g, ' ') ?? '';
@@ -21,13 +21,32 @@ describe('stop card with none of its routes in the chosen time', () => {
     expect(text.indexOf('No routes stop here')).toBeLessThan(text.indexOf('Nearby routes'));
   });
 
-  it('says nothing extra when the whole day is chosen', () => {
+  it('names the day when the whole day is chosen and no route runs that day', () => {
     const text = render(
       <StopCard
         currentStop={{ stopName: 'Dream Crest Rd At Rick Hansen Secondary School' }}
         setSelectedStop={vi.fn()} setSelectedRoute={vi.fn()}
         stopAgencies={['MiWay']} stopAgencyFilter={null} setStopAgencyFilter={vi.fn()}
-        filteredStopRoutes={[]} stopRoutes={[]} period="all" nearbyConnections={[]}
+        filteredStopRoutes={[]} stopRoutes={[]} period="all" day="Sunday" nearbyConnections={[]}
+      />,
+    ).container.textContent ?? '';
+    expect(text).toContain('No routes stop here on Sundays.');
+  });
+
+  it('says nothing when the agency pill, not the day, empties the list', () => {
+    // The picked agency has no Sunday route here, but another agency does (in stopRoutes, before the pill):
+    // the card must not claim no routes stop here on Sundays.
+    const sundayRoute = {
+      shortName: 'LW', agencyName: 'GO Transit', longName: 'LW', branches: [],
+      label: { text: 'LW', primary: 'LW', secondary: null },
+      noNumber: { rKey: 'GO Transit::LW', text: 'Runs irregularly in this period' },
+    } as never;
+    const text = render(
+      <StopCard
+        currentStop={{ stopName: 'Union Station' }}
+        setSelectedStop={vi.fn()} setSelectedRoute={vi.fn()}
+        stopAgencies={['TTC', 'GO Transit']} stopAgencyFilter="TTC" setStopAgencyFilter={vi.fn()}
+        filteredStopRoutes={[]} stopRoutes={[sundayRoute]} period="all" day="Sunday" nearbyConnections={[]}
       />,
     ).container.textContent ?? '';
     expect(text).not.toContain('No routes stop here');

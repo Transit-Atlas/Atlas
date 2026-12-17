@@ -4,6 +4,7 @@ ok: true
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
  "peersOf": "Kingston Transit: 26 weekday routes, buses only",
+ "peersNote": "Similar means half to double the agency's own weekday routes, and the same kind of agency. Say so with the ranking.",
  "kind": "agencies that run buses (some also run rail)",
  "sizeRange": "13–52 weekday routes",
  "agenciesCompared": 7,

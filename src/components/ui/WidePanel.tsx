@@ -1,7 +1,6 @@
 import { createContext, forwardRef, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import Panel from './Panel';
 import Pill from './Pill';
-import { SIDEBAR_CARD_ABOVE_KEY } from '../../mapOverlayLayout';
 import { SIDEBAR_CARD } from '../../styles';
 import { useMapDismiss } from '../../hooks/useMapDismiss';
 import { usePageMapOverlay } from '../../context/PageMapOverlay';
@@ -40,7 +39,7 @@ const WidePanel = forwardRef<HTMLDivElement, Omit<ComponentProps<typeof Panel>, 
     const away = hidden && !!name;
     return (
       <>
-        <Panel sidebar enter ref={ref} className={`${SIDEBAR_CARD_ABOVE_KEY}${away ? ' !hidden' : ''}`} {...props} />
+        <Panel sidebar enter ref={ref} className={away ? '!hidden' : undefined} {...props} />
         {away && (
           // Part of the card: a list open above it (Studio's feed status) stays open under a click here, so the pill never moves from under it.
           <div className={SIDEBAR_CARD} style={props.style} {...{ [CARD_LAYER_ATTR]: '' }}>

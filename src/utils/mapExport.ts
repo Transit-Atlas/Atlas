@@ -1,4 +1,5 @@
 import { FEATURES } from '../../shared/config';
+import { readableTextOn } from '../../shared/colors';
 import { withShareTags, SHARE_UTM_MEDIUM_IMAGE } from '../lib/analytics';
 import { slugifyForFilename } from './mapExportDetails';
 import { DEFAULT_EXPORT_TITLE, MAP_EXPORT_BLOCKED_MESSAGES, ATLAS_BYLINE } from '../../shared/noticeCopy';
@@ -47,8 +48,8 @@ function pill(context: CanvasRenderingContext2D, x: number, centerY: number, wid
 }
 
 const POSTER_COLORS = {
-  light: { background: '#f4f1ea', foreground: '#1c1917', muted: '#5f5b55', faint: '#78736c', border: 'rgba(28, 25, 23, 0.14)' },
-  dark: { background: '#121214', foreground: '#f4f4f5', muted: '#b4b4bb', faint: '#9a9aa2', border: 'rgba(244, 244, 245, 0.16)' },
+  light: { background: '#f4f1ea', foreground: '#1c1917', muted: '#5f5b55', faint: '#78736c', border: 'rgba(28, 25, 23, 0.14)', keyHeading: '#ffffff' },
+  dark: { background: '#121214', foreground: '#f4f4f5', muted: '#b4b4bb', faint: '#9a9aa2', border: 'rgba(244, 244, 245, 0.16)', keyHeading: '#1f1f23' },
 };
 
 /** Compose the rendered map into a shareable poster: heading, framed map, key and link. */
@@ -118,16 +119,34 @@ export async function createMapExport({ source, lightMode, size = DEFAULT_MAP_EX
   context.font = font(KEY_WEIGHT, m.key.size * s);
   for (const row of plan.keyRows) {
     const y = footerTop + row.y * s;
+    // CIV-4910: the map's key pill (MapKeyPill). The pill clips its colours, so they fill it and meet in straight edges.
+    const height = m.key.height * s;
+    const last = row.cells[row.cells.length - 1];
+    const keyPill = () => roundedRectPath(context, left, y - height / 2, (last.x + last.width) * s, height, height / 2);
+    context.save();
+    keyPill();
+    context.clip();
     for (const cell of row.cells) {
-      const x = left + cell.x * s;
-      if (cell.color) {
-        pill(context, x, y, m.key.swatch[0] * s, m.key.swatch[1] * s, cell.color);
-        context.fillStyle = colors.foreground;
-        context.fillText(cell.label, x + (m.key.swatch[0] + m.key.gap) * s, y);
-      } else {
-        context.fillStyle = colors.muted;
-        context.fillText(cell.label, x, y);
-      }
+      context.fillStyle = cell.color ?? colors.keyHeading;
+      // Whole pixels, so no light line shows between two colours.
+      const from = Math.round(left + cell.x * s);
+      context.fillRect(from, y - height / 2, Math.round(left + (cell.x + cell.width) * s) - from, height);
+    }
+    const title = row.cells.find(cell => !cell.color);
+    if (title) {
+      // The heading's own border, kept off the colours: twice the width, half of it clipped away.
+      context.beginPath();
+      context.rect(left, y - height / 2, title.width * s, height);
+      context.clip();
+      context.strokeStyle = colors.border;
+      context.lineWidth = Math.max(1, s) * 2;
+      keyPill();
+      context.stroke();
+    }
+    context.restore();
+    for (const cell of row.cells) {
+      context.fillStyle = cell.color ? readableTextOn(cell.color) : colors.muted;
+      context.fillText(cell.label, left + (cell.x + cell.textX) * s, y);
     }
   }
 

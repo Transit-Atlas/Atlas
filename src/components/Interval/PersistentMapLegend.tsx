@@ -1,3 +1,4 @@
+import { MapKeyPill } from '../ui/MapKeyPill';
 import { MapLegendCard } from '../ui/MapLegendCard';
 import { useHeadwayTiers } from '../../hooks/useHeadwayTiers';
 import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_NOW, MAP_KEY_FREQUENCY_UNIT, MAP_KEY_PART_PERIOD, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
@@ -6,7 +7,6 @@ import { FEATURES } from '../../../shared/config';
 import { PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY } from './map/routeStyle';
 import { headwayTierNumber } from '../../../shared/headwayText';
 import { ContextKey } from './ContextLegend';
-import { readableTextOn } from '../../../shared/colors';
 import type { ContextMetric } from '../../utils/contextLayer';
 
 /**
@@ -16,11 +16,8 @@ import type { ContextMetric } from '../../utils/contextLayer';
  * ("1", remove it; the About page keeps it) are gone.
  * CIV-4077 (Ryan, 2026-12-05): the heading reads "Frequency in minutes", "in minutes" not bold, and the steps are bare numbers
  * ("≤10"); Infrequent keeps its word. CIV-4686 (Ryan, 2026-12-08: "could it say Frequency in mins w the colours beside it instead
- * to make it a little shorter"): "Frequency (min)" sits left of the bar on its row, the numbers under the bar.
+ * to make it a little shorter"): "Frequency (min)" sits left of the colours. CIV-4910: the key is one pill (MapKeyPill).
  */
-/** CIV-4910: every number's place inside its colour, one way for all ("either left or right justified"). */
-const LEGEND_NUMBER_ALIGN = 'justify-start';
-
 export function PersistentMapLegend({ contextMetric = null, live = false }: { /** The population / income shading that is on, if any: its scale joins this card. */ contextMetric?: ContextMetric | null; /** CIV-6107: Live is on, so the colours read the live gaps (Frequency now) and grey says not measured. */ live?: boolean } = {}) {
   const tiers = useHeadwayTiers();
   return (
@@ -52,23 +49,11 @@ export function PersistentMapLegend({ contextMetric = null, live = false }: { /*
         </div>
       ) : null}
     >
-      {/* CIV-4910 (Ryan picked 2: "What if the text was actually inside the colour thing instead", "numbers not centered in
-          their own sections either left or right justified", "ideally it would be the same height as one of the pills", then
-          "i said to make this the same height as the othe rpills here"): the whole key is one map pill (MapLegendCard pill,
-          MAP_PILL_HEIGHT), "Frequency (min)" and then the colour bar filling the pill's height, each step's number inside its
-          own colour, all aligned the same way (LEGEND_NUMBER_ALIGN). The text is dark or white by contrast on each colour
-          (readableTextOn). CIV-4908: colour and number are one element. The number steps share one width (the widest
-          number's); the last step (Infrequent) takes its word's width. */}
-      <div data-legend-bar className="flex h-full items-center">
-        <p className="pr-2 text-xs whitespace-nowrap text-[var(--text-muted)]"><span className="font-bold">{live ? MAP_KEY_FREQUENCY_NOW : MAP_KEY_FREQUENCY}</span> {MAP_KEY_FREQUENCY_UNIT}</p>
-        <div className="grid h-full flex-none overflow-hidden rounded-full" style={{ gridTemplateColumns: `repeat(${tiers.length - 1}, minmax(max-content, 1fr)) max-content` }}>
-          {tiers.map((tier, i) => (
-            <span key={tier.label} data-legend-step={i} className={`flex h-full items-center ${LEGEND_NUMBER_ALIGN} px-2 max-sm:px-1 text-xs font-bold whitespace-nowrap`} style={{ background: tier.color, color: readableTextOn(tier.color) }}>
-              <span data-legend-number={i}>{Number.isFinite(tier.max) ? headwayTierNumber(tier.max) : tier.label}</span>
-            </span>
-          ))}
-        </div>
-      </div>
+      <MapKeyPill
+        heading={live ? MAP_KEY_FREQUENCY_NOW : MAP_KEY_FREQUENCY}
+        unit={MAP_KEY_FREQUENCY_UNIT}
+        steps={tiers.map(tier => ({ color: tier.color, label: Number.isFinite(tier.max) ? headwayTierNumber(tier.max) : tier.label }))}
+      />
     </MapLegendCard>
   );
 }

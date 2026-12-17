@@ -52,6 +52,7 @@ export interface FeedTables {
   calendar: Array<Record<string, string>>;
   calendarDates: Array<Record<string, string>>;
   trips: Array<Record<string, string>>;
+  routes: Array<Record<string, string>>;
 }
 
 /** Read feed_info, calendar, calendar_dates and trips from a GTFS zip (CIV-5219: shared by peekFeedDates and schedulePeriod). */
@@ -69,9 +70,10 @@ export async function readFeedTables(buf: Buffer, excludeRouteShortNames?: reado
   let calendar = await readRows('calendar.txt');
   let calendarDates = await readRows('calendar_dates.txt');
   let trips = await readRows('trips.txt');
+  const routes = await readRows('routes.txt');
   if (excludeRouteShortNames?.length) {
     const excluded = new Set(excludeRouteShortNames);
-    const excludedRouteIds = new Set((await readRows('routes.txt')).filter(r => excluded.has(r.route_short_name ?? '')).map(r => r.route_id));
+    const excludedRouteIds = new Set(routes.filter(r => excluded.has(r.route_short_name ?? '')).map(r => r.route_id));
     if (excludedRouteIds.size > 0) {
       const keptServices = new Set(trips.filter(t => !excludedRouteIds.has(t.route_id)).map(t => t.service_id));
       calendar = calendar.filter(row => keptServices.has(row.service_id));
@@ -79,7 +81,22 @@ export async function readFeedTables(buf: Buffer, excludeRouteShortNames?: reado
       trips = trips.filter(t => !excludedRouteIds.has(t.route_id));
     }
   }
-  return { feedInfo, calendar, calendarDates, trips };
+  return { feedInfo, calendar, calendarDates, trips, routes };
+}
+
+/**
+ * CIV-6256: the calendar the end date is read from: without the services only the named routes' trips use (by short name, or
+ * long name where a route has none). The whole calendar once the other routes have all ended, so the named route, which still
+ * runs, never reads as over; then the listing-end safeguard (findListingEnd) says most routes ended.
+ */
+function routesSettingEndDate<T extends Pick<FeedTables, 'calendar' | 'calendarDates' | 'trips' | 'routes'>>(tables: T, end?: { withoutRoutes?: readonly string[]; todayYmd: string }): Pick<T, 'calendar' | 'calendarDates'> {
+  if (!end?.withoutRoutes?.length) return tables;
+  const named = new Set(end.withoutRoutes);
+  const left = new Set(tables.routes.filter(r => named.has(r.route_short_name?.trim() || r.route_long_name?.trim() || '')).map(r => r.route_id));
+  const services = new Set(tables.trips.filter(t => !left.has(t.route_id)).map(t => t.service_id));
+  const rest = { calendar: tables.calendar.filter(c => services.has(c.service_id)), calendarDates: tables.calendarDates.filter(c => services.has(c.service_id)) };
+  const restEnd = latestAdvertisedServiceDate({ calendarEnds: rest.calendar.map(c => c.end_date), calendarDates: rest.calendarDates });
+  return isYmd(restEnd) && restEnd >= end.todayYmd.replace(/-/g, '') ? rest : tables;
 }
 
 /**
@@ -89,17 +106,21 @@ export async function readFeedTables(buf: Buffer, excludeRouteShortNames?: reado
  * that a kept route's trips use, as the processed output does (#1140, CIV-829): an excluded route
  * running past the rest kept Snowmass "current" to Dec 29 while its kept route ended Nov 25.
  * feed_info's end date is feed-wide and stays as published.
+ *
+ * `end` (CIV-6256, Athens, Ohio) reads the end dates without the routes named in the agency's `endDateWithoutRoutes`
+ * (routesSettingEndDate): one route dated a year past the other ten made the whole schedule read as having no fixed end.
  */
-export async function peekFeedDates(buf: Buffer, excludeRouteShortNames?: readonly string[]): Promise<FeedDates> {
+export async function peekFeedDates(buf: Buffer, excludeRouteShortNames?: readonly string[], end?: { withoutRoutes?: readonly string[]; todayYmd: string }): Promise<FeedDates> {
   try {
     const tables = await readFeedTables(buf, excludeRouteShortNames);
     const { feedInfo, trips } = tables;
     let { calendar, calendarDates } = tables;
     // #1768: only services some trip runs on set the archive's dates, as processing records them.
     ({ calendar, calendarDates } = calendarWithTrips(calendar, calendarDates, trips.map(t => t.service_id)));
+    const ending = routesSettingEndDate({ calendar, calendarDates, trips, routes: tables.routes }, end);
     const calendarOnlyEnd = latestAdvertisedServiceDate({
-      calendarEnds: calendar.map(row => row.end_date),
-      calendarDates,
+      calendarEnds: ending.calendar.map(row => row.end_date),
+      calendarDates: ending.calendarDates,
     });
     return {
       feedStart: effectiveFeedStart({
@@ -109,14 +130,14 @@ export async function peekFeedDates(buf: Buffer, excludeRouteShortNames?: readon
       }),
       feedExpiry: latestAdvertisedServiceDate({
         feedInfoEnd: feedInfo.feed_end_date,
-        calendarEnds: calendar.map(row => row.end_date),
-        calendarDates,
+        calendarEnds: ending.calendar.map(row => row.end_date),
+        calendarDates: ending.calendarDates,
       }),
       feedVersion: feedInfo.feed_version || null,
       feedInfoStart: isYmd(feedInfo.feed_start_date) ? feedInfo.feed_start_date : null,
       feedInfoEnd: feedInfo.feed_end_date || null,
       calendarOnlyEnd,
-      ...(calendarBlanketYearEnd(calendar, calendarOnlyEnd) ? { blanketYearEnd: true } : {}),
+      ...(calendarBlanketYearEnd(ending.calendar, calendarOnlyEnd) ? { blanketYearEnd: true } : {}),
       feedContact: feedInfo.feed_contact_email?.trim() || feedInfo.feed_contact_url?.trim() || null,
     };
   } catch {

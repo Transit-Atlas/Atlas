@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useMemo, useRef, useStat
 import type { MapMeasure, RouteMapModel } from '../apps/live/components/routeMapModel';
 import type { HeatPoint } from '../apps/live/components/delayHeatModel';
 import type { LonLat } from '../../shared/routeGeometry';
+import type { LineColours } from '../components/Interval/mapKeyFor';
 
 /**
  * A page drawn on the shared map (CIV-1828), as History draws through HistoryMapOverlay: Studio's pages hand the map
@@ -40,6 +41,8 @@ export type MapLayer =
 
 export interface PageMapOverlay {
   layer: MapLayer;
+  /** CIV-6300: what the map's route lines are coloured by on this page, for the map's one colour key (mapKeyFor). */
+  lineColours: LineColours;
   /** The picked segment, stop or line: drawn marked. */
   selected: MapPick | null;
   /** A click on a segment, stop or line, with where it landed; a click on empty map gives null. */

@@ -12,7 +12,6 @@ export const AGENCY_NAME_PHRASES: ReadonlyArray<readonly [string, string]> = [
   ['new york city transit', 'nyct'],
   ['new york city', 'nyct'],
   ['nyc', 'nyct'],
-  ['societe de transport de montreal', 'stm'],
   ['saint', 'st'],
   ['and', ''],
 ];

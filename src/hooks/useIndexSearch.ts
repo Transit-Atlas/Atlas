@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewportBounds } from './useIntervalStats';
-import type { SearchRoutesFile, SearchStopsFile } from '../../shared/searchIndex';
+import { queryRouteKeys, type SearchRoutesFile, type SearchStopsFile } from '../../shared/searchIndex';
 import { loadSearchRoutes, loadSearchStops } from '../lib/searchIndex';
 import { searchIndexRouteResults, searchIndexStopResults, type RouteSearchResult, type StopSearchResult } from '../utils/searchResults';
+
+/** How long a new search rests on one letter before that letter's routes, a bigger file, are fetched; typing on skips them. */
+const ONE_LETTER_WAIT_MS = 300;
 
 /**
  * Route and stop matches from the every-agency search index (CIV-1048), limited to the agencies
@@ -14,16 +17,30 @@ export function useIndexSearch(
   agencyNames: ReadonlyMap<string, string>,
 ): { routes: RouteSearchResult[]; stops: StopSearchResult[]; pending: boolean } {
   const q = query.trim();
-  const [routesFile, setRoutesFile] = useState<SearchRoutesFile | null | undefined>(undefined);
+  const [loaded, setLoaded] = useState<{ query: string; keys: string; file: SearchRoutesFile | null } | null>(null);
   const [stops, setStops] = useState<{ query: string; file: SearchStopsFile | null } | null>(null);
 
-  // One letter matches too much to be worth the routes file; it loads from the second.
+  // One letter matches too much to be worth its routes; they load from the second. Deleted back to one letter, the list stays.
+  const wantsRoutes = q.length >= 2 || (q !== '' && loaded !== null);
+  // Which routes the query reads: the same for "50" and "504", so typing on downloads nothing more (CIV-6264).
+  const keys = useMemo(() => queryRouteKeys(q).join('\n'), [q]);
   useEffect(() => {
-    if (q.length < 2 || routesFile !== undefined) return;
+    if (!wantsRoutes || loaded?.keys === keys) return;
     let live = true;
-    loadSearchRoutes().then(file => { if (live) setRoutesFile(file); });
-    return () => { live = false; };
-  }, [q, routesFile]);
+    const load = () => { void loadSearchRoutes(q).then(file => { if (live) setLoaded({ query: q, keys, file }); }); };
+    const wait = q.length === 1 && !loaded?.query.startsWith(q) ? setTimeout(load, ONE_LETTER_WAIT_MS) : undefined;
+    if (wait === undefined) load();
+    return () => { live = false; clearTimeout(wait); };
+  }, [q, keys, wantsRoutes, loaded]);
+  // Deleting: the routes already listed that still match stay until the shorter search's own arrive.
+  const routesFile = wantsRoutes && (loaded?.keys === keys || loaded?.query.startsWith(q)) ? loaded.file : null;
+
+  // Deleting down to two letters: one letter's routes are a bigger file, so it starts coming before it is asked for.
+  const before = useRef('');
+  useEffect(() => {
+    if (q.length === 2 && before.current.length > 2 && before.current.startsWith(q)) void loadSearchRoutes(q.slice(0, 1));
+    before.current = q;
+  }, [q]);
 
   useEffect(() => {
     if (!q) return;
@@ -42,6 +59,6 @@ export function useIndexSearch(
     () => (q && stopFile ? searchIndexStopResults(stopFile, q, bounds, nameOf) : []),
     [q, stopFile, bounds, nameOf],
   );
-  const pending = !!q && ((q.length >= 2 && routesFile === undefined) || stops?.query !== q);
+  const pending = !!q && ((wantsRoutes && loaded?.keys !== keys) || stops?.query !== q);
   return { routes, stops: stopResults, pending };
 }

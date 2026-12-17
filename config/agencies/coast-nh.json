@@ -1,6 +1,9 @@
 {
   "slug": "coast-nh",
   "officialName": "COAST",
+  "fullNames": [
+    "Cooperative Alliance for Seacoast Transportation"
+  ],
   "nameQualifier": "Seacoast NH",
   "displayArea": "Seacoast NH",
   "websiteUrl": "http://www.coastbus.org/",

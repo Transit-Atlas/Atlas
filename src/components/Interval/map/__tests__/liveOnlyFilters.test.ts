@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
-import { applyLiveOnlyFilters, LIVE_ONLY_FILTERED_LAYERS, liveRoutesFilter } from '../useRouteStyling';
+import { applyLiveOnlyFilters, LIVE_ONLY_FILTERED_LAYERS, liveRoutesFilter, onlyRoutesFilter } from '../useRouteStyling';
 import { DRAWN_ROUTE_LAYERS } from '../drawnRoutes';
 
 function fakeMap(layers: readonly string[]) {
@@ -48,9 +48,26 @@ describe('Live draws only its own routes (CIV-1090)', () => {
 
   it('covers every drawn route layer that has no filter of its own', () => {
     // routeFilter covers these; the selected-route and Night / Frequent Service layers draw their own sets.
-    const ownFilter = new Set(['overview-routes-layer', 'routes-layer', 'selected-route-layer', 'selected-local-route-layer',
+    const ownFilter = new Set(['overview-routes-layer', 'routes-layer', 'part-period-routes-layer', 'selected-route-layer', 'selected-local-route-layer',
       'selected-route-segments-layer', 'night-service-routes-layer', 'frequent-service-routes-layer']);
     const rest = DRAWN_ROUTE_LAYERS.filter(id => !ownFilter.has(id));
     expect(rest.every(id => (LIVE_ONLY_FILTERED_LAYERS as readonly string[]).includes(id))).toBe(true);
+  });
+});
+
+describe('a picked mode keeps the map to its routes (CIV-6094)', () => {
+  const only = { agencySlug: 'ttc', names: ['501', '504'] };
+  it("keeps that agency's routes of the mode, and every other agency's", () => {
+    const shows = (properties: Record<string, unknown>) => featureFilter(onlyRoutesFilter(only) as never, {} as never).filter({ zoom: 12 } as never, { properties } as never);
+    expect(shows({ agencySlug: 'ttc', routeShortName: '504' })).toBe(true);
+    expect(shows({ agencySlug: 'ttc', routeShortName: '7' })).toBe(false);
+    expect(shows({ agencySlug: 'miway', routeShortName: '7' })).toBe(true);
+  });
+  it('filters the layers beside the route lines too, and lets them go when unpicked', () => {
+    const map = fakeMap(['route-segments-layer']);
+    applyLiveOnlyFilters(map, false, only);
+    expect(map.setFilter.mock.calls).toEqual([['route-segments-layer', onlyRoutesFilter(only)]]);
+    applyLiveOnlyFilters(map, false, null);
+    expect(map.setFilter).toHaveBeenLastCalledWith('route-segments-layer', null);
   });
 });

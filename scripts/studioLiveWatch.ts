@@ -145,13 +145,15 @@ export function matchRateCollapsed(rowsBySlug: ReadonlyMap<string, readonly Heal
 }
 
 /** The public issue body (counts only, #1811) and whether anything is wrong. */
-export function watchReport(r: { stale: number; recording: number; thin: number; collapsed?: number; recorders: number; day: string; runUrl?: string; namesKey?: string }): { problem: boolean; body: string } {
+export function watchReport(r: { stale: number; /** CIV-6311: failed today with no earlier build, so there is no old build to go stale. */ neverBuilt?: number; recording: number; thin: number; collapsed?: number; recorders: number; day: string; runUrl?: string; namesKey?: string }): { problem: boolean; body: string } {
   const collapsed = r.collapsed ?? 0;
-  const problem = r.stale > 0 || r.thin > 0 || collapsed > 0;
+  const neverBuilt = r.neverBuilt ?? 0;
+  const problem = r.stale > 0 || neverBuilt > 0 || r.thin > 0 || collapsed > 0;
   const body = [
     `Studio Live daily watch (CIV-3866), recording on the service day ${r.day} (each agency's local day, to its service-day end).`,
     '',
     `- Builds ${STUDIO_LIVE_STALE_DAYS}+ days old: ${r.stale} of ${r.recording} agencies being recorded.`,
+    `- Failed to build, and never built before: ${neverBuilt}.`,
     `- Recorders thin that day (under the good-day share of a usual day, nothing recorded, or not readable): ${r.thin} of ${r.recorders}.`,
     `- Feeds whose trip-match rate fell under half their ${MATCH_BASELINE_DAYS}-day level: ${collapsed} of ${r.recorders}.`,
     '',

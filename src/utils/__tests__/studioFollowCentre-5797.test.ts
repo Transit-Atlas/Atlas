@@ -22,7 +22,7 @@ describe('Studio follows the agency at the map\'s centre (CIV-5797)', () => {
     const studio = readFileSync(join(import.meta.dirname, '..', '..', 'apps', 'studio', 'Studio.tsx'), 'utf8');
     expect(studio).toMatch(/const atMapNow = closed \? studioAgencyAtMap\(window\.location\.search/);
     expect(studio).toMatch(/const target = closed && atMapNow \? atMapNow : slug/);
-    expect(studio).toMatch(/studioAgencyToFollow\(slug, centreSlugs/);
-    expect(readFileSync(join(import.meta.dirname, '..', '..', 'App.tsx'), 'utf8')).toMatch(/<Studio [^>]*centreSlugs=\{centreAgencySlugs\}/);
+    expect(studio).toMatch(/centreAgencySlugs\(agencyCatalog, bounds\)/);
+    expect(studio).toMatch(/studioAgencyToFollow\(slug, centreKey/);
   });
 });

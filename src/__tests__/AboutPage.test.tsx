@@ -19,9 +19,9 @@ describe('About page (CIV-1206 D)', () => {
     const { container } = render(<AboutPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'There’s the schedule. Then there’s what happens on the street.' })).toBeInTheDocument();
     const map = [...container.querySelectorAll('img')].filter(img => img.getAttribute('src')?.startsWith('/assets/about/'));
-    expect(map.map(img => [img.getAttribute('src'), img.className.split(' ')[0]])).toEqual([
-      ['/assets/about/atlas-routes-toronto-light.webp', 'theme-light-only'],
-      ['/assets/about/atlas-routes-toronto-dark.webp', 'theme-dark-only'],
+    expect(map.map(img => [img.getAttribute('src'), !!img.closest(img.getAttribute('src')!.includes('-dark.') ? '.theme-dark-only' : '.theme-light-only')])).toEqual([
+      ['/assets/about/atlas-routes-toronto-light.webp', true],
+      ['/assets/about/atlas-routes-toronto-dark.webp', true],
     ]);
     // Decorative: the headline beside it says what Atlas is.
     for (const img of map) expect(img).toHaveAttribute('alt', '');

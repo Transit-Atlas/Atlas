@@ -34,6 +34,7 @@ import { resolveAgencyTimezone } from '../shared/agencyTimezone.js';
 import { configFromIndexEntry } from '../shared/agencyRegistryName.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { agencyUploadList } from './runArtifacts.js';
+import { releaseBaselineReader, withCarriedFromLive } from './releaseDiffBaseline.js';
 import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 import { HIDDEN_ROUTES_KEY } from './hiddenRoutesWrite.js';
 
@@ -102,6 +103,8 @@ async function restoreAgency(agency: Agency, candidate: Candidate): Promise<{ ag
   if (!candidate.stem) {
     await r2PutArchive(`gtfs/archive/${agency.slug}/${rawArchiveKey}.zip`, candidate.body, 'application/zip');
   }
+  // CIV-6050: the lines live has out for a holiday or a break stay remembered.
+  result.geojson = await withCarriedFromLive(releaseBaselineReader(r2Get), agency.slug, result.geojson, result.stopsJson);
   // CIV-5599: the one upload list (runArtifacts.ts), shared with process-gtfs and refreshAgency (CIV-3205, CIV-5095: the
   // timetable unless ATLAS_TIMETABLE_UPLOAD=0).
   await Promise.all(agencyUploadList(agency.slug, {
