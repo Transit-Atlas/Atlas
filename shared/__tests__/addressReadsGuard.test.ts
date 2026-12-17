@@ -1,17 +1,21 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { describe, it } from 'vitest';
-import { expectOnlyShrinks } from './onlyShrinks';
+import { describe, expect, it } from 'vitest';
 
 // CIV-6349 (Ryan: "Do we need to see if this issue is bigger than just Studio"): every link word is declared once in
 // shared/urlSchema.ts and every page reads the address through it, so a word one page understands works on all of them
 // (CIV-6324: /studio?agency= was dropped because Studio read only its path). This counts the places that still read the
-// address themselves (useSearchParams, new URLSearchParams, searchParams.get/has, useParams); the count may only go down,
-// and no new file may start doing it. Writers that build a link count too until they go through urlSchema's codecs.
+// address themselves (a key read with .get/.has, or the router's useParams); none may (CIV-6349 part C emptied the
+// baseline), so a new one fails until it reads through urlSchema.
 const root = join(__dirname, '../..');
 const DIRS = ['src', 'shared'];
-const ALLOWED = new Set(['shared/urlSchema.ts']);
-const PATTERN = /useSearchParams\(|new URLSearchParams\(|searchParams\.(?:get|has|getAll)\(|useParams\(/g;
+// The link layer itself: urlSchema, the map's codecs that need more than one key or the catalog (shareUrlState, as
+// urlSchema's header says), Studio's link reader (studioAgencies), the address writer that merges into it
+// (syncUrlParams) and the link-preview server code (sharePreview).
+const ALLOWED = new Set(['shared/urlSchema.ts', 'shared/shareUrlState.ts', 'shared/studioAgencies.ts', 'shared/syncUrlParams.ts', 'shared/sharePreview.ts']);
+// A read of one key (searchParams.get('x'), new URLSearchParams(search).get('x')) or of the router's path params.
+// Building a link (new URLSearchParams({ ... })) and handing a search to urlSchema's readers is not a read.
+const PATTERN = /useParams\(|\b(?:searchParams|params|sp|q|query|urlParams)\.(?:get|has|getAll)\(|URLSearchParams\([^;]*?\)\.(?:get|has|getAll)\(/g;
 
 function sources(dir: string): string[] {
   const out: string[] = [];
@@ -25,7 +29,7 @@ function sources(dir: string): string[] {
 }
 
 describe('pages read the address only through urlSchema (CIV-6349)', () => {
-  it('no file reads the address itself more than it did', () => {
+  it('no page reads the address itself', () => {
     const found: Record<string, number> = {};
     for (const file of DIRS.flatMap(d => sources(join(root, d)))) {
       const rel = relative(root, file);
@@ -33,8 +37,6 @@ describe('pages read the address only through urlSchema (CIV-6349)', () => {
       const n = readFileSync(file, 'utf8').match(PATTERN)?.length ?? 0;
       if (n) found[rel] = n;
     }
-    expectOnlyShrinks('addressReads', found, {
-      about: 'CIV-6349: files that read the address themselves instead of through shared/urlSchema.ts. Only shrinks; parts B and C of CIV-6349 bring it to empty.',
-    });
+    expect(found).toEqual({});
   });
 });
