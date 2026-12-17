@@ -4,7 +4,7 @@ import { routeCardDisplayLimited } from './effectiveHeadway';
 import { frequencyText } from './frequencyDisplay';
 import { irregularRange, IRREGULAR_RANGE_RULE } from './irregularRange';
 import { branchDisplayHourHeadway } from './routeFacts';
-import { rowOwnPeriodNumber, rowStretchHourValue, rowTrips, unsteadyDirectionFallback } from './rowTrips';
+import { rowOwnPeriodNumber, rowOwnTripsEven, rowStretchHourValue, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { hasRegularServiceInPeriod, isOneGapRow, rowStretchTripShare, variantRowHeadway, type RouteContract } from './stretchCard';
 import { rowRunsThroughNight } from './nightService';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
@@ -418,7 +418,8 @@ function rowWords(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumbe
   // CIV-4190: a one-off pattern (tier 'span') the map leaves grey gets no number on its row, in its words either (CIV-1959:
   // "one-off trips get no number"); its row stays where it is. A pooled row speaks for every pattern on its stretch, so it keeps its own.
   // CIV-4190 skips a route under Ryan's own CIV-4201 reading (CARTA XP1's span rows read "every 28–32"): his later, more specific pick.
-  const oneOffNoNumber = !nightRow && hoveredHour == null && d.tier === 'span' && displayH != null && pooledH === undefined && variantH === undefined && allDayH == null && !ownBusesRangeRoute(d);
+  const oneOffNoNumber = !nightRow && hoveredHour == null && d.tier === 'span' && displayH != null && pooledH === undefined && variantH === undefined && allDayH == null && !ownBusesRangeRoute(d)
+    && !((globalThis as { STUDY_A?: boolean }).STUDY_A === true && rowOwnTripsEven(d, period));
   const edgeText = !nightRow && hoveredHour == null && variantH === undefined && allDayH == null && !oneOffNoNumber ? trips.partPeriod : undefined;
   // #962: a row whose number would be its unsteady direction's worst wait reads no regular service.
   const fallbackUnsteady = !nightRow && displayH === directionH && pooledH === undefined && !uneven && allDayH == null
