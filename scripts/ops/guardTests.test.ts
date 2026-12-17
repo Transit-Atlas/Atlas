@@ -4,43 +4,16 @@
 // guard before it merges. Before this, the merge found guards with a name regex and missed cloudOnlyReaders and urlSchema.
 //
 // This test keeps the list honest: any test that looks like a guard must be on it, and every listed file must exist.
+// Guard-list trim (2026-12-17): and nothing `vitest related` already finds may be on it (guardReach.mjs): a test whose
+// reads are all of files it imports is found from them, so listing it only made every worker check run it twice.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { guardReason, listReason, readGuardList } from './guardReach.mjs';
 
 const LIST = 'scripts/ops/guard-tests.txt';
-
-/** The listed paths: one per line; blank lines and # comments skipped. */
-function readGuardList(text: string): string[] {
-  return text.split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
-}
-
-// Named as a guard (the merge script's old pattern, kept so a guard named that way is never missed).
-const GUARD_NAME = /(^|\/)[^/]*([Gg]uards?|rulesBoundary|[Pp]arity|Copies|Twins)[^/]*\.test\.tsx?$/;
-// Reads files at all.
-const READS = /\breadFileSync\b|\breadFile\b|\breaddirSync\b|\bglobSync\b|\?raw['"]|ls-files|git grep/;
-// Walks the repo: git ls-files, a directory walk, or an only-shrinks baseline.
-const WALKS = /ls-files|git grep|expectOnlyShrinks|withFileTypes|readdirSync[\s\S]*(isDirectory\(\)|recursive: true)/;
-// A quoted path to a code, workflow or doc file. JSON is left out: tests that read an agency config or a fixture as input
-// are not guards.
-const CODE_PATH = /['"`]((?:\.{1,2}\/|[\w.-]+\/)*[\w-][\w.-]*\.(?:tsx?|mjs|cjs|jsx?|css|sh|ya?ml|html|toml|md))['"`]/g;
-// Module specifiers (imports and mocks) name code too, but aren't reads.
-const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bvi\.(?:do)?[mM]ock\(\s*|importActual\s*(?:<[^>]*>)?\(\s*|require\(\s*|^import\s+)['"`][^'"`]+['"`]/gm;
-const NOT_REPO = /fixtures?|golden|tmp|temp|snapshot/i;
-const TOP_DIRS = /^(?:src|shared|scripts|pipeline|workers|api|local-api|config|docs|\.github|public|types)\//;
-
-/** Why `path` (a test file holding `text`) looks like a guard, or null when it doesn't. */
-function guardReason(path: string, text: string, rootFiles: ReadonlySet<string>): string | null {
-  if (GUARD_NAME.test(path)) return 'named as a guard';
-  if (!READS.test(text)) return null;
-  if (WALKS.test(text)) return 'walks the repo';
-  const relative = /import\.meta\.(?:dirname|url)|__dirname/.test(text);
-  const paths = [...text.replace(SPECIFIER, '').matchAll(CODE_PATH)].map(m => m[1]).filter(p => !NOT_REPO.test(p)).filter(p =>
-    TOP_DIRS.test(p) || /^\.{1,2}\//.test(p) || (!p.includes('/') && (rootFiles.has(p) || relative)));
-  return paths.length ? `reads ${paths[0]}` : null;
-}
 
 describe('guard tests are a declared set (scripts/ops/guard-tests.txt)', () => {
   const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -55,6 +28,11 @@ describe('guard tests are a declared set (scripts/ops/guard-tests.txt)', () => {
       return why ? [`${f} (${why})`] : [];
     });
     expect(missing, `Add these to ${LIST} so worker and merge checks run them:\n${missing.join('\n')}\n`).toEqual([]);
+  });
+
+  it('lists no test that `vitest related` already finds from its imports', () => {
+    const found = listed.filter(f => existsSync(f) && !listReason(f, readFileSync(f, 'utf8'), rootFiles));
+    expect(found, `\`vitest related\` finds these from their imports; take them off ${LIST}:\n${found.join('\n')}\n`).toEqual([]);
   });
 
   // CIV-5121: merges join this list with merge=union (.gitattributes), so two branches' new lines both land without a
@@ -82,11 +60,22 @@ describe('guard tests are a declared set (scripts/ops/guard-tests.txt)', () => {
 
   it('spots a guard from what it reads, not only its name', () => {
     const roots = new Set(['vercel.json', 'index.html']);
-    expect(guardReason('src/a.test.ts', "const s = readFileSync('src/App.tsx', 'utf8');", roots)).toBe('reads src/App.tsx');
-    expect(guardReason('src/a.test.ts', "readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8')", roots)).toBe('reads tools.ts');
-    expect(guardReason('src/a.test.ts', "readFileSync('index.html', 'utf8')", roots)).toBe('reads index.html');
+    expect(guardReason('src/a.test.ts', "const s = readFileSync('src/App.tsx', 'utf8');", roots)).toBe("reads src/App.tsx, which it doesn't import");
+    expect(guardReason('src/a.test.ts', "readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8')", roots)).toBe("reads tools.ts, which it doesn't import");
+    expect(guardReason('src/a.test.ts', "readFileSync('index.html', 'utf8')", roots)).toBe("reads index.html, which it doesn't import");
     expect(guardReason('src/a.test.ts', "execFileSync('git', ['ls-files']); readFileSync(f)", roots)).toBe('walks the repo');
-    expect(guardReason('src/fooGuard.test.ts', '', roots)).toBe('named as a guard');
+    expect(guardReason('src/a.test.ts', "const m = await import(/* @vite-ignore */ '../w/' + 'index');", roots)).toBe('imports code by a path built at run time');
+  });
+
+  it('leaves off a test whose reads are all of files it imports, which `vitest related` finds', () => {
+    // A real test: it imports mcp/answerNotes.ts and reads that same file as text.
+    const f = 'mcp/answerNotes-4728.test.ts';
+    expect(readFileSync(f, 'utf8')).toMatch(/readFileSync\('mcp\/answerNotes\.ts'/);
+    expect(listReason(f, readFileSync(f, 'utf8'), new Set())).toBeNull();
+    // A name alone makes no guard: with no reads, `related` finds it from its imports.
+    expect(listReason('src/fooGuard.test.ts', "import { x } from '../x';", new Set())).toBeNull();
+    // A read built at run time can't be checked, so the test may stay listed.
+    expect(listReason('src/a.test.ts', "const read = (f: string) => readFileSync(f, 'utf8');", new Set())).toBe('reads paths built at run time');
   });
 
   it('leaves alone tests that only import code or read fixtures and configs', () => {
