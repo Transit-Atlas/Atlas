@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The homepage points to Compare, and says the map crosses agency borders**: Compare was only in a menu, and the "Where" card didn't say that one map shows every agency's routes together.
 - **An agency link opens that agency on every page**: a map link written as ?agency= (History's and Studio's spelling) opened no agency card, and History dropped a map route linked beside an agency.
 - **A Studio link written as /studio?agency=… opens that agency too**: it opened Studio closed over Toronto, dropping the agency the link named.
 - **Frequent Service shows one map key**: with the map key on, the main map's key showed beside the page's own.

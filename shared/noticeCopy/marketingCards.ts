@@ -17,10 +17,19 @@ import { AI_EXAMPLE_EXCHANGE, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '.
 
 /** About's Where / When / How often cards (CIV-1206 D), moved here from AboutPage.tsx unchanged. */
 export const ABOUT_QUESTIONS = [
-  { title: 'Where', body: 'See the routes and places connected by a network.' },
+  // CIV-6353 (Ryan, 2026-12-17: "agency route stop at borders but atlas doesnt"): the marketing panel's top pick
+  // (_review/civ-6351/marketing-panel-borders.md), settled by Editorial under CIV-4304 (Atlas-Internal 9431bdf).
+  { title: 'Where', body: 'See routes across agency borders on one map, not just one agency’s.' },
   { title: 'When', body: 'See what still runs in the morning, evening or overnight.' },
   { title: 'How often', body: 'Compare scheduled frequency without opening a schedule.' },
 ] as const;
+
+/**
+ * CIV-6351 (Ryan, 2026-12-17: "We could mention Compare mode"): the fourth card beside Where / When / How often, for Compare,
+ * with the "Try it" link (TRY_IT_LABEL, CIV-1999). Computers and tablets only, as Compare is. Words: the marketing panel's top
+ * pick (_review/civ-6351/marketing-panel.md), settled by Editorial under CIV-4304 (Atlas-Internal 9431bdf).
+ */
+export const ABOUT_COMPARE_CARD = { title: 'Side by side', body: 'Put two maps side by side, each with its own day and time.' } as const;
 
 /** About's research section heading, moved here from AboutPage.tsx unchanged ("Explore Our Research"). */
 export const ABOUT_RESEARCH_HEADING = `Explore Our ${PAGE_NAMES.research}`;

@@ -342,6 +342,7 @@ export {
   STUDIO_PRODUCT_COPY,
   mcpProductCopy,
   ABOUT_QUESTIONS,
+  ABOUT_COMPARE_CARD,
   ABOUT_RESEARCH_HEADING,
   aboutProductsHeading,
   ATLAS_MAP_ONE_LINE,

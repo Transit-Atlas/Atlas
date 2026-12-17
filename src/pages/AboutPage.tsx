@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Card, { CARD_TITLE } from '../components/ui/Card';
 import ResearchTile, { RESEARCH_ROW_COLUMNS } from '../components/ResearchTile';
-import { Clock, MapPin, Repeat } from 'lucide-react';
+import { Clock, Columns2, MapPin, Repeat } from 'lucide-react';
 import { FEATURE_ROUTES, FEATURES } from '../../shared/config';
 import PageShell from '../components/ui/PageShell';
 import ArrowLink from '../components/ui/ArrowLink';
@@ -10,9 +10,11 @@ import { PageHero } from '../components/FeaturePageSections';
 import { newestResearch, showResearchLinks } from '../data/research';
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import { DOCS_PATH } from '../../shared/pagePaths';
-import { aboutProductsHeading, ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_INTRO, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
+import { aboutProductsHeading, ABOUT_COMPARE_CARD, ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_INTRO, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, ATLAS_INTRO_TEXT, READ_HOW_ATLAS_WORKS, EXPLORE_RESEARCH_LABEL, TRY_IT_LABEL, WHAT_ATLAS_SHOWS_LABEL } from '../../shared/noticeCopy';
+import { COMPARE_PATH } from '../../shared/rules/paths';
+import { PHONE_MEDIA_QUERY, phoneModeFlags, useMediaQuery } from '../hooks/useMediaQuery';
 import FeatureCard, { FEATURE_CARD_SIZES } from '../components/FeatureCard';
-import { productCardColours, productColour, questionCardColours } from '../components/cardColours';
+import { compareCardColour, productCardColours, productColour, questionCardColours } from '../components/cardColours';
 import { PRODUCT_CARDS, productCardPicture } from '../content/productCards';
 import { PAGE_CARD_SIZE } from '../../shared/featureInventory';
 
@@ -64,6 +66,8 @@ export default function AboutPage() {
   const products = productKeys.map(k => PRODUCT_CARDS[k]);
   const productColours = productCardColours(tiers, productKeys);
   const productCards = products.length >= MIN_PRODUCT_CARDS;
+  // CIV-6351: the Compare card shows where Compare does, on Compare's own phone check.
+  const compareCard = phoneModeFlags(useMediaQuery(PHONE_MEDIA_QUERY)).compareMode;
   return (
     <PageShell variant="wide">
 
@@ -88,7 +92,7 @@ export default function AboutPage() {
           </div>
         </section> : <section className="py-16 sm:py-20" aria-label={WHAT_ATLAS_SHOWS_LABEL}>
           <h2 id="questions-heading" className="max-w-2xl text-balance text-3xl font-black tracking-tight sm:text-4xl">Understand the network beyond the route map.</h2>
-          <div className="mt-10 grid gap-5 sm:grid-cols-3">
+          <div className={`mt-10 grid gap-5 ${compareCard ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
             {QUESTIONS.map(({ title, body, Icon }, i) => {
               // CIV-1789 (Ryan's pick): three frequency colours in order, as on the planners cards.
               const color = questionCardColours(tiers)[i];
@@ -100,6 +104,14 @@ export default function AboutPage() {
                 </Card>
               );
             })}
+            {compareCard && (
+              <Card data-compare-card tone={{ tint: compareCardColour(tiers) }} padding="regular">
+                <Columns2 className="h-9 w-9" strokeWidth={2.25} style={{ color: compareCardColour(tiers) }} aria-hidden="true" />
+                <h3 className={`mt-4 ${CARD_TITLE}`}>{ABOUT_COMPARE_CARD.title}</h3>
+                <p className="mt-2 text-base leading-7 text-[var(--text-secondary)]">{ABOUT_COMPARE_CARD.body}</p>
+                <ArrowLink href={COMPARE_PATH} className="mt-3">{TRY_IT_LABEL}</ArrowLink>
+              </Card>
+            )}
           </div>
         </section>}
 
