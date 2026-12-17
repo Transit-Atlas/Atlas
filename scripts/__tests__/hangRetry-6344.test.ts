@@ -29,7 +29,8 @@ function retry(script: (count: string) => string): { code: number | null; out: s
   return { code: r.status, out: r.stdout + r.stderr, result: existsSync(result) ? readFileSync(result, 'utf8') : '', tries: readFileSync(count, 'utf8').split('\n').filter(Boolean).length };
 }
 
-describe.skipIf(!hasTimeout)('a cloud check that hangs runs once more, then stops naming the part (CIV-6344)', () => {
+// Each hang costs its 2-second limit, so these take a few seconds.
+describe.skipIf(!hasTimeout)('a cloud check that hangs runs once more, then stops naming the part (CIV-6344)', { timeout: 20_000 }, () => {
   it('passes a normal failure straight through, without a second try', () => {
     const r = retry(() => 'exit 3');
     expect([r.code, r.tries, r.result]).toEqual([3, 1, '']);
