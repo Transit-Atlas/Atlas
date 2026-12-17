@@ -244,6 +244,10 @@ export function rollupDirection(dIn: DirectionStretches): DirectionRollup | null
         period[key].edge = edge && { ...edge, stretch: slowerThrough.stretch };
       } else period[key].edge = slowest && { ...slowest.edge, stretch: slowest.stretch };
     }
+    // #1888: an end (or start) at the main stretch's measuring stop is for part of the route where enough trips for a
+    // schedule run on past it without serving that stop. Words only: no figure changes.
+    const read = period[key].edge;
+    if (read?.stretch === 'main' && (d.tripsPastWithoutStop?.(read, start, end) ?? 0) >= MIN_SCHEDULE_DEPARTURES) period[key].edge = { ...read, partOfRoute: true };
     // Only where the settled checks count the period as running: a big-gap period that does not
     // run (TTC 504 overnight, 169 minutes against a typical 5) keeps "Irregular".
     period[key].gap = runs && !uneven && !period[key].edge ? periodOneGap(d.main.times, start, end) : null;

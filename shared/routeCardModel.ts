@@ -2,6 +2,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { resolveBranchLabel } from './format';
 import { hasDirectionPeriodService, periodEdgeText, rowIrregularInPeriod } from './effectiveHeadway';
+import { copyPeriodEdge } from './periodEdge';
 import { headwayPeriodShape } from './headwayText';
 import { buildRouteServiceSummary } from './routeFacts';
 import { unevenPeriodMaxGap } from './routeCardUneven';
@@ -35,6 +36,13 @@ function sharedLineBranchingOnly(group: RouteCardDirectionGroup): boolean {
   return [...group.realTier, ...(group.directionFeatures ?? [])].some(d => d.agencySlug != null && SHARED_LINE_BRANCHING_ONLY_AGENCIES.has(d.agencySlug));
 }
 
+
+/** #1888: the shared line's time, where other trips run on past it without serving the stop it is read at, says it is for part of the route, as the lists do. */
+function withPartOfRoute(shared: CardSharedRow, group: RouteCardDirectionGroup, period: TimePeriod): CardSharedRow {
+  const edge = period === 'all' ? undefined : (group.directionFeatures ?? group.realTier).map(d => d.stretchPeriodEdge?.[period]).find(e => e?.partOfRoute);
+  if (!edge || shared.edgeText !== periodEdgeText(copyPeriodEdge(edge))) return shared;
+  return { ...shared, edgeText: periodEdgeText({ ...copyPeriodEdge(edge), partOfRoute: true }) };
+}
 export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel {
   const { directions, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors } = input;
   const stretchValues = input.stretchValues !== false;
@@ -419,7 +427,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       source: group,
       dirId: group.dirId,
       boundLabel: group.boundLabel,
-      shared,
+      shared: shared && withPartOfRoute(shared, group, period),
       onlySharedPasses,
       rows: shortenUnderSameDestination(finalRows),
       spanRows,

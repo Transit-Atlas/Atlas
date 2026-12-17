@@ -18,11 +18,14 @@ import { directionStretch } from './measuringStop';
 import { MINUTES_PER_DAY, PERIOD_MINUTES } from './rules/periods';
 
 /** A direction's main-stretch edge for the period when it is a plain end or start (no slower part after or before it). */
-function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PeriodEdge | undefined {
-  const e = p.stretchPeriodEdge?.[period] as (PeriodEdge & { stretch?: 'main' | number }) | undefined;
+type PartwayEdge = PeriodEdge & { partOfRoute?: true };
+function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PartwayEdge | undefined {
+  const e = p.stretchPeriodEdge?.[period] as (PartwayEdge & { stretch?: 'main' | number }) | undefined;
   if (!e?.every || (e.stretch !== undefined && e.stretch !== 'main')) return undefined;
-  if (e.until != null && e.then == null) return { until: e.until, every: e.every };
-  if (e.from != null && e.before == null) return { from: e.from, every: e.every };
+  // #1888: a time other trips run on past without serving the stop stays marked as part of the route's.
+  const part = e.partOfRoute ? { partOfRoute: true as const } : {};
+  if (e.until != null && e.then == null) return { until: e.until, every: e.every, ...part };
+  if (e.from != null && e.before == null) return { from: e.from, every: e.every, ...part };
   return undefined;
 }
 
@@ -110,12 +113,12 @@ export function routeWideWords(features: readonly ShapeProperties[], period: Tim
  * study's 992), or where a direction without an edge runs slower, in another tier. With directions ending at different times, the slower direction's edge, and among equals the
  * latest end (or earliest start): when the route stops (or starts) running.
  */
-export function routePartwayEdge(features: readonly ShapeProperties[], period: TimePeriod): PeriodEdge | undefined {
+export function routePartwayEdge(features: readonly ShapeProperties[], period: TimePeriod): PartwayEdge | undefined {
   if (period === 'all') return undefined;
   const k = period as PeriodKey;
   const byDirection = mainRowByDirection(features);
   let worstNow = -Infinity, worstRunning = -Infinity;
-  let pick: PeriodEdge | undefined;
+  let pick: PartwayEdge | undefined;
   for (const p of byDirection.values()) {
     const now = directionStretch(p)?.period?.[k];
     if (now == null) continue;
@@ -129,7 +132,7 @@ export function routePartwayEdge(features: readonly ShapeProperties[], period: T
   // The time is the edged direction's: where another direction runs slower all along, in another tier (TransLink 250 Saturday AM
   // peak: every 16 from 7:08 AM one way, every 30 the other), "every 30 min from 7:08 AM" would be wrong, so the row keeps its words.
   if (tierOfHeadway(pick.every) !== tierOfHeadway(worstRunning)) return undefined;
-  return routeWideEdge(features, period, copyPeriodEdge({ ...pick, every: worstRunning }));
+  return routeWideEdge(features, period, { ...copyPeriodEdge({ ...pick, every: worstRunning }), ...(pick.partOfRoute ? { partOfRoute: true as const } : {}) });
 }
 
 /** An end later than the other's (or, for starts, an earlier start); an end wins over a start. */
