@@ -13,7 +13,8 @@ import { describe, expect, it } from 'vitest';
 const read = (p: string) => readFileSync(resolve(import.meta.dirname, '../..', p), 'utf8');
 
 describe('the daily Studio build covers every analysed TTC route (CIV-6170)', () => {
-  const src = read('scripts/studio/studio-live-cloud.ts');
+  // CIV-6350: the TTC's steps moved to their own module (run in a second process); the runners to liveStepRunner.
+  const src = read('scripts/studio/studio-live-cloud.ts') + read('scripts/live/liveTtcAnalysis.ts') + read('scripts/lib/liveStepRunner.ts');
 
   it('no hand-kept TTC list limits the fetch or the routes collected', () => {
     expect(src).not.toMatch(/LIVE_TTC_FOLLOWED_ROUTES/);
