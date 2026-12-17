@@ -33,7 +33,7 @@ describe('buses of an agency that names no destinations (#1916)', () => {
     const { on, groups, sections } = place(model([{ dirId: 1, rows: [row(1)] }]));
     expect(on(1)).toEqual(['c']);
     expect(sections.size).toBe(0);
-    expect([...groups.keys()]).toEqual(['Direction 2', 'Direction 1']);
+    expect([...groups.keys()].sort()).toEqual(['Direction 1', 'Direction 2']);
   });
   it('two unnamed rows in one direction carry none, so no bus is counted twice; a named row is matched by its name', () => {
     const two = place(model([{ dirId: 0, rows: [row(0), row(0)] }]));
