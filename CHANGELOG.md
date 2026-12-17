@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **An end or start time that covers only part of a route says so**: Bridgeport's 5 read "until 8:35 PM" while later buses ran by a shorter path, because the time is read at a stop those buses skip.
+- **A route card and the route list name a long wait that runs past the end of a part of the day**: Metro Transit's 54 read "every 15 min" to 11 PM and said nothing of the 30-minute wait that starts at 10:38, because only waits that also ended before 11 were counted.
 - **A map link's day opens Live's report on that day**: a Weekday link opens Live on weekdays and a Saturday or Sunday link on weekends, where Live ignored the map's day.
 - **A Live report opens on the time of day its link names**: the Full report ignored the map's period and opened on Now, and the Summary dropped the link's day and period on the way to it.
 - **An agency link opens that agency on every page**: a map link written as ?agency= (History's and Studio's spelling) opened no agency card, and History dropped a map route linked beside an agency.
