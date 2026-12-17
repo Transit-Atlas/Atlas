@@ -98,3 +98,24 @@ describe('joinLiveFeed: speed, current stop and stop sequence (CIV-4070)', () =>
     expect(perVehicle).toBeLessThan(10);
   });
 });
+
+describe('joinLiveFeed: one record per vehicle (Atlas-Internal#1917)', () => {
+  const at = (id: string | undefined, over: Record<string, unknown> = {}) => ({ trip: { tripId: 't1', routeId: '7' }, ...(id ? { vehicle: { id } } : {}), position: { latitude: 44.6, longitude: -63.5 }, timestamp: 995, ...over });
+  const join = (...vs: Record<string, unknown>[]) => joinLiveFeed(positionsFeed(vs), null, known, 1_000).records;
+
+  it("counts a bus once when the feed lists it twice, as Halifax's does (added and duplicated)", () => {
+    const records = join(at('3202', { trip: { tripId: '4700177_1', routeId: '7', scheduleRelationship: 'ADDED' } }), at('3290'), at('3202', { trip: { tripId: '4700177_1', routeId: '7', scheduleRelationship: 'DUPLICATED' } }));
+    expect(records.map(r => r.id)).toEqual(['3202', '3290']);
+  });
+  it('keeps the newest of the two, wherever it comes', () => {
+    const old = at('1', { timestamp: 900, trip: { tripId: 'old', routeId: '7' } }), now = at('1', { timestamp: 990, trip: { tripId: 'now', routeId: '7' } });
+    expect(join(old, now).map(r => r.tripId)).toEqual(['now']);
+    expect(join(now, old).map(r => r.tripId)).toEqual(['now']);
+  });
+  it('a newer entry with no place or route never hides the bus', () => {
+    expect(join(at('1'), at('1', { timestamp: 999, position: {} }), at('1', { timestamp: 999, trip: {} }))).toHaveLength(1);
+  });
+  it('vehicles the feed gives no id are all kept', () => {
+    expect(join(at(undefined), at(undefined))).toHaveLength(2);
+  });
+});

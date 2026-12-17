@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Live counts each bus once**: Halifax lists an extra bus twice in its feed, so a route's card said one bus too many (Transit-Atlas/Atlas-Internal#1917).
 - **How far apart the TTC's vehicles are comes up sooner**: since it covers every route, a fresh reading took about 15 seconds, most of it spent placing each vehicle on its line.
 - **Studio's Live no longer compares buses with a schedule that ended long ago**: over 90 days after a schedule's end it still gave "scheduled 10 min apart", which Live had already stopped doing.
 - **A Studio link opens the agency it names**: with Studio last on the TTC, a link to Brampton or Hamilton turned into the TTC about a second after it opened. The map now goes there too, unless the link has its own map position (#2417).
