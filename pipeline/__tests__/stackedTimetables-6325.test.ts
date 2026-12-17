@@ -81,6 +81,8 @@ describe('stackedTimetables', () => {
 describe('the stacked-timetables hold', () => {
   const summary = (figures: Record<string, number>, stacked = false): ArtifactSummary => ({
     counts: { routes: 2, lines: 2, stops: 10, stopPoints: 10 }, schemaVersion: 1, modes: ['bus'], contentHash: JSON.stringify(figures), routeSignatures: [], weekdayHeadways: {}, weekdayTiers: {},
+    // The figures are keyed by line, never by the feed's own route ids.
+    lineRouteIds: { 1: ['2801'], 15: ['2815'] },
     weekdayDirectionHeadway: {}, filterHeadways: figures, centroid: null,
     ...(stacked ? { stackedTimetables: stackedTimetables({ ...comet, weekDates: DEC_28 }) } : {}),
   } as unknown as ArtifactSummary);
@@ -89,7 +91,7 @@ describe('the stacked-timetables hold', () => {
   it('holds when a line reads more frequent, or appears, and says so in words with the full name', () => {
     const hold = stackedHold(live, summary({ 'Weekday|midday|1': 2, 'Weekday|midday|15': 20 }, true), ['The COMET', 'COMET'])!;
     expect(hold.level).toBe('red');
-    expect(hold.message).toBe('The COMET\'s file runs 2 timetables that normally replace each other (full with 90 trips and reduced with 60 trips) on December 28, 2026, December 29, 2026 and December 30, 2026, up to 150 trips a day in all, so service is counted twice. 2 lines would read wrong (1, every 20 to every 2 min; 15, not running live)');
+    expect(hold.message).toBe('the file from The COMET runs 2 timetables that normally replace each other (full with 90 trips and reduced with 60 trips) on December 28, 29 and 30, 2026, up to 150 trips a day in all, so service is counted twice. 2 lines would read wrong (1, every 20 to every 2 min; 15, not running live)');
   });
 
   it('only lists it when no figure moves, or nothing is live', () => {
