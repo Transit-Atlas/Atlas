@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A Studio link written as /studio?agency=… opens that agency too**: it opened Studio closed over Toronto, dropping the agency the link named.
 - **Frequent Service shows one map key**: with the map key on, the main map's key showed beside the page's own.
 - **Live lists every vehicle on the destination you open**: on a busy route it named one or two and counted the rest ("and 11 other vehicles"), which you could open only from the map. The card scrolls when the list is long.
 - **Live's card keeps every vehicle listed while a destination is open**: opening one hid the others that have no row of their own at that hour, such as 6 streetcars to Long Branch on the 501 (Transit-Atlas/Atlas-Internal#1918).
