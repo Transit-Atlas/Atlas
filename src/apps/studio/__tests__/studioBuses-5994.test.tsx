@@ -61,7 +61,7 @@ describe('Studio opens a vehicle from the map (CIV-5994)', () => {
 });
 
 describe("Studio's route panel lists and opens its vehicles (CIV-5994)", () => {
-  const buses = (over: Partial<StudioBuses> = {}): StudioBuses => ({ card: null, openVehicle: vi.fn(), closeVehicle: vi.fn(), following: false, toggleFollow: () => {}, setFocusIds: vi.fn(), openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus', ...over });
+  const buses = (over: Partial<StudioBuses> = {}): StudioBuses => ({ feed: { vehicles: feed.vehiclesBySlug.yrt, answered: true, down: false, error: null }, card: null, openVehicle: vi.fn(), closeVehicle: vi.fn(), following: false, toggleFollow: () => {}, setFocusIds: vi.fn(), openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus', ...over });
   const backOut = vi.fn();
   const card = { back: { to: 'York Region Transit', onClick: backOut }, header: <h2>Viva Blue</h2> };
 

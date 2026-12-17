@@ -5,7 +5,6 @@ const card = vi.fn((_props: Record<string, unknown>) => null);
 vi.mock('../apps/live/components/LiveRoutePerformance', () => ({ default: (p: Record<string, unknown>) => card(p) }));
 vi.mock('../hooks/useAgencies', () => ({ useAgencies: () => ({ agencies: [] }) }));
 const v = (id: string, routeShortName: string) => ({ id, routeShortName, agencySlug: 'ttc' });
-vi.mock('../hooks/useLiveFeeds', () => ({ useLiveFeeds: () => ({ vehiclesBySlug: { ttc: [v('a', '501'), v('b', '504'), v('c', '501')] }, degradedBySlug: {}, errorBySlug: {} }) }));
 vi.mock('../lib/agencyGeo', () => ({ getCachedAgencyGeo: () => undefined, fetchAgencyGeo: () => new Promise(() => {}) }));
 
 import { readFileSync } from 'node:fs';
@@ -15,7 +14,7 @@ import { DIRECTION_UNCLEAR } from '../../shared/liveGrouping';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 import type { StudioBuses } from '../apps/studio/useStudioLiveVehicles';
 
-const noBuses: StudioBuses = { card: null, openVehicle: () => {}, closeVehicle: () => {}, following: false, toggleFollow: () => {}, setFocusIds: () => {}, openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus' };
+const noBuses: StudioBuses = { feed: { vehicles: [v('a', '501'), v('b', '504'), v('c', '501')] as unknown as LiveVehicle[], answered: true, down: false, error: null }, card: null, openVehicle: () => {}, closeVehicle: () => {}, following: false, toggleFollow: () => {}, setFocusIds: () => {}, openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus' };
 
 describe("Studio's Live route panel shows main Live's right-now card (CIV-2021)", () => {
   it("hands the card the route's own live vehicles and every direction's rows (#1921)", () => {

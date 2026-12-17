@@ -963,7 +963,7 @@
     "src/apps/live/liveVehicles/useLiveCardEffects.ts": 44,
     "src/apps/live/liveVehicles/useLiveListModel.ts": 42,
     "src/apps/live/liveVehicles/useLiveMapOverlay.ts": 53,
-    "src/apps/live/liveVehicles/useLiveRouteCard.ts": 49,
+    "src/apps/live/liveVehicles/useLiveRouteCard.ts": 47,
     "src/apps/live/liveVehicles/useLiveRouteGroups.ts": 58,
     "src/apps/live/liveVehicles/useLiveStatusList.ts": 28,
     "src/apps/live/liveVehicles/useSelectedRouteInfo.ts": 48,

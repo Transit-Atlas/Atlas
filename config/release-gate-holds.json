@@ -1221,12 +1221,13 @@
       "slug": "srta",
       "check": "line-lost",
       "firstHeld": "2026-12-16",
-      "lastHeld": "2026-12-16",
-      "runs": 1,
+      "lastHeld": "2026-12-17",
+      "runs": 2,
       "message": "1 line live has is gone, with no later service in this feed (9X not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (9X not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-17"
     }
   ]
 }
