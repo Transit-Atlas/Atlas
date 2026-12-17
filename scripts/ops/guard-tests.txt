@@ -363,6 +363,7 @@ src/components/Interval/__tests__/cardFigureRowGuard.test.tsx
 src/components/Interval/__tests__/civ987CardDump.test.tsx
 src/components/Interval/__tests__/hourBarColour-6065.test.tsx
 src/components/Interval/__tests__/liveRowTwoLines.test.tsx
+src/components/Interval/__tests__/pageMapKey-6300.test.tsx
 src/components/Interval/__tests__/rowNoticeRepeat.test.ts
 src/components/Interval/__tests__/searchHeadCounts.test.ts
 src/components/Interval/__tests__/settingsNoDividers.test.ts
