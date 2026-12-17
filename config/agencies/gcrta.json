@@ -1,6 +1,9 @@
 {
   "slug": "gcrta",
   "officialName": "GCRTA",
+  "fullNames": [
+    "Greater Cleveland Regional Transit Authority"
+  ],
   "displayArea": "Cuyahoga County",
   "nameQualifier": "Cleveland",
   "websiteUrl": "https://www.riderta.com",

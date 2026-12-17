@@ -103,7 +103,7 @@ export async function refreshAgency(
 
   // #1144: a timetable that hasn't started waits while the current one still runs. The zip is
   // archived and the agency marked, so the run on its start date (heldFeedsDue) processes it.
-  const peekedDates = await peekFeedDates(buf, agency.excludeRouteShortNames);
+  const peekedDates = await peekFeedDates(buf, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd: expiryToday });
   const { feedStart: peekedStart, feedExpiry: peekedCalendarEnd, feedInfoEnd: peekedFeedInfoEnd, calendarOnlyEnd: peekedCalendarOnlyEnd, blanketYearEnd: peekedBlanketYearEnd } = peekedDates;
   const peekedPeriodStart = feedPeriodStart(peekedDates);
   const heldUntil = futureFeedHoldUntil({ feedStart: peekedStart, todayYmd: expiryToday, liveFeedExpiry: agency.lastFeedExpiry });
@@ -233,6 +233,8 @@ export async function refreshAgency(
       const previousExpiry = lowerStoredFeedExpiry(agency, {
         feedInfoEnd: peekedFeedInfoEnd ?? null, calendarEnd: peekedCalendarEnd ?? null, calendarOnlyEnd: peekedCalendarOnlyEnd ?? null, todayYmd: todayUtcIsoDate(),
       });
+      // CIV-6256: once the routes that set the end have all ended, the end is the whole file's again, a later date the line above never raises to.
+      if (agency.endDateWithoutRoutes?.length) agency.lastFeedExpiry = refreshedFeedExpiry({ feedExpiry: peekedFeedInfoEnd ?? null, peekedExpiry: peekedCalendarEnd ?? null, todayYmd: todayUtcIsoDate(), calendarOnlyEnd: peekedCalendarOnlyEnd }) ?? agency.lastFeedExpiry;
       if (previousExpiry) writeLog(`\n  [info] recorded expiry ${previousExpiry} -> ${agency.lastFeedExpiry} (the feed's own end date under today's rule)\n  `);
       // CIV-3115: an unchanged feed still records whether it gives an end date and when its timetable last changed.
       stampNoFeedEnd(agency, isPlaceholderFeedEnd(peekedFeedInfoEnd ?? null, peekedCalendarEnd ?? null, todayUtcIsoDate(), peekedCalendarOnlyEnd ?? null, peekedBlanketYearEnd), undefined, undefined, isRollingFeedEnd(peekedFeedInfoEnd, peekedCalendarOnlyEnd, peekedBlanketYearEnd));
@@ -315,7 +317,7 @@ export async function refreshAgency(
   const next = summarizeArtifact(geojson, stopsJson, agency.slug);
   // Dates of the routes Atlas keeps (excluded routes' services left out, #1140), for the gate and the
   // recorded expiry. lastPeekedExpiry stays the raw zip's, which the next refresh compares against.
-  const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames);
+  const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd: expiryToday });
   // The end this refresh records (#1304): an expired feed is refused here and keeps its live file.
   const serviceEnd = refreshedFeedExpiry({ feedExpiry, peekedExpiry, todayYmd: todayUtcIsoDate(), calendarExpiry: keptCalendarExpiry, calendarOnlyEnd });
   const service: ServiceWindow = { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: weekdayServicesWithoutTrips(await readFeedTables(buf), expiryToday) };

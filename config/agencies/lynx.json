@@ -1,6 +1,9 @@
 {
   "slug": "lynx",
   "officialName": "LYNX",
+  "fullNames": [
+    "Central Florida Regional Transportation Authority"
+  ],
   "displayArea": "Central Florida",
   "nameQualifier": "Central Florida",
   "websiteUrl": "http://www.golynx.com",

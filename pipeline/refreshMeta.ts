@@ -52,6 +52,8 @@ export interface FeedMetaFields {
   /** CIV-4140: noFeedEnd set by hand for a feed whose far-future feed_info end is a placeholder the rule can't see. Holds
    * while the recorded expiry is still this date; a feed with any other end goes back to the rule. */
   noFeedEndFor?: string;
+  /** CIV-6256 (Athens, Ohio): routes left out when the schedule's end date is read, by short name or, with none, long name (feedDates.ts routesSettingEndDate). */
+  endDateWithoutRoutes?: string[];
   /** CIV-5548: noFeedEnd because feed_info's end rolls ahead of a blanket-year calendar (isRollingFeedEnd); absent otherwise. */
   noFeedEndRolling?: boolean;
   /** CIV-3115: the timetable's content key (timetableContentKey) at the last refresh. */

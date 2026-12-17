@@ -20,10 +20,10 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/srta-ma-us/srta-ma-us.zip",
-  "lastFeedCheckAt": "20261215",
-  "expiredFeedCheckCount": 1,
-  "expiredFeedCheckSince": "20261215",
-  "expiredFeedCheckExpiry": "20261212",
+  "lastFeedCheckAt": "20261216",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20270313",
   "feedQuality": {
     "status": "degraded",
     "score": 65,
@@ -44,7 +44,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "scoredAt": "2026-12-16"
   },
   "lastRawArchiveKey": "20261212-1595a0527478b8d5",
   "lastFeedContentKey": "e82e8f0781d3a068",
@@ -53,12 +53,15 @@
   "lastFeedStart": "20260828",
   "lastFeedVersion": "S1000264",
   "lastRefreshedAt": "2026-11-29",
-  "feedRefreshStatus": "stale",
+  "feedRefreshStatus": "held, expired",
   "feedRefreshError": "all available feeds expired (latest 20261212)",
   "feedRefreshErrorAt": "20261215",
   "feedRefreshRetryCount": 1,
   "lastServiceWeek": "71844b766b435d35",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "f2306f6e526dab95",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "refusedFeedSha256": "4f40a0dc702c0630d6fbe782e17cd3e70881c70fcc0b9666ef9f8404658af116",
+  "refusedSince": "20261216",
+  "refusedConfigKey": "790a1b5ce0c05de0"
 }
