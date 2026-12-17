@@ -251,8 +251,9 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
       `calendar runs to ${calendarEnd}, more than ${PLACEHOLDER_EXPIRY_YEARS} years out; likely a placeholder, recorded expiry is capped`));
   }
   // CIV-6050: a hold keeps the live map up, so one that keeps a whole network on its holiday timetable is cleared first.
+  // Never one for doubled timetables (CIV-6325): clearing that puts the doubled service on the map, and the kept one is the truer.
   const marked = week?.liveUnusual
-    ? flags.map(f => (f.level === 'red' ? { ...f, message: `${f.message}; CLEAR FIRST: the live map still shows a holiday or break week` } : f))
+    ? flags.map(f => (f.level === 'red' && f.flag !== 'stacked-timetables' ? { ...f, message: `${f.message}; CLEAR FIRST: the live map still shows a holiday or break week` } : f))
     : flags;
   return sortHolds(marked, gone, input.service?.contact ?? null);
 }

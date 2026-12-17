@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GtfsCalendar, GtfsCalendarDate } from '../../types/gtfs.js';
 import { stackedHold } from '../releaseDiffStacked.js';
 import { evaluateAgency, type ArtifactSummary } from '../releaseDiff.js';
+import { ordinaryServiceByLine } from '../ordinaryService.js';
 import { stackedTimetables } from '../stackedTimetables.js';
 import { dayIndex, dayNumber, ymdOf } from '../service-days/days.js';
 
@@ -53,6 +54,8 @@ describe('stackedTimetables', () => {
       trips: [...trips('weekday', '1', 134), ...trips('saturday', '1', 112)], routes,
     };
     expect(stackedTimetables({ ...hop, weekDates: JAN_4 }).map(s => [s.dates, s.trips])).toEqual([[['20270104', '20270105', '20270106'], 246]]);
+    // Nor are those days the line's ordinary service: read as it, the right week after them would look like a cut from 246 and be held.
+    expect(ordinaryServiceByLine({ ...hop, weekDates: DEC_28, region: 'Colorado' })['1'].ordinary).toEqual([134, 112, 0]);
   });
 
   it('finds two Saturday timetables that normally take turns', () => {
@@ -103,5 +106,8 @@ describe('the stacked-timetables hold', () => {
   it('goes to the publisher, since the file contradicts itself', () => {
     const flags = evaluateAgency({ slug: 'comet', live, next: summary({ 'Weekday|midday|1': 2 }, true), allowMissingLive: false, home: { names: ['The COMET'] } }, [], '20261228');
     expect(flags.find(f => f.flag === 'stacked-timetables')).toMatchObject({ level: 'red', sort: 'publisher' });
+    // Over a holiday map the other holds say to clear them first; clearing this one would put the doubled service up.
+    const holiday = evaluateAgency({ slug: 'comet', live: { ...live, unusualWeek: 'holiday' }, next: { ...summary({ 'Weekday|midday|1': 2 }, true), ordinaryService: {} }, allowMissingLive: false }, [], '20261228');
+    expect(holiday.find(f => f.flag === 'stacked-timetables')!.message).not.toContain('CLEAR FIRST');
   });
 });
