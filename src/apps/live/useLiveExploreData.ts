@@ -1,5 +1,5 @@
+import { useLivePlace } from './useLivePlace';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
 import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
 import { FEATURES } from '../../../shared/config';
 import { useLiveRouteSeo } from '../../hooks/useLiveRouteSeo';
@@ -15,7 +15,7 @@ import { ANCHOR_TOPIC, type Day, type TopicKey } from './liveExploreTopics';
 
 /** The Full report's data and the page's picks (direction, day, time of day, topic tab, picked stop), with the jump-to-a-part handling. */
 export function useLiveExploreData() {
-  const { agency = '', route = '' } = useParams();
+  const { agency, route } = useLivePlace();
   const agencyName = useLiveAgencyName(agency);
   const state = useLiveDashboard(FEATURES.liveReports ? agency : null, route);
   const gaps = useLiveGaps(FEATURES.liveReports ? agency : null, route);

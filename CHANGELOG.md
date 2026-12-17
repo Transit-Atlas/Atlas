@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A Live report opens on the time of day its link names**: the Full report ignored the map's period and opened on Now, and the Summary dropped the link's day and period on the way to it.
 - **An agency link opens that agency on every page**: a map link written as ?agency= (History's and Studio's spelling) opened no agency card, and History dropped a map route linked beside an agency.
 - **A Studio link written as /studio?agency=… opens that agency too**: it opened Studio closed over Toronto, dropping the agency the link named.
 - **Frequent Service shows one map key**: with the map key on, the main map's key showed beside the page's own.

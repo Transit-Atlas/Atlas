@@ -9,7 +9,7 @@ import { DEFAULT_FREQUENT_GRADE, FREQUENT_GRADES, parseFrequentServiceDays, type
 import type { MapMeasure } from './liveTypes';
 import { currentAgencyKey, currentAgencySlug } from './formerSlugs';
 import { AREA_PARAM } from './areaIndex';
-import { AGENCY_CARD_PARAM } from './rules/paths';
+import { AGENCY_CARD_PARAM, LIVE_PATH } from './rules/paths';
 
 /**
  * Every view's link parameters, declared once (CIV-1011 #11, CIV-1139): each one's key, the older names a shared
@@ -194,8 +194,20 @@ export const LIVE_ROUTE_URL = {
   day: oneOf<'all' | 'weekday' | 'weekend'>('day', ['weekday', 'weekend'], 'all'),
   /** CIV-1451: a time period only, never All day (the map has none, CIV-1097). Always written; an old band=all link, or none,
    * opens on the agency's current period, as the map does. The Live map shares it. CIV-4422: band=now is Explore's Now. */
-  band: oneOf<DashboardBand | typeof NOW_PERIOD>('band', [...LIVE_BAND_IDS, NOW_PERIOD], null),
+  // CIV-6349: one period word with the map: Live writes the map's ?p=; its old ?band= (and the map's ?period=) still read,
+  // and are dropped when Live writes p, so a map link's period opens Live on the same period and back.
+  band: { ...oneOf<DashboardBand | typeof NOW_PERIOD>(MAP_URL.period.key, [...LIVE_BAND_IDS, NOW_PERIOD], null, ['band', ...(MAP_URL.period.aliases ?? [])]), dropAliases: true },
 } as const;
+
+/** A Live report page's place (/apps/live/<agency>, /apps/live/<agency>/<route>); null for any other address. CIV-6349: read here, not by each page. */
+export function parseLivePath(pathname: string): { agency: string; route: string | null } | null {
+  const path = pathname.replace(/\/+$/, '');
+  if (!path.startsWith(`${LIVE_PATH}/`)) return null;
+  const parts = path.slice(LIVE_PATH.length + 1).split('/');
+  if (parts.length > 2 || parts.some(p => !p)) return null;
+  const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+  return { agency: decode(parts[0]), route: parts[1] ? decode(parts[1]) : null };
+}
 
 /** A Live agency page: its routes table's sort. */
 export const LIVE_AGENCY_URL = {
@@ -264,7 +276,7 @@ export const URL_PARAM_ORDER: readonly string[] = [
   LIVE_MAP_URL.dir.key, FULL_DAY_OPEN_PARAM, FULL_DAY_DIRECTION_PARAM, LIVE_MAP_URL.stretch.key,
   LIVE_ROUTE_URL.view.key,
   // Day and time.
-  MAP_URL.day.key, HISTORY_VIEW_URL.day.key, FREQUENT_URL.days.key, HISTORY_YEAR_PARAM, MAP_URL.period.key, LIVE_ROUTE_URL.band.key,
+  MAP_URL.day.key, HISTORY_VIEW_URL.day.key, FREQUENT_URL.days.key, HISTORY_YEAR_PARAM, MAP_URL.period.key,
   FREQUENT_URL.window.key, COMPARE_DAY_PARAM, COMPARE_PERIOD_PARAM,
   // Filters and settings.
   MAP_URL.headway.key, COMPARE_HEADWAY_PARAM, MAP_URL.hideSpan.key, MAP_URL.hideLimited.key, MODES_PARAM, APP_URL.hideLowQuality.key,
