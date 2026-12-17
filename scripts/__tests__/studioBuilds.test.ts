@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { mdbUrl, passVehiclesFile } from '../studio/studio-builds';
+import { mdbUrl, passVehiclesFile, sideArg } from '../studio/studio-builds';
 
-const config = JSON.parse(readFileSync('config/studio-builds.json', 'utf8')) as { agencies: Record<string, Record<string, { feed: Record<string, string>; date?: string; anchor?: string }>> };
+const config = JSON.parse(readFileSync('config/studio-builds.json', 'utf8')) as { agencies: Record<string, Record<string, { feed: Record<string, string>; date?: string; anchor?: string }> & { dryRunOnly?: boolean }> };
 
 describe('Studio builds config (CIV-1974)', () => {
   it('names every feed by an archive zip or a MobilityDatabase dataset, with an 8-digit date', () => {
@@ -14,9 +14,23 @@ describe('Studio builds config (CIV-1974)', () => {
         expect(Object.keys(feed), `${slug} ${part}`).toHaveLength(1);
         if (feed.archive) expect(feed.archive, `${slug} ${part}`).toMatch(/^[\w-]+-[0-9a-f]{16}$/);
         else expect(feed.mdb, `${slug} ${part}`).toMatch(/^mdb-\d+-\d{12}$/);
-        expect(part === 'vehicles' ? anchor : date, `${slug} ${part}`).toMatch(/^\d{8}$/);
+        if (part === 'vehicles') expect(anchor, `${slug} ${part}`).toMatch(/^\d{8}$/);
+        else if (part === 'before' || date !== undefined) expect(date, `${slug} ${part}`).toMatch(/^\d{8}$/);
       }
     }
+  });
+
+  // Spokane, 2026-12-17: a pinned after date (Wed 2026-11-18) ran other services than the week the pipeline read
+  // (2026-11-25), so its comparison stopped with exit 2. An unpublished comparison reads the pipeline's own week.
+  it("never pins the after date of a comparison not yet published (dryRunOnly): it reads the pipeline's own week", () => {
+    const unpublished = Object.entries(config.agencies).filter(([slug, b]) => !slug.startsWith('_') && b.dryRunOnly);
+    expect(unpublished.length).toBeGreaterThan(0);
+    for (const [slug, b] of unpublished) expect(b.after.date, `${slug} after`).toBeUndefined();
+  });
+
+  it('passes a date to the comparison only when the side pins one', () => {
+    expect(sideArg('/f/a.zip', { date: '20261118' })).toBe('/f/a.zip@20261118');
+    expect(sideArg('/f/a.zip', {})).toBe('/f/a.zip');
   });
 
   it("reads a MobilityDatabase dataset from its public file", () => {
