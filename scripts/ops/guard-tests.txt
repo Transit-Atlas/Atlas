@@ -513,3 +513,4 @@ src/utils/__tests__/centreTimezone-5794.test.ts
 src/utils/__tests__/studioFollowCentre-5797.test.ts
 scripts/__tests__/hangRetry-6344.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
+pipeline/__tests__/historyPeriodReading-6037.test.ts
