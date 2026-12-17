@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio's Live lists every destination under its own direction**: buses on a less common branch, like the 18's to Caledonia via Bridgeland, sat at the bottom of the card, away from the rest of their direction.
 - **Studio's Live no longer compares buses with a schedule that ended long ago**: over 90 days after a schedule's end it still gave "scheduled 10 min apart", which Live had already stopped doing.
 - **Search results come up sooner on a slow connection**: a search now downloads only the routes it could match, not every route in Canada and the United States.
 - **Search finds agencies by their full name, not only their letters**: "société de transport de Montréal" now finds the STM and "Southeastern Pennsylvania" finds SEPTA, on the site and in the MCP.
