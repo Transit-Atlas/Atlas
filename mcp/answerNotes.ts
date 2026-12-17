@@ -175,6 +175,8 @@ export const MCP_ANSWER_NOTES = {
     ? `None of its routes has a frequency figure on ${day === 'Weekday' ? 'weekdays' : `${day}s`} in the ${periodWithHours}, so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then.`
     : `${n} of the ${base} routes running on ${day === 'Weekday' ? 'weekdays' : `${day}s`} in the ${periodWithHours}`,
   // CIV-5063: a limit over the cap was cut to it with the note last, after the rows, so answers missed it; it now comes before the ranking and names the number asked.
+  // Atlas-Internal#1897
+  rankPeers: "Similar means half to double the agency's own weekday routes, and the same kind of agency. Say so with the ranking.",
   rankShownLimit: (asked: number, max: number, compared: number) => `You asked for ${asked} agencies; the ranking shows ${max} at most, so it lists ${max} of the ${compared} compared. Say so. Each one's rank counts every agency compared, and tiedWith says how many others share it. Narrow it by country, region, kind or size to see others.`,
   // CIV-5869: the limit stops in the middle of a tie, so the last row shown reads as alone at its rank unless the rest are named.
   rankTiedAtCutoff: (rank: number, beyond: number, shown: number) => `The ranking stops at ${shown} agencies, in the middle of the tie at rank ${rank}: ${beyond} more ${beyond === 1 ? 'agency shares' : 'agencies share'} that rank, named in tiedAtCutoffAgencies past the rows shown. Name them when you name the last row shown; don't present that row as alone at its rank.`,
@@ -292,6 +294,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5509 (#1711 E4): two filters no route can meet together.
   startsAfterEndsBefore: (startsAfter: string, endsBefore: string) => `starts_after ${startsAfter} and ends_before ${endsBefore} can't both hold: a route can't start after ${startsAfter} and also end before ${endsBefore}, which is earlier. Call again with a starts_after earlier than ends_before.`,
   afterMidnight: 'A last trip after midnight counts as that night, not as early.',
+  // Atlas-Internal#1895: 35 TTC night routes came back with no times and no word why.
+  runsAllNight: 'A route marked runsAllNight runs all night, so it has no first or last trip of the day: say it runs all night.',
   // CIV-5510 (Atlas-Internal#1712 F4): TTC 301 and the other all-night routes read "starts after 7 AM" with no first or last trip.
   startsAfterAllNight: 'The routes in allNightRoutes run all night: they have no first or last trip, so they are left out of routes and never "start after" a time. Say so beside the list.',
 
@@ -456,6 +460,8 @@ export const MCP_ANSWER_NOTES = {
   noPlaceZones: 'No stop name matches every part of that place, so these are all the zones. Try a station or a street name as the stops are named.',
   // CIV-4737 (M4): a place answer listed one zone and the assistant guessed at the agency's other zones' weekend service.
   otherZonesNotListed: (count: number) => `These are only the zones for that place. ${count === 1 ? '1 other zone is' : `${count} other zones are`} not listed here (otherZones): their hours aren\'t in this answer, so say nothing about their service; ask without a place for them.`,
+  // Atlas-Internal#1898
+  onDemandMappedOnly: 'Atlas lists only the zones it has mapped, so this agency may run on-demand service beyond these: say so with the list.',
   noZoneNear: (name: string | undefined, within: number) => `No on-demand zone of ${name} covers that place or comes within ${within} m. Ask without a place for all its zones.`,
 
   // speedTools.ts

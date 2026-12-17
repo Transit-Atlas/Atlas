@@ -166,7 +166,7 @@ async function sourceForPeriod(deps: PlanDeps, slug: string, periodKey: string, 
     const dates = await deps.feedDates(b);
     if (!dates.feedStart || !dates.feedExpiry || anchor < dates.feedStart || anchor > dates.feedExpiry) return { skip: 'refresh run outside the zip service dates' };
     try {
-      return { features: (await deps.rebuild(b, { refDate: '', how: `rider week from the refresh run's anchor ${anchor}`, overrides: { serviceAnchor: anchor } })).features };
+      return { features: (await deps.rebuild(b, { refDate: '', how: `rider week from the refresh run's anchor ${anchor}`, overrides: { serviceAnchor: anchor, usualWeek: true } })).features };
     } catch (error) { return { skip: `processing failed: ${error instanceof Error ? error.message : String(error)}` }; }
   }
   const sc = JSON.parse(sidecarRaw) as HistoryV2Sidecar & Record<string, unknown>;

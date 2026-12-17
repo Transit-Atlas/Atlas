@@ -39,7 +39,7 @@ export default function StudioNoData({ pageName, agencyName, rows, onPick, agenc
   const { frameKey, framedMemory } = useStudioMapFrame();
   useEffect(() => {
     if (!frameTo?.length) return;
-    setOverlay({ layer: { kind: 'lines', lines: [], frameTo }, selected: null, onPick: () => {}, frameKey, framedMemory });
+    setOverlay({ layer: { kind: 'lines', lines: [], frameTo }, lineColours: null, selected: null, onPick: () => {}, frameKey, framedMemory });
   }, [setOverlay, frameTo, frameKey, framedMemory]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
   return (

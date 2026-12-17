@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ChipMenu, ChipValues, useChipValuesFit } from '../ChipMenu';
+import { ChipMenu, ChipRowsTogether, ChipValues, useChipValuesFit } from '../ChipMenu';
 import { AgenciesChip, FilterChips } from '../FilterChips';
 import { agencyNames } from '../../../../shared/agencyName';
 import { headwayAmount, headwayOrBetter, capitalizeFirst } from '../../../../shared/headwayText';
@@ -184,5 +184,68 @@ describe('the row fit answer (useChipValuesFit)', () => {
     sizes.row = 500;
     rerender({ frozen: false });
     expect(result.current).toBe(true);
+  });
+
+  it("on a Compare side the row is measured against the room beside that side's heading", () => {
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { fireResize = cb; } observe() {} disconnect() {} });
+    const sizes = { side: 720, heading: 260, long: 330, short: 230 };
+    let shown = true;
+    const slot = document.createElement('div'), side = document.createElement('div'), outline = document.createElement('div');
+    const heading = document.createElement('div'), row = document.createElement('div');
+    side.setAttribute('data-compare-side', 'A');
+    outline.append(heading, row); side.append(outline); slot.append(side); document.body.append(slot);
+    const width = (el: HTMLElement, read: () => number) => { el.getBoundingClientRect = () => ({ width: read() }) as DOMRect; };
+    width(slot, () => sizes.side); width(heading, () => sizes.heading); width(row, () => (shown ? sizes.long : sizes.short));
+    const ref: { current: HTMLElement | null } = { current: row };
+    const { result } = renderHook(() => (shown = useChipValuesFit(ref, { enabled: true, frozen: false })));
+    expect(result.current).toBe(true);
+    sizes.side = 590; // under the heading, the long row and the gap between them
+    act(() => fireResize());
+    expect(result.current).toBe(false);
+    sizes.side = 598;
+    act(() => fireResize());
+    expect(result.current).toBe(true);
+    // Too narrow for even the short row beside the heading: the row has its own line, where the long form fits.
+    sizes.side = 420;
+    act(() => fireResize());
+    expect(result.current).toBe(true);
+    sizes.side = 320; // not even there
+    act(() => fireResize());
+    expect(result.current).toBe(false);
+  });
+});
+
+describe('a Compare side (CIV-6136)', () => {
+  it('both sides show their picks, or neither does, and they come back together', () => {
+    const resizes: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { resizes.push(cb); } observe() {} disconnect() {} });
+    // Side A's row needs 15 px more than side B's, as "Day · Saturday" does beside "Day · Sunday".
+    const sizes = { side: 720, A: 345, B: 330, short: 230, heading: 260 };
+    const shown = { A: true, B: true };
+    const refs = { A: { current: null as HTMLElement | null }, B: { current: null as HTMLElement | null } };
+    for (const side of ['A', 'B'] as const) {
+      const slot = document.createElement('div'), box = document.createElement('div'), outline = document.createElement('div');
+      const heading = document.createElement('div'), row = document.createElement('div');
+      box.setAttribute('data-compare-side', side);
+      outline.append(heading, row); box.append(outline); slot.append(box); document.body.append(slot);
+      const width = (el: HTMLElement, read: () => number) => { el.getBoundingClientRect = () => ({ width: read() }) as DOMRect; };
+      width(slot, () => sizes.side); width(heading, () => sizes.heading); width(row, () => (shown[side] ? sizes[side] : sizes.short));
+      refs[side].current = row;
+    }
+    const Row = ({ side }: { side: 'A' | 'B' }) => { shown[side] = useChipValuesFit(refs[side], { enabled: true, frozen: false }); return null; };
+    render(<ChipRowsTogether><Row side="A" /><Row side="B" /></ChipRowsTogether>);
+    const resize = (side: number) => { sizes.side = side; act(() => resizes.forEach(r => r())); };
+    expect(shown).toEqual({ A: true, B: true });
+    resize(605); // room for B's long row only
+    expect(shown).toEqual({ A: false, B: false });
+    resize(613); // room for both
+    expect(shown).toEqual({ A: true, B: true });
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  it('its pills show their picks, as the rest of the map does', () => {
+    render(<FilterChips {...props} periodNow={{ active: false, pick: () => {}, disabled: false }} variant="side" />);
+    expect(screen.getByRole('button', { name: `${TIME_LABEL}: ${PERIOD_LABELS.evening}` }).textContent).toContain(`${TIME_LABEL} ${PILL_VALUE_SEPARATOR} ${PERIOD_LABELS.evening}`);
   });
 });

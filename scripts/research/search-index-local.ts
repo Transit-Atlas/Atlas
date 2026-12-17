@@ -27,8 +27,10 @@ const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
 const byKind = (re: RegExp) => plan.files.filter(f => re.test(f.key)).map(f => gz(f.body)).sort((a, b) => a - b);
 const stops = byKind(/\/stops\//);
 const pages = byKind(/\/pages\//);
+const routeSplits = byKind(/\/search\/routes\//);
 console.log(`${agencies.length} agencies, ${plan.stats.routes} routes, ${plan.stats.splits} stop splits, ${plan.stats.pages} pages`);
 console.log(`routes.json ${kb(byKind(/routes\.json$/)[0])} gz; index.json ${kb(byKind(/index\.json$/)[0])} gz`);
+console.log(`route splits: ${routeSplits.length}, median ${kb(routeSplits[routeSplits.length >> 1])}, max ${kb(routeSplits[routeSplits.length - 1])} gz`);
 console.log(`pages: median ${kb(pages[pages.length >> 1])}, max ${kb(pages[pages.length - 1])} gz`);
 console.log(`stop splits: median ${kb(stops[stops.length >> 1])}, p90 ${kb(stops[Math.floor(stops.length * 0.9)])}, p99 ${kb(stops[Math.floor(stops.length * 0.99)])}, max ${kb(stops[stops.length - 1])}, total ${(stops.reduce((a, b) => a + b, 0) / 1048576).toFixed(1)} MB gz`);
 

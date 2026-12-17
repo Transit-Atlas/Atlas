@@ -8,7 +8,7 @@
     -82.1159
   ],
   "feedUrl": "https://passio3.com/athenstransit/passioTransit/gtfs/google_transit.zip",
-  "lastFeedExpiry": "20271231",
+  "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20260917",
   "lastRefreshedAt": "2026-12-15",
   "region": "Ohio",
@@ -58,14 +58,15 @@
   "lastFeedContentKey": "c52e14a1c4eff343",
   "lastTimetableKey": "0e5423ec28e56869",
   "timetableChangedAt": "20261123",
-  "noFeedEndRolling": true,
-  "noFeedEnd": true,
   "exceptionNotes": {
-    "noFeedEnd": {
-      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
-      "issue": "CIV-3115",
-      "date": "2026-12-15"
+    "endDateWithoutRoutes": {
+      "reason": "Ten of the eleven routes end December 31, 2026 in the agency's own file (144 of the 157 trips still to run); Line 5 Plains alone is dated to December 31, 2027, so the schedule read as having no fixed end date. The end is read without it, and moves by itself when Athens posts a file whose other routes run later.",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1892",
+      "date": "2026-12-16"
     }
   },
-  "lastProcessConfigKey": "7bb4ab5c7c8294df"
+  "lastProcessConfigKey": "7bb4ab5c7c8294df",
+  "endDateWithoutRoutes": [
+    "Line 5 Plains"
+  ]
 }

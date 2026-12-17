@@ -1,6 +1,9 @@
 {
   "slug": "ddot",
   "officialName": "DDOT",
+  "fullNames": [
+    "Detroit Department of Transportation"
+  ],
   "displayArea": "Detroit",
   "nameQualifier": "Detroit",
   "region": "Michigan",

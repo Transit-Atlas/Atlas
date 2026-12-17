@@ -51,9 +51,9 @@ const R = MAP_OVERLAY_ROWS, E = MAP_OVERLAY_EDGES;
 /**
  * The measured sizes the rows read, published on the page root so every overlay can read them, inside the map or not
  * (History and the update banner sit outside the map app): the footer row's height, and the map key's height plus its
- * gap (absent without a key).
+ * gap (absent without a key), and how far the top bar's buttons run below its first row where they wrap (absent on one row).
  */
-export const MAP_OVERLAY_VARS = { footerHeight: '--map-footer-h', keyHeight: '--map-key-h' } as const;
+export const MAP_OVERLAY_VARS = { footerHeight: '--map-footer-h', keyHeight: '--map-key-h', topBarExtra: '--map-top-bar-extra' } as const;
 export function publishMapOverlayVar(name: (typeof MAP_OVERLAY_VARS)[keyof typeof MAP_OVERLAY_VARS], value: string | null): void {
   if (typeof document === 'undefined') return;
   if (value == null) document.documentElement.style.removeProperty(name);
@@ -62,6 +62,16 @@ export function publishMapOverlayVar(name: (typeof MAP_OVERLAY_VARS)[keyof typeo
 
 /** The header row: logo and search on the left, mode tabs and buttons on the right. */
 export const MAP_TOP_BAR_SLOT = 'top-6 left-6 right-6 h-[28px]';
+/** CIV-6286: under the top bar on the side its buttons wrap on, however many rows they take: 56px (SIDEBAR_CARD_TOP_DESKTOP)
+ *  plus the rows below the first. */
+export const MAP_BELOW_TOP_BAR_DESKTOP = 'sm:top-[calc(56px+var(--map-top-bar-extra,0px))]';
+/** Less than this below the bar is a tall chip in its one row (Compare's outlined pair), not another row, in px. */
+const WRAPPED_ROW_MIN = 14;
+/** How far the top bar's buttons run below the bar, for MAP_OVERLAY_VARS.topBarExtra; null while they fit in one row. */
+export function topBarExtra(barBottom: number, buttonsBottom: number): string | null {
+  const extra = Math.round(buttonsBottom - barBottom);
+  return extra > WRAPPED_ROW_MIN ? `${extra}px` : null;
+}
 /** How a reader inside the top bar finds the bar AppHeaderBar placed (one spelling of its overlay name). */
 export const MAP_TOP_BAR_SELECTOR = '[data-map-overlay="top-bar"]';
 /** sm and up: the bottom-left pills and the bottom-right counts share one row, so the pills wrap upward before the counts. Phones drop it (contents). */
@@ -81,6 +91,22 @@ export const MAP_COUNTS_COMPARE_SLOT = `sm:fixed sm:${R.edge} sm:${E.footerRight
  *  (CIV-844, 768 wide). `left` is the box's measured left edge in px. */
 export function compareSearchMaxWidth(left: number): string {
   return `calc(50vw - 2px - 1.5rem - ${left}px)`;
+}
+/** On the top bar in Compare, in windows too narrow for it: a folded tab's name shows as a small label just under its button,
+ *  at once on hover or keyboard focus. Unfolding in the row, as elsewhere, pushed the Mode and Agencies buttons over each other
+ *  (CIV-6323), and CIV-398 asks that the name never moves its neighbours. */
+export const COMPARE_TAB_NAMES_BELOW = [
+  'max-[1023px]:[&_button:has([data-tab-folded])]:relative max-[1023px]:[&_button:has([data-tab-folded])]:!gap-0 max-[1023px]:[&_button:has([data-tab-folded])]:!pr-2.5',
+  'max-[1023px]:[&_[data-tab-folded]]:absolute max-[1023px]:[&_[data-tab-folded]]:w-max max-[1023px]:[&_[data-tab-folded]]:left-1/2 max-[1023px]:[&_[data-tab-folded]]:top-full max-[1023px]:[&_[data-tab-folded]]:z-20 max-[1023px]:[&_[data-tab-folded]]:mt-1.5 max-[1023px]:[&_[data-tab-folded]]:-translate-x-1/2',
+  'max-[1023px]:[&_[data-tab-folded]]:!grid-cols-[1fr] max-[1023px]:[&_[data-tab-folded]]:![transition:none] max-[1023px]:[&_[data-tab-folded]]:pointer-events-none',
+  'max-[1023px]:[&_[data-tab-folded]]:rounded-md max-[1023px]:[&_[data-tab-folded]]:border max-[1023px]:[&_[data-tab-folded]]:border-[var(--border-primary)] max-[1023px]:[&_[data-tab-folded]]:bg-[var(--bg-header)] max-[1023px]:[&_[data-tab-folded]]:px-2 max-[1023px]:[&_[data-tab-folded]]:py-1 max-[1023px]:[&_[data-tab-folded]]:text-[var(--text-primary)]',
+].join(' ');
+/** Compare (sm and up): the room the top bar keeps for the search box, up to just past the divider. The box itself stops
+ *  before the divider (above), so keeping its full width left empty space that pushed the Mode and Agencies buttons over
+ *  each other and off the screen under about 750px (CIV-6323). `min` is the box's usual narrowest width. */
+export function compareSearchRoom(left: number, min: string): { minWidth: string; maxWidth: string } {
+  const room = `calc(50vw + 0.75rem - ${left}px)`;
+  return { minWidth: `min(${min}, ${room})`, maxWidth: room };
 }
 /** Phones: the About pill and the credit along the bottom edge. They always stop short of the map controls in the
  *  bottom-right corner (CIV-5010: a long agency credit ran under the round map button), and the credit shrinks, dropping
@@ -109,11 +135,10 @@ export const MAP_CONTROLS_SLOT = `absolute ${R.edge} ${E.controlsRight}`;
 export const MAP_NOTICE_SLOT = `absolute ${R.notice} ${R.noticeUnderPrompt} ${E.noticeSides} flex justify-center`;
 export const MAP_NOTICE_SLOT_RAISED = `absolute ${R.noticeRaised} ${R.noticeRaisedUnderPrompt} ${E.noticeSides} flex justify-center`;
 /** Sidebar cards on sm and up stop 7px above the footer row however far it wraps (CIV-1137): 56px top, the row's
- *  1.5rem inset and its measured height (--map-footer-h, published on <html>, so the cards outside the map app see it). */
-export const SIDEBAR_CARD_BOTTOM_LIMIT = 'max-h-[calc(100vh-80px-var(--map-footer-h,2rem))]';
-/** ...and, in a view whose key is always on the map (Studio, CIV-1828), above the key too (--map-key-h, from MapLegendCard),
- *  so the card never covers it. */
-export const SIDEBAR_CARD_ABOVE_KEY = 'sm:!max-h-[calc(100vh-80px-var(--map-footer-h,2rem)-var(--map-key-h,0px))]';
+ *  1.5rem inset and its measured height (--map-footer-h, published on <html>, so the cards outside the map app see it), and
+ *  above the map key when it shows (--map-key-h, from MapLegendCard; 0 without it). CIV-6301: every card, not only Studio's:
+ *  Live's route list covered the key's colours on a shorter window. */
+export const SIDEBAR_CARD_BOTTOM_LIMIT = 'max-h-[calc(100vh-80px-var(--map-footer-h,2rem)-var(--map-key-h,0px))]';
 /** Phones: while the analytics prompt shows under the header (its bottom edge measured at 92px), the sidebar cards start
  *  below it instead of under the search bar, so it never covers a card's back link (CIV-1137). The gap is the cards' own
  *  8px (gap-2), so the prompt sits like one more card above them (Ryan). */

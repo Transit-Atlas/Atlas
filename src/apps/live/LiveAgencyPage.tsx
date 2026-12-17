@@ -1,8 +1,8 @@
+import { useLivePlace } from './useLivePlace';
 import { useEffect, useState } from 'react';
 import AppLink from '../../components/ui/AppLink';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { liveRecordingDays } from '../../../shared/liveRecorderFeeds';
-import { useParams } from 'react-router';
 import { useLiveAgencyName, useLiveAgencyNames } from '../../hooks/useLiveAgencyName';
 import { ATLAS_MODE, FEATURES } from '../../../shared/config';
 import { type AgencyHotspotStop, type AgencyHotspotStretch, type AgencyRouteRow, type AgencySummary } from '../../../shared/liveAgency';
@@ -183,7 +183,7 @@ function StretchTable({ s, rows, caption, valueHeader, format }: { s: AgencySumm
 }
 
 export default function LiveAgencyPage() {
-  const { agency = '' } = useParams();
+  const { agency } = useLivePlace();
   const { name: agencyName, title: agencyTitle } = useLiveAgencyNames(agency);
   // Live off: no request at all, only the notice.
   const state = useLiveAgency(FEATURES.liveReports ? agency : '');
