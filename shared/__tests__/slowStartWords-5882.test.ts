@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { oneSlowWait, periodEdgeText } from '../periodEdgeWords';
-import { headwayScheduleLine } from '../headwayText';
+import { headwayScheduleLine, periodShapeParts } from '../headwayText';
 
 // CIV-5882 (Ryan, 2026-12-15, picked 1: "1 and next", "it's not every 38 minutes"): Spokane 25 weekday AM peak runs 6:00, 6:38, then
 // every 15. The one shared words source names the first bus and the steady spacing from when it starts, so the card, the route
@@ -27,10 +27,21 @@ describe('one slow first wait is not the spacing (CIV-5882)', () => {
     expect(headwayScheduleLine(periodEdgeText(rfta), '9 AM', '3 PM', true)).toBe('At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM to 3 PM');
     expect(periodEdgeText(rfta)).toBe('At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM');
   });
-  it('three or more are all named, never "every 257 min" (Staten Island S59, weekday midday)', () => {
+  it('three are all named, never "every 257 min" (Staten Island S59, weekday midday)', () => {
     const s59 = { from: 850, every: 17, before: 257, early: [553, 573, 593] };
     expect(periodEdgeText(s59)).toBe('At 9:13 AM, 9:33 AM and 9:53 AM, then every 17 min from 2:10 PM');
     expect(headwayScheduleLine(periodEdgeText(s59), '9 AM', '3 PM', true)).toBe('At 9:13 AM, 9:33 AM and 9:53 AM, then every 17 min from 2:10 PM to 3 PM');
+  });
+  // Ryan, 2026-12-16: "I think 3 should be the max we list like that though"; past three, the kept row's "2 trips from 7–9 PM" words.
+  it('four or more are counted, with the first and last times (Beeline 20, Sunday midday)', () => {
+    const plain = (s: string) => s.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+    const text = periodEdgeText({ from: 777, every: 20, before: 129, early: [544, 673, 692, 713, 744] });
+    expect(plain(text)).toBe('5 trips from 9:04 AM–12:24 PM, then every 20 min from 12:57 PM');
+    expect(plain(headwayScheduleLine(text, '9 AM', '3 PM', true))).toBe('5 trips from 9:04 AM–12:24 PM, then every 20 min from 12:57 PM to 3 PM');
+    const parts = periodShapeParts(text);
+    expect([plain(parts.main), parts.note]).toEqual(['5 trips from 9:04 AM–12:24 PM', 'then every 20 min from 12:57 PM']);
+    // Four in the same half of the day share one AM.
+    expect(plain(periodEdgeText({ from: 640, every: 15, before: 40, early: [545, 560, 575, 600] }))).toBe('4 trips from 9:05–10 AM, then every 15 min from 10:40 AM');
   });
   it('a plain start and an end that slows down are unchanged', () => {
     expect(periodEdgeText({ from: 12 * 60 + 40, every: 24 })).toBe('every 24 min from 12:40 PM');
