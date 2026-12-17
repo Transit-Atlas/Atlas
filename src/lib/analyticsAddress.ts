@@ -53,6 +53,12 @@ export const NEVER_SENT: readonly string[] = [
 /** Whether a setting can go to a visit counter at all. */
 export const sentToAnalytics = (key: string): boolean => SENT.has(key);
 
+/** Whether a setting is sent with this value. */
+function fits(key: string, value: string): boolean {
+  const rule = SENT.get(key);
+  return typeof rule === 'function' && rule(value);
+}
+
 /** An Atlas address as the visit counters get it. A relative one stays relative; one that can't be read becomes ''. */
 export function analyticsAddress(href: string): string {
   let u: URL;
@@ -62,7 +68,7 @@ export function analyticsAddress(href: string): string {
   } catch {
     return '';
   }
-  const kept = new URLSearchParams([...u.searchParams].filter(([key, value]) => SENT.get(key)?.(value)));
+  const kept = new URLSearchParams([...u.searchParams].filter(([key, value]) => fits(key, value)));
   const search = kept.size ? `?${kept}` : '';
   // A page's own section (#frequency); anything else after # is left out.
   const hash = /^#[\w-]{1,60}$/.test(u.hash) ? u.hash : '';
