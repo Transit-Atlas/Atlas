@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Agency } from '../../../App';
 import type { HoveredBranch, TimePeriod } from '../../../hooks/useIntervalStats';
 import { periodKeyForHour } from '../../../../shared/config';
 import { routeDirectionOverrides, buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
 import { buildCurrentRoute, routeCardFeedDates, routeVariantFamily } from '../../../../shared/routeCardRoute';
-import { scheduleEndedLong } from '../../../../shared/feedAvailability';
 import { liveRouteKeyNow } from './liveRouteKeyNow';
-import { liveAgencyDayHour, liveNotRunningNow, liveScheduledRowsNow } from '../../../../shared/liveScheduledHeadway';
+import { useLiveRouteSchedule } from './useLiveRouteSchedule';
+import { liveAgencyDayHour } from '../../../../shared/liveScheduledHeadway';
 import { agencyHour } from '../components/LiveRoutePerformance';
 import type { RouteGroup, RouteLayerFn } from './types';
 
@@ -42,14 +42,6 @@ export function useLiveRouteCard(selectedGroup: Pick<RouteGroup, 'agencySlug' | 
       ...routeCardFeedDates(agency),
     };
   }, [selectedGroup, routeLayer, agencies, cardPeriod]);
-  // Each direction's own destination rows for "Right now" (CIV-2045), every direction at once.
-  // CIV-4443: no scheduled rows for an agency whose schedule has been over 90 days ended.
-  const scheduledRowsFor = useCallback((directionId: number, label: string) => (
-    selectedGroup && !agencies.some(a => a.slug === selectedGroup.agencySlug && scheduleEndedLong(a)) ? liveScheduledRowsNow(routeLayer(selectedGroup.agencySlug), agencies, selectedGroup.agencySlug, selectedGroup.routeShortName, { directionId, label }) : null
-  ), [selectedGroup, routeLayer, agencies]);
-  // CIV-5765: the card's no-trips line when the route has none in this part of the day (none for a long-ended schedule).
-  const noTripsAt = useCallback((ms: number) => (
-    selectedGroup && !agencies.some(a => a.slug === selectedGroup.agencySlug && scheduleEndedLong(a)) ? liveNotRunningNow(routeLayer(selectedGroup.agencySlug), selectedGroup.agencySlug, selectedGroup.routeShortName, new Date(ms)) : null
-  ), [selectedGroup, routeLayer, agencies]);
+  const { scheduledRowsFor, noTripsAt } = useLiveRouteSchedule(selectedGroup, routeLayer, agencies);
   return { cardPeriod, setCardPeriod, hoveredBranch, setHoveredBranch, routeCard, scheduledRowsFor, noTripsAt };
 }
