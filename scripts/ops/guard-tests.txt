@@ -510,3 +510,4 @@ shared/__tests__/externalQuestionPaging-5772.test.ts
 src/context/__tests__/mapRoutes-5794.test.ts
 src/utils/__tests__/centreTimezone-5794.test.ts
 src/utils/__tests__/studioFollowCentre-5797.test.ts
+scripts/__tests__/scheduleWatch-6347.test.ts
