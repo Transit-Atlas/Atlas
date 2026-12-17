@@ -53,7 +53,8 @@ export function noEndDateValidThrough(a: { timetableChangedAt?: string | null; n
 export function agencyDatesText(a: Pick<AgencyPageSummary, 'lastRefreshedAt' | 'validThrough' | 'listingEndedOn' | 'timezone' | 'noFeedEnd' | 'noFeedEndRolling' | 'timetableChangedAt'>, releaseDate: string | null, todayYmd: string = agencyTodayYmd(a)): string {
   const published = shortDate(a.lastRefreshedAt);
   const release = shortDate(releaseDate);
-  const listingEnded = shortDate(a.listingEndedOn);
+  // CIV-6256: most routes ending on the schedule's own last day is that day said twice.
+  const listingEnded = a.listingEndedOn && a.listingEndedOn === a.validThrough?.replace(/-/g, '') ? null : shortDate(a.listingEndedOn);
   if (givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.validThrough }, todayYmd)) {
     // CIV-3115 (CIV-5281: or an end past the placeholder cap): no made-up end date. The warning names the month the timetable last changed.
     const changed = isTimetableStale(a.timetableChangedAt, todayYmd) ? monthYear(a.timetableChangedAt) : null;
