@@ -124,6 +124,7 @@ export default function InfoPanel({ open, onClose, agencies, defaultTab, feature
         : helpContext?.topic === 'official-data' ? 'official-data'
         : helpContext?.topic === 'late-limit' ? 'late-limit'
         : helpContext?.topic === 'service-change' ? 'service-change'
+        : helpContext?.topic === 'temporary-schedule' ? 'temporary-schedule'
         : tabToView(defaultTab ?? 'about'),
       );
       setAgencyFeatureFilters(featureFilter === 'all' ? new Set() : new Set([featureFilter]));

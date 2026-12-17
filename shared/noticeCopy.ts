@@ -11,6 +11,7 @@
 export {
   expiredFeedNotice,
   scheduleEndedNoFiguresNotice,
+  temporaryScheduleNotice,
   keepRangeTogether,
   selectedRouteFilterNotice,
   periodServiceNotice,
@@ -310,6 +311,7 @@ export {
   WEEKDAY_VARIATION_LEAD,
   routeRatingLead,
   LATE_LIMIT_LEAD,
+  TEMPORARY_SCHEDULE_LEAD,
   serviceChangeLead,
   serviceChangeP2,
   serviceChangeP3After,

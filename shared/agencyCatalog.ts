@@ -51,6 +51,9 @@ export interface AgencyCatalogEntry extends BrowserAgencyVisibility {
   timetableChangedAt?: string | null;
   /** CIV-1011: the date most routes stopped being listed with nothing replacing them (YYYYMMDD); the agency shows Ryan's notice. Absent otherwise. */
   listingEndedOn?: string | null;
+  /** CIV-6069: most of its usual weekday routes are on a temporary schedule this week, until `temporaryUntil` (YYYY-MM-DD); both or neither. */
+  temporaryService?: boolean;
+  temporaryUntil?: string;
   lastSupplementalFeeds?: SupplementalFeedMeta[];
   lastRefreshedAt?: string | null;
   lastFeedCheckAt?: string | null;
@@ -102,6 +105,7 @@ const CATALOG_FIELDS: Record<Exclude<keyof AgencyCatalogEntry, 'shows' | 'feedCr
   slug: true, name: true, center: true, url: true, stopsUrl: true, corridorsUrl: true, bbox: true, displayArea: true, parentAgency: true,
   region: true, cities: true, officialName: true, commonName: true, nameQualifier: true, searchAliases: true, fullNames: true, websiteUrl: true,
   lastFeedExpiry: true, noFeedEnd: true, noFeedEndRolling: true, timetableChangedAt: true, listingEndedOn: true,
+  temporaryService: true, temporaryUntil: true,
   lastSupplementalFeeds: true, lastRefreshedAt: true, lastFeedCheckAt: true, expiredFeedCheckCount: true, expiredFeedCheckSince: true,
   rolloutNotice: true, pmtilesPending: true, issueUrl: true, issueUrls: true, overrideNote: true, overrideNoteRoutes: true,
   correctionNotices: true, hiddenReason: true, staged: true, feedReviewStatus: true, feedQuality: true, dataLicense: true,

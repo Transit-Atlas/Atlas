@@ -60,6 +60,10 @@ export interface RouteProperties {
   noRouteShape?: boolean;
   /** CIV-1006: riders must book ahead (pipeline/bookedRoutes.ts); the route reads as on-demand. */
   bookingRequired?: boolean;
+  /** CIV-6069: this day's trips are a holiday week's or a break's, not the route's ordinary ones (pipeline/temporaryService.ts). */
+  temporaryService?: boolean;
+  /** CIV-6069: the last day (YYYY-MM-DD) of that temporary schedule; always there with `temporaryService`. */
+  temporaryUntil?: string;
   headwayByHour?: HeadwayByHour;
   maxGapByHour?: HeadwayByHourMaxGap;
   /** CIV-1010: departures leaving in each clock hour, only hours with one or more (the last hour of the day included). */

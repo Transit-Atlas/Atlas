@@ -30,13 +30,8 @@ export function mondayOf(ymd: string): string {
   return addDaysYmd(ymd, -((day + 6) % 7));
 }
 
-/**
- * Every line's service in the week read (`weekDates`, the date each day was read from) and in the file's ordinary weeks from
- * then on: a Monday-Friday with no public holiday of the region that the file still covers (a trip runs on its Friday or
- * later). Keyed by line (short name, else route id), as the release gate compares them, so a new file's new route ids
- * still match. A line with no ordinary service has zeros there: the file doesn't show what its ordinary service is. Pure.
- */
-export function ordinaryServiceByLine(input: {
+/** A feed's calendar and trips, and the week read. */
+export interface LineServiceInput {
   calendar: readonly GtfsCalendar[];
   calendarDates: readonly GtfsCalendarDate[];
   trips: ReadonlyArray<{ route_id: string; service_id: string }>;
@@ -44,9 +39,10 @@ export function ordinaryServiceByLine(input: {
   /** The read week: Monday first, null for a day left out. */
   weekDates: readonly (string | null)[];
   region?: string | null;
-}): Record<string, LineService> {
-  const anyDate = input.weekDates.find((d): d is string => !!d);
-  if (!anyDate) return {};
+}
+
+/** Every line's trips on a date (a day number), each trip of the file once: what the gate (below) and the temporary note (CIV-6069) count. */
+export function lineTripsByDay(input: LineServiceInput): { tripsOn: (day: number) => Map<string, number>; lines: Set<string> } {
   const lineOf = new Map(input.routes.map(r => [r.route_id, lineKeyOf({ routeId: r.route_id, routeShortName: r.route_short_name })]));
   const perService = new Map<string, Map<string, number>>();
   for (const t of input.trips) {
@@ -55,16 +51,30 @@ export function ordinaryServiceByLine(input: {
     lines.set(line, (lines.get(line) ?? 0) + 1);
   }
   const { rows, changesByDay } = calendarRowsAndChanges(input.calendar, input.calendarDates);
-  const memo = new Map<string, Map<string, number>>();
-  const tripsOn = (date: string): Map<string, number> => {
-    let found = memo.get(date);
+  const memo = new Map<number, Map<string, number>>();
+  const tripsOn = (day: number): Map<string, number> => {
+    let found = memo.get(day);
     if (!found) {
       found = new Map();
-      for (const s of runningServices(rows, changesByDay, dayNumber(date))) for (const [line, n] of perService.get(s) ?? []) found.set(line, (found.get(line) ?? 0) + n);
-      memo.set(date, found);
+      for (const s of runningServices(rows, changesByDay, day)) for (const [line, n] of perService.get(s) ?? []) found.set(line, (found.get(line) ?? 0) + n);
+      memo.set(day, found);
     }
     return found;
   };
+  return { tripsOn, lines: new Set([...perService.values()].flatMap(l => [...l.keys()])) };
+}
+
+/**
+ * Every line's service in the week read (`weekDates`, the date each day was read from) and in the file's ordinary weeks from
+ * then on: a Monday-Friday with no public holiday of the region that the file still covers (a trip runs on its Friday or
+ * later). Keyed by line (short name, else route id), as the release gate compares them, so a new file's new route ids
+ * still match. A line with no ordinary service has zeros there: the file doesn't show what its ordinary service is. Pure.
+ */
+export function ordinaryServiceByLine(input: LineServiceInput): Record<string, LineService> {
+  const anyDate = input.weekDates.find((d): d is string => !!d);
+  if (!anyDate) return {};
+  const byDay = lineTripsByDay(input);
+  const tripsOn = (date: string) => byDay.tripsOn(dayNumber(date));
   const weekOf = (dates: readonly (string | null)[]): Map<string, DayTrips> => {
     const out = new Map<string, DayTrips>();
     dates.forEach((date, i) => {

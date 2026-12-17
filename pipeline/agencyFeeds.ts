@@ -36,6 +36,7 @@ import { agencyStretches, type RouteLineFeature } from './combinedStretches.js';
 import { applyOnDemandRoutes } from './onDemandRoutes.js';
 import type { EndedRoute } from './seasonalPause.js';
 import { addLineService, type LineService } from './ordinaryService.js';
+import { agencyTemporaryService } from './temporaryService.js';
 import { MAP_WEEK } from './serviceDays.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
 import type { FullRouteShapeRow } from './fullRouteShapes.js';
@@ -149,6 +150,8 @@ export interface SupplementalFeed {
 export interface AgencyFeedResult extends ProcessResult {
   /** CIV-5221: the earliest date a line paused in the read week runs again (earliestResumeDate of the merged resumingRoutes), or null. */
   resumeDate?: string | null;
+  /** CIV-6069: most of the agency's usual weekday lines are on a temporary schedule this week, and its last day where they share one; null when not. */
+  temporaryService?: { until: string } | null;
   /** Feature count contributed by each supplemental feed, in input order, and the reference date it was read at. */
   supplementalFeatureCounts: Array<{ url: string; featureCount: number; referenceDate: string; serviceWeekStart: string | null }>;
   /**
@@ -354,6 +357,8 @@ export async function processAgencyFeeds(
   const routeLastDates: Record<string, string> = { ...(primaryCollection.routeLastDates ?? {}) };
   // CIV-6050: each line's trips this week and in the feeds' ordinary weeks, summed for a line in several feeds.
   const ordinaryService: Record<string, LineService> = { ...(primaryCollection.ordinaryService ?? {}) };
+  // CIV-6069: the lines on a temporary weekday schedule; the main feed's win.
+  const temporaryWeekdays: Record<string, string> = { ...(primary.temporaryWeekdays ?? {}) };
   // CIV-1275: direction-split merges (#1285) of every feed, so History can fold the halves' old keys.
   const directionSplits = [...(primary.directionSplits ?? [])];
   // CIV-5490: letter-branch folds, by route id; a supplemental feed's add to the main feed's.
@@ -395,6 +400,7 @@ export async function processAgencyFeeds(
     for (const id of suppCollection.anchorWeekRoutes ?? []) anchorWeekRoutes.add(id);
     for (const [id, date] of Object.entries(suppCollection.routeLastDates ?? {})) if (date > (routeLastDates[id] ?? '')) routeLastDates[id] = date;
     for (const [line, service] of Object.entries(suppCollection.ordinaryService ?? {})) ordinaryService[line] = ordinaryService[line] ? addLineService(ordinaryService[line], service) : service;
+    for (const [line, until] of Object.entries(supp.temporaryWeekdays ?? {})) if (!(line in temporaryWeekdays)) temporaryWeekdays[line] = until;
     directionSplits.push(...(supp.directionSplits ?? []));
     letterBranches.push(...(suppCollection.letterBranches ?? []));
     corridorFeatures.push(...(JSON.parse(supp.corridorsGeojson) as FeatureCollection).features);
@@ -438,6 +444,7 @@ export async function processAgencyFeeds(
     timetableJson: storedJson(timetable),
     featureCount,
     resumeDate: earliestResumeDate(resumingRoutes),
+    temporaryService: agencyTemporaryService(temporaryWeekdays, ordinaryService),
     shapeAnomalies,
     supplementalFeatureCounts,
     featureSources,
