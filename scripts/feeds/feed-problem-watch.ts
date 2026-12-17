@@ -23,6 +23,8 @@ import { flagSpeedOnRoutes, flagTripBackwardsTimes, type SpeedFlagInput } from '
 import { flagInputFromZip, stopsFromZip } from './trip-flags-local.js';
 import { metresBetween } from '../../shared/geoDistance.js';
 import { githubRepoFetch } from '../agents/lib/github.js';
+import { calendarRowsAndChanges, dayNumber, runningServices, ymdOf } from '../../pipeline/service-days/days.js';
+import type { GtfsCalendar, GtfsCalendarDate } from '../../types/gtfs.js';
 
 export type Check =
   | { type: 'feed-end-date'; slug: string }
@@ -42,6 +44,11 @@ export type Check =
    * of where it really is (near, [lat, lon]); a stop_id the agency drops reads as an error, not fixed.
    */
   | { type: 'stop-location'; slug: string; stopId: string; near: [number, number]; withinKm: number }
+  /**
+   * CIV-6325: timetables that should replace each other, running on the same dates. Each group of service_ids may have one
+   * running on any date from today; fixed when none has two. Renumbered service_ids, or the last bad date passing, read fixed too.
+   */
+  | { type: 'one-timetable'; slug: string; groups: string[][] }
   /**
    * CIV-3715 (outreach.md): a reported problem no machine check can test. Listed every run as "manual" so it stays on the
    * watch list; it never posts. `note` says what a person looks at.
@@ -113,6 +120,20 @@ export async function earlyTrips(buf: Buffer, route: string, before: string): Pr
   }
   const pad = (t: string) => t.padStart(8, '0');
   return [...first].filter(([, f]) => pad(f.time) < pad(before)).map(([id, f]) => `${id} ${f.time}`);
+}
+
+/** The dates (YYYYMMDD) from `today` on which more than one service_id of a group runs. */
+export async function sharedDates(buf: Buffer, group: readonly string[], today: string): Promise<string[]> {
+  const zip = await JSZip.loadAsync(buf);
+  const rows = async <T extends object>(name: string): Promise<T[]> => parseCsv<T>((await zip.file(name)?.async('string')) ?? '');
+  const own = (r: { service_id: string }) => group.includes(r.service_id);
+  const calendar = (await rows<GtfsCalendar>('calendar.txt')).filter(own);
+  const dates = (await rows<GtfsCalendarDate>('calendar_dates.txt')).filter(own);
+  const { rows: ranges, changesByDay } = calendarRowsAndChanges(calendar, dates);
+  const last = Math.max(...ranges.map(r => r.end), ...changesByDay.keys());
+  const found: string[] = [];
+  for (let n = dayNumber(today); n <= Math.min(last, dayNumber(today) + 366); n++) if (runningServices(ranges, changesByDay, n).length > 1) found.push(ymdOf(n));
+  return found;
 }
 
 /** The trips on the given routes (all routes when none are given) that show the problem, as one line each. */
@@ -196,6 +217,18 @@ export async function runCheck(p: Problem, today: string): Promise<Result> {
       return early.length === 0
         ? { id: p.id, status: 'fixed', detail: `no route ${c.route} trip starts before ${c.before.slice(0, 5)}` }
         : { id: p.id, status: 'broken', detail: `route ${c.route} still has ${early.join(', ')}` };
+    }
+    if (c.type === 'one-timetable') {
+      const buf = await feedZip(c.slug);
+      if (!buf) return { id: p.id, status: 'error', detail: 'feed unreachable' };
+      const bad: string[] = [];
+      for (const group of c.groups) {
+        const dates = await sharedDates(buf, group, today.replaceAll('-', ''));
+        if (dates.length) bad.push(`${group.join(', ')} together on ${dates.slice(0, 6).join(', ')}${dates.length > 6 ? ` and ${dates.length - 6} more` : ''}`);
+      }
+      return bad.length === 0
+        ? { id: p.id, status: 'fixed', detail: 'no coming date runs two of these timetables' }
+        : { id: p.id, status: 'broken', detail: bad.join('; ') };
     }
     if (c.type === 'trip-flags') {
       const buf = await feedZip(c.slug);
