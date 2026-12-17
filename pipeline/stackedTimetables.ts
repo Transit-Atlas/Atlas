@@ -6,6 +6,7 @@
  * The refresh writes what it finds into the agency's own file; the release gate (stackedHold) holds it when a figure moves.
  */
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
+import { totalDepartures } from '../shared/combinedService.js';
 import { lineKeyOf } from './dropGuard.js';
 import { calendarRowsAndChanges, dayNumber, runningServices, ymdOf } from './service-days/days.js';
 
@@ -14,7 +15,7 @@ export interface StackedTimetables {
   dates: string[];
   /** The service_ids and each one's trips, largest first. */
   timetables: Array<{ id: string; trips: number }>;
-  /** Every trip the file runs on those dates, these timetables' and any other's. */
+  /** Every trip the file runs on one of those dates, these timetables' and any other's; the most of any. */
   trips: number;
   /** The lines these timetables run, as the gate compares them. */
   lines: string[];
@@ -55,7 +56,7 @@ export function stackedTimetables(input: {
   const { rows, changesByDay } = calendarRowsAndChanges(input.calendar, input.calendarDates);
   const trips = (id: string) => tripsOf.get(id) ?? 0;
   const runningOn = (n: number) => runningServices(rows, changesByDay, n).filter(id => trips(id) > 0);
-  const totalOf = (ids: readonly string[]) => ids.reduce((sum, id) => sum + trips(id), 0);
+  const totalOf = (ids: readonly string[]) => totalDepartures(ids.map(trips));
   const largeOn = new Map(week.map(n => {
     const ids = runningOn(n);
     const floor = totalOf(ids) * MIN_TRIP_SHARE;
@@ -71,7 +72,7 @@ export function stackedTimetables(input: {
     const known = memo.get(key);
     if (known != null) return known;
     const [small, large] = trips(a) < trips(b) ? [a, b] : [b, a];
-    const shared = [...linesOf.get(small)!].reduce((sum, [line, n]) => sum + (linesOf.get(large)!.has(line) ? n : 0), 0);
+    const shared = totalDepartures([...linesOf.get(small)!].map(([line, n]) => (linesOf.get(large)!.has(line) ? n : 0)));
     let together = 0, onlyA = 0, onlyB = 0;
     for (const on of around) {
       if (on.has(a) && on.has(b)) together++;
@@ -89,9 +90,13 @@ export function stackedTimetables(input: {
     const stacked = ids.filter(a => ids.some(b => a !== b && replaceEachOther(...([a, b].sort() as [string, string]))));
     if (stacked.length === 0) continue;
     const total = totalOf(runningOn(n));
-    const key = `${stacked.join('\t')}\n${total}`;
+    const key = stacked.join('\t');
     const entry = found.get(key);
-    if (entry) { entry.dates.push(ymdOf(n)); continue; }
+    if (entry) {
+      entry.dates.push(ymdOf(n));
+      entry.trips = Math.max(entry.trips, total);
+      continue;
+    }
     found.set(key, {
       dates: [ymdOf(n)],
       timetables: stacked.map(id => ({ id, trips: trips(id) })).sort((a, b) => b.trips - a.trips || a.id.localeCompare(b.id)),

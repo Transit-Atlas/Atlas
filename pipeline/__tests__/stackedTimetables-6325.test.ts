@@ -89,7 +89,7 @@ describe('the stacked-timetables hold', () => {
   it('holds when a line reads more frequent, or appears, and says so in words with the full name', () => {
     const hold = stackedHold(live, summary({ 'Weekday|midday|1': 2, 'Weekday|midday|15': 20 }, true), ['The COMET', 'COMET'])!;
     expect(hold.level).toBe('red');
-    expect(hold.message).toBe('The COMET\'s file runs 2 timetables that normally replace each other (full with 90 trips and reduced with 60 trips) on December 28, 2026, December 29, 2026 and December 30, 2026, 150 trips a day in all, so service is counted twice. 2 lines would read wrong (1, every 20 to every 2 min; 15, not running live)');
+    expect(hold.message).toBe('The COMET\'s file runs 2 timetables that normally replace each other (full with 90 trips and reduced with 60 trips) on December 28, 2026, December 29, 2026 and December 30, 2026, up to 150 trips a day in all, so service is counted twice. 2 lines would read wrong (1, every 20 to every 2 min; 15, not running live)');
   });
 
   it('only lists it when no figure moves, or nothing is live', () => {

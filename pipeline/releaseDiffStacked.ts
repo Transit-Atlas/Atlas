@@ -51,7 +51,7 @@ export function stackedHold(live: ArtifactSummary | null, next: ArtifactSummary,
   const moved = live ? [...new Set(stacks.flatMap(stack => movedLines(live, next, stack)))] : [];
   const what = stacks.map(stack => {
     const each = inWords(stack.timetables.map(t => `${t.id} with ${t.trips.toLocaleString('en-US')} trips`));
-    return `${stack.timetables.length} timetables that normally replace each other (${each}) on ${inWords(stack.dates.map(d => longDate(d)!))}, ${stack.trips.toLocaleString('en-US')} trips a day in all`;
+    return `${stack.timetables.length} timetables that normally replace each other (${each}) on ${inWords(stack.dates.map(d => longDate(d)!))}, up to ${stack.trips.toLocaleString('en-US')} trips a day in all`;
   }).join('; and ');
   const start = `${names[0] ? `${names[0]}'s` : 'the'} file runs ${what}, so service is counted twice`;
   if (moved.length === 0) return { level: 'yellow', message: `${start}; no figure reads more frequent than live` };
