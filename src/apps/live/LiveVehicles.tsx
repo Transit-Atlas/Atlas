@@ -13,7 +13,6 @@ import { BOTTOM_SHEET_FIT_CONTENT, BOTTOM_SHEET_FRAME, BottomSheetHandle, bottom
 import LiveCityList, { BrowseLiveAgenciesLink } from './components/LiveCityList';
 import RouteCardTitle from '../../components/RouteCardTitle';
 import { useColorVision } from '../../context/ColorVisionContext';
-import { formatBranchLabel } from '../../../shared/format';
 import { agencyNameBySlug } from '../../../shared/agencyName';
 import { countOf } from '../../../shared/overflowText';
 import { rowlessGroupShown, orderDirectionGroups, splitGroupsByDirection } from '../../../shared/liveGrouping';
@@ -29,6 +28,7 @@ import PanelEmpty from '../../components/ui/PanelEmpty';
 import { loadingText, LIVE_NO_ROUTE_MATCHES, LIVE_NO_VEHICLES_ON_ROUTE, ABOUT_ATLAS, LIVE_TAB_LABEL, liveListTitle } from '../../../shared/noticeCopy';
 import type { Props } from './liveVehicles/types';
 import { directionSummary } from './liveVehicles/directionSummary';
+import { LiveDestinationRows } from './liveVehicles/LiveDestinationRows';
 import { useVehicleListFit } from './liveVehicles/useVehicleListFit';
 import { useLiveStatusList } from './liveVehicles/useLiveStatusList';
 import { useLiveRouteCard } from './liveVehicles/useLiveRouteCard';
@@ -207,16 +207,17 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       }}
     />
   );
-  const directionExtra = (dirId: number) => (sectionGroups.get(dirId) ?? []).map(([key, vehicles]) => (
-    <CardDirectionRow
-      key={`live:${key}`}
-      labelWeight="regular"
-      label={formatBranchLabel(key, selectedGroup?.routeShortName ?? '', routeCard?.currentRoute.routeLongName ?? '')}
-      labelEnd={directionSummary(vehicles, selectedRouteModeWord)}
-      onClick={() => setSelectedDirection(destination === key ? null : key)}
-      chevron
+  const directionExtra = (dirId: number) => (
+    <LiveDestinationRows
+      groups={sectionGroups.get(dirId) ?? []}
+      modeWord={selectedRouteModeWord}
+      routeShortName={selectedGroup?.routeShortName ?? ''}
+      routeLongName={routeCard?.currentRoute.routeLongName ?? ''}
+      openRow={destination}
+      onToggle={key => setSelectedDirection(destination === key ? null : key)}
+      vehicleList={vehicleListEl}
     />
-  )).flatMap(row => [row, ...(destination != null && row.key === `live:${destination}` ? [<React.Fragment key="live:list">{vehicleListEl}</React.Fragment>] : [])]);
+  );
   const inSections = new Set([...sectionGroups.values()].flat().map(([key]) => key));
   const liveRouteSections = (claimed: ReadonlySet<string>, onRows = false) => {
     if (!selectedGroup) return null;

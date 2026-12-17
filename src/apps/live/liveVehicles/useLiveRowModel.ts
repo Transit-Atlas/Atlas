@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import type { LiveRowGap } from '../../../../shared/liveWording';
 import { sameLiveRowGap } from '../../../utils/liveRowValue';
-import { DIRECTION_UNCLEAR, orderDirectionGroups, rowDirectionKey } from '../../../../shared/liveGrouping';
+import { directionSectionGroups, rowDirectionKey } from '../../../../shared/liveGrouping';
 import { directionSummary } from './directionSummary';
 import type { RouteGroup, SetState } from './types';
 import type { useLiveRouteCard } from './useLiveRouteCard';
@@ -52,15 +52,9 @@ export function useLiveRowModel({ selectedRoute, selectedGroup, vehiclesByDirect
   // #1877: live vehicles whose trips end at a stop none of the card's rows goes to (destinationKeys names that group by
   // the stop) sit in their own direction's section, as a row of their own, never in a list after the card.
   const sectionGroups = useMemo(() => {
-    const out = new Map<number, [string, LiveVehicle[]][]>();
-    if (!routeCard || !selectedGroup || !vehiclesByDirection || !canGroupByDirection) return out;
+    if (!routeCard || !selectedGroup || !vehiclesByDirection || !canGroupByDirection) return new Map<number, [string, LiveVehicle[]][]>();
     const rowKeys = new Set(routeCard.currentRoute.directions.map(d => rowDirectionKey(d.headsign, selectedGroup.routeShortName)).filter((k): k is string => !!k));
-    for (const [key, vehicles] of orderDirectionGroups(vehiclesByDirection, directionLabels)) {
-      const dir = vehicles[0]?.directionId;
-      if (rowKeys.has(key) || key === DIRECTION_UNCLEAR || dir == null || !vehicles.every(v => v.directionId === dir && v.lastStop)) continue;
-      (out.get(dir) ?? out.set(dir, []).get(dir)!).push([key, vehicles]);
-    }
-    return out;
+    return directionSectionGroups(vehiclesByDirection, rowKeys, directionLabels);
   }, [routeCard, selectedGroup, vehiclesByDirection, canGroupByDirection, directionLabels]);
 
   return { destinationGaps, onDestinationGaps, shownDirs, onShownDirections, liveRowFor, sectionGroups };

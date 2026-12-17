@@ -10,7 +10,7 @@ vi.mock('../lib/agencyGeo', () => ({ getCachedAgencyGeo: () => undefined, fetchA
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import RouteRightNow, { unclaimedGroups } from '../apps/studio/RouteRightNow';
-import { DIRECTION_UNCLEAR } from '../../shared/liveGrouping';
+import { DIRECTION_UNCLEAR, directionSectionGroups } from '../../shared/liveGrouping';
 import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 import type { StudioBuses } from '../apps/studio/useStudioLiveVehicles';
 
@@ -32,6 +32,14 @@ describe("Studio's Live route panel shows main Live's right-now card (CIV-2021)"
     const groups = new Map([['Dundas West', [veh('1'), veh('2')]], ['Broadview', [veh('3')]], [DIRECTION_UNCLEAR, [veh('4')]], ['Empty', []]]);
     expect(unclaimedGroups(groups, new Set()).map(([k, vs]) => [k, vs.length])).toEqual([['Dundas West', 2], ['Broadview', 1]]);
     expect(unclaimedGroups(groups, new Set(['Dundas West'])).map(([k]) => k)).toEqual(['Broadview']);
+  });
+
+  it("puts a destination no row carries in its own direction's section, unless that direction has none now (#1108, CIV-6304)", () => {
+    const veh = (id: string, directionId: number | null, lastStop: string | null = 'x') => ({ id, directionId, lastStop }) as unknown as LiveVehicle;
+    const groups = new Map([['Dundas West', [veh('1', 0)]], ['Roncesvalles', [veh('2', 0), veh('3', 0)]], ['Broadview', [veh('4', 1)]], ['Mixed', [veh('5', 0), veh('6', 1)]], ['No stop', [veh('7', 0, null)]], [DIRECTION_UNCLEAR, [veh('8', 0)]]]);
+    const keys = (drawn?: Set<number>) => [...directionSectionGroups(groups, new Set(['Dundas West']), new Map(), drawn)].map(([d, g]) => [d, g.map(([k]) => k)]);
+    expect(keys()).toEqual([[0, ['Roncesvalles']], [1, ['Broadview']]]);
+    expect(keys(new Set([0]))).toEqual([[0, ['Roncesvalles']]]);
   });
 
   it('guard: Studio\'s right-now card never draws the "No destination" placeholder row (CIV-3169)', () => {
