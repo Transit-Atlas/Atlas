@@ -92,6 +92,22 @@ export const MAP_COUNTS_COMPARE_SLOT = `sm:fixed sm:${R.edge} sm:${E.footerRight
 export function compareSearchMaxWidth(left: number): string {
   return `calc(50vw - 2px - 1.5rem - ${left}px)`;
 }
+/** On the top bar in Compare, in windows too narrow for it: a folded tab's name shows as a small label just under its button,
+ *  at once on hover or keyboard focus. Unfolding in the row, as elsewhere, pushed the Mode and Agencies buttons over each other
+ *  (CIV-6323), and CIV-398 asks that the name never moves its neighbours. */
+export const COMPARE_TAB_NAMES_BELOW = [
+  'max-[1023px]:[&_button:has([data-tab-folded])]:relative max-[1023px]:[&_button:has([data-tab-folded])]:!gap-0 max-[1023px]:[&_button:has([data-tab-folded])]:!pr-2.5',
+  'max-[1023px]:[&_[data-tab-folded]]:absolute max-[1023px]:[&_[data-tab-folded]]:w-max max-[1023px]:[&_[data-tab-folded]]:left-1/2 max-[1023px]:[&_[data-tab-folded]]:top-full max-[1023px]:[&_[data-tab-folded]]:z-20 max-[1023px]:[&_[data-tab-folded]]:mt-1.5 max-[1023px]:[&_[data-tab-folded]]:-translate-x-1/2',
+  'max-[1023px]:[&_[data-tab-folded]]:!grid-cols-[1fr] max-[1023px]:[&_[data-tab-folded]]:![transition:none] max-[1023px]:[&_[data-tab-folded]]:pointer-events-none',
+  'max-[1023px]:[&_[data-tab-folded]]:rounded-md max-[1023px]:[&_[data-tab-folded]]:border max-[1023px]:[&_[data-tab-folded]]:border-[var(--border-primary)] max-[1023px]:[&_[data-tab-folded]]:bg-[var(--bg-header)] max-[1023px]:[&_[data-tab-folded]]:px-2 max-[1023px]:[&_[data-tab-folded]]:py-1 max-[1023px]:[&_[data-tab-folded]]:text-[var(--text-primary)]',
+].join(' ');
+/** Compare (sm and up): the room the top bar keeps for the search box, up to just past the divider. The box itself stops
+ *  before the divider (above), so keeping its full width left empty space that pushed the Mode and Agencies buttons over
+ *  each other and off the screen under about 750px (CIV-6323). `min` is the box's usual narrowest width. */
+export function compareSearchRoom(left: number, min: string): { minWidth: string; maxWidth: string } {
+  const room = `calc(50vw + 0.75rem - ${left}px)`;
+  return { minWidth: `min(${min}, ${room})`, maxWidth: room };
+}
 /** Phones: the About pill and the credit along the bottom edge. They always stop short of the map controls in the
  *  bottom-right corner (CIV-5010: a long agency credit ran under the round map button), and the credit shrinks, dropping
  *  agency names, rather than wrapping: 1.5rem left inset + the row + a 0.75rem gap + the 2rem controls + their 1.5rem
