@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The map key's colours fill the whole pill, on every map and in exported images**: they sat in a smaller pill inside it, with a white rim.
 - **How far apart the TTC's vehicles are comes up sooner**: since it covers every route, a fresh reading took about 15 seconds, most of it spent placing each vehicle on its line.
 - **MiWay's live buses are listed under the direction they're going**: they read "to Direction 1" apart from their direction, and on routes with one row for both directions Live left some out, because MiWay names no destinations (Transit-Atlas/Atlas-Internal#1916).
 - **Studio's Live lists only the routes on screen for MiWay too**: it listed every running route, wherever the map was.
