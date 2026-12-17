@@ -130,6 +130,11 @@ export const SCROLL_BELOW_HEADER = 'scroll-mt-[calc(var(--page-header-h,3.25rem)
 /** The bottom map pills' height (About Atlas, What's New, Feedback, the OpenStreetMap credit, counts); the map key's colour bar uses it too (CIV-4910). 28px at the 14px root; 32px on phones, as tall as the round map buttons. */
 export const MAP_PILL_HEIGHT = 'h-8 max-sm:h-[32px]';
 export const MAP_BADGE = 'flex items-center gap-1.5 bg-[var(--bg-panel)] backdrop-blur-md border border-[var(--border-primary)] rounded-full px-3';
+/** The map key's pill (CIV-4910): it clips its colours to its own ends and has no border, which would show as a rim round them. */
+export const MAP_KEY_PILL = 'flex w-max max-w-full items-stretch overflow-hidden rounded-full';
+/** Its white part: MAP_BADGE's surface and border, on the left end only, meeting the first colour in a straight edge.
+ *  Where a phone has no room for it all, the unit drops under the word, so the last colour is never cut off. */
+export const MAP_KEY_PILL_HEADING = 'flex min-w-min flex-wrap content-center items-center gap-x-[0.3em] leading-none rounded-l-full border border-r-0 border-[var(--border-primary)] bg-[var(--bg-panel)] backdrop-blur-md pl-3 max-sm:pl-2.5 pr-2 max-[24.3125rem]:pr-1 text-xs whitespace-nowrap text-[var(--text-muted)]';
 export const MAP_BADGE_COUNT = 'text-xs font-black text-[var(--text-primary)]';
 /**
  * A 44px tap area on phones for a control drawn smaller (a 25px pill), without changing how it looks: an invisible

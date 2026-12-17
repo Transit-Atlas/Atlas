@@ -25,7 +25,9 @@ for e in "${BASELINES[@]}"; do
   cmd="${e#*|}"
   # check-line-counts --update exits 1 when a file is still over; it has still written the lowered counts. A real raise
   # is the merge checks' to report, so only a shrinker that wrote nothing it should have is an error here.
-  nice -n 15 $cmd >/dev/null 2>&1 || [ "${e%%|*}" = scripts/line-counts-baseline.json ] || { echo "shrink-baselines: '$cmd' failed" >&2; exit 2; }
+  scripts/ops/step-limit.sh --quiet nice -n 15 $cmd; rc=$?
+  # line-counts exits 1 when a file grew (the static group reports that); a hang (step-limit's 124) is a failure here too.
+  [ "$rc" = 0 ] || { [ "${e%%|*}" = scripts/line-counts-baseline.json ] && [ "$rc" != 124 ]; } || { echo "shrink-baselines: '$cmd' failed" >&2; exit 2; }
 done
 changed="$(git diff --name-only -- "${specs[@]}" | grep -vxF -f <(printf '%s\n' "$before") || true)"
 [ -n "$changed" ] && echo "$changed"

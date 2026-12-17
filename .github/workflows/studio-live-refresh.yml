@@ -123,6 +123,20 @@ jobs:
 
       - run: npm ci
 
+      # CIV-6350: the TTC's archived positions as live-report-refresh.yml cached them (the same fetch, the same files), so the
+      # build fetches only the days not in it: about 7 of the TTC's 40 minutes. Read only; this job never saves the cache.
+      - name: Restore the TTC's archived positions
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/live-data/archive
+          key: live-report-archive-all-studio-${{ github.run_id }}
+          restore-keys: live-report-archive-all-
+
+      - name: Put them where the build reads them
+        run: |
+          mkdir -p "$RUNNER_TEMP/studio-live"
+          if [ -d "$RUNNER_TEMP/live-data/archive" ]; then mv "$RUNNER_TEMP/live-data/archive" "$RUNNER_TEMP/studio-live/archive"; fi
+
       - name: Build and upload Studio's Live files
         run: |
           if [ "$MODE" = "publish" ]; then
