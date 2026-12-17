@@ -13,10 +13,28 @@
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
-import { DAY_NAMES, pickRiderWeek, serviceAnchor } from './serviceDays.js';
+import { DAY_NAMES, MAP_WEEK, mapAnchor, pickRiderWeek, type RiderWeek, type ServiceWeek } from './serviceDays.js';
+import { withoutWeekendEvents } from './serviceDates.js';
+import { WEEKDAYS } from '../shared/rules/days.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 
-export async function serviceWeekKey(buf: Buffer, anchor: string = serviceAnchor(), opts: { anchorWeekWhenRoutesDrop?: boolean } = {}): Promise<string | null> {
+export async function serviceWeekKey(buf: Buffer, anchor: string = mapAnchor(), opts: { region?: string | null; skipWeekendEvents?: boolean } = {}): Promise<string | null> {
+  return (await serviceWeekRead(buf, anchor, opts))?.key ?? null;
+}
+
+/**
+ * CIV-6050: the services each day of the read week runs, as the key holds them. A public holiday left out of the weekday reads
+ * as the other weekdays where those are all alike, since nothing in the figures changes then: without this every agency's key
+ * would move on every holiday week, and the weekly refresh would process all of them at once, past its time limit.
+ */
+export function weekServicesText(week: Pick<ServiceWeek, 'dates' | 'services'>): string {
+  const read = WEEKDAYS.filter(day => week.dates[day] != null).map(day => week.services[day].join(','));
+  const alike = read.length > 0 && read.every(text => text === read[0]) ? read[0] : null;
+  return DAY_NAMES.map(day => `${day}:${week.dates[day] == null && alike != null && WEEKDAYS.includes(day) ? alike : week.services[day].join(',')}`).join('|');
+}
+
+/** The week key (above), with why the week is no ordinary one (RiderWeek.unusual), read in the same pass. Null when the zip can't be read. */
+export async function serviceWeekRead(buf: Buffer, anchor: string = mapAnchor(), opts: { region?: string | null; skipWeekendEvents?: boolean } = {}): Promise<{ key: string; unusual: RiderWeek['unusual'] } | null> {
   try {
     const zip = await JSZip.loadAsync(buf);
     const file = (name: string) => zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`)) ?? '');
@@ -24,22 +42,24 @@ export async function serviceWeekKey(buf: Buffer, anchor: string = serviceAnchor
       const entry = file(name);
       return entry ? parseCsv<T>(await entry.async('text')) : [];
     };
+    const trips = await rows<{ service_id: string; route_id: string }>('trips.txt');
+    const feedDates = { calendar: await rows<GtfsCalendar>('calendar.txt'), calendarDates: await rows<GtfsCalendarDate>('calendar_dates.txt') };
     const week = pickRiderWeek({
-      calendar: await rows<GtfsCalendar>('calendar.txt'),
-      calendarDates: await rows<GtfsCalendarDate>('calendar_dates.txt'),
-      trips: await rows<{ service_id: string; route_id: string }>('trips.txt'),
+      ...(MAP_WEEK === 'running' && opts.skipWeekendEvents ? withoutWeekendEvents(feedDates.calendar, feedDates.calendarDates, trips) : feedDates),
+      trips,
       routes: await rows<{ route_id: string; route_short_name?: string; route_long_name?: string }>('routes.txt'),
       anchor,
-      anchorWeekWhenRoutesDrop: opts.anchorWeekWhenRoutesDrop,
+      runningWeek: MAP_WEEK === 'running',
+      region: opts.region,
     });
-    const text = DAY_NAMES.map(day => `${day}:${week.week.services[day].join(',')}`).join('|') + `|end:${week.listingEnd?.date ?? ''}`;
+    const text = `${weekServicesText(week.week)}|end:${week.listingEnd?.date ?? ''}`;
     const hash = createHash('sha1').update(text);
     for (const name of ['trips.txt', 'stop_times.txt']) {
       const entry = file(name);
       hash.update(`|${name}:`);
       if (entry) hash.update(withoutCarriageReturns(await entry.async('nodebuffer')));
     }
-    return hash.digest('hex').slice(0, 16);
+    return { key: hash.digest('hex').slice(0, 16), unusual: week.unusual };
   } catch {
     return null;
   }
