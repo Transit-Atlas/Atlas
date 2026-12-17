@@ -4,6 +4,7 @@
  * same thickness, full colour only. Without the param, and in every public, preview and beta build, the lines are today's.
  * Read once when the page loads, so each option is its own URL.
  */
+import { LINK_SWITCHES, readUrlParam } from './urlSchema';
 import { ATLAS_MODE, type AtlasMode } from './rules/flags';
 
 export type LineTrial = 0 | 1 | 2 | 3;
@@ -11,8 +12,7 @@ export type LineTrial = 0 | 1 | 2 | 3;
 /** The option a page's query string asks for; 0 (today's lines) unless this is a dev build. */
 export function lineTrialFrom(search: string | undefined, mode: AtlasMode = ATLAS_MODE): LineTrial {
   if (mode !== 'dev' || !search) return 0;
-  const value = new URLSearchParams(search).get('lineWidth');
-  return value === '1' || value === '2' || value === '3' ? (Number(value) as LineTrial) : 0;
+  return readUrlParam(search, LINK_SWITCHES.lineWidth) ?? 0;
 }
 
 export const LINE_TRIAL: LineTrial = lineTrialFrom(typeof location === 'undefined' ? undefined : location.search);

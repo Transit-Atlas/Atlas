@@ -82,6 +82,8 @@ export interface CardGroup {
 }
 
 export interface RouteCardModelInput {
+  /** CIV-6261: false leaves the wait across the period's end out of every line's words (the lists add it last). */
+  waitAcross?: boolean;
   directions: ShapeProperties[];
   routeShortName: string | null;
   routeLongName: string | null;

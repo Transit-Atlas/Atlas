@@ -30,7 +30,7 @@ ${gh.fail ? 'echo "API rate limit exceeded" >&2; exit 1' : 'echo 12345; exit 0'}
   chmodSync(fakeSleep, 0o755);
   const r = spawnSync('bash', ['-c', `. "${HELPER}"; ${script}`], {
     encoding: 'utf8',
-    env: { ...process.env, GH_BIN: fakeGh, GH_WAIT_SLEEP: fakeSleep, GH_WAIT_NOW: `echo ${now}` },
+    env: { ...process.env, GH_SECURITY_BIN: 'no-keychain', GH_BIN: fakeGh, GH_WAIT_SLEEP: fakeSleep, GH_WAIT_NOW: `echo ${now}` },
   });
   const file = (f: string) => { try { return readFileSync(join(dir, f), 'utf8').trim(); } catch { return ''; } };
   return { out: r.stdout.trim(), err: r.stderr, slept: file('slept'), calls: file('calls') };
@@ -95,7 +95,7 @@ case "$last" in ok) echo PASS > "${dir}/out/result.txt";; empty) ;; *) exit 1;; 
     writeFileSync(fakeSleep, `#!/bin/bash\necho "$1" >> "${dir}/slept"\n`);
     chmodSync(fakeSleep, 0o755);
     const r = spawnSync('bash', ['-c', `mkdir "${dir}/out"; . "${HELPER}"; gh_download "${dir}/out" result.txt 77 -n merge-check-result; echo "rc=$?"`], {
-      encoding: 'utf8', env: { ...process.env, GH_BIN: fakeGh, GH_WAIT_SLEEP: fakeSleep, GH_WAIT_NOW: 'echo 1000000' },
+      encoding: 'utf8', env: { ...process.env, GH_SECURITY_BIN: 'no-keychain', GH_BIN: fakeGh, GH_WAIT_SLEEP: fakeSleep, GH_WAIT_NOW: 'echo 1000000' },
     });
     const lines = (f: string) => { try { return readFileSync(join(dir, f), 'utf8').trim().split('\n'); } catch { return []; } };
     return { rc: r.stdout.trim(), slept: lines('slept'), calls: lines('calls') };

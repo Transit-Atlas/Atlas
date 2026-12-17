@@ -1,7 +1,7 @@
 /**
  * CIV-4908 / CIV-4909 (Ryan: "do u see the isue", "and the background pill thing lol is not long enough too"): a layout
  * check of the map's colour key in a real browser, at a phone and a desktop width. Fails when a step's number is not
- * inside its own colour, when the numbers are not all aligned the same way (CIV-4910), or when the key's card does not
+ * inside its own colour, when the numbers are not all aligned the same way, when the colours don't fill the pill (CIV-4910), or when the key's card does not
  * wrap the bar and the numbers.
  *
  * Usage: npx tsx scripts/ci/mapLegendLayout.ts <origin>   (e.g. http://localhost:5190). Exit 1 on any failure.
@@ -12,6 +12,7 @@ import { legendLayoutProblems, type LegendBoxes } from './mapLegendLayoutRules';
 
 const FORMS = [
   { name: 'phone', viewport: { width: 390, height: 844 } },
+  { name: 'small phone', viewport: { width: 360, height: 780 } },
   { name: 'desktop', viewport: { width: 1350, height: 940 } },
 ] as const;
 
@@ -40,6 +41,8 @@ async function main() {
         const bar = document.querySelector('[data-legend-bar]');
         return {
           card: r(bar.closest('[data-map-overlay="legend"]')),
+          pill: r(bar.closest('[data-legend-pill]')),
+          rounded: [...bar.querySelectorAll('[data-legend-step]')].flatMap(el => [el, el.parentElement]).some(el => getComputedStyle(el).borderRadius !== '0px'),
           steps: [...bar.querySelectorAll('[data-legend-step]')].map(r),
           numbers: [...bar.querySelectorAll('[data-legend-number]')].map(el => ({ ...r(el), text: el.textContent || '' })),
           viewportWidth: window.innerWidth,

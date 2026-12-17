@@ -8,6 +8,7 @@
  *
  * Flags (see docs/operations/DATA_REPROCESSING.md § Release diff gate):
  *   red    drop          more than MAX_DROP_FRACTION of live routes, stops or stop points lost (the shared drop guard)
+ *   red    ordinary-drop the live map shows a holiday or break week, and the file's ordinary weeks have far fewer departures than live's did (CIV-6050)
  *   red    empty         live had routes, the new output has none
  *   red    mode-lost     a mode present live (e.g. Commuter Rail) is missing from the new output
  *   red    duplicate     route output identical or near-identical to a different agency's
@@ -50,6 +51,8 @@
 export * from './releaseDiffRules.js';
 export * from './releaseDiffSummary.js';
 export * from './releaseDiffChecks.js';
+export * from './releaseDiffWeek.js';
+export * from './carriedService.js';
 export * from './releaseDiffEvaluate.js';
 export * from './releaseDiffBaseline.js';
 export * from './releaseDiffOverrides.js';

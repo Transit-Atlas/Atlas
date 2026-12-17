@@ -20,6 +20,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
 | Split trips joined | `joinSplitTripRoutes` | 1 | 3 | 3 | 3 | 3 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
+| End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
 | Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
@@ -63,13 +64,14 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Long shape jumps kept | `keepLongShapeJumps` | 2 | 2 | 1 | 1 | 1 |
 | Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
-| Feed with no end date accepted | `noFeedEnd` | 88 | 88 | 87 | 87 | 87 |
+| Feed with no end date accepted | `noFeedEnd` | 87 | 87 | 86 | 86 | 86 |
 | Feed with no end date accepted (one version) | `noFeedEndFor` | 11 | 11 | 0 | 0 | 0 |
 | Weekend events skipped for service dates | `nextServiceDatesSkipWeekendEvents` | 1 | 1 | 0 | 0 | 0 |
 | Expired feed pinned | `expiredFeedPin` | 1 | 2 | 0 | 0 | 0 |
 | Feed kept by hand | `manualFeedSource` | 3 | 3 | 0 | 0 | 0 |
 | Live: a trip counts as run only after a timed stop | `liveDeliveredNeedsTimedStop` | 1 | 1 | 1 | 1 | 1 |
 | Live: stops keyed by the timetable's stop_code | `liveTimetableStopCodes` | 1 | 1 | 1 | 1 | 1 |
+| Live: recordings before this date left out | `liveRecordedFrom` | 1 | 1 | 1 | 1 | 1 |
 
 ## In code
 
@@ -1163,6 +1165,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | stjoseph-mo | DR E | — | — | — |
 | stratford | LOS | — | — | — |
 
+## End date read without a route (`endDateWithoutRoutes`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| athens-oh | Line 5 Plains | Ten of the eleven routes end December 31, 2026 in the agency's own file (144 of the 157 trips still to run); Line 5 Plains alone is dated to December 31, 2027,… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1892 | 2026-12-16 |
+
 ## Routes read as on-demand (`onDemandRoutes`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1512,7 +1520,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 |---|---|---|---|---|
 | appalcart | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | appleton | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end, 20281208, is a placeholder. | https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383 | 2026-12-09 |
-| athens-oh | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | bangor | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | bata | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | beach-cities-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
@@ -1647,3 +1654,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | ttc | — | Live reads the TTC's surface GTFS (its trip numbers match the vehicle feed), which keys stops by its own stop_id and gives the map's stop_id as stop_code: Live… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1615 | 2026-12-13 |
+
+## Live: recordings before this date left out (`liveRecordedFrom`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| grt | 2026-12-15 | Until the evening of 2026-12-14 the Live recorder read GRT's frozen vehicle feed (stuck on 2026-02-17), whose trips no GRT timetable has: 0% of them matched on… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1804 | 2026-12-16 |
