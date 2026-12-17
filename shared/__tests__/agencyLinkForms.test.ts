@@ -4,9 +4,10 @@
  * through its one reader, and History reads ?agency= with the same key.
  */
 import { describe, expect, it } from 'vitest';
-import { parseStudioPath, studioAddressFor, studioPath } from '../studioAgencies';
-import { parseHistoryUrlState } from '../shareUrlState';
+import { parseStudioPath, studioAddressFor, studioPath, studioQueryAfterLegacy } from '../studioAgencies';
+import { parseAgencyCardParam, parseHistoryUrlState } from '../shareUrlState';
 import { HISTORY_AGENCY_PARAM, STUDIO_AGENCY_PARAM } from '../urlSchema';
+import { AGENCY_CARD_PARAM } from '../rules/paths';
 
 const q = (slug: string, extra = '') => `?${STUDIO_AGENCY_PARAM}=${slug}${extra}`;
 
@@ -46,5 +47,28 @@ describe('agency links keep their agency in both forms (CIV-6324)', () => {
     expect(studioAddressFor('/studio/live/miway', '?lat=43.6', 'live')).toBeNull();
     expect(studioAddressFor('/studio', '', 'live')).toBeNull();
     expect(parseStudioPath('/studio', '?lat=43.6')).toEqual({ page: null, agency: null, route: null });
+  });
+
+  // CIV-6349: the agency word is one word on the map and in History, each page's own spelling first.
+  for (const slug of ['miway', 'rtd-denver']) {
+    it(`the map's agency card and History read ${slug} written either way`, () => {
+      for (const key of [AGENCY_CARD_PARAM, HISTORY_AGENCY_PARAM]) {
+        expect(parseAgencyCardParam(`?${key}=${slug}`)).toBe(slug);
+        expect(parseHistoryUrlState(`?${key}=${slug}`).agency).toBe(slug);
+      }
+    });
+  }
+
+  it("each page's own spelling wins when a link has both", () => {
+    const both = `?${AGENCY_CARD_PARAM}=ttc&${HISTORY_AGENCY_PARAM}=miway`;
+    expect(parseAgencyCardParam(both)).toBe('ttc');
+    expect(parseHistoryUrlState(both).agency).toBe('miway');
+    expect(parseAgencyCardParam(`?${HISTORY_AGENCY_PARAM}=Not A Slug`)).toBeNull();
+  });
+
+  it("Studio keeps the map's route card (?route=agency::id) when an old address becomes its path (CIV-6349)", () => {
+    expect(studioAddressFor('/studio', q('ttc', '&route=ttc::504'), 'live')).toEqual({ page: 'live', agency: 'ttc', route: null });
+    expect(studioQueryAfterLegacy(q('ttc', '&route=ttc::504&lat=43.6'))).toBe('route=ttc%3A%3A504&lat=43.6');
+    expect(studioQueryAfterLegacy(q('ttc', '&page=live&route=504&lat=43.6'))).toBe('lat=43.6');
   });
 });

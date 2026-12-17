@@ -139,7 +139,24 @@ export function studioLegacyLocation(search: string, pathPage: StudioPageKey | n
   if (!STUDIO_LEGACY_PARAMS.some(k => k !== 'route' && q.has(k))) return null;
   const named = q.get('page');
   const page = q.get('panel') === 'closed' ? null : named === 'changes' ? 'schedules' : named && (STUDIO_PAGES as readonly string[]).includes(named) ? named as StudioPageKey : named ? null : pathPage;
-  return { page, agency: q.get(STUDIO_AGENCY_PARAM), route: page ? q.get('route') : null };
+  return { page, agency: q.get(STUDIO_AGENCY_PARAM), route: page ? studioRouteParam(q) : null };
+}
+
+/** CIV-6349: an old address's Studio route (?route=504); the map's own route key (?route=ttc::504) is the map's, never Studio's. */
+const studioRouteParam = (q: URLSearchParams): string | null => {
+  const r = q.get('route');
+  return r && !r.includes('::') ? r : null;
+};
+
+/**
+ * CIV-6349: the query left once an old address becomes its path: the old Studio keys go, while the map's own keys stay,
+ * its route card (?route=ttc::504) included, which the old Studio keys used to take with them.
+ */
+export function studioQueryAfterLegacy(search: string): string {
+  const q = new URLSearchParams(search);
+  const mapRoute = q.get('route') != null && !studioRouteParam(q) ? q.get('route') : null;
+  for (const k of STUDIO_LEGACY_PARAMS) if (k !== 'route' || !mapRoute) q.delete(k);
+  return q.toString();
 }
 
 /**
@@ -154,5 +171,5 @@ export function studioAddressFor(pathname: string, search: string, pickedPage: S
   if (!loc || !legacy) return null;
   const q = new URLSearchParams(search);
   if (!legacy.agency || legacy.page || q.has('page') || q.get('panel') === 'closed') return parseStudioPath(pathname, search);
-  return pickedPage ? { page: pickedPage, agency: legacy.agency, route: q.get('route') } : undefined;
+  return pickedPage ? { page: pickedPage, agency: legacy.agency, route: studioRouteParam(q) } : undefined;
 }

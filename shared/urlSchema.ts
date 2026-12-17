@@ -7,7 +7,7 @@ import type { DashboardBand } from './liveDashboard';
 import { DEFAULT_NIGHT_GRADE, NIGHT_GRADE_STRICTEST, NIGHT_GRADE_WIDEST, type NightServiceFrequency } from './nightService';
 import { DEFAULT_FREQUENT_GRADE, FREQUENT_GRADES, parseFrequentServiceDays, type FrequentServiceFrequency, type FrequentServiceWindow } from './frequentService';
 import type { MapMeasure } from './liveTypes';
-import { currentAgencyKey } from './formerSlugs';
+import { currentAgencyKey, currentAgencySlug } from './formerSlugs';
 import { AREA_PARAM } from './areaIndex';
 import { AGENCY_CARD_PARAM } from './rules/paths';
 
@@ -216,6 +216,25 @@ export const STUDIO_AGENCY_PARAM = HISTORY_AGENCY_PARAM;
 export const HISTORY_ROUTE_PARAM = 'hroute';
 export const HISTORY_YEAR_PARAM = 'year';
 export const HISTORY_REGION_PARAM = 'region';
+
+/** An agency slug from a link: [a-z0-9-] (any case), a renamed agency's old slug read as its current one; anything else is ignored. */
+const agencySlugValue = (raw: string): string | undefined => {
+  const slug = raw.trim().toLowerCase();
+  return /^[a-z0-9-]+$/.test(slug) ? currentAgencySlug(slug) : undefined;
+};
+const agencyLink = (key: string, alias: string): UrlParam<string> =>
+  ({ key, aliases: [alias], presence: 'nonEmpty', parse: agencySlugValue, serialize: value => value || null });
+/**
+ * CIV-6349 (Ryan: "Do we need to see if this issue is bigger than just Studio"): the agency a link names is one word read
+ * the same way on every page. The map's agency card writes ?operator= (CIV-919); History and Studio write ?agency=. Each
+ * page reads its own spelling first and the other as its alias, so a link written either way opens that agency anywhere.
+ */
+export const AGENCY_LINK = {
+  /** The map's agency card. */
+  card: agencyLink(AGENCY_CARD_PARAM, HISTORY_AGENCY_PARAM),
+  /** History's and Studio's agency. */
+  page: agencyLink(HISTORY_AGENCY_PARAM, AGENCY_CARD_PARAM),
+} as const;
 export const HISTORY_ROUTE_QUERY_PARAM = 'rq';
 export const HISTORY_ROUTE_MODE_PARAM = 'rmode';
 export const FULL_DAY_OPEN_PARAM = 'fullday';
