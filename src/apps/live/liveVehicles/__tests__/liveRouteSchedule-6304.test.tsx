@@ -8,7 +8,7 @@ vi.mock('../../../../../shared/liveScheduledHeadway', () => ({ liveScheduledRows
 
 import { useLiveRouteSchedule } from '../useLiveRouteSchedule';
 
-const agency = (feedExpiry: string) => [{ slug: 'ttc', name: 'TTC', feedExpiry }] as unknown as Agency[];
+const agency = (lastFeedExpiry: string) => [{ slug: 'ttc', name: 'TTC', lastFeedExpiry }] as unknown as Agency[];
 const layer = () => undefined;
 const read = (agencies: Agency[], route: { agencySlug: string; routeShortName: string } | null = { agencySlug: 'ttc', routeShortName: '504' }) => {
   const { scheduledRowsFor, noTripsAt } = renderHook(() => useLiveRouteSchedule(route, layer, agencies)).result.current;
