@@ -14,9 +14,11 @@ describe("Compare's headings start below the top bar's last row", () => {
     expect(topBarExtra(49, 90)).toBe('41px');
   });
 
-  it("puts both headings, the cards under them and Studio's full pages down by the same measured height", () => {
+  it("moves map B's heading, the card under it and Studio's full pages down by the same measured height, and leaves map A's where it is", () => {
     const { container } = render(<><CompareSideSlot side="A">a</CompareSideSlot><CompareSideSlot side="B">b</CompareSideSlot></>);
-    for (const slot of container.children) expect(slot.className).toContain(MAP_BELOW_TOP_BAR_DESKTOP);
+    const [a, b] = [...container.children].map(slot => slot.className);
+    expect(b).toContain(MAP_BELOW_TOP_BAR_DESKTOP);
+    expect(a).not.toContain(MAP_OVERLAY_VARS.topBarExtra);
     for (const place of [MAP_BELOW_TOP_BAR_DESKTOP, compareCardPlace(160).top, compareCardPlace(160).maxHeight, MAP_APP_PAGE_COLUMN]) expect(place).toContain(MAP_OVERLAY_VARS.topBarExtra);
   });
 

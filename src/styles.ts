@@ -276,7 +276,7 @@ export function sidebarCardFrame(visible: boolean, { z = Z_PANEL, extra = '' }: 
 /** Fallback sidebar left offset (px) — used until ResizeObserver measures the real position */
 export const SIDEBAR_LEFT_FALLBACK = 182;
 
-/** Compare: a card's top under its map's filter pill, which starts lower where the top bar's buttons wrap (CIV-6286), and the height left. */
+/** Compare: map B's card under its filter pill, which starts lower where the top bar's buttons wrap (CIV-6286), and the height left. */
 export const compareCardPlace = (top: number) => ({
   top: `calc(${top}px + var(--map-top-bar-extra, 0px))`,
   maxHeight: `calc(100vh - ${top + 64}px - var(--map-top-bar-extra, 0px))`,
@@ -295,7 +295,7 @@ export function sidebarFrameStyle(sidebarLeft?: number | null, searchBarWidth?: 
     ...(searchBarWidth ? { width: `${searchBarWidth}px`, maxWidth: 'none', minWidth: SIDEBAR_CARD_MIN_WIDTH } : {}),
     // Compare (CIV-844, #1792): every card opens below map A's filter pill, still at the search bar's left edge, so the
     // pill never sits over the card's top (the zone card used to keep the search bar's slot under the pill).
-    ...(compare ? compareCardPlace(compare.top) : {}),
+    ...(compare ? { top: `${compare.top}px`, maxHeight: `calc(100vh - ${compare.top + 64}px)` } : {}),
   } as CSSProperties;
 }
 
