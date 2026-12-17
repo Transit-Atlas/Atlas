@@ -3,6 +3,8 @@ import { anyFeaturePassesRouteFilter, passesRouteFilter, useIntervalStats, featu
 import type { AgencyLayers } from '../useAgencyData';
 import type { ViewportBounds } from '../useIntervalStats';
 import { describe, it, expect } from 'vitest';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
+import cta35 from '../../../shared/__tests__/fixtures/cta-35-weekday.json';
 
 const mockLayers: AgencyLayers = {
   'ttc': {
@@ -48,6 +50,16 @@ describe('useIntervalStats', () => {
     day: 'Weekday',
     bounds: { s: -90, w: -180, n: 90, e: 180 },
   };
+
+  it('counts a route the map draws faded, and not under a frequency grade (CIV-6342, Chicago 35 weekday Late)', () => {
+    const fc = structuredClone(cta35) as unknown as GeoJSON.FeatureCollection;
+    normalizeRouteFilterFeatures(fc.features.filter(f => f.geometry?.type === 'LineString') as never);
+    const layers: AgencyLayers = { cta: { ...fc, features: fc.features.map(f => ({ ...f, properties: { ...f.properties, day: 'Weekday' } })) } };
+    const late = { ...defaultFilters, agencies: new Set(['cta']), period: 'late' };
+    const stats = (maxHeadway: number) => renderHook(() => useIntervalStats(layers, { ...late, maxHeadway })).result.current.stats;
+    expect(stats(Infinity)).toMatchObject({ total: 1, matching: 1 });
+    expect(stats(30)).toMatchObject({ total: 1, matching: 0, matchingAnyFrequency: 1 });
+  });
 
   it('keeps selected-route visibility separate from the active filter explanation', () => {
     const route = { routeId: '12', agencySlug: 'kalamazoo', headway: 60, tier: '60' } as any;

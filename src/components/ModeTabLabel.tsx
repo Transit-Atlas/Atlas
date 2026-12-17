@@ -23,6 +23,7 @@ export function ModeTabLabel({ collapsed, children }: { collapsed: boolean; chil
           : 'grid-cols-[1fr] opacity-100'
       }`}
       aria-hidden={collapsed || undefined}
+      data-tab-folded={collapsed || undefined}
     >
       <span className="inline-flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap">
         {children}

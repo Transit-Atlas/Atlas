@@ -328,6 +328,7 @@ describe('worker-merge-check.sh reads the same result (CIV-6282)', { timeout: 60
     expect(failed.status, failed.stdout + failed.stderr).toBe(5);
     expect(failed.stderr).toContain('src/big.ts is 602 lines, limit 600');
     expect(failed.stderr).not.toContain('without a result');
+    execFileSync('sleep', ['1.1']); // a tag's name ends in the second it was made
     expect(check({ NO_RESULT: 'none' }).stderr).toContain('without a result');
   });
 });

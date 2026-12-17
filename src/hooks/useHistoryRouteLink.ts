@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { historyRouteFromRouteKey } from '../utils/historyOpen';
 import { splitRouteKey } from '../../shared/routeKey';
-import { HISTORY_AGENCY_PARAM } from '../../shared/shareUrlState';
+import { parseHistoryUrlState } from '../../shared/shareUrlState';
 import { MAP_URL, currentSearch, readUrlParam } from '../../shared/urlSchema';
 
 type Layers = Record<string, { features: readonly { properties?: { routeId?: unknown; routeShortName?: unknown } | null }[] }>;
 
 /**
  * A regular map route link (route=agency::routeId) opens that route in History too, read through the
- * agency's loaded map routes (#1028 item 24). History's own links (agency, hroute, rq, rmode) win.
+ * agency's loaded map routes (#1028 item 24). History's own route links (hroute, rq, rmode) win; an agency link
+ * alone keeps the map's route when it is on that agency (CIV-6349).
  * The key is read as History opens: the map drops its route param once it leaves the frequency view,
  * and the tab switch drops the URL's params, so `noteHistorySwitch` keeps the map's route at the click.
  * The agency opens at once (its map routes may not be loaded: the map can be elsewhere, and opening
@@ -29,8 +30,13 @@ export function useHistoryRouteLink({ inHistory, layers, openRoute }: {
 
   useEffect(() => {
     if (inHistory && !wasInHistoryRef.current) {
-      const params = new URLSearchParams(currentSearch());
-      pendingKeyRef.current = params.get(HISTORY_AGENCY_PARAM) ? null : (readUrlParam(params, MAP_URL.route) ?? routeAtSwitchRef.current);
+      // CIV-6349: History's own route links (hroute, rq, rmode) win; else the map's ?route= (or the route open when History was opened),
+      // also beside an agency link (?agency= or ?operator=) when the route is on that agency.
+      const search = currentSearch();
+      const linked = parseHistoryUrlState(search);
+      const mapRoute = readUrlParam(search, MAP_URL.route) ?? routeAtSwitchRef.current;
+      const ownRoute = !!(linked.route || linked.routeQuery || linked.routeMode);
+      pendingKeyRef.current = ownRoute || !mapRoute || (linked.agency && splitRouteKey(mapRoute).agencySlug !== linked.agency) ? null : mapRoute;
       routeAtSwitchRef.current = null;
       const linkedSlug = pendingKeyRef.current ? splitRouteKey(pendingKeyRef.current).agencySlug : '';
       if (linkedSlug) openRoute({ slug: linkedSlug, routeShortName: '' });

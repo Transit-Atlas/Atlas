@@ -1,0 +1,43 @@
+name: "Monitor: scheduled runs still fire"
+
+# CIV-6347: on 2026-12-17 GitHub started no `schedule:` run from 01:07 UTC to past 14:00 and posted no incident. When no
+# scheduled run has started for 3 hours, this starts the day's missed report jobs once (Live report, then Studio Live)
+# and keeps one issue open in the private issues repo, which the manager's hourly check-in reads; it closes on recovery.
+# No `schedule:` here: the Cloudflare Worker workers/daily-deploy-cron starts it hourly through workflow_dispatch.
+# Secrets: ATLAS_INTERNAL_ISSUES_TOKEN (the existing issues token); the run's own GITHUB_TOKEN reads runs and starts jobs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print what it would start and post; do nothing.'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: schedule-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Check scheduled runs, start missed report jobs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then npx tsx scripts/ops/schedule-watch.ts --dry-run; else npx tsx scripts/ops/schedule-watch.ts; fi
