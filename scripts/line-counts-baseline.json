@@ -1015,7 +1015,7 @@
     "src/components/Interval/MapErrorsPill.tsx": 45,
     "src/components/Interval/NearbyRoutesPanel.tsx": 120,
     "src/components/Interval/PersistentMapLegend.tsx": 31,
-    "src/components/Interval/ResearchLegend.tsx": 29,
+    "src/components/Interval/ResearchLegend.tsx": 24,
     "src/components/Interval/RouteDirectionRow.tsx": 187,
     "src/components/Interval/SearchResultsList.tsx": 279,
     "src/components/Interval/SearchSuggestionsPanel.tsx": 218,
