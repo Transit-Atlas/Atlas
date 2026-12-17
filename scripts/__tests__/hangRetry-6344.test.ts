@@ -3,33 +3,37 @@
 // have their own limit and say their name (scripts/ops/step-limit.sh). The Mac has no `timeout`; the scripts run the
 // command as before there, so the behaviour tests run where `timeout` exists (the cloud checks).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const HANG_RETRY = resolve('scripts/ops/hang-retry.sh');
-const STEP_LIMIT = resolve('scripts/ops/step-limit.sh');
+const SCRIPTS = ['scripts/ops/hang-retry.sh', 'scripts/ops/step-limit.sh'];
 const hasTimeout = spawnSync('bash', ['-c', 'command -v timeout']).status === 0;
 
+/**
+ * A throwaway repo holding committed copies of the two scripts. Every command below runs in it by relative path (code
+ * scanning alerts #78, #79): no path is ever built into a command, and the tries and result land in .git/, which the
+ * retry's checkout and clean leave alone.
+ */
 function repo(): string {
   const dir = mkdtempSync(join(tmpdir(), 'hang-'));
-  execFileSync('bash', ['-c', 'git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m base'], { cwd: dir });
+  mkdirSync(join(dir, 'scripts/ops'), { recursive: true });
+  for (const f of SCRIPTS) { writeFileSync(join(dir, f), readFileSync(f, 'utf8')); chmodSync(join(dir, f), 0o755); }
+  execFileSync('git', ['init', '-q'], { cwd: dir });
+  execFileSync('git', ['add', '.'], { cwd: dir });
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base'], { cwd: dir });
   return dir;
 }
 
-/**
- * Runs hang-retry with a 2-second limit on `script` (bash). Paths reach the shell only as arguments, never inside its
- * text: "$1" is the count file (it counts the tries), "$2" is step-limit.sh.
- */
+/** Runs hang-retry with a 2-second limit on `script` (bash); .git/hang-count counts the tries. */
 function retry(script: string): { code: number | null; out: string; result: string; tries: number } {
   const dir = repo();
-  const count = `${dir}-count`;
-  const result = `${dir}-result`;
-  const r = spawnSync('bash', [HANG_RETRY, 'types', '1', result, '--', 'bash', '-c', `echo x >> "$1"; ${script}`, 'hang-test', count, STEP_LIMIT], {
+  const r = spawnSync('bash', ['scripts/ops/hang-retry.sh', 'types', '1', '.git/hang-result', '--', 'bash', '-c', `echo x >> .git/hang-count; ${script}`], {
     cwd: dir, env: { ...process.env, HANG_RETRY_SECONDS: '2' }, encoding: 'utf8',
   });
-  return { code: r.status, out: r.stdout + r.stderr, result: existsSync(result) ? readFileSync(result, 'utf8') : '', tries: readFileSync(count, 'utf8').split('\n').filter(Boolean).length };
+  const read = (f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '');
+  return { code: r.status, out: r.stdout + r.stderr, result: read('.git/hang-result'), tries: read('.git/hang-count').split('\n').filter(Boolean).length };
 }
 
 // Each hang costs its 2-second limit, so these take a few seconds.
@@ -40,7 +44,7 @@ describe.skipIf(!hasTimeout)('a cloud check that hangs runs once more, then stop
   });
 
   it('runs a check that hung once again, and keeps its result', () => {
-    const r = retry('[ "$(grep -c x "$1")" -ge 2 ] && exit 0; sleep 10');
+    const r = retry('[ "$(grep -c x .git/hang-count)" -ge 2 ] && exit 0; sleep 10');
     expect(r.tries).toBe(2);
     expect(r.code).toBe(0);
     expect(r.out).toMatch(/types hung \(the whole check passed 1 min\); running it again once/);
@@ -53,7 +57,7 @@ describe.skipIf(!hasTimeout)('a cloud check that hangs runs once more, then stop
   });
 
   it('treats a setup step that hit its own limit as a hang, naming the step', () => {
-    const r = retry('GITHUB_ACTIONS=1 STEP_LIMIT_SECONDS=1 "$2" --quiet sleep 5; exit 1');
+    const r = retry('GITHUB_ACTIONS=1 STEP_LIMIT_SECONDS=1 scripts/ops/step-limit.sh --quiet sleep 5; exit 1');
     expect([r.code, r.tries]).toEqual([1, 2]);
     expect(r.result).toMatch(/^stop types hung twice: 'sleep 5' passed 1s/);
   });
@@ -80,14 +84,13 @@ describe('time limits on the cloud checks (CIV-6344)', () => {
 
   it('runs the command once, as before, where there is no timeout command (the Mac)', () => {
     const dir = repo();
-    const bin = join(dir, 'bin');
-    execFileSync('mkdir', ['-p', bin]);
+    mkdirSync(join(dir, 'bin'));
     for (const tool of ['git', 'bash', 'head', 'mktemp', 'rm', 'cat']) {
       const at = spawnSync('bash', ['-c', 'command -v "$1"', 'which', tool], { encoding: 'utf8' }).stdout.trim();
-      if (at) execFileSync('ln', ['-s', at, join(bin, tool)]);
+      if (at) symlinkSync(at, join(dir, 'bin', tool));
     }
-    writeFileSync(join(dir, 'r.txt'), '');
-    const r = spawnSync(join(bin, 'bash'), [HANG_RETRY, 'types', '1', join(dir, 'r.txt'), '--', join(bin, 'bash'), '-c', 'exit 5'], { cwd: dir, env: { PATH: bin }, encoding: 'utf8' });
+    // PATH holds only bin/ (relative to the repo), which has no timeout.
+    const r = spawnSync('bin/bash', ['scripts/ops/hang-retry.sh', 'types', '1', '.git/r.txt', '--', 'bin/bash', '-c', 'exit 5'], { cwd: dir, env: { PATH: 'bin' }, encoding: 'utf8' });
     expect(r.status).toBe(5);
   });
 });
