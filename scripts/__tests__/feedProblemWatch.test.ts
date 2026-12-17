@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';
-import { commentBody, earlyTrips, lastPosted, notices, runCheck, stopOffByKm, tripProblems, type Problem, type Result } from '../feeds/feed-problem-watch';
+import { commentBody, earlyTrips, lastPosted, notices, oldTimetable, runCheck, stopOffByKm, tripProblems, type Problem, type Result } from '../feeds/feed-problem-watch';
 
 // CIV-3267: post the first week a reported problem reads fixed, and once if it breaks again; never repeat.
 const problems: Problem[] = [
@@ -32,7 +32,7 @@ describe('feed problem watch (CIV-3267)', () => {
     for (const p of list.problems) {
       expect(ids.has(p.id)).toBe(false); ids.add(p.id);
       expect(p.linear.length).toBeGreaterThan(0);
-      expect(['feed-end-date', 'url-zip', 'rt-direction', 'early-trips', 'trip-flags', 'stop-location', 'manual']).toContain(p.check.type);
+      expect(['feed-end-date', 'url-zip', 'rt-direction', 'early-trips', 'trip-flags', 'stop-location', 'new-timetable', 'manual']).toContain(p.check.type);
       const slug = (p.check as { slug?: string }).slug;
       if (slug) expect(() => readFileSync(resolve(__dirname, `../../config/agencies/${slug}.json`))).not.toThrow();
     }
@@ -41,6 +41,23 @@ describe('feed problem watch (CIV-3267)', () => {
     const ids = (JSON.parse(readFileSync(resolve(__dirname, '../../shared/data/reported-problems.json'), 'utf8')) as { problems: Problem[] }).problems.map(p => p.id);
     for (const id of ['evansville-blocked', 'lowell-expired', 'cheyenne-expired', 'tor-expired', 'appalcart-expired', 'guadalajara-doubled-stops']) expect(ids).not.toContain(id);
     expect(ids).toContain('mata-expired');
+  });
+  describe('a newer timetable (CIV-6309)', () => {
+    const days = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '1', sunday: '1' };
+    const feed = (services: Array<[route: string, start: string, end: string]>) => ({
+      trips: services.map(([route_id], i) => ({ route_id, service_id: `s${i}`, trip_id: `t${i}` })),
+      calendar: services.map(([, start_date, end_date], i) => ({ service_id: `s${i}`, ...days, start_date, end_date })), calendarDates: [],
+    }) as Parameters<typeof oldTimetable>[0];
+    it("the old file coming back isn't a fix, though it runs past today (Springfield, Missouri)", () => {
+      expect(oldTimetable(feed([['02', '20261004', '20270102']]), { startsFrom: '20261211' })).toContain('starts 20261004');
+      expect(oldTimetable(feed([['02', '20261004', '20261210'], ['02', '20261211', '20270102']]), { startsFrom: '20261211' })).toBeNull();
+    });
+    it('one route that already runs past the date is not a fix; every listed route has to (Athens, Ohio)', () => {
+      const want = { runsPast: '20261231', routes: ['7492', '7833'] };
+      expect(oldTimetable(feed([['7492', '20240101', '20261231'], ['7833', '20240101', '20261231'], ['7832', '20250101', '20271231']]), want)).toContain('2 routes have no trips after 20261231');
+      expect(oldTimetable(feed([['7492', '20270101', '20271231']]), want)).toContain('7833');
+      expect(oldTimetable(feed([['7492', '20270101', '20271231'], ['7833', '20270101', '20271231']]), want)).toBeNull();
+    });
   });
   it("finds a route's trips that start before a time (CIV-3279: Siskiyou's 2:42 AM trip)", async () => {
     const zip = new JSZip();
