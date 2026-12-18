@@ -335,6 +335,7 @@ src/apps/live/__tests__/vehicleCardBackGuard-5302.test.ts
 src/apps/live/components/__tests__/civ3159ChartParity.test.ts
 src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts
+src/apps/live/components/__tests__/liveRouteCardLiveOnly.test.tsx
 src/apps/live/components/__tests__/noReplacementBusesNotice.test.ts
 src/apps/live/liveVehicles/__tests__/openDestinationKeepsRest-1918.test.tsx
 src/apps/studio/__tests__/agencyCardOnce-5554.test.ts
