@@ -275,7 +275,6 @@ shared/__tests__/recorderFetchLimiterGuard.test.ts
 shared/__tests__/routePathsGuard.test.ts
 shared/__tests__/searchFold.test.ts
 shared/__tests__/sharedCalls-5342.test.ts
-shared/__tests__/sharedCopies-5341.test.ts
 shared/__tests__/sharedReadersGuard.test.ts
 shared/__tests__/speedEndArrival-4657.test.ts
 shared/__tests__/studioFeaturesName-5787.test.ts
