@@ -85,6 +85,8 @@ export const TILE_ROUTE_SCALAR_KEYS: readonly string[] = [
   'noRouteShape', 'frequentService', 'nightService', 'nightService30', 'nightService60', 'nightService90',
   // CIV-1006: booked routes read as on-demand in the map's mode expression.
   'bookingRequired',
+  // CIV-6069: the card's temporary schedule note.
+  'temporaryService', 'temporaryUntil',
 ];
 
 export const TILE_ROUTE_FLAT_KEY = /^(pch|wdpch|hps|msph|wdph|hph|pws|rv|rr|tv|ewf|srv|ppl)_/;

@@ -48,13 +48,13 @@ ok: true
   {
    "period": "Midday",
    "hours": "9 AM–3 PM",
-   "schedule": "Eastbound, Shared stretch: At 9:10 AM, then every 35 min from 10:17 AM to 3 PM; Westbound, Shared stretch: Every 60 min from 9 AM to 3 PM",
+   "schedule": "Eastbound, Shared stretch of 12 and 12B: At 9:10 AM, then every 35 min from 10:17 AM to 3 PM; Westbound, Shared stretch of 12 and 12B: Every 60 min from 9 AM to 3 PM",
    "cardLines": [
     {
      "direction": "Eastbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "At 9:10 AM, then every 35 min from 10:17 AM"
       },
       {
@@ -76,7 +76,7 @@ ok: true
      "direction": "Westbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 60 min"
       },
       {
@@ -103,13 +103,13 @@ ok: true
   {
    "period": "PM peak",
    "hours": "3–7 PM",
-   "schedule": "Eastbound, Shared stretch: Every 30 min from 3 PM to 7 PM; Westbound, 12B · to Burlington GO: Every 44 min from 3 PM to 7 PM; Westbound, 12 · to Burlington Carpool: Every 61 min from 3 PM to 7 PM",
+   "schedule": "Eastbound, Shared stretch of 12 and 12B: Every 30 min from 3 PM to 7 PM; Westbound, 12B · to Burlington GO: Every 44 min from 3 PM to 7 PM; Westbound, 12 · to Burlington Carpool: Every 61 min from 3 PM to 7 PM",
    "cardLines": [
     {
      "direction": "Eastbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 30 min"
       },
       {
@@ -153,13 +153,13 @@ ok: true
   {
    "period": "Evening",
    "hours": "7–11 PM",
-   "schedule": "Westbound, Shared stretch: Every 58 min from 7 PM to 11 PM; Eastbound, Shared stretch: Every 32 min from 7 PM to 8:21 PM, then every 60 min to 11 PM",
+   "schedule": "Westbound, Shared stretch of 12 and 12B: Every 58 min from 7 PM to 11 PM; Eastbound, Shared stretch of 12 and 12B: Every 32 min from 7 PM to 8:21 PM, then every 60 min to 11 PM",
    "cardLines": [
     {
      "direction": "Westbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 58 min"
       },
       {
@@ -176,7 +176,7 @@ ok: true
      "direction": "Eastbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 32 min until 8:21 PM, then every 60 min"
       },
       {
@@ -208,13 +208,13 @@ ok: true
   {
    "period": "Late",
    "hours": "11 PM–2 AM",
-   "schedule": "Eastbound, Shared stretch: Every 61 min from 11 PM to 1:16 AM; Westbound: Irregular",
+   "schedule": "Eastbound, Shared stretch of 12 and 12B: Every 61 min from 11 PM to 1:16 AM; Westbound: Irregular",
    "cardLines": [
     {
      "direction": "Eastbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 61 min"
       },
       {

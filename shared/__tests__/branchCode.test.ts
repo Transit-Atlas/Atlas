@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { branchBase, branchCodeOf, headsignBranchCode } from '../branchCode';
+import { branchBase, branchCodeOf, headsignBranchCode, letterBranchCode } from '../branchCode';
+import { isSharedStretchLabel, sharedStretchLabel } from '../noticeCopy';
 import { rowBranchCode, withBranchCode } from '../routeCardRows';
 
 describe('branch IDs the data names (CIV-1456)', () => {
@@ -34,5 +35,27 @@ describe('branch IDs the data names (CIV-1456)', () => {
     expect(withBranchCode('to Pearson Airport', '52A')).toBe('52A · to Pearson Airport');
     expect(withBranchCode('41A · Pickering GO', '41A')).toBe('41A · Pickering GO');
     expect(withBranchCode('to Lawrence Station', null)).toBe('to Lawrence Station');
+  });
+});
+
+describe("branch letters in the agency's own column (CIV-6260)", () => {
+  it('joins the letter to the route number, N, S, E, W, X, L and R included', () => {
+    expect(letterBranchCode('M', '54')).toBe('54M');
+    expect(letterBranchCode('N', '10')).toBe('10N');
+    expect(letterBranchCode('', '54')).toBeNull();
+    expect(letterBranchCode('AB', '54')).toBeNull();
+    expect(rowBranchCode({ branchCode: '10N', routeVariant: null, routeShortName: '10' }, '10')).toBe('10N');
+    // A lettered short name alone is still read by the older rule: 14R is a Rapid, not a branch.
+    expect(rowBranchCode({ routeVariant: null, routeShortName: '14R' }, '14')).toBeNull();
+  });
+
+  it('names the buses a shared stretch counts, only where there are two or more', () => {
+    expect(sharedStretchLabel([])).toBe('Shared stretch');
+    expect(sharedStretchLabel(['54'])).toBe('Shared stretch');
+    expect(sharedStretchLabel(['54', '54M'])).toBe('Shared stretch of 54 and 54M');
+    expect(sharedStretchLabel(['10C', '10H', '10N'])).toBe('Shared stretch of 10C, 10H and 10N');
+    // The MCP's schedule line finds the shared line by its label, named or not.
+    for (const codes of [[], ['54', '54M']]) expect(isSharedStretchLabel(sharedStretchLabel(codes))).toBe(true);
+    expect(isSharedStretchLabel('54M · to Mplwd Mall')).toBe(false);
   });
 });

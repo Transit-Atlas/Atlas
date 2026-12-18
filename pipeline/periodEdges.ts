@@ -4,7 +4,7 @@
  */
 import type { PeriodEdge } from '../shared/periodEdge.js';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from '../shared/periodEligibility.js';
-import { namedLongWaits, oneLongWait } from '../shared/oneLongWait.js';
+import { isLongWait, namedLongWaits, oneLongWait } from '../shared/oneLongWait.js';
 import { ROW_GAP_WORDS_RATIO, SLOW_START_MIN_DEPARTURES, SLOW_START_STEADY_RATIO, SLOW_START_RAGGED_RATIO, SLOW_START_RAGGED_MIN_SHARE } from '../shared/rules/frequency.js';
 import {
   departuresInWindow,
@@ -25,6 +25,8 @@ import type { StretchPeriod } from './stretchPeriods.js';
 export interface StretchPeriodEdge extends PeriodEdge {
   /** #1276: the stretch the edge is read on: 'main', or a tail's index (a row's stretchIndex when its stretchRole is 'tail'). */
   stretch?: 'main' | number;
+  /** #1888: read on the main stretch, but trips that never serve its measuring stop run on past the time (short trips, NYC S44; another path, Bridgeport 5): it is for part of the route. */
+  partOfRoute?: true;
 }
 
 /**
@@ -308,6 +310,20 @@ export function periodLongGaps(times: readonly number[], start: number, end: num
   if (!steady || !long || long.length === 0) return null;
   const gap = Math.max(...long);
   return long.length === 2 ? { every: steady.every, gap, gaps: long } : { every: steady.every, gap };
+}
+
+/**
+ * CIV-6261 (Ryan, 2026-12-16, Metro Transit 54: "shouldn't it be 15 mins with one 23 minute wait or 30 min wait"): steady service
+ * whose only long wait (CIV-4837's test) starts in the period and ends after it, at its real length: 10:38 to 11:08 PM is 30, though
+ * the filter counts it only to 11 PM. It belongs to the period it starts in, so no wait is named twice. Null where service stops there
+ * (no later bus within PERIOD_COVERAGE_MAX_HEADWAY) or the period has a long wait inside it. Words only: no number rule reads it.
+ */
+export function periodWaitAcross(times: readonly number[], start: number, end: number): StretchPeriodGap | null {
+  const steady = steadyPeriodGaps(times, start, end);
+  if (!steady || steady.gaps.some(g => isLongWait(g, steady.every))) return null;
+  const inside = departuresInWindow(times, start, end, false);
+  const wait = Math.min(Infinity, ...times.filter(x => x >= end)) - inside[inside.length - 1];
+  return wait <= PERIOD_COVERAGE_MAX_HEADWAY && isLongWait(wait, steady.every) ? { every: steady.every, gap: wait } : null;
 }
 
 /** D6's steady-service checks: a period's gaps and median wait, or null where it is not steady service with gaps in it. */

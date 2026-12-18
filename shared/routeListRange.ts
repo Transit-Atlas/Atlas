@@ -87,7 +87,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
   const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
   const model = buildRouteCardModel({
     ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: undefined,
-    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, waitAcross: false,
   });
   const read = (bare: boolean) => {
     const shown: number[] = [];
@@ -235,7 +235,7 @@ export function cardRowLines(features: readonly ShapeProperties[], period: TimeP
   const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
   const model = buildRouteCardModel({
     ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: undefined,
-    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, waitAcross: false,
   });
   return model.groups.flatMap(group => group.rows.map(row => ({ feature: row.feature, irregular: row.display(null).value.rowNoRegular })));
 }

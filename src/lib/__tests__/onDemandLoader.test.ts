@@ -151,7 +151,7 @@ describe('ended zones on every surface', () => {
 });
 
 describe('zones that start on a later date (CIV-1753)', () => {
-  // Chandler Flex: 'Southwest Chandler' runs until 2026-12-31, the 2027 area from 2027-01-01.
+  // Chandler Flex: 'Southwest Chandler' runs until 2027-01-03, the 2027 area from 2027-01-04 (CIV-6317).
   const NOW = 'Southwest Chandler';
   const NEXT = 'Southwest Chandler, 2027 area';
   const built = (at: string) => {
@@ -172,14 +172,14 @@ describe('zones that start on a later date (CIV-1753)', () => {
     const { index, geometries } = built('2026-11-16T12:00:00Z');
     const area = (at: string) => applyOnDemand([], index, geometries, new Date(at)).find(a => a.slug === 'chandler-flex')!.onDemandServiceArea!;
     expect(names(area('2026-11-16T19:00:00Z'))).toEqual([NOW]);
-    expect(names(area('2027-01-01T06:59:00Z'))).toEqual([NOW]); // 11:59 PM Dec 31 in Phoenix
-    expect(names(area('2027-01-01T07:00:00Z'))).toEqual([NEXT]); // midnight Jan 1 in Phoenix
-    expect(Object.keys(area('2027-01-01T07:00:00Z').zoneMetadata ?? {})).toEqual([NEXT]);
-    expect(names(area('2027-01-02T19:00:00Z'))).toEqual([NEXT]);
+    expect(names(area('2027-01-04T06:59:00Z'))).toEqual([NOW]); // 11:59 PM Jan 3 in Phoenix
+    expect(names(area('2027-01-04T07:00:00Z'))).toEqual([NEXT]); // midnight Jan 4 in Phoenix
+    expect(Object.keys(area('2027-01-04T07:00:00Z').zoneMetadata ?? {})).toEqual([NEXT]);
+    expect(names(area('2027-01-05T19:00:00Z'))).toEqual([NEXT]);
   });
 
   it('still drops the ended area from a release built after the switch', () => {
-    const { geometries } = built('2027-01-02T19:00:00Z');
+    const { geometries } = built('2027-01-05T19:00:00Z');
     expect(names(geometries.get('chandler-flex')!)).toEqual([NEXT]);
   });
 });
