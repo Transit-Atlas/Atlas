@@ -39,6 +39,30 @@ describe('routePatternLabel (#720)', () => {
     expect(routePatternLabel([dir({ serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { midday: true }, headwayByPeriod: { ...none, midday: 30 } })])).toBe('Some days only');
   });
 
+  // #710: with published weekdays the card names them, in the on-demand hours' run form.
+  it('a Thu+Fri route names its days', () => {
+    expect(routePatternLabel([
+      dir({ serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { evening: true }, weekdayDays: ['Thursday', 'Friday'] }),
+      dir({ directionId: 1, serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { evening: true }, weekdayDays: ['Thursday', 'Friday'] }),
+    ])).toBe('Thu–Fri only');
+  });
+
+  it('a regular Wed-Fri route keeps its tier and names its days', () => {
+    expect(routePatternLabel([dir({ weekdayDays: ['Wednesday', 'Thursday', 'Friday'], headwayByPeriod: { ...none, midday: 15 } })])).toBe('Wed–Fri only');
+  });
+
+  it('non-consecutive days list singly, and a Friday-only route names its day', () => {
+    expect(routePatternLabel([dir({ serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { midday: true }, weekdayDays: ['Monday', 'Wednesday'] })])).toBe('Mon, Wed only');
+    expect(routePatternLabel([dir({ serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { evening: true }, weekdayDays: ['Friday'] })])).toBe('Fri only');
+  });
+
+  it('directions together covering the week name no days, and still read some days only when partial', () => {
+    expect(routePatternLabel([
+      dir({ serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { midday: true }, weekdayDays: ['Monday', 'Tuesday'] }),
+      dir({ directionId: 1, serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { midday: true }, weekdayDays: ['Wednesday', 'Thursday', 'Friday'] }),
+    ])).toBe('Some days only');
+  });
+
   it('an irregular route with no period reading is a few trips a day', () => {
     expect(routePatternLabel([dir({ serviceClass: 'irregular', tier: 'span' })])).toBe('A few trips a day');
   });

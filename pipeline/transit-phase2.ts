@@ -440,6 +440,16 @@ export function applyAnalysisCriteria(
         // runs on all five. A pattern of a full-week route keeps the typical served-day rollup.
         const partialWeekday = dayType === 'Weekday'
             && routeDirWeekdays(entries[0].result.route, entries[0].result.dir) < 3;
+        // The weekdays themselves, for the card, agency page and MCP to name (#710): the route
+        // direction's set above, published below five weekdays (a 3-4 day route keeps its tier
+        // and still says which days). Only where the set agrees with the count the partial
+        // decision read, so a supplied count that overrules the raw days publishes nothing.
+        const directionWeekdays = rawWeekdays.get(`${entries[0].result.route}::${entries[0].result.dir}`);
+        const publishedWeekdayDays = dayType === 'Weekday' && directionWeekdays != null
+            && directionWeekdays.size >= 1 && directionWeekdays.size < WEEKDAYS.length
+            && directionWeekdays.size === routeDirWeekdays(entries[0].result.route, entries[0].result.dir)
+            ? WEEKDAYS.filter(day => directionWeekdays.has(day))
+            : undefined;
         const repEntry = weekdayIndex != null && !partialWeekday
             ? entries.find(e => e.day === WEEKDAYS[weekdayIndex])!
             : representativeRollupEntry(entries);
@@ -500,6 +510,7 @@ export function applyAnalysisCriteria(
                 ? TIME_PERIODS.filter(p => ownServiceEntries.some(e =>
                     forCrossMidnightWindow(e.rawTimes, p.endHour * 60).some(t => t >= p.startHour * 60 && t < p.endHour * 60))).map(p => p.key)
                 : undefined,
+            weekdayDays: publishedWeekdayDays,
             previousNightTailOnly: previousNightTailOnly || undefined,
             // The rollup is rush-hour-only when every pattern-day it reads is (#720).
             rushHourOnly: classEntries.every(e => e.result.rushHourOnly) || undefined,

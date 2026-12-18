@@ -32,6 +32,18 @@ describe('agencyPageSummary', () => {
     expect(s.span).toEqual({ first: 6, last: 25 });
   });
 
+  // #710: a part-week route names its weekdays on the page; its numbers are unchanged.
+  it('records the weekdays a route runs on, below five', () => {
+    const s = agencyPageSummary([
+      line('A', 0, 10, { weekdayDays: ['Thursday', 'Friday'] }),
+      line('A', 1, 10, { weekdayDays: ['Thursday', 'Friday'] }),
+      line('B', 0, 8),
+    ], 'x', '2026-10-01');
+    expect(s.routes.find(r => r.name === 'A')?.weekdayDays).toEqual(['Thursday', 'Friday']);
+    expect(s.routes.find(r => r.name === 'A')?.midday).toBe(10);
+    expect(s.routes.find(r => r.name === 'B')?.weekdayDays).toBeUndefined();
+  });
+
   it('ignores other days and stops, and keeps routes with no midday service', () => {
     const s = agencyPageSummary([line('A', 0, 10), line('A', 1, 10), line('N', 0, null), line('S', 0, 5, { day: 'Saturday' }), { geometry: { type: 'Point' }, properties: { day: 'Weekday' } }], 'x', null);
     expect(s.routeCount).toBe(2);

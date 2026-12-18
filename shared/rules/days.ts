@@ -56,3 +56,35 @@ export function dayInSentence(day: DayType): string {
 export function isDayType(value: string): value is DayType {
   return value in DAY_PLURALS;
 }
+
+/**
+ * Short day runs in words, Monday first: consecutive days read as one run ("Mon–Thu"), single
+ * days stand alone, runs join with ", " ("Mon, Wed–Fri"), from SHORT_DAY_LABELS. Empty input
+ * reads ''. The form the on-demand hours already used (shared/onDemandAvailability weekDaysLabel).
+ */
+export function dayRunLabel(days: readonly DayName[]): string {
+  const indexes = [...new Set(days.map(day => ALL_DAYS.indexOf(day)))].filter(index => index >= 0).sort((a, b) => a - b);
+  const runs: number[][] = [];
+  for (const index of indexes) {
+    const run = runs[runs.length - 1];
+    if (run && run[run.length - 1] === index - 1) run.push(index); else runs.push([index]);
+  }
+  return runs.map(run => run.length === 1 ? SHORT_DAY_LABELS[run[0]] : `${SHORT_DAY_LABELS[run[0]]}–${SHORT_DAY_LABELS[run[run.length - 1]]}`).join(', ');
+}
+
+/** The weekdays a part-week route runs on, in the words a card or page shows it: "Thu–Fri only". */
+export function weekdayOnlyLabel(days: readonly DayName[]): string {
+  return `${dayRunLabel(days)} only`;
+}
+
+/**
+ * The weekdays a route runs on, from its rows' published weekdayDays (#710): the union over its
+ * directions and patterns, Monday first. Undefined when no row carries the field (older data, or
+ * a full-week route, which publishes none) or when the union is the whole week.
+ */
+export function routeWeekdayDays(rows: readonly { weekdayDays?: readonly DayName[] }[]): DayName[] | undefined {
+  const union = new Set<DayName>();
+  for (const row of rows) for (const day of row.weekdayDays ?? []) union.add(day);
+  if (union.size === 0 || union.size >= WEEKDAYS.length) return undefined;
+  return WEEKDAYS.filter(day => union.has(day));
+}
