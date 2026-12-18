@@ -25,6 +25,7 @@ import { resolveArchiveZip } from '../handcheck/resolve-archive-zip.js';
 import { loadLiveAgencyConfig } from './live-agency-config.js';
 import { torontoDate } from './live-fetch-archive.js';
 import { daysAfter } from '../../shared/routeMetrics.js';
+import { csvTextRows } from '../../shared/csvText.js';
 import { LIVE_SURFACE_PREFIX } from './live-store-surface-gtfs.js';
 
 /**
@@ -48,11 +49,7 @@ export function tripsTxtIds(text: string): Set<string> {
   // A probe row under the header alone, so a header-only file still reports a missing trip_id column. The parser
   // sets only the fields a row carries, so the probe needs a value under every header field (counted outside quotes).
   const head = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? '';
-  let fields = 1, quoted = false;
-  for (let i = 0; i < head.length; i++) {
-    if (head[i] === '"') { if (quoted && head[i + 1] === '"') i++; else quoted = !quoted; }
-    else if (head[i] === ',' && !quoted) fields++;
-  }
+  const fields = csvTextRows(head)[0]?.length ?? 1;
   const probe = parseCsvFirstRow(`${head}\n${Array.from({ length: fields }, () => 'p').join(',')}`);
   if (!probe || !('trip_id' in probe)) throw new Error('trips.txt has no trip_id column');
   return new Set(parseCsv<Record<string, string>>(text).map(r => r.trip_id ?? ''));

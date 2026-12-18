@@ -18,7 +18,7 @@ import { agencyKpiTiles } from '../../utils/liveAgencyKpi';
 import { weekNotComparableLine } from '../../utils/liveKpi';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { LIVE_AGENCY_URL, currentSearch, linkUpdate, readUrlParam, type LiveSort } from '../../../shared/urlSchema';
-import { nameCase } from '../../../shared/format';
+import { tidyStopName } from '../../../shared/liveStopName';
 import { liveStopName as stop, stretchLabel } from '../../../shared/stopLabel';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import LiveReportShell from './LiveReportShell';
@@ -153,7 +153,7 @@ function RoutesTable({ s }: { s: AgencySummary }) {
  */
 function LateStops({ s, rows }: { s: AgencySummary; rows: AgencyHotspotStop[] }) {
   if (!rows.length) return <p className="mt-3 text-sm text-[var(--text-muted)]">{LIVE_NO_STOP_TO_RANK_YET}</p>;
-  const spots = lateStopSpots(rows.map(r => ({ key: `${r.route}-${r.directionId}-${r.stopId}`, lonLat: r.lat != null && r.lon != null ? [r.lon, r.lat] : null, name: stop(r.name), line: `${r.route} ${nameCase(r.direction, 'liveStop')}: ${percentOrDash(r.lateShare)} late`, lateShare: r.lateShare })));
+  const spots = lateStopSpots(rows.map(r => ({ key: `${r.route}-${r.directionId}-${r.stopId}`, lonLat: r.lat != null && r.lon != null ? [r.lon, r.lat] : null, name: stop(r.name), line: `${r.route} ${tidyStopName(r.direction)}: ${percentOrDash(r.lateShare)} late`, lateShare: r.lateShare })));
   return <LateStopsMap spots={spots} routes={{ agency: s.agency }} label={`Map of the ${countOf(rows.length, 'stop')} most often late`} className="mt-6" />;
 }
 
@@ -171,9 +171,9 @@ function StretchTable({ s, rows, caption, valueHeader, format }: { s: AgencySumm
         defaultSort={valueHeader ? 'value' : undefined}
         rowKey={r => `${r.route}-${r.directionId}-${r.fromStopId}-${r.toStopId}`}
         columns={[
-          { key: 'stretch', header: STRETCH_COLUMN, rowHeader: true, width: FIRST_COL, className: 'font-normal break-words', cell: r => { const name = stretchLabel(nameCase(r.fromName, 'liveStop'), nameCase(r.toName, 'liveStop')); return <span title={name}>{name}</span>; } },
+          { key: 'stretch', header: STRETCH_COLUMN, rowHeader: true, width: FIRST_COL, className: 'font-normal break-words', cell: r => { const name = stretchLabel(tidyStopName(r.fromName), tidyStopName(r.toName)); return <span title={name}>{name}</span>; } },
           { key: 'route', header: ROUTE_COLUMN, width: ROUTE_COL, align: 'left' as const, className: 'truncate', cell: r => <HotspotRoute s={s} route={r.route} /> },
-          { key: 'dir', header: DIRECTION_LABEL, width: DIR_COL, align: 'left' as const, narrowHide: !!valueHeader, cell: r => nameCase(r.direction, 'liveStop') },
+          { key: 'dir', header: DIRECTION_LABEL, width: DIR_COL, align: 'left' as const, narrowHide: !!valueHeader, cell: r => tidyStopName(r.direction) },
           ...(valueHeader && format ? [{ key: 'value', header: valueHeader, width: FIGURE_COL, worst: (r: AgencyHotspotStretch) => r.value, cell: (r: AgencyHotspotStretch) => <span className="whitespace-nowrap">{format(r)}</span> }] : []),
         ]}
       />

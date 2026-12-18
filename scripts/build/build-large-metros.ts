@@ -18,7 +18,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { rankLargeMetros, parseCsv } from '../../shared/largeMetros';
+import { rankLargeMetros } from '../../shared/largeMetros';
+import { parseCsvText as parseCsv } from '../../shared/csvText';
 
 const DIR = 'shared/data/metro-population';
 const US_URL = 'https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/metro/totals/cbsa-est2024-alldata.csv';
