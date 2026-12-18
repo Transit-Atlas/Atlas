@@ -109,9 +109,9 @@ export function recentDateTimeText(value: string | null | undefined, now: Date =
 
 /**
  * CIV-6102: the one line for when an internal page's figures were read, the same words on Analytics, Build stats and
- * the MCP pages ("Updated Dec 15, 2026, 7:41 PM."), shown under the "On this page" menu's sections. A missing moment
- * says so plainly instead of showing no line.
+ * the MCP pages, in the words Ryan saw and moved ("Figures as of Dec 15, 2026, 7:41 PM."), shown under the "On this page"
+ * menu's sections. A missing moment says so plainly instead of showing no line.
  */
 export function figuresUpdatedLine(when: string | null | undefined): string {
-  return when ? `Updated ${when}.` : 'Updated time not recorded.';
+  return when ? `Figures as of ${when}.` : 'Figures as of: time not recorded.';
 }

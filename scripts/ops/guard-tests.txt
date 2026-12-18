@@ -441,6 +441,7 @@ src/pages/__tests__/docsParagraphGap-5761.test.ts
 src/pages/__tests__/figureGridOnly.test.ts
 src/pages/__tests__/figureTileShared-5591.test.ts
 src/pages/__tests__/mcpColumnWidths-5501.test.ts
+src/pages/__tests__/mcpFiguresUpdated-6102.test.tsx
 src/pages/__tests__/mcpQuestionsPage-5772.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
 src/pages/__tests__/mcpToolChart-5978.test.tsx
