@@ -40,7 +40,7 @@ describe('vehicles-only pills count and grey like Live\'s full card (CIV-6087, C
   });
   it('a mode with a vehicle out counts only the routes running, and picking it keeps to them', () => {
     const { result } = pills(['1', '501'], ['1', '501', '504']);
-    const tram = result.current.routeFilters.find(f => !f.disabled && f.count === 1);
+    const tram = result.current.routeFilters.find(f => !('disabled' in f && f.disabled) && f.count === 1);
     expect(tram).toBeDefined();
     act(() => result.current.setActiveFilter(tram!.key));
     expect(result.current.activeFilter).toBe(tram!.key);
