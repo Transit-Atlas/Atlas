@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Live splits its days like the map: Weekday, Saturday and Sunday**: Live's late figures and the MCP read Saturdays and Sundays apart instead of as one weekend, so Live and the map use the same days.
 - **Pages download the agency list once**: each part of a page that needed it fetched and read the same list again, so pages waited on repeats.
 - **Studio's Fleet and Schedules show the agency card's mode pills**: the pages opened with the card's top but none of its Subway, Streetcar or Express pills; picking one now keeps Fleet's map and Schedules' list to that mode.
 - **Cards no longer name an early bus that doesn't run**: where two buses come hours apart before the steady service, the card worked out one wrong time (9:35 AM at Aspen's Rubey Park), and now gives both, 9:05 AM and 1:20 PM.

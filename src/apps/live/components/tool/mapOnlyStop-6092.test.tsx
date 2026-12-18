@@ -11,7 +11,7 @@ const point = (stopId: string, stopName: string, lon: number) => ({ type: 'Featu
 const GEO = { type: 'FeatureCollection', features: [point('s0', 'Queen St West at Dufferin St', -79.43), point('4167', 'King St West at Dufferin St', -79.428)] };
 const counts = { n: 100, early: 10, onTime: 80, late: 10, earlyShare: 0.1, onTimeShare: 0.8, lateShare: 0.1, notLateShare: 0.9 };
 const block = { overall: counts, byHour: [], byDate: [], byDirection: { '0': counts } };
-const adherence = { timepoints: { all: block, weekday: block, weekend: block }, allStops: { all: block, weekday: block, weekend: block } };
+const adherence = { timepoints: { all: block, weekday: block, saturday: block, sunday: block }, allStops: { all: block, weekday: block, saturday: block, sunday: block } };
 const stops = ['Queen St West at Dufferin St', 'Queen St West at Shaw St'].map((name, i) => ({ stopId: `s${i}`, name, directionId: 0, order: i, n: 90, medianMin: 1, p90Min: 6, lateShare: 0.1, earlyShare: 0.1, ranked: true, lonLat: [-79.43 + i / 100, 43.64] }));
 const band = { stops, buildup: [], adherence };
 const v3 = {

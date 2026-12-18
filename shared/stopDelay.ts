@@ -7,7 +7,7 @@
 import { delayStatus } from './liveDelayStatus.js';
 import { median, percentile, projectRun, stopPassages, SEGMENT_DEFAULTS, type Pattern, type PositionSample, type StopPassage } from './segmentDelay.js';
 import { DEFAULT_ON_TIME_WINDOW, LIVE_MIN_SAMPLE, type OnTimeWindow } from './rules/live.js';
-import { isWeekendDate } from './rules/periods.js';
+import { dayTypeOfDate, type DayType } from './rules/days.js';
 import { latenessCounter, latenessStep, type Steps } from './liveCutoffs.js';
 
 export interface RunStopDelay {
@@ -117,19 +117,16 @@ export function adherenceReport(runs: readonly RunDelays[], options: { timepoint
 }
 
 /**
- * The same adherence over the whole set and split weekday (Monday to Friday) against weekend (Saturday and Sunday),
- * so a report's weekday/weekend figures come from this one tested split, never a filter copied into each caller.
+ * The same adherence over the whole set and split by the map's kinds of day (CIV-6367: Weekday, Saturday, Sunday, never
+ * one weekend), so a report's per-day figures come from this one tested split, never a filter copied into each caller.
  * `options` pass through to adherenceReport unchanged.
  */
 export function adherenceByDayKind(
   runs: readonly RunDelays[],
   options: { timepointsOnly?: boolean; tripStartsOnly?: boolean; window?: OnTimeWindow } = {},
-): { all: AdherenceReport; weekday: AdherenceReport; weekend: AdherenceReport } {
-  return {
-    all: adherenceReport(runs, options),
-    weekday: adherenceReport(runs.filter(r => !isWeekendDate(r.date)), options),
-    weekend: adherenceReport(runs.filter(r => isWeekendDate(r.date)), options),
-  };
+): { all: AdherenceReport; weekday: AdherenceReport; saturday: AdherenceReport; sunday: AdherenceReport } {
+  const of = (day: DayType) => adherenceReport(runs.filter(r => dayTypeOfDate(r.date) === day), options);
+  return { all: adherenceReport(runs, options), weekday: of('Weekday'), saturday: of('Saturday'), sunday: of('Sunday') };
 }
 
 /** Trip-start departures counted by lateness in half-minute steps, from the same departures adherenceReport's tripStartsOnly counts (CIV-1869). */
