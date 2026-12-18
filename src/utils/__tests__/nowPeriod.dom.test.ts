@@ -52,6 +52,9 @@ describe('the Time pickers\' Now (CIV-4422)', () => {
     expect(resolvePeriodSetting(NOW_PERIOD, 'America/Toronto', new Date('2026-12-08T05:30:00Z'))).toBe('late');
     expect(resolvePeriodSetting(NOW_PERIOD, 'America/Toronto', new Date('2026-12-08T07:30:00Z'))).toBe('overnight');
     expect(resolvePeriodSetting(NOW_PERIOD, 'America/Toronto', new Date('2026-12-08T11:30:00Z'))).toBe('amPeak');
+    // An unrecognized zone reads the viewer's clock instead of failing.
+    const at = new Date('2026-12-08T05:30:00Z');
+    expect(resolvePeriodSetting(NOW_PERIOD, 'Mars/Olympus', at)).toBe(resolvePeriodSetting(NOW_PERIOD, undefined, at));
     // And across midnight on the viewer's own clock.
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 7, 23, 59, 50));

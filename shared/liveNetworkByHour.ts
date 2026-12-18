@@ -12,8 +12,7 @@ import { dayTypeOfDow, type DayType } from './rules/days';
 import { SPARKLINE_HOURS, toGtfsHour } from './rules/periods';
 import { epochSecOfLocalWallTime } from './liveVehicleDelay';
 import type { LiveSnapshotV2 } from './liveContract';
-
-const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+import { localDate, localHour } from './liveAgencyConfig.js';
 
 export interface NetworkHourPlan {
   /** The service day read, YYYY-MM-DD in the agency's time zone. */
@@ -23,16 +22,11 @@ export interface NetworkHourPlan {
   slots: { hour: number; atSec: number }[];
 }
 
-/** The agency's local calendar date and weekday for an instant. */
-function localDate(epochSec: number, timeZone: string): { y: number; m: number; d: number; dow: number; hour: number } {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric' })
-    .formatToParts(new Date(epochSec * 1000)).map(p => [p.type, p.value]));
-  return { y: Number(parts.year), m: Number(parts.month), d: Number(parts.day), dow: DOW.indexOf(parts.weekday), hour: Number(parts.hour) % 24 };
-}
-
 /** The hours to read for the last complete service day of today's day type. */
 export function networkHourPlan(nowSec: number, timeZone: string, hours: readonly number[] = SPARKLINE_HOURS): NetworkHourPlan {
-  const now = localDate(nowSec, timeZone);
+  const nowMs = nowSec * 1000;
+  const [y, m, d] = localDate(nowMs, timeZone).split('-').map(Number);
+  const now = { y, m, d, hour: localHour(nowMs, timeZone) % 24 };
   // Today's service date: before 6 AM is still the previous day's service.
   const back = toGtfsHour(now.hour) >= 24 ? 1 : 0;
   // Noon UTC of a local date stays inside that date for every time zone Atlas records (UTC-10 to UTC+12).

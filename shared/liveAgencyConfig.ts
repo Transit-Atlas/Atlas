@@ -144,6 +144,12 @@ export function localMinute(ms: number, timeZone: string | undefined): number {
   return Number(fmt(minuteFmts, timeZone, { minute: 'numeric' }).format(ms));
 }
 
+const secondFmts = new Map<string | undefined, Intl.DateTimeFormat>();
+/** Local second of the minute (0-59) at an instant (ms). With no zone, the runtime's own clock. */
+export function localSecond(ms: number, timeZone: string | undefined): number {
+  return Number(fmt(secondFmts, timeZone, { second: 'numeric' }).format(ms));
+}
+
 /** Local day of the week (0 Sunday to 6 Saturday, as Date.getDay() numbers it) at an instant (ms). With no zone, the runtime's own clock. */
 export function localDow(ms: number, timeZone: string | undefined): number {
   return new Date(`${localDate(ms, timeZone)}T12:00:00Z`).getUTCDay();
