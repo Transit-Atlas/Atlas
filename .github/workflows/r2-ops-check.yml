@@ -7,9 +7,8 @@ name: "Monitor: daily R2 operations check"
 # Cloudflare, and prints no token. A hand run is a dry run unless dry_run is unticked; `day` checks an earlier day.
 
 on:
-  schedule:
-    # Cloudflare's day totals are complete a few hours after midnight UTC.
-    - cron: '40 6 * * *'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
     inputs:
       dry_run:

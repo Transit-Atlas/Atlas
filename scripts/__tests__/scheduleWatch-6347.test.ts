@@ -1,58 +1,61 @@
-// CIV-6347: on 2026-12-17 GitHub started no scheduled run from 01:07 UTC to past 14:00, and nothing noticed. The
-// Cloudflare cron now asks schedule-watch.yml hourly; when the scheduler is quiet for 3 hours it starts the missed
-// report jobs once and keeps one issue open for the hourly check-in.
+// CIV-6347, CIV-6370: GitHub's scheduler started nothing for 13+ hours on 2026-12-17 and 17+ hours that night. Timed
+// jobs now start from the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts); this watch, started hourly by both
+// schedulers, starts any job still without a run 30 minutes after its time and keeps one issue for the hourly check-in.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { MISSED_GRACE_MINUTES, MISSED_JOBS, SCHEDULE_ISSUE_TITLE, firstDailyCron, scheduleIssueBody, jobsToStart, schedulerQuiet, todayAt, type Run } from '../ops/schedule-watch';
+import { CRON_QUIET_HOURS, MISSED_GRACE_MINUTES, SCHEDULE_ISSUE_TITLE, cronQuiet, jobsToStart, scheduleIssueBody, watchMarks, type Run } from '../ops/schedule-watch';
 import { SCHEDULE_WATCH_MINUTE, dispatchScheduleWatch, workflowsFor } from '../../workers/daily-deploy-cron/src/index';
+import { TIMED_JOBS, lastDue } from '../../workers/daily-deploy-cron/src/timedJobs';
 
-const at = (h: number, m = 0) => Date.UTC(2026, 11, 17, h, m);
+const at = (h: number, m = 0, day = 17) => Date.UTC(2026, 11, day, h, m);
 const iso = (ms: number) => new Date(ms).toISOString();
-const firstAt = new Map(MISSED_JOBS.map(j => [j.workflow, todayAt(at(0), firstDailyCron(readFileSync(`.github/workflows/${j.workflow}`, 'utf8')))]));
 const runs = (entries: Record<string, Run[]>) => new Map(Object.entries(entries));
 const live = 'live-report-refresh.yml';
 const studio = 'studio-live-refresh.yml';
+const daily = TIMED_JOBS.filter(j => j.workflow === live || j.workflow === studio);
+const run = (ms: number, status = 'completed', event = 'workflow_dispatch'): Run => ({ created_at: iso(ms), status, event });
 
-describe('the scheduled-runs watch (CIV-6347)', () => {
-  it('calls the scheduler quiet after 3 hours with no scheduled run, as on 2026-12-17', () => {
-    expect(schedulerQuiet('2026-12-17T01:07:11Z', at(3, 0))).toBe(false);
-    expect(schedulerQuiet('2026-12-17T01:07:11Z', at(4, 8))).toBe(true);
-    expect(schedulerQuiet(null, at(4))).toBe(true);
+describe('the timed-jobs watch (CIV-6347, CIV-6370)', () => {
+  it('calls the Cloudflare cron quiet after 2 hours with no uptime check run', () => {
+    expect(CRON_QUIET_HOURS).toBe(2);
+    expect(cronQuiet(iso(at(12)), at(13, 30))).toBe(false);
+    expect(cronQuiet(iso(at(12)), at(14, 1))).toBe(true);
+    expect(cronQuiet(null, at(4))).toBe(true);
   });
 
-  it("reads each job's first daily schedule from its own workflow file", () => {
-    expect(firstDailyCron("on:\n  schedule:\n    - cron: '17 11 * * *'\n    - cron: '17 14 * * *'\n")).toEqual({ hour: 11, minute: 17 });
-    expect(new Date(firstAt.get(live)!).getUTCHours()).toBeGreaterThan(0);
-    expect(firstAt.get(studio)!).toBeGreaterThan(firstAt.get(live)!);
+  it("starts nothing before a job's time plus the grace, and the Live report first once it is", () => {
+    expect(jobsToStart(daily, runs({}), at(11, 20 + MISSED_GRACE_MINUTES - 1))).toEqual([]);
+    expect(jobsToStart(daily, runs({}), at(12, 35)).map(j => j.workflow)).toEqual([live]);
   });
 
-  it('starts nothing before a job is due, and the Live report first once it is', () => {
-    expect(jobsToStart(MISSED_JOBS, firstAt, runs({}), firstAt.get(live)! + (MISSED_GRACE_MINUTES - 1) * 60_000)).toEqual([]);
-    expect(jobsToStart(MISSED_JOBS, firstAt, runs({}), firstAt.get(studio)! + 60 * 60_000).map(j => j.workflow)).toEqual([live]);
+  it('starts each missed job once: a run since its time (the cron\'s, ours, or one by hand) stops a second start', () => {
+    const now = at(13, 35);
+    expect(jobsToStart(daily, runs({ [live]: [run(at(12, 35), 'in_progress')] }), now)).toEqual([]);
+    expect(jobsToStart(daily, runs({ [live]: [run(at(12, 35))] }), now).map(j => j.workflow)).toEqual([studio]);
+    expect(jobsToStart(daily, runs({ [live]: [run(at(12, 35))], [studio]: [run(at(13, 30), 'queued')] }), now)).toEqual([]);
+    // A GitHub-scheduled run from before the move, started on :17, counts for the cron's :20.
+    expect(jobsToStart(daily, runs({ [live]: [run(at(11, 17), 'completed', 'schedule')], [studio]: [run(at(11, 47), 'completed', 'schedule')] }), at(12, 35))).toEqual([]);
   });
 
-  it('starts each missed job once: a run since its schedule (ours, or one started by hand) stops a second start', () => {
-    const now = firstAt.get(studio)! + 2 * 60 * 60_000;
-    const liveRun = { created_at: iso(firstAt.get(live)! + 60 * 60_000), status: 'in_progress' };
-    expect(jobsToStart(MISSED_JOBS, firstAt, runs({ [live]: [liveRun] }), now)).toEqual([]);
-    expect(jobsToStart(MISSED_JOBS, firstAt, runs({ [live]: [{ ...liveRun, status: 'completed' }] }), now).map(j => j.workflow)).toEqual([studio]);
-    expect(jobsToStart(MISSED_JOBS, firstAt, runs({ [live]: [{ ...liveRun, status: 'completed' }], [studio]: [{ created_at: iso(now - 60_000), status: 'queued' }] }), now)).toEqual([]);
+  it("counts only a run since the job's latest time, never yesterday's or one another workflow started", () => {
+    expect(jobsToStart(daily, runs({ [live]: [run(at(19, 20, 16))] }), at(12, 35)).map(j => j.workflow)).toEqual([live]);
+    expect(jobsToStart(daily, runs({ [live]: [run(at(11, 25), 'completed', 'workflow_run')] }), at(12, 35)).map(j => j.workflow)).toEqual([live]);
   });
 
-  it("does not count yesterday's late run as today's", () => {
-    const now = firstAt.get(live)! + 60 * 60_000;
-    expect(jobsToStart(MISSED_JOBS, firstAt, runs({ [live]: [{ created_at: '2026-12-17T00:57:44Z', status: 'completed' }] }), now).map(j => j.workflow)).toEqual([live]);
+  it('a weekly job missed on Monday is started once later in the week, and one missed by more than 3 days waits', () => {
+    const weekly = TIMED_JOBS.filter(j => j.workflow === 'change-record-weekly.yml');
+    expect(lastDue(weekly[0], at(9, 0, 16))).toBe(Date.UTC(2026, 11, 14, 12, 5));
+    expect(jobsToStart(weekly, runs({}), at(9, 0, 16)).map(j => j.workflow)).toEqual(['change-record-weekly.yml']);
+    expect(jobsToStart(weekly, runs({}), at(13, 0, 17))).toEqual([]);
   });
 
-  it('publishes the jobs it starts', () => {
-    for (const job of MISSED_JOBS) expect(job.inputs, job.workflow).toEqual({ mode: 'publish' });
-  });
-
-  it('says what stopped and what it started in the one issue', () => {
-    const body = scheduleIssueBody('2026-12-17T01:07:11Z', [live], 'https://example.test/run');
+  it('says what it saw and what it started in the one issue', () => {
+    const body = scheduleIssueBody({ lastHeartbeat: '2026-12-17T01:07:11Z' }, [live], 'https://example.test/run');
     expect(body).toMatch(/since 2026-12-17T01:07:11Z/);
-    expect(body).toMatch(/Started once as publishes: live-report-refresh\.yml/);
-    expect(SCHEDULE_ISSUE_TITLE).toMatch(/scheduled runs/);
+    expect(body).toMatch(/missed at their time: live-report-refresh\.yml/);
+    expect(body).toContain(`<!-- schedule-watch: ${watchMarks(true, [live]).join(',')} -->`);
+    expect(watchMarks(false, [])).toEqual([]);
+    expect(SCHEDULE_ISSUE_TITLE).toMatch(/Timed jobs/);
   });
 });
 
@@ -76,9 +79,10 @@ describe('the Cloudflare cron asks the watch hourly (CIV-6347)', () => {
     expect(init.body).not.toMatch(/tok-secret/);
   });
 
-  it('has no GitHub schedule of its own, defaults a hand run to a dry run, and uses no new secret', () => {
-    expect(wf).not.toMatch(/^\s+schedule:/m);
+  it("also runs on GitHub's own hourly schedule (either scheduler alone keeps it going), defaults a hand run to a dry run, and uses no new secret", () => {
+    expect([...wf.matchAll(/^\s+- cron: '([^']+)'/gm)].map(m => m[1])).toEqual(['41 * * * *']);
     expect(wf).toMatch(/dry_run:[\s\S]*?default: true/);
+    expect(wf).toContain("DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}");
     expect([...wf.matchAll(/secrets\.(\w+)/g)].map(m => m[1]).sort()).toEqual(['ATLAS_INTERNAL_ISSUES_TOKEN', 'GITHUB_TOKEN']);
   });
 });
