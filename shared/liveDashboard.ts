@@ -17,7 +17,7 @@ import type { DeliveredHourDirection } from './routeMetrics.js';
 import { percentText, countText } from './numberText.js';
 import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS, NEAR_NORMAL_SPACING_LATE } from './rules/live.js';
 import { nearNormalSpacingLateText } from './noticeCopy/nearNormalSpacingLate.js';
-import { isHourInPeriod, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
+import { isHourInPeriod, isWeekendDate, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
 import type { CutoffCounts } from './liveCutoffs.js';
 
 export interface AdherenceCounts {
@@ -560,7 +560,7 @@ export function dailyNoise(daily: readonly number[], nThis: number, nLast: numbe
 }
 
 export type DayKind = 'all' | 'weekday' | 'weekend';
-export const isWeekendDate = (d: string) => { const g = new Date(`${d}T12:00:00Z`).getUTCDay(); return g === 0 || g === 6; };
+export { isWeekendDate };
 const ofKind = (d: string, kind: DayKind) => kind === 'all' || (kind === 'weekend') === isWeekendDate(d);
 
 /**
