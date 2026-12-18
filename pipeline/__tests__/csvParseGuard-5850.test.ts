@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseCsvRecords, parseCsvResult } from '../parseGtfs';
+import { csvTextRows, parseCsvText } from '../../shared/csvText';
 
 const SELF = 'pipeline/__tests__/csvParseGuard-5850.test.ts';
 const DIRECT_PARSE = /\bPapa\.parse\s*\(/;
@@ -27,7 +28,11 @@ const files = (dir: string): string[] => readdirSync(dir).flatMap(f => {
   const p = join(dir, f);
   return statSync(p).isDirectory() ? files(p) : /\.(tsx?|mjs|js)$/.test(f) ? [p] : [];
 });
-const scanned = ['pipeline', 'scripts', 'src', 'shared'].flatMap(files).filter(p => join(p) !== SELF);
+const scanned = ['pipeline', 'scripts', 'src', 'shared', 'mcp', 'local-api', 'workers'].flatMap(files).filter(p => join(p) !== SELF);
+
+/** The one browser-safe whole-text reader (shared/csvText.ts): a hand quoted-field state machine anywhere else is a copy. */
+const FIELD_ACCUM = /field \+=/;
+const FIELD_OK = new Set(['shared/csvText.ts']);
 
 describe('CSV goes through the shared parser (CIV-5850)', () => {
   it('no direct Papa.parse outside pipeline/parseGtfs.ts', () => {
@@ -37,6 +42,23 @@ describe('CSV goes through the shared parser (CIV-5850)', () => {
   it('no papaparse import outside pipeline/parseGtfs.ts (historyRouteSplits unparse excepted)', () => {
     const hits = scanned.filter(p => !IMPORT_OK.has(p) && STATIC_IMPORT.test(readFileSync(p, 'utf8')));
     expect(hits).toEqual([]);
+  });
+  it('no hand quoted-field parser outside shared/csvText.ts (the browser-safe reader)', () => {
+    const hits = scanned.filter(p => !FIELD_OK.has(p) && FIELD_ACCUM.test(readFileSync(p, 'utf8')));
+    expect(hits).toEqual([]);
+    expect(FIELD_ACCUM.test('else field += c;')).toBe(true);
+  });
+  it('the browser-safe reader keeps the dialect the small readers had: trim, BOM, quoted commas and newlines, short rows padded', () => {
+    expect(parseCsvText('\ufeffroute_id , route_short_name,route_long_name\r\n 1 ,"501","Queen, ""King"" car"\r\n\r\n2,,"Line\n2"\n3,only\n,,\n')).toEqual([
+      { route_id: '1', route_short_name: '501', route_long_name: 'Queen, "King" car' },
+      { route_id: '2', route_short_name: '', route_long_name: 'Line\n2' },
+      { route_id: '3', route_short_name: 'only', route_long_name: '' },
+    ]);
+    expect(parseCsvText('a,b\n1,"x')).toEqual([{ a: '1', b: 'x' }]);
+    expect(csvTextRows(' a ,"b, c"\n\n"x ""y""\nz",2\n')).toEqual([[' a ', 'b, c'], ['x "y"\nz', '2']]);
+    expect(parseCsvText('CBSA,NAME,LSAD,POPESTIMATE2024\n31080,"Los Angeles-Long Beach-Anaheim, CA",Metropolitan Statistical Area,12477757\n')).toEqual([
+      { CBSA: '31080', NAME: 'Los Angeles-Long Beach-Anaheim, CA', LSAD: 'Metropolitan Statistical Area', POPESTIMATE2024: '12477757' },
+    ]);
   });
   it('the patterns catch a direct parse and a static import, and let the shared helper through', () => {
     expect(DIRECT_PARSE.test('const rows = Papa.parse(text, {}).data;')).toBe(true);

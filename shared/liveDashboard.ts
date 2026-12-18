@@ -455,7 +455,7 @@ function laterThanEarlierHours(v3: LiveV3, band: DashboardBand): boolean {
  * ("On weekday middays"), under NEAR_NORMAL_SPACING_LATE. Live's and Studio's route cards and the MCP's route_reliability all
  * read it here. Null when any limit fails or the file has no weekday or gap figures. No figure changes.
  */
-export function nearNormalSpacingLateLine(v3: LiveV3, band: DashboardBand): string | null {
+export function nearNormalSpacingLateLine(v3: LiveV3, band: DashboardBand, vehicle: { one: string; many: string }): string | null {
   const w = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band)?.thisWeek;
   const b = w?.bunching;
   if (!w?.late || !b) return null;
@@ -463,7 +463,7 @@ export function nearNormalSpacingLateLine(v3: LiveV3, band: DashboardBand): stri
   const scheduled = b.scheduledGapMin, recorded = b.typicalGapMin;
   if (!scheduled || !recorded || scheduled > scheduledGapMaxMin || recorded > recordedGapMaxFactor * scheduled) return null;
   if (w.late.n < minTrips || w.late.share < lateShareMin || b.share > bunchedOrGappedShareMax) return null;
-  return nearNormalSpacingLateText({ band, recordedGapMin: recorded, scheduledGapMin: scheduled, mostLate: w.late.share > 0.5, fallsBehind: laterThanEarlierHours(v3, band) });
+  return nearNormalSpacingLateText({ band, recordedGapMin: recorded, scheduledGapMin: scheduled, mostLate: w.late.share > 0.5, fallsBehind: laterThanEarlierHours(v3, band), vehicle });
 }
 
 export const LINK_LABELS: Record<BunchingLinkKind, string> = {

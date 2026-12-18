@@ -17,7 +17,7 @@
  */
 import { dayHealth, daysAfter } from '../shared/routeMetrics';
 import { dayTypeOfDate } from '../shared/rules/days';
-import { localDate, localHour } from '../shared/liveAgencyConfig';
+import { localDate, localHour, serviceDateAtLocal } from '../shared/liveAgencyConfig';
 import { keySec } from '../shared/liveArchiveDay';
 import type { StudioLivePointer } from './studioLiveRun';
 
@@ -68,7 +68,7 @@ export function thinRecorderDays(minutesBySlug: ReadonlyMap<string, ReadonlyMap<
 
 /** The service date of an instant: the local date, a time before the service-day end counting for the day before (serviceDateOf). */
 const serviceDate = (ms: number, timeZone: string, endHour: number) =>
-  localHour(ms, timeZone) < endHour ? daysAfter(localDate(ms, timeZone), -1) : localDate(ms, timeZone);
+  serviceDateAtLocal(localDate(ms, timeZone), localHour(ms, timeZone), endHour);
 
 /** CIV-5064: an agency's last full service day at `now` (the one before the service day under way). */
 export function lastServiceDay(now: Date, timeZone: string, endHour: number): string {

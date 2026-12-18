@@ -171,6 +171,8 @@ const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
 if (dupes.length) throw new Error(`Call ids must be unique: ${[...new Set(dupes)].join(', ')}.`);
 if (roll) await takeSnapshot(roll);
 const split = buildSplit();
+// CIV-6370 fix 3: the answers are read from packs, the layout a release publishes, so a packing fault changes a pin.
+await (await import('../packFolder')).packFolder(split);
 const got = await runCalls(split, roll != null);
 const before = readPins(pinsDir);
 const diff = gateDiff(before, got, only ? new Set(only) : null);

@@ -26,6 +26,11 @@ on:
         options:
           - dry-run
           - publish
+      scheduled:
+        description: 'Set by the Cloudflare cron (CIV-6370): a timed run, which runs only while STUDIO_LIVE_DAILY is 1 and skips once that day''s refresh has succeeded.'
+        required: false
+        type: boolean
+        default: false
       verify-mcp:
         description: 'dry-run only (CIV-6363): also build the MCP Live files from a full analysis of their own and check every file matches'
         required: false
@@ -33,11 +38,8 @@ on:
         type: boolean
   # 11:47 UTC, after live-report-refresh (11:17) and off the :00/:30 rush. 14:47 and 19:47 UTC are backups (CIV-2177):
   # they run only when the day's refresh hasn't succeeded yet (the gate job).
-  schedule:
-    - cron: '47 11 * * *'
-    - cron: '47 14 * * *'
-    - cron: '47 19 * * *'
-
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
 permissions:
   contents: read
 
@@ -75,8 +77,10 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          # CIV-6370: a Cloudflare-started timed run counts as scheduled.
+          SCHEDULED: ${{ inputs.scheduled }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$SCHEDULED" != "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           start="$(date -u +%F)T11:00:00Z"
           [ "$(date -u +%H)" -lt 11 ] && start="$(date -u -d yesterday +%F)T11:00:00Z"
           # Only a publish counts: a dry run runs the same studio-live job (#1807).
@@ -92,7 +96,7 @@ jobs:
 
   studio-live:
     needs: gate
-    if: needs.gate.outputs.run == 'true' && (github.event_name != 'schedule' || vars.STUDIO_LIVE_DAILY == '1')
+    if: needs.gate.outputs.run == 'true' && ((github.event_name != 'schedule' && !inputs.scheduled) || vars.STUDIO_LIVE_DAILY == '1')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -105,6 +109,8 @@ jobs:
       R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
       # CIV-2186: the files go to the private Live bucket the Mac's read-only key reads (the hosted MCP's bucket, under studio-live/).
       MCP_LIVE_BUCKET: atlas-mcp-live
+      # CIV-6370: every Live fetch adds its R2 reads here; the last step prints the run's total (counts only).
+      LIVE_R2_READS_LOG: /tmp/live-r2-reads.jsonl
       # The write keys only when publishing from main; a dry run never sees them.
       R2_ACCESS_KEY_ID: ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && github.ref == 'refs/heads/main' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && github.ref == 'refs/heads/main' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
@@ -192,6 +198,10 @@ jobs:
       # CIV-3866: one open issue while any agency's build is 2+ days old or a recorder had a thin day yesterday, closed when
       # all is clear, so a stuck Live build shows within a day (the one-week bar, CIV-3490). Counts only (#1811). Runs even
       # when the build step failed part-way, if it got as far as writing the watch.
+      - name: Count the run's R2 reads of the Live recordings
+        if: always()
+        run: npx tsx scripts/ci/sum-r2-reads.ts "$LIVE_R2_READS_LOG"
+
       - name: Report stale builds and thin recorder days
         id: stale-report
         if: always() && env.MODE == 'publish'

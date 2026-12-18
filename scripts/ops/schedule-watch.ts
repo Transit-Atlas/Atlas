@@ -1,80 +1,75 @@
 /**
- * CIV-6347: an outside check on GitHub's scheduled runs. On 2026-12-17 no `schedule:` run started in the repo from
- * 01:07 UTC to past 14:00, though every workflow was active and GitHub posted no incident, and nothing noticed. The
- * Cloudflare Worker workers/daily-deploy-cron (whose own runs still started) dispatches this hourly through
- * .github/workflows/schedule-watch.yml.
- *
- * When no scheduled run has started for SCHEDULE_QUIET_HOURS:
- * - each report job in MISSED_JOBS whose first daily schedule (read from its own workflow file) has passed, with no run of
- *   it since then, is started once as a publish (a job with `after` waits until that job has finished a run since its
- *   own first schedule, so Studio Live reads the day's Live report);
- * - one issue in the private issues repo says so (scripts/ops/oneIssue.ts), which the manager's hourly check-in reads
- *   with the open issues. It closes when scheduled runs start again.
+ * CIV-6347, CIV-6370: the backstop for Atlas's timed jobs. GitHub's scheduler started nothing for 13+ hours on
+ * 2026-12-17 and for 17+ hours from 23:06 UTC that night, so every timed workflow now starts from the Cloudflare cron
+ * (workers/daily-deploy-cron/src/timedJobs.ts, TIMED_JOBS). This watch runs hourly from both schedulers (the Cloudflare
+ * cron at :35 and GitHub's own `schedule:` at :41, .github/workflows/schedule-watch.yml), so either one alone keeps it going:
+ * - each timed job with no run since its latest time, MISSED_GRACE_MINUTES after that time, is started once with the
+ *   cron's own inputs (a job in AFTER waits until that job has finished a run since its own time, so Studio Live reads
+ *   the day's Live report). A job more than CATCH_UP_HOURS late is left for its next time.
+ * - one issue in the private issues repo (scripts/ops/oneIssue.ts), read by the manager's hourly check-in, says when the
+ *   Cloudflare cron has started nothing for CRON_QUIET_HOURS (no uptime check run, which it starts every 15 minutes) or
+ *   when this watch had to start a job. It closes on the next check with neither.
  *
  *   npx tsx scripts/ops/schedule-watch.ts [--dry-run]   (--dry-run: print what it would start and post; do nothing)
  *
  * Tokens: GITHUB_TOKEN (the run's own: actions read and write on this repo) and ISSUES_TOKEN (the existing issues secret).
  * Neither is printed.
  */
-import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { CODE_REPO } from '../../shared/codeRepo.ts';
+import { TIMED_JOBS, lastDue, type TimedJob } from '../../workers/daily-deploy-cron/src/timedJobs.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
-export const SCHEDULE_QUIET_HOURS = 3;
-/** A missed job is started only this long after its first daily schedule, so a late-but-coming run gets its chance. */
+/** The cron starts the uptime check every 15 minutes; this long with none means the cron has stopped. */
+export const CRON_QUIET_HOURS = 2;
+export const CRON_HEARTBEAT = 'uptime-check.yml';
+/** A job is started only this long after its time, so a run the cron just started has its chance to show up. */
 export const MISSED_GRACE_MINUTES = 30;
-export const SCHEDULE_ISSUE_TITLE = 'GitHub scheduled runs have stopped';
-const QUIET_NAME = 'GitHub scheduled runs';
+/** A run this long before a job's time counts for it (a GitHub-scheduled run from before the move started on :00). */
+export const EARLY_MINUTES = 60;
+/** A job missed by more than this waits for its next time. */
+export const CATCH_UP_HOURS = 72;
+export const SCHEDULE_ISSUE_TITLE = 'Timed jobs did not start on time';
+const CRON_NAME = 'Cloudflare cron';
+/** CIV-6347's issue, from when this watched GitHub's scheduler: closed on the first check. */
+const OLD_ISSUE_TITLE = 'GitHub scheduled runs have stopped';
 
-export interface MissedJob { workflow: string; inputs: Record<string, string>; after?: string }
-/** The daily report jobs a quiet scheduler leaves stale (the check-in's Live refreshes, #1743). */
-export const MISSED_JOBS: readonly MissedJob[] = [
-  { workflow: 'live-report-refresh.yml', inputs: { mode: 'publish' } },
-  { workflow: 'studio-live-refresh.yml', inputs: { mode: 'publish' }, after: 'live-report-refresh.yml' },
-];
+/** Studio Live reads the day's Live report. */
+export const AFTER: Readonly<Record<string, string>> = { 'studio-live-refresh.yml': 'live-report-refresh.yml' };
 
-export interface Run { created_at: string; status: string }
+export interface Run { created_at: string; status: string; event: string }
+/** The runs that count as a job's timed run: started by a scheduler or by hand, not by another workflow finishing. */
+const counts = (r: Run) => r.event === 'workflow_dispatch' || r.event === 'schedule';
 
-/** The first `cron:` line of a workflow file, as UTC hour and minute; it must be a daily `M H * * *` line. */
-export function firstDailyCron(yaml: string): { hour: number; minute: number } {
-  const m = yaml.match(/^\s*-\s*cron:\s*['"](\d{1,2}) (\d{1,2}) \* \* \*['"]/m);
-  if (!m) throw new Error('no daily cron line');
-  return { minute: Number(m[1]), hour: Number(m[2]) };
+/** Whether the Cloudflare cron has stopped: no heartbeat run in CRON_QUIET_HOURS. */
+export function cronQuiet(lastHeartbeat: string | null, now: number): boolean {
+  return lastHeartbeat === null || now - Date.parse(lastHeartbeat) >= CRON_QUIET_HOURS * 3_600_000;
 }
 
-/** Today's (UTC) time of a daily schedule, in ms. */
-export function todayAt(now: number, at: { hour: number; minute: number }): number {
-  const d = new Date(now);
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), at.hour, at.minute);
-}
-
-/** Whether the scheduler has been quiet too long: no scheduled run started in SCHEDULE_QUIET_HOURS (or none on record). */
-export function schedulerQuiet(lastScheduled: string | null, now: number): boolean {
-  return lastScheduled === null || now - Date.parse(lastScheduled) >= SCHEDULE_QUIET_HOURS * 3_600_000;
-}
-
-/**
- * The jobs to start now: past their first daily schedule plus the grace, with no run of their own since that schedule,
- * and (with `after`) only once that job has finished a run since its own first schedule.
- */
-export function jobsToStart(jobs: readonly MissedJob[], firstAt: ReadonlyMap<string, number>, runs: ReadonlyMap<string, readonly Run[]>, now: number): MissedJob[] {
-  const since = (workflow: string) => (runs.get(workflow) ?? []).filter(r => Date.parse(r.created_at) >= firstAt.get(workflow)!);
+/** The jobs to start now: past their latest time plus the grace, within the catch-up window, with no run since that time. */
+export function jobsToStart(jobs: readonly TimedJob[], runs: ReadonlyMap<string, readonly Run[]>, now: number): TimedJob[] {
+  const since = (workflow: string, at: number) => (runs.get(workflow) ?? []).filter(r => counts(r) && Date.parse(r.created_at) >= at - EARLY_MINUTES * 60_000);
   return jobs.filter(job => {
-    if (now < firstAt.get(job.workflow)! + MISSED_GRACE_MINUTES * 60_000) return false;
-    if (since(job.workflow).length) return false;
-    return !job.after || since(job.after).some(r => r.status === 'completed');
+    const due = lastDue(job, now);
+    if (now < due + MISSED_GRACE_MINUTES * 60_000 || now - due > CATCH_UP_HOURS * 3_600_000) return false;
+    if (since(job.workflow, due).length) return false;
+    const after = AFTER[job.workflow] ? jobs.find(j => j.workflow === AFTER[job.workflow]) : undefined;
+    return !after || since(after.workflow, lastDue(after, now)).some(r => r.status === 'completed');
   });
 }
 
-export function scheduleIssueBody(lastScheduled: string | null, started: readonly string[], runUrl?: string): string {
+/** What the issue's marker records: the cron when it is quiet, and the jobs this check started. */
+export const watchMarks = (quiet: boolean, started: readonly string[]): string[] => [...(quiet ? [CRON_NAME] : []), ...started].sort();
+
+export function scheduleIssueBody(quiet: { lastHeartbeat: string | null } | null, started: readonly string[], runUrl?: string): string {
   return [
-    `No scheduled (\`schedule:\`) run has started in ${CODE_REPO} since ${lastScheduled ?? 'any run on record'} (UTC), over ${SCHEDULE_QUIET_HOURS} hours. GitHub's own crons are not firing; the Cloudflare cron's dispatched runs still do.`,
+    quiet
+      ? `The Cloudflare cron (workers/daily-deploy-cron) has started no ${CRON_HEARTBEAT} run since ${quiet.lastHeartbeat ?? 'any run on record'} (UTC), over ${CRON_QUIET_HOURS} hours: it starts every timed job, the daily deploy and this watch. GitHub's own schedule for this watch still runs it.`
+      : 'The Cloudflare cron is starting runs.',
     '',
-    started.length ? `Started once as publishes: ${started.join(', ')}.` : 'No missed report job needed starting on this check.',
-    'Other scheduled jobs (daily checks, backups) wait for GitHub; this issue closes when its scheduled runs start again.',
+    started.length ? `Started once by this watch, missed at their time: ${started.join(', ')}.` : 'No missed job needed starting on this check.',
     runUrl ? `\nCheck run: ${runUrl}` : '',
-    `\n<!-- schedule-watch: ${QUIET_NAME} -->`,
+    `\n<!-- schedule-watch: ${watchMarks(quiet !== null, started).join(',')} -->`,
   ].join('\n');
 }
 
@@ -90,41 +85,47 @@ async function actions(path: string, init?: RequestInit): Promise<Response> {
   return response;
 }
 
+const runsOf = async (workflow: string, created: string) =>
+  ((await (await actions(`/actions/workflows/${workflow}/runs?branch=main&created=>=${created}&per_page=50`)).json()) as { workflow_runs: Run[] }).workflow_runs;
+
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
   const now = Date.now();
-  const latest = (await (await actions('/actions/runs?event=schedule&per_page=1')).json()) as { workflow_runs: Run[] };
-  const lastScheduled = latest.workflow_runs[0]?.created_at ?? null;
-  const quiet = schedulerQuiet(lastScheduled, now);
-  console.log(`Last scheduled run started ${lastScheduled ?? 'never'}; ${quiet ? `quiet for ${SCHEDULE_QUIET_HOURS}+ hours` : 'the scheduler is firing'}.`);
+  const heartbeat = (await (await actions(`/actions/workflows/${CRON_HEARTBEAT}/runs?per_page=1`)).json()) as { workflow_runs: Run[] };
+  const lastHeartbeat = heartbeat.workflow_runs[0]?.created_at ?? null;
+  const quiet = cronQuiet(lastHeartbeat, now);
+  console.log(`Last ${CRON_HEARTBEAT} run started ${lastHeartbeat ?? 'never'}; ${quiet ? `the Cloudflare cron is quiet for ${CRON_QUIET_HOURS}+ hours` : 'the Cloudflare cron is firing'}.`);
 
-  let started: string[] = [];
-  if (quiet) {
-    const firstAt = new Map(MISSED_JOBS.map(j => [j.workflow, todayAt(now, firstDailyCron(readFileSync(`.github/workflows/${j.workflow}`, 'utf8')))]));
-    const runs = new Map<string, Run[]>();
-    for (const workflow of new Set(MISSED_JOBS.flatMap(j => [j.workflow, ...(j.after ? [j.after] : [])]))) {
-      const created = new Date(firstAt.get(workflow) ?? now).toISOString();
-      runs.set(workflow, ((await (await actions(`/actions/workflows/${workflow}/runs?branch=main&created=>=${created}&per_page=20`)).json()) as { workflow_runs: Run[] }).workflow_runs);
-    }
-    const due = jobsToStart(MISSED_JOBS, firstAt, runs, now);
-    for (const job of due) {
-      if (!dryRun) await actions(`/actions/workflows/${job.workflow}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: job.inputs }) });
-      console.log(`${dryRun ? 'Would start' : 'Started'} ${job.workflow} (${Object.entries(job.inputs).map(([k, v]) => `${k}=${v}`).join(', ')}).`);
-    }
-    started = due.map(j => j.workflow);
+  const runs = new Map<string, Run[]>();
+  const readable: TimedJob[] = [];
+  for (const job of TIMED_JOBS) {
+    // A job whose runs can't be read (a workflow not on main yet) is never started blind.
+    try {
+      runs.set(job.workflow, await runsOf(job.workflow, new Date(lastDue(job, now) - EARLY_MINUTES * 60_000).toISOString()));
+      readable.push(job);
+    } catch (error) { console.log(`::warning::${job.workflow}: ${error instanceof Error ? error.message : error}; not checked.`); }
   }
+  const due = jobsToStart(readable, runs, now);
+  for (const job of due) {
+    if (!dryRun) await actions(`/actions/workflows/${job.workflow}/dispatches`, { method: 'POST', body: JSON.stringify(job.inputs ? { ref: 'main', inputs: job.inputs } : { ref: 'main' }) });
+    console.log(`${dryRun ? 'Would start' : 'Started'} ${job.workflow}${job.inputs ? ` (${Object.entries(job.inputs).map(([k, v]) => `${k}=${v}`).join(', ')})` : ''}.`);
+  }
+  const started = due.map(j => j.workflow);
 
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
+  const marks = watchMarks(quiet, started);
   const open = dryRun ? null : await findOpenIssueByTitle(SCHEDULE_ISSUE_TITLE);
-  const action = oneIssueAction(quiet ? [QUIET_NAME] : [], open ? [QUIET_NAME] : null);
-  const body = scheduleIssueBody(lastScheduled, started, runUrl);
-  if (dryRun) { console.log(`Would ${action === 'none' ? 'do nothing to' : action} the issue.${quiet ? `\n\n${body}` : ''}`); return; }
-  // An open issue gets a comment each time a missed job is started, so the check-in sees it.
-  if (action === 'none' && open && started.length) {
-    await applyIssueAction('update', { title: SCHEDULE_ISSUE_TITLE, body, open, updateNote: `Started once: ${started.join(', ')}.${runUrl ? ` Run: ${runUrl}` : ''}`, closeNote: '' });
-    return;
-  }
-  await applyIssueAction(action, { title: SCHEDULE_ISSUE_TITLE, body, open, updateNote: '', closeNote: `Scheduled runs start again (latest ${lastScheduled}).${runUrl ? ` Run: ${runUrl}` : ''}` });
+  const before = open ? (/<!-- schedule-watch: ([^>]*) -->/.exec(open.body ?? '')?.[1].split(',').filter(Boolean) ?? []) : null;
+  const action = oneIssueAction(marks, before);
+  const body = scheduleIssueBody(quiet ? { lastHeartbeat } : null, started, runUrl);
+  const old = dryRun ? null : await findOpenIssueByTitle(OLD_ISSUE_TITLE);
+  if (old) await applyIssueAction('close', { title: OLD_ISSUE_TITLE, body: '', open: old, updateNote: '', closeNote: `Timed jobs now start from the Cloudflare cron, with this watch as the backstop (CIV-6370); "${SCHEDULE_ISSUE_TITLE}" takes over.` });
+  if (dryRun) { console.log(`Would ${action === 'none' ? 'do nothing to' : action} the issue.${marks.length ? `\n\n${body}` : ''}`); return; }
+  await applyIssueAction(action, {
+    title: SCHEDULE_ISSUE_TITLE, body, open,
+    updateNote: started.length ? `Started once: ${started.join(', ')}.${runUrl ? ` Run: ${runUrl}` : ''}` : `Updated.${runUrl ? ` Run: ${runUrl}` : ''}`,
+    closeNote: `Every timed job started on time.${runUrl ? ` Run: ${runUrl}` : ''}`,
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

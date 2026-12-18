@@ -11,23 +11,28 @@
  * Steps: route files (the release's own agency files, downloaded, or a local folder with --data-dir), History
  * (--history-file, else atlas/history-config.json read from the bucket, which build-history has just written), then
  * splitRelease.ts with that release id (it also builds the ranking index from the summaries it makes), the Live reliability files for each agency Live publishes (CIV-1860), then the
- * upload. manifest.json goes up last: the Worker counts a release as
+ * upload of the files the live release doesn't already serve with the same content (CIV-6257, CIV-6370: unchanged groups stay
+ * where they are and the manifest's `reuse` names their release). manifest.json goes up last: the Worker counts a release as
  * ready only once it exists. --dry-run builds everything and uploads nothing. A summary is written to
  * tmp/mcp-release/report.json.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { IMMUTABLE_CACHE_CONTROL, getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PublicUrl, r2PutFile } from '../pipeline/r2';
-import { MCP_UPLOAD_CONCURRENCY, uploadProblems } from './uploadCheck';
+import { getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PublicUrl, r2PutFile } from '../pipeline/r2';
+import { MCP_FILE_CACHE_SECONDS, MCP_UPLOAD_CONCURRENCY, type BuiltFile, type ListedFile } from './uploadCheck';
+import { planReuse, reuseHolders, servedFiles, servedProblems, type HeldFile } from './releaseReuse';
+import { MCP_PILOT_ORIGIN } from '../shared/mcpTesters';
+import { createHash } from 'node:crypto';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
-import { MCP_ROUTE_SIDECARS, splitPaths } from '../shared/mcpSplitStore';
+import { MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, mcpReuseGroup, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import { packFolder } from './packFolder';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
-import { releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
+import { WORKER_HEALTH_PATH, releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
 
 assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--timetable-prefix': 'value', '--live-release': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
 const args = process.argv.slice(2);
@@ -133,28 +138,117 @@ if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.st
 
 // Live figures (CIV-1860) are not in the release: they go to a private bucket (mcp/releaseLivePrivate.ts).
 
-// 4. Upload, manifest last.
+// 3b. CIV-6370 fix 3: each agency's per-route files (rows, timetable shards, History routes) go into one pack file per
+// agency, so a release writes about 2 objects an agency where it wrote one a route. Only once the hosted MCP reads packs
+// (its /health `reads`), since a manifest it can't follow would break every route answer; a dry run always packs, to count.
+// Every packed file is read back through the same reader the local server uses and must equal the file as built.
+const unpackedCount = (() => { let n = 0; const count = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) count(p); else n++; } }; count(out); return n; })();
+const packReason = dryRun ? null : await hostedMcpReads().then(r => (r?.includes(MCP_READS_PACKS) ? null : 'the hosted MCP does not report reading packs yet'), () => 'the hosted MCP did not answer');
+if (packReason) console.log(`Packs: not used (${packReason}); ${unpackedCount} files.`);
+else {
+  const p = await packFolder(out);
+  console.log(`Packs: ${p.before} files became ${p.after}; all ${p.packed} packed files read back as built.`);
+}
+
+// 4. Upload what changed, manifest last.
+// CIV-6257: the morning rebuild leaves unchanged files as the publish wrote them, so both write the same 5-minute cache (a
+// publish used to say "never changes", and a file skipped one morning and changed on a later one could then stay stale).
+// CIV-6370: a new release no longer uploads the file groups the live release already serves with the same content: its
+// manifest names the release that holds each such group (`reuse`), and readers fetch it there (urlReader).
+const manifestFile = join(out, splitPaths.manifest);
 const files: string[] = [];
 const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else files.push(relative(out, p)); } };
 walk(out);
 const bytes = files.reduce((n, f) => n + statSync(join(out, f)).size, 0);
 const prefix = releaseMcpPrefix(releaseId);
-// CIV-4852: a publish run's files are new and never change (immutable). --live-release rewrites a live release's files, so
-// they cache for 5 minutes only: the public address (the local server, the Worker without its binding) shows them soon.
-const cacheControl = liveRelease ? 'public, max-age=300' : IMMUTABLE_CACHE_CONTROL;
-const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort() };
-writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
+// CIV-4852: a live release's files are rewritten in place, so the public address (the local server, the Worker without its
+// binding) must show them soon.
+const cacheControl = `public, max-age=${MCP_FILE_CACHE_SECONDS}`;
+const body = files.filter(f => f !== splitPaths.manifest);
+const built: Map<string, BuiltFile> = new Map(body.map(f => {
+  const content = readFileSync(join(out, f));
+  return [f, { size: content.length, md5: createHash('md5').update(content).digest('hex') }];
+}));
+/** A release's mcp/ folder as R2 lists it now, by path under mcp/ (listed once per id; `fresh` lists again). */
+const listings = new Map<string, Map<string, ListedFile>>();
+async function listFolder(id: string, fresh = false): Promise<Map<string, ListedFile>> {
+  if (!fresh && listings.has(id)) return listings.get(id)!;
+  const base = `${releaseMcpPrefix(id)}/`;
+  const listed = new Map((await r2ListObjects(base)).map(o => [o.key.slice(base.length), { size: o.size, etag: o.etag }] as const));
+  listings.set(id, listed);
+  return listed;
+}
+const readManifest = async (id: string) => { const m = await r2Get(`${releaseMcpPrefix(id)}/${splitPaths.manifest}`); return m == null ? null : JSON.parse(m) as SplitManifest; };
+/** Why this run can't take files from the live release (so it uploads every changed file), or null when it can. */
+async function noReuseReason(liveId: string, liveManifest: SplitManifest | null, checkReader: boolean): Promise<string | null> {
+  if (!liveManifest) return `the live release ${liveId} has no MCP manifest`;
+  if (liveManifest.cacheSeconds !== MCP_FILE_CACHE_SECONDS) return `the live release's MCP files were not sent with the ${MCP_FILE_CACHE_SECONDS}-second cache`;
+  // Readers fetch a reused group from its holder only from this code on: never write a manifest the hosted MCP can't follow.
+  if (!checkReader) return null;
+  const reads = await hostedMcpReads().catch(() => null);
+  if (!reads?.includes(MCP_READS_REUSE)) return `the hosted MCP (${MCP_PILOT_ORIGIN}) does not report reading reused files yet`;
+  return null;
+}
+async function hostedMcpReads(): Promise<string[] | null> {
+  const res = await fetch(`${MCP_PILOT_ORIGIN}${WORKER_HEALTH_PATH}`, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) return null;
+  const reads = ((await res.json()) as { reads?: unknown }).reads;
+  return Array.isArray(reads) ? reads.filter((r): r is string => typeof r === 'string') : null;
+}
+/** What to upload: files the live release (or, with --live-release, this release itself) doesn't already serve as built. */
+async function plan(checkReader = true): Promise<{ send: string[]; reuse: Record<string, string>; kept: number; why: string | null }> {
+  const liveId = liveRelease ? releaseId : await livePointer().then(r => r.releaseId);
+  const liveManifest = await readManifest(liveId);
+  const why = await noReuseReason(liveId, liveManifest, checkReader);
+  const own = await listFolder(releaseId);
+  // CIV-6257: a folder whose files went up with another cache time is sent whole once. CIV-6370: a new release's folder
+  // with no manifest yet holds only what an earlier try of this same upload sent (a rerun after a failure, the publish
+  // retried), all with this cache time, so those files are not sent again: each key is written at most once per content.
+  const ownManifest = liveRelease ? liveManifest : await readManifest(releaseId);
+  const ownTrusted = ownManifest ? ownManifest.cacheSeconds === MCP_FILE_CACHE_SECONDS : !liveRelease && releaseId !== liveId;
+  const ownUsable = ownTrusted ? own : new Map<string, ListedFile>();
+  let earlier = new Map<string, HeldFile>();
+  if (!why) {
+    for (const id of [liveId, ...reuseHolders(liveManifest)]) await listFolder(id);
+    earlier = servedFiles(liveId, liveManifest!.reuse, id => listings.get(id) ?? new Map());
+  }
+  return { ...planReuse(releaseId, built, earlier, ownUsable), why };
+}
+const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort() } as Record<string, unknown>;
+const say = (p: Awaited<ReturnType<typeof plan>>) => {
+  const groups = Object.keys(p.reuse).length;
+  const reused = [...built.keys()].filter(f => { const g = mcpReuseGroup(f); return g != null && g in p.reuse; }).length;
+  Object.assign(report, { writes: p.send.length + 1, writesBefore: files.length, reusedGroups: groups, reusedFiles: reused, noReuse: p.why });
+  return `${p.send.length + 1} of ${files.length} MCP files to write (the manifest included); ${reused} files in ${groups} groups served from earlier releases, ${p.kept - reused} already in ${prefix}/ as built.${p.why ? ` No reuse: ${p.why}.` : ''}`;
+};
 if (dryRun) {
   console.log(`Dry run: ${files.length} MCP files (${report.megabytes} MB) built for ${releaseId}; would upload to ${prefix}/. Nothing uploaded.`);
+  // CIV-6370 fix 3: the object count with packs against the count without them.
+  report.unpackedFiles = unpackedCount;
+  console.log(`Dry run: packs make ${files.length} files of ${unpackedCount}.`);
+  const packsRead = await hostedMcpReads().catch(() => null);
+  if (!packsRead?.includes(MCP_READS_PACKS)) console.log(`Dry run: the hosted MCP does not report reading packs yet, so a publish now would not pack (${unpackedCount} files).`);
+  // CIV-6370: with read-only keys, what a publish (or with --live-release, the morning run) would write.
+  // The count leaves out the hosted-MCP check, which is said apart: a dry run shows what the change saves before it deploys.
+  try {
+    console.log(`Dry run: ${say(await plan(false))}`);
+    const reads = await hostedMcpReads().catch(() => null);
+    if (!reads?.includes(MCP_READS_REUSE)) console.log(`Dry run: the hosted MCP does not report reading reused files yet, so a publish now would write all ${files.length}.`);
+  } catch (e) { console.log(`Dry run: no write count (${(e as Error).message}).`); }
+  writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`Dry run: ${files.length} files, ${bytes} bytes. Keys:\n${files.map(f => `  ${prefix}/${f}`).join('\n')}`);
 } else {
-  const body = files.filter(f => f !== splitPaths.manifest);
-  await runWithConcurrency(body.map(f => async () => { await r2PutFile(`${prefix}/${f}`, join(out, f), 'application/json', { cacheControl }); }), MCP_UPLOAD_CONCURRENCY);
-  // CIV-5857: every file is in R2 at its built size before the manifest (which publish requires) goes up.
-  const listed = new Map((await r2ListObjects(`${prefix}/`)).map(o => [o.key, o.size]));
-  const problems = uploadProblems(new Map(body.map(f => [`${prefix}/${f}`, statSync(join(out, f)).size])), listed);
-  if (problems.length) throw new Error(`${problems.length} MCP files did not upload whole; no manifest written:\n${problems.slice(0, 50).join('\n')}`);
-  console.log(`Checked: all ${body.length} MCP files are in R2 at their built sizes.`);
-  await r2PutFile(`${prefix}/${splitPaths.manifest}`, join(out, splitPaths.manifest), 'application/json', { cacheControl });
-  console.log(`Uploaded ${files.length} MCP files (${report.megabytes} MB) to ${prefix}/.`);
+  const p = await plan();
+  console.log(say(p));
+  writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
+  await runWithConcurrency(p.send.map(f => async () => { await r2PutFile(`${prefix}/${f}`, join(out, f), 'application/json', { cacheControl }); }), MCP_UPLOAD_CONCURRENCY);
+  // CIV-5857: every built file, sent, skipped or reused, is in R2 as built before the manifest (which publish requires) goes up.
+  for (const id of [releaseId, ...new Set(Object.values(p.reuse))]) await listFolder(id, true);
+  const problems = servedProblems(releaseId, built, p.reuse, id => listings.get(id) ?? new Map());
+  if (problems.length) throw new Error(`${problems.length} MCP files are not in R2 as built; no manifest written:\n${problems.slice(0, 50).join('\n')}`);
+  console.log(`Checked: all ${body.length} MCP files are served as built.`);
+  const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as SplitManifest;
+  writeFileSync(manifestFile, JSON.stringify({ ...manifest, cacheSeconds: MCP_FILE_CACHE_SECONDS, ...(Object.keys(p.reuse).length ? { reuse: p.reuse } : {}) } satisfies SplitManifest));
+  await r2PutFile(`${prefix}/${splitPaths.manifest}`, manifestFile, 'application/json', { cacheControl });
+  console.log(`${prefix}/ serves this build's ${files.length} MCP files (${report.megabytes} MB).`);
 }

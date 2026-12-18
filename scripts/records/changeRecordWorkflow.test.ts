@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 
 /**
  * CIV-5570 guard: the change record must never fail or slow a publish, and must skip (with a warning) without its token.
@@ -95,8 +96,8 @@ describe('the weekly roll-up workflow (CIV-5570)', () => {
   const job = wf.jobs.rollup;
 
   it('runs Monday morning Toronto, and a roll-up that was not committed fails the run', () => {
-    const on = (load(read('.github/workflows/change-record-weekly.yml')) as { on: { schedule: Array<{ cron: string }> } }).on;
-    expect(on.schedule[0].cron).toMatch(/^0 (11|12|13) \* \* 1$/); // 07:00-09:00 Toronto in winter and summer
+    // CIV-6370: the Cloudflare cron starts it (timedJobs.ts); 07:05-09:05 Toronto in winter and summer.
+    expect(TIMED_JOBS.find(j => j.workflow === 'change-record-weekly.yml')).toMatchObject({ weekday: 1, hours: [expect.toSatisfy((h: number) => h >= 11 && h <= 13)] });
     expect(job['continue-on-error']).toBeFalsy();
     expect(job['timeout-minutes']).toBeLessThanOrEqual(30);
   });

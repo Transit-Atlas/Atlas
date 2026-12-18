@@ -1,14 +1,12 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): v3-core. Runs when the entry imports it; code moved verbatim.
 import { haversineM } from '../../../shared/shapeProjection.js';
 import { aggregateSegments, bandForHour, type TimeBand } from '../../../shared/segmentDelay.js';
-import { adherenceReport, delayBuildup, stopDelayStats, type RunDelays } from '../../../shared/stopDelay.js';
+import { adherenceByDayKind, delayBuildup, stopDelayStats, type RunDelays } from '../../../shared/stopDelay.js';
 import { bunchingLinks, bunchingProfile, stopBunching, type GapWindow } from '../../../shared/bunching.js';
 import { dayHealth, goodDates, keepGoodDays, limitCounts, serviceDatesReached, snapshotsPerDate } from '../../../shared/routeMetrics.js';
 import { stopsOffMainStretch, regularPatterns, RELIABLE_STOP_MIN_SHARE } from '../../../shared/mainStretch.js';
-import { LIVE_PERIOD_KEYS } from '../../../shared/rules/periods.js';
+import { LIVE_BANDS } from '../../../shared/rules/periods.js';
 import { LIVE_MIN_SAMPLE, LIVE_WINDOW_DAYS, SAME_STOP_M } from '../../../shared/rules/live.js';
-import { dayTypeOfDate, type DayType } from '../../../shared/rules/days.js';
-import type { AdherenceDays } from '../../../shared/liveDashboard.js';
 import { DAYS, MAX_DELAY_SEC, WINDOW, hourOf, partwayByDate } from './setup.js';
 import { patterns, scheduled, stopsById, timesByTrip, tripsPerShape } from './gtfs.js';
 import { holds, keptRuns, leftOutRuns, observations, runDelays, scheduleKeyForDate, serviceDateOf, shortTurnEvents, snapshotQuality, snapshotTimes, swapLog, partwayDuplicates } from './runs.js';
@@ -53,7 +51,7 @@ const limitCutoffs = { earlyAtOrBelowMin: WINDOW.earlyAtOrBelowMin, lateAtOrAbov
 export const windowLimits = limitCounts(limitInput, inWindow, limitCutoffs);
 export const goodLimits = limitCounts(limitInput, inGoodDays, limitCutoffs);
 export const nearCutoffShare = windowLimits.nearCutoffShare;
-export const BANDS: (TimeBand | 'all')[] = ['all', ...LIVE_PERIOD_KEYS];
+export const BANDS: readonly (TimeBand | 'all')[] = LIVE_BANDS;
 // B2 ranks only stops on a regular pattern (the main stretch's rule: 20%+ of the direction's trips), so a rare
 // diversion or odd pattern with a few late trips cannot top the list. Other stops are listed, not ranked.
 const regularStops = new Set<string>();
@@ -98,14 +96,11 @@ function stopsAndBuildup(rs: readonly RunDelays[]) {
   });
   return { stops, buildup };
 }
-// CIV-6367: all days and each of the map's kinds of day (DAY_TYPES), Saturday and Sunday apart.
-const adherenceFor = (rs: readonly RunDelays[]) => {
-  const set = (opts: { tripStartsOnly?: boolean }): AdherenceDays => {
-    const of = (day: DayType) => adherenceReport(rs.filter(r => dayTypeOfDate(r.date) === day), { ...opts, window: WINDOW });
-    return { all: adherenceReport(rs, { ...opts, window: WINDOW }), weekday: of('Weekday'), saturday: of('Saturday'), sunday: of('Sunday') };
-  };
-  return { timepoints: set({ tripStartsOnly: true }), allStops: set({}) };
-};
+// CIV-6367: all days and each of the map's kinds of day (DAY_TYPES), Saturday and Sunday apart (shared/stopDelay.ts).
+const adherenceFor = (rs: readonly RunDelays[]) => ({
+  timepoints: adherenceByDayKind(rs, { tripStartsOnly: true, window: WINDOW }),
+  allStops: adherenceByDayKind(rs, { window: WINDOW }),
+});
 // Every section can be filtered by time of day: the same analysis on the departures that fall in each period.
 const bandRuns = (band: TimeBand | 'all') => (band === 'all' ? goodRuns
   : goodRuns.map(r => ({ ...r, stops: r.stops.filter(x => bandForHour(x.hour) === band) })).filter(r => r.stops.length > 0));

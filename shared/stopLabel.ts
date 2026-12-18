@@ -1,7 +1,5 @@
-import { nameCase } from './format';
-
 export { shortStopName } from './liveStopName';
-import { shortStopName } from './liveStopName';
+import { shortStopName, tidyStopName } from './liveStopName';
 
 
 /**
@@ -84,4 +82,4 @@ export function streetJoin(name: string): string {
 }
 
 /** A stop as Live lists it: normal case, then the short name ("Bathurst", not "KING ST WEST AT BATHURST ST"), streets joined with "&". */
-export const liveStopName = (name: string): string => streetJoin(shortStopName(nameCase(name, 'liveStop')));
+export const liveStopName = (name: string): string => streetJoin(shortStopName(tidyStopName(name)));

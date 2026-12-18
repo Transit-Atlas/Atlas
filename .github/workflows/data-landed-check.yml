@@ -12,8 +12,8 @@ on:
   workflow_run:
     workflows: ["Feeds: download new feeds", "Data: rebuild and publish", "Data: publish a pending release after the daily deploy"]
     types: [completed]
-  schedule:
-    - cron: '30 15 * * *'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
     inputs:
       wait_for_run:

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LIVE_ARCHIVE_BUCKET, DEFAULT_SERVICE_DAY_END_HOUR, liveAgencyConfig, localDate, localHour, localServiceStart, serviceDateAtLocal } from '../../shared/liveAgencyConfig';
+import { readFileSync } from 'node:fs';
+import { DEFAULT_LIVE_ARCHIVE_BUCKET, DEFAULT_SERVICE_DAY_END_HOUR, liveAgencyConfig, localDate, localDow, localHour, localMinute, localSecond, localServiceStart, serviceDateAtLocal } from '../../shared/liveAgencyConfig';
 import { loadLiveAgencyConfig, loadTrafficSignals } from '../live/live-agency-config';
 import { serviceWindowFolders, torontoServiceStart } from '../live/live-fetch-archive';
 
@@ -61,6 +62,20 @@ describe('local time in the agency zone', () => {
   it('gives the local date and hour', () => {
     expect(localDate(Date.parse('2026-10-16T02:00:00Z'), 'America/Toronto')).toBe('2026-10-15');
     expect(localHour(Date.parse('2026-10-16T02:00:00Z'), 'America/Toronto')).toBe(22);
+  });
+  it('gives the local minute, second and weekday, midnight included', () => {
+    const ms = Date.parse('2026-10-16T02:34:56Z'); // 10:34:56 PM Thursday in Toronto (EDT)
+    expect([localHour(ms, 'America/Toronto'), localMinute(ms, 'America/Toronto'), localSecond(ms, 'America/Toronto'), localDow(ms, 'America/Toronto')]).toEqual([22, 34, 56, 4]);
+    const midnight = Date.parse('2026-11-22T05:00:00Z'); // 12:00:00 AM Sunday in Toronto (EST)
+    expect([localDate(midnight, 'America/Toronto'), localHour(midnight, 'America/Toronto'), localDow(midnight, 'America/Toronto')]).toEqual(['2026-11-22', 0, 0]);
+  });
+  it('is the one agency-clock home: the migrated readers build no Intl clock of their own', () => {
+    for (const f of ['shared/nowPeriod.ts', 'shared/liveVehicleDelay.ts', 'shared/liveNetworkByHour.ts', 'shared/onDemandAvailability.ts']) {
+      expect(readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), f).not.toContain('Intl.DateTimeFormat');
+    }
+    const mcpClock = readFileSync(new URL('../../mcp/nowClock.ts', import.meta.url), 'utf8');
+    expect(mcpClock).not.toContain('hour12');
+    expect(mcpClock).not.toContain('DOW.indexOf');
   });
   it('cuts today\'s archive folder at the agency\'s own day end', () => {
     const now = Date.parse('2026-12-01T15:00:00Z');

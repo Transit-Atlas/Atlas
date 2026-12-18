@@ -10,7 +10,7 @@ import { DEFAULT_R2_PUBLIC_URL } from '../shared/config';
 import { jsonOrNull } from '../shared/mcpSplitStore';
 import { liveReliabilityFile, type LiveReliabilityFile } from '../shared/liveReliability';
 import type { LiveV3 } from '../shared/liveDashboard';
-import type { AgencySummary } from '../shared/liveAgency';
+import { liveRouteMode, type AgencySummary } from '../shared/liveAgency';
 import type { LiveCoverage } from '../shared/liveCoverage';
 import { liveAnalysisReadable } from '../shared/liveAccess';
 
@@ -48,7 +48,10 @@ export const publishedLiveReader: LiveReader = {
   },
   async route(slug, route) {
     const r = await getJson<{ status: string; route: string; routeTitle: string; generatedAt: string; v3?: LiveV3 }>(`atlas/live/${slug}/${encodeURIComponent(route)}.json`);
-    return r?.v3 ? liveReliabilityFile(slug, r.route, r.routeTitle, r.generatedAt, r.v3) : null;
+    if (!r?.v3) return null;
+    // CIV-5991: the route's mode, for the vehicle word in its near-normal spacing line, from the agency summary ranking() reads too (cached).
+    const a = await getJson<{ status: string; summary?: AgencySummary }>(`atlas/live/${slug}/agency.json`);
+    return liveReliabilityFile(slug, r.route, r.routeTitle, r.generatedAt, r.v3, liveRouteMode(a?.summary, r.route));
   },
   // Coverage is written only to the private bucket (releaseLivePrivate.ts); the public files don't carry it.
   coverage: async () => null,

@@ -79,6 +79,7 @@ describe('liveVehicleDelay', () => {
 
   it('reads a wall time in its own zone, through the gap and the repeated hour', () => {
     expect(epochSecOfLocalWallTime({ year: 2026, month: 12, day: 2, hour: 8, minute: 30 }, 'America/Toronto')).toBe(Date.UTC(2026, 11, 2, 13, 30) / 1000);
+    expect(epochSecOfLocalWallTime({ year: 2026, month: 12, day: 2, hour: 8, minute: 30, second: 30 }, 'America/Toronto')).toBe(Date.UTC(2026, 11, 2, 13, 30, 30) / 1000);
     // 2:30 AM does not happen on spring-forward morning: the first moment after the gap.
     expect(epochSecOfLocalWallTime({ year: 2027, month: 3, day: 14, hour: 2, minute: 30 }, 'America/Toronto')).toBe(Date.UTC(2027, 2, 14, 7, 30) / 1000);
     // 1:30 AM happens twice in fall: the first pass (EDT).

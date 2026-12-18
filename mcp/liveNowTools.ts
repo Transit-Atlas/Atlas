@@ -10,6 +10,7 @@ import { clockMinutesBetween, clockTime } from '../shared/timeText';
 import { weekdayDate } from '../shared/dateText';
 import { serviceDayOf } from '../shared/serviceDay';
 import { agencyNow } from './nowClock';
+import { localParts } from '../shared/liveVehicleDelay';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY, periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
@@ -34,7 +35,7 @@ import { routeKeyForShortName } from '../shared/routeKey';
 import { routeDirectionOverrides } from '../shared/routeCardDirectionGroups';
 import { liveScheduledRows, notRunningLine, scheduledAtMinute } from '../shared/liveScheduledHeadway';
 import { liveDirectionName, liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../shared/liveGrouping';
-import { needPublicAgency, noExactRouteNameNote, type Args } from './toolHelpers';
+import { cutList, needPublicAgency, noExactRouteNameNote, type Args } from './toolHelpers';
 import { latestSnapshot } from '../shared/liveSource';
 import { liveRecorderFeed } from '../shared/liveRecorderFeeds';
 import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount';
@@ -71,9 +72,9 @@ const NOW_MEANING = {
 
 /** The agency's local clock: day of the week, hour and minutes after midnight. */
 function localClock(sec: number, timeZone: string) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(sec * 1000)).map(p => [p.type, p.value]));
-  const hour = Number(parts.hour) % 24, minute = Number(parts.minute);
-  return { dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday), hour, minutes: hour * 60 + minute, date: `${parts.year}-${parts.month}-${parts.day}` };
+  const p = localParts(sec, timeZone);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return { dow: new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(), hour: p.hour, minutes: p.hour * 60 + p.minute, date: `${p.year}-${pad(p.month)}-${pad(p.day)}` };
 }
 
 /** A reading's local day and time, from the shared date and time words (CIV-4001): "Thu, Dec 4, 5:40 PM". */
@@ -214,7 +215,7 @@ function arrivalSides(
       stop: s.name,
       routes: [...byRoute.entries()].map(([r, times]) => {
         const info = at.get(`${r}|${s.id}`);
-        const next = times.slice(0, n);
+        const next = cutList(times, n, t => t).rows;
         return {
           route: r, ...(info ? { towards: info.towards } : {}),
           arrivals: next.map(t => ({ inMin: Math.max(0, clockMinutesBetween(now, t)), at: clockAt(t) })),
@@ -352,7 +353,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // Station's streetcar platform is its seventh stop).
     const servesWanted = (x: { routeIds: string[] }) => !!wanted && x.routeIds.some(id => names.get(id)?.name === wanted.name);
     const sidesAll = [...m.at].sort((x, y) => Number(servesWanted(y)) - Number(servesWanted(x)));
-    const sides = sidesAll.slice(0, STOP_NOW_MAX_SIDES);
+    const sides = cutList(sidesAll, STOP_NOW_MAX_SIDES).rows;
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
     // CIV-5278 (Atlas-Internal#1637): a route asked for that doesn't stop here says so, with the closest stops it does use,

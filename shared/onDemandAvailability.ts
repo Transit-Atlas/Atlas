@@ -2,9 +2,10 @@ import type * as GeoJSON from 'geojson';
 import { type DayType } from './dayTypes.js';
 import { TIME_PERIODS, type PeriodKey } from './config.js';
 import { timeRange } from './timeText.js';
-import { DAY_TYPES, DAYS_SUNDAY_FIRST, SHORT_DAY_LABELS } from './rules/days.js';
+import { DAY_TYPES, SHORT_DAY_LABELS } from './rules/days.js';
 import { toGtfsHour } from './rules/periods.js';
 import { zoneCoveredBy } from './zoneGeometry.js';
+import { localDate, localDow, localHour } from './liveAgencyConfig.js';
 
 export type OnDemandPeriod = 'all' | PeriodKey;
 export interface OnDemandHours {
@@ -41,15 +42,14 @@ export function isFridayServiceDayIn(timeZone: string | null | undefined, now: D
   let hour = now.getHours();
   if (timeZone) {
     try {
-      const parts = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long', hour: 'numeric', hourCycle: 'h23' }).formatToParts(now);
-      dayIndex = DAYS_SUNDAY_FIRST.indexOf(parts.find(p => p.type === 'weekday')?.value as typeof DAYS_SUNDAY_FIRST[number]);
-      hour = Number(parts.find(p => p.type === 'hour')?.value) % 24;
+      dayIndex = localDow(now.getTime(), timeZone);
+      hour = localHour(now.getTime(), timeZone) % 24;
     } catch {
       // An unrecognized time zone falls back to the viewer's clock.
     }
   }
   const serviceDayIndex = toGtfsHour(hour) >= 24 ? (dayIndex + 6) % 7 : dayIndex;
-  return DAYS_SUNDAY_FIRST[serviceDayIndex] === 'Friday';
+  return serviceDayIndex === 5; // Friday, Sunday first
 }
 
 /** Unknown availability stays visible; authored schedules can opt into exact filtering. */
@@ -196,22 +196,11 @@ export function onDemandRunningState(
  * Earth to reach midnight, so a zone is never dropped before its last day has ended anywhere.
  */
 export function localDateIn(timeZone: string | null | undefined, now: Date = new Date()): string {
-  return dateFormatIn(timeZone || 'Etc/GMT+12').format(now);
-}
-
-/** #1697: one formatter per zone. Building one costs far more than using it, and the map asks once per agency at start. */
-const dateFormats = new Map<string, Intl.DateTimeFormat>();
-function dateFormatIn(timeZone: string): Intl.DateTimeFormat {
-  let format = dateFormats.get(timeZone);
-  if (!format) {
-    try {
-      format = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
-    } catch {
-      format = dateFormatIn('Etc/GMT+12');
-    }
-    dateFormats.set(timeZone, format);
+  try {
+    return localDate(now.getTime(), timeZone || 'Etc/GMT+12');
+  } catch {
+    return localDate(now.getTime(), 'Etc/GMT+12');
   }
-  return format;
 }
 
 /** The service without the named zones, their hours, and any stops tied only to them. */

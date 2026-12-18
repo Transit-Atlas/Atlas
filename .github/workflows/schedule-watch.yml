@@ -1,12 +1,16 @@
 name: "Monitor: scheduled runs still fire"
 
-# CIV-6347: on 2026-12-17 GitHub started no `schedule:` run from 01:07 UTC to past 14:00 and posted no incident. When no
-# scheduled run has started for 3 hours, this starts the day's missed report jobs once (Live report, then Studio Live)
-# and keeps one issue open in the private issues repo, which the manager's hourly check-in reads; it closes on recovery.
-# No `schedule:` here: the Cloudflare Worker workers/daily-deploy-cron starts it hourly through workflow_dispatch.
-# Secrets: ATLAS_INTERNAL_ISSUES_TOKEN (the existing issues token); the run's own GITHUB_TOKEN reads runs and starts jobs.
+# CIV-6347, CIV-6370: the backstop for the timed jobs, which start from the Cloudflare cron (workers/daily-deploy-cron,
+# src/timedJobs.ts) since GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18. Hourly, it starts once
+# any timed job with no run 30 minutes after its time (Studio Live only after the day's Live report), and keeps one issue
+# open in the private issues repo while the Cloudflare cron is quiet or a job had to be started; the manager's hourly
+# check-in reads it. Two schedulers start it, so either alone keeps it going: the Cloudflare cron at :35 and GitHub's own
+# schedule at :41. Secrets: ATLAS_INTERNAL_ISSUES_TOKEN (the existing issues token); the run's own GITHUB_TOKEN reads runs
+# and starts jobs.
 
 on:
+  schedule:
+    - cron: '41 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -38,6 +42,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          # A scheduled run is for real; a hand run defaults to a dry run.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then npx tsx scripts/ops/schedule-watch.ts --dry-run; else npx tsx scripts/ops/schedule-watch.ts; fi

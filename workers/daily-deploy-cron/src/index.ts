@@ -19,11 +19,15 @@
  * CIV-6347: the scheduled-runs watch (.github/workflows/schedule-watch.yml) is asked here every hour at :35. GitHub started
  * no `schedule:` run for 13+ hours on 2026-12-17; the watch starts the missed report jobs once and opens an issue.
  *
+ * CIV-6370: every other timed workflow starts here too, at its time (src/timedJobs.ts): GitHub's scheduler stalled again
+ * for 17+ hours from 23:06 UTC on 2026-12-17.
+ *
  * Secret (wrangler secret put GITHUB_DISPATCH_TOKEN): a fine-grained token for Transit-Atlas/Atlas with Actions: read and
  * write, nothing else. No HTTP route: only the cron starts a run.
  */
 
 import { CODE_REPO } from '../../../shared/codeRepo';
+import { timedJobsAt } from './timedJobs';
 
 interface Env {
   GITHUB_DISPATCH_TOKEN: string;
@@ -91,13 +95,15 @@ export function workflowsFor(scheduledTime: number): string[] {
   const sinceMorning = (at.getUTCHours() - DAILY_DEPLOY_UTC.hour + 24) % 24;
   const between = at.getUTCMinutes() === DAILY_DEPLOY_UTC.minute && sinceMorning >= DEPLOY_GAP_HOURS && sinceMorning <= 24 - DEPLOY_GAP_HOURS;
   const watch = at.getUTCMinutes() === SCHEDULE_WATCH_MINUTE;
-  return [UPTIME_CHECK, ...(watch ? [SCHEDULE_WATCH] : []), ...(between ? [DEPLOY_BETWEEN] : []), ...(refresh ? [REFRESH_MONDAY] : []), ...(daily ? [DAILY_DEPLOY] : []), ...(bank ? [MCP_BANK_WEEKLY] : [])];
+  return [UPTIME_CHECK, ...(watch ? [SCHEDULE_WATCH] : []), ...(between ? [DEPLOY_BETWEEN] : []), ...(refresh ? [REFRESH_MONDAY] : []), ...(daily ? [DAILY_DEPLOY] : []), ...(bank ? [MCP_BANK_WEEKLY] : []), ...timedJobsAt(scheduledTime).map(j => j.workflow)];
 }
 
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    const timed = new Map(timedJobsAt(controller.scheduledTime).map(j => [j.workflow, j]));
     const results = await Promise.allSettled(workflowsFor(controller.scheduledTime).map(async workflow => {
-      await (workflow === DAILY_DEPLOY ? dispatchDailyDeploy(env) : workflow === DEPLOY_BETWEEN ? dispatchDeployBetween(env) : workflow === REFRESH_MONDAY ? dispatchRefreshMonday(env) : workflow === MCP_BANK_WEEKLY ? dispatch(env, MCP_BANK_WEEKLY, undefined, fetch) : workflow === SCHEDULE_WATCH ? dispatchScheduleWatch(env) : dispatchUptimeCheck(env));
+      const job = timed.get(workflow);
+      await (job ? dispatch(env, workflow, job.inputs, fetch) : workflow === DAILY_DEPLOY ? dispatchDailyDeploy(env) : workflow === DEPLOY_BETWEEN ? dispatchDeployBetween(env) : workflow === REFRESH_MONDAY ? dispatchRefreshMonday(env) : workflow === MCP_BANK_WEEKLY ? dispatch(env, MCP_BANK_WEEKLY, undefined, fetch) : workflow === SCHEDULE_WATCH ? dispatchScheduleWatch(env) : dispatchUptimeCheck(env));
       console.log(`started ${workflow} on main`);
     }));
     const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');

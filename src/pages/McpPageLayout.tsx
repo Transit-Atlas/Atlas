@@ -39,7 +39,7 @@ export function useMcpFiguresReadReport(): (iso: string) => void {
 
 export default function McpPageLayout({ page, title, items = [], updated, figuresReadAt, onFiguresRead, children }: { page: string | null; title?: string; items?: readonly { id: string; label: string }[]; updated?: string; figuresReadAt?: string | null; onFiguresRead?: (iso: string) => void; children: ReactNode }) {
   const links = MCP_SUBPAGES.filter(p => p.href !== page).map(p => ({ href: p.href, label: p.label }));
-  // CIV-6102: the shared "Updated …" line under the menu's sections, from when the page's figures were read.
+  // CIV-6102: the shared "Figures as of …" line under the menu's sections, from when the page's figures were read.
   const updatedLine = updated ?? (figuresReadAt ? figuresUpdatedLine(recentDateTimeText(figuresReadAt) ?? figuresReadAt) : undefined);
   return (
     <DocsPageLayout width="wide" contents={{ title, items, links, updated: updatedLine, ...(page ? { back: { href: MCP_DOCS_PATH, label: PAGE_NAMES.mcpDocs } } : {}) }}>
