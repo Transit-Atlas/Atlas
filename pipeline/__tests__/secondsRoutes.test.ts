@@ -27,6 +27,24 @@ describe('secondsRoutes (#1824)', () => {
     expect(t2m(g.stopTimes![0].departure_time!)).toBe(20 * 60 + 5.5);
   });
 
+  it('leaves times with fewer than two colons untouched, and reads the first two fields of the rest', () => {
+    const g: Partial<GtfsData> = {
+      routes: [{ route_id: 'r', route_short_name: '9' }] as GtfsData['routes'],
+      trips: [{ trip_id: 'a', route_id: 'r' }] as GtfsData['trips'],
+      stopTimes: [
+        { trip_id: 'a', stop_id: 's', stop_sequence: '1', arrival_time: '08:00:00', departure_time: '08:00' },
+        { trip_id: 'a', stop_id: 's', stop_sequence: '1', arrival_time: '08:00:00', departure_time: ' 08:00:30 ' },
+        { trip_id: 'a', stop_id: 's', stop_sequence: '1', arrival_time: '08:00:00', departure_time: '' },
+        { trip_id: 'a', stop_id: 's', stop_sequence: '1', arrival_time: '08:00:00', departure_time: '0800' },
+        { trip_id: 'a', stop_id: 's', stop_sequence: '1', arrival_time: '08:00:00', departure_time: '08:00:30:99' },
+        { trip_id: 'a', stop_id: 's', stop_sequence: '1', arrival_time: '08:00:00', departure_time: '8:5:3' },
+      ] as GtfsData['stopTimes'],
+      frequencies: [],
+    };
+    dropFeedSeconds(g, undefined);
+    expect(g.stopTimes!.map(s => s.departure_time)).toEqual(['08:00', '08:00:00', '', '0800', '08:00:00', '8:5:00']);
+  });
+
   it('reads every time in whole minutes without a list, as main always has', () => {
     const g = feed();
     dropFeedSeconds(g, undefined);

@@ -5,6 +5,7 @@ import { listIn, MCP_TESTERS_API_URL } from '../../../shared/mcpTesters';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FETCH_TIMEOUT_MS } from '../../lib/cachedFetch';
+import type { LoadStatus } from '../../hooks/loadState.ts';
 import type { McpExternalQuestion, McpExternalQuestionPage } from '../../../shared/mcpLinks';
 import DataTable, { figureColumn, nameColumn, type DataTableColumn } from '../../components/ui/DataTable';
 import ScrollX from '../../components/ui/ScrollX';
@@ -24,7 +25,7 @@ const readPage = (d: unknown): McpExternalQuestionPage | null => {
  */
 export function useExternalQuestions() {
   const [pages, setPages] = useState<McpExternalQuestionPage[]>([]);
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [state, setState] = useState<LoadStatus>('loading');
   // CIV-6102: when the newest page landed, for the page's "Updated …" line.
   const [readAt, setReadAt] = useState<string | null>(null);
   const busy = useRef(false);

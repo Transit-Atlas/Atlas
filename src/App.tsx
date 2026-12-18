@@ -5,7 +5,7 @@ import { useUrlPathname } from './hooks/useUrlPathname';
 import ModeUnavailableNote from './components/ModeUnavailableNote';
 import { MAP_STATUS_SLOT, TRANSITION_BASE, TRANSITION_SLOW, Z_MAP_OVERLAY, Z_PANEL } from './styles';
 import { R2_PUBLIC_URL, FEATURES, FEATURE_ROUTES, ATLAS_MODE } from '../shared/config';
-import { loadAgencyCatalog, withArtifactUrls } from './hooks/useAgencies';
+import { loadAgencyCatalog, withArtifactUrls, type AgenciesLoadState } from './hooks/useAgencies.ts';
 import { useGroupSqueezed } from './hooks/useGroupSqueezed';
 import { isAgencyVisibleInBrowser } from '../shared/agencyVisibility';
 import { withoutLongEnded } from '../shared/feedAvailability';
@@ -143,7 +143,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
       .map(withArtifactUrls),
     [catalogAgencies, onDemandData.index, onDemandData.geometries],
   );
-  const [agenciesLoadState, setAgenciesLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [agenciesLoadState, setAgenciesLoadState] = useState<AgenciesLoadState>('loading');
   // History-eligible agencies come from the small committed list build-history writes, so the History tab
   // doesn't wait on (or download) the multi-megabyte history-config.json.
   const historyAgencySlugs = useMemo<Set<string> | null>(

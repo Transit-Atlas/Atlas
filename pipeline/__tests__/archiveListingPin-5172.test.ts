@@ -59,7 +59,10 @@ describe('one archive listing for both dry-run sides (CIV-5172)', () => {
     const reprocessStep = steps.findIndex(s => s.id === 'reprocess');
     expect(pin).toBeGreaterThan(-1);
     expect(pin).toBeLessThan(reprocessStep);
-    // The publish job never reads a pinned listing.
-    expect(JSON.stringify(rebuild.jobs.publish ?? {})).not.toContain('ARCHIVE_LISTING');
+    // CIV-6370: the publish job pins its own listing at its start (its lock, atlas-data-release, is the archive writer's
+    // too), never a dry run's.
+    const publish = JSON.stringify(rebuild.jobs.publish ?? {});
+    expect(publish).toContain('scripts/ops/pin-archive-listing.ts');
+    expect(publish).not.toContain('inputs.archive_listing');
   });
 });

@@ -37,6 +37,12 @@ describe('slow start: "every N from <time>" (CIV-1411)', () => {
     expect(slowStartEdge(halifax1, AM.start, AM.end, 30)).toEqual({ from: 390, every: 15, before: 30 });
   });
 
+  it('lists the buses before the steady run where their longest wait would point at one that does not run (CIV-6272)', () => {
+    // RFTA BRT toward West Glenwood at Rubey Park, weekday midday, 2026-12-16: 9:05, 1:20, then every 15 from 1:50 PM.
+    expect(slowStartEdge([545, 800, 830, 845, 860, 875, 890], 540, 900, 255)).toEqual({ from: 830, every: 15, before: 255, early: [545, 800] });
+    expect(slowStartEdge([360, 398, ...every(15, 413, 539)], AM.start, AM.end, 38)).toEqual({ from: 398, every: 15, before: 38 });
+  });
+
   it('is on unless switched off, and periodEdge reads it', () => {
     expect(periodEdge(line5, AM.start, AM.end, 20)?.from).toBeCloseTo(448.2, 1);
     vi.stubEnv('ATLAS_SLOW_START_FROM', '0');

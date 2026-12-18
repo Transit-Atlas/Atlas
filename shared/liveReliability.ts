@@ -17,6 +17,7 @@ import { round3, roundTenth } from './liveFormat';
 import { BUNCHING_WORST_STOPS_SHOWN } from './rules/limits';
 import { DEFAULT_CUTOFFS, bunchedText, earlyText, gappedText, lateText, type CutoffCounts } from './liveCutoffs';
 import type { DeliveredHourDirection } from './routeMetrics';
+import { vehicleModeWords } from './format';
 
 /** The time-of-day keys a reliability answer covers: the whole day, then Live's six periods (CIV-5478). */
 export const RELIABILITY_BANDS: readonly LiveFigureBand[] = ['all', ...LIVE_PERIOD_KEYS];
@@ -137,7 +138,7 @@ function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
 const goodDates = (v3: LiveV3) => v3.window.goodDates ?? v3.window.dates;
 
 /** Schedule against actual for one route, by time of day: late share, trip time, service delivered, this week and last, and the stops most often late. */
-export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {}): RouteReliability {
+export function routeReliability(input: LiveV3, opts: { lateStops?: number; /** CIV-5991: the route's GTFS route_type, for the vehicle word in the near-normal spacing line. */ routeType?: number } = {}): RouteReliability {
   // #1557: trip time over each direction's main pattern, as the Live page shows it, not every short or partial trip's average.
   const v3 = withMainPatternTrip(input);
   const n = opts.lateStops ?? 3;
@@ -147,7 +148,7 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {
     const week = weekForBand(v3.weekly, band);
     const stops = (v3.bands?.[band]?.stops ?? []).filter(s => s.ranked).sort((a, b) => b.lateShare - a.lateShare).slice(0, n);
     if (!week && !stops.length) continue;
-    const spacingLine = nearNormalSpacingLateLine(v3, band);
+    const spacingLine = nearNormalSpacingLateLine(v3, band, vehicleModeWords(opts.routeType));
     bands[band] = {
       thisWeek: weekFigures(week?.thisWeek),
       lastWeek: weekFigures(week?.lastWeek),
@@ -236,6 +237,6 @@ export interface LiveReliabilityFile {
   stopIdsOnMap?: true;
 }
 
-export function liveReliabilityFile(agency: string, route: string, routeTitle: string, generatedAt: string, v3: LiveV3): LiveReliabilityFile {
-  return { schema: 1, agency, route, routeTitle, generatedAt, reliability: routeReliability(v3), bunching: routeBunching(v3), ...(v3.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}) };
+export function liveReliabilityFile(agency: string, route: string, routeTitle: string, generatedAt: string, v3: LiveV3, routeType?: number): LiveReliabilityFile {
+  return { schema: 1, agency, route, routeTitle, generatedAt, reliability: routeReliability(v3, { routeType }), bunching: routeBunching(v3), ...(v3.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}) };
 }

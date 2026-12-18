@@ -4,7 +4,9 @@
  */
 import { r2Get, r2ListObjects, r2DeleteKeys } from './r2.js';
 import { RELEASE_HISTORY_KEY, parseReleaseHistory } from '../shared/releaseHistory.js';
-import { assertDeletableKeys, planReleasePrune, releaseIdOfKey, type PrunePlan } from './releasePrune.js';
+import { assertDeletableKeys, keysStillServed, planReleasePrune, releaseIdOfKey, type PrunePlan } from './releasePrune.js';
+import { releaseMcpPrefix } from '../shared/rules/paths.js';
+import type { SplitManifest } from '../shared/mcpSplitStore.js';
 import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
 
 export interface PruneResult {
@@ -41,10 +43,21 @@ export async function pruneOldReleases(opts: { dryRun: boolean }): Promise<Prune
     if (plan.delete.includes(id)) throw new Error(`atlas/release.json references ${id}, which the plan would delete; not pruning.`);
   }
 
-  const keys = plan.delete.flatMap(id => byId.get(id)!.keys);
+  // CIV-6370: file groups a kept (or newer, mid-upload) release serves from a pruned one stay. A kept release whose MCP
+  // manifest can't be read stops the prune, so nothing it might serve is deleted.
+  const reuse: Array<Record<string, string> | undefined> = [];
+  for (const id of [...plan.keep, ...plan.skippedNewer]) {
+    const raw = await r2Get(`${releaseMcpPrefix(id)}/manifest.json`);
+    if (raw == null) { if (plan.keep.includes(id) && byId.get(id)!.keys.some(k => k.startsWith(`${releaseMcpPrefix(id)}/`))) throw new Error(`${id} has MCP files but no MCP manifest; not pruning.`); continue; }
+    reuse.push((JSON.parse(raw) as SplitManifest).reuse);
+  }
+  const allKeys = plan.delete.flatMap(id => byId.get(id)!.keys);
+  const stillServed = keysStillServed(allKeys, reuse);
+  const keys = allKeys.filter(k => !stillServed.has(k));
+  if (stillServed.size) console.log(`  Keeping ${stillServed.size} MCP files of pruned releases that a kept release still serves.`);
   assertDeletableKeys(keys, plan);
   const bytesById: Record<string, number> = {};
-  for (const id of plan.delete) bytesById[id] = byId.get(id)!.bytes;
+  for (const id of plan.delete) bytesById[id] = byId.get(id)!.bytes; // includes any files kept for reuse
   const deletedBytes = Object.values(bytesById).reduce((a, b) => a + b, 0);
 
   console.log(`Release prune: live ${liveId}, keeping ${plan.keep.join(', ')}.`);

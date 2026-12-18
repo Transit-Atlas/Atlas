@@ -17,7 +17,7 @@ import type { DeliveredHourDirection } from './routeMetrics.js';
 import { percentText, countText } from './numberText.js';
 import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS, NEAR_NORMAL_SPACING_LATE } from './rules/live.js';
 import { nearNormalSpacingLateText } from './noticeCopy/nearNormalSpacingLate.js';
-import { isHourInPeriod, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
+import { isHourInPeriod, isWeekendDate, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
 import type { CutoffCounts } from './liveCutoffs.js';
 
 export interface AdherenceCounts {
@@ -440,7 +440,7 @@ function laterThanEarlierHours(v3: LiveV3, band: DashboardBand): boolean {
  * ("On weekday middays"), under NEAR_NORMAL_SPACING_LATE. Live's and Studio's route cards and the MCP's route_reliability all
  * read it here. Null when any limit fails or the file has no weekday or gap figures. No figure changes.
  */
-export function nearNormalSpacingLateLine(v3: LiveV3, band: DashboardBand): string | null {
+export function nearNormalSpacingLateLine(v3: LiveV3, band: DashboardBand, vehicle: { one: string; many: string }): string | null {
   const w = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band)?.thisWeek;
   const b = w?.bunching;
   if (!w?.late || !b) return null;
@@ -448,7 +448,7 @@ export function nearNormalSpacingLateLine(v3: LiveV3, band: DashboardBand): stri
   const scheduled = b.scheduledGapMin, recorded = b.typicalGapMin;
   if (!scheduled || !recorded || scheduled > scheduledGapMaxMin || recorded > recordedGapMaxFactor * scheduled) return null;
   if (w.late.n < minTrips || w.late.share < lateShareMin || b.share > bunchedOrGappedShareMax) return null;
-  return nearNormalSpacingLateText({ band, recordedGapMin: recorded, scheduledGapMin: scheduled, mostLate: w.late.share > 0.5, fallsBehind: laterThanEarlierHours(v3, band) });
+  return nearNormalSpacingLateText({ band, recordedGapMin: recorded, scheduledGapMin: scheduled, mostLate: w.late.share > 0.5, fallsBehind: laterThanEarlierHours(v3, band), vehicle });
 }
 
 export const LINK_LABELS: Record<BunchingLinkKind, string> = {
@@ -560,7 +560,7 @@ export function dailyNoise(daily: readonly number[], nThis: number, nLast: numbe
 }
 
 export type DayKind = 'all' | 'weekday' | 'weekend';
-export const isWeekendDate = (d: string) => { const g = new Date(`${d}T12:00:00Z`).getUTCDay(); return g === 0 || g === 6; };
+export { isWeekendDate };
 const ofKind = (d: string, kind: DayKind) => kind === 'all' || (kind === 'weekend') === isWeekendDate(d);
 
 /**

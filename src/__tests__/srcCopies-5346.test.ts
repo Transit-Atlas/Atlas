@@ -9,7 +9,6 @@ import { getAgencyBbox, viewportAgencySlugs } from '../hooks/useAgencyData';
 import { bboxInViewport, viewportCenter } from '../utils/agencySearch';
 import { featureBbox, inViewport } from '../hooks/useIntervalStats';
 import { featureInViewport, lonLatBboxInViewport } from '../utils/searchResults';
-import { getMapContextAgencies } from '../utils/mapContext';
 import { snapshotMonth } from '../utils/historyChart';
 import { cellSortValue } from '../components/ui/DataTable';
 import { SHORT_MONTHS } from '../../shared/dateText';
@@ -66,7 +65,7 @@ describe('box against the viewport (agencyLayerPrune, useAgencyData, agencySearc
   });
 });
 
-describe('feature box and viewport test (searchResults, useIntervalStats, mapContext)', () => {
+describe('feature box and viewport test (searchResults, useIntervalStats)', () => {
   const feature = (geometry: GeoJSON.Geometry | null) => ({ type: 'Feature', geometry, properties: {} }) as unknown as GeoJSON.Feature;
   it('boxes a point, a line, a multi-line and a geometry with no line', () => {
     expect(featureBbox(feature({ type: 'Point', coordinates: [-79.4, 43.6] }))).toEqual([-79.4, 43.6, -79.4, 43.6]);
@@ -82,21 +81,6 @@ describe('feature box and viewport test (searchResults, useIntervalStats, mapCon
     expect(inViewport(line, { s: 43, n: 43.59, w: -80, e: -79.4 })).toBe(false);
     expect(inViewport(line, { s: 43, n: 44, w: -79.29, e: -79 })).toBe(false);
     expect(inViewport(line, { s: 43, n: 44, w: -80, e: -79.41 })).toBe(false);
-  });
-  it('the map context counts a shape only when its box meets the viewport (a point, a line, an empty geometry)', () => {
-    const agencies = [agency('x', [43, -79])];
-    const row = (geometry: GeoJSON.Geometry, routeId: string) => ({ type: 'Feature', geometry, properties: { routeId, day: 'Weekday' } });
-    const layersX = { x: { type: 'FeatureCollection', features: [
-      row({ type: 'LineString', coordinates: [[-79.4, 43.6], [-79.3, 43.7]] }, 'touch'),
-      row({ type: 'LineString', coordinates: [[-80, 43], [-79.9, 43.1]] }, 'away'),
-      row({ type: 'LineString', coordinates: [] }, 'empty'),
-      row({ type: 'MultiLineString', coordinates: [[[-79.4, 43.6], [-79.31, 43.61]], [[-79.2, 43.69], [-79.1, 43.8]]] }, 'multi'),
-    ] } } as unknown as Record<string, GeoJSON.FeatureCollection>;
-    const keys = (bounds: { s: number; w: number; n: number; e: number }) => getMapContextAgencies(agencies, layersX, bounds, 'Weekday').flatMap(r => r.routes.map(x => x.shortName)).sort();
-    expect(keys({ s: 43.7, n: 44, w: -79.3, e: -79 })).toEqual(['multi', 'touch']);
-    expect(keys({ s: 43.71, n: 44, w: -79.3, e: -79 })).toEqual(['multi']);
-    expect(keys({ s: 43, n: 44, w: -79.15, e: -79 })).toEqual(['multi']);
-    expect(keys({ s: 43, n: 43.5, w: -79.15, e: -79 })).toEqual([]);
   });
 });
 

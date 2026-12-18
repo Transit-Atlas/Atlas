@@ -3,6 +3,9 @@
  * and the counting rules for the corrections that come from git and GitHub (the same rules as the 2026-12-14 study).
  */
 import type { ChangeRecord } from './changeRecord.js';
+import { localDate, localHour } from '../../shared/liveAgencyConfig.js';
+import { epochSecOfLocalWallTime, localParts } from '../../shared/liveVehicleDelay.js';
+import { daysAfter } from '../../shared/routeMetrics.js';
 
 const TORONTO = 'America/Toronto';
 
@@ -18,27 +21,19 @@ export interface Week {
 }
 
 function torontoParts(instant: Date): { ymd: string; hour: number } {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TORONTO, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
-    .formatToParts(instant).map(p => [p.type, p.value]));
-  return { ymd: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+  return { ymd: localDate(instant.getTime(), TORONTO), hour: localHour(instant.getTime(), TORONTO) };
 }
 
 /** The instant of 00:00 Toronto on a YYYY-MM-DD date (daylight saving included). */
 function torontoMidnight(ymd: string): Date {
   const [y, m, d] = ymd.split('-').map(Number);
-  // Midnight Toronto is 04:00 or 05:00 UTC; take the one that reads as hour 0 there.
-  for (const hour of [4, 5]) {
-    const candidate = new Date(Date.UTC(y, m - 1, d, hour));
-    const local = torontoParts(candidate);
-    if (local.ymd === ymd && local.hour === 0) return candidate;
-  }
-  throw new Error(`No Toronto midnight for ${ymd}`);
+  const at = epochSecOfLocalWallTime({ year: y, month: m, day: d, hour: 0, minute: 0 }, TORONTO);
+  const p = localParts(at, TORONTO);
+  if (p.year !== y || p.month !== m || p.day !== d || p.hour !== 0) throw new Error(`No Toronto midnight for ${ymd}`);
+  return new Date(at * 1000);
 }
 
-const addDays = (ymd: string, days: number): string => {
-  const [y, m, d] = ymd.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-};
+const addDays = (ymd: string, days: number): string => daysAfter(ymd, days);
 
 /** The ISO week label of a date (the week's Thursday decides the year). */
 export function isoWeekLabel(ymd: string): string {

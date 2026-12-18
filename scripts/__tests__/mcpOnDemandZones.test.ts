@@ -76,6 +76,29 @@ describe('on_demand_zones', () => {
     }
     expect((await call({ agency: 'Hamilton' })).zones[0]).not.toHaveProperty('lastDay');
   });
+  // CIV-6317: the card says no last day when a later zone takes over all of this one, and the answer agrees.
+  it('gives no last day when a later zone takes the whole zone over', async () => {
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, Record<string, unknown>> } }> };
+    const meta = index.services[0].area.zoneMetadata;
+    const geometry = Object.entries(files).find(([k]) => k.startsWith('v/v1/') && k !== 'v/v1/index.json')![1] as { features: Array<{ properties: { areaName: string } }> };
+    const pieces = geometry.features.filter(f => f.properties.areaName === 'East');
+    const later = pieces.map(f => ({ ...f, properties: { ...f.properties, areaName: 'East, later' } }));
+    meta.East.validUntil = '2099-01-22';
+    meta['East, later'] = { ...meta.East, validUntil: undefined, validFrom: '2099-01-23' };
+    try {
+      geometry.features.push(later[0]);
+      expect((await call({ agency: 'Hamilton' })).zones[0].lastDay).toBe('2099-01-22'); // one of its two pieces isn't covered
+      geometry.features.push(later[1]);
+      const zones = (await call({ agency: 'Hamilton' })).zones;
+      expect(zones[0].zone).toBe('East');
+      expect(zones[0]).not.toHaveProperty('lastDay');
+      expect(zones.map((z: { zone: string }) => z.zone)).not.toContain('East, later');
+    } finally {
+      geometry.features.splice(-2);
+      delete meta['East, later'];
+      delete meta.East.validUntil;
+    }
+  });
 
   it('lists every zone once, in the map card’s words, marked as beta', async () => {
     const r = await call({ agency: 'Hamilton' });

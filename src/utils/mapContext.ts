@@ -1,6 +1,4 @@
 import type { Agency } from '../App';
-import type { DayType } from '../../shared/dayTypes';
-import type { ViewportBounds } from '../hooks/useIntervalStats';
 import { buildRouteKey, dedupeRouteKeysByDisplay, splitRouteKey } from '../../shared/routeKey';
 import { compareAgencyName, compareRouteNumber } from './sortCompare';
 import { routeLabels } from '../../shared/format';
@@ -8,7 +6,6 @@ import { agencyNames } from '../../shared/agencyName';
 import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGroups';
 import { labelShortNameOf, type RouteLabel } from '../../shared/routeFacts';
 import { isInCardLayer } from './cardLayer';
-import { lonLatBboxInViewport } from './searchResults';
 
 export interface MapContextRoute {
   key: string;
@@ -113,64 +110,7 @@ function addMapContextFeature(
   routesByAgency.set(slug, routes);
 }
 
-function featureIntersectsBounds(feature: GeoJSON.Feature, bounds: ViewportBounds): boolean {
-  if (feature.geometry.type === 'Point') {
-    const [lon, lat] = feature.geometry.coordinates;
-    return lat >= bounds.s && lat <= bounds.n && lon >= bounds.w && lon <= bounds.e;
-  }
-
-  const coordinates = feature.geometry.type === 'LineString'
-    ? feature.geometry.coordinates
-    : feature.geometry.type === 'MultiLineString'
-      ? feature.geometry.coordinates.flat()
-      : [];
-  if (coordinates.length === 0) return false;
-
-  let minLon = Infinity;
-  let minLat = Infinity;
-  let maxLon = -Infinity;
-  let maxLat = -Infinity;
-  for (const [lon, lat] of coordinates) {
-    minLon = Math.min(minLon, lon);
-    minLat = Math.min(minLat, lat);
-    maxLon = Math.max(maxLon, lon);
-    maxLat = Math.max(maxLat, lat);
-  }
-
-  return lonLatBboxInViewport([minLon, minLat, maxLon, maxLat], bounds);
-}
-
-/** Count unique route shapes that intersect the current map viewport. */
-export function getMapContextAgencies(
-  agencies: Agency[],
-  layers: Record<string, GeoJSON.FeatureCollection>,
-  bounds: ViewportBounds | null,
-  day: DayType,
-): MapContextAgency[] {
-  if (!bounds) return [];
-
-  const routesByAgency = new Map<string, Map<string, MapContextRoute>>();
-  for (const [slug, collection] of Object.entries(layers)) {
-    if (slug.endsWith('-corridors')) continue;
-    for (const feature of collection.features) {
-      const properties = feature.properties as {
-        routeId?: string;
-        routeBranch?: string | null;
-        routeShortName?: string;
-        routeLongName?: string | null;
-        day?: DayType;
-      } | null;
-      if (!properties?.routeId || (properties.day !== undefined && properties.day !== day)) continue;
-      if (feature.geometry.type !== 'LineString' && feature.geometry.type !== 'MultiLineString') continue;
-      if (!featureIntersectsBounds(feature, bounds)) continue;
-      addMapContextFeature(agencies, routesByAgency, slug, feature as MapContextFeature);
-    }
-  }
-
-  return buildMapContextAgencies(agencies, routesByAgency);
-}
-
-/** Build the same context list from MapLibre's already-filtered rendered route features. */
+/** Build the context list from MapLibre's already-filtered rendered route features. */
 export function getMapContextAgenciesFromFeatures(
   agencies: Agency[],
   features: GeoJSON.Feature[],

@@ -1,6 +1,7 @@
+import { usePageSlug } from '../hooks/usePageSlug';
+import { AREA_PATH_PREFIX } from '../../shared/rules/paths';
 import { useEffect } from 'react';
 import AppLink from '../components/ui/AppLink';
-import { useParams } from 'react-router';
 import {
   areaAgencyRowHref,
   AREA_BAR_NOTE,
@@ -39,8 +40,8 @@ const loadDevData = (slug: string | undefined) => import('./areaPageDevData').th
 
 /** One metro area: its agencies side by side, with the numbers added up from the agency pages. */
 export default function AreaPage({ data: dataProp }: { data?: AreaPageData }) {
-  const params = useParams();
-  const { data, lookedUp } = useEmbeddedPageData(dataProp, params.slug, readEmbeddedData, loadDevData);
+  const slug = usePageSlug(AREA_PATH_PREFIX);
+  const { data, lookedUp } = useEmbeddedPageData(dataProp, slug, readEmbeddedData, loadDevData);
 
   useEffect(() => {
     if (!data) return;

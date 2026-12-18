@@ -27,6 +27,8 @@ export interface GtfsTrip {
     shape_id?: string;
     /** Optional agency/feed-specific branch or variant identifier. */
     route_variant?: string;
+    /** CIV-6260: the branch letter some agencies give in a column of their own (Metro Transit's 54M is "M" on route 54). */
+    branch_letter?: string;
     /**
      * Set by the pipeline (CIV-4022), never read from a feed: the trip's filled-in headsign names its last open stop, not
      * its own last stop (a closed layover), so it joins the pattern that already carries that name.

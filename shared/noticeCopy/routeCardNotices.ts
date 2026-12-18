@@ -2,7 +2,7 @@ import { agencyNames } from '../agencyName';
 import { agencyPossessiveSentenceStart } from '../agencyArticle';
 import { countOf, plural } from '../overflowText';
 import { delayAmount, headwayAbout, headwayOrBetter } from '../headwayText';
-import { shortDate } from '../dateText';
+import { monthDay, shortDate } from '../dateText';
 
 // N2 timetable-ended, N3 manual-timetable-ended
 /** Shared user-facing copy for every expired-feed notice. */
@@ -22,6 +22,12 @@ export function expiredFeedNotice(agencyName: string, expDateStr?: string, manua
   void manualFeedSource;
   return expiredFeedSentence(agencyName, expDateStr);
 }
+
+// N148 temporary-schedule (CIV-6069): the week the map reads is a holiday or break week for this route or agency. The one source for
+// the route card, the agency card and the MCP. `until` is the last day of the temporary schedule; with none known
+// there is no note (temporaryScheduleUntil).
+export const temporaryScheduleNotice = (subject: 'route' | 'agency', until: string): string =>
+  `This ${subject} is on a temporary schedule until ${monthDay(until)}.`;
 
 /**
  * A time range kept on one line in running text (#1133): no break at its dash ("7–" / "11 PM") or before
