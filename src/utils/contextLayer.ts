@@ -48,14 +48,6 @@ export const CONTEXT_COLOURS: Record<ContextMetric, readonly [string, string, st
 export const CONTEXT_NO_DATA_COLOUR = '#8b949e';
 export const CONTEXT_FILL_OPACITY = 0.38;
 
-/** The index (0-4) of the class a value falls in. Breaks are lower bounds: a value equal to a break is in the upper class. */
-export function contextClassIndex(metric: ContextMetric, value: number): number {
-  const breaks = CONTEXT_BREAKS[metric];
-  let i = 0;
-  while (i < breaks.length && value >= breaks[i]) i++;
-  return i;
-}
-
 export interface ContextProps {
   density?: number | null;
   income?: number | null;
