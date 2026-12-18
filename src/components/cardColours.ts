@@ -34,8 +34,6 @@ const grey = (tiers: Tiers): string => tiers[tiers.length - 1].color;
 export const productColour = (tiers: Tiers, product: Product): string => tiers[PRODUCT_PASTEL[product]].color;
 /** Rule 2: the home page's product cards, each in its product's pastel. */
 export const productCardColours = (tiers: Tiers, products: readonly Product[]): string[] => products.map(p => productColour(tiers, p));
-/** Rule 5: the Compare card beside them takes the next pastel after the last question card (CIV-6351). */
-export const compareCardColour = (tiers: Tiers): string => tiers[PASTELS[PASTELS.indexOf(QUESTION_TIERS[QUESTION_TIERS.length - 1]) + 1]].color;
 /** The question cards' colours (QUESTION_TIERS). */
 export const questionCardColours = (tiers: Tiers): string[] => QUESTION_TIERS.map(i => tiers[i].color);
 

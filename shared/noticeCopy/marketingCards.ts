@@ -17,19 +17,21 @@ import { AI_EXAMPLE_EXCHANGE, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '.
 
 /** About's Where / When / How often cards (CIV-1206 D), moved here from AboutPage.tsx unchanged. */
 export const ABOUT_QUESTIONS = [
-  // CIV-6353 (Ryan, 2026-12-17: "agency route stop at borders but atlas doesnt"): the marketing panel's top pick
-  // (_review/civ-6351/marketing-panel-borders.md), settled by Editorial under CIV-4304 (Atlas-Internal 9431bdf).
-  { title: 'Where', body: 'See routes across agency borders on one map, not just one agency’s.' },
+  { title: 'Where', body: 'See the routes and places connected by a network.' },
   { title: 'When', body: 'See what still runs in the morning, evening or overnight.' },
   { title: 'How often', body: 'Compare scheduled frequency without opening a schedule.' },
 ] as const;
 
 /**
- * CIV-6351 (Ryan, 2026-12-17: "We could mention Compare mode"): the fourth card beside Where / When / How often, for Compare,
- * with the "Try it" link (TRY_IT_LABEL, CIV-1999). Computers and tablets only, as Compare is. Words: the marketing panel's top
- * pick (_review/civ-6351/marketing-panel.md), settled by Editorial under CIV-4304 (Atlas-Internal 9431bdf).
+ * CIV-6351 / CIV-6353: two big feature cards under Where / When / How often, the shared FeatureCard the dev homepage's product
+ * cards use (Ryan, 2026-12-18: "I thought we could add a couple big card style cards like on the dev homepage instead of the
+ * minis ngl"). Their lines are the marketing panel's top picks, settled by Editorial under CIV-4304 (Atlas-Internal 9431bdf):
+ * Compare (Ryan, 2026-12-17: "We could mention Compare mode"), with the "Try it" link (TRY_IT_LABEL, CIV-1999), computers and
+ * tablets only as Compare is; agency borders (Ryan, 2026-12-17: "agency route stop at borders but atlas doesnt"), linking to the
+ * map. Not asked for: the borders card's title, new because a big card needs one; it goes to Editorial.
  */
 export const ABOUT_COMPARE_CARD = { title: 'Side by side', body: 'Put two maps side by side, each with its own day and time.' } as const;
+export const ABOUT_BORDERS_CARD = { title: 'Across agency borders', body: 'See routes across agency borders on one map, not just one agency’s.' } as const;
 
 /** About's research section heading, moved here from AboutPage.tsx unchanged ("Explore Our Research"). */
 export const ABOUT_RESEARCH_HEADING = `Explore Our ${PAGE_NAMES.research}`;
@@ -52,7 +54,10 @@ export const LIVE_RAN_CLAUSE = `${LIVE_AGENCIES}, ${LIVE_RAN}`;
 // line, word for word (2026-12-15): "There's the schedule. Then there's what happens on the street." It covers schedules and
 // Live's recordings without a qualifier; Live's scope stays in the line under it (aboutIntro).
 const ABOUT_HEADLINE_LINE = 'There’s the schedule. Then there’s what happens on the street.';
-export const aboutHeadline = (_live: boolean): string => ABOUT_HEADLINE_LINE;
+/** CIV-6351: where Live is off (the public site), Ryan picked the hero line, word for word (2026-12-18): "Every agency's schedule,
+ *  on one map." Beta and dev, with Live on, keep his line above. */
+const ABOUT_HEADLINE_NO_LIVE = 'Every agency’s schedule, on one map.';
+export const aboutHeadline = (live: boolean): string => (live ? ABOUT_HEADLINE_LINE : ABOUT_HEADLINE_NO_LIVE);
 export const ABOUT_HEADLINE = aboutHeadline(FEATURES.live);
 /** The About hero's line under the headline (CIV-5753): the panel's top pick where Live shows, else ATLAS_MAP_SUMMARY. */
 export const aboutIntro = (live: boolean): string => live ? `Atlas puts every agency’s published schedules on one map, by frequency, time of day and place, and adds ${LIVE_RAN} ${LIVE_AGENCIES}.` : ATLAS_MAP_SUMMARY;

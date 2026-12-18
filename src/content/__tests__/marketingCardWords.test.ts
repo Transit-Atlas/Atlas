@@ -187,3 +187,12 @@ describe('marketing cards never compare the AI tool to a colleague (CIV-5811)', 
     expect(ASK_LIKE_A_PERSON.test('Send a colleague the exact map you’re looking at.')).toBe(false);
   });
 });
+
+// CIV-6351: Ryan picked the public hero line, word for word (2026-12-18): "Every agency's schedule, on one map." It shows where Live
+// is off (the public site); beta and dev, with Live on, keep his earlier line.
+describe('the public hero line is Ryan\'s pick (CIV-6351)', () => {
+  it('reads his words with Live off, and his earlier line with Live on', () => {
+    expect(aboutHeadline(false)).toBe('Every agency’s schedule, on one map.');
+    expect(aboutHeadline(true)).toBe('There’s the schedule. Then there’s what happens on the street.');
+  });
+});

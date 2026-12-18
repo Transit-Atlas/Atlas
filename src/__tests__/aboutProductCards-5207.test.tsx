@@ -17,3 +17,19 @@ describe('About product cards are the shared feature card (CIV-5207)', () => {
     expect(section).not.toMatch(/<Card\b|pictureSize|grid-cols-|aspect-/);
   });
 });
+
+// CIV-6351 / CIV-6353 (Ryan, 2026-12-18: "I thought we could add a couple big card style cards like on the dev homepage instead
+// of the minis ngl"): the public home page's Compare and agency-borders points are the same shared FeatureCard, never a Card copy.
+describe('the public home page\'s big cards are the shared feature card (CIV-6351)', () => {
+  it('Compare and agency borders are FeatureCards on the shared list, and no mini card for them is left', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/pages/AboutPage.tsx'), 'utf8');
+    const start = src.indexOf('data-about-big-cards');
+    const section = src.slice(start, src.indexOf('</div>', start));
+    expect(section).toContain('FEATURE_CARD_SIZES.full.list');
+    expect(section).toContain('<FeatureCard ');
+    expect(section).not.toMatch(/<Card\b|grid-cols-|aspect-/);
+    expect(src).toMatch(/ABOUT_BORDERS_CARD, picture: 'card-agency'/);
+    expect(src).toMatch(/ABOUT_COMPARE_CARD, picture: 'card-compare'/);
+    expect(src).not.toMatch(/data-compare-card|compareCardColour/);
+  });
+});
