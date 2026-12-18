@@ -34,14 +34,15 @@ jobs:
       - name: Type check the Worker
         run: npx tsc --noEmit -p tsconfig.workers.json
       # The Vercel build's command and public settings. No Google Analytics ID: test visits are never counted.
-      # VERCEL stays unset, so the app shell stays at dist/index.html and answers "/" itself (step 2 adds link previews).
+      # CIV-6008: VERCEL=1 builds Vercel's layout (the app shell at dist/app.html, scripts/vercel-root-shell.mjs), so
+      # vercel.json's rewrites answer "/" here too, link previews included.
       # GITHUB_ACTIONS is unset because vite.config.ts builds for /Atlas/ when it is there (CIV-5051).
       - name: Build the public site
         env:
           VITE_SITE_HOST: cloudflare
         run: |
           set -euo pipefail
-          VITE_R2_PUBLIC_URL="$SITE_TEST_DATA_URL" VITE_PMTILES_PUBLIC_URL="$SITE_TEST_DATA_URL" VERCEL_GIT_COMMIT_SHA="$GITHUB_SHA" \
+          VITE_R2_PUBLIC_URL="$SITE_TEST_DATA_URL" VITE_PMTILES_PUBLIC_URL="$SITE_TEST_DATA_URL" VERCEL_GIT_COMMIT_SHA="$GITHUB_SHA" VERCEL=1 \
             env -u GITHUB_ACTIONS npm run build:vercel
           echo "Files in this build: $(find dist -type f | wc -l | tr -d ' ')"
           cp workers/atlas-site-test/_headers dist/_headers
@@ -50,7 +51,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc
+        # /api/version answers this build's commit, as Vercel's does.
+        run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc --var "VERCEL_GIT_COMMIT_SHA:$GITHUB_SHA"
       - name: Check the test address
         run: |
           set -euo pipefail
@@ -61,3 +63,6 @@ jobs:
             printf '%s' "$head" | grep -qi '^x-robots-tag: noindex' || { echo "::error::$path answers without noindex"; exit 1; }
             echo "$path: loads, noindex"
           done
+      # CIV-6008: every address vercel.json names answers the same here as on the live site (status, redirect, headers).
+      - name: Compare with the live site
+        run: npx tsx scripts/ops/site-compare.ts --test "$SITE_TEST_URL"
