@@ -7,6 +7,8 @@ import { dayHealth, goodDates, keepGoodDays, limitCounts, serviceDatesReached, s
 import { stopsOffMainStretch, regularPatterns, RELIABLE_STOP_MIN_SHARE } from '../../../shared/mainStretch.js';
 import { LIVE_PERIOD_KEYS } from '../../../shared/rules/periods.js';
 import { LIVE_MIN_SAMPLE, LIVE_WINDOW_DAYS, SAME_STOP_M } from '../../../shared/rules/live.js';
+import { dayTypeOfDate, type DayType } from '../../../shared/rules/days.js';
+import type { AdherenceDays } from '../../../shared/liveDashboard.js';
 import { DAYS, MAX_DELAY_SEC, WINDOW, hourOf, partwayByDate } from './setup.js';
 import { patterns, scheduled, stopsById, timesByTrip, tripsPerShape } from './gtfs.js';
 import { holds, keptRuns, leftOutRuns, observations, runDelays, scheduleKeyForDate, serviceDateOf, shortTurnEvents, snapshotQuality, snapshotTimes, swapLog, partwayDuplicates } from './runs.js';
@@ -36,7 +38,6 @@ export const healthV3 = dayHealth(snapshotsByDate, d => scheduleKeyForDate(d) ??
 export const goodWindowDates = goodDates(windowDates, healthV3);
 export const inGoodDays = new Set(goodWindowDates);
 export const goodRuns = keepGoodDays(runDelays, inGoodDays);
-const isWeekend = (d: string) => { const g = new Date(`${d}T12:00:00Z`).getUTCDay(); return g === 0 || g === 6; };
 export const stopOrder = new Map<number, string[]>();
 const alongOf = new Map<string, number>(); // `${direction}|${stop}` -> metres along the busiest pattern
 for (const p of busiest) if (!stopOrder.has(p.directionId)) { stopOrder.set(p.directionId, p.stops.map(s => s.stopId)); for (const st of p.stops) alongOf.set(`${p.directionId}|${st.stopId}`, st.along); }
@@ -97,18 +98,14 @@ function stopsAndBuildup(rs: readonly RunDelays[]) {
   });
   return { stops, buildup };
 }
-const adherenceFor = (rs: readonly RunDelays[]) => ({
-  timepoints: {
-    all: adherenceReport(rs, { tripStartsOnly: true, window: WINDOW }),
-    weekday: adherenceReport(rs.filter(r => !isWeekend(r.date)), { tripStartsOnly: true, window: WINDOW }),
-    weekend: adherenceReport(rs.filter(r => isWeekend(r.date)), { tripStartsOnly: true, window: WINDOW }),
-  },
-  allStops: {
-    all: adherenceReport(rs, { window: WINDOW }),
-    weekday: adherenceReport(rs.filter(r => !isWeekend(r.date)), { window: WINDOW }),
-    weekend: adherenceReport(rs.filter(r => isWeekend(r.date)), { window: WINDOW }),
-  },
-});
+// CIV-6367: all days and each of the map's kinds of day (DAY_TYPES), Saturday and Sunday apart.
+const adherenceFor = (rs: readonly RunDelays[]) => {
+  const set = (opts: { tripStartsOnly?: boolean }): AdherenceDays => {
+    const of = (day: DayType) => adherenceReport(rs.filter(r => dayTypeOfDate(r.date) === day), { ...opts, window: WINDOW });
+    return { all: adherenceReport(rs, { ...opts, window: WINDOW }), weekday: of('Weekday'), saturday: of('Saturday'), sunday: of('Sunday') };
+  };
+  return { timepoints: set({ tripStartsOnly: true }), allStops: set({}) };
+};
 // Every section can be filtered by time of day: the same analysis on the departures that fall in each period.
 const bandRuns = (band: TimeBand | 'all') => (band === 'all' ? goodRuns
   : goodRuns.map(r => ({ ...r, stops: r.stops.filter(x => bandForHour(x.hour) === band) })).filter(r => r.stops.length > 0));

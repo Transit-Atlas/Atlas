@@ -16,7 +16,7 @@
  * private log and (CIV-5064) to watchNamesKey in the private Live bucket, which the report names.
  */
 import { dayHealth, daysAfter } from '../shared/routeMetrics';
-import { dayTypeOfDate } from '../shared/liveCoverage';
+import { dayTypeOfDate } from '../shared/rules/days';
 import { localDate, localHour } from '../shared/liveAgencyConfig';
 import { keySec } from '../shared/liveArchiveDay';
 import type { StudioLivePointer } from './studioLiveRun';

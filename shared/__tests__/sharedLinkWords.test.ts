@@ -34,13 +34,17 @@ describe('shared link words on every page (CIV-6349)', () => {
     }
   });
 
-  it("the day word reads one way: a map day opens Live on weekday or weekend, and Live never writes a map day", () => {
-    const [weekday, ...weekend] = DAY_TYPES;
-    expect(readUrlParam(`?day=${weekday}`, LIVE_ROUTE_URL.day)).toBe('weekday');
-    for (const d of weekend) expect(readUrlParam(`?day=${d}`, LIVE_ROUTE_URL.day)).toBe('weekend');
-    expect(readUrlParam('?day=weekend', LIVE_ROUTE_URL.day)).toBe('weekend');
-    expect(readUrlParam('?day=weekend', MAP_URL.day)).toBeUndefined();
-    expect(linkUpdate(LIVE_ROUTE_URL, { day: 'weekend' })).toEqual({ day: 'weekend' });
+  it("the day word is the map's own both ways (CIV-6367: replaces the one-way weekend reading)", () => {
+    for (const d of DAY_TYPES) {
+      expect(readUrlParam(`?day=${d}`, LIVE_ROUTE_URL.day)).toBe(d);
+      expect(readUrlParam(`?day=${d}`, MAP_URL.day)).toBe(d);
+      expect(linkUpdate(LIVE_ROUTE_URL, { day: d })).toEqual({ day: d });
+    }
+    // All days, Live's default, is left out of the link.
+    expect(linkUpdate(LIVE_ROUTE_URL, { day: 'all' })).toEqual({ day: null });
+    // Links from before: weekday opens Weekday; weekend opens All days, the one view still counting both its days.
+    expect(readUrlParam('?day=weekday', LIVE_ROUTE_URL.day)).toBe('Weekday');
+    expect(readUrlParam('?day=weekend', LIVE_ROUTE_URL.day)).toBe('all');
   });
 
   it("each page's place reads from its address", () => {

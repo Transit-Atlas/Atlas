@@ -132,8 +132,10 @@ export const LIVE_FEW_MEASUREMENTS = 'Few measurements. Treat with care.';
 
 export const LIVE_NO_DEPARTURES_IN_PERIOD = 'No departures in this part of the day.';
 
-/** A kind of day with no good recordings this week ("No weekends with good recordings this week."). */
-export const liveNoGoodDays = (dayKindLabel: string) => `No ${dayKindLabel.toLowerCase()} with good recordings this week.`;
+/** A kind of day with no good recordings this week ("No Saturdays with good recordings this week."); `days` is the plural (dayPlural). */
+export const liveNoGoodDays = (days: string) => `No ${days} with good recordings this week.`;
+/** Live's choice of every kind of day together, before the map's own days (CIV-6367). */
+export const ALL_DAYS_LABEL = 'All days';
 
 export const LIVE_TOO_FEW_SCHEDULED_DEPARTURES = 'Not enough departures at stops with a scheduled time.';
 

@@ -16,7 +16,8 @@ import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { longDate } from '../shared/dateText';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
-import { dayPlural, type DayType } from '../shared/rules/days';
+import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
+import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
@@ -79,6 +80,9 @@ export const MCP_ANSWER_NOTES = {
   noDelivered: `delivered is null: Atlas has no delivered-trips figure for this route; say so and don't give one. Live leaves out trips of ${LIVE_SHORT_TRIP_MAX_STOPS} stops or fewer, or scheduled under ${LIVE_SHORT_TRIP_MIN_SEC / 60} minutes, as too short to judge, so a route whose trips are all that short has none.`,
   // CIV-5237 (Ryan, "1": "Add a small-sample note where weekday figures are thin").
   weekdays: `weekdays gives the same weeks over Monday to Friday only, so weekday figures aren't blended with weekends. A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures, trips or gaps is thin: say it rests on few, with its count.`,
+  // CIV-6367: the map's own days, Saturday and Sunday apart; a week holds one of each, so its figure is thin (fewDays).
+  saturdays: `saturdays gives the same weeks over ${dayPlural('Saturday')} only, and is never blended with ${dayPlural('Sunday')} or ${dayPlural('Weekday')}. A week holds one ${dayInSentence('Saturday')}, so its figure carries fewDays ("${LIVE_FEW_MEASUREMENTS}"): say it rests on few days, with the dates.`,
+  sundays: `sundays gives the same weeks over ${dayPlural('Sunday')} only, and is never blended with ${dayPlural('Saturday')} or ${dayPlural('Weekday')}. A week holds one ${dayInSentence('Sunday')}, so its figure carries fewDays ("${LIVE_FEW_MEASUREMENTS}"): say it rests on few days, with the dates.`,
   // CIV-5237 (Ryan, "1"): the scheduled gap beside the recorded one, where the file carries it.
   typicalGapMin: 'typicalGapMin is the typical (median) recorded gap behind the vehicle ahead, from the recordings. scheduledGapMin is the timetable\'s typical (median) gap at the same stop, over the same days and part of the day; where it is absent, Atlas gives no scheduled gap for that stop.',
 

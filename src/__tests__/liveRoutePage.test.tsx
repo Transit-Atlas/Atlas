@@ -27,7 +27,7 @@ const v3: LiveV3 = {
   thresholds: { earlyAtOrBelowMin: -1.5, lateAtOrAboveMin: 5.5, bunchedGapSec: 120 }, method: 'Delay at a stop = the time the car left it.',
   swaps: { reassigned: 5, dropped: 9, rate: 0.04 }, uncertainty: { nearCutoffShare: 0.12, withinMin: 0.75, note: '' },
   totals: { runs: 1234, stopPassages: 20000, droppedOffTimetable: 0 }, directionLabels: { '0': 'Eastbound', '1': 'Westbound' },
-  adherence: { timepoints: { all: block(0.09), weekday: block(0.07), weekend: block(0.12) }, allStops: { all: block(0.12), weekday: block(0.1), weekend: block(0.14) } },
+  adherence: { timepoints: { all: block(0.09), weekday: block(0.07), saturday: block(0.12), sunday: block(0.12) }, allStops: { all: block(0.12), weekday: block(0.1), saturday: block(0.14), sunday: block(0.14) } },
   stops: [0, 1].flatMap(d => [0, 1, 2].map(i => ({ stopId: `s${i}`, name: `Stop ${i}`, directionId: d, order: i, n: 90 + i, medianMin: 1, p90Min: 6, lateShare: 0.1 + i * 0.05 + d * 0.01, earlyShare: 0.1, ranked: true }))),
   buildup: [0, 1].map(d => ({ directionId: d, startingDelayMin: 0.3, kind: (d === 0 ? 'forms' : 'none') as 'forms' | 'none', forms: d === 0 ? stretch(2) : null, climbMin: 1, start: d === 0 ? stretch(2) : null, biggest: stretch(2), stretches: [0, 1, 2, 3].map(stretch) })),
   bands: undefined as unknown as LiveV3['bands'],
@@ -35,7 +35,7 @@ const v3: LiveV3 = {
 };
 const bandsOf = (): LiveV3['bands'] => {
   const one = { stops: v3.stops, buildup: v3.buildup, adherence: v3.adherence };
-  return { all: one, amPeak: { ...one, adherence: { timepoints: { all: block(0.3), weekday: block(0.3), weekend: block(0.3) }, allStops: v3.adherence.allStops } }, midday: one, pmPeak: one, evening: one };
+  return { all: one, amPeak: { ...one, adherence: { timepoints: { all: block(0.3), weekday: block(0.3), saturday: block(0.3), sunday: block(0.3) }, allStops: v3.adherence.allStops } }, midday: one, pmPeak: one, evening: one };
 };
 v3.bands = bandsOf();
 const ready: LiveDashboardResponse = { status: 'ready', agency: 'ttc', route: '505', generatedAt: '2026-10-15T20:00:00Z', replacementBuses: false, v3, note: null, uncertainStart: [] };
@@ -91,13 +91,13 @@ describe('Live route dashboard', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'TTC 505' })).toBeTruthy();
     // U9: a link is shown as a link, never as a verdict.
     expect(document.body.textContent).not.toMatch(/caused by|because of/i);
-    // B1: all days, weekdays and weekends side by side, each the share late with its count; no pill swaps a number.
+    // B1: all days and the map's days (CIV-6367: Weekday, Saturday, Sunday) side by side, each the share late with its count; no pill swaps a number.
     openTopic(LATE_BY_HOUR_TITLE);
     const b1 = fa().getByRole('region', { name: /Late Departures by Hour/ });
     expect(within(b1).getAllByText('All days', { selector: 'div' })[0].nextElementSibling!.textContent).toBe('9%');
     expect(within(b1).getAllByText(/late, of 1,000/).length).toBeGreaterThan(0);
-    expect(within(b1).getAllByText('Weekdays', { selector: 'div' }).length).toBeGreaterThan(0);
-    expect(within(b1).getAllByText('Weekends', { selector: 'div' }).length).toBeGreaterThan(0);
+    for (const day of ['Weekday', 'Saturday', 'Sunday']) expect(within(b1).getAllByText(day, { selector: 'div' }).length).toBeGreaterThan(0);
+    expect(within(b1).queryAllByText('Weekends')).toHaveLength(0);
     openTopic(DELAY_STARTS_TITLE);
     // B3: the route strip carries the delay; the takeaway's figures are its hover text, and the table of stretches follows.
     expect(fa().getByTitle(/^Delay jumps by 2\.4 min between Stop 2 and Stop 3, and stays up/)).toBeTruthy();
@@ -196,11 +196,11 @@ describe('Live route dashboard', () => {
     renderPage(ready);
     await screen.findByRole('heading', { level: 1 });
     expect(fa().queryByRole('button', { name: 'AM peak' })).toBeNull();
-    expect(fa().queryByRole('button', { name: 'Weekends' })).toBeNull();
-    // All days, weekdays and weekends: three hourly charts side by side.
+    expect(fa().queryByRole('button', { name: 'Saturday' })).toBeNull();
+    // All days and the map's three days: four hourly charts side by side.
     openTopic(LATE_BY_HOUR_TITLE);
     const b1 = fa().getByRole('region', { name: /Late Departures by Hour/ });
-    expect(within(b1).getAllByRole('img').length).toBe(3);
+    expect(within(b1).getAllByRole('img').length).toBe(4);
     openTopic(DELAY_STARTS_TITLE);
     expect(screen.getAllByText('By time of day').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Westbound' }));

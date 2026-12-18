@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { liveBandData, type DashboardBand, type LiveV3, type UncertainStart } from '../../../shared/liveDashboard';
+import { liveBandData, type DashboardBand, type DayKind, type LiveV3, type UncertainStart } from '../../../shared/liveDashboard';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import PillGroup from '../../components/ui/PillGroup';
 import { DAYS } from './components/sections/figures';
@@ -20,7 +20,8 @@ import { Main, type Selection } from './components/ExploreStrip';
 
 const Group = PillGroup;
 
-export type Day = 'all' | 'weekday' | 'weekend';
+/** CIV-6367: the map's kinds of day, with All days. */
+export type Day = DayKind;
 
 /** The Full report's topics (CIV-284's grouping), shown one at a time as tabs (CIV-2156). */
 export type TopicKey = 'route' | 'lateHours' | 'lateStops' | 'tripTime' | 'delays' | 'wait' | 'bunching' | 'delivered' | 'method';

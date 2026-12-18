@@ -7,10 +7,12 @@
  * fetches or reads files. Figures only (shares, minutes, period keys, stop ids); sentences belong to the caller, worded
  * with shared/liveWording.ts. Thresholds come from shared/rules/live.ts. No percentiles: a figure is a share or minutes.
  */
-import { nearNormalSpacingLateLine, weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
+import { LIVE_WEEK_DAY_KEY, nearNormalSpacingLateLine, weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
+import { DAY_TYPES } from './rules/days';
+import { LIVE_FEW_MEASUREMENTS } from './noticeCopy/live';
 import { LIVE_PERIOD_KEYS, type LivePeriodKey } from './rules/periods';
 import { busiestDayTrips, livePeriodShown } from './livePeriods';
-import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow } from './rules/live';
+import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_GOOD_DAYS, LIVE_MIN_SAMPLE, onTimeWindow } from './rules/live';
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
 import { LIVE_AGENCY_EXTRAS } from './liveAgencyConfig';
 import { round3, roundTenth } from './liveFormat';
@@ -73,8 +75,13 @@ export interface BandReliability {
   lastWeek: WeekFigures | null;
   /** The stops most often late in this time of day, worst first (the Live page's ranked stops). */
   lateStops: LateStop[];
-  /** CIV-5237: the same two weeks over weekdays only (Monday to Friday); absent in older files. */
-  weekdays?: { thisWeek: WeekFigures | null; lastWeek: WeekFigures | null };
+  /**
+   * CIV-5237: the same two weeks over weekdays only (Monday to Friday); CIV-6367: and over Saturdays only and Sundays only,
+   * the map's own days. Each absent in files built before it.
+   */
+  weekdays?: DayWeeks<WeekFigures | null>;
+  saturdays?: DayWeeks<WeekFigures | null>;
+  sundays?: DayWeeks<WeekFigures | null>;
   /** CIV-5991: spacing near normal yet many trips count as late, in the cards' own line (nearNormalSpacingLateLine, shared/liveDashboard.ts); absent where its limits do not hold. */
   nearNormalSpacingLate?: string;
 }
@@ -113,7 +120,7 @@ export interface DirectionBunching {
 
 export interface RouteBunching {
   dates: string[];
-  bands: Partial<Record<LiveFigureBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** CIV-5237: weekdays only; absent in older files. */ weekdays?: { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching'] }; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
+  bands: Partial<Record<LiveFigureBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** CIV-5237, CIV-6367: each of the map's kinds of day only; absent in older files. */ weekdays?: DayWeeks<WeekFigures['bunching']>; saturdays?: DayWeeks<WeekFigures['bunching']>; sundays?: DayWeeks<WeekFigures['bunching']>; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
   /** CIV-5478: as RouteReliability.fewTrips. */
   fewTrips?: LivePeriodKey[];
   definitions: typeof RELIABILITY_DEFINITIONS;
@@ -152,7 +159,7 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {
       thisWeek: weekFigures(week?.thisWeek),
       lastWeek: weekFigures(week?.lastWeek),
       ...(spacingLine ? { nearNormalSpacingLate: spacingLine } : {}),
-      ...weekdaysOf(v3, band, weekFigures),
+      ...daysOf(v3, band, weekFigures),
       lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round3(s.lateShare), typicalDelayMin: roundTenth(s.medianMin), departures: s.n })),
     };
   }
@@ -169,10 +176,24 @@ function bandsShown(v3: Pick<LiveV3, 'periodTrips'>): { shown: LiveFigureBand[];
   return { shown: RELIABILITY_BANDS.filter(b => b === 'all' || !fewTrips.includes(b)), fewTrips };
 }
 
-/** CIV-5237: a band's weekday-only weeks, through `f`; nothing for a file without them. */
-function weekdaysOf<T>(v3: LiveV3, band: LiveFigureBand, f: (w: WeekMetrics | null | undefined) => T): { weekdays?: { thisWeek: T; lastWeek: T } } {
-  const wd = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band);
-  return wd ? { weekdays: { thisWeek: f(wd.thisWeek), lastWeek: f(wd.lastWeek) } } : {};
+/**
+ * One kind of day's two weeks. `fewDays` (the report's own thin-figure words) marks a week resting on fewer than
+ * LIVE_MIN_GOOD_DAYS good days of that kind: a single Saturday or Sunday always does.
+ */
+export interface DayWeeks<T> { thisWeek: T; lastWeek: T; fewDays?: string }
+type DayKey = (typeof LIVE_WEEK_DAY_KEY)[keyof typeof LIVE_WEEK_DAY_KEY];
+
+/** CIV-5237, CIV-6367: a band's weeks for each of the map's kinds of day, through `f`; none a file lacks. */
+function daysOf<T>(v3: LiveV3, band: LiveFigureBand, f: (w: WeekMetrics | null | undefined) => T): Partial<Record<DayKey, DayWeeks<T>>> {
+  const out: Partial<Record<DayKey, DayWeeks<T>>> = {};
+  for (const day of DAY_TYPES) {
+    const key = LIVE_WEEK_DAY_KEY[day];
+    const pair = v3.weekly?.[key] && weekForBand(v3.weekly[key], band);
+    if (!pair) continue;
+    const few = pair.thisWeek.healthyDates.length < LIVE_MIN_GOOD_DAYS;
+    out[key] = { thisWeek: f(pair.thisWeek), lastWeek: f(pair.lastWeek), ...(few ? { fewDays: LIVE_FEW_MEASUREMENTS } : {}) };
+  }
+  return out;
 }
 
 /**
@@ -213,7 +234,7 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
     const [tw, lw] = [weekFigures(week?.thisWeek), weekFigures(week?.lastWeek)];
     bands[band] = {
       thisWeek: tw?.bunching ?? null, lastWeek: lw?.bunching ?? null, byDirection,
-      ...weekdaysOf(v3, band, w => weekFigures(w)?.bunching ?? null),
+      ...daysOf(v3, band, w => weekFigures(w)?.bunching ?? null),
       ...(tw?.cutoffCounts || lw?.cutoffCounts ? { cutoffCounts: { thisWeek: tw?.cutoffCounts ?? null, lastWeek: lw?.cutoffCounts ?? null } } : {}),
     };
   }

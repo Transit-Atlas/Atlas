@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Live splits its days like the map: Weekday, Saturday and Sunday**: Live's late figures and the MCP read Saturdays and Sundays apart instead of as one weekend, so Live and the map use the same days.
 - **Cards no longer name an early bus that doesn't run**: where two buses come hours apart before the steady service, the card worked out one wrong time (9:35 AM at Aspen's Rubey Park), and now gives both, 9:05 AM and 1:20 PM.
 - **A route card says which lettered buses it covers**: Metro Transit's 54M had no name on the 54's card; its line now leads with "54M", and the Shared stretch line lists the buses it counts.
 - **The Shared stretch line names its branches at every agency**: "Shared stretch of 21, 21A and 21C" says which buses come that often; an agency that lists each letter as its own route keeps the plain words.

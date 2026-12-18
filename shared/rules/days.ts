@@ -14,6 +14,8 @@ export function dayTypeOfDow(dow: number): DayType {
   if (dow === 6) return 'Saturday';
   return 'Weekday';
 }
+/** The day type of a service date (YYYY-MM-DD), read at noon UTC so no time zone moves it to another day. */
+export const dayTypeOfDate = (ymd: string): DayType => dayTypeOfDow(new Date(`${ymd}T12:00:00Z`).getUTCDay());
 
 export const ALL_DAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const WEEKDAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];

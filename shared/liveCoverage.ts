@@ -8,7 +8,7 @@ import { RECORDER_SLUGS, liveAnalysisReadable } from './liveAccess.ts';
 import { liveRecorderFeed } from './liveRecorderFeeds.ts';
 import { LIVE_MIN_DAYS_TO_SHOW } from './rules/live.ts';
 import { HEALTHY_DAY_SHARE, dayHealth } from './routeMetrics.ts';
-import { dayTypeOfDow } from './rules/days.ts';
+import { dayTypeOfDate } from './rules/days.ts';
 import { percentText } from './numberText.ts';
 import { countOf, plural } from './overflowText.ts';
 import { qualityHold, type LiveV3 } from './liveDashboard.ts';
@@ -91,7 +91,6 @@ export function routeIsRecorded(slug: string, routeIds: readonly string[]): bool
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** A UTC date folder's day type, for comparing each day with typical days of its own kind. */
-export const dayTypeOfDate = (ymd: string) => dayTypeOfDow(new Date(`${ymd}T12:00:00Z`).getUTCDay());
 
 /**
  * One agency's coverage from the snapshots its archive holds per date (YYYY-MM-DD → count), or null when they could not
