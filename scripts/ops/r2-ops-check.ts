@@ -101,7 +101,7 @@ export function likelyJobs(runs: readonly Run[], day: string, hours: readonly st
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-export function issueBody(day: string, items: ReadonlyArray<Spike & { hours: string[]; jobs: Array<{ name: string; runs: number; url: string }> }>, runUrl?: string): string {
+export function r2OpsIssueBody(day: string, items: ReadonlyArray<Spike & { hours: string[]; jobs: Array<{ name: string; runs: number; url: string }> }>, runUrl?: string): string {
   const lines = [`R2 operations on ${day} (UTC) ran well past the 14 days before (over ${SPIKE_RATIO}x the median and the class floor). R2 bills Class A (writes, lists) at $4.50 and Class B (reads) at $0.36 per million past the free 1M and 10M a month.`, ''];
   for (const s of items) {
     lines.push(`- **${s.bucket}, Class ${s.cls}: ${fmt(s.count)}** (median ${fmt(Math.round(s.median))}). ${s.actions.slice(0, 3).map(([a, n]) => `${a} ${fmt(n)}`).join(', ')}.`);
@@ -188,7 +188,7 @@ async function main(): Promise<void> {
     console.log(`  ${s.bucket} Class ${s.cls}: ${fmt(s.count)} (median ${fmt(Math.round(s.median))}), hours ${hours.join(' ')}`);
   }
   const runUrl = process.env.GITHUB_RUN_ID ? `https://github.com/${process.env.GITHUB_REPOSITORY || CODE_REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
-  const body = issueBody(day, items, runUrl);
+  const body = r2OpsIssueBody(day, items, runUrl);
   const open = dryRun ? null : await findOpenIssueByTitle(R2_OPS_ISSUE_TITLE);
   const action = oneIssueAction(spikeMarks(day, items), open ? markedSpikes(open.body) ?? [] : null);
   if (dryRun) { console.log(`Dry run: would ${action}.\n${body}`); return; }

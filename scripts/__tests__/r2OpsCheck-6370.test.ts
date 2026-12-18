@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { busiestHours, findSpikes, issueBody, likelyJobs, markedSpikes, opClass, spikeMarks, type DayCount } from '../ops/r2-ops-check';
+import { busiestHours, findSpikes, r2OpsIssueBody, likelyJobs, markedSpikes, opClass, spikeMarks, type DayCount } from '../ops/r2-ops-check';
 
 const days = (n: number, end: string) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${end}T00:00:00Z`) - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
 
@@ -45,7 +45,7 @@ describe('daily R2 operations check (CIV-6370)', () => {
 
   it('one issue: its marker carries the day, so each new day above normal updates it; the body has no token', () => {
     const marks = spikeMarks('2026-12-09', [{ bucket: 'atlas-archive', cls: 'A' }]);
-    const body = issueBody('2026-12-09', [{ bucket: 'atlas-archive', cls: 'A', count: 80_617, median: 12_000, actions: [['ListObjects', 80_613]], hours: ['05'], jobs: [] }]);
+    const body = r2OpsIssueBody('2026-12-09', [{ bucket: 'atlas-archive', cls: 'A', count: 80_617, median: 12_000, actions: [['ListObjects', 80_613]], hours: ['05'], jobs: [] }]);
     expect(markedSpikes(body)).toEqual(marks);
     expect(markedSpikes('no marker')).toBeNull();
     expect(body).toContain('**atlas-archive, Class A: 80,617** (median 12,000)');
