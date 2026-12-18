@@ -17,6 +17,12 @@ const FADED_FROM = {
 /** Where the card over the pill shows, when the faded line is all it holds. */
 export const fadedLineAbove = (faded: MapKeyPillFaded): string => FADED_FROM[faded.fitsFrom].above;
 
+/**
+ * CIV-4269 (Ryan, of the key: "Honestly the label looks ugly as fuck", "Like mabe if we unbold the times in the albel idk"): the
+ * minute steps ("≤10" to "≤60") are regular weight; a step that is a word ("Infrequent") keeps its bold, as before.
+ */
+export const stepWeight = (label: string): string => (/\d/.test(label) ? 'font-normal' : 'font-bold');
+
 /** The line's colour at its own opacity over the panel, as faded as the map draws it. */
 function fadedFill({ color, opacity }: MapKeyPillFaded): string {
   const tint = `color-mix(in srgb, ${color} ${opacity * 100}%, transparent)`;
@@ -63,7 +69,7 @@ export function MapKeyPill({ heading, unit, steps, faded, label }: { heading: st
       </p>
       <div data-legend-colours className="grid flex-none" style={{ gridTemplateColumns: faded ? `${columns} max-content` : columns }}>
         {steps.map((step, i) => (
-          <span key={step.label} data-legend-step={i} className={`${STEP} font-bold ${faded ? STEP_BESIDE_FADED : ''} ${faded && i === steps.length - 1 ? FADED_FROM[faded.fitsFrom].lastColour : ''}`} style={{ background: step.color, color: readableTextOn(step.color) }}>
+          <span key={step.label} data-legend-step={i} className={`${STEP} ${stepWeight(step.label)} ${faded ? STEP_BESIDE_FADED : ''} ${faded && i === steps.length - 1 ? FADED_FROM[faded.fitsFrom].lastColour : ''}`} style={{ background: step.color, color: readableTextOn(step.color) }}>
             <span data-legend-number={i}>{step.label}</span>
           </span>
         ))}

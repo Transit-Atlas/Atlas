@@ -82,3 +82,21 @@ describe('the "Part of the time" step is part of the colour pill, in both themes
     });
   }
 });
+
+// CIV-4269 (Ryan, of the key: "Honestly the label looks ugly as fuck", "Like mabe if we unbold the times in the albel idk"):
+// the minute steps are regular weight; the word step and the heading's word keep their bold.
+describe('the key\'s minute steps are not bold (CIV-4269)', () => {
+  it('every number step is regular weight, the word step stays bold', () => {
+    friendly = false;
+    const { container } = render(<PersistentMapLegend />);
+    const tiers = getHeadwayTiers('default');
+    const steps = [...container.querySelectorAll<HTMLElement>('[data-legend-step]:not([data-legend-faded])')];
+    const finite = tiers.filter(t => Number.isFinite(t.max)).length;
+    for (const step of steps.slice(0, finite)) {
+      expect(step.className, step.textContent!).toContain('font-normal');
+      expect(step.className, step.textContent!).not.toContain('font-bold');
+    }
+    expect(steps[finite].textContent).toBe(tiers.at(-1)!.label);
+    expect(steps[finite].className).toContain('font-bold');
+  });
+});
