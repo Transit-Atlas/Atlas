@@ -204,7 +204,7 @@ describe('agency clock (CIV-899 item 13)', () => {
 
   it('keeps no private Intl clock: agencyTime reads through localHour and localMinute', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../LiveRoutePerformance.tsx', import.meta.url), 'utf8');
+    const src = readFileSync('src/apps/live/components/LiveRoutePerformance.tsx', 'utf8');
     expect(src).not.toMatch(/Intl\.DateTimeFormat/);
     expect(src).toMatch(/localHour\(ms, timeZone\)/);
     expect(src).toMatch(/localMinute\(ms, timeZone\)/);
