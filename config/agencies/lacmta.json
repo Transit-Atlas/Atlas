@@ -21,7 +21,7 @@
   "lastFeedVersion": null,
   "region": "California",
   "ntdId": "90154",
-  "lastRefreshedAt": "2026-12-17",
+  "lastRefreshedAt": "2026-12-18",
   "supplementalFeedUrls": [
     "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip"
   ],
@@ -40,7 +40,7 @@
     "North Hills, California",
     "North Hollywood, California"
   ],
-  "lastFeedCheckAt": "20261217",
+  "lastFeedCheckAt": "20261218",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280401",
@@ -55,15 +55,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 999,
+      "featureCount": 993,
       "feedExpiry": "20280401",
-      "routeCount": 108,
+      "routeCount": 111,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-17"
+    "checkedAt": "2026-12-18"
   },
   "timezone": "America/Los_Angeles",
   "lastOpenStopNames": true,
@@ -75,13 +75,13 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-29/latest.zip",
   "lastSupplementalFeeds": [
     {
-      "feedExpiry": "20261231",
+      "feedExpiry": "20270101",
       "feedVersion": null,
-      "rawArchiveKey": "20261231-846ccd1699c296a4"
+      "rawArchiveKey": "20270101-3b818be18194cee5"
     }
   ],
   "lastPeekedExpiry": "20280401",
-  "lastServiceWeek": "9e23e30130024d35",
+  "lastServiceWeek": "9f9e7d6303462919",
   "feedObtainedAt": "20261215",
   "lastFeedStart": "20261014",
   "lastRawArchiveKey": "20280401-e4d3e2ac7364d069",
@@ -127,6 +127,5 @@
       "date": "2026-12-05"
     }
   },
-  "lastProcessConfigKey": "0f8c74b8b19de287",
-  "nextResumeDate": "20270202"
+  "lastProcessConfigKey": "0f8c74b8b19de287"
 }
