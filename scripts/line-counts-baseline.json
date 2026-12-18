@@ -514,7 +514,7 @@
     "scripts/live/segment-delay/runs.ts": 284,
     "scripts/live/segment-delay/setup.ts": 101,
     "scripts/live/segment-delay/v2.ts": 271,
-    "scripts/live/segment-delay/v3-core.ts": 174,
+    "scripts/live/segment-delay/v3-core.ts": 167,
     "scripts/live/segment-delay/v3-runtime.ts": 159,
     "scripts/live/segment-delay/v3-weeks.ts": 188,
     "scripts/live/verify-live-contract.ts": 53,
