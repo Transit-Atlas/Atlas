@@ -9,10 +9,11 @@
  * morning (serviceDayOf), so it is complete once the next day's service has begun. Each hour reads the snapshot at half past.
  */
 import { dayTypeOfDow, type DayType } from './rules/days';
-import { SPARKLINE_HOURS, toGtfsHour } from './rules/periods';
+import { SPARKLINE_HOURS } from './rules/periods';
 import { epochSecOfLocalWallTime } from './liveVehicleDelay';
 import type { LiveSnapshotV2 } from './liveContract';
-import { localDate, localHour } from './liveAgencyConfig.js';
+import { localDate, localDow, localHour } from './liveAgencyConfig.js';
+import { serviceDayOf } from './serviceDay';
 
 export interface NetworkHourPlan {
   /** The service day read, YYYY-MM-DD in the agency's time zone. */
@@ -27,8 +28,8 @@ export function networkHourPlan(nowSec: number, timeZone: string, hours: readonl
   const nowMs = nowSec * 1000;
   const [y, m, d] = localDate(nowMs, timeZone).split('-').map(Number);
   const now = { y, m, d, hour: localHour(nowMs, timeZone) % 24 };
-  // Today's service date: before 6 AM is still the previous day's service.
-  const back = toGtfsHour(now.hour) >= 24 ? 1 : 0;
+  // Today's service date: before the service-day end (serviceDayOf) is still the previous day's service.
+  const back = serviceDayOf(localDow(nowMs, timeZone), now.hour).afterMidnight ? 1 : 0;
   // Noon UTC of a local date stays inside that date for every time zone Atlas records (UTC-10 to UTC+12).
   const noonOf = (daysBack: number) => Date.UTC(now.y, now.m - 1, now.d - back - daysBack, 12) / 1000;
   const todayType = dayTypeOfDow(new Date(noonOf(0) * 1000).getUTCDay());
