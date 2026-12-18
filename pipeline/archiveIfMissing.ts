@@ -1,4 +1,4 @@
-import { r2ListArchiveObjects, r2PutArchive, rawFeedArchiveKey, rawFeedDigest } from './r2.js';
+import { r2ListArchiveObjectsLive, r2PutArchive, rawFeedArchiveKey, rawFeedDigest } from './r2.js';
 
 export interface ArchiveIfMissingDeps {
   listArchive: (prefix: string) => Promise<Array<{ key: string }>>;
@@ -6,7 +6,8 @@ export interface ArchiveIfMissingDeps {
 }
 
 const r2Deps: ArchiveIfMissingDeps = {
-  listArchive: prefix => r2ListArchiveObjects(prefix),
+  // CIV-6370: the live archive, never a run's pinned listing: this checks right before writing.
+  listArchive: prefix => r2ListArchiveObjectsLive(prefix),
   putArchive: (key, body) => r2PutArchive(key, body, 'application/zip'),
 };
 
