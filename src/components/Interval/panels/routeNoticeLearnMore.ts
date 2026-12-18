@@ -25,7 +25,7 @@ export function routeNoticeLearnMore(code: Exclude<CardFooterNotice['code'], 'N4
     case 'N2':
     case 'N3': return { ...base, expDateStr: f.expDateStr || undefined, manualFeedSource: f.routeAgency?.manualFeedSource, ...feedCheckInfo(f.routeAgency) };
     case 'N1': return { ...base, websiteUrl: f.routeAgency?.websiteUrl ?? undefined };
-    // N6 and N7: a Learn more naming the agency.
+    // N6, N7 and N148: a Learn more naming the agency.
     default: return base;
   }
 }

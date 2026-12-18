@@ -60,7 +60,7 @@ export async function buildUpcoming(buf: Buffer, agency: AgencyFeedConfig & { ex
   const refusal = upcomingRefusal(dates.feedStart, opts.todayYmd);
   if (refusal) throw new Error(`${agency.slug}: ${refusal}`);
   const feedStart = dates.feedStart!;
-  const result = await processAgencyFeeds(buf, [], { ...agency, supplementalFeedUrls: [] }, { serviceAnchor: feedStart }, opts.onProgress);
+  const result = await processAgencyFeeds(buf, [], { ...agency, supplementalFeedUrls: [] }, { serviceAnchor: feedStart, usualWeek: true }, opts.onProgress);
   const routes = routeLineCount(result.geojson);
   if (routes === 0) throw new Error(`${agency.slug}: the upcoming timetable has no route lines in its first week`);
   const stops = Object.keys(JSON.parse(result.stopsJson)).length;

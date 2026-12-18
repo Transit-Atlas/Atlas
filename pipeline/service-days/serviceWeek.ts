@@ -9,9 +9,10 @@ export interface SkippedDate {
   day: DayName;
   /**
    * lost-vote: the date's trips differ from its day's usual pattern. period-change: its week straddles a period change.
-   * holiday: a near-empty weekday of an anchor week read as it is (CIV-5981, skipAnchorWeekHolidays).
+   * holiday: a near-empty weekday of an anchor week read as it is (CIV-5981, skipAnchorWeekHolidays), or a public holiday
+   * left out of the running week's weekday (CIV-6050, runningWeekOf). not-covered: a day of that week the file has no dates for.
    */
-  reason: 'lost-vote' | 'period-change' | 'holiday';
+  reason: 'lost-vote' | 'period-change' | 'holiday' | 'not-covered';
   detail: string;
 }
 

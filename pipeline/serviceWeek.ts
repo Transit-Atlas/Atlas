@@ -11,9 +11,12 @@ import { dateToYmd } from '../shared/ymdDates.js';
 import type { ProcessOptions } from './process-core.js';
 import { detectReferenceDate } from './transit-calendar.js';
 import { getActiveServiceIds } from './activeServiceIds.js';
-import { calendarFromNextServiceDates } from './serviceDates.js';
+import { calendarFromNextServiceDates, withoutWeekendEvents } from './serviceDates.js';
 import { readWeekOf } from './readWeek.js';
-import { serviceAnchor } from './serviceDays.js';
+import { DAY_NAMES, serviceAnchor } from './serviceDays.js';
+import { ordinaryServiceByLine } from './ordinaryService.js';
+import { temporaryServiceByLine } from './temporaryService.js';
+import { stoppedRoutes } from './stoppedRoutes.js';
 import { endedServiceByRoute, holidayGapRoutes, laterServiceByRoute, lastServiceByRoute } from './seasonalPause.js';
 import { nearDuplicateTripIds } from './nearDuplicateTrips.js';
 import { labelOriginRowVariants } from './originRows.js';
@@ -45,6 +48,10 @@ export function readServiceWeek(
   // every agency. The run-date and next-service-dates opt-ins below are read only by the old
   // picker: History backfills and direct callers.
   const useRiderWeek = !!options?.riderWeek && !options.referenceDate;
+  // CIV-445, CIV-6050: the voted week leaves a game-day Sunday out by itself; the running week needs the agency's opt-in.
+  if (useRiderWeek && options?.runningWeek && options.nextServiceDatesSkipWeekendEvents) {
+    gtfs = { ...gtfs, ...withoutWeekendEvents(gtfs.calendar ?? [], gtfs.calendarDates ?? [], gtfs.trips ?? []) };
+  }
   // Old picker, feed opt-in (an agency's nextServiceDatesFeedUrls): rolling per-day service_ids, read
   // from one typical real weekday, Saturday and Sunday after the run date. See serviceDates.ts.
   const nextServiceDates = !useRiderWeek && options?.dayTypesFromNextServiceDates
@@ -60,7 +67,7 @@ export function readServiceWeek(
   // Stage 4 (CIV-1011): the week riders face, written back as that week's calendar so every reader
   // below (phase 1, corridors, converging origins, part-week counts) reads it.
   const riderWeek = useRiderWeek
-    ? readWeekOf(gtfs, { anchor: options!.serviceAnchor, fileDate: options!.fileDate, anchorWeekWhenRoutesDrop: options!.anchorWeekWhenRoutesDrop }).riderWeek
+    ? readWeekOf(gtfs, { anchor: options!.serviceAnchor, fileDate: options!.fileDate, anchorWeekWhenRoutesDrop: options!.anchorWeekWhenRoutesDrop, runningWeek: options!.runningWeek, region: options!.region }).riderWeek
     : null;
   // CIV-1076: routes with trips in the file but none in the read week, and the date each runs again.
   const resumingRoutes = riderWeek
@@ -82,9 +89,10 @@ export function readServiceWeek(
       resuming: resumingRoutes,
     })
     : {};
-  // CIV-5563, CIV-6064: the routes the read week lacks that run now: in the anchor week, or, where that week holds a public
-  // holiday, in the ordinary weeks around it. The release gate never passes one as paused or ended.
-  const anchorWeekRoutes = riderWeek
+  // CIV-5563, CIV-6064: with the voted week, the routes it lacks that run now: in the anchor week, or, where that week holds
+  // a public holiday, in the ordinary weeks around it. The release gate never passes one as paused or ended. The running
+  // week is the anchor's own, so there are none.
+  const anchorWeekRoutes = riderWeek && !options!.runningWeek
     ? [...new Set([...riderWeek.anchorWeekLeftOut ?? [], ...holidayGapRoutes({
       calendar: gtfs.calendarSynthesized ? [] : gtfs.calendar ?? [],
       calendarDates: gtfs.calendarDates ?? [],
@@ -93,6 +101,22 @@ export function readServiceWeek(
       runDate: options!.serviceAnchor ?? serviceAnchor(),
     })])].sort()
     : [];
+  // CIV-6050: each line's trips this week and in the file's ordinary weeks, so the gate can tell a holiday or a break from a loss.
+  const weekInput = riderWeek && options!.runningWeek
+    ? {
+      calendar: gtfs.calendarSynthesized ? [] : gtfs.calendar ?? [],
+      calendarDates: gtfs.calendarDates ?? [],
+      trips: gtfs.trips ?? [],
+      routes: gtfs.routes ?? [],
+      weekDates: DAY_NAMES.map(day => riderWeek.week.dates[day]),
+      region: options!.region,
+    }
+    : null;
+  const ordinaryService = weekInput ? ordinaryServiceByLine(weekInput) : null;
+  // CIV-6069: the lines on a temporary schedule this week, and its last day, for the card's note.
+  const temporaryService = weekInput ? temporaryServiceByLine(weekInput) : {};
+  // CIV-6292: the routes out for a break and the day each is back, for search.
+  const stopped = weekInput ? stoppedRoutes(temporaryService, weekInput, gtfs.stopTimes ?? [], gtfs.stops ?? []) : [];
   // CIV-4398: every route's last service date in the feed, so a later release gate can tell a line whose own service
   // ended (a seasonal line) from one lost for no visible reason.
   const routeLastDates = riderWeek && !gtfs.calendarSynthesized
@@ -166,5 +190,5 @@ export function readServiceWeek(
   const analyzed = analyze(raw);
   options?.onAnalysisResults?.(analyzed);
 
-  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, anchorWeekRoutes, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed, loneGroups };
+  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, anchorWeekRoutes, ordinaryService, temporaryService, stopped, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed, loneGroups };
 }

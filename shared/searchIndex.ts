@@ -77,7 +77,7 @@ export function stopPageOf(key: string): string {
 const ROUTE_KEY_LENGTH = 2;
 
 /** The splits a route is filed under: every pair of characters in what its search looks at, and each single one of its number. */
-export function routeSplitKeys([, routeId, short, long]: SearchRoutesFile['routes'][number]): string[] {
+export function routeSplitKeys([, routeId, short, long]: SearchRoutesFile['routes'][number] | StoppedSearchRoute): string[] {
   const { number, name } = routeMatchTexts({ shortName: short, longName: long, visibleId: short || long ? '' : routeId });
   const keys = new Set(number.flatMap(text => [...text].filter(c => c !== ' ')));
   for (const text of [...number, ...name]) for (let i = 0; i + ROUTE_KEY_LENGTH <= text.length; i++) keys.add(text.slice(i, i + ROUTE_KEY_LENGTH));
@@ -99,13 +99,16 @@ export function mergeRouteFiles(files: readonly SearchRoutesFile[]): SearchRoute
   if (files.length === 1) return files[0];
   const agencies = [...new Set(files.flatMap(f => f.agencies))].sort((a, b) => a.localeCompare(b));
   const at = new Map(agencies.map((slug, i) => [slug, i]));
-  const rows = new Map<string, SearchRoutesFile['routes'][number]>();
-  for (const f of files) for (const [agency, ...rest] of f.routes) {
-    const row: SearchRoutesFile['routes'][number] = [at.get(f.agencies[agency])!, ...rest];
-    rows.set(JSON.stringify(row), row);
-  }
-  const routes = [...rows.values()].sort((a, b) => a[0] - b[0] || compareRouteRows([a[1], a[2], a[3]], [b[1], b[2], b[3]]));
-  return { v: SEARCH_INDEX_VERSION, agencies, routes };
+  const merged = <R extends SearchRoutesFile['routes'][number] | StoppedSearchRoute>(listOf: (f: SearchRoutesFile) => readonly R[]): R[] => {
+    const rows = new Map<string, R>();
+    for (const f of files) for (const [agency, ...rest] of listOf(f)) {
+      const row = [at.get(f.agencies[agency])!, ...rest] as unknown as R;
+      rows.set(JSON.stringify(row), row);
+    }
+    return [...rows.values()].sort((a, b) => a[0] - b[0] || compareRouteRows([a[1], a[2], a[3]], [b[1], b[2], b[3]]));
+  };
+  const stopped = merged(f => f.stopped ?? []);
+  return { v: SEARCH_INDEX_VERSION, agencies, routes: merged(f => f.routes), ...(stopped.length ? { stopped } : {}) };
 }
 
 /** routes.json, or one split of it (naming only its own agencies): one row per distinct route name per agency. */
@@ -114,7 +117,12 @@ export interface SearchRoutesFile {
   agencies: string[];
   /** [agency index, routeId, short name, long name, route type, lat, lon] */
   routes: Array<[number, string, string, string, number | null, number, number]>;
+  /** CIV-6292: routes out for a holiday week or a break; left out when there are none. An older app reads `routes` alone. */
+  stopped?: StoppedSearchRoute[];
 }
+
+/** [agency index, routeId, short name, long name, route type, lat, lon, the first day it runs again (YYYY-MM-DD)] */
+export type StoppedSearchRoute = [number, string, string, string, number | null, number, number, string];
 
 /** index.json: page hash per first character, and route-split hash per key (releases before CIV-6264 have no `routes`). */
 export interface SearchIndexFile {

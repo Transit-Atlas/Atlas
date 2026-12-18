@@ -7,6 +7,8 @@ import { compareRouteNumber, compareSearchRelevance, compareText } from './sortC
 import { compactRouteNumber, searchFold } from '../../shared/searchFold';
 import type { SearchRoutesFile, SearchStopsFile } from '../../shared/searchIndex';
 import { metresBetween } from '../../shared/geoDistance';
+import { localDateIn } from '../../shared/onDemandAvailability';
+import { splitRouteKey } from '../../shared/routeKey';
 
 export interface RouteSearchResult {
   key: string;
@@ -21,6 +23,8 @@ export interface RouteSearchResult {
   routeType?: number;
   /** Set when this row stands in for a collapsed lettered-variant family (1/1A/1B/1C). */
   variantCount?: number;
+  /** CIV-6292: the route is out for a break and runs again from this day (YYYY-MM-DD). It has no card, so it opens its agency's. */
+  backOn?: string;
 }
 
 export interface SplitSearchResults<T> {
@@ -163,6 +167,8 @@ export function collapseVariantFamilies(
   const order: (RouteSearchResult | string)[] = [];
 
   for (const r of routes) {
+    // A stopped route is never folded into a running family: its row says when it's back.
+    if (r.backOn) { order.push(r); continue; }
     const sn = (r.routeShortName ?? '').toUpperCase();
     const slug = r.key.split('::')[0];
     const m = sn.match(VARIANT_SUFFIX_RE);
@@ -300,6 +306,8 @@ export function searchRouteResults(
 }
 
 function compareRouteResults(a: RouteSearchResult, b: RouteSearchResult): number {
+  // A stopped route comes after the running ones that match as well (CIV-6292).
+  if (a.inView === b.inView && a.matchRank === b.matchRank && !a.backOn !== !b.backOn) return a.backOn ? 1 : -1;
   return compareSearchRelevance(a, b, (x, y) =>
     compareRouteNumber(x.routeShortName, y.routeShortName, x.routeLongName, y.routeLongName)
     || compareText(x.agencyName, y.agencyName));
@@ -360,7 +368,10 @@ export function resolveSearchEnterAction(
   const stopCount = displayStopResults.length;
   if (agencyCount + routeCount + stopCount !== 1) return null;
   if (agencyCount === 1) return { type: 'agency', slug: displayAgencyGroups[0].slug };
-  if (routeCount === 1) return { type: 'route', key: displayRouteResults[0].key };
+  if (routeCount === 1) {
+    const { key, backOn } = displayRouteResults[0];
+    return backOn ? { type: 'agency', slug: splitRouteKey(key).agencySlug } : { type: 'route', key };
+  }
   return { type: 'stop', key: displayStopResults[0].key };
 }
 
@@ -525,14 +536,16 @@ export function searchIndexRouteResults(
   query: string,
   bounds: ViewportBounds | null,
   agencyNameOf: (slug: string) => string | null,
+  /** Today (YYYY-MM-DD) where the agency is: a stopped route's row goes on the day it's back, whatever the data still says. */
+  todayOf: (slug: string) => string = () => localDateIn(null),
 ): RouteSearchResult[] {
   const q = searchFold(query);
   if (!q) return [];
   const out: RouteSearchResult[] = [];
-  for (const [agencyIndex, routeId, short, long, routeType, lat, lon] of file.routes) {
+  for (const [agencyIndex, routeId, short, long, routeType, lat, lon, backOn] of [...file.routes.map(r => [...r, undefined] as const), ...file.stopped ?? []]) {
     const agencySlug = file.agencies[agencyIndex];
     const agencyName = agencyNameOf(agencySlug);
-    if (!agencyName) continue;
+    if (!agencyName || (backOn && backOn <= todayOf(agencySlug))) continue;
     const p = {
       agencySlug, agencyName, routeId,
       routeShortName: short || undefined,
@@ -550,6 +563,7 @@ export function searchIndexRouteResults(
       agencyName: facts.agencyName,
       routeType: facts.routeType,
       matchRank,
+      ...(backOn ? { backOn } : {}),
       ...pointResult(lat, lon, bounds),
     });
   }
@@ -612,9 +626,9 @@ export function searchIndexStopResults(
   return out.sort(compareStopResults).slice(0, INDEX_RESULT_LIMIT);
 }
 
-/** Loaded results plus index results for agencies not loaded, in one relevance order. */
+/** Loaded results plus index results for agencies not loaded, in one relevance order. Stopped routes are in the index alone, so they always stay. */
 export function mergeRouteResults(loaded: RouteSearchResult[] | null, fromIndex: RouteSearchResult[], loadedSlugs: ReadonlySet<string>): RouteSearchResult[] | null {
-  const extra = fromIndex.filter(r => !loadedSlugs.has(r.key.split('::')[0]));
+  const extra = fromIndex.filter(r => r.backOn || !loadedSlugs.has(r.key.split('::')[0]));
   if (loaded === null) return null;
   return extra.length === 0 ? loaded : [...loaded, ...extra].sort(compareRouteResults);
 }

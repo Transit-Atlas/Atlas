@@ -11,6 +11,7 @@
 export {
   expiredFeedNotice,
   scheduleEndedNoFiguresNotice,
+  temporaryScheduleNotice,
   keepRangeTogether,
   selectedRouteFilterNotice,
   periodServiceNotice,
@@ -33,6 +34,7 @@ export {
   NO_ROUTES_LOADED,
   noRoutesMatchText,
   NO_SEARCH_MATCHES,
+  stoppedRouteText,
   NO_SEARCH_MATCHES_NEAR_MAP,
   NO_AGENCIES_MATCH,
   NO_MATCHING_AGENCIES,
@@ -310,6 +312,7 @@ export {
   WEEKDAY_VARIATION_LEAD,
   routeRatingLead,
   LATE_LIMIT_LEAD,
+  TEMPORARY_SCHEDULE_LEAD,
   serviceChangeLead,
   serviceChangeP2,
   serviceChangeP3After,

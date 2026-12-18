@@ -14,7 +14,8 @@ import ModeFilterPillRow from '../ui/ModeFilterPillRow';
 import { HIDDEN_AGENCY_NOTE, hiddenAgencyNoteFor } from '../../../shared/hiddenAgencyNote';
 import type { DayType, TimePeriod, ShapeProperties } from '../../hooks/useIntervalStats';
 import { CARD_SUMMARY, CardHelpNotice, CardSectionLabel, CorrectedDataNotice, NewScheduleDataNotice } from './cardUi';
-import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, noRoutesMatchText, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL } from '../../../shared/noticeCopy';
+import { temporaryScheduleUntil } from '../../../shared/feedAvailability';
+import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, noRoutesMatchText, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, temporaryScheduleNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL } from '../../../shared/noticeCopy';
 import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
 import PanelEmpty from '../ui/PanelEmpty';
@@ -172,6 +173,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   // CIV-5554: the card's head (name, place, links) is read once for every agency card (useAgencyCardHead).
   const { agencyNamePrimary, agencyCardName, hasSource } = useAgencyCardHead(agency);
   const rolloutNotice = getRolloutNotice(agency);
+  const temporaryUntil = temporaryScheduleUntil(agency, agency);
   // CIV-1060: a hidden agency's note says why nothing shows, in the one approved pattern; no Learn more.
   const hiddenNote = hiddenAgencyNoteFor(agency.hiddenReason) ?? (unpublished ? HIDDEN_AGENCY_NOTE : null);
   const coverageNote = FEATURES.onDemand ? onDemandCoverageNote(agency) : null;
@@ -262,6 +264,15 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
                 </Pill>
               )}
             </ModeFilterPillRow>
+          )}
+          {/* N148 (CIV-6069): shows without its Learn more where the card has no info panel. */}
+          {temporaryUntil && (
+            <div className={CARD_NOTICE_FOOTER}>
+              <CardHelpNotice
+                message={temporaryScheduleNotice('agency', temporaryUntil)}
+                onLearnMore={onInfoOpen && (() => onInfoOpen('about', { helpTopic: explainerFor('N148'), agencyName: agency.name }))}
+              />
+            </div>
           )}
           {/* CIV-1060: the hidden-agency note has no Learn more, so it shows even where the card has no info panel. */}
           {hiddenNote && !onInfoOpen && (

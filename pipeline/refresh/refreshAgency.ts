@@ -5,7 +5,7 @@ import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, rawFeedArch
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
 import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
-import { serviceWeekKey } from '../serviceWeekKey.js';
+import { serviceWeekRead } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
 import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, pickFeedSource, timetableContentKey, zipContentKey } from '../feedPeek.js';
@@ -30,7 +30,7 @@ import { outputDropRefusal } from '../dropGuard.js';
 import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
-import { acceptCalendarSwitch, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
+import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
 import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
@@ -184,7 +184,8 @@ export async function refreshAgency(
   // CIV-1011 stage 4: the week the map reads moves with the run date, so an unchanged zip whose
   // picked week moved is reprocessed.
   // #2127: an agency named in a watched-speed entry also reprocesses when its entries changed, so the warning marks reach it.
-  const baseWeek = await serviceWeekKey(buf, undefined, { anchorWeekWhenRoutesDrop: agency.anchorWeekWhenRoutesDrop });
+  const weekRead = await serviceWeekRead(buf, undefined, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents });
+  const baseWeek = weekRead?.key ?? null;
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
   // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
@@ -201,6 +202,7 @@ export async function refreshAgency(
     referenceDateFromRunDate: agency.referenceDateFromRunDate,
     serviceWeek,
     lastServiceWeek: agency.lastServiceWeek,
+    historyDue: !!agency.historyWaiting && !!weekRead && !weekRead.unusual,
     zipDigest: feedDigest,
     lastRawArchiveKey: agency.lastRawArchiveKey,
     archivedRawKey: rawArchiveKeyDigest(agency.lastRawArchiveKey) ? null : await newestArchivedRawKey(agency, expiryToday),
@@ -318,11 +320,12 @@ export async function refreshAgency(
   const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd: expiryToday });
   // The end this refresh records (#1304): an expired feed is refused here and keeps its live file.
   const serviceEnd = refreshedFeedExpiry({ feedExpiry, peekedExpiry, todayYmd: todayUtcIsoDate(), calendarExpiry: keptCalendarExpiry, calendarOnlyEnd });
+  const service: ServiceWindow = { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: weekdayServicesWithoutTrips(await readFeedTables(buf), expiryToday) };
   let agencyFlags = await evaluateRun({
     candidates: [{
       slug: agency.slug,
       next,
-      service: { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: weekdayServicesWithoutTrips(await readFeedTables(buf), expiryToday) },
+      service,
       // CIV-3282: the feed must be this agency's (its stops around the configured center, its agency_name one of ours).
       home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>), feedAgencyNames: await peekAgencyNames(buf, agency.agencyId) },
     }],
@@ -343,12 +346,14 @@ export async function refreshAgency(
   // live one and has started is the agency's new schedule: it goes through as yellow, listed. The same period stays held.
   // CIV-5547: the same file as the live figures, read for another week, is the feed's own calendar switching (a
   // university break or term): its headway-shift goes through as yellow too. Drops still hold.
+  let calendarSwitch: CalendarSwitchWeeks | null = null;
   if (hasRedHeadwayShift(agencyFlags, agency.slug) && isSameFeedCalendarSwitch({
     liveDigest: rawArchiveKeyDigest(agencyBeforeRebuild.lastRawArchiveKey), nextDigest: feedDigest,
     liveWeek: agencyBeforeRebuild.lastServiceWeek, nextWeek: serviceWeek,
     liveTimetableKey: agencyBeforeRebuild.lastTimetableKey, nextTimetableKey: timetableKey,
   })) {
-    agencyFlags = acceptCalendarSwitch(agencyFlags, agency.slug, { live: String(agencyBeforeRebuild.lastServiceWeek), next: String(serviceWeek) });
+    calendarSwitch = { live: String(agencyBeforeRebuild.lastServiceWeek), next: String(serviceWeek) };
+    agencyFlags = acceptCalendarSwitch(agencyFlags, agency.slug, calendarSwitch);
     writeLog(`\n  [info] same feed file, calendar moved (week ${agencyBeforeRebuild.lastServiceWeek} -> ${serviceWeek}): headway-shift let through\n  `);
   }
   let newPeriod: NewPeriodSource | null = null;
@@ -391,6 +396,8 @@ export async function refreshAgency(
   else delete agency.sameSeasonMatch;
   if (newPeriod) agency.newPeriodMatch = { ...newPeriod, refreshedAt: todayUtcIsoDate() };
   else delete agency.newPeriodMatch;
+  if (calendarSwitch) agency.calendarSwitchMatch = { ...calendarSwitch, refreshedAt: todayUtcIsoDate() };
+  else delete agency.calendarSwitchMatch;
   if (sameWeek && !outputDropRefusal(sameWeek.counts, next.counts)) agency.sameWeekDrop = { ...sameWeek, forCounts: next.counts };
   else delete agency.sameWeekDrop;
 
@@ -405,7 +412,8 @@ export async function refreshAgency(
 
   // CIV-5043: the one upload list, shared with process-gtfs (CIV-3205, CIV-5095: the timetable unless ATLAS_TIMETABLE_UPLOAD=0).
   const uploads = agencyUploadList(agency.slug, {
-    '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
+    // CIV-6050: with the lines out for a holiday or a break, so a later file without them is held.
+    '': withCarriedService(geojson, carriedServiceOf(await readRefreshLive(agency.slug), next, service)), '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
     [STRETCHES_SUFFIX]: stretchesJson,
   }).map(([key, body]) => r2Put(key, body));
@@ -443,6 +451,7 @@ export async function refreshAgency(
       blanketYearEnd,
       listingEnd: primary.listingEnd,
       resumeDate: primary.resumeDate,
+      temporaryService: primary.temporaryService,
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,
@@ -458,17 +467,25 @@ export async function refreshAgency(
   // Write a compact headway snapshot for history tracking (all agencies with a feedUrl).
   // CIV-5450: routes the map leaves out only so they aren't drawn twice (KCM's streetcars) get their own pass, at the map's
   // reference date, and join History's features only; the map's files above are already built without them.
-  const historyOnly = historyOnlyExcludedConfig(agency);
-  const extra = historyOnly ? await processAgencyFeeds(buf, [], historyOnly, { referenceDate: primary.referenceDate, fileDate: feedObtainedAt, force: false }) : null;
-  const historyFeatures = extra
-    ? withHistoryOnlyFeatures((JSON.parse(geojson) as GeoJsonFc).features, primary.featureSources, (JSON.parse(extra.geojson) as GeoJsonFc).features)
-    : null;
-  if (extra) writeLog(`  history: +${historyFeatures!.features.length - primary.featureSources.reduce((n, f) => n + f.count, 0)} features from the routes the map leaves out (CIV-5450)\n`);
-  const historyGeojson = historyFeatures ? JSON.stringify({ type: 'FeatureCollection', features: historyFeatures.features }) : geojson;
-  const historyPrimary = historyFeatures ? { ...primary, featureSources: historyFeatures.featureSources } : primary;
-  const historyNoTrip = extra ? { ...(primary.noTripPeriodsByRoute ?? {}), ...(extra.noTripPeriodsByRoute ?? {}) } : primary.noTripPeriodsByRoute;
-  const histResult = await writeHistorySnapshot(agency.slug, historyGeojson, feedExpiry, feedVersion, historyV2Enabled(process.env.ATLAS_HISTORY_V2) ? historyV2InputFor(historyPrimary, buf, supplementalFeeds, agency) : undefined, historyNoTrip);
-  writeLog(`  history: ${histResult}\n`);
+  // CIV-6050: nothing is saved from a holiday or break week: the last ordinary reading stays, and historyWaiting has
+  // the next ordinary week processed and saved even where nothing else moved.
+  if (primary.unusualWeek) {
+    writeLog(`  history: not saved, a ${primary.unusualWeek} week (${serviceWeek ?? primary.serviceWeekStart}); the last ordinary reading stays\n`);
+    agency.historyWaiting = primary.unusualWeek;
+  } else {
+    delete agency.historyWaiting;
+    const historyOnly = historyOnlyExcludedConfig(agency);
+    const extra = historyOnly ? await processAgencyFeeds(buf, [], historyOnly, { referenceDate: primary.referenceDate, fileDate: feedObtainedAt, force: false }) : null;
+    const historyFeatures = extra
+      ? withHistoryOnlyFeatures((JSON.parse(geojson) as GeoJsonFc).features, primary.featureSources, (JSON.parse(extra.geojson) as GeoJsonFc).features)
+      : null;
+    if (extra) writeLog(`  history: +${historyFeatures!.features.length - primary.featureSources.reduce((n, f) => n + f.count, 0)} features from the routes the map leaves out (CIV-5450)\n`);
+    const historyGeojson = historyFeatures ? JSON.stringify({ type: 'FeatureCollection', features: historyFeatures.features }) : geojson;
+    const historyPrimary = historyFeatures ? { ...primary, featureSources: historyFeatures.featureSources } : primary;
+    const historyNoTrip = extra ? { ...(primary.noTripPeriodsByRoute ?? {}), ...(extra.noTripPeriodsByRoute ?? {}) } : primary.noTripPeriodsByRoute;
+    const histResult = await writeHistorySnapshot(agency.slug, historyGeojson, feedExpiry, feedVersion, historyV2Enabled(process.env.ATLAS_HISTORY_V2) ? historyV2InputFor(historyPrimary, buf, supplementalFeeds, agency) : undefined, historyNoTrip);
+    writeLog(`  history: ${histResult}\n`);
+  }
 
   if (nightServiceCollector) {
     const parsedFeatures = (JSON.parse(geojson) as GeoJsonFc).features as

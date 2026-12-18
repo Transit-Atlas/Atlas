@@ -3,6 +3,7 @@ import { DAY_NAMES, HOLIDAY_WEEK_TRIP_SHARE, HOLIDAY_WEEK_WINDOW, dayNumber, ymd
 import { type ServiceDay, type ServiceDayTable } from './types.js';
 import { median } from '../../shared/segmentStats.js';
 import { type ServiceWeek } from './serviceWeek.js';
+import { tripsOf } from './runningWeek.js';
 
 /**
  * The real Monday-Sunday week holding the table's anchor, each day read as it is (no vote), or null
@@ -26,9 +27,6 @@ export function anchorWeekOf(table: ServiceDayTable): ServiceWeek | null {
     skipped: [],
   };
 }
-
-/** Trips on a table day, from its `route:n` signature. */
-const tripsOf = (c: ServiceDay): number => (c.signature === '' ? 0 : c.signature.split(',').reduce((n, part) => n + Number(part.slice(part.lastIndexOf(':') + 1)), 0));
 
 /**
  * CIV-5981: a weekday of the anchor week read as it is is a holiday when its trips are under HOLIDAY_WEEK_TRIP_SHARE of

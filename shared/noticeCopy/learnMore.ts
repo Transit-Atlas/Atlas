@@ -1,7 +1,7 @@
 import { CORRECTED_DATA_NOTICE, FIRST_LAST_TRIP_ALLOWANCE_HINT, NEW_SCHEDULE_DATA_NOTICE, ROUTE_DATA_QUALITY_WARNING_MESSAGE, WEEKDAY_VARIATION_NOTICE } from './cards';
 import { DIVERSION_LINE, LIVE_DIVERSIONS } from '../liveDashboard';
-import { EDGE_GAP_ALLOWANCE_LEAD, LATE_LIMIT_LEAD, type LearnMoreCode, NO_ROUTE_SHAPE_LEAD, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, expiredFeedPanelLead, listingEndedPanelLead, newScheduleDataLead, noPublishedWindowNotice, officialDataLead, officialDataOnlyNotice, routeRatingLead, serviceChangeLead } from './explainers';
-import { NO_ROUTE_SHAPE_NOTICE, expiredFeedNotice, keepRangeTogether, selectedRouteOutsideFilterNotice } from './routeCardNotices';
+import { EDGE_GAP_ALLOWANCE_LEAD, LATE_LIMIT_LEAD, type LearnMoreCode, NO_ROUTE_SHAPE_LEAD, TEMPORARY_SCHEDULE_LEAD, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, expiredFeedPanelLead, listingEndedPanelLead, newScheduleDataLead, noPublishedWindowNotice, officialDataLead, officialDataOnlyNotice, routeRatingLead, serviceChangeLead } from './explainers';
+import { NO_ROUTE_SHAPE_NOTICE, expiredFeedNotice, keepRangeTogether, selectedRouteOutsideFilterNotice, temporaryScheduleNotice } from './routeCardNotices';
 import { type OnDemandPickupStop, type OnDemandServiceDetails, onDemandStopZoneNames, resolveOnDemandZone } from '../onDemandAvailability';
 import { agencyNames } from '../agencyName';
 import { agencyPossessive } from '../agencyArticle';
@@ -37,6 +37,7 @@ export const NOTICE_PARTS: Record<Exclude<LearnMoreCode, 'N19'>, NoticeParts> = 
   },
   N14: { card: () => FIRST_LAST_TRIP_ALLOWANCE_HINT, page: () => EDGE_GAP_ALLOWANCE_LEAD },
   N25: { card: s => listingEndedNotice(s.date, s.ended), page: s => listingEndedPanelLead(s.agencyName, s.date, s.ended) },
+  N148: { card: s => temporaryScheduleNotice('route', s.date), page: () => TEMPORARY_SCHEDULE_LEAD },
   N131: { card: s => officialDataOnlyNotice(s.agencyName), page: s => officialDataLead(s.agencyName) },
   N133: { card: s => noPublishedWindowNotice(s.agencyName), page: () => LATE_LIMIT_LEAD },
   // N134 (CIV-3478): the page's sample is the first stored diversion.
