@@ -24,11 +24,82 @@ export interface SplitManifest { releaseId: string; builtAt: string; agencies: s
    * CIV-6370: the file groups (mcpReuseGroup) this release did not upload because an earlier release already holds them
    * with the same content, each with the id of the release whose mcp/ folder holds them. Readers fetch those groups there.
    */
-  reuse?: Record<string, string> }
+  reuse?: Record<string, string>;
+  /** CIV-6370 fix 3: the per-route files sit in one pack file per agency (mcpPackOf); readers take each by its byte range. */
+  packs?: boolean }
 
 /** CIV-6370: what the hosted MCP's /health lists in `reads` once it follows a manifest's `reuse`; releases use it only then. */
 export const MCP_READS_REUSE = 'mcp-reuse';
-export const MCP_READER_FEATURES: readonly string[] = [MCP_READS_REUSE];
+/** CIV-6370 fix 3: what /health lists once the hosted MCP reads pack files (a manifest's `packs`); releases pack only then. */
+export const MCP_READS_PACKS = 'mcp-packs';
+export const MCP_READER_FEATURES: readonly string[] = [MCP_READS_REUSE, MCP_READS_PACKS];
+
+/**
+ * CIV-6370 fix 3 (Ryan's R2 bill: about 40.8k per-route files and 4.0k History route files a release): the files kept in
+ * one pack file per agency instead of one object each, with the pack's own folder so a release's reuse groups
+ * (mcpReuseGroup) are unchanged. A pack is the files' JSON texts end to end; `<pack>.json` gives each one's byte offset
+ * and length by its name (its path below the folder the rule names). Null for a file that is never packed.
+ */
+const PACK_RULES: ReadonlyArray<[RegExp, string]> = [
+  [/^(agencies\/[^/]+)\/rows\/(.+)$/, 'rows.pack'],
+  [/^(agencies\/[^/]+)\/timetable\/(\d+\.json)$/, 'timetable.pack'],
+  [/^(history\/[^/]+)\/(\d+\.json)$/, 'routes.pack'],
+];
+export function mcpPackOf(path: string): { pack: string; name: string } | null {
+  for (const [rule, file] of PACK_RULES) { const m = rule.exec(path); if (m) return { pack: `${m[1]}/${file}`, name: m[2] }; }
+  return null;
+}
+/** A pack's index file: each packed file's [byte offset, byte length] by name. */
+export const packIndexPath = (pack: string) => `${pack}.json`;
+export type PackIndex = Record<string, [number, number]>;
+
+/** Byte reads: the text at [offset, offset + length) of a file, or null when there is no such file. */
+export type RangeRead = (path: string, offset: number, length: number) => Promise<string | null>;
+
+/**
+ * A reader that takes a packed file from its pack when the release's manifest says it is packed (`packs`), and every other
+ * file (and every file of a release without packs) as `read` does. Each pack's index is read once (again after a failure).
+ */
+export function packAware(read: SplitRead, readRange: RangeRead): SplitRead {
+  let manifest: Promise<SplitManifest | null> | null = null;
+  const indexes = new Map<string, Promise<PackIndex | null>>();
+  const once = <T>(cache: () => Promise<T> | null, set: (p: Promise<T> | null) => void, make: () => Promise<T>) => {
+    const p = cache() ?? make();
+    set(p);
+    p.catch(() => { if (cache() === p) set(null); });
+    return p;
+  };
+  return async path => {
+    const at = mcpPackOf(path);
+    if (!at) return read(path);
+    const m = await once(() => manifest, p => { manifest = p; }, () => read(splitPaths.manifest) as Promise<SplitManifest | null>);
+    if (!m?.packs) return read(path);
+    const index = await once(() => indexes.get(at.pack) ?? null, p => { if (p) indexes.set(at.pack, p); else indexes.delete(at.pack); }, () => read(packIndexPath(at.pack)) as Promise<PackIndex | null>);
+    const entry = index?.[at.name];
+    if (!entry) return null;
+    const text = await readRange(at.pack, entry[0], entry[1]);
+    if (text == null) throw new Error(`Reading ${path} from ${at.pack} failed: the pack is missing.`);
+    return JSON.parse(text);
+  };
+}
+
+/** Packs a release folder's files (path → JSON text): each packed file goes into its pack, with the pack's index beside it. */
+export function packFiles(files: ReadonlyArray<readonly [string, string]>): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  const packs = new Map<string, { parts: string[]; index: PackIndex; at: number }>();
+  const encoder = new TextEncoder();
+  for (const [path, text] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const at = mcpPackOf(path);
+    if (!at) { out.push([path, text]); continue; }
+    const p = packs.get(at.pack) ?? packs.set(at.pack, { parts: [], index: {}, at: 0 }).get(at.pack)!;
+    const length = encoder.encode(text).length;
+    p.index[at.name] = [p.at, length];
+    p.parts.push(text);
+    p.at += length;
+  }
+  for (const [pack, p] of packs) out.push([pack, p.parts.join('')], [packIndexPath(pack), JSON.stringify(p.index)]);
+  return out;
+}
 
 /**
  * CIV-6370: the unit a release may take whole from an earlier release instead of uploading it again: an agency's folder
@@ -102,6 +173,18 @@ export const splitUrl = (base: string, path: string) => `${base.replace(/\/$/, '
 /** Reads files from a base URL (the published release's mcp folder). Works in Node and in a Worker. */
 export function urlReader(base: string, init?: RequestInit, get: typeof fetch = fetch): SplitRead {
   const readAt = async (from: string, path: string) => jsonOrNull(await get(splitUrl(from, path), init), path);
+  // CIV-6370 fix 3: a packed file is one byte range of its pack, asked for with a Range header (the bucket binding's
+  // bucketGet and Cloudflare's cache both serve one).
+  const rangeAt = async (from: string, path: string, offset: number, length: number) => {
+    const headers = new Headers(init?.headers);
+    headers.set('Range', `bytes=${offset}-${offset + length - 1}`);
+    const res = await get(splitUrl(from, path), { ...init, headers });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Reading ${path} failed (${res.status}).`);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    // A server that ignores Range sends the whole file (200): take the range from it.
+    return new TextDecoder().decode(res.status === 206 ? bytes : bytes.subarray(offset, offset + length));
+  };
   // CIV-6370: the manifest says which file groups sit in an earlier release's folder; it is read once (again after a
   // failure) and every other read waits for it, so a reused file is never looked for where it isn't.
   let manifest: Promise<SplitManifest | null> | null = null;
@@ -110,14 +193,16 @@ export function urlReader(base: string, init?: RequestInit, get: typeof fetch = 
     p.catch(() => { if (manifest === p) manifest = null; });
     return p;
   };
-  return async path => {
-    const m = await readManifest();
-    if (path === splitPaths.manifest) return m;
+  const fromOf = (m: SplitManifest | null, path: string) => {
     const group = mcpReuseGroup(path);
     const holder = group ? m?.reuse?.[group] : undefined;
-    const from = holder ? otherReleaseMcpBase(base, holder) : null;
-    return readAt(from ?? base, path);
+    return (holder ? otherReleaseMcpBase(base, holder) : null) ?? base;
   };
+  return packAware(async path => {
+    const m = await readManifest();
+    if (path === splitPaths.manifest) return m;
+    return readAt(fromOf(m, path), path);
+  }, async (path, offset, length) => rangeAt(fromOf(await readManifest(), path), path, offset, length));
 }
 
 /** The store over a reader. Each file is read once per store; a new release is a new store. */

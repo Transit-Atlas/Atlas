@@ -27,7 +27,8 @@ import { createHash } from 'node:crypto';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
-import { MCP_READS_REUSE, MCP_ROUTE_SIDECARS, mcpReuseGroup, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import { MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, mcpReuseGroup, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import { packFolder } from './packFolder';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
@@ -137,6 +138,18 @@ if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.st
 
 // Live figures (CIV-1860) are not in the release: they go to a private bucket (mcp/releaseLivePrivate.ts).
 
+// 3b. CIV-6370 fix 3: each agency's per-route files (rows, timetable shards, History routes) go into one pack file per
+// agency, so a release writes about 2 objects an agency where it wrote one a route. Only once the hosted MCP reads packs
+// (its /health `reads`), since a manifest it can't follow would break every route answer; a dry run always packs, to count.
+// Every packed file is read back through the same reader the local server uses and must equal the file as built.
+const unpackedCount = (() => { let n = 0; const count = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) count(p); else n++; } }; count(out); return n; })();
+const packReason = dryRun ? null : await hostedMcpReads().then(r => (r?.includes(MCP_READS_PACKS) ? null : 'the hosted MCP does not report reading packs yet'), () => 'the hosted MCP did not answer');
+if (packReason) console.log(`Packs: not used (${packReason}); ${unpackedCount} files.`);
+else {
+  const p = await packFolder(out);
+  console.log(`Packs: ${p.before} files became ${p.after}; all ${p.packed} packed files read back as built.`);
+}
+
 // 4. Upload what changed, manifest last.
 // CIV-6257: the morning rebuild leaves unchanged files as the publish wrote them, so both write the same 5-minute cache (a
 // publish used to say "never changes", and a file skipped one morning and changed on a later one could then stay stale).
@@ -207,6 +220,11 @@ const say = (p: Awaited<ReturnType<typeof plan>>) => {
 };
 if (dryRun) {
   console.log(`Dry run: ${files.length} MCP files (${report.megabytes} MB) built for ${releaseId}; would upload to ${prefix}/. Nothing uploaded.`);
+  // CIV-6370 fix 3: the object count with packs against the count without them.
+  report.unpackedFiles = unpackedCount;
+  console.log(`Dry run: packs make ${files.length} files of ${unpackedCount}.`);
+  const packsRead = await hostedMcpReads().catch(() => null);
+  if (!packsRead?.includes(MCP_READS_PACKS)) console.log(`Dry run: the hosted MCP does not report reading packs yet, so a publish now would not pack (${unpackedCount} files).`);
   // CIV-6370: with read-only keys, what a publish (or with --live-release, the morning run) would write.
   // The count leaves out the hosted-MCP check, which is said apart: a dry run shows what the change saves before it deploys.
   try {
