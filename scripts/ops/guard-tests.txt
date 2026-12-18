@@ -219,6 +219,7 @@ scripts/__tests__/scriptsCopies-5349.test.ts
 scripts/__tests__/sharedValueCopies.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
+scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts

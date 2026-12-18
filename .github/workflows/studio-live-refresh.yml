@@ -105,6 +105,8 @@ jobs:
       R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
       # CIV-2186: the files go to the private Live bucket the Mac's read-only key reads (the hosted MCP's bucket, under studio-live/).
       MCP_LIVE_BUCKET: atlas-mcp-live
+      # CIV-6370: every Live fetch adds its R2 reads here; the last step prints the run's total (counts only).
+      LIVE_R2_READS_LOG: /tmp/live-r2-reads.jsonl
       # The write keys only when publishing from main; a dry run never sees them.
       R2_ACCESS_KEY_ID: ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && github.ref == 'refs/heads/main' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && github.ref == 'refs/heads/main' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
@@ -192,6 +194,10 @@ jobs:
       # CIV-3866: one open issue while any agency's build is 2+ days old or a recorder had a thin day yesterday, closed when
       # all is clear, so a stuck Live build shows within a day (the one-week bar, CIV-3490). Counts only (#1811). Runs even
       # when the build step failed part-way, if it got as far as writing the watch.
+      - name: Count the run's R2 reads of the Live recordings
+        if: always()
+        run: npx tsx scripts/ci/sum-r2-reads.ts "$LIVE_R2_READS_LOG"
+
       - name: Report stale builds and thin recorder days
         id: stale-report
         if: always() && env.MODE == 'publish'
