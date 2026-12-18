@@ -31,7 +31,7 @@ import { LIVE_V2_PREFIX } from '../shared/liveSlots';
 import { liveReliabilityFile } from '../shared/liveReliability';
 import { liveRouteKey, type LiveV3 } from '../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../pipeline/r2';
-import type { AgencySummary } from '../shared/liveAgency';
+import { liveRouteMode, type AgencySummary } from '../shared/liveAgency';
 import { liveIndexPath, liveIndexWithKeptAgencies, liveSplitPaths, manifestWeeks, onlyLiveRunBlocked, slimRanking, staleLiveKeys, type LiveIndex, type LiveManifest } from './liveData';
 import { liveRunOptions, liveStepRunner } from '../scripts/lib/liveStepRunner';
 import { readStudioAnalysed } from '../scripts/studioLiveRun';
@@ -97,14 +97,15 @@ async function fromPublished(slug: string): Promise<Built> {
   const text = await getText(PUBLIC, `atlas/live/${slug}/manifest.json`);
   if (!text) return { files, routes: [], manifest: null };
   const manifest = JSON.parse(text) as LiveManifest;
+  // Read before the routes: each route's mode (CIV-5991's vehicle word) and, after them, the ranking come from it.
+  const agency = await getText(PUBLIC, `atlas/live/${slug}/agency.json`);
+  const summary = agency ? (JSON.parse(agency) as { summary?: AgencySummary }).summary : undefined;
   const routes: string[] = [];
   for (const route of manifest.routes) {
     const r = await getText(PUBLIC, `atlas/live/${slug}/${route}.json`);
     const f = r ? JSON.parse(r) as { route: string; routeTitle: string; generatedAt: string; v3?: LiveV3 } : null;
-    if (f?.v3 && liveFiguresReady(f.v3, liveRouteKey(slug, route))) { files.set(liveSplitPaths.route(slug, route), liveReliabilityFile(slug, f.route, f.routeTitle, f.generatedAt, f.v3)); routes.push(route); }
+    if (f?.v3 && liveFiguresReady(f.v3, liveRouteKey(slug, route))) { files.set(liveSplitPaths.route(slug, route), liveReliabilityFile(slug, f.route, f.routeTitle, f.generatedAt, f.v3, liveRouteMode(summary, f.route))); routes.push(route); }
   }
-  const agency = await getText(PUBLIC, `atlas/live/${slug}/agency.json`);
-  const summary = agency ? (JSON.parse(agency) as { summary?: AgencySummary }).summary : undefined;
   if (summary && routes.length) files.set(liveSplitPaths.ranking(slug), slimRanking({ ...summary, routes: summary.routes.filter(x => routes.includes(x.route)) }));
   return { files, routes, manifest: routes.length ? { ...manifest, routes } : null };
 }
@@ -125,7 +126,7 @@ function fromArchive(slug: string): Built {
   const agencyFile = join(out, `${slug}-agency.json`);
   const summary = existsSync(agencyFile) ? JSON.parse(readFileSync(agencyFile, 'utf8')) as AgencySummary : null;
   const title = (route: string) => summary?.routes.find(x => x.route === route)?.titleLabel ?? `Route ${route}`;
-  for (const [route, { generatedAt, v3 }] of ready) files.set(liveSplitPaths.route(slug, short(route)), liveReliabilityFile(slug, short(route), title(route), generatedAt, v3));
+  for (const [route, { generatedAt, v3 }] of ready) files.set(liveSplitPaths.route(slug, short(route)), liveReliabilityFile(slug, short(route), title(route), generatedAt, v3, liveRouteMode(summary, route)));
   if (summary) {
     const ranking = slimRanking({ ...summary, routes: summary.routes.filter(x => ready.has(x.route)) });
     files.set(liveSplitPaths.ranking(slug), { ...ranking, covered: ranking.covered.map(short), held: ranking.held.map(h => ({ ...h, route: short(h.route) })), routes: ranking.routes.map(x => ({ ...x, route: short(x.route) })) });

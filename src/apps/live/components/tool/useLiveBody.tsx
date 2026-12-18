@@ -5,8 +5,8 @@ import { liveRouteColours } from '../../../../utils/liveRouteColours';
 import { liveAgencyDayHour } from '../../../../../shared/liveScheduledHeadway';
 import { LOADING_LABEL, ALL_ROUTES_LABEL, LIVE_NOISE_CAPTION, LEARN_MORE_LABEL } from '../../../../../shared/noticeCopy';
 import RouteRowName from '../../../../components/RouteRowName';
-import { routeLabels } from '../../../../../shared/format';
-import { liveRouteNumber, type AgencySummary } from '../../../../../shared/liveAgency';
+import { routeLabels, vehicleModeWords } from '../../../../../shared/format';
+import { liveRouteMode, liveRouteNumber, type AgencySummary } from '../../../../../shared/liveAgency';
 import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey, nearNormalSpacingLateLine, weekDailyValues, weekForBand, type UncertainStart, type DashboardBand, type DashboardBandData, type LiveV3 } from '../../../../../shared/liveDashboard';
 import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
@@ -146,8 +146,10 @@ function summaryWidgets(s: AgencySummary, band: DashboardBand, inStudio: boolean
 
 
 /** The figures for a route, in the one left panel: the week's figures in the same table as the network's, then the run time strip, late by hour and the worst stops. A picked stop or segment shows in the map popover only. */
-function routeWidgets({ v3, dir, band, route, inStudio, held, lateNote, agency }: {
+function routeWidgets({ v3, dir, band, route, inStudio, held, lateNote, agency, routeType }: {
   v3: LiveV3; dir: number; band: DashboardBand; route: string; inStudio: boolean;
+  /** CIV-5991: the route's GTFS route_type, for the vehicle word in the near-normal spacing line ("a bus", "a train"). */
+  routeType?: number;
   /** CIV-2021: a held route's line, read at the top of the week's figures (it says which of them are hidden). */
   held?: string | null;
   /** CIV-3478: the agency, to find the stored diversion behind a diversion-held line. */
@@ -162,7 +164,7 @@ function routeWidgets({ v3, dir, band, route, inStudio, held, lateNote, agency }
   const diversionKey = held === DIVERSION_LINE && LIVE_DIVERSIONS[liveRouteKey(agency, route)] ? liveRouteKey(agency, route) : null;
   const onHeldLearnMore = diversionKey ? () => window.dispatchEvent(new CustomEvent(OPEN_SERVICE_CHANGE_EVENT, { detail: diversionKey })) : undefined;
   // CIV-5991: spacing near normal yet many trips count as late: the shared line leads the week's figures (the MCP's route_reliability carries the same line for this band).
-  const spacingLine = nearNormalSpacingLateLine(v3, band);
+  const spacingLine = nearNormalSpacingLateLine(v3, band, vehicleModeWords(routeType));
   // CIV-5473: that line gives the typical gap itself (weekdays), so the table's Typical gap row (all seven days) steps aside: one spacing figure, said once.
   const tiles = spacingLine ? weekTiles.filter(k => k.key !== 'typicalGap') : weekTiles;
   const weekLeft = excludingDays(v3.weekly);
@@ -348,7 +350,7 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   // CIV-1821: the main map's way back from a route (CardBackLink: small and muted, not a big link over the map).
   const back: PanelWidget = { key: 'back', size: 'medium', node: <CardBackLink onClick={backToNetwork}>{agencyName}</CardBackLink> };
   const routeBody: PanelWidget[] | null = !route ? null
-    : v3 && ready ? [...(routeLossWidget ? [routeLossWidget] : []), ...(slowestWidget ? [slowestWidget] : []), ...routeWidgets({ v3, dir: shown, band, route: ready.route, inStudio, held: ready.held, lateNote, agency: ready.agency })]
+    : v3 && ready ? [...(routeLossWidget ? [routeLossWidget] : []), ...(slowestWidget ? [slowestWidget] : []), ...routeWidgets({ v3, dir: shown, band, route: ready.route, inStudio, held: ready.held, lateNote, agency: ready.agency, routeType: liveRouteMode(s, ready.route) })]
     : own.kind === 'loading' ? [{ key: 'loading', size: 'medium' as const, node: <LoadingWidget /> }] : [];
   const routePanel = routeBody && [back, ...routeBody];
 

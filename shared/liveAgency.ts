@@ -272,3 +272,7 @@ export function agencySummary(input: {
   };
 }
 
+/** CIV-5991: a route's GTFS route_type as the agency's Live summary records it (listed or held); undefined in older files. */
+export function liveRouteMode(summary: Pick<AgencySummary, 'routes' | 'held'> | null | undefined, route: string): number | undefined {
+  return summary?.routes.find(r => r.route === route)?.mode ?? summary?.held.find(h => h.route === route)?.mode;
+}
