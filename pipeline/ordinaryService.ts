@@ -10,6 +10,7 @@ import { lineKeyOf } from './dropGuard.js';
 import { addDaysYmd } from './serviceDates.js';
 import { calendarRowsAndChanges, dayNumber, runningServices } from './service-days/days.js';
 import { isHolidayWeekday, WINDOW_WEEKS_AFTER } from './serviceDays.js';
+import { stackedTimetables } from './stackedTimetables.js';
 
 /** Trips on a weekday (the busiest of the week's), a Saturday and a Sunday. */
 export type DayTrips = [weekday: number, saturday: number, sunday: number];
@@ -91,6 +92,8 @@ export function ordinaryServiceByLine(input: LineServiceInput): Record<string, L
   const lastDate = [...input.calendar.map(c => c.end_date), ...input.calendarDates.map(c => c.date)].reduce((a, b) => (b > a ? b : a), '');
   const weeks: string[][] = [];
   for (let monday = first; monday <= lastDate && weeks.length < MAX_WEEKS; monday = addDaysYmd(monday, 7)) weeks.push(Array.from({ length: 7 }, (_, i) => addDaysYmd(monday, i)));
+  // CIV-6325: a date that runs two timetables meant to replace each other counts service twice, so it is no ordinary day.
+  const stacked = new Set(stackedTimetables({ ...input, weekDates: weeks.slice(0, WINDOW_WEEKS_AFTER + 1).flat() }).flatMap(s => s.dates));
   let lastRun = '';
   for (const week of weeks) for (const d of week) if (tripsOn(d).size > 0) lastRun = d;
   const out: Record<string, LineService> = {};
@@ -100,7 +103,7 @@ export function ordinaryServiceByLine(input: LineServiceInput): Record<string, L
     if (week[WEEKDAYS.length - 1] > lastRun || week.slice(0, WEEKDAYS.length).some(d => isHolidayWeekday(d, input.region))) return;
     // A file that ends on the Friday or Saturday has no weekend left in its last week: the weekend before stands for it.
     const days = week.map(d => (d > lastRun && addDaysYmd(d, -7) >= first ? addDaysYmd(d, -7) : d));
-    for (const [line, trips] of weekOf(days)) {
+    for (const [line, trips] of weekOf(days.map(d => (stacked.has(d) ? null : d)))) {
       const most = row(line).ordinary;
       if (w > WINDOW_WEEKS_AFTER && most.some(n => n > 0)) continue;
       trips.forEach((n, i) => { most[i] = Math.max(most[i], n); });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';
-import { commentBody, earlyTrips, lastPosted, notices, oldTimetable, runCheck, stopOffByKm, tripProblems, type Problem, type Result } from '../feeds/feed-problem-watch';
+import { commentBody, earlyTrips, lastPosted, notices, oldTimetable, runCheck, sharedDates, stopOffByKm, tripProblems, type Problem, type Result } from '../feeds/feed-problem-watch';
 
 // CIV-3267: post the first week a reported problem reads fixed, and once if it breaks again; never repeat.
 const problems: Problem[] = [
@@ -32,7 +32,7 @@ describe('feed problem watch (CIV-3267)', () => {
     for (const p of list.problems) {
       expect(ids.has(p.id)).toBe(false); ids.add(p.id);
       expect(p.linear.length).toBeGreaterThan(0);
-      expect(['feed-end-date', 'url-zip', 'rt-direction', 'early-trips', 'trip-flags', 'stop-location', 'new-timetable', 'manual']).toContain(p.check.type);
+      expect(['feed-end-date', 'url-zip', 'rt-direction', 'early-trips', 'trip-flags', 'stop-location', 'new-timetable', 'one-timetable', 'manual']).toContain(p.check.type);
       const slug = (p.check as { slug?: string }).slug;
       if (slug) expect(() => readFileSync(resolve(__dirname, `../../config/agencies/${slug}.json`))).not.toThrow();
     }
@@ -68,6 +68,18 @@ describe('feed problem watch (CIV-3267)', () => {
     expect(await earlyTrips(buf, '5', '05:00:00')).toEqual(['early 02:42:00']);
     expect(await earlyTrips(buf, '1', '05:00:00')).toEqual(['other 4:30:00']);
     expect(await earlyTrips(buf, '5', '02:00:00')).toEqual([]);
+  });
+  it("finds the coming dates two timetables share (CIV-6325: The COMET's weekdays on December 28 to 30)", async () => {
+    const zip = new JSZip();
+    const week = '1,1,1,1,1,0,0,20261221,20270108';
+    zip.file('calendar.txt', `service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n651,${week}\n653,${week}\n648,0,0,0,0,0,1,0,20261221,20270108\n`);
+    const off = (id: string, dates: string[]) => dates.map(d => `${id},${d},2`).join('\n');
+    zip.file('calendar_dates.txt', `service_id,date,exception_type\n${off('651', ['20261221', '20261222', '20261223', '20261224', '20261225', '20261231', '20270101', '20270104', '20270105', '20270106', '20270107', '20270108'])}\n`);
+    const buf = await zip.generateAsync({ type: 'nodebuffer' });
+    expect(await sharedDates(buf, ['651', '653'], '20261217')).toEqual(['20261228', '20261229', '20261230']);
+    expect(await sharedDates(buf, ['651', '653'], '20261230')).toEqual(['20261230']);
+    expect(await sharedDates(buf, ['648', '653'], '20261217')).toEqual([]);
+    expect(await sharedDates(buf, ['901', '902'], '20261217')).toEqual([]);
   });
   it('reads quoted commas and doubled quotes in the feed files (CIV-5850)', async () => {
     const zip = new JSZip();

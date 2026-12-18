@@ -1,6 +1,7 @@
 /** Release diff gate: the per-agency artifact summary the checks compare (CIV-4129, split out of releaseDiff.ts). */
 import { type EndedRoute } from './seasonalPause.js';
 import { type DayTrips, type LineService } from './ordinaryService.js';
+import type { StackedTimetables } from './stackedTimetables.js';
 import { createHash } from 'node:crypto';
 import { tallyDepartures } from '../shared/combinedService.js';
 import { findModeOverride, getGtfsModeName, VIRTUAL_LRT_MODE } from '../shared/modes.js';
@@ -54,6 +55,8 @@ export interface ArtifactSummary {
   anchorWeekRoutes?: string[];
   /** CIV-6050: each line's trips in the week read and in the feed's ordinary weeks (ordinaryServiceByLine); older artifacts lack it. */
   ordinaryService?: Record<string, LineService>;
+  /** CIV-6325: timetables that normally replace each other, all running on dates this output was read from; most have none. */
+  stackedTimetables?: StackedTimetables[];
   /** CIV-6050: the week read is a holiday or break week; absent in an ordinary one. */
   unusualWeek?: 'holiday' | 'break';
   /** CIV-6050: the lines this output left out for the week, still to be looked for (carriedService.ts); most have none. */
@@ -159,7 +162,7 @@ function gateModeName(p: Record<string, unknown>, slug: string | undefined): str
 /** Summarize a route artifact (and its stops index) for the gate. Pass the slug to apply its mode overrides. */
 export function summarizeArtifact(geojson: string, stopsJson: string | null, slug?: string): ArtifactSummary {
   const counts = countArtifacts(geojson, stopsJson);
-  const parsed = JSON.parse(geojson) as { features?: LineFeature[]; atlasSchemaVersion?: unknown; carriedService?: CarriedService; unusualWeek?: 'holiday' | 'break'; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; anchorWeekRoutes?: string[]; routeLastDates?: Record<string, string>; ordinaryService?: Record<string, LineService>; builtFrom?: { feed?: string } };
+  const parsed = JSON.parse(geojson) as { features?: LineFeature[]; atlasSchemaVersion?: unknown; carriedService?: CarriedService; stackedTimetables?: StackedTimetables[]; unusualWeek?: 'holiday' | 'break'; resumingRoutes?: Record<string, string>; endedRoutes?: Record<string, EndedRoute>; anchorWeekRoutes?: string[]; routeLastDates?: Record<string, string>; ordinaryService?: Record<string, LineService>; builtFrom?: { feed?: string } };
   const features = (parsed.features ?? [])
     .filter(f => f.geometry?.type === 'LineString' || f.geometry?.type === 'MultiLineString');
   const modes = new Set<string>();
@@ -247,6 +250,7 @@ export function summarizeArtifact(geojson: string, stopsJson: string | null, slu
     ...(parsed.anchorWeekRoutes?.length ? { anchorWeekRoutes: parsed.anchorWeekRoutes } : {}),
     ...(parsed.routeLastDates && Object.keys(parsed.routeLastDates).length ? { routeLastDates: parsed.routeLastDates } : {}),
     ...(parsed.ordinaryService ? { ordinaryService: parsed.ordinaryService } : {}),
+    ...(parsed.stackedTimetables?.length ? { stackedTimetables: parsed.stackedTimetables } : {}),
     ...(parsed.unusualWeek ? { unusualWeek: parsed.unusualWeek } : {}),
     ...(parsed.carriedService ? { carriedService: parsed.carriedService } : {}),
     lineTrips,
