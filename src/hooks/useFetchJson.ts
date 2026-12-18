@@ -14,7 +14,7 @@ import type { ReadLoadState } from './loadState.ts';
 const LOADING = { state: 'loading', data: null } as const;
 const FAILED = { state: 'error', data: null } as const;
 
-export function useFetchJson<T>(url: string | null, read: (json: unknown) => T | null | undefined, { reload = 0, keep = false }: { reload?: number; keep?: boolean } = {}): LoadState<T> {
+export function useFetchJson<T>(url: string | null, read: (json: unknown) => T | null | undefined, { reload = 0, keep = false }: { reload?: number; keep?: boolean } = {}): ReadLoadState<T> {
   const [load, setLoad] = useState<ReadLoadState<T>>(LOADING);
   const readRef = useRef(read);
   readRef.current = read;
