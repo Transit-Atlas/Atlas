@@ -184,6 +184,7 @@ scripts/__tests__/mcpCreditLinkUtm.test.ts
 scripts/__tests__/mcpDailyDeploy.test.ts
 scripts/__tests__/mcpFigureLabels.test.ts
 scripts/__tests__/mcpMeetingFromRoutes.test.ts
+scripts/__tests__/mcpLiveReuse-6363.test.ts
 scripts/__tests__/mcpNoOwnEstimate-2217.test.ts
 scripts/__tests__/mcpNowClock.test.ts
 scripts/__tests__/mcpReleaseStudioFiles.test.ts
@@ -493,13 +494,3 @@ workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
-workers/atlas-mcp/src/connections.test.ts
-pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
-shared/__tests__/mcpQuestionFilters-5772.test.ts
-shared/__tests__/externalQuestionPaging-5772.test.ts
-src/context/__tests__/mapRoutes-5794.test.ts
-src/utils/__tests__/centreTimezone-5794.test.ts
-src/utils/__tests__/studioFollowCentre-5797.test.ts
-scripts/__tests__/hangRetry-6344.test.ts
-scripts/__tests__/mcpLiveReuse-6363.test.ts
-scripts/__tests__/scheduleWatch-6347.test.ts
