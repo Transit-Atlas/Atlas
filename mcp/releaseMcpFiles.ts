@@ -188,9 +188,12 @@ async function plan(checkReader = true): Promise<{ send: string[]; reuse: Record
   const liveManifest = await readManifest(liveId);
   const why = await noReuseReason(liveId, liveManifest, checkReader);
   const own = await listFolder(releaseId);
-  // CIV-6257: a folder whose files went up with another cache time is sent whole once.
+  // CIV-6257: a folder whose files went up with another cache time is sent whole once. CIV-6370: a new release's folder
+  // with no manifest yet holds only what an earlier try of this same upload sent (a rerun after a failure, the publish
+  // retried), all with this cache time, so those files are not sent again: each key is written at most once per content.
   const ownManifest = liveRelease ? liveManifest : await readManifest(releaseId);
-  const ownUsable = ownManifest?.cacheSeconds === MCP_FILE_CACHE_SECONDS ? own : new Map<string, ListedFile>();
+  const ownTrusted = ownManifest ? ownManifest.cacheSeconds === MCP_FILE_CACHE_SECONDS : !liveRelease && releaseId !== liveId;
+  const ownUsable = ownTrusted ? own : new Map<string, ListedFile>();
   let earlier = new Map<string, HeldFile>();
   if (!why) {
     for (const id of [liveId, ...reuseHolders(liveManifest)]) await listFolder(id);

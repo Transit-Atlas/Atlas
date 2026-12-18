@@ -46,7 +46,8 @@ describe('only changed MCP files are sent (CIV-6257)', () => {
     expect(src).toContain('max-age=${MCP_FILE_CACHE_SECONDS}');
     expect(src).not.toContain('IMMUTABLE_CACHE_CONTROL');
     expect(src).toContain('cacheSeconds: MCP_FILE_CACHE_SECONDS');
-    expect(src).toContain('ownManifest?.cacheSeconds === MCP_FILE_CACHE_SECONDS ? own : new Map');
+    expect(src).toContain('ownManifest ? ownManifest.cacheSeconds === MCP_FILE_CACHE_SECONDS : !liveRelease && releaseId !== liveId');
+    expect(src).toContain('ownTrusted ? own : new Map');
     expect(src).toContain('liveManifest.cacheSeconds !== MCP_FILE_CACHE_SECONDS');
   });
 });
