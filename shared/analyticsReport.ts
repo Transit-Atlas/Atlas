@@ -258,7 +258,7 @@ export function analyticsFailureReason(error: unknown): string {
 
 /**
  * CIV-5980: when the figures were read from Google, and why they are older when the latest read failed. CIV-6102: the
- * fresh line is the shared "Updated …" words (figuresUpdatedLine), shown in the side menu; a missing reading says so.
+ * fresh line is the shared "Figures as of …" words (figuresUpdatedLine), shown in the side menu; a missing reading says so.
  */
 export function analyticsAsOfLine(asOf: string | undefined, staleBecause?: string): string {
   const when = asOf ? (recentDateTimeText(asOf) ?? asOf) : null;
