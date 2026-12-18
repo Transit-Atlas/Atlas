@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { archiveUnchangedFeedIfMissing, tryArchiveUnchangedFeed } from '../archiveIfMissing';
+import JSZip from 'jszip';
+import { archiveUnchangedFeedIfMissing, tryArchiveHeldFeed, tryArchiveUnchangedFeed } from '../archiveIfMissing';
+import { reprocessArchivePick } from '../archivePick';
 
 const fakeR2 = (keys: string[]) => {
   const puts: string[] = [];
@@ -42,5 +44,41 @@ describe('archiveUnchangedFeedIfMissing', () => {
     const deps = { listArchive: async () => [], putArchive: async () => { throw new Error('R2 503'); } };
     await expect(tryArchiveUnchangedFeed('metra', Buffer.from('zip'), '20261231', null, m => logs.push(m), deps)).resolves.toBeNull();
     expect(logs.join('')).toMatch(/\[warn\] metra: could not archive the unchanged live feed \(R2 503\); kept as skipped/);
+  });
+});
+
+// #2414: Springfield's December 11 timetable ended January 2, like the one it replaced, so no copy of it was kept.
+describe('tryArchiveHeldFeed', () => {
+  const timetable = async (start: string) => {
+    const zip = new JSZip();
+    zip.file('calendar.txt', `service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nwk,1,1,1,1,1,0,0,${start},20270102\n`);
+    zip.file('trips.txt', 'route_id,service_id,trip_id\nr,wk,t\n');
+    return zip.generateAsync({ type: 'nodebuffer' });
+  };
+
+  it('keeps a new timetable that ends the same day as the live one, and a rebuild uses it only once it has started', async () => {
+    const files = new Map<string, Buffer>([['gtfs/archive/springfield-mo/20270102-f434633b44ad2e7e.zip', await timetable('20261004')]]);
+    const live = [...files.keys()][0];
+    const deps = {
+      listArchive: async () => [...files.keys()].map(key => ({ key })),
+      putArchive: async (key: string, body: Buffer) => { files.set(key, body); },
+    };
+    const next = await timetable('20261211');
+    const key = await tryArchiveHeldFeed('springfield-mo', next, '20270102', null, () => {}, deps);
+    expect(key).toMatch(/^gtfs\/archive\/springfield-mo\/20270102-[0-9a-f]{16}\.zip$/);
+    expect(files.get(key!)).toBe(next);
+    expect(await tryArchiveHeldFeed('springfield-mo', next, '20270102', null, () => {}, deps)).toBeNull();
+
+    const objects = [{ key: live, lastModified: new Date('2026-11-02T12:00:00Z') }, { key: key!, lastModified: new Date('2026-12-08T12:00:00Z') }];
+    const pickOn = (today: string) => reprocessArchivePick(objects, { lastFeedExpiry: '20270102' }, today, async k => files.get(k) ?? null);
+    expect(await pickOn('20261210')).toMatchObject({ key: live });
+    expect(await pickOn('20261211')).toMatchObject({ key });
+  });
+
+  it('a failure to keep it is a warning, not a failed refresh', async () => {
+    const logs: string[] = [];
+    const deps = { listArchive: async () => [], putArchive: async () => { throw new Error('R2 503'); } };
+    await expect(tryArchiveHeldFeed('springfield-mo', Buffer.from('zip'), '20270102', null, m => logs.push(m), deps)).resolves.toBeNull();
+    expect(logs.join('')).toMatch(/\[warn\] springfield-mo: could not keep the timetable that is set aside \(R2 503\)/);
   });
 });

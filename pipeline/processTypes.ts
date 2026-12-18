@@ -2,6 +2,7 @@
  * The options and result of processGtfsBuffer (process-core.ts), split out so process-core stays under the line cap.
  * Types only; process-core re-exports both.
  */
+import type { AgencyFeedConfig } from './agencyFeeds.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { NoTripPeriodsByRoute } from './noTripPeriods.js';
 import type { GtfsData, AnalysisResult, RawRouteDepartures } from '../types/gtfs.js';
@@ -37,6 +38,8 @@ export interface ProcessOptions extends GtfsTransformOptions {
   quietTails?: QuietTailRow[];
   /** CIV-3777 (Brampton only): the routes (by short name) whose directions with a no-number main stretch still give each branch its own card line from its branch pieces (#2086). */
   branchLinesUnderNoNumberTrunk?: string[];
+  /** CIV-6260: the agency's setting, described at AgencyFeedConfig. */
+  sharedLineNamesBranches?: AgencyFeedConfig['sharedLineNamesBranches'];
   /** CIV-3928 (NJ Transit only): an irregular row's pooled stop values count only its own destination, so the stop card shows them. */
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
@@ -147,6 +150,8 @@ export interface ProcessResult {
   serviceWeekStart: string | null;
   /** CIV-6050: the week read is a holiday or break week (RiderWeek.unusual), so History keeps its last ordinary reading. */
   unusualWeek?: 'holiday' | 'break' | null;
+  /** CIV-6069: each line on a temporary weekday schedule, or out for it, with its last day (temporaryWeekdays). */
+  temporaryWeekdays?: Record<string, string>;
   feedVersion: string | null;  // feed_version from feed_info.txt, or null if absent
   shapeAnomalies?: import('../types/gtfs.js').ShapeAnomaly[];
   feedQuality: FeedQuality;

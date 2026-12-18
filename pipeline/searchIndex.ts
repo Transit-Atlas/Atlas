@@ -24,7 +24,9 @@ import {
   type SearchPageFile,
   type SearchRoutesFile,
   type SearchStopsFile,
+  type StoppedSearchRoute,
 } from '../shared/searchIndex.js';
+import type { StoppedRoute } from './stoppedRoutes.js';
 
 /** A split larger than this (bytes of JSON) is divided by the next character. */
 export const SPLIT_MAX_BYTES = 150_000;
@@ -33,7 +35,7 @@ const SAME_PLACE_DEG = 0.01;
 
 export interface SearchAgencyInput {
   slug: string;
-  routes: { features?: Array<{ properties?: Record<string, unknown>; geometry?: { type: string; coordinates: unknown } | null }> };
+  routes: { features?: Array<{ properties?: Record<string, unknown>; geometry?: { type: string; coordinates: unknown } | null }>; stoppedRoutes?: StoppedRoute[] };
   /** The release's compact stop file: stopId to { name, lat, lon }. */
   stops: Record<string, { name?: string; lat?: number | string; lon?: number | string }> | null;
 }
@@ -61,6 +63,7 @@ function* coordinatesOf(geometry: { type: string; coordinates: unknown } | null 
 export function buildSearchRoutes(agencies: SearchAgencyInput[]): SearchRoutesFile {
   const sorted = [...agencies].sort((a, b) => a.slug.localeCompare(b.slug));
   const routes: SearchRoutesFile['routes'] = [];
+  const stopped: StoppedSearchRoute[] = [];
   sorted.forEach((agency, agencyIndex) => {
     const byName = new Map<string, { routeId: string; short: string; long: string; type: number | null; box: [number, number, number, number] }>();
     for (const f of agency.routes.features ?? []) {
@@ -85,21 +88,34 @@ export function buildSearchRoutes(agencies: SearchAgencyInput[]): SearchRoutesFi
       if (!Number.isFinite(e.box[0])) continue;
       routes.push([agencyIndex, e.routeId, e.short, e.long, e.type, round3((e.box[1] + e.box[3]) / 2), round3((e.box[0] + e.box[2]) / 2)]);
     }
+    // CIV-6292: the routes out for a break, in the same order as the running ones.
+    for (const r of [...agency.routes.stoppedRoutes ?? []].sort((a, b) => compareRouteRows([a.routeId, a.shortName, a.longName], [b.routeId, b.shortName, b.longName]))) {
+      stopped.push([agencyIndex, r.routeId, r.shortName, r.longName, r.routeType, r.lat, r.lon, r.backOn]);
+    }
   });
-  return { v: SEARCH_INDEX_VERSION, agencies: sorted.map(a => a.slug), routes };
+  return { v: SEARCH_INDEX_VERSION, agencies: sorted.map(a => a.slug), routes, ...(stopped.length ? { stopped } : {}) };
 }
 
 /** routes.json split by what a search starts with (CIV-6264), each split naming only its own agencies, so a new agency changes no other split. */
 export function buildSearchRouteSplits(file: SearchRoutesFile): Map<string, SearchRoutesFile> {
   const splits = new Map<string, SearchRoutesFile>();
-  for (const row of file.routes) {
-    const [agency, ...rest] = row, slug = file.agencies[agency];
+  // Agency by agency, its running routes before its stopped ones.
+  const rows = [...file.routes.map(row => ({ row, stopped: null })), ...(file.stopped ?? []).map(row => ({ row, stopped: row }))].sort((a, b) => a.row[0] - b.row[0]);
+  for (const { row, stopped } of rows) {
+    const slug = file.agencies[row[0]];
     for (const key of routeSplitKeys(row)) {
       let split = splits.get(key);
       if (!split) splits.set(key, split = { v: file.v, agencies: [], routes: [] });
       // Rows come agency by agency, so this row's agency is the split's last one or a new one.
       if (split.agencies[split.agencies.length - 1] !== slug) split.agencies.push(slug);
-      split.routes.push([split.agencies.length - 1, ...rest]);
+      const at = split.agencies.length - 1;
+      if (stopped) {
+        const [, ...rest] = stopped;
+        (split.stopped ??= []).push([at, ...rest]);
+      } else {
+        const [, ...rest] = row as SearchRoutesFile['routes'][number];
+        split.routes.push([at, ...rest]);
+      }
     }
   }
   return new Map([...splits].sort(([a], [b]) => (a < b ? -1 : 1)));

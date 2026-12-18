@@ -39,7 +39,7 @@ import { localDate } from '../../shared/liveAgencyConfig';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
 import { analyseArchivedAgency, matchReportFile, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
-import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, cannotReachGoodDays, goodDaysCeiling, readTtcLaneResult, failedBuiltBefore, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
+import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, cannotReachGoodDays, goodDaysCeiling, readTtcLaneResult, studioAnalysedEntry, type StudioAnalysed, failedBuiltBefore, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
 import type { AgencySummary } from '../../shared/liveAgency';
@@ -221,6 +221,8 @@ const ttcLane = building.includes('ttc')
   })
   : null;
 
+// CIV-6363: what each agency's full analysis gave, for the hosted MCP's Live build that runs next on this runner.
+const analysed: StudioAnalysed = {};
 for (const slug of building.filter(s => s !== 'ttc')) {
   agencyStart = Date.now();
   // CIV-6350: an agency whose newest week can't reach the good-days bar (its recordings count only from a recent date)
@@ -238,8 +240,14 @@ for (const slug of building.filter(s => s !== 'ttc')) {
     console.log(`  ${++agenciesDone} agencies done [${minutes()} min]`);
     continue;
   }
-  finishAgency(slug, () => analyseArchivedAgency(slug, { work, days, run, lastError }));
+  finishAgency(slug, () => {
+    const a = analyseArchivedAgency(slug, { work, days, run, lastError });
+    analysed[slug] = studioAnalysedEntry(a);
+    return a;
+  });
 }
+
+writeFileSync(join(work, 'analysed.json'), JSON.stringify(analysed));
 
 if (ttcLane) {
   await ttcLane;

@@ -17,6 +17,10 @@ export interface FeedMetaFields {
   listingEndedOn?: string | null;
   /** CIV-5221: the earliest date (YYYYMMDD) a line paused in the read week runs again; the daily feed check refreshes the agency then. Absent when none is paused. */
   nextResumeDate?: string | null;
+  /** CIV-6069: most of its usual weekday lines are on a temporary schedule this week; the agency's note reads it. Absent otherwise. */
+  temporaryService?: boolean;
+  /** CIV-6069: that schedule's last day (YYYY-MM-DD); always there with `temporaryService`. */
+  temporaryUntil?: string;
   /** The feed's own latest service date, uncapped. lastFeedExpiry caps placeholder dates, so it can't detect an unchanged feed (#688). */
   lastPeekedExpiry?: string | null;
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
@@ -305,6 +309,8 @@ export function stampFeedMeta(
     listingEnd?: string | null;
     /** CIV-5221: the processed feed's earliest resume date (AgencyFeedResult.resumeDate); cleared when null. */
     resumeDate?: string | null;
+    /** CIV-6069: AgencyFeedResult.temporaryService; cleared when null. */
+    temporaryService?: { until: string } | null;
     /** The picked week's key (serviceWeekKey), for the next refresh's unchanged check. */
     serviceWeek?: string | null;
     /** When Atlas first obtained this file (YYYYMMDD), for the listing-end safeguard. */
@@ -348,6 +354,11 @@ export function stampFeedMeta(
   stampListingEnd(agency, opts.listingEnd);
   if (opts.resumeDate) agency.nextResumeDate = opts.resumeDate;
   else if (opts.resumeDate === null) delete agency.nextResumeDate;
+  if (opts.temporaryService !== undefined) {
+    delete agency.temporaryService;
+    delete agency.temporaryUntil;
+    if (opts.temporaryService) Object.assign(agency, { temporaryService: true, temporaryUntil: opts.temporaryService.until });
+  }
   if (opts.serviceWeek) agency.lastServiceWeek = opts.serviceWeek;
   else if (opts.serviceWeek === null) delete agency.lastServiceWeek;
   if (opts.feedObtainedAt) agency.feedObtainedAt = opts.feedObtainedAt;

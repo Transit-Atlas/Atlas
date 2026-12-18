@@ -16,6 +16,8 @@ import { readWeekOf } from './readWeek.js';
 import { DAY_NAMES, serviceAnchor } from './serviceDays.js';
 import { ordinaryServiceByLine } from './ordinaryService.js';
 import { stackedTimetables } from './stackedTimetables.js';
+import { temporaryServiceByLine } from './temporaryService.js';
+import { stoppedRoutes } from './stoppedRoutes.js';
 import { endedServiceByRoute, holidayGapRoutes, laterServiceByRoute, lastServiceByRoute } from './seasonalPause.js';
 import { nearDuplicateTripIds } from './nearDuplicateTrips.js';
 import { labelOriginRowVariants } from './originRows.js';
@@ -101,16 +103,21 @@ export function readServiceWeek(
     })])].sort()
     : [];
   // CIV-6050: each line's trips this week and in the file's ordinary weeks, so the gate can tell a holiday or a break from a loss.
-  const ordinaryService = riderWeek && options!.runningWeek
-    ? ordinaryServiceByLine({
+  const weekInput = riderWeek && options!.runningWeek
+    ? {
       calendar: gtfs.calendarSynthesized ? [] : gtfs.calendar ?? [],
       calendarDates: gtfs.calendarDates ?? [],
       trips: gtfs.trips ?? [],
       routes: gtfs.routes ?? [],
       weekDates: DAY_NAMES.map(day => riderWeek.week.dates[day]),
       region: options!.region,
-    })
+    }
     : null;
+  const ordinaryService = weekInput ? ordinaryServiceByLine(weekInput) : null;
+  // CIV-6069: the lines on a temporary schedule this week, and its last day, for the card's note.
+  const temporaryService = weekInput ? temporaryServiceByLine(weekInput) : {};
+  // CIV-6292: the routes out for a break and the day each is back, for search.
+  const stopped = weekInput ? stoppedRoutes(temporaryService, weekInput, gtfs.stopTimes ?? [], gtfs.stops ?? []) : [];
   // CIV-6325: timetables that normally replace each other all running on the dates read, for the release gate to hold.
   const stacked = riderWeek
     ? stackedTimetables({
@@ -194,5 +201,5 @@ export function readServiceWeek(
   const analyzed = analyze(raw);
   options?.onAnalysisResults?.(analyzed);
 
-  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, anchorWeekRoutes, ordinaryService, stacked, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed, loneGroups };
+  return { gtfs, feedCalendar, feedCalendarDates, riderWeek, resumingRoutes, endedRoutes, anchorWeekRoutes, ordinaryService, temporaryService, stopped, stacked, routeLastDates, refDate, activeServiceIdsByCalendarDay, noTripPeriodsByRoute, activeServiceIdsByDay, shapes, weekdayServiceDays, analyzed, loneGroups };
 }

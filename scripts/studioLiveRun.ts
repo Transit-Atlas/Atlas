@@ -139,3 +139,19 @@ export function goodDaysCeiling(recordedFrom: string | null, today: string): num
 }
 /** Whether the ceiling alone keeps the agency's last files (the newest week can't reach the bar). */
 export const cannotReachGoodDays = (ceiling: number | null): boolean => ceiling != null && ceiling < LIVE_MIN_HEALTHY_DAYS_PER_WEEK;
+/**
+ * CIV-6363: each agency Studio's run analysed in full (scripts/studio/studio-live-cloud.ts writes it to <work>/analysed.json),
+ * for the hosted MCP's Live build on the same runner (mcp/releaseLivePrivate.ts --analysed): the output folder, each
+ * route_id's route number, and each route's analysis file and when it was made.
+ */
+export type StudioAnalysed = Record<string, { outDir: string; shortOf: Array<[routeId: string, route: string]>; routes: Array<[route: string, file: string, generatedAt: string | undefined]> }>;
+export function studioAnalysedEntry(a: { outDir: string; shortOf: ReadonlyMap<string, string>; routes: ReadonlyMap<string, { file: string; generatedAt?: string }> }): StudioAnalysed[string] {
+  return { outDir: a.outDir, shortOf: [...a.shortOf], routes: [...a.routes].map(([route, r]) => [route, r.file, r.generatedAt]) };
+}
+/** The file as the MCP build reads it; anything unreadable is treated as nothing analysed (it then analyses every agency). */
+export function readStudioAnalysed(text: string): StudioAnalysed {
+  try {
+    const r = JSON.parse(text) as unknown;
+    return r && typeof r === 'object' && !Array.isArray(r) ? r as StudioAnalysed : {};
+  } catch { return {}; }
+}

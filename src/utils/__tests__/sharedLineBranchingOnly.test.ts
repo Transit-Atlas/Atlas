@@ -44,3 +44,27 @@ describe('CIV-3965: the Shared stretch line shows only in a direction that branc
     }
   });
 });
+
+describe('CIV-6260: the Shared stretch line names only the buses its figure counts', () => {
+  // The 40 toward Elmvale and Greenboro, as if the buses to Elmvale were the 40A.
+  const lettered = (change: (d: ShapeProperties) => Partial<ShapeProperties> = () => ({})) => oc40.map(d => ({
+    ...d, ...(/Elmvale/.test(d.headsign ?? '') ? { branchCode: '40A', ...change(d) } : {}),
+  }) as ShapeProperties);
+
+  it('names both where they run the same stretch', () => {
+    expect(group(lettered(), 'midday', 1).shared?.label).toBe('Shared stretch of 40 and 40A');
+  });
+
+  it("names none where the lettered bus is a route of its own, with its own stretch (Richmond's 1A beside the 1)", () => {
+    const own = lettered(d => ({ routeId: `${d.routeId}A`, stretchMeta: { ...d.stretchMeta!, main: { ...d.stretchMeta!.main!, refStop: 'other', trips: 9 } } }));
+    expect(group(own, 'midday', 1).shared?.label).toBe('Shared stretch');
+  });
+
+  it('names none at an agency whose settings turn it off', () => {
+    expect(group(lettered().map(d => ({ ...d, branchLetter: false }) as ShapeProperties), 'midday', 1).shared?.label).toBe('Shared stretch');
+  });
+
+  it('leaves out a lettered bus that serves under half of the stretch', () => {
+    expect(group(lettered(() => ({ trunkStopMask: '1,*30' })), 'midday', 1).shared?.label).toBe('Shared stretch');
+  });
+});

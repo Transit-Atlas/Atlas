@@ -1,6 +1,7 @@
 import { MDB_DATED_SNAPSHOT_RE, mdbLatestZipUrl } from './mdbApi.js';
 
-export type FeedCandidateKind = 'configured' | 'fallback' | 'mdb-latest';
+/** 'kept-copy': the archived copy of a set-aside timetable (refresh/heldFeedCopy.ts), never a download. */
+export type FeedCandidateKind = 'configured' | 'fallback' | 'mdb-latest' | 'kept-copy';
 
 export interface FeedCandidate {
   kind: FeedCandidateKind;
