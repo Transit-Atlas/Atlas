@@ -9,7 +9,9 @@ import coverageFile from '../shared/data/frequent-coverage-metros.json';
 import { timeRange } from '../shared/timeText';
 import { stopMatchText } from '../shared/stopNameText';
 import { decimalText } from '../shared/numberText';
-import { cutList, type Args } from './toolHelpers';
+import type { Args } from './toolHelpers';
+// From listCut itself, not toolHelpers: toolHelpers reads toolDefs, which reads this file's hours, so that path is a cycle.
+import { cutList } from './listCut.js';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
 const coverageMetros = coverageFile.windows[0];
