@@ -6,6 +6,7 @@ import { useSegmentDelayStatus } from '../../../hooks/useSegmentDelay';
 import { liveCloudFetch } from '../../../lib/liveCloudFetch';
 import { periodKeyForHour } from '../../../../shared/config';
 import { LIVE_AGENCY_TIMEZONES } from '../../../../shared/livePollingConfig';
+import { localHour, localMinute } from '../../../../shared/liveAgencyConfig';
 import { clockTime } from '../../../../shared/timeText';
 import { type SegmentBand, type SegmentDelayData } from '../../../utils/segmentDelayView';
 import { headwayEvery } from '../../../../shared/headwayText';
@@ -35,9 +36,9 @@ export { RIGHT_NOW_STALE_SEC };
 
 /** "11:42 PM" on the agency's clock (shared/timeText.ts). */
 export function agencyTime(slug: string, d = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', { hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone: LIVE_AGENCY_TIMEZONES[slug] }).formatToParts(d);
-  const n = (t: string) => Number(parts.find(x => x.type === t)?.value ?? 0);
-  return clockTime(n('hour') * 60 + n('minute'));
+  const ms = d.getTime();
+  const timeZone = LIVE_AGENCY_TIMEZONES[slug];
+  return clockTime(localHour(ms, timeZone) * 60 + localMinute(ms, timeZone));
 }
 
 /**
