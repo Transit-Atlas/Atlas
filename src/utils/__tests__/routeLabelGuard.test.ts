@@ -58,7 +58,7 @@ describe('route labels come from route facts (CIV-984)', () => {
       const stray = readFileSync(file, 'utf8').split('\n').filter(l => /\b(route)?[lL]abelShortName\??:/.test(l));
       // The sidebar's suggestions builder (useSuggestedRoutes) keeps one internally, to label a group once its long names are combined;
       // the suggestions panel reads it from a recent saved by an older build.
-      const internal = (l: string) => (file.endsWith('useSuggestedRoutes.ts') && (l.includes('labelShortName: string; agencySlug') || l.includes("labelShortName: slug === 'bart'")))
+      const internal = (l: string) => (file.endsWith('useSuggestedRoutes.ts') && (l.includes('labelShortName: string; agencySlug') || l.includes('labelShortName: suggestedRouteLabelShortName(')))
         || (file.endsWith('SearchSuggestionsPanel.tsx') && l.includes('RecentRoute & { labelShortName?: string }'));
       expect(stray.filter(l => !internal(l)), rel(file)).toEqual([]);
     }
