@@ -5,7 +5,8 @@ import {
   areaAboutParagraph, areaDatesText, areaIntroJoiners, areaIntroParts, areaMapHref, areaPageDescription, areaPageH1, areaPageJsonLd, areaPageTitle,
   areaSubtitle, areaSubtitleParts, areaTableColumnTitle, buildAreaPageData, resolveAreaSeo, type AreaPageData,
 } from './areaPages';
-import { rankLargeMetros, parseCsv } from './largeMetros';
+import { rankLargeMetros } from './largeMetros';
+import { parseCsvText as parseCsv } from './csvText';
 import { AREA_LINK_MAX_CHARS, agencyRegionTitle, areaLinkFor, areaLinkName } from './agencyArea';
 import { MERGED_AREAS, isLargeMetro, areaSlug, mainCities, type AreaConfig } from './areas';
 

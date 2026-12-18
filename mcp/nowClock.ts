@@ -8,6 +8,7 @@ import { clockTime } from '../shared/timeText';
 import { dayTypeOfDow, type DayType } from '../shared/rules/days';
 import { periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
+import { localParts } from '../shared/liveVehicleDelay';
 
 export interface NowInfo {
   day: DayType;
@@ -40,9 +41,10 @@ export const todayIso = (timeZone?: string | null, ms = nowMs()): string => {
   const fixed = env().ATLAS_MCP_TODAY;
   if (fixed) return fixed;
   if (!timeZone) return new Date(ms).toISOString().slice(0, 10);
-  // Built from parts, not a locale's short-date order: the same YYYY-MM-DD on every runtime.
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(ms).map(x => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day}`;
+  // Built from parts (localParts), not a locale's short-date order: the same YYYY-MM-DD on every runtime.
+  const p = localParts(ms / 1000, timeZone);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
 };
 
 /** An agency's own today, from its catalog time zone, else the Live table's (the same fallback agencyNow reads). */
@@ -65,8 +67,8 @@ import { serviceDayOf } from '../shared/serviceDay';
 export function agencyNow(a: { slug: string; name: string }, timeZone: string | null | undefined, ms = nowMs()): NowInfo {
   const tz = timeZone || LIVE_AGENCY_TIMEZONES[a.slug];
   if (!tz) throw new Error(`Atlas has no time zone for ${a.name}, so it can't tell what "now" is there. Ask for a part of the day instead.`);
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, weekday: 'short', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(ms)).map(p => [p.type, p.value]));
-  const hour = Number(parts.hour) % 24, minute = Number(parts.minute), dow = DOW.indexOf(parts.weekday);
+  const p = localParts(ms / 1000, tz);
+  const hour = p.hour, minute = p.minute, dow = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
   const { day, afterMidnight: early } = serviceDayOf(dow, hour);
   const period = periodKeyForHour(hour)!;
   const clock = clockTime(hour * 60 + minute);
@@ -76,7 +78,7 @@ export function agencyNow(a: { slug: string; name: string }, timeZone: string | 
     : { day: dayTypeOfDow(early ? dow : (dow + 1) % 7), period: PERIOD_KEYS[0] };
   return {
     day, period, minutes: (early ? hour + 24 : hour) * 60 + minute, timeZone: tz,
-    used: `${day}, ${periodWithHours(period)}: it's ${clock} ${parts.weekday} in ${tz}${early ? `, still the previous day's service` : ''}`,
+    used: `${day}, ${periodWithHours(period)}: it's ${clock} ${DOW[dow]} in ${tz}${early ? `, still the previous day's service` : ''}`,
     next: { ...next, label: `${next.day}, ${periodWithHours(next.period)}` },
     holidays: "Atlas reads the day of the week only, not holidays: on a public holiday the agency may run a Sunday or holiday schedule instead.",
     ...(early ? { newDay: dayTypeOfDow(dow) } : {}),

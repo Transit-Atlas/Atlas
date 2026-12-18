@@ -14,8 +14,8 @@ function partsFormat(timeZone: string): Intl.DateTimeFormat {
   return f;
 }
 
-/** The wall-clock parts an instant reads in `timeZone`, from Intl (no runtime-zone guesswork). */
-function localParts(epochSec: number, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+/** The wall-clock parts an instant reads in `timeZone`, from Intl (no runtime-zone guesswork). The one local-clock reader: every caller in the tree reads an agency's local time through here. */
+export function localParts(epochSec: number, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
   const p = Object.fromEntries(partsFormat(timeZone).formatToParts(new Date(epochSec * 1000)).map(x => [x.type, x.value]));
   return { year: Number(p.year), month: Number(p.month), day: Number(p.day), hour: Number(p.hour) % 24, minute: Number(p.minute), second: Number(p.second) };
 }

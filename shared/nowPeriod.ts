@@ -1,5 +1,6 @@
 import { periodKeyForHour } from './rules/periods';
 import { serviceDayOf } from './serviceDay';
+import { localParts } from './liveVehicleDelay';
 import type { TimePeriod } from './cardTypes';
 import type { DayType } from './rules/days';
 
@@ -24,17 +25,13 @@ export const NOW_PERIOD_CHECK_MS = 30_000;
 export function getNowPeriodForTimezone(timezone?: string | null, now: Date = new Date()): TimePeriod {
   if (!timezone) return periodKeyForHour(now.getHours()) ?? 'all';
   try {
-    const hourStr = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: timezone }).format(now);
-    // "24" at midnight in some locales/environments -- normalize to 0.
-    const hour = parseInt(hourStr, 10) % 24;
-    return periodKeyForHour(hour) ?? 'all';
+    // localParts reads midnight as 0 on every runtime ("24" in some locales).
+    return periodKeyForHour(localParts(now.getTime() / 1000, timezone).hour) ?? 'all';
   } catch {
     // Invalid/unrecognized IANA name (bad upstream agency_timezone value) -- don't crash the app over it.
     return periodKeyForHour(now.getHours()) ?? 'all';
   }
 }
-
-const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
  * The service day it is now in that zone (the viewer's clock without one), from the same clock read as
@@ -44,8 +41,8 @@ const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export function getNowDayForTimezone(timezone?: string | null, now: Date = new Date()): DayType {
   if (!timezone) return serviceDayOf(now.getDay(), now.getHours()).day;
   try {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', hour12: false, timeZone: timezone }).formatToParts(now).map(p => [p.type, p.value]));
-    return serviceDayOf(DOW_SHORT.indexOf(parts.weekday), Number(parts.hour) % 24).day;
+    const p = localParts(now.getTime() / 1000, timezone);
+    return serviceDayOf(new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(), p.hour).day;
   } catch {
     // Invalid/unrecognized IANA name, as in getNowPeriodForTimezone: never crash over it.
     return serviceDayOf(now.getDay(), now.getHours()).day;
