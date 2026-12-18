@@ -150,7 +150,7 @@ export const ANALYTICS_COPY = {
    * period (CIV-6255), so the note gives only what it counts. Not asked for: these words, held for the marketing round like the other tiles'.
    */
   today: 'Today so far',
-  todayNote: 'Visitors since midnight',
+  todayNote: 'Visitors',
   /** The returning-visitors card's second line: their share of all visitors. */
   returningShare: (percent: string) => `${percent} of visitors`,
   unavailable: 'Analytics can’t be read: the Google Analytics key isn’t on this Mac, or Google didn’t answer.',
