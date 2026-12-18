@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNowSec } from '../hooks/useNowSec';
 import { getNowDayForTimezone, getNowPeriodForTimezone, NOW_PERIOD, NOW_PERIOD_CHECK_MS, periodWithin, type PeriodSetting } from '../../shared/nowPeriod';
 import type { DayType } from '../../shared/dayTypes';
 import { metresBetween, type LatLon } from '../../shared/geoDistance';
@@ -9,15 +10,8 @@ export * from '../../shared/nowPeriod';
 
 /** The period a setting reads, kept current: while it is Now, it moves to the next period when the clock crosses into it. */
 export function useNowPeriod(setting: PeriodSetting, timezone?: string | null): TimePeriod {
-  const [clockPeriod, setClockPeriod] = useState(() => getNowPeriodForTimezone(timezone));
-  useEffect(() => {
-    if (setting !== NOW_PERIOD) return;
-    const look = () => setClockPeriod(getNowPeriodForTimezone(timezone));
-    look();
-    const id = setInterval(look, NOW_PERIOD_CHECK_MS);
-    return () => clearInterval(id);
-  }, [setting, timezone]);
-  return setting === NOW_PERIOD ? clockPeriod : setting;
+  const nowMs = useNowSec(NOW_PERIOD_CHECK_MS, [setting, timezone], setting === NOW_PERIOD);
+  return setting === NOW_PERIOD ? getNowPeriodForTimezone(timezone, new Date(nowMs)) : setting;
 }
 
 /**
