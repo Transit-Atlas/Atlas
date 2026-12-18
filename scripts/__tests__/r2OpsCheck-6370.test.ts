@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { busiestHours, findSpikes, issueBody, likelyJobs, markedSpikes, opClass, spikeMarks, type DayCount } from '../ops/r2-ops-check';
+
+const days = (n: number, end: string) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${end}T00:00:00Z`) - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
+
+describe('daily R2 operations check (CIV-6370)', () => {
+  it('sorts operations into R2 billing classes', () => {
+    expect(['PutObject', 'ListObjects', 'CopyObject', 'CompleteMultipartUpload'].map(opClass)).toEqual(['A', 'A', 'A', 'A']);
+    expect(['GetObject', 'HeadObject'].map(opClass)).toEqual(['B', 'B']);
+    expect(opClass('DeleteObject')).toBe('free');
+  });
+
+  it('flags a bucket and class well past its 14 days, by its class floor, and leaves a normal day alone', () => {
+    const before = days(15, '2026-12-09').slice(0, 14);
+    const rows: DayCount[] = [
+      ...before.map(date => ({ date, bucket: 'atlas-archive', action: 'ListObjects', requests: 12_000 })),
+      { date: '2026-12-09', bucket: 'atlas-archive', action: 'ListObjects', requests: 80_613 },
+      { date: '2026-12-09', bucket: 'atlas-archive', action: 'PutObject', requests: 4 },
+      // Under the floor, though 10x its median: says nothing.
+      ...before.map(date => ({ date, bucket: 'atlas-staging', action: 'PutObject', requests: 100 })),
+      { date: '2026-12-09', bucket: 'atlas-staging', action: 'PutObject', requests: 1_000 },
+      // Normal: 1.2x.
+      ...before.map(date => ({ date, bucket: 'atlas-live', action: 'GetObject', requests: 600_000 })),
+      { date: '2026-12-09', bucket: 'atlas-live', action: 'GetObject', requests: 720_000 },
+      { date: '2026-12-09', bucket: 'atlas', action: 'DeleteObject', requests: 900_000 },
+    ];
+    const spikes = findSpikes(rows, '2026-12-09');
+    expect(spikes).toHaveLength(1);
+    expect(spikes[0]).toMatchObject({ bucket: 'atlas-archive', cls: 'A', count: 80_617, median: 12_000 });
+    expect(spikes[0].actions[0]).toEqual(['ListObjects', 80_613]);
+    // A bucket new this fortnight counts its missing days as 0.
+    expect(findSpikes([{ date: '2026-12-09', bucket: 'new', action: 'PutObject', requests: 50_000 }], '2026-12-09')).toHaveLength(1);
+  });
+
+  it('names the busy hours and the jobs that ran in them', () => {
+    expect(busiestHours([{ hour: '05', requests: 50 }, { hour: '06', requests: 40 }, { hour: '12', requests: 5 }, { hour: '13', requests: 5 }])).toEqual(['05', '06']);
+    const runs = [
+      { name: 'Data: test rebuild (dry run)', created_at: '2026-12-09T04:59:00Z', updated_at: '2026-12-09T06:38:00Z', html_url: 'u1' },
+      { name: 'Data: test rebuild (dry run)', created_at: '2026-12-09T05:04:00Z', updated_at: '2026-12-09T06:38:00Z', html_url: 'u2' },
+      { name: 'Site: daily deploy', created_at: '2026-12-09T10:06:00Z', updated_at: '2026-12-09T10:19:00Z', html_url: 'u3' },
+    ];
+    expect(likelyJobs(runs, '2026-12-09', ['05', '06'])).toEqual([{ name: 'Data: test rebuild (dry run)', runs: 2, url: 'u1' }]);
+  });
+
+  it('one issue: its marker carries the day, so each new day above normal updates it; the body has no token', () => {
+    const marks = spikeMarks('2026-12-09', [{ bucket: 'atlas-archive', cls: 'A' }]);
+    const body = issueBody('2026-12-09', [{ bucket: 'atlas-archive', cls: 'A', count: 80_617, median: 12_000, actions: [['ListObjects', 80_613]], hours: ['05'], jobs: [] }]);
+    expect(markedSpikes(body)).toEqual(marks);
+    expect(markedSpikes('no marker')).toBeNull();
+    expect(body).toContain('**atlas-archive, Class A: 80,617** (median 12,000)');
+    expect(body).toContain('no Actions run in those hours');
+    const src = readFileSync('scripts/ops/r2-ops-check.ts', 'utf8');
+    expect(src).not.toMatch(/console\.log\([^)]*TOKEN/);
+    const yml = readFileSync('.github/workflows/r2-ops-check.yml', 'utf8');
+    expect(yml).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}');
+    expect(yml).not.toMatch(/R2_ACCESS_KEY_ID|R2_SECRET/);
+  });
+});

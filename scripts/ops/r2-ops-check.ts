@@ -1,0 +1,198 @@
+#!/usr/bin/env npx tsx
+/**
+ * CIV-6370: the daily R2 operations check. Reads yesterday's R2 operations by bucket and billing class (Cloudflare's
+ * GraphQL analytics, read-only) and compares each with the 14 days before. A day well past its normal range (over
+ * SPIKE_RATIO times the median and over the class's floor) opens or updates one issue in Transit-Atlas/Atlas-Internal
+ * naming the bucket, the counts, the busiest hours and the jobs that ran in them (this repo's Actions runs); the issue
+ * closes itself on a normal day. The hourly check-in reads that issue. Before it, a run of rebuilds wrote 383k objects in
+ * a day and the month's bill reached $40.82 (Nov 18 to Dec 17 2026) with nothing saying so.
+ *
+ *   npx tsx scripts/ops/r2-ops-check.ts [--dry-run] [--day YYYY-MM-DD]   (--dry-run: print the report and what it would
+ *   post; post nothing. --day: check that day instead of yesterday)
+ *
+ * Env: CLOUDFLARE_API_TOKEN (Account Analytics read), CLOUDFLARE_ACCOUNT_ID, GITHUB_TOKEN (actions: read, for the run
+ * list), ISSUES_TOKEN. No token value is printed.
+ */
+import { CODE_REPO } from '../../shared/codeRepo.ts';
+import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
+
+export const R2_OPS_ISSUE_TITLE = 'R2 operations above normal';
+/** A day counts as well past normal above this many times the median of the 14 days before... */
+export const SPIKE_RATIO = 3;
+/** ...and above this many operations, so a quiet bucket going from 10 to 40 says nothing. R2 gives 1M Class A and 10M
+ * Class B free a month, about 33k and 330k a day. */
+export const SPIKE_FLOOR = { A: 30_000, B: 300_000 } as const;
+export const BASELINE_DAYS = 14;
+
+export type OpClass = 'A' | 'B' | 'free';
+/** R2's billing class for an operation name as the analytics give it (https://developers.cloudflare.com/r2/pricing/). */
+export function opClass(action: string): OpClass {
+  if (/^(DeleteObject|DeleteObjects|DeleteBucket|AbortMultipartUpload)$/.test(action)) return 'free';
+  if (/^(ListBuckets|PutBucket|ListObjects|ListObjectsV2|PutObject|CopyObject|CompleteMultipartUpload|CreateMultipartUpload|LifecycleStorageTierTransition|ListMultipartUploads|UploadPart|UploadPartCopy|ListParts|PutBucketEncryption|PutBucketCors|PutBucketLifecycleConfiguration)$/.test(action)) return 'A';
+  return 'B';
+}
+
+export interface DayCount { date: string; bucket: string; action: string; requests: number }
+export interface Spike { bucket: string; cls: 'A' | 'B'; count: number; median: number; actions: Array<[string, number]> }
+
+const median = (xs: number[]): number => {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+/** Each bucket and class whose count on `day` is over SPIKE_RATIO times its median over the days before and over the floor. */
+export function findSpikes(rows: readonly DayCount[], day: string): Spike[] {
+  const byKey = new Map<string, Map<string, number>>();
+  const actionsOn = new Map<string, Map<string, number>>();
+  for (const r of rows) {
+    const cls = opClass(r.action);
+    if (cls === 'free') continue;
+    const key = `${r.bucket}\u0000${cls}`;
+    const days = byKey.get(key) ?? new Map<string, number>();
+    days.set(r.date, (days.get(r.date) ?? 0) + r.requests);
+    byKey.set(key, days);
+    if (r.date === day) {
+      const acts = actionsOn.get(key) ?? new Map<string, number>();
+      acts.set(r.action, (acts.get(r.action) ?? 0) + r.requests);
+      actionsOn.set(key, acts);
+    }
+  }
+  const spikes: Spike[] = [];
+  for (const [key, days] of byKey) {
+    const [bucket, cls] = key.split('\u0000') as [string, 'A' | 'B'];
+    const count = days.get(day) ?? 0;
+    const before = [...days].filter(([d]) => d < day).sort().slice(-BASELINE_DAYS).map(([, n]) => n);
+    while (before.length < BASELINE_DAYS) before.unshift(0); // a day with no row had no operations
+    const med = median(before);
+    if (count > SPIKE_FLOOR[cls] && count > SPIKE_RATIO * med) {
+      spikes.push({ bucket, cls, count, median: med, actions: [...(actionsOn.get(key) ?? [])].sort((a, b) => b[1] - a[1]) });
+    }
+  }
+  return spikes.sort((a, b) => b.count - a.count);
+}
+
+/** The hours (UTC, "HH") holding most of a spike's operations: the busiest first, until 80% of the day is covered (at most 4). */
+export function busiestHours(hourly: ReadonlyArray<{ hour: string; requests: number }>): string[] {
+  const total = hourly.reduce((n, h) => n + h.requests, 0);
+  const out: string[] = [];
+  let covered = 0;
+  for (const h of [...hourly].sort((a, b) => b.requests - a.requests)) {
+    if (out.length >= 4 || covered >= 0.8 * total) break;
+    out.push(h.hour); covered += h.requests;
+  }
+  return out.sort();
+}
+
+export interface Run { name: string; created_at: string; updated_at: string; html_url: string }
+/** The workflows whose runs overlapped the busy hours on `day`, most overlapping first, with how many runs each. */
+export function likelyJobs(runs: readonly Run[], day: string, hours: readonly string[]): Array<{ name: string; runs: number; url: string }> {
+  const windows = hours.map(h => [Date.parse(`${day}T${h}:00:00Z`), Date.parse(`${day}T${h}:59:59Z`)] as const);
+  const hit = new Map<string, { runs: number; url: string }>();
+  for (const r of runs) {
+    const from = Date.parse(r.created_at), to = Date.parse(r.updated_at);
+    if (!windows.some(([a, b]) => from <= b && to >= a)) continue;
+    const seen = hit.get(r.name) ?? { runs: 0, url: r.html_url };
+    seen.runs++;
+    hit.set(r.name, seen);
+  }
+  return [...hit].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.runs - a.runs);
+}
+
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+export function issueBody(day: string, items: ReadonlyArray<Spike & { hours: string[]; jobs: Array<{ name: string; runs: number; url: string }> }>, runUrl?: string): string {
+  const lines = [`R2 operations on ${day} (UTC) ran well past the 14 days before (over ${SPIKE_RATIO}x the median and the class floor). R2 bills Class A (writes, lists) at $4.50 and Class B (reads) at $0.36 per million past the free 1M and 10M a month.`, ''];
+  for (const s of items) {
+    lines.push(`- **${s.bucket}, Class ${s.cls}: ${fmt(s.count)}** (median ${fmt(Math.round(s.median))}). ${s.actions.slice(0, 3).map(([a, n]) => `${a} ${fmt(n)}`).join(', ')}.`);
+    lines.push(`  Busiest hours (UTC): ${s.hours.join(', ') || 'none'}. Likely jobs: ${s.jobs.length ? s.jobs.slice(0, 4).map(j => `[${j.name}](${j.url}) (${j.runs} run${j.runs === 1 ? '' : 's'})`).join(', ') : 'no Actions run in those hours (a Worker or a local script)'}.`);
+  }
+  if (runUrl) lines.push('', `Check run: ${runUrl}`);
+  lines.push('', `<!-- r2-ops-check: ${spikeMarks(day, items).join(',')} -->`);
+  return lines.join('\n');
+}
+
+/** What the issue's marker records: each spike with its day, so a new day above normal updates the issue. */
+export const spikeMarks = (day: string, items: ReadonlyArray<Pick<Spike, 'bucket' | 'cls'>>): string[] => items.map(s => `${day} ${s.bucket}:${s.cls}`).sort();
+
+/** The spikes an open issue names (its marker), or null with none open. */
+export function markedSpikes(body: string | null): string[] | null {
+  const m = /<!-- r2-ops-check: ([^>]*) -->/.exec(body ?? '');
+  return m ? m[1].split(',').filter(Boolean) : null;
+}
+
+async function graphql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!token) throw new Error('CLOUDFLARE_API_TOKEN is not set');
+  const res = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(30_000) });
+  if (!res.ok) throw new Error(`Cloudflare analytics answered HTTP ${res.status}`);
+  const body = (await res.json()) as { data?: T; errors?: Array<{ message: string }> | null };
+  if (body.errors?.length) throw new Error(`Cloudflare analytics: ${body.errors.map(e => e.message).join('; ').slice(0, 300)}`);
+  return body.data!;
+}
+
+type Groups<D> = { viewer: { accounts: Array<{ r2OperationsAdaptiveGroups: Array<{ sum: { requests: number }; dimensions: D }> }> } };
+
+async function dailyCounts(account: string, from: string, to: string): Promise<DayCount[]> {
+  const q = `query($a:String!,$from:Date!,$to:Date!){viewer{accounts(filter:{accountTag:$a}){r2OperationsAdaptiveGroups(limit:10000,filter:{date_geq:$from,date_leq:$to}){sum{requests}dimensions{date bucketName actionType}}}}}`;
+  const d = await graphql<Groups<{ date: string; bucketName: string; actionType: string }>>(q, { a: account, from, to });
+  return (d.viewer.accounts[0]?.r2OperationsAdaptiveGroups ?? []).map(g => ({ date: g.dimensions.date, bucket: g.dimensions.bucketName, action: g.dimensions.actionType, requests: g.sum.requests }));
+}
+
+async function hourlyCounts(account: string, day: string, bucket: string, cls: 'A' | 'B'): Promise<Array<{ hour: string; requests: number }>> {
+  const q = `query($a:String!,$from:Time!,$to:Time!,$b:String!){viewer{accounts(filter:{accountTag:$a}){r2OperationsAdaptiveGroups(limit:10000,filter:{datetime_geq:$from,datetime_leq:$to,bucketName:$b}){sum{requests}dimensions{datetimeHour actionType}}}}}`;
+  const d = await graphql<Groups<{ datetimeHour: string; actionType: string }>>(q, { a: account, from: `${day}T00:00:00Z`, to: `${day}T23:59:59Z`, b: bucket });
+  const byHour = new Map<string, number>();
+  for (const g of d.viewer.accounts[0]?.r2OperationsAdaptiveGroups ?? []) {
+    if (opClass(g.dimensions.actionType) !== cls) continue;
+    const h = g.dimensions.datetimeHour.slice(11, 13);
+    byHour.set(h, (byHour.get(h) ?? 0) + g.sum.requests);
+  }
+  return [...byHour].map(([hour, requests]) => ({ hour, requests }));
+}
+
+async function runsOn(day: string): Promise<Run[]> {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) return [];
+  const repo = process.env.GITHUB_REPOSITORY || CODE_REPO;
+  const runs: Run[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/runs?created=${day}&per_page=100&page=${page}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error(`GitHub answered ${res.status} for the run list`);
+    const batch = ((await res.json()) as { workflow_runs: Run[] }).workflow_runs;
+    runs.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return runs;
+}
+
+async function main(): Promise<void> {
+  const dryRun = process.argv.includes('--dry-run');
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+  if (!account) throw new Error('CLOUDFLARE_ACCOUNT_ID is not set');
+  // --day YYYY-MM-DD checks an earlier day (a hand run); by default, yesterday (UTC).
+  const i = process.argv.indexOf('--day');
+  const day = i >= 0 ? process.argv[i + 1] : new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '')) throw new Error('--day takes YYYY-MM-DD');
+  const from = new Date(Date.parse(`${day}T00:00:00Z`) - BASELINE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const rows = await dailyCounts(account, from, day);
+  const spikes = findSpikes(rows, day);
+  const totals = { A: 0, B: 0 };
+  for (const r of rows) { const c = opClass(r.action); if (r.date === day && c !== 'free') totals[c] += r.requests; }
+  console.log(`R2 operations on ${day}: Class A ${fmt(totals.A)}, Class B ${fmt(totals.B)}; ${spikes.length} above normal.`);
+  const runs = spikes.length ? await runsOn(day) : [];
+  const items = [];
+  for (const s of spikes) {
+    const hours = busiestHours(await hourlyCounts(account, day, s.bucket, s.cls));
+    items.push({ ...s, hours, jobs: likelyJobs(runs.filter(r => !/check|uptime|codeql|dependabot/i.test(r.name)), day, hours) });
+    console.log(`  ${s.bucket} Class ${s.cls}: ${fmt(s.count)} (median ${fmt(Math.round(s.median))}), hours ${hours.join(' ')}`);
+  }
+  const runUrl = process.env.GITHUB_RUN_ID ? `https://github.com/${process.env.GITHUB_REPOSITORY || CODE_REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
+  const body = issueBody(day, items, runUrl);
+  const open = dryRun ? null : await findOpenIssueByTitle(R2_OPS_ISSUE_TITLE);
+  const action = oneIssueAction(spikeMarks(day, items), open ? markedSpikes(open.body) ?? [] : null);
+  if (dryRun) { console.log(`Dry run: would ${action}.\n${body}`); return; }
+  await applyIssueAction(action, { title: R2_OPS_ISSUE_TITLE, body, open, updateNote: `Updated for ${day}.`, closeNote: `R2 operations were back within range on ${day}.` });
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await main();
