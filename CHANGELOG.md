@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Cards no longer name an early bus that doesn't run**: where two buses come hours apart before the steady service, the card worked out one wrong time (9:35 AM at Aspen's Rubey Park), and now gives both, 9:05 AM and 1:20 PM.
 - **A route card says which lettered buses it covers**: Metro Transit's 54M had no name on the 54's card; its line now leads with "54M", and the Shared stretch line lists the buses it counts.
 - **The Shared stretch line names its branches at every agency**: "Shared stretch of 21, 21A and 21C" says which buses come that often; an agency that lists each letter as its own route keeps the plain words.
 - **A new timetable starts on its day even when the agency refuses the download or still serves the old file**: Atlas keeps the copy from when it first saw it, where Springfield, Missouri's was lost and the old timetable stayed up.
