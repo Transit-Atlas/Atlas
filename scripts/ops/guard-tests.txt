@@ -34,6 +34,7 @@ mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
 mcp/lateStopsVsRoute-5494.test.ts
 mcp/listAgenciesRouteNames-1656.test.ts
+mcp/listCut.test.ts
 mcp/liveGaps-1594.test.ts
 mcp/liveWeekdaysDays-5492.test.ts
 mcp/localCallLog.test.ts
@@ -173,6 +174,7 @@ scripts/__tests__/keepGateReport-5461.test.ts
 scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/lateNotSwap-5435.test.ts
 scripts/__tests__/layerBoundaries.test.ts
+scripts/__tests__/liveAgencyConfig.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
 scripts/__tests__/liveBackfillWindow-5237.test.ts
 scripts/__tests__/liveRunGroups.test.ts
@@ -246,6 +248,7 @@ shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
 shared/__tests__/corridorsSwitch-1092.test.ts
 shared/__tests__/coverageAutomatic.test.ts
+shared/__tests__/dateText.test.ts
 shared/__tests__/deliveredWords-5261.test.ts
 shared/__tests__/edgeHasTimes-5343.test.ts
 shared/__tests__/edgeTimeDecides-4873.test.ts
@@ -331,6 +334,7 @@ src/apps/intervalView/__tests__/compareBelowTopBar-6286.test.tsx
 src/apps/intervalView/__tests__/filtersEmptyView-5801.test.ts
 src/apps/live/__tests__/liveCardTripsToday-5473.test.tsx
 src/apps/live/__tests__/liveDirectionOnceGuard-1619.test.ts
+src/apps/live/__tests__/liveReportShellGuard.test.ts
 src/apps/live/__tests__/liveRouteCardOneGuard-5297.test.ts
 src/apps/live/__tests__/vehicleCardBackGuard-5302.test.ts
 src/apps/live/components/__tests__/civ3159ChartParity.test.ts
@@ -426,9 +430,11 @@ src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts
 src/hooks/__tests__/aboutToggleReopen-5553.dom.test.tsx
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
+src/hooks/__tests__/loadStateHome.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/useGroupSqueezed.dom.test.tsx
 src/hooks/__tests__/useMapDismiss.dom.test.ts
+src/hooks/__tests__/useNowSecGuard.test.ts
 src/hooks/__tests__/useSidebarAnchor.dom.test.tsx
 src/hooks/__tests__/useStretchesAvailable.dom.test.ts
 src/lib/__tests__/analyticsAddress-6328.dom.test.ts
@@ -442,6 +448,7 @@ src/pages/__tests__/docsParagraphGap-5761.test.ts
 src/pages/__tests__/figureGridOnly.test.ts
 src/pages/__tests__/figureTileShared-5591.test.ts
 src/pages/__tests__/mcpColumnWidths-5501.test.ts
+src/pages/__tests__/mcpFiguresUpdated-6102.test.tsx
 src/pages/__tests__/mcpQuestionsPage-5772.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
 src/pages/__tests__/mcpToolChart-5978.test.tsx

@@ -9,10 +9,10 @@
  * morning (serviceDayOf), so it is complete once the next day's service has begun. Each hour reads the snapshot at half past.
  */
 import { dayTypeOfDow, type DayType } from './rules/days';
-import { SPARKLINE_HOURS } from './rules/periods';
-import { epochSecOfLocalWallTime, localParts } from './liveVehicleDelay';
-import { serviceDayOf } from './serviceDay';
+import { SPARKLINE_HOURS, toGtfsHour } from './rules/periods';
+import { epochSecOfLocalWallTime } from './liveVehicleDelay';
 import type { LiveSnapshotV2 } from './liveContract';
+import { localDate, localHour } from './liveAgencyConfig.js';
 
 export interface NetworkHourPlan {
   /** The service day read, YYYY-MM-DD in the agency's time zone. */
@@ -22,17 +22,13 @@ export interface NetworkHourPlan {
   slots: { hour: number; atSec: number }[];
 }
 
-/** The agency's local calendar date and weekday for an instant. */
-function localDate(epochSec: number, timeZone: string): { y: number; m: number; d: number; dow: number; hour: number } {
-  const p = localParts(epochSec, timeZone);
-  return { y: p.year, m: p.month, d: p.day, dow: new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(), hour: p.hour };
-}
-
 /** The hours to read for the last complete service day of today's day type. */
 export function networkHourPlan(nowSec: number, timeZone: string, hours: readonly number[] = SPARKLINE_HOURS): NetworkHourPlan {
-  const now = localDate(nowSec, timeZone);
+  const nowMs = nowSec * 1000;
+  const [y, m, d] = localDate(nowMs, timeZone).split('-').map(Number);
+  const now = { y, m, d, hour: localHour(nowMs, timeZone) % 24 };
   // Today's service date: before 6 AM is still the previous day's service.
-  const back = serviceDayOf(now.dow, now.hour).afterMidnight ? 1 : 0;
+  const back = toGtfsHour(now.hour) >= 24 ? 1 : 0;
   // Noon UTC of a local date stays inside that date for every time zone Atlas records (UTC-10 to UTC+12).
   const noonOf = (daysBack: number) => Date.UTC(now.y, now.m - 1, now.d - back - daysBack, 12) / 1000;
   const todayType = dayTypeOfDow(new Date(noonOf(0) * 1000).getUTCDay());

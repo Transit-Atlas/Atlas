@@ -8,7 +8,6 @@
  */
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_BUCKET_BY_SLUG } from './rules/live.js';
 import { SERVICE_DAY_END_HOUR } from './serviceDay.js';
-import { epochSecOfLocalWallTime, localParts } from './liveVehicleDelay.js';
 
 /** The default archive bucket: shared/rules/live.ts. */
 export { DEFAULT_LIVE_ARCHIVE_BUCKET };
@@ -145,6 +144,12 @@ export function localMinute(ms: number, timeZone: string | undefined): number {
   return Number(fmt(minuteFmts, timeZone, { minute: 'numeric' }).format(ms));
 }
 
+const secondFmts = new Map<string | undefined, Intl.DateTimeFormat>();
+/** Local second of the minute (0-59) at an instant (ms). With no zone, the runtime's own clock. */
+export function localSecond(ms: number, timeZone: string | undefined): number {
+  return Number(fmt(secondFmts, timeZone, { second: 'numeric' }).format(ms));
+}
+
 /** Local day of the week (0 Sunday to 6 Saturday, as Date.getDay() numbers it) at an instant (ms). With no zone, the runtime's own clock. */
 export function localDow(ms: number, timeZone: string | undefined): number {
   return new Date(`${localDate(ms, timeZone)}T12:00:00Z`).getUTCDay();
@@ -160,13 +165,12 @@ export function serviceDateAtLocal(date: string, hour: number, endHour: number =
 
 /** Epoch seconds when `hour`:00 local time starts on `day`: the end of the previous service date. */
 export function localServiceStart(day: string, timeZone: string, hour: number): number {
-  // The wall-clock reader (shared/liveVehicleDelay.ts), checked back: an hour the clocks skip (2 AM on the
-  // spring-forward day) or a day that is not a real date reads back as a different wall time and throws, as the
-  // old quarter-hour scan did. A repeated hour reads back as its first pass, as the scan found it.
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error(`no ${hour}:00 in ${timeZone} on ${day}`);
-  const [y, m, d] = day.split('-').map(Number);
-  const at = epochSecOfLocalWallTime({ year: y, month: m, day: d, hour, minute: 0 }, timeZone);
-  const p = localParts(at, timeZone);
-  if (p.year !== y || p.month !== m || p.day !== d || p.hour !== hour) throw new Error(`no ${hour}:00 in ${timeZone} on ${day}`);
-  return at;
+  // Offsets are between -14 h and +14 h in whole quarter hours: scan forward, and the first quarter-hour instant that
+  // reads `hour` on `day` is when that hour starts.
+  const base = Date.parse(`${day}T00:00:00Z`) + hour * 3600_000;
+  for (let q = -14 * 4; q <= 14 * 4; q++) {
+    const t = base + q * 900_000;
+    if (localDate(t, timeZone) === day && localHour(t, timeZone) === hour) return t / 1000;
+  }
+  throw new Error(`no ${hour}:00 in ${timeZone} on ${day}`);
 }

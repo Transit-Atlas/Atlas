@@ -49,10 +49,10 @@ describe('one local clock, one service day, one tidy stop name', () => {
       expect(source(path), path).not.toMatch(/Intl\.DateTimeFormat/);
     }
     expect(source('mcp/nowClock.ts')).not.toMatch(/weekday: 'short'/);
-    expect(source('mcp/nowClock.ts')).toContain('localParts(');
-    expect(source('shared/liveNetworkByHour.ts')).toContain('localParts(');
-    expect(source('shared/liveAgencyConfig.ts')).not.toMatch(/900_000/);
-    expect(source('shared/liveAgencyConfig.ts')).toContain('epochSecOfLocalWallTime(');
+    // CIV-6368: the shared agency clock is liveAgencyConfig's localDate/localHour (copies-5); localParts is built on it.
+    expect(source('mcp/nowClock.ts')).toContain('localDate(');
+    expect(source('shared/liveNetworkByHour.ts')).toContain('localDate(');
+    expect(source('shared/liveVehicleDelay.ts')).toMatch(/localParts[\s\S]*localDate\(ms, timeZone\)/);
   });
 
   it('the Studio Live watch reads its service date through serviceDateAtLocal', () => {

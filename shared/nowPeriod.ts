@@ -1,6 +1,6 @@
 import { periodKeyForHour } from './rules/periods';
 import { serviceDayOf } from './serviceDay';
-import { localParts } from './liveVehicleDelay';
+import { localDow, localHour } from './liveAgencyConfig.js';
 import type { TimePeriod } from './cardTypes';
 import type { DayType } from './rules/days';
 
@@ -25,13 +25,14 @@ export const NOW_PERIOD_CHECK_MS = 30_000;
 export function getNowPeriodForTimezone(timezone?: string | null, now: Date = new Date()): TimePeriod {
   if (!timezone) return periodKeyForHour(now.getHours()) ?? 'all';
   try {
-    // localParts reads midnight as 0 on every runtime ("24" in some locales).
-    return periodKeyForHour(localParts(now.getTime() / 1000, timezone).hour) ?? 'all';
+    // "24" at midnight in some locales/environments -- normalize to 0.
+    return periodKeyForHour(localHour(now.getTime(), timezone) % 24) ?? 'all';
   } catch {
     // Invalid/unrecognized IANA name (bad upstream agency_timezone value) -- don't crash the app over it.
     return periodKeyForHour(now.getHours()) ?? 'all';
   }
 }
+
 
 /**
  * The service day it is now in that zone (the viewer's clock without one), from the same clock read as
@@ -41,8 +42,8 @@ export function getNowPeriodForTimezone(timezone?: string | null, now: Date = ne
 export function getNowDayForTimezone(timezone?: string | null, now: Date = new Date()): DayType {
   if (!timezone) return serviceDayOf(now.getDay(), now.getHours()).day;
   try {
-    const p = localParts(now.getTime() / 1000, timezone);
-    return serviceDayOf(new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(), p.hour).day;
+    const ms = now.getTime();
+    return serviceDayOf(localDow(ms, timezone), localHour(ms, timezone) % 24).day;
   } catch {
     // Invalid/unrecognized IANA name, as in getNowPeriodForTimezone: never crash over it.
     return serviceDayOf(now.getDay(), now.getHours()).day;

@@ -5,7 +5,7 @@ import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { inRegionAndCountry, sameRegion } from './places';
 import { rankEntries } from './rankCounts';
-import { endedLongEntry, scheduleEnds } from './toolHelpers';
+import { cutList, endedLongEntry, scheduleEnds } from './toolHelpers';
 
 /**
  * The site's coverage totals the answers below give. The MCP gate swaps in its frozen copy (mcp/gate/data), so a
@@ -23,7 +23,8 @@ export function useSiteCoverage(coverage: typeof bundledCoverage): void { siteCo
 export async function leftOutIn(what: 'ranking' | 'list', reg: string, ctry: string): Promise<string | null> {
   if (!reg && !ctry) return null;
   const excluded = await data.excludedAgencies(a => inRegionAndCountry(a.region, reg, ctry));
-  return excluded.length ? `Left out of this ${what} by their data terms, though the Atlas map shows them: ${excluded.slice(0, 8).map(x => `${x.name} (${x.reason})`).join('; ')}${excluded.length > 8 ? `; and ${excluded.length - 8} more` : ''}.` : null;
+  const cut = cutList(excluded, 8);
+  return excluded.length ? `Left out of this ${what} by their data terms, though the Atlas map shows them: ${cut.rows.map(x => `${x.name} (${x.reason})`).join('; ')}${cut.truncated ? `; and ${cut.leftOut} more` : ''}.` : null;
 }
 
 /**

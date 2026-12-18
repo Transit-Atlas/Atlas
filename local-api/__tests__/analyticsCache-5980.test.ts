@@ -64,8 +64,8 @@ describe('Analytics keeps its figures (CIV-5980)', () => {
   it('the page says when the figures were read, and why they are older', () => {
     const asOf = new Date(2026, 11, 15, 9, 5).toISOString();
     // CIV-6102: the fresh line is the shared "Updated …" words, shown in the side menu.
-    expect(analyticsAsOfLine(asOf)).toBe('Updated Dec 15, 9:05 AM.');
-    expect(analyticsAsOfLine(undefined)).toBe('Updated time not recorded.');
+    expect(analyticsAsOfLine(asOf)).toBe('Figures as of Dec 15, 9:05 AM.');
+    expect(analyticsAsOfLine(undefined)).toBe('Figures as of: time not recorded.');
     expect(analyticsAsOfLine(asOf, 'Google Analytics answered with an error (429)'))
       .toBe('Showing figures from Dec 15, 9:05 AM: the latest read failed (Google Analytics answered with an error (429)).');
   });

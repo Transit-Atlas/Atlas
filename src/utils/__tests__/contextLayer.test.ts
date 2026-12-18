@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CONTEXT_BREAKS, CONTEXT_COLOURS, INCOME_TOP_CODE, UNRELIABLE_MOE_FRACTION, acsWindow, contextClassIndex,
+  CONTEXT_BREAKS, CONTEXT_COLOURS, INCOME_TOP_CODE, UNRELIABLE_MOE_FRACTION, acsWindow,
   contextClassLabels, contextFillColorExpr, contextNoDataFilter, contextValidFilter, readContext,
 } from '../contextLayer';
 import {
@@ -19,26 +19,15 @@ describe('context layer scales', () => {
     }
   });
 
-  it('puts a value on a break in the upper class, and covers both ends', () => {
-    expect(contextClassIndex('density', 0)).toBe(0);
-    expect(contextClassIndex('density', 49.9)).toBe(0);
-    expect(contextClassIndex('density', 50)).toBe(1);
-    expect(contextClassIndex('density', 1199.9)).toBe(3);
-    expect(contextClassIndex('density', 1200)).toBe(4);
-    expect(contextClassIndex('density', 60000)).toBe(4);
-    expect(contextClassIndex('income', 49999)).toBe(0);
-    expect(contextClassIndex('income', 65000)).toBe(2);
-    expect(contextClassIndex('income', 250001)).toBe(4);
-  });
-
   it('keeps separate scales per metric', () => {
     expect(CONTEXT_BREAKS.density).not.toEqual(CONTEXT_BREAKS.income);
     expect(CONTEXT_COLOURS.density).not.toEqual(CONTEXT_COLOURS.income);
   });
 
-  it('builds a step expression with every break and colour', () => {
-    const expr = contextFillColorExpr('income');
-    expect(expr).toEqual(['step', ['get', 'income'], ...[CONTEXT_COLOURS.income[0], 50000, CONTEXT_COLOURS.income[1], 65000, CONTEXT_COLOURS.income[2], 80000, CONTEXT_COLOURS.income[3], 105000, CONTEXT_COLOURS.income[4]]]);
+  it('builds a step expression with every break and colour, breaks as lower bounds for both metrics', () => {
+    // A step stop takes its colour from that value up, so a value on a break is in the upper class.
+    expect(contextFillColorExpr('density')).toEqual(['step', ['get', 'density'], ...[CONTEXT_COLOURS.density[0], 50, CONTEXT_COLOURS.density[1], 300, CONTEXT_COLOURS.density[2], 700, CONTEXT_COLOURS.density[3], 1200, CONTEXT_COLOURS.density[4]]]);
+    expect(contextFillColorExpr('income')).toEqual(['step', ['get', 'income'], ...[CONTEXT_COLOURS.income[0], 50000, CONTEXT_COLOURS.income[1], 65000, CONTEXT_COLOURS.income[2], 80000, CONTEXT_COLOURS.income[3], 105000, CONTEXT_COLOURS.income[4]]]);
   });
 
   it('labels five classes without all-caps', () => {

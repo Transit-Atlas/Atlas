@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isTimetableStale, monthYear } from '../timetableAge';
+import { isTimetableStale } from '../timetableAge';
+import { monthYearText } from '../dateText';
 import { agencyDatesText, NO_END_DATE_LEAD, timetableStaleLine } from '../agencyPages';
 import { TIMETABLE_STALE_MONTHS } from '../config';
 
@@ -10,7 +11,7 @@ describe('no end date given (CIV-3115)', () => {
     expect(isTimetableStale('20251127', '20261127')).toBe(true);
     expect(isTimetableStale('20251128', '20261127')).toBe(false);
     expect(isTimetableStale(null, '20261127')).toBe(false);
-    expect(monthYear('20220202')).toBe('February 2022');
+    expect(monthYearText('20220202')).toBe('February 2022');
   });
   it('Yakima: the approved two sentences; Bowling Green: the first only', () => {
     const yakima = agencyDatesText({ lastRefreshedAt: '2026-11-02', validThrough: '20281126', noFeedEnd: true, timetableChangedAt: '20220202', timezone: 'America/Los_Angeles' }, '2026-11-27', '20261127');
