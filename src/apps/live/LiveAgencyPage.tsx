@@ -21,10 +21,9 @@ import { LIVE_AGENCY_URL, currentSearch, linkUpdate, readUrlParam, type LiveSort
 import { nameCase } from '../../../shared/format';
 import { liveStopName as stop, stretchLabel } from '../../../shared/stopLabel';
 import ErrorBoundary from '../../components/ErrorBoundary';
-import DocsPageLayout from '../../components/ui/DocsPageLayout';
+import LiveReportShell from './LiveReportShell';
 import PageSection, { PageTable } from '../../components/ui/PageSection';
 import ScrollX from '../../components/ui/ScrollX';
-import EmptyPage from '../../components/ui/EmptyPage';
 import DataTable, { PAGE_FIGURE_COLUMN_REM } from '../../components/ui/DataTable';
 import SortableDataTable from '../../components/ui/SortableDataTable';
 import LiveOffNotice from '../../components/LiveOffNotice';
@@ -38,7 +37,7 @@ import { mins } from './components/sections/figures';
 import MethodSection from './components/sections/MethodSection';
 import LateStopsMap from './components/LateStopsMapLazy';
 import { LATE_MAP_HINT, LATE_MAP_STOPS, lateStopSpots } from './components/lateStopsMapModel';
-import { LIVE_API_NO_ANSWER, LIVE_NO_STOP_TO_RANK_YET, LIVE_NO_STRETCH_STANDS_OUT, LIVE_NO_WEEK_COMPARISON, liveNoAgencyAnalysis, LIVE_AGENCY_ROUTES_INTRO, LIVE_DELAY_STARTS_INTRO, LIVE_BUNCHING_FORMS_INTRO, loadingText, LAST_WEEK_COLUMN, ROUTES_HEADING, ROUTE_COLUMN, STRETCH_COLUMN, LIVE_DELAY_STRETCHES_CAPTION, LIVE_BUNCHING_STRETCHES_CAPTION, INCREASE_COLUMN } from '../../../shared/noticeCopy';
+import { LIVE_API_NO_ANSWER, LIVE_NO_STOP_TO_RANK_YET, LIVE_NO_STRETCH_STANDS_OUT, LIVE_NO_WEEK_COMPARISON, liveNoAgencyAnalysis, LIVE_AGENCY_ROUTES_INTRO, LIVE_DELAY_STARTS_INTRO, LIVE_BUNCHING_FORMS_INTRO, LAST_WEEK_COLUMN, ROUTES_HEADING, ROUTE_COLUMN, STRETCH_COLUMN, LIVE_DELAY_STRETCHES_CAPTION, LIVE_BUNCHING_STRETCHES_CAPTION, INCREASE_COLUMN } from '../../../shared/noticeCopy';
 import { countOf } from '../../../shared/overflowText';
 import { percentTenthText, percentText, countText } from '../../../shared/numberText';
 import { LIVE_PATH } from '../../../shared/pagePaths';
@@ -195,10 +194,10 @@ export default function LiveAgencyPage() {
   // The page title is the agency's full name, as on the map's agency page; the short name stays in the subtitle and tab title (CIV-1448).
   const name = agencyTitle;
   const back = FEATURES.live ? <ArrowLink href={LIVE_PATH}>{OPEN_LIVE_LABEL}</ArrowLink> : null;
-  if (state.kind === 'loading') return <DocsPageLayout width="wide"><p className="mt-24 text-sm text-[var(--text-muted)]" aria-busy="true">{loadingText(agencyName)}</p></DocsPageLayout>;
+  if (state.kind === 'loading') return <LiveReportShell loadingTitle={agencyName} />;
   if (state.kind === 'error' || state.data.status !== 'ready') {
     const reason = state.kind === 'error' ? state.reason : state.data.status === 'no_analysis' ? devOnly(state.data.reason) : state.data.status === 'unknown_agency' ? liveNoAgencyAnalysis(agencyName, liveRecordingDays(agency)) : (state.data as { reason: string }).reason;
-    return <EmptyPage title={name} body={reason} action={back} />;
+    return <LiveReportShell empty={{ title: name, body: reason, action: back }} />;
   }
   const s = state.data.summary;
   const coverage = coveredRoutesText(agencyName, s.routes);
@@ -206,7 +205,7 @@ export default function LiveAgencyPage() {
   const dates = w?.thisWeek.dates ?? [];
   const tiles = agencyKpiTiles(s);
   return (
-    <DocsPageLayout width="wide">
+    <LiveReportShell>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <PageTitle>{name}</PageTitle>
@@ -239,6 +238,6 @@ export default function LiveAgencyPage() {
         </Section>
 
         <MethodSection scope="agency" s={s} agencyName={agencyName} />
-    </DocsPageLayout>
+    </LiveReportShell>
   );
 }
