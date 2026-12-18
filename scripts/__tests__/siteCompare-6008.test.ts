@@ -10,8 +10,8 @@ describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
   it('asks every fixed redirect and rewrite address, the patterns with a sample, the functions and a preview bot', () => {
     const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as { redirects: { source: string }[] };
     for (const r of vercel.redirects.filter(x => !x.source.includes(':') && !x.source.includes('('))) expect(paths).toContain(r.source);
-    expect(paths).toContain('/agencies/ttc');
-    expect(paths).toContain('/apps/live/ttc/504/');
+    expect(paths.some(p => /^\/agencies\/[a-z0-9-]+$/.test(p) && p !== '/agencies/sample')).toBe(true);
+    expect(paths.some(p => /^\/apps\/live\/[a-z0-9-]+\/1\/$/.test(p))).toBe(true);
     expect(paths).toContain('/api/version');
     expect(list.find(p => p.userAgent === PREVIEW_BOT)?.path).toMatch(/^\/\?lat=/);
   });

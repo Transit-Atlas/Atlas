@@ -17,7 +17,9 @@ interface Rule { source: string; has?: { type: string; key?: string; value?: str
 const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as { redirects: Rule[]; rewrites: Rule[]; headers: Rule[] };
 
 /** A sample value for each pattern part, so a pattern source becomes an address to ask. */
-const SAMPLES: Record<string, string> = { slug: 'ttc', agency: 'ttc', route: '504', path: 'atlas/release.json' };
+// The agency is the first one a vercel.json redirect points to, so no agency is named here (check:agency-exceptions).
+const SAMPLE_AGENCY = (vercel.redirects as unknown as { destination: string }[]).map(r => /^\/agencies\/([a-z0-9-]+)$/.exec(r.destination)?.[1]).find(Boolean) ?? 'sample';
+const SAMPLES: Record<string, string> = { slug: SAMPLE_AGENCY, agency: SAMPLE_AGENCY, route: '1', path: 'atlas/release.json' };
 export const PREVIEW_BOT = 'Mozilla/5.0 (compatible; Twitterbot/1.0)';
 
 export interface Probe { path: string; userAgent?: string }
