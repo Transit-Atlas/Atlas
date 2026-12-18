@@ -30,6 +30,8 @@ import { PERIOD_KEYS, PUBLIC_TIER_MAXES } from '../../shared/config.js';
 import { publicTierIndex } from '../../shared/publicTierIndex.js';
 import type { PeriodEdge } from '../../shared/periodEdge.js';
 import { branchStretches, mainStretch, type WithStretches } from '../../shared/routeReadingFields.js';
+import { rowTrips } from '../../shared/rowTrips.js';
+import type { ShapeProperties } from '../../shared/cardTypes.js';
 import { pipelineRunDateYmd } from '../../pipeline/pipelineTimeZone.js';
 
 type Figures = Record<string, number | null | undefined>;
@@ -38,6 +40,8 @@ type Texts = Record<string, string | null | undefined>;
 /** One drawn row: the route's and the direction's filter value per period (what the map and its filter read), and the row's own steady flag and longest gap (what its card reads). */
 export type Row = {
   route: string; day: string; direction: string; routeFigure: Figures; directionFigure: Figures; steady?: Flags; longestGap?: Figures; edge?: Texts; stretchEdges?: Texts; headline?: Figures;
+  /** CIV-3921: the row's part-period words per period (rowTrips' partPeriod, "every 45 min until 8:41 PM"), only where its headline has a number, so a headline line prints the words with the number instead of the bare number. */
+  words?: Texts;
   /** CIV-2013: what the coverage study's rules read, so a dry run counts qualifying routes without a release: the trunk value, CIV-238's edge mask, and the chart-window readings (weekday rows). Not compared. */
   trunkFigure?: Figures; edgeWaitFail?: Figures; chartWindow?: { value: Figures; trunk: Figures; edgeWaitFail: Figures };
 };
@@ -64,6 +68,7 @@ export function summarizeFeatures(features: ReadonlyArray<{ properties?: Record<
     const base = routeRowKey(p, route);
     let key = base;
     for (let n = 2; rows[key]; n++) key = `${base} #${n}`;
+    const words = rowWords(p);
     rows[key] = {
       route,
       day: String(p.day ?? ''),
@@ -76,6 +81,7 @@ export function summarizeFeatures(features: ReadonlyArray<{ properties?: Record<
       stretchEdges: stretchEdgeTexts({ main: mainStretch(p as Stretches), tails: branchStretches(p as Stretches) }),
       // The row's headline, the "every N min" its route card leads with (CIV-209): the all-day value and each period's.
       headline: { allDay: (p.headway ?? null) as number | null, ...((p.headwayByPeriod ?? {}) as Figures) },
+      ...(Object.keys(words).length ? { words } : {}),
       ...(p.routeTrunkHeadwayByPeriod ? { trunkFigure: p.routeTrunkHeadwayByPeriod as Figures } : {}),
       ...(p.routeEdgeWaitFailByPeriod ? { edgeWaitFail: p.routeEdgeWaitFailByPeriod as Figures } : {}),
       ...(p.routeChartWindowHeadway ? { chartWindow: { value: p.routeChartWindowHeadway as Figures, trunk: (p.routeChartWindowTrunkHeadway ?? {}) as Figures, edgeWaitFail: (p.routeChartWindowEdgeWaitFail ?? {}) as Figures } } : {}),
@@ -105,6 +111,18 @@ function stretchEdgeTexts(meta: StretchMeta | undefined): Texts {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join('; ')]));
 }
 
+/** CIV-3921: the row's part-period words per period its headline numbers (rowTrips' own reading, the card's words), so the dump prints "45 (every 45 min until 8:41 PM)", not bare "45". */
+function rowWords(p: Record<string, unknown>): Texts {
+  const figures = (p.headwayByPeriod ?? {}) as Figures;
+  const out: Texts = {};
+  for (const period of PERIOD_KEYS) {
+    if (figures[period] == null) continue;
+    const words = rowTrips(p as unknown as ShapeProperties, period).partPeriod;
+    if (words) out[period] = words;
+  }
+  return out;
+}
+
 function summarize(dir: string): Summary {
   const out: Summary = {};
   for (const slug of readdirSync(dir).sort()) {
@@ -119,7 +137,7 @@ function summarize(dir: string): Summary {
 const tierOf = publicTierIndex;
 
 type What = 'route figure' | 'direction figure' | 'steady' | 'longest gap' | 'card edge' | 'stretch edges' | 'headline';
-export type Change = { slug: string; route: string; day: string; direction: string; period: string; what: What; before: number | boolean | string | null; after: number | boolean | string | null };
+export type Change = { slug: string; route: string; day: string; direction: string; period: string; what: What; before: number | boolean | string | null; after: number | boolean | string | null; /** CIV-3921: a headline change's part-period words on each side, printed beside its number. */ beforeWords?: string; afterWords?: string };
 
 /** Largest first: a figure gained or lost, then by minutes changed; a flag change last. */
 const size = (c: Change) => (typeof c.before !== 'number' && c.before != null) || (typeof c.after !== 'number' && c.after != null) ? 0
@@ -153,7 +171,9 @@ export function diffSummaries(before: Summary, after: Summary): { report: string
             if (seenRoute.has(once)) continue;
             seenRoute.add(once);
           }
-          changes.push({ slug, route: a.route, day: a.day, direction: what === 'route figure' ? 'route' : a.direction, period, what, before: from, after: to });
+          const bw = b.words?.[period], aw = a.words?.[period];
+          const words = what === 'headline' ? { ...(bw ? { beforeWords: bw } : {}), ...(aw ? { afterWords: aw } : {}) } : {};
+          changes.push({ slug, route: a.route, day: a.day, direction: what === 'route figure' ? 'route' : a.direction, period, what, before: from, after: to, ...words });
         }
       }
     }
@@ -198,7 +218,7 @@ export function diffSummaries(before: Summary, after: Summary): { report: string
     '',
     '| Agency | Route | Day | Direction | Period | What | Before | After |',
     '|---|---|---|---|---|---|---|---|',
-    ...changes.map(c => `| ${c.slug} | ${c.route} | ${c.day} | ${c.direction} | ${c.period} | ${c.what} | ${show(c.before)} | ${show(c.after)} |`),
+    ...changes.map(c => `| ${c.slug} | ${c.route} | ${c.day} | ${c.direction} | ${c.period} | ${c.what} | ${show(c.before)}${c.beforeWords ? ` (${c.beforeWords})` : ''} | ${show(c.after)}${c.afterWords ? ` (${c.afterWords})` : ''} |`),
   ].join('\n');
   return { report, changes };
 }
