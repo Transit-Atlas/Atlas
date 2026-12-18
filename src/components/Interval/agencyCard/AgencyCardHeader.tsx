@@ -108,10 +108,16 @@ export function AgencyCardHeader({ agency, back, summary, day, period, children 
  * day, and its mode pills are the agency card's (useAgencyModePills). CIV-6087: picking one tells the page, through `onModeRoutes`,
  * the short names of that mode's routes (null for all), so the page keeps what it draws to them as Live's map does. Keep it stable.
  */
-export function AgencyPageHeader({ agency, day, period, onModeRoutes }: { agency: Agency; day: DayType; period: TimePeriod; onModeRoutes?: (only: ReadonlySet<string> | null) => void }) {
+export function AgencyPageHeader({ agency, day, period, live, onModeRoutes }: {
+  agency: Agency; day: DayType; period: TimePeriod;
+  /** Studio Live's vehicles-only page: the routes running now and the routes the feed sends, so the pills count and grey as Live's
+   *  full card does (CIV-6094): a mode with nothing running keeps its pill greyed, with why, instead of picking an empty list. */
+  live?: { listed: ReadonlySet<string>; sent: ReadonlySet<string> };
+  onModeRoutes?: (only: ReadonlySet<string> | null) => void;
+}) {
   const geo = useAgencyGeo(agency.slug);
   const layers = useMemo(() => (geo ? { [agency.slug]: geo } : {}), [geo, agency.slug]);
-  const { routeFilters, activeFilter, setActiveFilter, filteredRoutes } = useAgencyModePills({ layers, slug: agency.slug, day, period, filters: NO_LIST_FILTERS, onModeRoutes });
+  const { routeFilters, activeFilter, setActiveFilter, filteredRoutes } = useAgencyModePills({ layers, slug: agency.slug, day, period, filters: NO_LIST_FILTERS, live, onModeRoutes });
   const summary = geo ? buildHeaderSummary(filteredRoutes) : null;
   return (
     <AgencyCardHeader agency={agency} summary={summary} day={day} period={period}>
