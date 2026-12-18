@@ -9,6 +9,11 @@ export function suggestedRouteGroupKey(agencySlug: string, shortName: string): s
   return shortName;
 }
 
+/** The short name a suggested route's label is built from: the grouped name for BART, the feed's label name otherwise. */
+export function suggestedRouteLabelShortName(agencySlug: string, shortName: string, feedLabelName: string): string {
+  return agencySlug === 'bart' ? suggestedRouteGroupKey(agencySlug, shortName) : feedLabelName;
+}
+
 export function combineSuggestedRouteNames(names: string[]): string | null {
   const unique = [...new Set(names.filter(Boolean))];
   if (unique.length === 0) return null;

@@ -10,7 +10,7 @@ import * as data from './atlasData';
 import * as trips from './tripData';
 import { distinctAgencyNames } from '../shared/agencyName';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
-import { needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, type Args } from './toolHelpers';
+import { cutList, needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardSharedStretches } from './atlasData/branchShared';
 import { frequencyText } from '../shared/frequencyDisplay';
@@ -132,7 +132,7 @@ async function routeCardDiffers(
   ranges = new Map<string, Map<string, string>>(),
 ): Promise<Map<string, CardDiffers[]>> {
   const out = new Map<string, CardDiffers[]>();
-  const routes = [...c.routeShortNames.entries()].slice(0, CARD_COMPARE_MAX_ROUTES);
+  const routes = cutList([...c.routeShortNames.entries()], CARD_COMPARE_MAX_ROUTES).rows;
   if (!routes.length) return out;
   const list = await data.routeList(a, dayType);
   for (const [label, short] of routes) {

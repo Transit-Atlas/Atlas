@@ -1,4 +1,5 @@
-import { forwardRef, useEffect, useState } from 'react';
+import { forwardRef } from 'react';
+import { useNowSec } from '../../../hooks/useNowSec';
 import { MAP_BADGE, MAP_PILL_HEIGHT, MAP_BADGE_LABEL } from '../../../styles';
 import LegendItem from '../../../components/ui/LegendItem';
 import { AgencyList, AgencyListRow } from '../../../components/ui/AgencyList';
@@ -22,14 +23,6 @@ export function LiveStatusDot({ status }: { status: LiveStatus }) {
 
 /** How often the pill and its list re-read the clock, so positions turn Delayed while no new poll arrives. */
 const TICK_MS = 5_000;
-function useNowSec() {
-  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
-  useEffect(() => {
-    const id = window.setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), TICK_MS);
-    return () => window.clearInterval(id);
-  }, []);
-  return nowSec;
-}
 
 export interface LiveStatusRow { slug: string; name: string; status: LiveStatus; value: string }
 
@@ -59,7 +52,7 @@ interface PillProps {
  * click opens LiveStatusPanel in Live's card column, as the "Error" pill opens its card (CIV-1057); no hover text.
  */
 export function LiveStatusPill({ feeds, open = false, onToggle }: PillProps) {
-  const nowSec = useNowSec();
+  const nowSec = Math.floor(useNowSec(TICK_MS) / 1000);
   const status = worstLiveStatus(feeds.map(f => liveAgencyStatus(f, nowSec)));
   if (!status) return null;
   const content = (
@@ -85,7 +78,7 @@ export function LiveStatusPill({ feeds, open = false, onToggle }: PillProps) {
  */
 export const LiveStatusPanel = forwardRef<HTMLDivElement, { feeds: readonly LiveAgencyFeed[] }>(
   function LiveStatusPanel({ feeds }, ref) {
-    const nowSec = useNowSec();
+    const nowSec = Math.floor(useNowSec(TICK_MS) / 1000);
     const status = worstLiveStatus(feeds.map(f => liveAgencyStatus(f, nowSec)));
     const rows = liveStatusRows(feeds, nowSec);
     if (!status || status === 'live' || rows.length === 0) return null;

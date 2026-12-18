@@ -17,6 +17,9 @@ vi.mock('../../../../hooks/useSegmentDelay', () => ({ useSegmentDelayStatus: () 
 import LiveRoutePerformance, { agencyHour, agencyTime } from '../LiveRoutePerformance';
 import { liveNotRunningText } from '../../../../../shared/noticeCopy';
 import { STUDIO_ROUTE_PANEL_PENDING } from '../../../../../shared/liveWording';
+import { localHour, localMinute } from '../../../../../shared/liveAgencyConfig';
+import { LIVE_AGENCY_TIMEZONES } from '../../../../../shared/livePollingConfig';
+import { clockTime } from '../../../../../shared/timeText';
 
 const car = (id: string, tripId: string, at: number, tsEpoch: number): LiveVehicle => ({
   id, tripId, routeShortName: '505', displayName: '', lat: LAT, lon: lon(at), bearing: null, speedKmh: null, tsEpoch,
@@ -181,6 +184,30 @@ describe('agency clock (CIV-899 item 13)', () => {
     expect(agencyTime('sfmta', d)).toBe('6 AM');
     expect(agencyHour('sfmta', d)).toBe(6);
     expect(agencyHour('halifax', d)).toBe(10);
+  });
+
+  it('reads midnight on the agency clock as 12 AM, through the shared localHour', () => {
+    const midnight = new Date(Date.UTC(2026, 11, 12, 5, 0, 0));
+    expect(localHour(midnight.getTime(), LIVE_AGENCY_TIMEZONES.ttc)).toBe(0);
+    expect(agencyTime('ttc', midnight)).toBe('12 AM');
+    const afterMidnight = new Date(Date.UTC(2026, 11, 12, 5, 42, 0));
+    expect(localHour(afterMidnight.getTime(), LIVE_AGENCY_TIMEZONES.ttc)).toBe(0);
+    expect(localMinute(afterMidnight.getTime(), LIVE_AGENCY_TIMEZONES.ttc)).toBe(42);
+    expect(agencyTime('ttc', afterMidnight)).toBe('12:42 AM');
+  });
+
+  it('with no zone listed for the agency, reads the browser clock through the shared helpers', () => {
+    const d = new Date(T0_MS);
+    const expected = clockTime(localHour(d.getTime(), undefined) * 60 + localMinute(d.getTime(), undefined));
+    expect(agencyTime('no-such-agency', d)).toBe(expected);
+  });
+
+  it('keeps no private Intl clock: agencyTime reads through localHour and localMinute', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/apps/live/components/LiveRoutePerformance.tsx', 'utf8');
+    expect(src).not.toMatch(/Intl\.DateTimeFormat/);
+    expect(src).toMatch(/localHour\(ms, timeZone\)/);
+    expect(src).toMatch(/localMinute\(ms, timeZone\)/);
   });
 });
 

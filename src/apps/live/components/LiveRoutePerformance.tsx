@@ -3,9 +3,11 @@ import { liveDirectionLabel } from '../../../../shared/cleanHeadsign';
 import { CardDirectionRow, CardHelpNotice, CardSectionLabel, SidebarCardSection } from '../../../components/Interval/cardUi';
 import { countOf } from '../../../../shared/overflowText';
 import { useSegmentDelayStatus } from '../../../hooks/useSegmentDelay';
+import { useNowSec } from '../../../hooks/useNowSec';
 import { liveCloudFetch } from '../../../lib/liveCloudFetch';
 import { periodKeyForHour } from '../../../../shared/config';
 import { LIVE_AGENCY_TIMEZONES } from '../../../../shared/livePollingConfig';
+import { localHour, localMinute } from '../../../../shared/liveAgencyConfig';
 import { clockTime } from '../../../../shared/timeText';
 import { type SegmentBand, type SegmentDelayData } from '../../../utils/segmentDelayView';
 import { headwayEvery } from '../../../../shared/headwayText';
@@ -35,9 +37,9 @@ export { RIGHT_NOW_STALE_SEC };
 
 /** "11:42 PM" on the agency's clock (shared/timeText.ts). */
 export function agencyTime(slug: string, d = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', { hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone: LIVE_AGENCY_TIMEZONES[slug] }).formatToParts(d);
-  const n = (t: string) => Number(parts.find(x => x.type === t)?.value ?? 0);
-  return clockTime(n('hour') * 60 + n('minute'));
+  const ms = d.getTime();
+  const timeZone = LIVE_AGENCY_TIMEZONES[slug];
+  return clockTime(localHour(ms, timeZone) * 60 + localMinute(ms, timeZone));
 }
 
 /**
@@ -206,12 +208,7 @@ export default function LiveRoutePerformance({ slug, routeShortName, vehicles, f
   const directions = useMemo(() => Object.entries(data?.directionLabels ?? {}).map(([id, label]) => [Number(id), liveDirectionLabel(label)] as const), [data]);
   const { recent, seedSettled, clockSec, ownRecent } = useRecentPositions(vehicles, slug, routeShortName);
   // Re-checked every 30 s, so a feed that stops updating shows as incomplete instead of frozen.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), LIVE_RECENT_REFRESH_SEC * 1000);
-    return () => clearInterval(t);
-  }, [recent]);
+  const now = useNowSec(LIVE_RECENT_REFRESH_SEC * 1000, [recent]);
   // CIV-5765 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): a route with no trips in this part of
   // the day says so in the card's own words; its Scheduled lines are empty then, so nothing is compared against them.
   const minuteMs = Math.floor(now / 60_000) * 60_000;

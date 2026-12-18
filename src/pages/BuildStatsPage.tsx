@@ -95,7 +95,7 @@ export default function BuildStatsPage() {
   const allTokens = sumBy(data?.days ?? [], () => 'all').get('all') ?? NO_TOKENS;
   const rereadShare = (t: TokenCounts) => percentText(tokenTotal(t) ? t.cacheRead / tokenTotal(t) : 0);
   // CIV-6102: when the figures were counted, in the side menu (under the title on narrow screens), said once: the
-  // shared "Updated …" words, the over-a-day-old line while buildStatsStale says so, and plain words when no reading
+  // shared "Figures as of …" words, the over-a-day-old line while buildStatsStale says so, and plain words when no reading
   // time came back at all.
   const readWhen = data ? recentDateTimeText(data.readAt) : null;
   const updatedLine = data ? (readWhen ? (buildStatsStale(data.readAt) ? C.stale(readWhen) : figuresUpdatedLine(readWhen)) : figuresUpdatedLine(null)) : undefined;

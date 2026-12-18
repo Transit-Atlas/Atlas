@@ -6,7 +6,7 @@ import { type HiddenRouteRecord } from '../hiddenRoutes.js';
 import { type FeedQuality } from '../../shared/feedQuality.js';
 import type { FeedMetaFields } from '../refreshMeta.js';
 import { type FeedCandidate } from '../feedSourceCandidates.js';
-import { type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
+import { type CalendarSwitchWeeks, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import type { ShowsSetting } from '../../shared/agencyShows.js';
 
 export interface RefreshAgencyResult {
@@ -48,6 +48,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   sameSeasonMatch?: (SameSeasonSource & { refreshedAt: string }) | null;
   /** CIV-5219: the refresh on `refreshedAt` let a red headway-shift through as the agency's new schedule (a different period that had started); publish accepts it while lastRefreshedAt matches. */
   newPeriodMatch?: (NewPeriodSource & { refreshedAt: string }) | null;
+  /** CIV-5547: the week change behind a headway-shift let through as the same file read for another week, for publish. */
+  calendarSwitchMatch?: (CalendarSwitchWeeks & { refreshedAt: string }) | null;
   /** CIV-4814: the live feed read on the new output's week, where that answered a day-count drop (refresh or rebuild) (releaseDiffChecks.acceptRecordedSameWeek). */
   sameWeekDrop?: RecordedSameWeek | null;
   expiredFeedCheckCount?: number;

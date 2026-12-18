@@ -8,13 +8,12 @@ import type * as GeoJSON from 'geojson';
 import { DEFAULT_BETA_R2_PUBLIC_URL } from '../shared/rules/paths';
 import { ON_DEMAND_PREFIX, ON_DEMAND_SCHEMA_VERSION, type OnDemandGeometry, type OnDemandIndex, type OnDemandIndexEntry, type OnDemandManifest } from '../shared/onDemandData';
 import { formatOnDemandHoursLines, localDateIn, onDemandStopZoneNames, onDemandZonesInEffect, resolveOnDemandZone, type OnDemandServiceDetails } from '../shared/onDemandAvailability';
-import { metresBetween } from '../shared/geoDistance';
-import { insideRings } from '../shared/sharePreview';
+import { metresFrom, polygonsOf } from '../shared/zoneGeometry';
 import { MCP_POINTER_RECHECK_MS, NEARBY_SEARCH_METERS, ON_DEMAND_ZONES_MAX } from '../shared/rules/limits';
 import { BETA_SERVICE_ROLLOUT_NOTICE, ON_DEMAND_NOT_MAPPED_NOTE, onDemandPickupSentence } from '../shared/noticeCopy';
 import { ON_DEMAND_NOT_MAPPED } from '../shared/onDemandCoverage';
 import * as data from './atlasData';
-import type { Args } from './toolHelpers';
+import { cutList, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { inputError } from '../shared/mcpInputError';
 
@@ -54,26 +53,6 @@ function geometryOf(r: NonNullable<typeof cached>, entry: OnDemandIndexEntry) {
   return p;
 }
 
-type Ring = number[][];
-const polygonsOf = (g: GeoJSON.Geometry | null): Ring[][] => (g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : []);
-
-/** 0 inside the zone, else the metres to its outline. */
-function metresFrom(point: { lat: number; lon: number }, g: GeoJSON.Geometry | null): number | null {
-  const polygons = polygonsOf(g);
-  if (!polygons.length) return null;
-  if (polygons.some(rings => insideRings(point.lon, point.lat, rings))) return 0;
-  // The closest point on each outline edge, found on a flat local projection (fine at these distances), then measured.
-  const kx = Math.cos((point.lat * Math.PI) / 180);
-  let best = Infinity;
-  for (const rings of polygons) for (const ring of rings) for (let i = 1; i < ring.length; i++) {
-    const [ax, ay] = [(ring[i - 1][0] - point.lon) * kx, ring[i - 1][1] - point.lat], [bx, by] = [(ring[i][0] - point.lon) * kx, ring[i][1] - point.lat];
-    const len = (bx - ax) ** 2 + (by - ay) ** 2;
-    const t = len ? Math.max(0, Math.min(1, -(ax * (bx - ax) + ay * (by - ay)) / len)) : 0;
-    best = Math.min(best, metresBetween(point, { lat: point.lat + ay + t * (by - ay), lon: point.lon + (ax + t * (bx - ax)) / kx }));
-  }
-  return best;
-}
-
 /** The metres between two zones' outlines (0 when they touch or overlap), measured from each outline's corners. */
 function metresBetweenZones(a: GeoJSON.Geometry | null, b: GeoJSON.Geometry | null): number {
   const corners = (g: GeoJSON.Geometry | null) => polygonsOf(g).flat(2).map(([lon, lat]) => ({ lat, lon }));
@@ -102,7 +81,7 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
     serviceHours: hours.length ? hours : z.serviceHours ?? null,
     ...(z.hoursNote ? { hoursNote: z.hoursNote, ...holidayHoursNote(z.hoursNote) } : {}),
     // #2344 (CIV-4973): a zone with a known last day says the date, not just that it ends "after its last day".
-    ...(z.validUntil ? { lastDay: z.validUntil, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.validUntil) } : {}),
+    ...(z.lastDay ? { lastDay: z.lastDay, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.lastDay) } : {}),
     ...(!hours.length && !z.serviceHours && !z.hoursNote ? { noHours: NO_HOURS } : {}),
     pickup: onDemandPickupSentence(service, areaName),
     tripRules: z.tripRules ?? null,
@@ -122,10 +101,11 @@ export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
     if (zone != null) g.names.push(String(zone));
   }
   const entries = [...groups.values()].map(g => (g.names.length > 1 ? { zones: g.names, ...g.details } : { ...(g.names.length ? { zone: g.names[0] } : {}), ...g.details }));
-  const shown = entries.slice(0, ON_DEMAND_ZONES_MAX);
-  const left = entries.slice(ON_DEMAND_ZONES_MAX).reduce((n, e) => n + ('zones' in e ? (e.zones as string[]).length : 1), 0);
+  const cut = cutList(entries, ON_DEMAND_ZONES_MAX);
+  const named = (e: (typeof entries)[number]) => ('zones' in e ? (e.zones as string[]).length : 1);
+  const left = entries.reduce((n, e) => n + named(e), 0) - cut.rows.reduce((n, e) => n + named(e), 0);
   return {
-    zoneCount: list.length, zones: shown,
+    zoneCount: list.length, zones: cut.rows,
     ...(left ? { more: `${left} more zones not listed here; ask with a place to get the zones there.` } : {}),
   };
 }
@@ -185,7 +165,7 @@ export async function onDemandOnlyAgencies(query: string): Promise<Array<{ slug:
 /** CIV-4737: the zones a place answer leaves out, named, so an answer never guesses at their service. */
 const otherZones = (names: Array<string | undefined>) => {
   const named = names.filter((n): n is string => !!n);
-  return named.length ? { otherZones: named.slice(0, ON_DEMAND_ZONES_MAX), otherZonesNote: MCP_ANSWER_NOTES.otherZonesNotListed(named.length) } : {};
+  return named.length ? { otherZones: cutList(named, ON_DEMAND_ZONES_MAX).rows, otherZonesNote: MCP_ANSWER_NOTES.otherZonesNotListed(named.length) } : {};
 };
 
 export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
@@ -270,12 +250,13 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
       return { f, d };
     }).filter(x => x.d <= within).sort((a, b) => a.d - b.d);
     const nearOnce = once(near);
-    const shown = new Set(nearOnce.slice(0, ON_DEMAND_ZONES_MAX).map(({ f }) => areaName(f)));
+    const nearCut = cutList(nearOnce, ON_DEMAND_ZONES_MAX, x => x.d);
+    const shown = new Set(nearCut.rows.map(({ f }) => areaName(f)));
     const others = nearOnce.length ? [...new Set(zones.map(areaName))].filter(n => !shown.has(n)) : [];
     return {
-      ...base, place, matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
-      ...(nearOnce.length > ON_DEMAND_ZONES_MAX ? { more: `${nearOnce.length - ON_DEMAND_ZONES_MAX} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
-      zones: nearOnce.slice(0, ON_DEMAND_ZONES_MAX).map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })),
+      ...base, place, matchedStops: cutList([...new Set(seeds.map(s => s.name))], 8).rows, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
+      ...(nearCut.truncated ? { more: `${nearCut.leftOut} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
+      zones: nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })),
       ...(near.length ? {} : { note: MCP_ANSWER_NOTES.noZoneNear(name, within) }),
       ...otherZones(others),
     };

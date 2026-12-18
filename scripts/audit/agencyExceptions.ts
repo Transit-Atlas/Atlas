@@ -49,6 +49,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   quietTails: 'Side stretch left out of the route figure',
   firstStopPeriods: 'Part of the day counted by first-stop departure',
   branchLinesUnderNoNumberTrunk: 'Branch lines under a no-number trunk',
+  sharedLineNamesBranches: 'Shared stretch names its branches',
   unratedTieMoreTrips: 'Unrated tie goes to more trips',
   convergingOriginRows: 'Converging origins read together',
   fullRouteShapes: 'Full-route version under the short-turn cut-off read',
@@ -89,13 +90,13 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'listingEndedOn',
   'feedUrl', 'mdbFeedUrl', 'ntdId', 'ntdIdMissing', 'historyMdbFeedIds', 'historyZipUrls', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
   // Written by the feed refresh itself (pipeline/refresh/refreshAgency.ts), so they are feed state, not fixes.
-  'heldFeedStart', 'refusedFeedSha256', 'refusedConfigKey', 'sameWeekDrop', 'refusedSince', 'replacedTimetableEnd', 'sameSeasonMatch', 'newPeriodMatch',
+  'heldFeedStart', 'refusedFeedSha256', 'refusedConfigKey', 'sameWeekDrop', 'refusedSince', 'replacedTimetableEnd', 'sameSeasonMatch', 'newPeriodMatch', 'calendarSwitchMatch',
   'nextServiceDatesFeedUrls', 'feedQuality', 'feedReviewStatus', 'reviewFeedVersion', 'pmtilesPending',
   'issueUrl', 'issueUrls', 'rolloutIssueUrl', 'internalNote', 'hiddenReason', 'overrideNote', 'overrideNoteRoutes', 'exceptionNotes',
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
   'expiredFeedCheckCount', 'expiredFeedCheckExpiry', 'expiredFeedCheckSince', 'lastFeedCheckAt', 'lastFeedContentKey',
   'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastFeedVersion', 'lastPeekedExpiry',
-  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'nextResumeDate',
+  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'nextResumeDate', 'temporaryService', 'temporaryUntil',
 ]);
 
 export interface ExceptionNote { reason?: string; issue?: string; date?: string }

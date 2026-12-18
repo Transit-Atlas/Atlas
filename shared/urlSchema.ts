@@ -9,7 +9,7 @@ import { DEFAULT_FREQUENT_GRADE, FREQUENT_GRADES, parseFrequentServiceDays, type
 import type { MapMeasure } from './liveTypes';
 import { currentAgencyKey, currentAgencySlug } from './formerSlugs';
 import { AREA_PARAM } from './areaIndex';
-import { AGENCY_CARD_PARAM } from './rules/paths';
+import { AGENCY_CARD_PARAM, LIVE_PATH } from './rules/paths';
 
 /**
  * Every view's link parameters, declared once (CIV-1011 #11, CIV-1139): each one's key, the older names a shared
@@ -34,6 +34,11 @@ export interface UrlParam<T> {
 }
 
 const identity = (raw: string) => raw;
+/** CIV-6349: a latitude (|value| <= 90, #846: past that MapLibre throws) or a longitude (any finite value, which MapLibre wraps). */
+const coordinate = (raw: string, limit: number): number | undefined => {
+  const value = parseFloat(raw);
+  return Number.isFinite(value) && Math.abs(value) <= limit ? value : undefined;
+};
 
 /** A value from a fixed list; `fallback` is the default, left out of the link. */
 function oneOf<T extends string>(key: string, values: readonly T[], fallback: T | null, aliases?: readonly string[]): UrlParam<T> {
@@ -115,8 +120,8 @@ export const MAP_URL = {
     serialize: () => null,
   } satisfies UrlParam<string[]>,
   /** The shared view: all three or none (regionView.parseUrlView). Written as the map moves, rounded by regionView.urlView (#1519). */
-  lat: { key: 'lat', presence: 'nonEmpty', parse: raw => (Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : undefined), serialize: value => String(Number(value.toFixed(5))) } satisfies UrlParam<number>,
-  lon: { key: 'lon', presence: 'nonEmpty', parse: raw => (Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : undefined), serialize: value => String(Number(value.toFixed(5))) } satisfies UrlParam<number>,
+  lat: { key: 'lat', presence: 'nonEmpty', parse: raw => coordinate(raw, 90), serialize: value => String(Number(value.toFixed(5))) } satisfies UrlParam<number>,
+  lon: { key: 'lon', presence: 'nonEmpty', parse: raw => coordinate(raw, Infinity), serialize: value => String(Number(value.toFixed(5))) } satisfies UrlParam<number>,
   // CIV-4683: zoom= is the old name, still read from old links and dropped when the map writes z.
   zoom: { key: 'z', aliases: ['zoom'], dropAliases: true, presence: 'nonEmpty', parse: raw => (Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : undefined), serialize: value => value.toFixed(2) } satisfies UrlParam<number>,
 } as const;
@@ -178,7 +183,8 @@ export const LIVE_MAP_URL = {
   vehicle: { key: 'vehicle', presence: 'any', parse: identity, serialize: value => value || null } satisfies UrlParam<string>,
   group: { key: 'group', presence: 'any', parse: identity, serialize: value => value || null } satisfies UrlParam<string>,
   /** The route's time band. Always written while a route is open (no default: it opens on the current band). */
-  band: { ...oneOf<DashboardBand>('p', LIVE_BAND_IDS, null) } satisfies UrlParam<DashboardBand>,
+  // CIV-6349: the map's own period word and its old spelling.
+  band: { ...oneOf<DashboardBand>(MAP_URL.period.key, LIVE_BAND_IDS, null, MAP_URL.period.aliases) } satisfies UrlParam<DashboardBand>,
   dir: direction,
   /** A stretch of the line: fromStopId~toStopId. */
   stretch: { key: 'stretch', presence: 'nonEmpty', parse: identity, serialize: value => value || null } satisfies UrlParam<string>,
@@ -186,15 +192,55 @@ export const LIVE_MAP_URL = {
   details: { key: 'view', presence: 'nonEmpty', parse: (raw): boolean | undefined => (raw === 'details' ? true : undefined), serialize: value => (value ? 'details' : null) } satisfies UrlParam<boolean>,
 } as const;
 
+const liveDayFromLink = (raw: string): 'all' | 'weekday' | 'weekend' | undefined =>
+  raw === 'weekday' || raw === 'weekend' ? raw : raw === DAY_TYPES[0] ? 'weekday' : (DAY_TYPES as readonly string[]).includes(raw) ? 'weekend' : undefined;
+
 /** A Live route page (/live/...): its direction and which view of it. Explore is its own page under view=explore. */
 export const LIVE_ROUTE_URL = {
   dir: direction,
   view: oneOf<'lite' | 'dashboard' | 'analysis' | 'explore'>('view', ['dashboard', 'analysis', 'explore'], 'lite'),
   /** Explore's day and band, cleared when the route page opens without them. */
-  day: oneOf<'all' | 'weekday' | 'weekend'>('day', ['weekday', 'weekend'], 'all'),
+  // CIV-6349 (manager's call, one way only): a map link's day reads too, Weekday as weekday and Saturday or Sunday as
+  // weekend; Live never writes a map day back, as weekend can't be split.
+  day: { ...oneOf<'all' | 'weekday' | 'weekend'>('day', ['weekday', 'weekend'], 'all'), parse: liveDayFromLink },
   /** CIV-1451: a time period only, never All day (the map has none, CIV-1097). Always written; an old band=all link, or none,
    * opens on the agency's current period, as the map does. The Live map shares it. CIV-4422: band=now is Explore's Now. */
-  band: oneOf<DashboardBand | typeof NOW_PERIOD>('band', [...LIVE_BAND_IDS, NOW_PERIOD], null),
+  // CIV-6349: one period word with the map: Live writes the map's ?p=; its old ?band= (and the map's ?period=) still read,
+  // and are dropped when Live writes p, so a map link's period opens Live on the same period and back.
+  band: { ...oneOf<DashboardBand | typeof NOW_PERIOD>(MAP_URL.period.key, [...LIVE_BAND_IDS, NOW_PERIOD], null, ['band', ...(MAP_URL.period.aliases ?? [])]), dropAliases: true },
+} as const;
+
+/** A Live report page's place (/apps/live/<agency>, /apps/live/<agency>/<route>); null for any other address. CIV-6349: read here, not by each page. */
+export function parseLivePath(pathname: string): { agency: string; route: string | null } | null {
+  const path = pathname.replace(/\/+$/, '');
+  if (!path.startsWith(`${LIVE_PATH}/`)) return null;
+  const parts = path.slice(LIVE_PATH.length + 1).split('/');
+  if (parts.length > 2 || parts.some(p => !p)) return null;
+  const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+  return { agency: decode(parts[0]), route: parts[1] ? decode(parts[1]) : null };
+}
+
+/** CIV-6349: a page's slug from its address (/agencies/<slug>, /area/<slug>, /region/<slug>, /agency/<slug>); null for any other. */
+export function parsePageSlug(pathname: string, prefix: string): string | null {
+  if (!pathname.startsWith(prefix)) return null;
+  const rest = pathname.slice(prefix.length).replace(/\/+$/, '');
+  if (!rest || rest.includes('/')) return null;
+  try { return decodeURIComponent(rest); } catch { return rest; }
+}
+
+/** CIV-6349: a link key read as its raw text, for a value its own module parses (?within=, ?back=), so it is still read here. */
+export const rawParam = (key: string): UrlParam<string> => ({ key, presence: 'nonEmpty', parse: identity, serialize: value => value || null });
+
+/** Dev and test switches a link can turn on: read once on load, never written by the site. */
+export const LINK_SWITCHES = {
+  /** The retired corridors layer, where its flag is on. */
+  corridors: { key: 'corridors', presence: 'nonEmpty', parse: raw => raw === '1' || undefined, serialize: () => null } satisfies UrlParam<true>,
+  /** Developer hints (devHints). */
+  dev: { key: 'dev', presence: 'nonEmpty', parse: raw => raw === '1' || undefined, serialize: () => null } satisfies UrlParam<true>,
+  /** History Compare's trial (dev builds). */
+  historyCompare: { key: 'historyCompare', presence: 'nonEmpty', parse: raw => raw === '1' || undefined, serialize: () => null } satisfies UrlParam<true>,
+  /** The line-width trial's option (CIV-4919, dev builds). */
+  lineWidth: { key: 'lineWidth', presence: 'nonEmpty', parse: raw => (raw === '1' || raw === '2' || raw === '3' ? Number(raw) as 1 | 2 | 3 : undefined), serialize: () => null } satisfies UrlParam<1 | 2 | 3>,
 } as const;
 
 /** A Live agency page: its routes table's sort. */
@@ -264,7 +310,7 @@ export const URL_PARAM_ORDER: readonly string[] = [
   LIVE_MAP_URL.dir.key, FULL_DAY_OPEN_PARAM, FULL_DAY_DIRECTION_PARAM, LIVE_MAP_URL.stretch.key,
   LIVE_ROUTE_URL.view.key,
   // Day and time.
-  MAP_URL.day.key, HISTORY_VIEW_URL.day.key, FREQUENT_URL.days.key, HISTORY_YEAR_PARAM, MAP_URL.period.key, LIVE_ROUTE_URL.band.key,
+  MAP_URL.day.key, HISTORY_VIEW_URL.day.key, FREQUENT_URL.days.key, HISTORY_YEAR_PARAM, MAP_URL.period.key,
   FREQUENT_URL.window.key, COMPARE_DAY_PARAM, COMPARE_PERIOD_PARAM,
   // Filters and settings.
   MAP_URL.headway.key, COMPARE_HEADWAY_PARAM, MAP_URL.hideSpan.key, MAP_URL.hideLimited.key, MODES_PARAM, APP_URL.hideLowQuality.key,

@@ -26,14 +26,14 @@
  * Read-only on R2. Needs the R2
  * keys in .env.local. Heavy on the network (about 1,400 snapshots a day): run it during the day, one copy at a time.
  */
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { createHash } from 'crypto';
 import { liveArchiveClient } from '../../shared/liveArchive';
 import { DEFAULT_SERVICE_DAY_END_HOUR, localDate, localServiceStart } from '../../shared/liveAgencyConfig';
 import { daysAfter } from '../../shared/routeMetrics';
 import { loadLiveAgencyConfig } from './live-agency-config';
-import { mapArchiveDay } from '../../shared/liveArchiveDay';
+import { addArchiveGets, archiveGetsText, mapArchiveDay, noArchiveGets } from '../../shared/liveArchiveDay';
 import { s3ArchiveDayStore } from './liveArchiveStore';
 
 /** Toronto calendar date (YYYY-MM-DD) at an instant (the TTC default of localDate). */
@@ -61,6 +61,14 @@ export function serviceWindowFolders(n: number, nowMs: number, clock: ServiceClo
   for (let i = n; i >= 1; i--) out.push({ day: daysAfter(today, -i), cutBefore: null });
   out.push({ day: today, cutBefore: localServiceStart(today, clock.timeZone, clock.serviceDayEndHour) });
   return out;
+}
+
+/**
+ * CIV-6350: whether a day folder (a UTC day) ends a whole day or more before `recordedFrom` (epoch seconds), so none of its
+ * snapshots can count. The extra day leaves room for any folder holding a snapshot dated a little past its own day.
+ */
+export function beforeRecordings(day: string, recordedFrom: number | null): boolean {
+  return recordedFrom != null && Date.parse(`${day}T00:00:00Z`) / 1000 + 2 * 86400 <= recordedFrom;
 }
 
 /** Dates from --days, or every date from --from to --to (inclusive). */
@@ -161,7 +169,11 @@ async function main() {
   }
 
   const report: FetchDayReport[] = [];
+  const gets = noArchiveGets();
   for (const { day, cutBefore } of folders) {
+    // CIV-6350: a folder wholly before the recordings count holds nothing splitSnapshot keeps; reading it anyway cost GRT
+    // 19 minutes (eleven empty days, one stuck 16 minutes).
+    if (beforeRecordings(day, recordedFrom)) { console.log('skip', day, '(before recordings count)'); continue; }
     const allMarker = resolve(dir, `.${fileSafe(agency)}-${fileSafe(day)}.all`);
     const marker = resolve(dir, `.${fileSafe(agency)}-${fileSafe(day)}.${routeSetTag}`);
     if (dayIsDone({ force: args.force === 'true', cutBefore, markerExists: existsSync(allMarker) || existsSync(marker) })) {
@@ -185,12 +197,17 @@ async function main() {
     const complete = cutBefore == null && day < todayUtc && failed === 0;
     if (complete) writeFileSync(marker, new Date().toISOString());
     const note = failed ? `, ${failed} snapshots failed (day not marked done)` : cutBefore != null ? ` (cut at ${live.serviceDayEndHour}:00 ${live.timeZone}, not marked done)` : '';
-    console.log(day, snapshots, 'snapshots,', read.fromV2 ? `(${read.fromV2} from the recorder)` : '', lines.size, 'routes', note, `${Math.round((Date.now() - started) / 1000)}s`);
+    addArchiveGets(gets, read.gets);
+    console.log(day, snapshots, 'snapshots,', read.fromV2 ? `(${read.fromV2} from the recorder)` : '', lines.size, 'routes', note, `${Math.round((Date.now() - started) / 1000)}s`, `R2 reads: ${archiveGetsText(read.gets)}`);
     report.push({ day, snapshots, failed, skipped: false, cut: cutBefore != null });
   }
+  // CIV-6370: the run's R2 reads, counts only (#1811).
+  console.log(`R2 reads this run: ${archiveGetsText(gets)}`);
+  // CIV-6370: a workflow sums every fetch's reads (scripts/ci/sum-r2-reads.ts) from the file it names.
+  if (process.env.LIVE_R2_READS_LOG) appendFileSync(process.env.LIVE_R2_READS_LOG, `${JSON.stringify(gets)}\n`);
   const maxFailedShare = args['max-failed-share'] != null ? Number(args['max-failed-share']) : MAX_FAILED_SHARE;
   const over = daysOverFailedShare(report, maxFailedShare);
-  if (args.report && args.report !== 'true') writeFileSync(resolve(args.report), JSON.stringify({ schema: 1, maxFailedShare, days: report, ok: over.length === 0 }, null, 2));
+  if (args.report && args.report !== 'true') writeFileSync(resolve(args.report), JSON.stringify({ schema: 1, maxFailedShare, days: report, gets, ok: over.length === 0 }, null, 2));
   if (over.length) {
     console.error(`live-fetch-archive: more than ${(maxFailedShare * 100).toFixed(0)}% of the snapshots could not be read on ${over.map(d => `${d.day} (${d.failed} of ${d.snapshots})`).join(', ')}. Run again; the days are not marked done.`);
     process.exit(1);

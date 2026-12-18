@@ -41,17 +41,6 @@ export function tripTimeSeriesFor(
   return null;
 }
 
-/** Per-hour slower of several directions, for the "all directions" view. */
-export function slowerOfSeries(series: readonly TripTimeSeries[]): TripTimeSeries | null {
-  if (series.length === 0) return null;
-  const byHour: TripMinutesByHour = {};
-  for (const hour of SPARKLINE_HOURS) {
-    const values = series.map(s => s.byHour[hour]).filter((v): v is number => v != null);
-    if (values.length > 0) byHour[hour] = Math.max(...values);
-  }
-  return Object.keys(byHour).length > 0 ? { byHour, loop: series.some(s => s.loop) || undefined } : null;
-}
-
 /**
  * A trip-time bar's height in the strip: proportional to the trip time itself, from zero, with the
  * longest trip time at full height (CIV-493). A range-stretched scale made 45 vs 60 min look like 4x.

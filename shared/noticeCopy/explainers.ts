@@ -24,6 +24,8 @@ export const EXPLAINERS = {
   'late-limit': { code: 'E11', title: 'Late departures' },
   /** E12 (CIV-3478): title Ryan's pick, "Service change" (2026-11-30). */
   'service-change': { code: 'E12', title: 'Service change' },
+  /** E13 (CIV-6069): opened by the temporary-schedule note's Learn more, on a route card or an agency card. */
+  'temporary-schedule': { code: 'E13', title: 'Temporary schedule' },
 } as const;
 
 export type HelpTopic = keyof typeof EXPLAINERS;
@@ -66,6 +68,9 @@ export const routeRatingLead = (filterNotice: string) => `${filterNotice} A part
 
 // E11 (CIV-2222, Ryan 2026-11-25, word for word; the whole page, no third paragraph: "Do we need a third paragraph then", then "1").
 export const LATE_LIMIT_LEAD = 'We check each vehicle’s location once per minute. The departure times can be up to 30 seconds off, so we add a 30 second buffer to the limit to allow for this.';
+
+// E13 (CIV-6069): what a temporary schedule is. Paragraph 2 is X18; nothing for the reader to do, so no paragraph 3.
+export const TEMPORARY_SCHEDULE_LEAD = 'Agencies sometimes run a different schedule for a short time, such as over the holidays or a school break.';
 
 // E12 (CIV-3478, Ryan 2026-11-30: "This is an explainer tho so lol should we not be explaining right", "the Toronto Transit Commission
 // is replacing X on the Y with Z"; route named "the 509 Harbourfront", his pick "2"; "weekly figures" dropped as confusing). Every part is filled in from the one stored
@@ -122,6 +127,8 @@ export const EXPLAINER_PIECES = {
   OFFICIAL_DATA_AS_PUBLISHED: { code: 'X16', text: "We show this data as the agency published it." },
   // Paragraph 3's first sentence of E12 (CIV-3478, Ryan 2026-11-30); serviceChangeP3After adds the rest from the stored diversion.
   WEEKLY_FIGURES_NEED_SCHEDULE: { code: 'X17', text: 'We match each vehicle to a trip in the schedule.' },
+  // Paragraph 2 of E13 (CIV-6069): how Atlas knows, and when it says nothing.
+  TEMPORARY_SCHEDULE_KNOWN: { code: 'X18', text: 'We know it’s temporary because the agency’s own schedule goes back to usual service after the date on the card. If its schedule ends before usual service returns, we don’t show this note.' },
 } as const satisfies Record<string, ExplainerPieceDef>;
 
 export type ExplainerPiece = keyof typeof EXPLAINER_PIECES;
@@ -150,6 +157,7 @@ export const EXPLAINER_LAYOUT: Record<ExplainerLayoutKey, { p2: readonly Explain
   // E12: Ryan's two paragraphs are the whole page: nothing for the reader to do.
   // E12: paragraph 2 is the stored diversion's sentence (serviceChangeP2); paragraph 3 explains the matching, with no links.
   'service-change': { p2: [], p3: 'WEEKLY_FIGURES_NEED_SCHEDULE' },
+  'temporary-schedule': { p2: ['TEMPORARY_SCHEDULE_KNOWN'] },
 };
 
 /**
@@ -178,6 +186,8 @@ export const NOTICE_EXPLAINERS = {
   N21: 'new-schedule-data',
   N22: 'corrected-data',
   N25: 'outdated-schedule',
+  /** CIV-6069: the route card's and the agency card's note. */
+  N148: 'temporary-schedule',
 } as const satisfies Record<string, HelpTopic>;
 
 export type LearnMoreCode = keyof typeof NOTICE_EXPLAINERS;

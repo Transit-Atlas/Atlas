@@ -19,7 +19,33 @@ import { agencyShows } from './agencyShows';
 
 export type SplitRead = (path: string) => Promise<unknown | null>;
 
-export interface SplitManifest { releaseId: string; builtAt: string; agencies: string[] }
+export interface SplitManifest { releaseId: string; builtAt: string; agencies: string[]; /** CIV-6257: how long caches may keep each of the folder's files, set once every file was sent that way. A folder without it is sent whole. */ cacheSeconds?: number;
+  /**
+   * CIV-6370: the file groups (mcpReuseGroup) this release did not upload because an earlier release already holds them
+   * with the same content, each with the id of the release whose mcp/ folder holds them. Readers fetch those groups there.
+   */
+  reuse?: Record<string, string> }
+
+/** CIV-6370: what the hosted MCP's /health lists in `reads` once it follows a manifest's `reuse`; releases use it only then. */
+export const MCP_READS_REUSE = 'mcp-reuse';
+export const MCP_READER_FEATURES: readonly string[] = [MCP_READS_REUSE];
+
+/**
+ * CIV-6370: the unit a release may take whole from an earlier release instead of uploading it again: an agency's folder
+ * (agencies/<slug>), its history folder (history/<slug>) or its rank labels file. Null for the release-wide files (the
+ * manifest, catalog, meta, places, rankings), which every release uploads.
+ */
+export function mcpReuseGroup(path: string): string | null {
+  const m = /^(agencies|history)\/([^/]+)\//.exec(path);
+  if (m) return `${m[1]}/${m[2]}`;
+  return /^rank\/labels\/[^/]+\.json$/.test(path) ? path : null;
+}
+
+/** CIV-6370: a release's mcp base with another release's id in its place; null when the base isn't a release's mcp folder. */
+export function otherReleaseMcpBase(base: string, releaseId: string): string | null {
+  const m = /^(.*\/releases\/)[^/]+(\/mcp)\/?$/.exec(base);
+  return m ? `${m[1]}${releaseId}${m[2]}` : null;
+}
 
 /** A stop as the stops file writes it: [id, name, longitude, latitude, route ids, parent station (#1778, where it has one)]. */
 /** id, name, lon, lat, routeIds, parent (null when none but bits follow), routePeriodBits (CIV-5730; absent in older releases). */
@@ -75,7 +101,23 @@ export const splitUrl = (base: string, path: string) => `${base.replace(/\/$/, '
 
 /** Reads files from a base URL (the published release's mcp folder). Works in Node and in a Worker. */
 export function urlReader(base: string, init?: RequestInit, get: typeof fetch = fetch): SplitRead {
-  return async path => jsonOrNull(await get(splitUrl(base, path), init), path);
+  const readAt = async (from: string, path: string) => jsonOrNull(await get(splitUrl(from, path), init), path);
+  // CIV-6370: the manifest says which file groups sit in an earlier release's folder; it is read once (again after a
+  // failure) and every other read waits for it, so a reused file is never looked for where it isn't.
+  let manifest: Promise<SplitManifest | null> | null = null;
+  const readManifest = () => {
+    const p = manifest ?? (manifest = readAt(base, splitPaths.manifest) as Promise<SplitManifest | null>);
+    p.catch(() => { if (manifest === p) manifest = null; });
+    return p;
+  };
+  return async path => {
+    const m = await readManifest();
+    if (path === splitPaths.manifest) return m;
+    const group = mcpReuseGroup(path);
+    const holder = group ? m?.reuse?.[group] : undefined;
+    const from = holder ? otherReleaseMcpBase(base, holder) : null;
+    return readAt(from ?? base, path);
+  };
 }
 
 /** The store over a reader. Each file is read once per store; a new release is a new store. */

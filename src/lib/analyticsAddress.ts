@@ -33,7 +33,7 @@ const SENT: ReadonlyMap<string, Fits> = new Map<string, Fits>([
   [LIVE_ROUTE_URL.view.key, parsed(LIVE_ROUTE_URL.view, LIVE_MAP_URL.details)],
   [MAP_URL.day.key, parsed(MAP_URL.day, LIVE_ROUTE_URL.day)], [HISTORY_VIEW_URL.day.key, parsed(HISTORY_VIEW_URL.day)], [COMPARE_DAY_PARAM, parsed(MAP_URL.day)],
   [FREQUENT_URL.days.key, parsed(FREQUENT_URL.days)], [HISTORY_YEAR_PARAM, number],
-  [MAP_URL.period.key, parsed(MAP_URL.period)], [COMPARE_PERIOD_PARAM, parsed(MAP_URL.period)], [LIVE_ROUTE_URL.band.key, parsed(LIVE_ROUTE_URL.band)],
+  [MAP_URL.period.key, parsed(MAP_URL.period)], [COMPARE_PERIOD_PARAM, parsed(MAP_URL.period)], ...(LIVE_ROUTE_URL.band.aliases ?? []).map(k => [k, parsed(LIVE_ROUTE_URL.band)] as [string, Fits]),
   [FREQUENT_URL.window.key, parsed(FREQUENT_URL.window)],
   [MAP_URL.headway.key, parsed(MAP_URL.headway)], [COMPARE_HEADWAY_PARAM, parsed(MAP_URL.headway)],
   [MAP_URL.hideSpan.key, number], [MAP_URL.hideLimited.key, number], [MODES_PARAM, word], [APP_URL.hideLowQuality.key, number],

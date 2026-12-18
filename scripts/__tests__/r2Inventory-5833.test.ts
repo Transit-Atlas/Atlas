@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
+import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import { capped, foldBucket, humanBytes, inventoryMarkdown, prefixOf } from '../ops/r2Inventory';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
@@ -42,8 +43,8 @@ describe('R2 inventory (CIV-5833)', () => {
   });
   it('runs weekly with the read-only inventory key, never the write pair, and commits to Atlas-Internal', () => {
     const text = readFileSync(join(ROOT, '.github/workflows/r2-inventory-weekly.yml'), 'utf8');
-    const wf = load(text) as { on: { schedule: { cron: string }[] }; jobs: { inventory: { env: Record<string, string> } } };
-    expect(wf.on.schedule.length).toBe(1);
+    const wf = load(text) as { jobs: { inventory: { env: Record<string, string> } } };
+    expect(TIMED_JOBS.find(j => j.workflow === 'r2-inventory-weekly.yml')).toMatchObject({ weekday: 1 }); // CIV-6370: started by the Cloudflare cron
     expect(wf.jobs.inventory.env.R2_INVENTORY_ACCESS_KEY_ID).toBe('${{ secrets.R2_RO_ACCESS_KEY_ID }}');
     expect(text).not.toMatch(/secrets\.R2_(ACCESS_KEY_ID|SECRET_ACCESS_KEY)\b/);
     expect(text).toContain('docs/operations/R2_INVENTORY.md');

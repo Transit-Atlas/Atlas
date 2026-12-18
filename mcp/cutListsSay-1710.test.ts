@@ -10,9 +10,9 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 
 /** tool -> [file, the text that counts what a cut list left out]. */
 const CUT_LISTS: Record<string, Array<[string, RegExp]>> = {
-  route_speed: [['speedTools.ts', /withoutFigureMore: MCP_ANSWER_NOTES\.moreLeftOut/], ['speedTools.ts', /more: `\$\{slowest\.length - n\} more stretches/]],
-  network_slow_spots: [['speedTools.ts', /ranked\.length > n \? \{ more: MCP_ANSWER_NOTES\.moreLeftOut/]],
-  frequent_coverage: [['coverageTools.ts', /hits\.length > COVERAGE_METROS_SHOWN \? \{ more:/]],
+  route_speed: [['speedTools.ts', /withoutFigureMore: MCP_ANSWER_NOTES\.moreLeftOut/], ['speedTools.ts', /more: `\$\{cut\.leftOut\} more stretches/]],
+  network_slow_spots: [['speedTools.ts', /cut\.truncated \? \{ more: MCP_ANSWER_NOTES\.moreLeftOut/]],
+  frequent_coverage: [['coverageTools.ts', /cut\.truncated \? \{ more:/]],
   transfer_waits: [['transferTools.ts', /\[`\$\{key\}More`\]: N\.moreLeftOut/]],
   find_route: [['findRouteList.ts', /left > 0 \? \{ routesNote: MCP_ANSWER_NOTES\.moreLeftOut/]],
   stop_now: [['liveNowTools.ts', /stopsWithoutArrivals: MCP_ANSWER_NOTES\.stopsNoArrivals/], ['liveNowTools.ts', /stopsNotRead: MCP_ANSWER_NOTES\.stopsNotRead/]],
