@@ -14,8 +14,9 @@ name: "Live: refresh the report"
 #
 # Atlas Studio agencies (Kingston) get no report pages here: this repository is public, so their Live files rebuild in
 # studio-live-refresh.yml into the private archive bucket (CIV-2077). The mcp-live job below builds the hosted
-# Atlas Studio MCP's Live files for every recorded agency into a PRIVATE bucket only the hosted MCP reads (Ryan approved
-# this route 2026-11-18, CIV-1860); its log shows counts only and it uploads no artifact.
+# Atlas Studio MCP's Live files for the TTC into a PRIVATE bucket only the hosted MCP reads (Ryan approved this route
+# 2026-11-18, CIV-1860); its log shows counts only and it uploads no artifact. Every other agency's MCP Live files are
+# built in studio-live-refresh.yml from the analysis it has just done (CIV-6363).
 on:
   workflow_dispatch:
     inputs:
@@ -291,7 +292,8 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
   # ---------------------------------------------------------------------------------------
-  # The hosted Atlas Studio MCP's Live files (CIV-1860), after the report files are published. Every recorded agency;
+  # The hosted Atlas Studio MCP's Live files (CIV-1860), after the report files are published. The TTC only (CIV-6363: the
+  # other agencies' are built in studio-live-refresh.yml from its analysis);
   # writes only the private bucket. The log shows counts only (no agency, route or figure), and nothing is uploaded as an
   # artifact or cached: the analysis output stays on the runner. Failing here never touches the published report.
   # ---------------------------------------------------------------------------------------
@@ -302,7 +304,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 120
+    timeout-minutes: 30  # CIV-6363: the TTC only, from its published files
     env:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -323,5 +325,5 @@ jobs:
       - run: npm ci
 
       - name: Build and upload the MCP's Live files
-        run: npx tsx mcp/releaseLivePrivate.ts --days 15 --work "$RUNNER_TEMP/mcp-live"
+        run: npx tsx mcp/releaseLivePrivate.ts --days 15 --only ttc --work "$RUNNER_TEMP/mcp-live"
 

@@ -26,6 +26,11 @@ on:
         options:
           - dry-run
           - publish
+      verify-mcp:
+        description: 'dry-run only (CIV-6363): also build the MCP Live files from a full analysis of their own and check every file matches'
+        required: false
+        default: false
+        type: boolean
   # 11:47 UTC, after live-report-refresh (11:17) and off the :00/:30 rush. 14:47 and 19:47 UTC are backups (CIV-2177):
   # they run only when the day's refresh hasn't succeeded yet (the gate job).
   schedule:
@@ -162,6 +167,27 @@ jobs:
         run: |
           n="$(cat "$RUNNER_TEMP/studio-live/retry-today")"
           if [ "$n" != "0" ]; then echo "$n agencies that built before could not be built; the next scheduled run tries again."; exit 1; fi
+
+      # CIV-6363: the hosted Atlas Studio MCP's Live files (CIV-1860) for every agency but the TTC, from the analysis this job has
+      # just done (live-report-refresh.yml builds the TTC's right after its report publishes); an agency Studio didn't analyse
+      # is analysed here as before. They used to be analysed again in live-report-refresh.yml: 41-49 min a day. Counts only.
+      - name: Build and upload the MCP's Live files
+        if: always() && env.MODE == 'publish'
+        run: >-
+          npx tsx mcp/releaseLivePrivate.ts --days 15 --except ttc --work "$RUNNER_TEMP/mcp-live"
+          --analysed "$RUNNER_TEMP/studio-live/analysed.json"
+
+      - name: Build the MCP's Live files (dry run)
+        if: always() && env.MODE == 'dry-run'
+        run: >-
+          npx tsx mcp/releaseLivePrivate.ts --dry-run --days 15 --except ttc --work "$RUNNER_TEMP/mcp-live"
+          --analysed "$RUNNER_TEMP/studio-live/analysed.json"
+
+      - name: Check the MCP's Live files match a full analysis (dry run)
+        if: always() && env.MODE == 'dry-run' && inputs.verify-mcp
+        run: |
+          npx tsx mcp/releaseLivePrivate.ts --dry-run --days 15 --except ttc --work "$RUNNER_TEMP/mcp-full"
+          npx tsx scripts/ci/compare-live-dirs.ts "$RUNNER_TEMP/mcp-live/dry-run" "$RUNNER_TEMP/mcp-full/dry-run"
 
       # CIV-3866: one open issue while any agency's build is 2+ days old or a recorder had a thin day yesterday, closed when
       # all is clear, so a stuck Live build shows within a day (the one-week bar, CIV-3490). Counts only (#1811). Runs even
