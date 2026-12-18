@@ -246,6 +246,7 @@ shared/__tests__/cloudOnlyReaders.test.ts
 shared/__tests__/combinedServiceGuard.test.ts
 shared/__tests__/corridorsSwitch-1092.test.ts
 shared/__tests__/coverageAutomatic.test.ts
+shared/__tests__/dateText.test.ts
 shared/__tests__/deliveredWords-5261.test.ts
 shared/__tests__/edgeHasTimes-5343.test.ts
 shared/__tests__/edgeTimeDecides-4873.test.ts
