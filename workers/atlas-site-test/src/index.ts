@@ -1,4 +1,4 @@
-import { SITE_TEST_DATA_PATH } from '../../../shared/rules/paths';
+import { API_PATH, SITE_TEST_DATA_PATH, apiPath } from '../../../shared/rules/paths';
 import vercelJson from '../../../vercel.json';
 import { runApi } from './api';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
@@ -96,14 +96,14 @@ export async function site(request: Request, env: Env): Promise<Response> {
     if (real) return real;
   }
   // Vercel's functions answer at their own paths (api/<name>) before any rewrite.
-  if (url.pathname.startsWith('/api/')) {
+  if (url.pathname.startsWith(`${API_PATH}/`)) {
     const answered = await apiCached(url.pathname + url.search, request);
     if (answered) return answered;
   }
   const target = rewriteFor(config, request, url);
   if (target) {
     if (/^https?:\/\//.test(target)) return fetch(new Request(target, { method: request.method, headers: request.headers }));
-    if (target.startsWith('/api/')) {
+    if (target.startsWith(`${API_PATH}/`)) {
       const answered = await apiCached(target, request);
       if (answered) return answered;
     }
@@ -116,7 +116,7 @@ export async function site(request: Request, env: Env): Promise<Response> {
 
 /** A function's answer; the share picture is kept in Cloudflare's cache as long as its Cache-Control allows (s-maxage). */
 async function apiCached(target: string, request: Request): Promise<Response | null> {
-  const cacheable = request.method === 'GET' && target.startsWith('/api/share-image');
+  const cacheable = request.method === 'GET' && target.startsWith(apiPath('share-image'));
   const key = new Request(new URL(target, request.url), { method: 'GET' });
   if (cacheable) {
     const hit = await caches.default.match(key);

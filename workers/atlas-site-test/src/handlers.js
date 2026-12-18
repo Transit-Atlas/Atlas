@@ -4,11 +4,13 @@ import geo from '../../../api/geo';
 import shareImage from '../../../api/share-image';
 import sharePreview from '../../../api/share-preview';
 import version from '../../../api/version';
+import { apiPath } from '../../../shared/rules/paths';
 
 export const API_HANDLERS = {
-  '/api/geo': geo,
-  '/api/geo.ts': geo,
-  '/api/share-image': shareImage,
-  '/api/share-preview': sharePreview,
-  '/api/version': version,
+  [apiPath('geo')]: geo,
+  // vercel.json's privacy-region rewrite names the file.
+  [apiPath('geo.ts')]: geo,
+  [apiPath('share-image')]: shareImage,
+  [apiPath('share-preview')]: sharePreview,
+  [apiPath('version')]: version,
 };

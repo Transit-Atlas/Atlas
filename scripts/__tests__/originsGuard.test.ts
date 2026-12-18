@@ -35,10 +35,13 @@ describe('one source for every Atlas origin (CIV-4279)', () => {
     expect(wf).toMatch(new RegExp(`^  SITE_TEST_DATA_URL: ${SITE_TEST_ORIGIN}${SITE_TEST_DATA_PATH}$`, 'm'));
     const config = read('workers/atlas-site-test/wrangler.jsonc');
     expect(config).toContain(`"name": "${new URL(SITE_TEST_ORIGIN).host.split('.')[0]}"`);
-    expect(config).toContain(`"run_worker_first": ["${SITE_TEST_DATA_PATH}/*"]`);
+    // CIV-6008: the Worker answers every address (vercel.json's rules); the data path is still its own (src/index.ts).
+    expect(config).toContain('"run_worker_first": true');
+    expect(read('workers/atlas-site-test/src/index.ts')).toContain('SITE_TEST_DATA_PATH');
     expect(config).not.toMatch(/"routes?"|custom_domain/);
     expect(read('workers/atlas-site-test/_headers')).toMatch(/^\/\*\n\s+X-Robots-Tag: noindex, nofollow$/m);
-    expect(read('workers/atlas-site-test/src/index.ts')).not.toMatch(/\.(put|delete|createMultipartUpload|resumeMultipartUpload)\(/);
+    // CIV-6008: the only put is the share picture into Cloudflare's cache; the bucket is never written.
+    expect(read('workers/atlas-site-test/src/index.ts')).not.toMatch(/(bucket|ATLAS_DATA)\.(put|delete|createMultipartUpload|resumeMultipartUpload)\(/);
   });
 
   it('the Worker configs name the data origin and the MCP address', () => {
