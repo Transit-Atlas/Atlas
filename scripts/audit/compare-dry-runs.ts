@@ -373,7 +373,7 @@ export function compareSides(base: Side, change: Side, overlays?: { base: Overla
   const diffs: Diff[] = [];
   if (base.periodFigures && change.periodFigures) {
     for (const c of diffSummaries(base.periodFigures, change.periodFigures).changes) {
-      diffs.push({ kind: 'headways', slug: c.slug, where: `${c.route} ${c.day} ${c.direction}`, what: `${c.what}, ${c.period}`, base: show(c.before), change: show(c.after) });
+      diffs.push({ kind: 'headways', slug: c.slug, where: `${c.route} ${c.day} ${c.direction}`, what: `${c.what}, ${c.period}`, base: `${show(c.before)}${c.beforeWords ? ` (${c.beforeWords})` : ''}`, change: `${show(c.after)}${c.afterWords ? ` (${c.afterWords})` : ''}` });
     }
   } else notes.push('Headways: one side has no period-figures.json, so headways were not compared.');
   const both = [...change.agencies.keys()].filter(slug => base.agencies.has(slug)).sort();
