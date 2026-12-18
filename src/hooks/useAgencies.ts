@@ -5,8 +5,10 @@ import { isAgencyVisibleInBrowser } from '../../shared/agencyVisibility';
 import { markAtlasOnce } from '../lib/performance';
 import { agencyPreviewOnly } from '../../shared/agencyShows';
 import { reportLoadFailure } from '../lib/errorReports';
+import type { LoadStatus } from './loadState.ts';
 
-export type AgenciesLoadState = 'loading' | 'ready' | 'error';
+/** The shared load status (loadState.ts); kept under this name for the agency catalog's readers. */
+export type AgenciesLoadState = LoadStatus;
 
 /** Fill in R2 artifact URLs for catalog entries that don't carry their own. */
 export function withArtifactUrls(a: Agency): Agency {
