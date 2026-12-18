@@ -20,6 +20,11 @@ name: "Live: refresh the report"
 on:
   workflow_dispatch:
     inputs:
+      scheduled:
+        description: 'Set by the Cloudflare cron (CIV-6370): a timed run, skipped once that day''s refresh has succeeded.'
+        required: false
+        type: boolean
+        default: false
       mode:
         description: 'no-publish builds the files and a summary as a run artifact (read-only keys). publish also replaces the public files (main only).'
         required: true
@@ -36,11 +41,8 @@ on:
   # 11:17 UTC = 06:17 or 07:17 Toronto, after the 6 a.m. end of the service date (CIV-5478), off the :00/:30 rush.
   # A scheduled run publishes; the publish job writes only the report JSON under atlas/live/ttc/.
   # 14:17 and 19:17 UTC are backups (CIV-2177): they run only when the day's refresh hasn't succeeded yet (the gate job).
-  schedule:
-    - cron: '17 11 * * *'
-    - cron: '17 14 * * *'
-    - cron: '17 19 * * *'
-
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
 permissions:
   contents: read
 
@@ -80,8 +82,10 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          # CIV-6370: a Cloudflare-started timed run counts as scheduled.
+          SCHEDULED: ${{ inputs.scheduled }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$SCHEDULED" != "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           start="$(date -u +%F)T11:00:00Z"
           [ "$(date -u +%H)" -lt 11 ] && start="$(date -u -d yesterday +%F)T11:00:00Z"
           last="$(bash scripts/ci/refresh-last-success.sh live-report-refresh.yml publish || true)"  # on an API error, run anyway

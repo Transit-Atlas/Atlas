@@ -11,8 +11,8 @@ name: "Monitor: daily health check"
 # doesn't mind.
 
 on:
-  schedule:
-    - cron: '20 11 * * *'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
     inputs:
       dry_run:

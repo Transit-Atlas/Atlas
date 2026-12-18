@@ -216,6 +216,7 @@ scripts/__tests__/rebuildWorkflowFailures.test.ts
 scripts/__tests__/repoFunctionTwins.test.ts
 scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/routeNameGuard.test.ts
+scripts/__tests__/scheduledJobs-6370.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts
 scripts/__tests__/scriptsBundle.test.ts

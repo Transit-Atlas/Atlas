@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LIVE_MIN_HEALTHY_DAYS_PER_WEEK } from '../../shared/rules/live';
 import type { LiveV3 } from '../../shared/liveDashboard';
+import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import { STUDIO_LIVE_KEEP_RUNS, acceptStudioLiveBuild, goodDaysByWeek, nextStudioLivePointer, runsToPrune, studioLiveRunPrefix } from '../studioLiveRun';
 
 // CIV-2077: Studio's Live files rebuild daily in the cloud, with the two checks from docs/operations/LIVE_ANALYSIS.md.
@@ -148,13 +149,16 @@ describe('the cloud script (public repository)', () => {
     expect(wf).not.toMatch(/upload-artifact|actions\/cache\/save|actions\/cache@/);
     // CIV-6350: it may restore only live-report-refresh.yml's archive cache (positions the public refresh already fetched).
     expect([...wf.matchAll(/uses: actions\/cache\/restore@\S+\n\s+with:\n\s+path: (.+)/g)].map(m => m[1])).toEqual(['${{ runner.temp }}/live-data/archive']);
-    expect(wf).toMatch(/github\.event_name != 'schedule' \|\| vars\.STUDIO_LIVE_DAILY == '1'/);
+    expect(wf).toContain("(github.event_name != 'schedule' && !inputs.scheduled) || vars.STUDIO_LIVE_DAILY == '1'");
     expect(wf).toMatch(/refs\/heads\/main/);
   });
 
   it('a backup schedule runs only when the day\'s refresh hasn\'t succeeded yet (CIV-2177)', () => {
     const wf = readFileSync(resolve(__dirname, '../../.github/workflows/studio-live-refresh.yml'), 'utf8');
-    expect([...wf.matchAll(/^\s+- cron: '([^']+)'/gm)].map(m => m[1])).toEqual(['47 11 * * *', '47 14 * * *', '47 19 * * *']);
+    // CIV-6370: the Cloudflare cron starts it at 11:50, 14:50 and 19:50 UTC as a scheduled run, after the Live report's :20.
+    expect(wf).not.toMatch(/^\s+- cron:/m);
+    expect(TIMED_JOBS.find(j => j.workflow === 'studio-live-refresh.yml')).toMatchObject({ minute: 50, hours: [11, 14, 19], inputs: { mode: 'publish', scheduled: 'true' } });
+    expect(wf).toContain('if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$SCHEDULED" != "true" ]; then');
     // #1807: a dry run runs the same job, so only a run titled as a publish counts.
     expect(wf).toContain("scripts/ci/refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' \"Today's refresh is done\" || true");
     expect(wf).toContain("run-name: Studio Live refresh (${{ github.event_name == 'schedule' && 'publish' || inputs.mode }})");
