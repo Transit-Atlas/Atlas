@@ -28,10 +28,10 @@ export const ABOUT_QUESTIONS = [
  * minis ngl"). Their lines are the marketing panel's top picks, settled by Editorial under CIV-4304 (Atlas-Internal 9431bdf):
  * Compare (Ryan, 2026-12-17: "We could mention Compare mode"), with the "Try it" link (TRY_IT_LABEL, CIV-1999), computers and
  * tablets only as Compare is; agency borders (Ryan, 2026-12-17: "agency route stop at borders but atlas doesnt"), linking to the
- * map. Not asked for: the borders card's title, new because a big card needs one; it goes to Editorial.
+ * map. The borders card's title is new, as a big card needs one: settled by Editorial (2026-12-18), from Ryan's own idea.
  */
 export const ABOUT_COMPARE_CARD = { title: 'Side by side', body: 'Put two maps side by side, each with its own day and time.' } as const;
-export const ABOUT_BORDERS_CARD = { title: 'Across agency borders', body: 'See routes across agency borders on one map, not just one agency’s.' } as const;
+export const ABOUT_BORDERS_CARD = { title: 'Borders don’t stop the map', body: 'See routes across agency borders on one map, not just one agency’s.' } as const;
 
 /** About's research section heading, moved here from AboutPage.tsx unchanged ("Explore Our Research"). */
 export const ABOUT_RESEARCH_HEADING = `Explore Our ${PAGE_NAMES.research}`;
