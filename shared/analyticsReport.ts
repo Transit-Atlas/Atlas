@@ -146,11 +146,12 @@ export const ANALYTICS_COPY = {
   cities: 'Top Cities',
   city: 'City',
   /**
-   * CIV-6372: the card for today so far, in the grid's eighth slot. Its name says it is a part day; no tile names the
-   * period (CIV-6255), so the note gives only what it counts. Not asked for: these words, held for the marketing round like the other tiles'.
+   * CIV-6372: the card for today so far, in the grid's eighth slot. Ryan, of "Today so far" over "Visitors": "should today
+   * and visitors be closer to each other": the name says both, as the other tiles name what they count ("Visitors"), and the
+   * line says it is a part day. No tile names the period (CIV-6255). Not asked for: these words, held for the marketing round.
    */
-  today: 'Today so far',
-  todayNote: 'Visitors',
+  today: 'Visitors today',
+  todayNote: 'So far',
   /** The returning-visitors card's second line: their share of all visitors. */
   returningShare: (percent: string) => `${percent} of visitors`,
   unavailable: 'Analytics can’t be read: the Google Analytics key isn’t on this Mac, or Google didn’t answer.',
