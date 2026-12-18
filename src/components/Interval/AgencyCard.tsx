@@ -21,15 +21,13 @@ import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
 import PanelEmpty from '../ui/PanelEmpty';
 
 import { OnDemandServiceCard } from './agencyCard/OnDemandServiceCard';
-import { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets, type AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
+import { buildHeaderSummary, buildAgencyRouteBuckets } from './agencyCard/agencyRoutes';
+import { useAgencyModePills } from './agencyCard/useAgencyModePills';
 import { otherZoneServices, OnDemandHoursText } from './agencyCard/onDemandHours';
 import { RouteListSection, agencyEmptyMessage } from './agencyCard/RouteListSection';
 import { AgencyCardHeader, useAgencyCardHead } from './agencyCard/AgencyCardHeader';
-import { LIVE_MODE_NO_LIVE_DATA, LIVE_MODE_NO_VEHICLES_IN_VIEW } from '../../../shared/noticeCopy';
-import { DAY_TYPES } from '../../../shared/rules/days';
 
 export { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets } from './agencyCard/agencyRoutes';
-export type { AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
 export { OnDemandHoursRows } from './agencyCard/onDemandHours';
 export { agencyEmptyMessage } from './agencyCard/RouteListSection';
 
@@ -89,69 +87,24 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   loadFailed = false,
   unpublished = false,
 }, ref) {
-  const routes = useMemo(
-    () => getRoutes(layers, agency.slug, day, period, { maxHeadway, selectedModes, hideSpan, hideLimitedService }),
-    [layers, agency.slug, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService],
-  );
-  const listed = live?.listed;
-  const sent = live?.sent;
-  // CIV-6094 (Ryan picked greyed out over gone): on Live every mode the agency runs keeps its pill in the main map's order,
-  // counting only the routes in the list under it; a mode with none of those is greyed, with why. That is every mode on any
-  // day, not only today's, so a mode with no service today keeps its greyed pill too. The reason comes from what
-  // the feed really sends (`sent`), never from the routes Live asks for: Live asks for every TTC route (CIV-6088), but the TTC
-  // sends no subway or light rail, so those read "No live data".
-  const routeFilters = useMemo(() => {
-    if (!listed) return buildAgencyRouteFilters(routes);
-    const everyRoute = [...routes];
-    const seen = new Set(routes.map(r => r.shortName));
-    for (const otherDay of DAY_TYPES) {
-      if (otherDay === day) continue;
-      for (const r of getRoutes(layers, agency.slug, otherDay, period, { maxHeadway, selectedModes, hideSpan, hideLimitedService })) {
-        if (!seen.has(r.shortName)) { seen.add(r.shortName); everyRoute.push(r); }
-      }
-    }
-    const all = buildAgencyRouteFilters(everyRoute);
-    const counts = new Map(buildAgencyRouteFilters(routes.filter(r => listed.has(r.shortName))).map(f => [f.key, f.count] as const));
-    return all.map(f => {
-      const count = counts.get(f.key) ?? 0;
-      if (count > 0) return { ...f, count };
-      const hasLive = everyRoute.some(r => routeMatchesAgencyFilter(r, f.key) && sent?.has(r.shortName));
-      return { ...f, count, disabled: true, reason: hasLive ? LIVE_MODE_NO_VEHICLES_IN_VIEW : LIVE_MODE_NO_LIVE_DATA };
-    });
-  }, [routes, listed, sent, agency.slug, layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService]);
+  // CIV-6087: the mode pills are built once for every card that opens on an agency (useAgencyModePills).
+  const { routes, routeFilters, activeFilter, setActiveFilter, filteredRoutes, modeRoutes } = useAgencyModePills({
+    layers, slug: agency.slug, day, period, filters: { maxHeadway, selectedModes, hideSpan, hideLimitedService },
+    live: live && { listed: live.listed, sent: live.sent }, onModeRoutes: live?.onModeRoutes,
+  });
   // N26: the agency's data is in, with routes on other days but none on this one.
   const noServiceToday = useMemo(() => routes.length === 0 && (layers[agency.slug]?.features ?? []).some(f => {
     const p = f.properties as ShapeProperties;
     return !!p.routeId && !(p as { stopId?: string }).stopId && !!p.day && p.day !== day;
   }), [routes.length, layers, agency.slug, day]);
-  const [pickedFilter, setActiveFilter] = useState<AgencyRouteFilterKey | null>(null);
-  // Live's counts move with the vehicles out: a picked pill that reaches none in the list filters nothing.
-  const activeFilter = live && !routeFilters.some(f => f.key === pickedFilter && f.count > 0) ? null : pickedFilter;
-  // Clear the pick itself at that point, so a vehicle coming back does not silently pick the mode again (CIV-6094).
-  useEffect(() => {
-    if (live && pickedFilter && !routeFilters.some(f => f.key === pickedFilter && f.count > 0)) setActiveFilter(null);
-  }, [live, pickedFilter, routeFilters]);
   const [showOtherRoutes, setShowOtherRoutes] = useState(false);
 
   // null until the viewer picks the On-Demand pill or another pill (onDemandPillSelected).
   const [onDemandChoice, setOnDemandChoice] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setActiveFilter(null);
     setOnDemandChoice(null);
   }, [agency.slug]);
-
-  const filteredRoutes = useMemo(() => {
-    if (!activeFilter) return routes;
-    return routes.filter(r => routeMatchesAgencyFilter(r, activeFilter));
-  }, [routes, activeFilter]);
-
-  // Keyed by the names themselves, so a redraw that leaves the same routes tells the map nothing.
-  const modeRoutesKey = activeFilter ? JSON.stringify([...new Set(filteredRoutes.map(r => r.shortName))].sort()) : null;
-  const modeRoutes = useMemo(() => (modeRoutesKey ? new Set(JSON.parse(modeRoutesKey) as string[]) : null), [modeRoutesKey]);
-  const onModeRoutes = live?.onModeRoutes;
-  useEffect(() => { onModeRoutes?.(modeRoutes); }, [onModeRoutes, modeRoutes]);
-  useEffect(() => () => onModeRoutes?.(null), [onModeRoutes]);
 
   const { matching: matchingRoutes, other: otherRoutes } = useMemo(
     () => buildAgencyRouteBuckets(filteredRoutes),

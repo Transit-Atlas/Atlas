@@ -85,7 +85,9 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
   // The routes running on screen now, in route order, each drawn with the Live route card's own rows: the same routes main Live
   // and Studio's other cities list (Ryan on CIV-3049, "The list always matches the map"; CIV-6304).
   const { names, offScreenOnly } = useStudioRunning(slug, vehicles);
-  const running = useMemo(() => routes.filter(r => names.has(r.route)).sort((a, b) => compareRouteNumber(a.route, b.route, a.longName, b.longName)), [routes, names]);
+  // CIV-6087: the mode pill picked in the card's top keeps the list to that mode's routes.
+  const [modeRoutes, setModeRoutes] = useState<ReadonlySet<string> | null>(null);
+  const running = useMemo(() => routes.filter(r => names.has(r.route) && (!modeRoutes || modeRoutes.has(r.route))).sort((a, b) => compareRouteNumber(a.route, b.route, a.longName, b.longName)), [routes, names, modeRoutes]);
 
   return (
     <>
@@ -114,7 +116,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
         </StudioPanel>
       ) : (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName} data-report-anchor="true">
-          {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={liveAgencyDayHour(slug).day} period="all" />}
+          {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={liveAgencyDayHour(slug).day} period="all" onModeRoutes={setModeRoutes} />}
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
               {offScreenOnly && <OutsideViewHead vehicles={vehicles.length} />}
