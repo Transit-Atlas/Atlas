@@ -15,14 +15,29 @@ export function withArtifactUrls(a: Agency): Agency {
   return { ...a, url: arts.url, stopsUrl: a.stopsUrl ?? arts.stopsUrl, corridorsUrl: a.corridorsUrl ?? arts.corridorsUrl };
 }
 
-/** The agency catalog as the browser shows it: the agencies visible in this build, with their artifact URLs. */
-export async function loadAgencyCatalog(): Promise<Agency[]> {
-  const r = await fetch(getAgencyCatalogUrl());
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const data = await r.json() as { agencies: Agency[] };
-  return data.agencies
-    .filter((a: Agency) => isAgencyVisibleInBrowser(a, { mode: ATLAS_MODE }))
-    .map(withArtifactUrls);
+let pendingCatalog: Promise<Agency[]> | null = null;
+
+/**
+ * The agency catalog as the browser shows it: the agencies visible in this build, with their artifact URLs.
+ * Fetched once and shared, as loadHistoryConfig shares History's config: every caller in the same mount asks at
+ * once, and each used to download and parse the same catalog itself. A failed fetch is not remembered, so the
+ * next ask (including a retry) tries again.
+ */
+export function loadAgencyCatalog(): Promise<Agency[]> {
+  if (!pendingCatalog) {
+    pendingCatalog = (async () => {
+      const r = await fetch(getAgencyCatalogUrl());
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json() as { agencies: Agency[] };
+      return data.agencies
+        .filter((a: Agency) => isAgencyVisibleInBrowser(a, { mode: ATLAS_MODE }))
+        .map(withArtifactUrls);
+    })().catch(err => {
+      pendingCatalog = null;
+      throw err;
+    });
+  }
+  return pendingCatalog;
 }
 
 /** Loads and enriches the agency registry (public/data/index.json). Shared by App and any
