@@ -264,6 +264,19 @@ jobs:
           test -s tmp/archive-listing/archive-listing.json || { echo "::error::The pinned archive listing is missing."; exit 1; }
           echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
 
+      # CIV-6370: a run given no listing pins its own, once, so every step reads the archive from it instead of listing each
+      # agency's folder again (up to 80k ListObjects a day on rebuild days). Read-only keys; the listing is this run's only.
+      - name: Pin one archive listing for this run
+        if: ${{ !inputs.archive_listing }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
+          echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
+
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
       - name: Check the timezone
@@ -749,6 +762,18 @@ jobs:
         run: node pipeline/refreshSafetyStop.ts --warn-rebuild
 
       - run: npm ci
+
+      # CIV-6370: the publish run pins its own listing, once, so every step reads the archive from it instead of listing each
+      # agency's folder again (up to 80k ListObjects a day on rebuild days). Read-only keys; the listing is this run's only.
+      - name: Pin one archive listing for this run
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
+          echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.

@@ -77,6 +77,7 @@ pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
 pipeline/__tests__/agencyShowsSchedules.test.ts
 pipeline/__tests__/archiveListingPin-5172.test.ts
+pipeline/__tests__/archivePinnedListing-6370.test.ts
 pipeline/__tests__/buildStamps-5516.test.ts
 pipeline/__tests__/calendarSwitch-5547.test.ts
 pipeline/__tests__/civ5337Equivalence.test.ts
@@ -208,12 +209,14 @@ scripts/__tests__/publishFlags.test.ts
 scripts/__tests__/quietFailures-6236.test.ts
 scripts/__tests__/quietSteps-6236.test.ts
 scripts/__tests__/r2Inventory-5833.test.ts
+scripts/__tests__/r2OpsCheck-6370.test.ts
 scripts/__tests__/readingParity.test.ts
 scripts/__tests__/rebuildResumeCheck.test.ts
 scripts/__tests__/rebuildWorkflowFailures.test.ts
 scripts/__tests__/repoFunctionTwins.test.ts
 scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/routeNameGuard.test.ts
+scripts/__tests__/scheduledJobs-6370.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts
 scripts/__tests__/scriptsBundle.test.ts
@@ -221,6 +224,7 @@ scripts/__tests__/scriptsCopies-5349.test.ts
 scripts/__tests__/sharedValueCopies.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
+scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
@@ -278,6 +282,7 @@ shared/__tests__/recorderFetchLimiterGuard.test.ts
 shared/__tests__/routePathsGuard.test.ts
 shared/__tests__/searchFold.test.ts
 shared/__tests__/sharedCalls-5342.test.ts
+shared/__tests__/sharedReadersGuard.test.ts
 shared/__tests__/speedEndArrival-4657.test.ts
 shared/__tests__/studioFeaturesName-5787.test.ts
 shared/__tests__/studioPageOwnsMap.test.ts
@@ -349,6 +354,7 @@ src/apps/studio/__tests__/schedulesPage.test.ts
 src/apps/studio/__tests__/schedulesUnchangedRoute.test.tsx
 src/apps/studio/__tests__/studioBusSearch-6001.test.tsx
 src/apps/studio/__tests__/studioBuses-5994.test.tsx
+src/apps/studio/__tests__/studioCardTop-6087.test.tsx
 src/apps/studio/__tests__/studioFeedStatus-5999.test.tsx
 src/apps/studio/__tests__/studioFollow-6003.test.tsx
 src/apps/studio/__tests__/studioLiveVehicles-5723.test.ts
@@ -501,3 +507,4 @@ workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
+pipeline/__tests__/historyPeriodReading-6037.test.ts

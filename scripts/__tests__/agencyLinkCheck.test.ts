@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { collectLinks, isBlocked, isDead, isRedirected, linkCheckIssueAction, linkCheckIssueBody, LINK_ISSUE_TITLE, type LinkResult } from '../ops/agency-link-check';
 import { checkLinkAnswer } from '../audit/expired-feed-links/linkCheck';
+import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import type { OnDemandSource } from '../../shared/onDemand/onDemandSources';
 
 // CIV-4652: the monthly agency website link check and its one issue.
@@ -75,7 +76,7 @@ describe('the monthly agency website link check', () => {
 
   it('runs monthly and by hand, read-only, filing in the issues repo', () => {
     const yml = readFileSync('.github/workflows/agency-link-check.yml', 'utf8');
-    expect(yml).toMatch(/cron: '0 14 1 \* \*'/);
+    expect(TIMED_JOBS.find(j => j.workflow === 'agency-link-check.yml')).toMatchObject({ monthDay: 1, hours: [14] }); // CIV-6370: started by the Cloudflare cron
     expect(yml).toContain('workflow_dispatch');
     expect(yml).toContain('contents: read');
     expect(yml).not.toMatch(/contents: write|R2_/);

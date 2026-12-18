@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { stagingBucketProblem } from './stagingGuard.js';
+import { pinnedArchiveListing, pinnedArchiveObjects } from './archiveListingPin.js';
 
 const R2_WRITE_KEYS = new Set(['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY']);
 
@@ -332,6 +333,8 @@ export interface R2ObjectInfo {
   key: string;
   lastModified: Date | null;
   size: number | null;
+  /** R2's ETag, unquoted: the content's MD5 for a file sent in one piece, or "<hash>-<parts>" for one sent in parts. */
+  etag?: string | null;
 }
 
 async function r2ListAll(bucket: string, prefix: string): Promise<string[]> {
@@ -350,6 +353,7 @@ async function r2ListAllObjects(bucket: string, prefix: string): Promise<R2Objec
         key: obj.Key,
         lastModified: obj.LastModified ? new Date(obj.LastModified) : null,
         size: typeof obj.Size === 'number' ? obj.Size : null,
+        etag: typeof obj.ETag === 'string' ? obj.ETag.replace(/"/g, '') : null,
       });
     }
     token = res.IsTruncated ? res.NextContinuationToken : undefined;
@@ -387,7 +391,19 @@ export async function r2ListArchive(prefix: string): Promise<string[]> {
   return r2ListAll(requireEnv('R2_ARCHIVE_BUCKET_NAME'), prefix);
 }
 
-/** List archive objects with their LastModified timestamps (read-only). */
+/**
+ * List archive objects with their LastModified timestamps (read-only). CIV-6370: under a run that pinned one listing of
+ * gtfs/archive/ (ATLAS_ARCHIVE_LISTING, archiveListingPin.ts), a prefix inside it is read from that listing, not listed
+ * again: a rebuild listed each agency's folder in every step that picks a zip (one ListObjects per agency per step, up
+ * to 80k a day), and the pin already holds what the run reads.
+ */
 export async function r2ListArchiveObjects(prefix: string): Promise<R2ObjectInfo[]> {
+  const pinned = pinnedArchiveListing();
+  if (pinned && prefix.startsWith(pinned.prefix)) return pinnedArchiveObjects(pinned, prefix);
+  return r2ListArchiveObjectsLive(prefix);
+}
+
+/** The archive as it is now, never a pinned listing: for a check made right before writing to it (archiveIfMissing). */
+export async function r2ListArchiveObjectsLive(prefix: string): Promise<R2ObjectInfo[]> {
   return r2ListAllObjects(requireEnv('R2_ARCHIVE_BUCKET_NAME'), prefix);
 }

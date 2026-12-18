@@ -7,7 +7,7 @@ export function gtfsTimeToSec(t: string): number {
 }
 
 /** The wall-clock parts an instant reads in `timeZone`, from the shared agency clock (no runtime-zone guesswork). */
-function localParts(epochSec: number, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+export function localParts(epochSec: number, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
   const ms = epochSec * 1000;
   const [year, month, day] = localDate(ms, timeZone).split('-').map(Number);
   return { year, month, day, hour: localHour(ms, timeZone) % 24, minute: localMinute(ms, timeZone), second: localSecond(ms, timeZone) };
