@@ -53,7 +53,7 @@ describe('one day of recorded positions (CIV-2217)', () => {
     const prefix = `positions/${OFF}/${DAY}/`;
     const s = store({}, { [`${prefix}${DAY_START + 120}.json`]: v1(DAY_START + 120, ['b']), [`${prefix}${DAY_START + 60}.json`]: v1(DAY_START + 60, ['a']) });
     const got = await mapArchiveDay(OFF, DAY, prefix, s, snap => `${snap.ts}:${snap.vehicles.map(v => v.id).join()}`);
-    expect(got).toEqual({ results: [`${DAY_START + 60}:a`, `${DAY_START + 120}:b`], failed: 0, fromV2: 0, fromV1: 2 });
+    expect(got).toEqual({ results: [`${DAY_START + 60}:a`, `${DAY_START + 120}:b`], failed: 0, fromV2: 0, fromV1: 2, gets: { packs: 0, noPack: 0, packErrors: 0, singles: 0, v1: 2, lists: 0 } });
     expect(s.asked).toEqual([]);
   });
 
@@ -69,7 +69,9 @@ describe('one day of recorded positions (CIV-2217)', () => {
       { [`${prefix}${first - pace}.json`]: v1(first - pace, ['b']), [`${prefix}${first}.json`]: v1(first, ['x']), [`${prefix}${first + pace}.json`]: v1(first + pace, ['y']) },
     );
     const got = await mapArchiveDay(ON, DAY, prefix, s, snap => snap.vehicles.map(v => v.id).join());
-    expect(got).toEqual({ results: ['b', 'c', 'd'], failed: 0, fromV2: 2, fromV1: 1 });
+    expect(got).toMatchObject({ results: ['b', 'c', 'd'], failed: 0, fromV2: 2, fromV1: 1 });
+    // CIV-6370: the store has no packs, so every slot of the day is one single-snapshot read, plus the one v1 read.
+    expect(got.gets).toEqual({ packs: 0, noPack: 0, packErrors: 0, singles: v2DayKeys(ON, DAY).length, v1: 1, lists: 0 });
   });
 
   it('reads a day before the recorder started from v1 in full, and counts unreadable snapshots as failed', async () => {
@@ -77,7 +79,8 @@ describe('one day of recorded positions (CIV-2217)', () => {
     const broken = `${prefix}${DAY_START + 120}.json`;
     const s = store({}, { [`${prefix}${DAY_START + 60}.json`]: v1(DAY_START + 60, ['a']), [broken]: v1(DAY_START + 120, ['b']) }, new Set([broken, v2DayKeys(ON, DAY)[5]]));
     const got = await mapArchiveDay(ON, DAY, prefix, s, snap => snap.vehicles[0].id, { tries: 2 });
-    expect(got).toEqual({ results: ['a'], failed: 2, fromV2: 0, fromV1: 1 });
+    expect(got).toMatchObject({ results: ['a'], failed: 2, fromV2: 0, fromV1: 1 });
+    expect(got.gets.v1).toBe(2);
   });
 
   it('counts minutes per day as they are read: v2, plus v1 before that day’s first v2', () => {

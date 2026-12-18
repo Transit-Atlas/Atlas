@@ -139,6 +139,17 @@ describe('compare two schedule versions (CIV-1684)', () => {
     await expect(readFeedSide(buf, '2026-11-18', { slug: 'test' })).rejects.toThrow(/runs other services than 2026-11-18/);
   });
 
+  // Spokane, 2026-12-17: with no date, a side reads the week the pipeline picks and counts that week's Wednesday, so the
+  // irregular week above is read instead of refused.
+  it("reads the pipeline's own week when no date is given", async () => {
+    const buf = await feed(BEFORE, { dates: ['wk,20261120,2', 'x,20261118,1'], extra: 'x' });
+    const side = await readFeedSide(buf, null, { slug: 'test', serviceAnchor: '20261118' });
+    expect(side.date).not.toBe('20261118');
+    expect(dateInWeek(side.date, 'Wednesday')).toBe(side.date);
+    expect(side.readListedTrips).toBe(side.listedTrips);
+    expect(side.routes.A.days.Weekday?.trips).toBeGreaterThan(0);
+  });
+
   it('refuses a date with no listed service instead of reporting zeros', async () => {
     await expect(readFeedSide(await feed(BEFORE), '2027-03-04', { slug: 'test' })).rejects.toThrow(DateNotReadError);
     await expect(readFeedSide(await feed(BEFORE), '2027-03-04', { slug: 'test' })).rejects.toThrow(/lists no trips on 2027-03-04/);

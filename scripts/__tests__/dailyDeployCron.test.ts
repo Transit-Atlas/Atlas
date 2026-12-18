@@ -33,7 +33,7 @@ describe('the daily deploy starts from the Cloudflare cron (CIV-3277)', () => {
   it('starts the weekly MCP question bank on Mondays at 12:05 UTC, after the deploy (CIV-3199)', () => {
     const cron = wrangler.match(/"crons":\s*\["([^"]+)"\]/)?.[1];
     expect(cron!.split(' ')[0].split(',').map(Number)).toContain(MCP_BANK_UTC.minute);
-    expect(workflowsFor(Date.UTC(2026, 11, 14, 12, 5))).toEqual(['uptime-check.yml', 'mcp-bank-weekly.yml']);
+    expect(workflowsFor(Date.UTC(2026, 11, 14, 12, 5))).toEqual(['uptime-check.yml', 'mcp-bank-weekly.yml', 'change-record-weekly.yml']);
     expect(workflowsFor(Date.UTC(2026, 11, 15, 12, 5))).toEqual(['uptime-check.yml']);
     expect(workflowsFor(Date.UTC(2026, 11, 14, 12, 20))).toEqual(['uptime-check.yml']);
     expect(readFileSync(join(root, '.github/workflows/mcp-bank-weekly.yml'), 'utf8')).not.toMatch(/^\s*schedule:/m);

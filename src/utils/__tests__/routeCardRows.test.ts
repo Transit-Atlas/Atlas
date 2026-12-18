@@ -1,3 +1,4 @@
+import { branchHourStack } from '../../../shared/hourChartModel';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import { formatPeriodRangeLong, TIME_PERIODS } from '../../../shared/config';
@@ -156,6 +157,14 @@ describe('plain route number beside a lettered row (CIV-3036)', () => {
 
   it('labels the unlettered row with the route number when another row in its direction has a letter', () => {
     expect(card([king(1, 'Roncesvalles', 5, '504C'), king(1, 'Dundas West', 10)])[1]).toEqual(['504C · to Roncesvalles', '504 · to Dundas West']);
+  });
+
+  it("names each bus in the hour chart's key as its row does (CIV-6260)", () => {
+    const row = (headsign: string, branchCode?: string, branchLetter?: false) => ({ ...king(1, headsign, 30, branchCode), headwayByHour: { 19: 30 }, ...(branchLetter === false ? { branchLetter } : {}) }) as unknown as ShapeProperties;
+    // An agency whose settings turn the names off keeps the key's words as they are.
+    expect(branchHourStack([row('Roncesvalles', '504C', false), row('Dundas West', undefined, false)], 19).map(s => s.label)).toEqual(['Roncesvalles', 'Dundas West']);
+    expect(branchHourStack([row('Mplwd Mall', '504M'), row('Dwtn St Paul')], 19).map(s => s.label)).toEqual(['504M · Mplwd Mall', '504 · Dwtn St Paul']);
+    expect(branchHourStack([row('Broadview'), row('Distillery')], 19).map(s => s.label)).toEqual(['Broadview', 'Distillery']);
   });
 
   it('leaves a direction with no lettered row as it was', () => {

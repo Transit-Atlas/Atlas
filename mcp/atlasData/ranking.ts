@@ -9,6 +9,7 @@ import { availableAgencies, hasWholeWords } from './catalog';
 import { hasPeriodWait } from './routes';
 import { index, setIndex, store } from './state';
 import { routeName as mapRouteName } from '../routeName';
+import { cutList } from '../listCut.js';
 
 /** A ranking file's wait as a filter reading (RankWait). */
 export function rankWaitReading(w: RankWait | undefined): RouteFilterReading {
@@ -133,7 +134,7 @@ export async function agenciesWithRouteName(text: string): Promise<Array<{ agenc
   const have = new Set((await availableAgencies()).map(a => a.slug));
   const found = (agency: string, lines: readonly string[]) => {
     const names = [...new Set(lines.filter(line => line && lineMatches(line, q)).map(lineLabel))];
-    return names.length ? [{ agency, routes: names.slice(0, 6) }] : [];
+    return names.length ? [{ agency, routes: cutList(names, 6).rows }] : [];
   };
   if (store.routeNameText) {
     const [agencies, texts] = await Promise.all([rankAgencies(), store.routeNameText()]);

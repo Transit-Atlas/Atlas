@@ -1,7 +1,7 @@
 import Widget from './Widget';
 import { STUDIO_LIVE_PENDING as W } from '../../../../../shared/liveWording';
 import { stretchLabel } from '../../../../../shared/stopLabel';
-import { nameCase } from '../../../../../shared/format';
+import { tidyStopName } from '../../../../../shared/liveStopName';
 import type { SlowStretch } from '../../../../../shared/liveSpeedRank';
 import { STUCK_VIEW_SHOWN } from '../../../../../shared/rules/live';
 
@@ -23,7 +23,7 @@ export default function SlowestStretchesWidget({ rows, onPick, demoMinWeekdays }
         {rows.map(s => (
           <li key={`${s.directionId}:${s.fromStopId}>${s.toStopId}`} className="list-none">
             <button type="button" onClick={() => onPick(s)} className="w-full rounded-lg px-1.5 py-1.5 text-left text-sm hover:bg-[var(--bg-hover)] max-sm:min-h-[44px]">
-              <span className="block font-bold">{stretchLabel(nameCase(s.fromName, 'liveStop'), nameCase(s.toName, 'liveStop'))}</span>
+              <span className="block font-bold">{stretchLabel(tidyStopName(s.fromName), tidyStopName(s.toName))}</span>
               <span className="block text-[var(--text-secondary)]">{W.speedLine(s.kmh)}</span>
               {demoMinWeekdays != null && <span className="block text-xs text-[var(--text-dim)]">{W.speedBasedOnWeekdays(s.weekdays)}</span>}
               {STUCK_VIEW_SHOWN && s.stuck && s.stuck.minPerTrip > 0 && <span className="block text-[var(--text-secondary)]">{W.stuckLine(s.stuck.minPerTrip)}</span>}

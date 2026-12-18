@@ -1,5 +1,5 @@
 /**
- * CIV-6102: the MCP pages that show figures say when they were read, in the side menu (the shared "Updated …" line
+ * CIV-6102: the MCP pages that show figures say when they were read, in the side menu (the shared "Figures as of …" line
  * through McpPageLayout), from the time each section's read landed. No read is added or timed differently: the
  * sections already read their figures; reporting only stamps when that read completed.
  */
@@ -14,14 +14,14 @@ const READ_AT = '2026-12-15T14:05:00.000Z';
 describe('the MCP menu says when the figures were read (CIV-6102)', () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-  it('shows the shared "Updated …" line under the menu sections', () => {
+  it('shows the shared "Figures as of …" line under the menu sections', () => {
     const { container, rerender } = render(
       <McpPageLayout page="/internal/mcp/analytics" items={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]} figuresReadAt={READ_AT}>
         <h1>Analytics</h1>
       </McpPageLayout>,
     );
     const line = container.querySelector('[data-contents-updated]');
-    expect(line?.textContent).toBe(`Updated ${recentDateTimeText(READ_AT)}.`);
+    expect(line?.textContent).toBe(`Figures as of ${recentDateTimeText(READ_AT)}.`);
     expect(line?.className).toMatch(/hidden/);
     expect(line?.className).toMatch(/lg:block/);
 
@@ -52,5 +52,18 @@ describe('the MCP menu says when the figures were read (CIV-6102)', () => {
     const reported = onReadAt.mock.calls[0][0] as string;
     expect(Number.isNaN(Date.parse(reported))).toBe(false);
     expect(Date.parse(reported)).toBeGreaterThanOrEqual(before);
+  });
+});
+
+// CIV-6102 guard: Ryan moved the line he saw, "Figures as of Dec 15, 2026, 7:41 PM." ("shoudl this go underneat the on
+// this page instead"); the words stay his. Every page takes them from the one shared figuresUpdatedLine.
+describe('the figures line keeps Ryan\'s words (CIV-6102)', () => {
+  it('says "Figures as of …", never "Updated …", on every page that shows it', async () => {
+    const fs = await import('node:fs');
+    const { figuresUpdatedLine } = await import('../../../shared/dateText');
+    expect(figuresUpdatedLine('Dec 15, 2026, 7:41 PM')).toBe('Figures as of Dec 15, 2026, 7:41 PM.');
+    for (const file of ['shared/dateText.ts', 'shared/analyticsReport.ts', 'src/pages/BuildStatsPage.tsx', 'src/pages/McpPageLayout.tsx']) {
+      expect(fs.readFileSync(file, 'utf8'), file).not.toMatch(/[`'"]Updated (\$\{|time not recorded)/);
+    }
   });
 });

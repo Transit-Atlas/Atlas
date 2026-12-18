@@ -29,6 +29,6 @@ export function cardAgencyFacts(args: {
     ? routeAgency.overrideNote
     : undefined)
     ?? correctionNoteForRoute(routeAgency?.correctionNotices, currentRoute.routeShortName, currentRoute.directions.map(d => d.routeId));
-  const noticeAgency = routeAgency ? { name: routeAgency.name, feedReviewStatus: routeAgency.feedReviewStatus, overrideNote: routeAgency.overrideNote, manualFeedSource: routeAgency.manualFeedSource } : undefined;
+  const noticeAgency = routeAgency ? { name: routeAgency.name, feedReviewStatus: routeAgency.feedReviewStatus, overrideNote: routeAgency.overrideNote, manualFeedSource: routeAgency.manualFeedSource, timezone: routeAgency.timezone } : undefined;
   return { agencyDisplayName, listingEndedDate, listingEnded, routeOverrideNote, noticeAgency };
 }

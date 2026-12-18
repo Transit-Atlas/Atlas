@@ -13,6 +13,6 @@ describe('Combine shared stretches', () => {
   });
 
   it('the switch starts off, and only ?corridors=1 opens it on', () => {
-    expect(read('src/apps/Interval.tsx')).toContain("useState(() => FEATURES.corridors && searchParams.get('corridors') === '1')");
+    expect(read('src/apps/Interval.tsx')).toContain("useState(() => FEATURES.corridors && !!readUrlParam(searchParams, LINK_SWITCHES.corridors))");
   });
 });

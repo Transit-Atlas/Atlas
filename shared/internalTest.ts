@@ -1,3 +1,4 @@
+import { rawParam, readUrlParam } from './urlSchema';
 import { SITE_TEST_ORIGIN } from './rules/paths';
 import { trafficGroupOfVisit } from './trafficGroup';
 /** `?atlas_internal=1` marks a visit as Atlas's own: no analytics (GA, Umami, Vercel Analytics, Speed Insights) counts it. */
@@ -36,14 +37,14 @@ export function isInternalTestSession(): boolean {
 
 /** The ?atlas_internal=1 marker, kept in localStorage once seen. */
 function internalMarked(): boolean {
-  const params = new URLSearchParams(window.location.search);
+  const marked = readUrlParam(window.location.search, rawParam(INTERNAL_TEST_PARAM)) === '1';
   try {
-    if (params.get(INTERNAL_TEST_PARAM) === '1') {
+    if (marked) {
       window.localStorage.setItem(INTERNAL_TEST_KEY, '1');
       return true;
     }
     return window.localStorage.getItem(INTERNAL_TEST_KEY) === '1';
   } catch {
-    return params.get(INTERNAL_TEST_PARAM) === '1';
+    return marked;
   }
 }

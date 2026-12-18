@@ -16,10 +16,3 @@ export function isTimetableStale(changedAt: string | null | undefined, todayYmd:
   const months = (t[0] - c[0]) * 12 + (t[1] - c[1]) - (t[2] < c[2] ? 1 : 0);
   return months >= TIMETABLE_STALE_MONTHS;
 }
-
-/** "February 2022" from a YYYYMMDD or ISO date; null when unusable. */
-export function monthYear(value: string | null | undefined): string | null {
-  const p = ymdParts(value);
-  if (!p) return null;
-  return new Date(Date.UTC(p[0], p[1] - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-}

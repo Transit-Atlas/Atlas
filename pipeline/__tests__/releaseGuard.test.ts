@@ -113,6 +113,8 @@ describe('tile rules fingerprint', () => {
   // Frequency focus step 2a: a pool member without a coverage value no longer opens the route's
   // full-window wait to every sibling, which changes worstDirectionPeriodCoverageHeadway in tiles:
   // version 5, bumped once for the whole focus branch.
+  // CIV-6069 adds temporaryService and temporaryUntil for the route card's note. No version bump: no existing tile value
+  // changes, older tiles lack them (no note), and older apps ignore them.
   // Step 3 strips its shadow stretch keys in prepareAgencyRoutesForTiles; the tile allowlist already
   // left them out, so no tile value changes: hash only.
   // Step 5a adds the rv_/rr_ route filter keys and reads them first in the period filter: a tile

@@ -7,6 +7,20 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Routes that run for only part of the chosen time now show on the map, as a plain grey line with its own step in the key, "Part of the time"**: a route like Chicago's 35, which runs until 12:10 AM on weekday Late, had no line at all.
 - **The dark map's streets are dimmer, and its place names stay as bright as before**: every route stands out more against the streets.
+- **Pages download the agency list once**: each part of a page that needed it fetched and read the same list again, so pages waited on repeats.
+- **Studio's Fleet and Schedules show the agency card's mode pills**: the pages opened with the card's top but none of its Subway, Streetcar or Express pills; picking one now keeps Fleet's map and Schedules' list to that mode.
+- **Cards no longer name an early bus that doesn't run**: where two buses come hours apart before the steady service, the card worked out one wrong time (9:35 AM at Aspen's Rubey Park), and now gives both, 9:05 AM and 1:20 PM.
+- **A route card says which lettered buses it covers**: Metro Transit's 54M had no name on the 54's card; its line now leads with "54M", and the Shared stretch line lists the buses it counts.
+- **The Shared stretch line names its branches at every agency**: "Shared stretch of 21, 21A and 21C" says which buses come that often; an agency that lists each letter as its own route keeps the plain words.
+- **A new timetable starts on its day even when the agency refuses the download or still serves the old file**: Atlas keeps the copy from when it first saw it, where Springfield, Missouri's was lost and the old timetable stayed up.
+- **An end or start time that covers only part of a route says so**: Bridgeport's 5 read "until 8:35 PM" while later buses ran by a shorter path, because the time is read at a stop those buses skip.
+- **A route card and the route list name a long wait that runs past the end of a part of the day**: Metro Transit's 54 read "every 15 min" to 11 PM and said nothing of the 30-minute wait that starts at 10:38, because only waits that also ended before 11 were counted.
+- **An on-demand zone no longer says service ends when a larger one takes its place**: Chandler Flex's card and the MCP said it "ends in this zone" on the day before its bigger 2027 area starts.
+- **A route's card says when it's on a temporary schedule, and until when**: a holiday or school-break week read as the route's normal weekday, so half the usual trips looked like all of them.
+- **A map link's day opens Live's report on that day**: a Weekday link opens Live on weekdays and a Saturday or Sunday link on weekends, where Live ignored the map's day.
+- **A Live report opens on the time of day its link names**: the Full report ignored the map's period and opened on Now, and the Summary dropped the link's day and period on the way to it.
+- **An agency link opens that agency on every page**: a map link written as ?agency= (History's and Studio's spelling) opened no agency card, and History dropped a map route linked beside an agency.
+- **A Studio link written as /studio?agency=… opens that agency too**: it opened Studio closed over Toronto, dropping the agency the link named.
 - **Frequent Service shows one map key**: with the map key on, the main map's key showed beside the page's own.
 - **Live lists every vehicle on the destination you open**: on a busy route it named one or two and counted the rest ("and 11 other vehicles"), which you could open only from the map. The card scrolls when the list is long.
 - **Live's card keeps every vehicle listed while a destination is open**: opening one hid the others that have no row of their own at that hour, such as 6 streetcars to Long Branch on the 501 (Transit-Atlas/Atlas-Internal#1918).
@@ -23,6 +37,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio's Live no longer compares buses with a schedule that ended long ago**: over 90 days after a schedule's end it still gave "scheduled 10 min apart", which Live had already stopped doing.
 - **A Studio link opens the agency it names**: with Studio last on the TTC, a link to Brampton or Hamilton turned into the TTC about a second after it opened. The map now goes there too, unless the link has its own map position (#2417).
 - **Studio's Live map shows its colour key**: with the key switched on, Live's map had one and Studio's never did, so its line colours went unexplained.
+- **The map shows the service that is running this week, holidays and breaks included**: it read an agency's usual week, so a school route out for Christmas still showed, and a holiday timetable never did.
+- **Search, and a link to the route, show when a route stopped for the holidays is back**: a route out for a break left the map and search, and its link said it may have been removed.
 - **Search results come up sooner on a slow connection**: a search now downloads only the routes it could match, not every route in Canada and the United States.
 - **Search finds agencies by their full name, not only their letters**: "société de transport de Montréal" now finds the STM and "Southeastern Pennsylvania" finds SEPTA, on the site and in the MCP.
 - **Every search box finds a name however it's typed**: "societe" missed Société de transport de Montréal, "50-U" missed Guelph's 50 U, and North Station couldn't be found from another city.

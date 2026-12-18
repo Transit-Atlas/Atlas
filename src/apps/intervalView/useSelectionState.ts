@@ -1,3 +1,4 @@
+import { rawParam, readUrlParam } from '../../../shared/urlSchema';
 import { useOnDemandServiceSlugs } from '../../hooks/useOnDemandData';
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { routeKey, type HoveredBranch, type ShapeProperties } from '../../hooks/useIntervalStats';
@@ -5,7 +6,8 @@ import type { DayType } from '../../hooks/useIntervalStats';
 import type { Agency } from '../../App';
 import { FEATURES } from '../../../shared/config';
 import { routeKeyForShortName, splitRouteKey } from '../../../shared/routeKey';
-import { resolveRouteSelectionForDay, routeOnAnyDay } from '../../utils/routeSelection';
+import { localDateIn } from '../../../shared/onDemandAvailability';
+import { resolveRouteSelectionForDay, routeBackOn, routeOnAnyDay, type MissingRoute } from '../../utils/routeSelection';
 import { parseStopBackTarget, resolveStopBack, STOP_BACK_PARAM, stopBackTarget, type StopBackRoute, type StopBackSnapshot, type StopBackTarget } from '../../utils/stopBack';
 import { linkValueUnknown } from '../../utils/linkSelection';
 import { useMissingLinkCard } from '../../hooks/useMissingLinkCard';
@@ -86,7 +88,7 @@ export function useStopBackTarget({ searchParams, selectedRoute, selectedStop, s
   // showing keeps that card's target: back never chains from stop to stop.
   // A link (or reload) that opens a stop keeps its back target from ?from= (CIV-919).
   const [stopBackTargetState, setStopBackTargetState] = useState<StopBackTarget | null>(() => (
-    selectedStop ? parseStopBackTarget(searchParams.get(STOP_BACK_PARAM)) : null
+    selectedStop ? parseStopBackTarget(readUrlParam(searchParams, rawParam(STOP_BACK_PARAM)) ?? null) : null
   ));
   const prevSelectedStopRef = useRef(selectedStop);
   useLayoutEffect(() => {
@@ -154,7 +156,7 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
 }) {
   // A route the card can't show (no service on this day, or not in the agency's data) says why in the card's place
   // (N17, N18) instead of the card vanishing; picking that route's day again brings the card back.
-  const [missingRoute, setMissingRoute] = useState<{ key: string; found: boolean } | null>(null);
+  const [missingRoute, setMissingRoute] = useState<MissingRoute | null>(null);
   // Links whose route, stop or on-demand value names no agency Atlas has, or isn't in the agency::id form (#1191).
   const linkCatalog = allAgencies ?? agencies;
   const onDemandSlugs = useOnDemandServiceSlugs();
@@ -179,7 +181,9 @@ export function useMissingSelection({ agencies, allAgencies, selectedRoute, sele
     if (resolvedRoute && resolvedRoute !== selectedRoute) {
       setSelectedRoute(resolvedRoute);
     } else if (!resolvedRoute) {
-      const missing = { key: selectedRoute, found: routeOnAnyDay(selectedRoute, fc.features) };
+      const { stoppedRoutes } = fc as { stoppedRoutes?: Parameters<typeof routeBackOn>[1] };
+      const today = localDateIn(linkCatalog.find(a => a.slug === slug)?.timezone);
+      const missing = { key: selectedRoute, found: routeOnAnyDay(selectedRoute, fc.features), backOn: routeBackOn(selectedRoute, stoppedRoutes, today) };
       clearMapSelection();
       setMissingRoute(missing);
     }

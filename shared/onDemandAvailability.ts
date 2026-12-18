@@ -2,8 +2,10 @@ import type * as GeoJSON from 'geojson';
 import { type DayType } from './dayTypes.js';
 import { TIME_PERIODS, type PeriodKey } from './config.js';
 import { timeRange } from './timeText.js';
-import { DAY_TYPES, DAYS_SUNDAY_FIRST, SHORT_DAY_LABELS } from './rules/days.js';
+import { DAY_TYPES, SHORT_DAY_LABELS } from './rules/days.js';
 import { toGtfsHour } from './rules/periods.js';
+import { zoneCoveredBy } from './zoneGeometry.js';
+import { localDate, localDow, localHour } from './liveAgencyConfig.js';
 
 export type OnDemandPeriod = 'all' | PeriodKey;
 export interface OnDemandHours {
@@ -40,15 +42,14 @@ export function isFridayServiceDayIn(timeZone: string | null | undefined, now: D
   let hour = now.getHours();
   if (timeZone) {
     try {
-      const parts = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long', hour: 'numeric', hourCycle: 'h23' }).formatToParts(now);
-      dayIndex = DAYS_SUNDAY_FIRST.indexOf(parts.find(p => p.type === 'weekday')?.value as typeof DAYS_SUNDAY_FIRST[number]);
-      hour = Number(parts.find(p => p.type === 'hour')?.value) % 24;
+      dayIndex = localDow(now.getTime(), timeZone);
+      hour = localHour(now.getTime(), timeZone) % 24;
     } catch {
       // An unrecognized time zone falls back to the viewer's clock.
     }
   }
   const serviceDayIndex = toGtfsHour(hour) >= 24 ? (dayIndex + 6) % 7 : dayIndex;
-  return DAYS_SUNDAY_FIRST[serviceDayIndex] === 'Friday';
+  return serviceDayIndex === 5; // Friday, Sunday first
 }
 
 /** Unknown availability stays visible; authored schedules can opt into exact filtering. */
@@ -96,6 +97,8 @@ export interface OnDemandZoneDetails {
    * needs no republish. Pair it with validUntil (the day before) on the zone it replaces.
    */
   validFrom?: string;
+  /** Set by onDemandZonesInEffect, never in the data: a later zone of the same service takes over all of this one, so service here doesn't end. */
+  takenOver?: boolean;
   /** Where a trip can go in this zone, when it differs from the service's rule (CIV-1427: Tri Delta's Brentwood). */
   tripRules?: string;
 }
@@ -112,6 +115,8 @@ export interface ResolvedOnDemandZone extends OnDemandZoneDetails {
   /** False when the zone belongs to a different service than the parent (e.g. Hamilton Trans-Cab beside myRide). */
   sameServiceAsParent: boolean;
   tripRules?: string;
+  /** The last day of service here, for every reader to say: validUntil, unless a later zone takes over all of this one. */
+  lastDay?: string;
 }
 
 function areaNameOf(properties: unknown): string | undefined {
@@ -137,10 +142,12 @@ export function resolveOnDemandZone(service: OnDemandServiceDetails, areaName: s
       tripRules: service.tripRules,
       // #2344 (CIV-4973): the last day travels with the zone, so every reader can say it.
       validUntil: service.validUntil,
+      lastDay: service.validUntil,
     };
   }
   const sameService = !zone.serviceName || zone.serviceName === service.serviceName;
-  if (!sameService) return { ...zone, sameServiceAsParent: false };
+  const lastDay = zone.takenOver ? undefined : zone.validUntil;
+  if (!sameService) return { ...zone, sameServiceAsParent: false, lastDay };
   return {
     sameServiceAsParent: true,
     serviceName: zone.serviceName ?? service.serviceName,
@@ -150,6 +157,7 @@ export function resolveOnDemandZone(service: OnDemandServiceDetails, areaName: s
     pickup: zone.pickup ?? service.pickup,
     tripRules: zone.tripRules ?? service.tripRules,
     validUntil: zone.validUntil ?? service.validUntil,
+    lastDay: zone.takenOver ? undefined : zone.validUntil ?? service.validUntil,
   };
 }
 
@@ -188,22 +196,11 @@ export function onDemandRunningState(
  * Earth to reach midnight, so a zone is never dropped before its last day has ended anywhere.
  */
 export function localDateIn(timeZone: string | null | undefined, now: Date = new Date()): string {
-  return dateFormatIn(timeZone || 'Etc/GMT+12').format(now);
-}
-
-/** #1697: one formatter per zone. Building one costs far more than using it, and the map asks once per agency at start. */
-const dateFormats = new Map<string, Intl.DateTimeFormat>();
-function dateFormatIn(timeZone: string): Intl.DateTimeFormat {
-  let format = dateFormats.get(timeZone);
-  if (!format) {
-    try {
-      format = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
-    } catch {
-      format = dateFormatIn('Etc/GMT+12');
-    }
-    dateFormats.set(timeZone, format);
+  try {
+    return localDate(now.getTime(), timeZone || 'Etc/GMT+12');
+  } catch {
+    return localDate(now.getTime(), 'Etc/GMT+12');
   }
-  return format;
 }
 
 /** The service without the named zones, their hours, and any stops tied only to them. */
@@ -241,6 +238,33 @@ export function withoutExpiredOnDemandZones<T extends {
   return withoutZones(service, zonesWhere(service.zoneMetadata, zone => !!zone.validUntil && zone.validUntil < today));
 }
 
+const dayAfter = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * CIV-6317: marks each zone whose place is taken, with no day between, by later zones of the same service that cover all of
+ * it (Chandler Flex's January 2027 area), so no reader says service ends there. A part left uncovered keeps the last day.
+ */
+function withTakeovers<T extends {
+  features: readonly { properties?: unknown }[];
+  zoneMetadata?: Record<string, OnDemandZoneDetails>;
+}>(service: T): T {
+  const zones = Object.entries(service.zoneMetadata ?? {});
+  const shapesOf = (name: string) => service.features.filter(f => areaNameOf(f.properties) === name)
+    .map(f => (f as { geometry?: GeoJSON.Geometry | null }).geometry ?? null);
+  const parentName = (service as { serviceName?: string }).serviceName;
+  const taken = zones.filter(([name, zone]) => {
+    const until = zone.validUntil;
+    if (!until) return false;
+    const later = zones.filter(([other, z]) => other !== name && !!z.validFrom && z.validFrom > (zone.validFrom ?? '') && z.validFrom <= dayAfter(until)
+      && (!z.validUntil || z.validUntil > until) && (z.serviceName ?? parentName) === (zone.serviceName ?? parentName));
+    const shapes = later.length ? shapesOf(name) : [];
+    const covers = later.flatMap(([other]) => shapesOf(other));
+    return shapes.length > 0 && shapes.every(shape => zoneCoveredBy(shape, covers));
+  }).map(([name]) => name);
+  if (!taken.length) return service;
+  return { ...service, zoneMetadata: { ...service.zoneMetadata, ...Object.fromEntries(taken.map(name => [name, { ...service.zoneMetadata![name], takenOver: true }])) } };
+}
+
 /**
  * Only the zones running on `today` (the agency's local date): past their last day (validUntil) or
  * before their first day (validFrom) are removed. One rule for every surface in the app: the
@@ -251,7 +275,7 @@ export function onDemandZonesInEffect<T extends {
   stopFeatures?: readonly { properties?: unknown }[];
   zoneMetadata?: Record<string, OnDemandZoneDetails>;
 }>(service: T, today: string): T {
-  return withoutZones(service, zonesWhere(service.zoneMetadata, zone =>
+  return withoutZones(withTakeovers(service), zonesWhere(service.zoneMetadata, zone =>
     (!!zone.validUntil && zone.validUntil < today) || (!!zone.validFrom && zone.validFrom > today)));
 }
 

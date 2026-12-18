@@ -46,7 +46,9 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   if (veh) files.push([splitPaths.vehicles(a.slug), veh]);
   // CIV-4437: each row's per-stop first / last / count, for stop_frequency's from / until words and trip counts.
   const edges = await store.stopEdges?.(a.slug);
-  if (edges && Object.keys(edges.edges).length > 0) files.push([splitPaths.stopEdges(a.slug), edges]);
+  // CIV-6370: only the fields readers use, so the file is byte for byte the same while the agency's stops don't change. The
+  // agency file it comes from also carries the release's stamp, which made every agency's folder differ in every release.
+  if (edges && Object.keys(edges.edges).length > 0) files.push([splitPaths.stopEdges(a.slug), { version: edges.version, edges: edges.edges }]);
   // CIV-3205: the timetable's index and its shards by place, for trip_time and combined_frequency.
   const tt = await store.timetableIndex?.(a.slug);
   if (tt) {

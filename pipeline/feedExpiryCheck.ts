@@ -2,7 +2,7 @@
  * CIV-1223: the daily check for feeds about to run out. It picks the agencies whose recorded schedule (main or
  * supplemental feed) ends within a few days, plus every agency with a rolling feed (nextServiceDatesFeedUrls), peeks
  * each feed's end date the way refresh does (pickFeedSource for the main feed) and names only the agencies whose new
- * zip ends later than the recorded one. It reads and downloads only: no R2 writes, no dispatch.
+ * zip ends later than the recorded one, or whose set-aside timetable has just started (#2414). It reads and downloads only: no R2 writes, no dispatch.
  */
 import { agencyTodayYmd, type SupplementalFeedMeta } from '../shared/feedAvailability.js';
 import { addDaysYmd } from '../shared/ymdDates.js';
@@ -32,6 +32,8 @@ export interface ExpiryCheckAgency extends AgencyCountrySource {
   nextServiceDatesFeedUrls?: string[];
   /** A fetched timetable waits for this start date (#1144); the weekly refresh handles it. */
   heldFeedStart?: string | null;
+  /** The last day a refresh looked at this agency (YYYYMMDD). */
+  lastFeedCheckAt?: string | null;
   /** The zips the release gate last refused (feedSetSha256). */
   refusedFeedSha256?: string | null;
   /** CIV-5960: the agency's settings (refusalSettingsKey) when the gate refused that feed. */
@@ -52,6 +54,8 @@ export interface ExpiryCandidate {
   timezone?: string | null;
   feeds: FeedToPeek[];
   refusedFeedSha256?: string | null;
+  /** #2414: its set-aside timetable has started and no refresh has run since, so refresh it whatever the peek reads. */
+  heldUntried?: boolean;
 }
 
 /**
@@ -125,7 +129,10 @@ export function expiringFeedCandidates(
     // recorded before the key was), the same zips are tried again the next day instead of waiting for the weekly refresh.
     const refusedFeedSha256 = refusal.refusedFeedSha256 && refusal.refusedConfigKey === refusalSettingsKey(agency as unknown as AgencyFeedConfig, approvals)
       ? refusal.refusedFeedSha256 : null;
-    out.push({ slug: agency.slug, reason: reasons.join('; '), timezone: agency.timezone, feeds, ...(refusedFeedSha256 ? { refusedFeedSha256 } : {}) });
+    // #2414: the new timetable may end the same day as the old one, or the download may be refused; refresh then has the kept
+    // copy. Once only: a run on the start date itself can still have been the day before in the agency's time zone.
+    const heldUntried = heldDue && ((pending ?? agency).lastFeedCheckAt ?? '') <= heldFeedStart!;
+    out.push({ slug: agency.slug, reason: reasons.join('; '), timezone: agency.timezone, feeds, ...(heldUntried ? { heldUntried } : {}), ...(refusedFeedSha256 ? { refusedFeedSha256 } : {}) });
   }
   return out;
 }
@@ -177,7 +184,7 @@ export async function checkCandidate(
       feeds.push({ ...feed, url: null, peeked: null, error: e instanceof Error ? e.message : String(e) });
     }
   }
-  const newer = feeds.some(f => feedIsNewer(f.peeked, f.recorded, expiryToday));
+  const newer = candidate.heldUntried === true || feeds.some(f => feedIsNewer(f.peeked, f.recorded, expiryToday));
   const refusedAgain = newer && candidate.refusedFeedSha256 != null && bufs.length === candidate.feeds.length
     && feedSetSha256(bufs) === candidate.refusedFeedSha256;
   return { slug: candidate.slug, reason: candidate.reason, newer: newer && !refusedAgain, feeds, ...(refusedAgain ? { refusedAgain } : {}) };

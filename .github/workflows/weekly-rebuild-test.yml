@@ -7,9 +7,8 @@ name: "Data: weekly test rebuild"
 # how far such agencies have fallen behind main's code. Publishing the result is Ryan's decision, made per release.
 
 on:
-  schedule:
-    # Wednesdays 06:00 UTC: Monday's refresh can start as late as Tuesday.
-    - cron: '0 6 * * 3'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
 
 permissions:
