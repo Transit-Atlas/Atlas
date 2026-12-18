@@ -9,7 +9,7 @@ import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { agencyTodayIso } from './nowClock';
-import { gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
+import { cutList, gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
 
 export const COMPARISON_STALE_DAYS = 45;
 /** A note when a comparison's later schedule is from well before today, so an answer doesn't call a route gone that runs now. */
@@ -116,7 +116,8 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     const paired = data.pairedChanges(file);
     const stepChanges = changes.filter(c => c.publicChange);
     const added = paired.filter(c => !c.before), removed = paired.filter(c => !c.after);
-    const page = changes.slice(from, from + size);
+    const pageCut = cutList(changes, size, undefined, from);
+    const page = pageCut.rows;
     // CIV-5869: an offset at or past the end showed "4–3"; an empty page reads as none of them shown.
     const shown = page.length ? `${from + 1}–${from + page.length}` : `0 of ${changes.length} shown`;
     return {
@@ -134,8 +135,8 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       frequencyChangeCount: stepChanges.length, ...(stepChanges.length < changes.length ? { sameOnTheMapNote: MCP_ANSWER_NOTES.changesSameOnMapCount(changes.length - stepChanges.length) } : {}), shown,
       ...staleComparisonNote(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone))),
       howToRead: MCP_ANSWER_NOTES.changesHowToRead,
-      ...(changes.slice(from, from + size).some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),
-      ...(from + size < changes.length ? { more: `Call again with offset ${from + size} for the next ${Math.min(size, changes.length - from - size)}.` } : {}),
+      ...(page.some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),
+      ...(pageCut.truncated ? { more: `Call again with offset ${from + size} for the next ${Math.min(size, changes.length - from - size)}.` } : {}),
     };
   },
 };

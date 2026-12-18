@@ -34,7 +34,7 @@ import { routeKeyForShortName } from '../shared/routeKey';
 import { routeDirectionOverrides } from '../shared/routeCardDirectionGroups';
 import { liveScheduledRows, notRunningLine, scheduledAtMinute } from '../shared/liveScheduledHeadway';
 import { liveDirectionName, liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../shared/liveGrouping';
-import { needPublicAgency, noExactRouteNameNote, type Args } from './toolHelpers';
+import { cutList, needPublicAgency, noExactRouteNameNote, type Args } from './toolHelpers';
 import { latestSnapshot } from '../shared/liveSource';
 import { liveRecorderFeed } from '../shared/liveRecorderFeeds';
 import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount';
@@ -214,7 +214,7 @@ function arrivalSides(
       stop: s.name,
       routes: [...byRoute.entries()].map(([r, times]) => {
         const info = at.get(`${r}|${s.id}`);
-        const next = times.slice(0, n);
+        const next = cutList(times, n, t => t).rows;
         return {
           route: r, ...(info ? { towards: info.towards } : {}),
           arrivals: next.map(t => ({ inMin: Math.max(0, clockMinutesBetween(now, t)), at: clockAt(t) })),
@@ -352,7 +352,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // Station's streetcar platform is its seventh stop).
     const servesWanted = (x: { routeIds: string[] }) => !!wanted && x.routeIds.some(id => names.get(id)?.name === wanted.name);
     const sidesAll = [...m.at].sort((x, y) => Number(servesWanted(y)) - Number(servesWanted(x)));
-    const sides = sidesAll.slice(0, STOP_NOW_MAX_SIDES);
+    const sides = cutList(sidesAll, STOP_NOW_MAX_SIDES).rows;
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
     // CIV-5278 (Atlas-Internal#1637): a route asked for that doesn't stop here says so, with the closest stops it does use,

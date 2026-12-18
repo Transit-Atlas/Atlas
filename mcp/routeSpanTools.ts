@@ -9,7 +9,7 @@ import type { NightServiceFrequency } from '../shared/nightService';
 import * as data from './atlasData';
 import * as trips from './tripData';
 import { partialPeriodReadings } from './partialReadings';
-import { needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, window, type Args, FIGURE_LABELS, gradeFigure, pageOf } from './toolHelpers';
+import { needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, window, type Args, FIGURE_LABELS, gradeFigure, pageOf, cutList } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { inputError } from '../shared/mcpInputError';
 
@@ -80,7 +80,8 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     // Atlas-Internal#1749 (CIV-5939): list "passing" pages the passing routes with their figures, as failing routes come.
     const passingPage = args.list === 'passing';
     const paged = passingPage ? pass : fail;
-    const page = paged.slice(from, from + size);
+    const pageCut = cutList(paged, size, undefined, from);
+    const page = pageCut.rows;
     const shown = paged.length ? `${Math.min(from + 1, paged.length)}–${Math.min(from + size, paged.length)} of ${paged.length}` : 'none';
     return {
       agency: a.name, day: dayType, every: minutes, span: spanText, periodsTested: periods.map(periodWithHours),
@@ -102,7 +103,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
       ...(res.someTripsOnly.length ? { someTripsOnlyNote: MCP_ANSWER_NOTES.routeStandardsSomeTripsOnly(res.someTripsOnly.length) } : {}),
       compactNote: passingPage ? MCP_ANSWER_NOTES.routeStandardsCompactPassing(shown, pass.length, fail.length) : MCP_ANSWER_NOTES.routeStandardsCompact(shown, fail.length, pass.length),
       ...(passingPage ? { passingRoutes: page.map(data.failingStandardRow) } : { failingRoutes: page.map(data.failingStandardRow) }), shown,
-      ...(from + size < paged.length ? { more: (passingPage ? MCP_ANSWER_NOTES.routeStandardsMorePassing : MCP_ANSWER_NOTES.routeStandardsMore)(from + size, Math.min(size, paged.length - from - size)) } : {}),
+      ...(pageCut.truncated ? { more: (passingPage ? MCP_ANSWER_NOTES.routeStandardsMorePassing : MCP_ANSWER_NOTES.routeStandardsMore)(from + size, Math.min(size, paged.length - from - size)) } : {}),
       passing: names(pass),
       failing: names(fail), startsAfterSpanOpens: names(res.rows.filter(r => 'startsAfterSpanOpens' in r)), endsBeforeSpanCloses: names(res.rows.filter(r => 'endsBeforeSpanCloses' in r)),
       ...(res.notRunning.length ? { notRunningRoutes: res.notRunning } : {}),
