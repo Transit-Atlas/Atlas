@@ -226,9 +226,12 @@ function impactRow(file: StudioBeforeAfterFile, { change, periods }: ImpactRoute
  * one bar counting each kind of change; a part of the bar (or its legend) opens that kind's routes, a route opens its card.
  * CIV-3175: the groups cover the whole day (impactGroups), one list per impact, each row naming its times of day.
  */
-function SummaryChanges({ file, onPick }: { file: StudioBeforeAfterFile; onPick: (r: string) => void }) {
+function SummaryChanges({ file, onPick, only }: { file: StudioBeforeAfterFile; onPick: (r: string) => void; /** CIV-6087: the routes of the picked mode pill in the card's top, null for all. */ only: ReadonlySet<string> | null }) {
   const [open, setOpen] = useState<ImpactKey | null>(null);
-  const groups = useMemo(() => impactGroups(file), [file]);
+  const groups = useMemo(() => {
+    const all = impactGroups(file);
+    return only ? Object.fromEntries(IMPACT_KEYS.map(k => [k, all[k].filter(r => only.has(r.change.route))])) as typeof all : all;
+  }, [file, only]);
   const R = STUDIO_REDESIGN_TEXT;
   const colour: Record<ImpactKey, string> = { improved: CHANGE_COLOR.more, reduced: CHANGE_COLOR.less, added: 'var(--accent)', removed: CHANGE_COLOR.none };
   if (open) {
@@ -241,12 +244,13 @@ function SummaryChanges({ file, onPick }: { file: StudioBeforeAfterFile; onPick:
     );
   }
   const keys = IMPACT_KEYS.filter(k => groups[k].length > 0);
+  const unchangedCount = only ? file.unchanged.filter(r => only.has(r)).length : file.unchanged.length;
   return (
     <div className="px-4 pb-3">
       <SplitBar label={R.summaryLabel} onPick={k => setOpen(k as ImpactKey)} segments={keys.map(k => ({
         key: k, value: groups[k].length, fill: colour[k], sentence: R.summary[k](groups[k].length), legend: R.summary[k](groups[k].length),
       }))} />
-      {file.unchanged.length > 0 && <CardBodyText>{C.unchangedCount(file.unchanged.length)}</CardBodyText>}
+      {unchangedCount > 0 && <CardBodyText>{C.unchangedCount(unchangedCount)}</CardBodyText>}
       {/* CIV-4612 (Ryan picked 2: "Studio builds a real before-and-after for one agency on /studio/schedules"): every changed
           route listed under the bar, one list per kind of change with both schedules' figures (the MCP's schedule_changes
           reads the same file and pairing); the bar's parts still open one list on its own. */}
@@ -348,6 +352,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   // on Fleet a route click leaves the network view as it is, and a route carried in from another page is dropped.
   const openRoute = view === 'schedules' ? route : null;
   const { agencies } = useAgencies();
+  // CIV-6087: the mode pill picked in the card's top (the routes of that mode, null for all): Fleet's map and Schedules' list keep to them.
+  const [modeRoutes, setModeRoutes] = useState<ReadonlySet<string> | null>(null);
   // CIV-6087: the whole of the agency card's top, as on Live and the main map (AgencyPageHeader).
   const agencyEntry = agencies.find(x => x.slug === slug) ?? null;
   // The agency's own "now", by the rules the MCP's clock reads: its service day and time of day, kept current (CIV-6205).
@@ -374,8 +380,9 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   // Fleet's map has no change story: the newer schedule's lines in one colour (its route list is Schedules').
   const lines = useMemo(() => {
     const all = studioMapLines(file, period, openRoute);
-    return view === 'schedules' ? all : all.filter(l => !l.dashed).map(l => ({ ...l, color: CHANGE_COLOR.same }));
-  }, [file, period, openRoute, view]);
+    const shown = modeRoutes ? all.filter(l => modeRoutes.has(l.route ?? '')) : all;
+    return view === 'schedules' ? shown : shown.filter(l => !l.dashed).map(l => ({ ...l, color: CHANGE_COLOR.same }));
+  }, [file, period, openRoute, view, modeRoutes]);
   useEffect(() => { if (view === 'fleet' && route) setRoute(null); }, [view, route, setRoute]);
   // The map's pick in a ref: a new callback each render would redraw the overlay every time.
   const setRouteRef = useRef(setRoute);
@@ -435,7 +442,7 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
         // CIV-1922: Fleet opens on the fleet itself, the vehicles the whole agency needs at the time of day, under the
         // shared agency card's top as on Live and the main map; Fleet's own figures start below it.
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agency} data-report-anchor="true">
-          {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} />}
+          {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} onModeRoutes={setModeRoutes} />}
           {/* CIV-2003: PanelBody is the shared scroll area; an empty panel says so in the shared line, a lead line is card body text. */}
           <PanelBody className={vehicles === 'missing' ? undefined : 'px-4 pt-3 pb-3'}>
             {vehicles === 'missing' ? <PanelEmpty>{C.noData}</PanelEmpty>
@@ -453,14 +460,14 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
           <div className={MAP_APP_PAGE_COLUMN}>
             <PageTitle>{PAGE_NAMES.studioSchedules}</PageTitle>
             {/* As wide as the card is elsewhere, its text level with the page's. */}
-            {agencyEntry && <div data-report-anchor="true" className="mt-1 -mx-4 max-w-xs"><AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} /></div>}
+            {agencyEntry && <div data-report-anchor="true" className="mt-1 -mx-4 max-w-xs"><AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} onModeRoutes={setModeRoutes} /></div>}
             <div className="mt-3">
               <CardBodyText>{intro}</CardBodyText>
               {seasonNote && <CardBodyText>{seasonNote}</CardBodyText>}
               {leftOut.map(n => <CardBodyText key={n}>{n}</CardBodyText>)}
             </div>
             <div className="mt-4 flex flex-col">
-              <SummaryChanges file={file} onPick={setRoute} />
+              <SummaryChanges file={file} onPick={setRoute} only={modeRoutes} />
             </div>
           </div>
         </section>

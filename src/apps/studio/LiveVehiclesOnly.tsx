@@ -85,7 +85,13 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
   // The routes running on screen now, in route order, each drawn with the Live route card's own rows: the same routes main Live
   // and Studio's other cities list (Ryan on CIV-3049, "The list always matches the map"; CIV-6304).
   const { names, offScreenOnly } = useStudioRunning(slug, vehicles);
-  const running = useMemo(() => routes.filter(r => names.has(r.route)).sort((a, b) => compareRouteNumber(a.route, b.route, a.longName, b.longName)), [routes, names]);
+  // CIV-6087: the mode pill picked in the card's top keeps the list to that mode's routes.
+  const [modeRoutes, setModeRoutes] = useState<ReadonlySet<string> | null>(null);
+  // CIV-6094 through the shared pills: they count the routes running now and grey a mode with none, as Live's full card does; the
+  // routes the feed sends say why (no vehicle out, or no live data for that mode at all).
+  const sent = useMemo(() => new Set(vehicles.map(v => v.routeShortName)), [vehicles]);
+  const pillsLive = useMemo(() => ({ listed: names, sent }), [names, sent]);
+  const running = useMemo(() => routes.filter(r => names.has(r.route) && (!modeRoutes || modeRoutes.has(r.route))).sort((a, b) => compareRouteNumber(a.route, b.route, a.longName, b.longName)), [routes, names, modeRoutes]);
 
   return (
     <>
@@ -114,7 +120,7 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
         </StudioPanel>
       ) : (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName} data-report-anchor="true">
-          {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={liveAgencyDayHour(slug).day} period="all" />}
+          {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={liveAgencyDayHour(slug).day} period="all" live={pillsLive} onModeRoutes={setModeRoutes} />}
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
               {offScreenOnly && <OutsideViewHead vehicles={vehicles.length} />}
