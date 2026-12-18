@@ -332,6 +332,8 @@ export interface R2ObjectInfo {
   key: string;
   lastModified: Date | null;
   size: number | null;
+  /** R2's ETag, unquoted: the content's MD5 for a file sent in one piece, or "<hash>-<parts>" for one sent in parts. */
+  etag?: string | null;
 }
 
 async function r2ListAll(bucket: string, prefix: string): Promise<string[]> {
@@ -350,6 +352,7 @@ async function r2ListAllObjects(bucket: string, prefix: string): Promise<R2Objec
         key: obj.Key,
         lastModified: obj.LastModified ? new Date(obj.LastModified) : null,
         size: typeof obj.Size === 'number' ? obj.Size : null,
+        etag: typeof obj.ETag === 'string' ? obj.ETag.replace(/"/g, '') : null,
       });
     }
     token = res.IsTruncated ? res.NextContinuationToken : undefined;
