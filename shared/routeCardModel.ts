@@ -11,14 +11,16 @@ import { routeCardRowValue, startingLegStopOrder, mapGivesNoValue } from './rout
 import { rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
 import { dirIdNum, oneRowMainStretchHeadway, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
+import { directionStretch } from './measuringStop';
+import { decodeStopRuns } from './stopRuns';
 import { shouldShowDirectionSections } from './routeCardDirectionLayout';
 import { originOnlyLabel, rowLabelWithOrigin } from './rowOriginLabel';
-import { branchBase } from './branchCode';
+import { branchBase, namesBranches } from './branchCode';
 import { hasStretchRoles, routeFilterAllDayContract, routeFilterContract, rowStretchRunByOthers } from './stretchCard';
 import { branchRowValue, directionPieceTreatments, namedRowPiece, tailText } from './branchReadings';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
-import { noNumberRowLabel, SHARED_STRETCH_LABEL } from './noticeCopy';
+import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keptRow } from './routeCardKeptRows';
 import { type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
@@ -36,6 +38,16 @@ function sharedLineBranchingOnly(group: RouteCardDirectionGroup): boolean {
   return [...group.realTier, ...(group.directionFeatures ?? [])].some(d => d.agencySlug != null && SHARED_LINE_BRANCHING_ONLY_AGENCIES.has(d.agencySlug));
 }
 
+/**
+ * CIV-6260: the rows whose buses the Shared stretch line counts, for its name. None where the card's rows have different main
+ * stretches: an agency that lists each letter as a route of its own (Richmond's 1, 1A, 1B and 1C) has one per route, and the
+ * line's figure is only one of them. A row serving under half the stretch's stops (trunkStopMask) is left out too.
+ */
+function rowsOnSharedStretch(rows: ShapeProperties[]): ShapeProperties[] {
+  const stretches = new Set(rows.map(d => { const main = directionStretch(d); return main ? `${d.routeId}|${main.refStop}|${main.trips}` : ''; }));
+  if (stretches.size !== 1 || stretches.has('')) return [];
+  return rows.filter(d => decodeStopRuns(d.trunkStopMask).filter(v => v === 1).length * 2 >= directionStretch(d)!.stops);
+}
 
 /** #1888: the shared line's time, where other trips run on past it without serving the stop it is read at, says it is for part of the route, as the lists do. */
 function withPartOfRoute(shared: CardSharedRow, group: RouteCardDirectionGroup, period: TimePeriod): CardSharedRow {
@@ -43,6 +55,7 @@ function withPartOfRoute(shared: CardSharedRow, group: RouteCardDirectionGroup, 
   if (!edge || shared.edgeText !== periodEdgeText(copyPeriodEdge(edge))) return shared;
   return { ...shared, edgeText: periodEdgeText({ ...copyPeriodEdge(edge), partOfRoute: true }) };
 }
+
 export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel {
   const { directions, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors } = input;
   const stretchValues = input.stretchValues !== false;
@@ -437,11 +450,15 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         ? [{ label: exclusiveSpans.map(d => branchLabel(group, d, gi)).filter(Boolean).join(' · '), hover: null }]
         : [];
 
+    // CIV-6260: the line names the buses it counts, from the branch IDs its own rows lead with, where the agency gives the letters itself.
+    const lineRows = rowsOnSharedStretch([...finalRows.map(r => r.feature), ...group.span]);
+    const sharedCodes = !namesBranches(lineRows) ? [] : [...new Set(lineRows.map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
+      .sort((x, y) => (x === base ? -1 : y === base ? 1 : x.localeCompare(y)));
     return {
       source: group,
       dirId: group.dirId,
       boundLabel: group.boundLabel,
-      shared: shared && withPartOfRoute(shared, group, period),
+      shared: shared && { ...withPartOfRoute(shared, group, period), label: sharedStretchLabel(sharedCodes) },
       onlySharedPasses,
       rows: shortenUnderSameDestination(finalRows),
       spanRows,

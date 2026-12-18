@@ -1,7 +1,7 @@
 import type { HoveredBranch, ShapeProperties } from './cardTypes';
 import { directionBranchFallback } from './headsignDisplay';
 import { dirIdNum } from './routeCardTrunk';
-import { branchCodeOf } from './branchCode';
+import { branchCodeOf, letterBranchCode } from './branchCode';
 import { headwayAbout } from './headwayText';
 import { frequencyShown, frequencyText, frequencyWithLowText } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, noNumberRowLabel } from './noticeCopy';
@@ -29,7 +29,9 @@ export function sharedIsHovered(hoveredBranch: HoveredBranch | null, dirId: numb
 
 /** CIV-1456: the row's branch ID, from processing's headsign code, the route_variant or a lettered short name, in that order. */
 export function rowBranchCode(row: Pick<ShapeProperties, 'branchCode' | 'routeVariant' | 'routeShortName'>, base: string): string | null {
-  return branchCodeOf(row.branchCode, base) ?? branchCodeOf(row.routeVariant, base) ?? branchCodeOf(row.routeShortName, base);
+  // Processing already settled which letters count (headsignBranchCode, letterBranchCode), so its code is read as it is.
+  const own = row.branchCode?.trim();
+  return (own && base && own.startsWith(base) && letterBranchCode(own.slice(base.length), base)) || (branchCodeOf(row.routeVariant, base) ?? branchCodeOf(row.routeShortName, base));
 }
 
 /** A row label led by its branch ID, in the card's "variant · label" form; unchanged with no ID or one it already shows. */

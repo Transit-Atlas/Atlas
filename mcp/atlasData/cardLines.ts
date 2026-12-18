@@ -8,7 +8,7 @@ import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
 import { dirIdNum } from '../../shared/routeCardTrunk';
-import { SHARED_STRETCH_LABEL } from '../../shared/noticeCopy';
+import { isSharedStretchLabel } from '../../shared/noticeCopy';
 import { directionStretch, rowReadStop, tailStretches } from '../../shared/measuringStop';
 import { firstBusNamed, headwayScheduleLine } from '../../shared/headwayText';
 import { clockTime } from '../../shared/timeText';
@@ -84,7 +84,7 @@ const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?
 function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number }>, rows: RouteRows['rows'], period: PeriodKey): string | null {
   const part = PERIOD_MINUTES[period];
   const parts = dirs.flatMap(d => {
-    const shared = d.lines.length > 1 && d.lines[0].label === SHARED_STRETCH_LABEL;
+    const shared = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label);
     const day = directionDay(rows, d.dirId);
     // Where the direction's day starts or ends inside this part, the line runs from or to that trip, not the part's own end. A
     // branch's own line keeps the part's ends: the direction's first trip may be another branch's.

@@ -76,6 +76,8 @@ export {
   showPanelLabel,
   OTHER_REGION_LABEL,
   SHARED_STRETCH_LABEL,
+  sharedStretchLabel,
+  isSharedStretchLabel,
   LOOPS_BACK_HERE_ROW_LABEL,
   FREQUENCY_LABEL,
   SCHEDULE_OVERVIEW_TITLE,
