@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **A route card says which lettered buses it covers**: Metro Transit's 54M had no name on the 54's card; its line now leads with "54M", and the Shared stretch line lists the buses it counts.
 - **The Shared stretch line names its branches at every agency**: "Shared stretch of 21, 21A and 21C" says which buses come that often; an agency that lists each letter as its own route keeps the plain words.
+- **A new timetable starts on its day even when the agency refuses the download or still serves the old file**: Atlas keeps the copy from when it first saw it, where Springfield, Missouri's was lost and the old timetable stayed up.
 - **An end or start time that covers only part of a route says so**: Bridgeport's 5 read "until 8:35 PM" while later buses ran by a shorter path, because the time is read at a stop those buses skip.
 - **A route card and the route list name a long wait that runs past the end of a part of the day**: Metro Transit's 54 read "every 15 min" to 11 PM and said nothing of the 30-minute wait that starts at 10:38, because only waits that also ended before 11 were counted.
 - **An on-demand zone no longer says service ends when a larger one takes its place**: Chandler Flex's card and the MCP said it "ends in this zone" on the day before its bigger 2027 area starts.

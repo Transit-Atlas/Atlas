@@ -8,7 +8,7 @@ import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplement
 import { serviceWeekRead } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
-import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, pickFeedSource, timetableContentKey, zipContentKey } from '../feedPeek.js';
+import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, timetableContentKey, zipContentKey } from '../feedPeek.js';
 import { refusalSettingsKey } from '../feedExpiryCheck.js';
 import { todayUtcIsoDate } from '../utils.js';
 import { clearOverrideUserFacingOnFeedChange, formatOverrideUserFacingClearedLog, formatOverrideResolvedLog, reconcileExcludeRouteShortNames, routeShortNamesInGtfsZip, upstreamFeedChanged } from '../overrideAudit.js';
@@ -27,7 +27,7 @@ import { resolveFeedUrl } from '../feedUrl.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema.js';
 import { peekFeedDates, zipFileDate, readFeedTables, weekdayServicesWithoutTrips } from '../feedDates.js';
 import { outputDropRefusal } from '../dropGuard.js';
-import { tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
+import { tryArchiveHeldFeed, tryArchiveUnchangedFeed } from '../archiveIfMissing.js';
 import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
@@ -36,6 +36,7 @@ import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gate
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
 import { newestArchivedRawKey, sameSeasonCheck } from './sameSeason.js';
 import { newPeriodCheck } from './newPeriod.js';
+import { pickFeedOrHeldCopy } from './heldFeedCopy.js';
 import { heldFeedArchiveKey } from '../heldFeedArchive.js';
 import { writeHistorySnapshot } from './historySnapshot.js';
 import { sameWeekLiveCounts } from './sameWeekDrop.js';
@@ -67,7 +68,7 @@ export async function refreshAgency(
   const expiryToday = agencyTodayYmd(agency);
   const configuredFeedUrl = resolveFeedUrl(agency.feedUrl, agency.feedApiKeyEnvVar, agency.feedApiKeyParam);
   const feedCandidates = buildFeedCandidates(configuredFeedUrl, agency.mdbFeedUrl, agency.feedFallbackUrls);
-  const picked = await pickFeedSource(feedCandidates, { download: downloadFeed, expiryToday, log: writeLog });
+  const picked = await pickFeedOrHeldCopy(agency, feedCandidates, { download: downloadFeed, expiryToday, log: writeLog });
   let buf = picked.buf;
   let peekedExpiry = picked.peekedExpiry;
   let peekedVersion = picked.peekedVersion;
@@ -80,7 +81,7 @@ export async function refreshAgency(
     writeLog(`\n  [warn] refresh unavailable (${reason}) — retaining the last good artifact\n`);
     return { summary: `stale (feed unavailable: ${reason})`, stale: true, noUsableSource: reason };
   }
-  if (selectedCandidate.kind !== 'configured' || selectedCandidate.url !== configuredFeedUrl) {
+  if (selectedCandidate.kind !== 'kept-copy' && (selectedCandidate.kind !== 'configured' || selectedCandidate.url !== configuredFeedUrl)) {
     writeLog(`\n  [info] using ${selectedCandidate.kind} source: ${selectedCandidate.url}\n`);
   }
 
@@ -109,7 +110,7 @@ export async function refreshAgency(
   const heldUntil = futureFeedHoldUntil({ feedStart: peekedStart, todayYmd: expiryToday, liveFeedExpiry: agency.lastFeedExpiry });
   if (heldUntil) {
     agency.heldFeedStart = heldUntil;
-    await tryArchiveUnchangedFeed(agency.slug, buf, peekedExpiry, peekedVersion, writeLog);
+    await tryArchiveHeldFeed(agency.slug, buf, peekedExpiry, peekedVersion, writeLog);
     writeLog(`\n  [info] ${heldFeedSummary(heldUntil)}\n  `);
     return { summary: heldFeedSummary(heldUntil) };
   }
