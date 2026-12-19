@@ -176,3 +176,14 @@ describe('today so far (CIV-6372)', () => {
     expect(readToday([{}])).toEqual({ visitors: 0 });
   });
 });
+
+// CIV-6011: beta shares the GA property, so every report reads the public site's host only, its own filter kept.
+describe('GA reports count the public site only (CIV-6011)', () => {
+  it('adds the host filter alone, or beside a report\'s own filter', async () => {
+    const { publicSiteOnly, moreRequests } = await import('../analytics');
+    const host = { filter: { fieldName: 'hostName', stringFilter: { value: 'www.transitatlas.fyi' } } };
+    expect((publicSiteOnly({ metrics: [] }) as { dimensionFilter: unknown }).dimensionFilter).toEqual(host);
+    const own = moreRequests(28)[0].dimensionFilter;
+    expect((publicSiteOnly(moreRequests(28)[0]) as { dimensionFilter: unknown }).dimensionFilter).toEqual({ andGroup: { expressions: [host, own] } });
+  });
+});
