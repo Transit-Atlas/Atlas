@@ -75,6 +75,8 @@ const EXPECTED = [
   // text cursor: a pill with no click of its own, and Live's stale-data badge on the map.
   'components/ui/Pill.tsx::cursor-default',
   'apps/live/routeReport.tsx::cursor-default',
+  // Ryan, on the scatter chart: "it shows me th eI pointer here": the chart's own text never shows the text cursor.
+  'components/charts/ScatterPlot.tsx::cursor-default',
 ].sort();
 
 describe('no component sets its cursor by hand', () => {

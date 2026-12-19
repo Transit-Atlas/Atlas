@@ -165,7 +165,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   const labels = placed;
   return (
     <figure className="m-0">
-      <div ref={ref} role="group" aria-label={label} aria-describedby={tableId} onMouseLeave={part.clear} className="relative select-none">
+      <div ref={ref} role="group" aria-label={label} aria-describedby={tableId} onMouseLeave={part.clear} className="relative cursor-default select-none">
         {width > 0 && points.length > 0 && (
           <svg width={width} height={height} className="block overflow-visible">
             {ya.ticks.map(t => (
