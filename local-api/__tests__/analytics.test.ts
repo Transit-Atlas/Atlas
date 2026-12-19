@@ -174,6 +174,9 @@ describe('today so far (CIV-6372)', () => {
   it('reads the visitors, and 0 when Google has no row yet', () => {
     expect(readToday([{ rows: [{ metricValues: [{ value: '42' }] }] }])).toEqual({ visitors: 42 });
     expect(readToday([{}])).toEqual({ visitors: 0 });
+  });
+});
+
 // CIV-6011: beta shares the GA property, so every report reads the public site's host only, its own filter kept.
 describe('GA reports count the public site only (CIV-6011)', () => {
   it('adds the host filter alone, or beside a report\'s own filter', async () => {
