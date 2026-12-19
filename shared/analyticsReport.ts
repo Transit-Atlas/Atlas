@@ -99,7 +99,12 @@ export function pageViewsOverCounted(days: number, lastDay: string): boolean {
  * CIV-5980: `asOf` is when Google last answered (ISO). `staleBecause` is set when the latest read failed and the page shows
  * the last good figures instead.
  */
-export type AnalyticsResponse = { available: true; windows: AnalyticsWindow[]; asOf?: string; staleBecause?: string } | { available: false; reason?: string };
+/**
+ * CIV-6372 (Ryan, on the grid's empty eighth slot: "There's room for it so idk"): today's visitors so far, read with the
+ * windows (same property, same filters), shown apart from them: the windows stay on finished days. Older reads: absent.
+ */
+export interface AnalyticsToday { visitors: number }
+export type AnalyticsResponse = { available: true; windows: AnalyticsWindow[]; today?: AnalyticsToday; asOf?: string; staleBecause?: string } | { available: false; reason?: string };
 
 /**
  * CIV-5980: the local API reads Google Analytics at most once in this many hours and keeps the answer (the figures end
@@ -140,6 +145,13 @@ export const ANALYTICS_COPY = {
   fewChanges: (n: number, filters: readonly { name: string; count: number }[]) => `Changed fewer than ${countWord(n)} times: ${filters.map(f => `${f.name} (${countText(f.count)})`).join(', ')}`,
   cities: 'Top Cities',
   city: 'City',
+  /**
+   * CIV-6372: the card for today so far, in the grid's eighth slot. Ryan, of "Today so far" over "Visitors": "should today
+   * and visitors be closer to each other": the name says both, as the other tiles name what they count ("Visitors"), and the
+   * line says it is a part day. No tile names the period (CIV-6255). Not asked for: these words, held for the marketing round.
+   */
+  today: 'Visitors today',
+  todayNote: 'So far',
   /** The returning-visitors card's second line: their share of all visitors. */
   returningShare: (percent: string) => `${percent} of visitors`,
   unavailable: 'Analytics can’t be read: the Google Analytics key isn’t on this Mac, or Google didn’t answer.',

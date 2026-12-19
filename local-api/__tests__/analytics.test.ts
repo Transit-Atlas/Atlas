@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { dailyOf, engagedRequests, withNewAndReturning, moreRequests, readWindow, windowRequests } from '../analytics';
+import { dailyOf, engagedRequests, withNewAndReturning, moreRequests, readToday, readWindow, TODAY_REQUESTS, windowRequests } from '../analytics';
 import { actionName, analyticsFailureReason, ENGAGED_EVENTS, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
 
 // CIV-5980: never the real kept figures in tests.
@@ -159,5 +159,20 @@ describe('Analytics through the local API', () => {
     expect(shortLabel('x'.repeat(40))).toHaveLength(ANALYTICS_LABEL_MAX);
     expect(shortLabel('/agency/metrostlouis')).toBe('/agency/metrostlouis');
     expect(actionName('filter_changed')).toBe('Filter changed');
+  });
+});
+
+// CIV-6372 (Ryan, on the grid's empty eighth slot: "There's room for it so idk"): today so far, read apart from the windows,
+// which stay on finished days.
+describe('today so far (CIV-6372)', () => {
+  it('asks for today only, with no filter the windows lack, and leaves the windows ending yesterday', () => {
+    expect(TODAY_REQUESTS).toEqual([{ dateRanges: [{ startDate: 'today', endDate: 'today' }], metrics: [{ name: 'activeUsers' }] }]);
+    expect(TODAY_REQUESTS[0]).not.toHaveProperty('dimensionFilter');
+    expect(windowRequests(28)[0].metrics.map(m => m.name)).toContain(TODAY_REQUESTS[0].metrics[0].name);
+    for (const r of windowRequests(28)) expect(r.dateRanges[0].endDate).toBe('yesterday');
+  });
+  it('reads the visitors, and 0 when Google has no row yet', () => {
+    expect(readToday([{ rows: [{ metricValues: [{ value: '42' }] }] }])).toEqual({ visitors: 42 });
+    expect(readToday([{}])).toEqual({ visitors: 0 });
   });
 });
