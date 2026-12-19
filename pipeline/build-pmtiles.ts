@@ -401,6 +401,9 @@ async function main() {
       fs.writeFileSync(path.join(searchDir, f.key), f.body);
     }
     console.log(`Dry run search index: ${searchDir}`);
+    // CIV-6370: what the real upload below would write, so a dry run can measure the R2 writes a release costs.
+    const agencyFiles = fs.readdirSync(releaseAgencyDir).length;
+    console.log(`Dry run R2 writes: ${agencyFiles} agency files + 2 tile archives + 1 manifest + up to ${search.files.length} search files (those not already in R2).`);
     console.log(`Dry run complete: ${pmtilesPath}`);
     fs.copyFileSync(overviewRoutesPm, overviewPmtilesPath);
     fs.writeFileSync(
