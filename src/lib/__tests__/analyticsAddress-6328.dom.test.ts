@@ -7,9 +7,8 @@ import { APP_URL, FREQUENT_URL, HISTORY_VIEW_URL, LIVE_AGENCY_URL, LIVE_MAP_URL,
 import { encodeHistoryUrlState, parseHistoryUrlState } from '../../../shared/shareUrlState';
 import { NEVER_SENT, analyticsAddress, analyticsReferrer, sentToAnalytics } from '../analyticsAddress';
 
-const hooks = vi.hoisted(() => ({ vercel: vi.fn(), speed: vi.fn() }));
+const hooks = vi.hoisted(() => ({ vercel: vi.fn() }));
 vi.mock('@vercel/analytics', () => ({ inject: hooks.vercel }));
-vi.mock('@vercel/speed-insights', () => ({ injectSpeedInsights: hooks.speed }));
 
 const SITE = 'https://www.transitatlas.fyi';
 const TYPED = 'my typed words';
@@ -47,7 +46,7 @@ describe('every visit counter gets the cleaned address (CIV-6328)', () => {
     expect(umamiBeforeSend('event', { url: HISTORY, referrer: `${SITE}${HISTORY}`, name: 'map_exported' })).toEqual({ url: CLEAN, referrer: `${SITE}${CLEAN}`, name: 'map_exported' });
   });
 
-  it.each([['Vercel Analytics', hooks.vercel], ['Speed Insights', hooks.speed]])('%s: the address', async (_name, hook) => {
+  it.each([['Vercel Analytics', hooks.vercel]])('%s: the address', async (_name, hook) => {
     hook.mockClear();
     const { startAnalytics } = await import('../startAnalytics');
     void startAnalytics();
@@ -85,7 +84,7 @@ describe('a new setting or counter cannot skip this', () => {
   });
   it('only the counters\' own files load or call one', () => {
     const files = (readdirSync('src', { recursive: true }) as string[]).filter(f => /\.tsx?$/.test(f) && !f.includes('__tests__') && !/\.test\./.test(f));
-    const users = files.filter(f => /gtag\(|@vercel\/(analytics|speed-insights)|umami\.is|\.umami\b/.test(readFileSync(join('src', f), 'utf8'))).sort();
+    const users = files.filter(f => /gtag\(|@vercel\/analytics|umami\.is|\.umami\b/.test(readFileSync(join('src', f), 'utf8'))).sort();
     expect(users).toEqual(['lib/analytics.ts', 'lib/startAnalytics.ts', 'lib/umami.ts']);
   });
 });
