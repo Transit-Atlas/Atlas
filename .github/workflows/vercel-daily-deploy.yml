@@ -348,6 +348,18 @@ jobs:
       ref: ${{ needs.deploy.outputs.sha }}
       report_only: true
     secrets: inherit
+
+  # CIV-6011: the beta site's Cloudflare Worker (atlas-site-beta), built in beta mode at the site's commit, beside the
+  # atlas-beta Vercel project's Deploy Hook above. Never fails the run, as the beta hook doesn't.
+  cloudflare-beta:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    uses: ./.github/workflows/cloudflare-site-test.yml
+    with:
+      site: beta
+      ref: ${{ needs.deploy.outputs.sha }}
+      report_only: true
+    secrets: inherit
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.
