@@ -160,8 +160,9 @@ describe('Weekday stop groups use one representative weekday (#710)', () => {
 
     expect(weekday.tier).toBe('infrequent');
     expect(weekday.headway).toBeNull();
-    // #710: the feature names its weekdays; Saturday publishes none.
-    expect(weekday.weekdayDays).toEqual(['Thursday', 'Friday']);
+    // #710, CIV-6368: the label counts any trip, so Mon-Wed's one trip is a day it runs and no part-week days are named
+    // (the tier still reads Mon-Wed as no service, by the two-departure floor). Saturday publishes none.
+    expect(weekday.weekdayDays).toBeUndefined();
     expect(saturday.tier).toBe('20');
     expect(saturday.weekdayDays).toBeUndefined();
   });
