@@ -315,6 +315,12 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
   }, []);
   const remPx = typeof window === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const tight = fixed && !phone && boxPx != null && boxPx > 0 && boxPx < totalRem * remPx;
+  // #1933 (Atlas-Internal; "same as the schedule" ran into the Bunching cell on Live's routes table): wherever the table lays out
+  // at set widths, every cell wraps its text inside its own column, even a column that asks for one line, so no cell's text can
+  // run into the next. Where the table lays out by content instead (a phone's fitted table, a growing column from lg up), one
+  // line just widens the column, so it is kept there.
+  const fixedAt = tight || !fixed ? null : fit ? 'sm:' : grows ? 'max-lg:' : '';
+  const wrapInCell = fixedAt == null ? '' : ` ${fixedAt}!whitespace-normal ${fixedAt}break-words`;
   // A tight table's figure columns: as narrow as their content, never wrapping a figure; words columns wrap.
   const narrowCol = (i: number) => i > 0 && !words(i) && !columns[i].grow;
   const tightPad = (i: number) => (i === columns.length - 1 ? '' : ' pr-4') + (narrowCol(i) ? ' w-px' : ' break-words') + (end && narrowCol(i) ? ' text-right' : '');
@@ -390,7 +396,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
               // A tight table keeps a plain figure ("1,234", "Dec 9") on one line; drawn content (tags, pills) wraps
               // in its narrow column, as CIV-3190's two Live tags stack.
               const oneLine = tight && end && narrowCol(i) && (typeof content === 'string' || typeof content === 'number');
-              const className = `${v.td}${grouped ? ' pt-0' : ''}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}`;
+              const className = `${v.td}${grouped ? ' pt-0' : ''}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight && fixedAt !== '' ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}${wrapInCell}`;
               return col.rowHeader
                 ? <th key={col.key} scope="row" className={className}>{content}</th>
                 : <td key={col.key} className={className}>{content}</td>;
