@@ -21,7 +21,7 @@
   "lastFeedVersion": null,
   "region": "California",
   "ntdId": "90154",
-  "lastRefreshedAt": "2026-12-18",
+  "lastRefreshedAt": "2026-12-19",
   "supplementalFeedUrls": [
     "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip"
   ],
@@ -40,7 +40,7 @@
     "North Hills, California",
     "North Hollywood, California"
   ],
-  "lastFeedCheckAt": "20261218",
+  "lastFeedCheckAt": "20261219",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280401",
@@ -63,7 +63,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-18"
+    "checkedAt": "2026-12-19"
   },
   "timezone": "America/Los_Angeles",
   "lastOpenStopNames": true,
@@ -75,9 +75,9 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-29/latest.zip",
   "lastSupplementalFeeds": [
     {
-      "feedExpiry": "20270101",
+      "feedExpiry": "20270102",
       "feedVersion": null,
-      "rawArchiveKey": "20270101-3b818be18194cee5"
+      "rawArchiveKey": "20270102-db4fbdeeb66c31e8"
     }
   ],
   "lastPeekedExpiry": "20280401",
