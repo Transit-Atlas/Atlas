@@ -10,6 +10,7 @@ import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION, type AcceptedRelease
 import { buildAgencyCatalog } from '../shared/agencyCatalog.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { releasePrefixOf } from '../shared/rules/paths.js';
+import { agencyReuseError } from '../shared/agencyReuse.js';
 
 export interface ReleaseManifest {
   releaseId: string;
@@ -22,6 +23,8 @@ export interface ReleaseManifest {
   agencyPrefix: string;
   /** The staged run the release was built from (`atlas/runs/<run id>`), when it had one (CIV-2995: prune-runs keeps it). */
   sourcePrefix?: string;
+  /** CIV-6370: slug -> the earlier release holding that agency's files (shared/agencyReuse.ts); absent: all in this one. */
+  agencyReuse?: Record<string, string>;
 }
 
 // CIV-5078: the tile rules fingerprint (what tells a change to bump TILE_RULES_VERSION) hashes what the rules do, not
@@ -43,6 +46,8 @@ export function manifestShapeError(value: Partial<ReleaseManifest> | null | unde
     return `Release manifest keys do not all point at ${prefix}.`;
   }
   if (!value.generatedAt || Number.isNaN(Date.parse(value.generatedAt))) return 'Release manifest has no valid generatedAt.';
+  const reuseError = agencyReuseError(value);
+  if (reuseError) return `Release manifest: ${reuseError}`;
   if (value.routeArtifactSchemaVersion !== ROUTE_ARTIFACT_SCHEMA_VERSION) {
     return `Release was built for route schema ${value.routeArtifactSchemaVersion ?? 'missing'}; this code expects ${ROUTE_ARTIFACT_SCHEMA_VERSION}.`;
   }
@@ -64,6 +69,11 @@ export interface PublishEvidence {
   overviewPmtilesName: unknown;
   /** Release stamp read from a sample of the uploaded agency route snapshots. */
   agencyStamps: Record<string, unknown>;
+  /**
+   * CIV-6370: the stamp each sampled file must carry when it isn't this release's own (an agency the manifest's
+   * agencyReuse takes from an earlier release carries that release's stamp). Sample key -> holder release id.
+   */
+  agencyStampHolders?: Record<string, string>;
   /** Code version of the checkout running the publish (git SHA), if known. */
   codeVersion?: string;
 }
@@ -89,9 +99,11 @@ export function releasePublishError(evidence: PublishEvidence): string | null {
   }
   const sampled = Object.entries(evidence.agencyStamps);
   if (sampled.length === 0) return 'No agency snapshots were checked; refusing to publish blind.';
-  const mismatched = sampled.filter(([, stamp]) => stamp !== manifest.releaseId);
+  const expected = (key: string) => evidence.agencyStampHolders?.[key] ?? manifest.releaseId;
+  const mismatched = sampled.filter(([key, stamp]) => stamp !== expected(key));
   if (mismatched.length > 0) {
-    return `Agency snapshots not stamped with ${manifest.releaseId}: ${mismatched.map(([slug, stamp]) => `${slug}=${String(stamp)}`).join(', ')}.`;
+    return `Agency snapshots not stamped with the release that holds them (${manifest.releaseId} unless its agencyReuse names another): `
+      + `${mismatched.map(([slug, stamp]) => `${slug}=${String(stamp)}${expected(slug) === manifest.releaseId ? '' : ` (expected ${expected(slug)})`}`).join(', ')}.`;
   }
   return null;
 }
