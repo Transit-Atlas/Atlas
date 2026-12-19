@@ -272,12 +272,24 @@ html.map-page .overflow-y-scroll {
   --strip-bunching-2: #a855f7;
 }
 
-button {
+/* Cursors, set once here (cursorGuard test stops new hand-set ones in components):
+   anything clickable shows the hand, unless disabled; a label that toggles no control, and any pill or label on the
+   map that is not a button, link, summary or role=button, keeps the normal arrow; text someone may want to copy
+   (code, text boxes) keeps the text cursor. The map canvas has its own one source (mapPointer.ts). */
+:where(button, a[href], summary, [role='button']):not(:disabled):not([aria-disabled='true']) {
   cursor: pointer;
 }
 
 button:disabled {
   cursor: not-allowed;
+}
+
+label:not([for]):not(:has(input, select, textarea, button)) {
+  cursor: default;
+}
+
+:where(pre, code, textarea, input:not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file'])) {
+  cursor: text;
 }
 
 /* A picture with a light and a dark version (the About page, CIV-1206): only the current theme's shows. */

@@ -15,7 +15,7 @@ export function MapErrorsPill({ open, onToggle }: { open: boolean; onToggle: () 
       aria-expanded={open}
       onClick={onToggle}
       data-map-errors-pill
-      className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} px-3 py-1.5 text-xs text-[var(--text-muted)] cursor-pointer`}
+      className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} px-3 py-1.5 text-xs text-[var(--text-muted)]`}
     >
       {MAP_ERRORS_PILL}
     </button>
@@ -36,7 +36,7 @@ export const MapErrorsPanel = forwardRef<HTMLDivElement, { messages: readonly st
         </PanelTitleBar>
         <PanelBody>
           {messages.map(message => (
-            <ListRow key={message} as="div" variant="spaced" className="text-xs text-[var(--text-muted)] cursor-default">{message}</ListRow>
+            <ListRow key={message} as="div" variant="spaced" className="text-xs text-[var(--text-muted)]">{message}</ListRow>
           ))}
         </PanelBody>
       </Panel>

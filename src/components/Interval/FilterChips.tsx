@@ -403,7 +403,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     </div>
   );
   const bothMapsLabel = (padRight: string) => (
-    <span title={compactTopBar ? 'Both maps' : undefined} className={`flex items-center gap-1.5 pl-1.5 ${padRight} text-xs font-bold text-[var(--text-primary)] whitespace-nowrap cursor-default select-none`}>
+    <span title={compactTopBar ? 'Both maps' : undefined} className={`flex items-center gap-1.5 pl-1.5 ${padRight} text-xs font-bold text-[var(--text-primary)] whitespace-nowrap select-none`}>
       <SideBadge side="A+B" />
       {!compactTopBar && 'Both maps'}
     </span>

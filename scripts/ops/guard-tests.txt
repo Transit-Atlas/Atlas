@@ -465,6 +465,7 @@ src/pages/__tests__/mcpToolChart-5978.test.tsx
 src/pages/__tests__/mcpTwoPages-5775.test.ts
 src/pages/__tests__/trafficSplit-5774.test.ts
 src/styles/__tests__/cssColourParity.test.ts
+src/styles/__tests__/cursorGuard.test.ts
 src/styles/__tests__/logoDisc.test.ts
 src/styles/__tests__/rootFontSize-5394.test.ts
 src/styles/__tests__/selectedStateTokens.test.ts

@@ -165,7 +165,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   const labels = placed;
   return (
     <figure className="m-0">
-      <div ref={ref} role="group" aria-label={label} aria-describedby={tableId} onMouseLeave={part.clear} className="relative cursor-default select-none">
+      <div ref={ref} role="group" aria-label={label} aria-describedby={tableId} onMouseLeave={part.clear} className="relative select-none">
         {width > 0 && points.length > 0 && (
           <svg width={width} height={height} className="block overflow-visible">
             {ya.ticks.map(t => (
@@ -221,7 +221,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
           const roomRight = x + POPUP_GAP + POPUP_W <= width, roomLeft = x - POPUP_GAP - POPUP_W >= 0;
           const left = nameOnRight ? roomLeft || !roomRight : !roomRight;
           return (
-            <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none cursor-default px-3 py-2 ${CHART_TEXT}`}
+            <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none px-3 py-2 ${CHART_TEXT}`}
               style={{ width: 'max-content', maxWidth: POPUP_W, ...(below ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' }), ...(left ? { right: width - x + POPUP_GAP } : { left: x + POPUP_GAP }) }}>
               <span className={CHART_COUNT}>{shown.label}</span> {shown.sentence}
               {shown.note && <span className="mt-1 block text-[var(--text-muted)]">{shown.note}</span>}

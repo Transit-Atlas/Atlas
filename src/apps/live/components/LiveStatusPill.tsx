@@ -64,7 +64,7 @@ export function LiveStatusPill({ feeds, open = false, onToggle }: PillProps) {
   const pillClass = `${MAP_BADGE} ${MAP_PILL_HEIGHT}`;
   if (status === 'live' || !onToggle) return <div className={pillClass} role="status">{content}</div>;
   return (
-    <button type="button" className={`${pillClass} cursor-pointer`} aria-expanded={open} onClick={onToggle} data-live-status-pill>
+    <button type="button" className={pillClass} aria-expanded={open} onClick={onToggle} data-live-status-pill>
       {content}
     </button>
   );

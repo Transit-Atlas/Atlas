@@ -136,7 +136,7 @@ export default function DotPairs({ groups, label, details, firstHeader, secondHe
                   type="button"
                   aria-label={pair.sentence}
                   {...partEvents(pair.key)}
-                  className={`${ROW_GRID} w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${CHART_TEXT} ${pair.reference ? 'border-b border-solid border-[var(--border-primary)] pb-2' : ''}`}
+                  className={`${ROW_GRID} w-full rounded-sm border-0 bg-transparent p-0 text-left outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${CHART_TEXT} ${pair.reference ? 'border-b border-solid border-[var(--border-primary)] pb-2' : ''}`}
                 >
                   <span className={NAME_CELL}>
                     <span data-active={active === pair.key ? 'true' : undefined} className={`-mx-1.5 inline-block rounded-md px-1.5 py-0.5 leading-4 ${HOVER_TRANSITION} ${pair.reference ? GROUP_HEADING : ''}`}

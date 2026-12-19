@@ -43,7 +43,7 @@ export default function SplitBar({ segments, label, trailing, onPick, titles = f
       <div onMouseLeave={clear}>
         <div role="group" aria-label={label} className="flex h-4 gap-0.5 overflow-hidden rounded-full">
           {shown.map(s => (
-            <button key={s.key} type="button" aria-label={s.sentence} title={titles ? s.sentence : undefined} className="h-full min-w-1 cursor-pointer border-0 p-0 outline-offset-2 transition-opacity"
+            <button key={s.key} type="button" aria-label={s.sentence} title={titles ? s.sentence : undefined} className="h-full min-w-1 border-0 p-0 outline-offset-2 transition-opacity"
               style={{ flexGrow: s.value, flexBasis: 0, background: s.fill, opacity: faded(s.key) ? FADED_OPACITY : 1 }}
               {...partEvents(s.key)} />
           ))}

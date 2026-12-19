@@ -63,10 +63,10 @@ export default function CategorySpark({ columns: allColumns, keepEmpty = false, 
             );
             return c.value > 0 ? (
               <button key={c.key} type="button" aria-label={c.sentence} {...partEvents(c.key)}
-                className="flex min-w-0 flex-1 cursor-pointer select-none flex-col rounded-sm border-0 bg-transparent p-0 outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+                className="flex min-w-0 flex-1 select-none flex-col rounded-sm border-0 bg-transparent p-0 outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
                 {inner}
               </button>
-            ) : <div key={c.key} className="flex min-w-0 flex-1 cursor-default flex-col">{inner}</div>;
+            ) : <div key={c.key} className="flex min-w-0 flex-1 flex-col">{inner}</div>;
           })}
         </div>
       </div>

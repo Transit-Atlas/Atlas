@@ -40,7 +40,7 @@ export function AgencyListRow({ primary, secondary, title, detail, tags, onClick
     </span>
   );
   return (
-    <ListRow variant="agency" {...(onClick ? { onClick } : { as: 'div', className: 'cursor-default' })}>
+    <ListRow variant="agency" {...(onClick ? { onClick } : { as: 'div' })}>
       {detail != null ? (
         <span className="min-w-0">
           {name}

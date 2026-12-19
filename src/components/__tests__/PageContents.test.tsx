@@ -216,14 +216,14 @@ describe('the page name in the side menu goes back to the top', () => {
   );
   const topLink = () => screen.getByRole('link', { name: pageTopLinkLabel('Analytics') });
 
-  it('is a real link with the menu hover and hand cursor, named for going to the top', () => {
+  it('is a real link with the menu hover, named for going to the top', () => {
     renderPage();
     const link = topLink();
     expect(link.textContent).toBe('Analytics');
+    // A real link (href set): the shared a[href] rule in index.css gives it the hand cursor (cursorGuard test).
     expect(link.getAttribute('href')).toBe('#');
     expect(link.getAttribute('aria-hidden')).toBeNull();
     expect(link.className).toMatch(/hover:underline/);
-    expect(link.className).toMatch(/cursor-pointer/);
   });
 
   it('scrolls smoothly to the top, drops the section from the address without a new history entry, clears the marked section and moves focus to the main heading', () => {

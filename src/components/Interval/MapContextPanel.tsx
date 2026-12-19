@@ -96,7 +96,7 @@ export const MapContextPanel: React.FC<MapContextPanelProps> = ({ agencies, mode
                 <ListRow
                   variant="spaced"
                   onClick={() => onSelectAgency?.(agency.slug)}
-                  className={`min-w-0 flex-1 ${onSelectAgency ? 'cursor-pointer' : 'cursor-default'}`}
+                  className={`min-w-0 flex-1 ${onSelectAgency ? '' : 'cursor-default'}`}
                 >
                   {/* "Agency · place", as every agency list writes it (CIV-971). */}
                   <span className={`${LIST_ROW_PRIMARY} min-w-0 truncate text-left`} title={agency.name}>
@@ -126,7 +126,7 @@ export const MapContextPanel: React.FC<MapContextPanelProps> = ({ agencies, mode
                     name={labels.name}
                     variant="spaced"
                     onClick={() => onSelectRoute?.(route.key)}
-                    className={onSelectRoute ? 'cursor-pointer' : 'cursor-default'}
+                    className={onSelectRoute ? '' : 'cursor-default'}
                   />
                 );
               })}
