@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { headwayToTierColor } from '../../../shared/colors';
 import { slowerDirectionGap } from '../../../shared/liveGapsNow';
-import { PART_PERIOD_LINE_COLOUR, buildLiveGapColourExpression, buildLiveGapRankExpression } from '../../components/Interval/map/routeStyle';
+import { NOT_MEASURED_LINE_COLOUR, buildLiveGapColourExpression, buildLiveGapRankExpression } from '../../components/Interval/map/routeStyle';
 import { liveFrequencySegments, liveGapColour, liveNetworkColours, networkFrequencySegments } from '../liveFrequencyColours';
 import type { MapSegment } from '../../apps/live/components/routeMapModel';
 
@@ -64,9 +64,9 @@ describe('the paint expressions: live colours, grey otherwise (CIV-6107)', () =>
   const { directions, routes } = liveNetworkColours({ ttc: { agency: 'ttc', now: 0, routes: { '504': [{ directionId: 0, gap: gap(6) }, { directionId: 1, gap: gap(12) }] } } }, 'default');
 
   it('match agency, route and direction to that direction\u2019s live colour, grey last', () => {
-    const expr = buildLiveGapColourExpression(directions, PART_PERIOD_LINE_COLOUR);
+    const expr = buildLiveGapColourExpression(directions, NOT_MEASURED_LINE_COLOUR);
     expect(expr[0]).toBe('case');
-    expect(expr.at(-1)).toBe(PART_PERIOD_LINE_COLOUR);
+    expect(expr.at(-1)).toBe(NOT_MEASURED_LINE_COLOUR);
     const json = JSON.stringify(expr);
     expect(json).toContain(headwayToTierColor(6, 'default'));
     expect(json).toContain('"routeId"');
@@ -76,13 +76,13 @@ describe('the paint expressions: live colours, grey otherwise (CIV-6107)', () =>
   });
 
   it('a picked route colours by its slower direction, whatever the direction', () => {
-    const expr = buildLiveGapColourExpression(routes, PART_PERIOD_LINE_COLOUR);
+    const expr = buildLiveGapColourExpression(routes, NOT_MEASURED_LINE_COLOUR);
     expect(JSON.stringify(expr)).toContain(headwayToTierColor(12, 'default'));
     expect(JSON.stringify(expr)).not.toContain('"directionId"');
   });
 
   it('with no reading the colour is the grey alone, never a scheduled tier colour', () => {
-    expect(buildLiveGapColourExpression([], PART_PERIOD_LINE_COLOUR)).toBe(PART_PERIOD_LINE_COLOUR);
+    expect(buildLiveGapColourExpression([], NOT_MEASURED_LINE_COLOUR)).toBe(NOT_MEASURED_LINE_COLOUR);
     expect(buildLiveGapRankExpression([])).toBe(-1);
   });
 
@@ -117,7 +117,7 @@ describe('both pages, one path (CIV-6107 guard)', () => {
   it('the map paints the live colours only while Live is on, grey with no reading', () => {
     const styling = read('src/components/Interval/map/useRouteStyling.ts');
     expect(styling).toContain('liveRoutesOnly || liveGaps ? liveNetworkColours(liveGaps ?? {}, colorMode) : null');
-    expect(styling).toContain('buildLiveGapColourExpression(liveColours.directions, PART_PERIOD_LINE_COLOUR)');
+    expect(styling).toContain('buildLiveGapColourExpression(liveColours.directions, NOT_MEASURED_LINE_COLOUR)');
     // The scheduled section colours stand down in Live, so no scheduled colour shows as live.
     expect(styling).toContain("'route-segments-layer', 'selected-route-segments-layer'");
     expect(styling).toContain("liveRoutesOnly ? 'none' : 'visible'");
@@ -134,6 +134,6 @@ describe('both pages, one path (CIV-6107 guard)', () => {
     const legend = read('src/components/Interval/PersistentMapLegend.tsx');
     expect(legend).toContain('MAP_KEY_FREQUENCY_NOW');
     expect(legend).toContain('NOT_MEASURED_LABEL');
-    expect(legend).toContain('data-legend-not-measured');
+    expect(legend).toContain('live ? NOT_MEASURED_LABEL');
   });
 });

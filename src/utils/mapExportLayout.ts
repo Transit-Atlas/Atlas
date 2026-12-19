@@ -22,6 +22,8 @@ export const MAP_EXPORT_HEIGHT = DEFAULT_MAP_EXPORT_SIZE.height;
 export interface MapExportKeyEntry {
   color: string;
   label: string;
+  /** Set for a line the map draws faded: its own opacity. */
+  opacity?: number;
 }
 
 /** The selected route, shown beside the heading with its own line colour. */
@@ -184,6 +186,7 @@ export interface KeyCell {
   label: string;
   /** Missing for the key's title cell. */
   color?: string;
+  opacity?: number;
 }
 
 /** Text placed in layout units; the same plan serves every export size of one shape. */
@@ -252,11 +255,11 @@ export function planMapExport(text: MapExportText, portrait: boolean, measure: M
   const brandText = MAP_EXPORT_BRAND;
   const brandWidth = measure(brandText, BRAND_WEIGHT, m.brand.size);
   const keyWidth = portrait ? textWidth : textWidth - brandWidth - 40;
-  const cells: Array<{ width: number; label: string; color?: string }> = [];
+  const cells: Array<{ width: number; label: string; color?: string; opacity?: number }> = [];
   const key = text.key ?? [];
   if (key.length > 0 && text.keyTitle) cells.push({ width: m.key.pad * 2 + measure(text.keyTitle, KEY_WEIGHT, m.key.size), label: text.keyTitle });
   for (const entry of key) {
-    cells.push({ width: m.key.pad * 2 + measure(entry.label, KEY_WEIGHT, m.key.size), label: entry.label, color: entry.color });
+    cells.push({ width: m.key.pad * 2 + measure(entry.label, KEY_WEIGHT, m.key.size), label: entry.label, color: entry.color, opacity: entry.opacity });
   }
   const rows: KeyCell[][] = [];
   let x = 0;
@@ -269,7 +272,7 @@ export function planMapExport(text: MapExportText, portrait: boolean, measure: M
       x = 0;
     }
     const width = cell.width + (starts ? extra : 0);
-    rows[rows.length - 1].push({ x, width, textX: starts ? m.key.end : m.key.pad, label: cell.label, color: cell.color });
+    rows[rows.length - 1].push({ x, width, textX: starts ? m.key.end : m.key.pad, label: cell.label, color: cell.color, opacity: cell.opacity });
     x += width;
   }
   for (const row of rows) row[row.length - 1].width += m.key.end - m.key.pad;

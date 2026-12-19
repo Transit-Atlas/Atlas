@@ -134,7 +134,7 @@ export const MAP_BADGE = 'flex items-center gap-1.5 bg-[var(--bg-panel)] backdro
 export const MAP_KEY_PILL = 'flex w-max max-w-full items-stretch overflow-hidden rounded-full';
 /** Its white part: MAP_BADGE's surface and border, on the left end only, meeting the first colour in a straight edge.
  *  Where a phone has no room for it all, the unit drops under the word, so the last colour is never cut off. */
-export const MAP_KEY_PILL_HEADING = 'flex min-w-min flex-wrap content-center items-center gap-x-[0.3em] leading-none rounded-l-full border border-r-0 border-[var(--border-primary)] bg-[var(--bg-panel)] backdrop-blur-md pl-3 max-sm:pl-2.5 pr-2 max-[24.3125rem]:pr-1 text-xs whitespace-nowrap text-[var(--text-muted)]';
+export const MAP_KEY_PILL_HEADING = 'flex min-w-min flex-wrap content-center items-center gap-x-[0.3em] leading-none rounded-l-full border border-r-0 border-[var(--border-primary)] bg-[var(--bg-panel)] backdrop-blur-md pl-3 max-sm:pl-2.5 pr-2 max-[24.3125rem]:pr-0.5 text-xs whitespace-nowrap text-[var(--text-muted)]';
 export const MAP_BADGE_COUNT = 'text-xs font-black text-[var(--text-primary)]';
 /**
  * A 44px tap area on phones for a control drawn smaller (a 25px pill), without changing how it looks: an invisible

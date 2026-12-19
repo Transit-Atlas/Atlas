@@ -13,6 +13,7 @@ import { legendLayoutProblems, type LegendBoxes } from './mapLegendLayoutRules';
 const FORMS = [
   { name: 'phone', viewport: { width: 390, height: 844 } },
   { name: 'small phone', viewport: { width: 360, height: 780 } },
+  { name: 'smallest phone', viewport: { width: 320, height: 640 } },
   { name: 'desktop', viewport: { width: 1350, height: 940 } },
 ] as const;
 
@@ -39,12 +40,14 @@ async function main() {
       const boxes = await page.evaluate(`(() => {
         const r = el => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
         const bar = document.querySelector('[data-legend-bar]');
+        // On the smallest phones the faded step isn't in the pill; the line shows above it instead.
+        const shown = el => el.getBoundingClientRect().width > 0;
         return {
           card: r(bar.closest('[data-map-overlay="legend"]')),
           pill: r(bar.closest('[data-legend-pill]')),
           rounded: [...bar.querySelectorAll('[data-legend-step]')].flatMap(el => [el, el.parentElement]).some(el => getComputedStyle(el).borderRadius !== '0px'),
-          steps: [...bar.querySelectorAll('[data-legend-step]')].map(r),
-          numbers: [...bar.querySelectorAll('[data-legend-number]')].map(el => ({ ...r(el), text: el.textContent || '' })),
+          steps: [...bar.querySelectorAll('[data-legend-step]')].filter(shown).map(r),
+          numbers: [...bar.querySelectorAll('[data-legend-number]')].filter(shown).map(el => ({ ...r(el), text: el.textContent || '' })),
           viewportWidth: window.innerWidth,
         };
       })()`) as LegendBoxes;

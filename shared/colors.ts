@@ -93,6 +93,11 @@ export function readableTextOn(hex: string): string {
   return 1.05 / (l + 0.05) >= (l + 0.05) / 0.059 ? TEXT_ON_DARK : TEXT_ON_LIGHT;
 }
 
+/** How strong a faded key step's fill must be before its words take the fill's contrast colour instead of the panel's (CIV-4910). */
+export const FADED_STEP_SOLID_FROM = 0.7;
+/** The words on a key step filled with a colour at an opacity: by contrast on a strong fill, null (the panel's own text) on a faint one. */
+export const readableTextOnFaded = (hex: string, opacity: number): string | null => (opacity >= FADED_STEP_SOLID_FROM ? readableTextOn(hex) : null);
+
 /** Flat line color for Night Service view — every visible route already passed the
  * nightService filter, so (unlike headway) there's no tier to express, just one color. */
 export function branchStackColor(index: number): string {
