@@ -15,15 +15,8 @@ import { AI_EXAMPLE_EXCHANGE, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '.
  * reads this file and fails on a typed name or on setup and planning jargon.
  */
 
-/** About's Where / When / How often cards (CIV-1206 D), moved here from AboutPage.tsx unchanged. */
-export const ABOUT_QUESTIONS = [
-  { title: 'Where', body: 'See the routes and places connected by a network.' },
-  { title: 'When', body: 'See what still runs in the morning, evening or overnight.' },
-  { title: 'How often', body: 'Compare scheduled frequency without opening a schedule.' },
-] as const;
-
 /**
- * CIV-6351 / CIV-6353: two big feature cards under Where / When / How often, the shared FeatureCard the dev homepage's product
+ * CIV-6351 / CIV-6353: the public home page's big feature cards, the shared FeatureCard the dev homepage's product
  * cards use (Ryan, 2026-12-18: "I thought we could add a couple big card style cards like on the dev homepage instead of the
  * minis ngl"). Their lines are the marketing panel's top picks, settled by Editorial under CIV-4304 (Atlas-Internal 9431bdf):
  * Compare (Ryan, 2026-12-17: "We could mention Compare mode"), with the "Try it" link (TRY_IT_LABEL, CIV-1999), computers and
@@ -32,6 +25,10 @@ export const ABOUT_QUESTIONS = [
  */
 export const ABOUT_COMPARE_CARD = { title: 'Side by side', body: 'Put two maps side by side, each with its own day and time.' } as const;
 export const ABOUT_BORDERS_CARD = { title: 'Borders don’t stop the map', body: 'See routes across agency borders on one map, not just one agency’s.' } as const;
+/** CIV-6351 (Ryan, 2026-12-18: "Why the minis still if we have the big ones now", "Could we not think of something to put in a
+ *  third card"): the third big card, in place of the Where / When / How often minis. It folds When and How often into one card
+ *  (Where lives in the borders card), the schedule map only. Words settled by Editorial (2026-12-18). */
+export const ABOUT_ANY_TIME_CARD = { title: 'Any time, any day', body: 'See how often each route is scheduled to run, from the morning rush to overnight, on any day.' } as const;
 
 /** About's research section heading, moved here from AboutPage.tsx unchanged ("Explore Our Research"). */
 export const ABOUT_RESEARCH_HEADING = `Explore Our ${PAGE_NAMES.research}`;
