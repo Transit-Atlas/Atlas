@@ -83,12 +83,13 @@ jobs:
             printf '%s' "$head" | grep -qi '^x-robots-tag: noindex' || { echo "::error::$path answers without noindex"; exit 1; }
             echo "$path: loads, noindex"
           done
-      # CIV-6008: every address vercel.json names answers the same here as on the live site (status, redirect, headers).
-      - name: Compare with the live site
+      # CIV-6008: every address vercel.json names answers here as vercel.json says (status, redirect, headers), against
+      # this build's files. The live site can't be read by a script (Vercel's bot checkpoint answers 429).
+      - name: Check every address against vercel.json
         id: compare
         if: steps.deploy.outcome == 'success'
         continue-on-error: ${{ inputs.report_only == true }}
-        run: npx tsx scripts/ops/site-compare.ts --test "$SITE_TEST_URL"
+        run: npx tsx scripts/ops/site-compare.ts --expect dist --test "$SITE_TEST_URL"
       - name: Say the Cloudflare copy is behind or differs (daily deploy; never fails it)
         if: ${{ always() && inputs.report_only == true && (steps.deploy.outcome == 'failure' || steps.check.outcome == 'failure' || steps.compare.outcome == 'failure') }}
         run: echo "::warning::The Cloudflare copy of the site failed to deploy or answers differently from the live site; see the steps above (CIV-6010)."
