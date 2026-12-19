@@ -30,7 +30,7 @@ const out = arg('--out');
 const dir = arg('--dir');
 const only = new Set((arg('--slugs') ?? '').split(',').filter(Boolean));
 
-type Json = { features?: GeoJSON.Feature[]; releaseId?: string } | null;
+type Json = { features?: GeoJSON.Feature[]; releaseId?: string; agencyReuse?: Record<string, string> } | null;
 
 /** CIV-3971: read a bucket key through the R2 API (read-only GET) when keys are set, else the public URL. */
 async function getKey(key: string): Promise<Json> {
