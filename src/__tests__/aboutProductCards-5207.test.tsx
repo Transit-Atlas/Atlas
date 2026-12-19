@@ -30,7 +30,7 @@ describe('the public home page\'s big cards are the shared feature card (CIV-635
     expect(section).not.toMatch(/<Card\b|grid-cols-|aspect-/);
     expect(src).toMatch(/ABOUT_BORDERS_CARD, picture: 'card-agency'/);
     expect(src).toMatch(/ABOUT_COMPARE_CARD, picture: 'card-compare'/);
-    expect(src).toMatch(/ABOUT_ANY_TIME_CARD, picture: 'card-frequency'/);
+    expect(src).toMatch(/ABOUT_ANY_TIME_CARD, picture: 'card-dayweek'/);
     expect(src).not.toMatch(/data-compare-card|compareCardColour/);
   });
   // CIV-6351 (Ryan, 2026-12-18: "Why the minis still if we have the big ones now"): no Where / When / How often minis are left,

@@ -65,11 +65,11 @@ export default function AboutPage() {
   const compareCard = phoneModeFlags(useMediaQuery(PHONE_MEDIA_QUERY)).compareMode;
   // CIV-6351 / CIV-6353: the public home page's big feature cards, in page order from the map's pastel (CIV-5550 rule 3). The
   // pictures are the planners and researchers pages' own (agency borders: three agencies on one map; Compare: two maps;
-  // Any time, any day: the "Every 15 min or better" map).
+  // Any time, any day: the For Planners page's weekday overnight map, labelled with its day and time).
   const bigCards = [
     { ...ABOUT_BORDERS_CARD, picture: 'card-agency', href: HOME_PATH, link: MAP_LINK },
     ...(compareCard ? [{ ...ABOUT_COMPARE_CARD, picture: 'card-compare', href: COMPARE_PATH, link: TRY_IT_LABEL }] : []),
-    { ...ABOUT_ANY_TIME_CARD, picture: 'card-frequency', href: HOME_PATH, link: MAP_LINK },
+    { ...ABOUT_ANY_TIME_CARD, picture: 'card-dayweek', href: HOME_PATH, link: MAP_LINK },
   ];
   const bigColours = featureCardColours(tiers, bigCards.map(() => false), 'map');
   return (
