@@ -167,8 +167,8 @@ describe('GA reports count the public site only (CIV-6011)', () => {
   it('adds the host filter alone, or beside a report\'s own filter', async () => {
     const { publicSiteOnly, moreRequests } = await import('../analytics');
     const host = { filter: { fieldName: 'hostName', stringFilter: { value: 'www.transitatlas.fyi' } } };
-    expect(publicSiteOnly({ metrics: [] }).dimensionFilter).toEqual(host);
+    expect((publicSiteOnly({ metrics: [] }) as { dimensionFilter: unknown }).dimensionFilter).toEqual(host);
     const own = moreRequests(28)[0].dimensionFilter;
-    expect(publicSiteOnly(moreRequests(28)[0]).dimensionFilter).toEqual({ andGroup: { expressions: [host, own] } });
+    expect((publicSiteOnly(moreRequests(28)[0]) as { dimensionFilter: unknown }).dimensionFilter).toEqual({ andGroup: { expressions: [host, own] } });
   });
 });

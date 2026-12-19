@@ -72,9 +72,10 @@ interface GaReport { rows?: { dimensionValues?: { value: string }[]; metricValue
  * CIV-6011: beta shares the public site's Google Analytics property, so every report counts the public site's host only
  * (its own filter, if any, still applies).
  */
-export function publicSiteOnly<R extends { dimensionFilter?: unknown }>(request: R): R & { dimensionFilter: unknown } {
+export function publicSiteOnly(request: object): object {
   const host = { filter: { fieldName: 'hostName', stringFilter: { value: new URL(SITE_URL).hostname } } };
-  return { ...request, dimensionFilter: request.dimensionFilter ? { andGroup: { expressions: [host, request.dimensionFilter] } } : host };
+  const own = (request as { dimensionFilter?: unknown }).dimensionFilter;
+  return { ...request, dimensionFilter: own ? { andGroup: { expressions: [host, own] } } : host };
 }
 
 /**
@@ -219,7 +220,7 @@ function writeCache(read: GoodRead): void {
 /** One read of every window from Google, one batch at a time (GA limits how many run at once). */
 async function readGoogle(sa: ServiceAccount, property: string): Promise<AnalyticsWindow[]> {
   const token = await accessToken(sa);
-  const batch = async (all: { dimensionFilter?: unknown }[]) => {
+  const batch = async (all: object[]) => {
     const requests = all.map(publicSiteOnly);
     const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:batchRunReports`, {
       method: 'POST',
