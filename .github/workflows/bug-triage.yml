@@ -57,7 +57,16 @@ jobs:
           ATLAS_MCP_URL_BUG_TRIAGE: ${{ secrets.ATLAS_MCP_URL_BUG_TRIAGE }}
           ISSUE: ${{ github.event.issue.number || inputs.issue }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend.jsonl
         run: |
           args=(--issue "$ISSUE")
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           npx tsx scripts/agents/bug-triage.ts "${args[@]}"
+
+      - name: Record API spend
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend.jsonl

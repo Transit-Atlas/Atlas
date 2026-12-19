@@ -2,11 +2,16 @@
  * Local only (CIV-5812): the Build stats page's token counts, read from the AI chats' logs on this Mac by a scheduled job
  * (CIV-6006: scripts/ops/save-build-stats.ts) and saved for the page. Reads only token counts and timestamps; no log text leaves this process. A file is read again only when its size
  * or time changes, so later loads are quick.
- *   Claude: ~/.claude/projects/<Atlas folder>/**.jsonl (sessions and their helpers), each answer counted once by its id.
+ *   Claude: ~/.claude/projects/<folder>/**.jsonl (sessions and their helpers), each answer counted once by its id.
  *   Codex: ~/.codex/sessions/**.jsonl, the change in each session's running total.
  *   Gemini: ~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript_full.jsonl, each step's counts.
  *   Muse (CIV-5874): ~/.local/share/muse/sessions/<year>/…/session.jsonl (sessions and their subagents), each model call
  *   counted once by its record id: the model's own steps and its approval reviewer's.
+ * A session counts only when it worked on Atlas (shared/buildStats.ts atlasSessionCounts): it ran in an Atlas folder, or it
+ * used the Atlas MCP server. Where each tool keeps that evidence: Claude its project folder (and its MCP tool calls), Codex
+ * the session's first-line cwd and its MCP calls, Gemini its MCP calls' server name (its transcripts hold no folder), Muse
+ * its workspace_root in ~/.local/share/muse/session-index.db and its MCP calls. Tokens from sessions with neither are left
+ * out and reported as unplaced; their log text is never read beyond these identifiers and paths.
  * The tools delete old logs (Claude Code after 30 days), so every read also saves the day totals to a lasting file on this
  * Mac (BUILD_STATS_LEDGER, outside git); a day whose logs are gone keeps its saved total, never recomputed lower.
  */
@@ -15,7 +20,10 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { execFileSync } from 'node:child_process';
-import { buildStatsDay, claudeChatName, launcherChats, joinedMinutes, mergeWork, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type WorkCounts } from '../shared/buildStats.js';
+import { createRequire } from 'node:module';
+import { addTokens, atlasSessionCounts, buildStatsDay, claudeChatName, claudeFolderPath, isAtlasMcpName, launcherChats, joinedMinutes, mergeWork, NO_TOKENS, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type UnplacedTokens, type WorkCounts } from '../shared/buildStats.js';
+import { apiSpendFigure, parseSpendLines, type ApiSpendFigure, type SpendRecord } from '../shared/apiSpend.js';
+import { atlasInternalDir } from '../scripts/lib/atlasInternal.js';
 
 /** One counted answer or step: an id to count it once (Claude), its day, its time (ms, for busy time) and its tokens. */
 interface Entry { id?: string; day: string; at: number; tokens: TokenCounts }
@@ -103,6 +111,65 @@ export function museEntry(line: string): Entry | null {
   return null;
 }
 
+/** Where a session ran (its folder, when the tool records one) and whether it used the Atlas MCP server. Identifiers and paths only. */
+export interface SessionPlace { place: string | null; usedAtlasMcp: boolean }
+const NO_PLACE: SessionPlace = { place: null, usedAtlasMcp: false };
+
+/** Codex: the session's folder is the payload cwd on its first (session_meta) line; an MCP call's end record names the server. */
+export function codexPlace(lines: readonly string[]): SessionPlace {
+  let place: string | null = null, usedAtlasMcp = false;
+  for (const line of lines) {
+    if (!line.includes('"cwd"') && !line.includes('atlas-studio')) continue;
+    let d: { payload?: { cwd?: unknown; item?: { server?: unknown } } };
+    try { d = JSON.parse(line); } catch { continue; }
+    if (typeof d.payload?.cwd === 'string') place = d.payload.cwd;
+    if (typeof d.payload?.item?.server === 'string' && isAtlasMcpName(d.payload.item.server)) usedAtlasMcp = true;
+  }
+  return { place, usedAtlasMcp };
+}
+
+/** Gemini: its transcripts hold no folder; an MCP call's ServerName is the placement evidence. */
+export function geminiUsesAtlasMcp(line: string): boolean {
+  if (!line.includes('"ServerName"')) return false;
+  let d: { tool_calls?: Array<{ args?: { ServerName?: unknown } }> };
+  try { d = JSON.parse(line); } catch { return false; }
+  return (d.tool_calls ?? []).some(c => typeof c.args?.ServerName === 'string' && isAtlasMcpName(c.args.ServerName));
+}
+
+/** Muse: a tool-call entry names its MCP server. */
+export function museUsesAtlasMcp(line: string): boolean {
+  if (!line.includes('"server_name"')) return false;
+  let d: { payload?: { entries?: Array<{ server_name?: unknown; raw_tool_name?: unknown }> } };
+  try { d = JSON.parse(line); } catch { return false; }
+  return (d.payload?.entries ?? []).some(e =>
+    (typeof e.server_name === 'string' && isAtlasMcpName(e.server_name)) ||
+    (typeof e.raw_tool_name === 'string' && isAtlasMcpName(e.raw_tool_name)));
+}
+
+/** Claude: an MCP tool call names the tool mcp__atlas_studio__…, whatever folder the session ran in. */
+export function claudeUsesAtlasMcp(line: string): boolean {
+  if (!line.includes('mcp__atlas')) return false;
+  let d: { message?: { content?: Array<{ name?: unknown }> } };
+  try { d = JSON.parse(line); } catch { return false; }
+  return (d.message?.content ?? []).some(c => typeof c.name === 'string' && isAtlasMcpName(c.name));
+}
+
+/** Muse's session index: each session log's workspace_root, read-only; empty when the index cannot be read. */
+export function museWorkspaceRoots(home: string): Map<string, string> {
+  const out = new Map<string, string>();
+  try {
+    const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
+    const db = new DatabaseSync(join(home, '.local/share/muse/session-index.db'), { readOnly: true });
+    try {
+      for (const r of db.prepare('SELECT session_log_path, workspace_root FROM sessions WHERE workspace_root IS NOT NULL').all()) {
+        const path = r.session_log_path, root = r.workspace_root;
+        if (typeof path === 'string' && typeof root === 'string') out.set(path, root);
+      }
+    } finally { db.close(); }
+  } catch { return out; }
+  return out;
+}
+
 async function readLines(file: string, keep: (line: string) => boolean): Promise<string[]> {
   const out: string[] = [];
   const rl = createInterface({ input: createReadStream(file, 'utf8'), crlfDelay: Infinity });
@@ -139,6 +206,10 @@ const codexRead = async (file: string) => codexEntries(await readLines(file, l =
 const museRead = async (file: string) => (await readLines(file, l => l.includes('"usage"') && (l.includes('"model_completed"') || l.includes('"automated_review_completed"')))).map(museEntry).filter((e): e is Entry => e != null);
 const messageRead = async (file: string) => (await readLines(file, l => l.includes('"human"'))).map(claudeMessage).filter((m): m is { id: string; at: number } => m != null);
 const geminiRead = async (file: string) => (await readLines(file, l => l.includes('"output_tokens"'))).map(geminiEntry).filter((e): e is Entry => e != null);
+const codexPlaceRead = async (file: string): Promise<SessionPlace[]> => [codexPlace(await readLines(file, l => l.includes('"cwd"') || l.includes('atlas-studio')))];
+const geminiPlaceRead = async (file: string): Promise<SessionPlace[]> => [{ place: null, usedAtlasMcp: (await readLines(file, l => l.includes('"ServerName"'))).some(geminiUsesAtlasMcp) }];
+const musePlaceRead = async (file: string): Promise<SessionPlace[]> => [{ place: null, usedAtlasMcp: (await readLines(file, l => l.includes('"server_name"'))).some(museUsesAtlasMcp) }];
+const claudePlaceRead = async (file: string): Promise<SessionPlace[]> => [{ place: null, usedAtlasMcp: (await readLines(file, l => l.includes('mcp__atlas'))).some(claudeUsesAtlasMcp) }];
 
 /**
  * Adds entries into days keyed by tool, chat and day; Claude answers seen before (a resumed session repeats them) count once.
@@ -160,12 +231,18 @@ export const BUILD_STATS_LEDGER = join(homedir(), '.atlas/build-stats-ledger.jso
 
 const dayKey = (d: TokenDay) => `${d.tool}|${d.chat ?? ''}|${d.day}`;
 
-/** Saved rows plus fresh ones: a fresh row replaces its saved one only when it counts at least as much (logs only shrink). */
-export function mergeLedger(saved: readonly TokenDay[], fresh: readonly TokenDay[]): TokenDay[] {
-  const out = new Map(saved.map(d => [dayKey(d), d]));
+/**
+ * Saved rows plus fresh ones: a fresh row replaces its saved one only when it counts at least as much (logs only shrink),
+ * except on a day whose logs were recounted (countedDays: a fresh read of that day exists): there the recount stands even
+ * when lower, and a saved row with no fresh row drops, because sessions left out as unplaced must not stay counted.
+ */
+export function mergeLedger(saved: readonly TokenDay[], fresh: readonly TokenDay[], countedDays: readonly string[] = []): TokenDay[] {
+  const counted = new Set(countedDays);
+  const out = new Map<string, TokenDay>();
+  for (const d of saved) if (!counted.has(dayKey(d))) out.set(dayKey(d), d);
   for (const d of fresh) {
     const old = out.get(dayKey(d));
-    if (!old || tokenTotal(d.tokens) >= tokenTotal(old.tokens)) out.set(dayKey(d), d);
+    if (!old || counted.has(dayKey(d)) || tokenTotal(d.tokens) >= tokenTotal(old.tokens)) out.set(dayKey(d), d);
   }
   return [...out.values()].sort((a, b) => a.day.localeCompare(b.day) || dayKey(a).localeCompare(dayKey(b)));
 }
@@ -185,15 +262,40 @@ function writeJson(file: string, value: unknown) {
   renameSync(`${file}.tmp`, file);
 }
 
+/**
+ * What the AI jobs spent on the Claude API, from this Mac's Atlas-Internal copy: fetch first, then read
+ * records/api-spend/*.jsonl on origin/main (the working copy is never touched); when git can't answer,
+ * read the copy's files. Null when no run has been recorded.
+ */
+export function readApiSpend(home = homedir(), dir = atlasInternalDir(home)): ApiSpendFigure | null {
+  const fromGit = (): SpendRecord[] | null => {
+    try {
+      execFileSync('git', ['-C', dir, 'fetch', '--quiet'], { stdio: 'ignore', timeout: 60_000 });
+      const names = execFileSync('git', ['-C', dir, 'ls-tree', '-r', '--name-only', 'origin/main', '--', 'records/api-spend'], { encoding: 'utf8', timeout: 60_000 })
+        .split('\n').filter(n => n.endsWith('.jsonl'));
+      if (!names.length) return null;
+      const records = names.flatMap(n => parseSpendLines(execFileSync('git', ['-C', dir, 'show', `origin/main:${n}`], { encoding: 'utf8', timeout: 60_000 })));
+      return records.length ? records : null;
+    } catch { return null; }
+  };
+  const fromFiles = (): SpendRecord[] => {
+    const base = join(dir, 'records/api-spend');
+    if (!existsSync(base)) return [];
+    return readdirSync(base).filter(n => n.endsWith('.jsonl')).sort()
+      .flatMap(n => { try { return parseSpendLines(readFileSync(join(base, n), 'utf8')); } catch { return []; } });
+  };
+  return apiSpendFigure(fromGit() ?? fromFiles());
+}
+
 /** Reads the logs, saves the merged totals and returns them. */
-export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER, commits: () => string[] = commitDays): Promise<BuildStatsResponse> {
+export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER, commits: () => string[] = commitDays, spend: () => ApiSpendFigure | null = () => readApiSpend(home)): Promise<BuildStatsResponse> {
   const fresh = await readLogs(home);
   const saved = readLedger(ledger);
-  const days = mergeLedger(saved.days, fresh.days);
+  const days = mergeLedger(saved.days, fresh.days, fresh.countedDays);
   // A day's work once counted stays after its log is deleted.
   const work = mergeWork(saved.work, fresh.work);
   writeJson(ledger, { days, work });
-  return { readAt: new Date().toISOString(), days, work: workDays(work, commits()), launcherChats: readLauncherChats(home) };
+  return { readAt: new Date().toISOString(), days, unplaced: fresh.unplaced, work: workDays(work, commits()), launcherChats: readLauncherChats(home), apiSpend: spend() };
 }
 
 /** CIV-5968: the fresh logs' work counts by day: Ryan's joined messages, each chat's joined busy time summed, his message count. */
@@ -206,39 +308,72 @@ export function workCounts(yours: readonly number[], busy: ReadonlyMap<string, r
   return [...out.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 
-async function readLogs(home: string): Promise<{ days: TokenDay[]; work: WorkCounts[] }> {
+async function readLogs(home: string): Promise<{ days: TokenDay[]; unplaced: UnplacedTokens[]; countedDays: string[]; work: WorkCounts[] }> {
   const days = new Map<string, TokenDay>();
   const busy = new Map<string, number[]>();
   const yours = new Map<string, number>();
+  const counted = new Set<string>();
+  const unplaced = new Map<BuildStatsTool, TokenCounts>();
+  // Sessions are collected first, then counted ones are added before unplaced ones, so an answer a placed session and an
+  // unplaced one both repeat counts as placed. Counted days are marked either way (their logs were recounted).
+  const sessions: Array<{ tool: BuildStatsTool; chat: string | undefined; busyKey: string; entries: Entry[]; counts: boolean; seen?: Set<string> }> = [];
+  const addSession = (tool: BuildStatsTool, chat: string | undefined, busyKey: string, entries: readonly Entry[], counts: boolean, seen?: Set<string>) => {
+    sessions.push({ tool, chat, busyKey, entries: [...entries], counts, seen });
+  };
   const projects = join(home, '.claude/projects');
   const seen = new Set<string>();
   if (existsSync(projects)) {
     for (const folder of readdirSync(projects)) {
       const chat = claudeChatName(folder);
-      if (!chat) continue;
+      const folderCounts = atlasSessionCounts(claudeFolderPath(folder), false);
       for (const f of jsonlFiles(join(projects, folder))) {
-        addDays(days, busy, `Claude|${chat}`, 'Claude', chat, await entriesOf(f, claudeRead), seen);
-        for (const m of await entriesOf(f, messageRead, 'messages')) yours.set(m.id, m.at);
+        // An Atlas folder counts whatever it called; other folders count only a session that used the Atlas MCP server.
+        const counts = folderCounts || ((await entriesOf(f, claudePlaceRead, 'place'))[0] ?? NO_PLACE).usedAtlasMcp;
+        addSession('Claude', chat ?? undefined, chat ? `Claude|${chat}` : f, await entriesOf(f, claudeRead), counts, seen);
+        if (chat) for (const m of await entriesOf(f, messageRead, 'messages')) yours.set(m.id, m.at);
       }
     }
   }
-  for (const f of jsonlFiles(join(home, '.codex/sessions'))) addDays(days, busy, f, 'Codex', undefined, await entriesOf(f, codexRead));
+  for (const f of jsonlFiles(join(home, '.codex/sessions'))) {
+    const p = (await entriesOf(f, codexPlaceRead, 'place'))[0] ?? NO_PLACE;
+    addSession('Codex', undefined, f, await entriesOf(f, codexRead), atlasSessionCounts(p.place, p.usedAtlasMcp));
+  }
   const brain = join(home, '.gemini/antigravity-cli/brain');
   if (existsSync(brain)) {
     for (const id of readdirSync(brain)) {
       const f = join(brain, id, '.system_generated/logs/transcript_full.jsonl');
-      if (existsSync(f)) addDays(days, busy, f, 'Gemini', undefined, await entriesOf(f, geminiRead));
+      if (!existsSync(f)) continue;
+      const p = (await entriesOf(f, geminiPlaceRead, 'place'))[0] ?? NO_PLACE;
+      addSession('Gemini', undefined, f, await entriesOf(f, geminiRead), atlasSessionCounts(p.place, p.usedAtlasMcp));
     }
   }
   // Muse: every year folder of its sessions (subagents sit inside their session's folder); its view snapshots are left out.
   const muse = join(home, '.local/share/muse/sessions');
   if (existsSync(muse)) {
     const museSeen = new Set<string>();
+    const roots = museWorkspaceRoots(home);
     for (const year of readdirSync(muse).filter(n => /^\d{4}$/.test(n))) {
-      for (const f of jsonlFiles(join(muse, year))) addDays(days, busy, f.replace(/\/subagent\/.*$/, ''), 'Muse', undefined, await entriesOf(f, museRead), museSeen);
+      for (const f of jsonlFiles(join(muse, year))) {
+        const p = (await entriesOf(f, musePlaceRead, 'place'))[0] ?? NO_PLACE;
+        const place = roots.get(f) ?? roots.get(f.replace(/\/subagent\/.*$/, '/session.jsonl')) ?? null;
+        addSession('Muse', undefined, f.replace(/\/subagent\/.*$/, ''), await entriesOf(f, museRead), atlasSessionCounts(place, p.usedAtlasMcp), museSeen);
+      }
     }
   }
-  return { days: [...days.values()], work: workCounts([...yours.values()], busy) };
+  for (const s of sessions) for (const e of s.entries) counted.add(`${s.tool}|${s.chat ?? ''}|${e.day}`);
+  for (const s of sessions.filter(s => s.counts)) addDays(days, busy, s.busyKey, s.tool, s.chat, s.entries, s.seen);
+  for (const s of sessions.filter(s => !s.counts)) {
+    for (const e of s.entries) {
+      if (s.seen && e.id) { if (s.seen.has(e.id)) continue; s.seen.add(e.id); }
+      unplaced.set(s.tool, addTokens(unplaced.get(s.tool) ?? NO_TOKENS, e.tokens));
+    }
+  }
+  return {
+    days: [...days.values()],
+    unplaced: [...unplaced].map(([tool, tokens]) => ({ tool, tokens })).filter(u => tokenTotal(u.tokens) > 0),
+    countedDays: [...counted],
+    work: workCounts([...yours.values()], busy),
+  };
 }
 
 /** CIV-5969: the Atlas launcher's chat list (the one source for chat families); none when the launcher can't be read. */

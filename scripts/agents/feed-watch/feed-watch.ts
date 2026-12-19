@@ -26,6 +26,7 @@ import { agencyTodayYmd } from '../../../shared/feedAvailability.js';
 import { hasLeakedMarkup, runAgent, SONNET_MODEL, type RunAgentResult } from '../lib/claude.js';
 import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear.js';
 import { runSummaryLines, writeSummary } from '../lib/summary.js';
+import { recordSpend } from '../lib/spend.js';
 import { lineEvidence, readTables, heldFeedTargets, type FeedEvidence, type WatchTarget } from './evidence.js';
 
 /** Caps: agencies per run, turns and output tokens per agency, and dollars per run. */
@@ -200,6 +201,7 @@ async function main(): Promise<void> {
   const linear = dryRun ? null : new LinearClient(process.env.LINEAR_API_KEY_FEED_WATCH ?? '');
   const client = dryRun ? null : new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY_FEED_WATCH });
   let spent = 0;
+  const results: RunAgentResult[] = [];
   const outcome: string[] = ['| Agency | Verdict | Linear | Cost |', '|---|---|---|---|'];
   const runs: string[] = [];
   for (const target of targets.slice(0, LIMITS.agencies)) {
@@ -232,6 +234,7 @@ async function main(): Promise<void> {
       continue;
     }
     spent += result.costUsd;
+    results.push(result);
     runs.push(...runSummaryLines('feed-watch', target.slug, result), '');
     const finding = result.json as Finding | null;
     if (!finding?.verdict) { outcome.push(`| ${target.slug} | no answer (${result.stopReason}) | | $${result.costUsd.toFixed(4)} |`); continue; }
@@ -250,6 +253,7 @@ async function main(): Promise<void> {
       : { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: issue.title, description: issue.description, labels: issue.labels, state: issue.state });
     outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | ${created.identifier} | $${result.costUsd.toFixed(4)} |`);
   }
+  recordSpend('feed-watch', results, { runUrl: runUrl ?? null });
   writeSummary([...summary, ...outcome, '', `Run cost: $${spent.toFixed(4)}`, '', ...runs]);
 }
 

@@ -48,3 +48,5 @@ jobs:
           args=(--limit "$LIMIT")
           if [ "$POST" != "true" ]; then args+=(--dry-run); fi
           npx tsx scripts/audit/find-expired-feed-links.ts "${args[@]}"
+          # No spend record from this hand-run test: its guard (find-expired-feed-links.test.ts) holds it to two
+          # secrets and no expressions after the run step. The weekly refresh-feeds run records this job's spend.
