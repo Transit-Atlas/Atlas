@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COMPARED_HEADERS, PREVIEW_BOT, differences, probes } from '../ops/site-compare';
+import { COMPARED_HEADERS, PREVIEW_BOT, differences, expected, expectationMisses, probes } from '../ops/site-compare';
 
 // CIV-6008: the Cloudflare copy is checked against the live site at every address vercel.json names.
 describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
@@ -22,5 +22,21 @@ describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
     const same = { status: 200, headers: { 'content-type': 'text/html' } };
     expect(differences(same, same)).toEqual([]);
     expect(differences({ status: 308, headers: { location: '/a' } }, { status: 307, headers: { location: '/b' } })).toEqual(['status 308 vs 307', 'location: /a vs /b']);
+  });
+
+  it('with the live site unreadable by scripts, checks each address against what vercel.json says, given the built files', () => {
+    const files = new Set(['/about/index.html', '/app.html', '/robots.txt', '/assets/index-AbCdEf12.js']);
+    const has = (p: string) => files.has(p);
+    const redirect = list.find(p => /^\/docs\/?$/.test(p.path))!;
+    expect(expected(redirect, has)).toMatchObject({ status: 301, headers: { location: '/about/docs' } });
+    expect(expected({ path: '/about' }, has).status).toBe(200);
+    expect(expected({ path: '/about/' }, has).status).toBe(200);
+    expect(expected({ path: '/no/such/page' }, has).status).toBe(404);
+    expect(expected({ path: '/' }, has).status).toBe(200);
+    expect(expected({ path: '/api/version' }, has)).toMatchObject({ anyStatusBelow: 500 });
+    expect(expected({ path: '/assets/index-AbCdEf12.js' }, has).headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    const want = expected({ path: '/robots.txt' }, has);
+    expect(expectationMisses(want, { status: 200, headers: { ...want.headers, 'content-type': 'text/plain' } })).toEqual([]);
+    expect(expectationMisses(want, { status: 404, headers: {} })[0]).toBe('status 404, expected 200');
   });
 });
