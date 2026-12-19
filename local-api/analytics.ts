@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { analyticsFailureReason, ANALYTICS_ACTION_ROWS, ANALYTICS_FRESH_HOURS, ANALYTICS_RANGES, ANALYTICS_REGION_ROWS, ENGAGED_EVENTS, GA_AUTOMATIC_EVENTS, ANALYTICS_TOP_ROWS, TILE_MAP_COUNTRIES, type AnalyticsDay, type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow } from '../shared/analyticsReport.js';
+import { SITE_URL } from '../shared/rules/paths.js';
 import { ANALYTICS_FILTER_ROWS, FILTER_CHANGED_EVENT, FILTER_NAME_DIMENSION, FILTER_VALUE_DIMENSION } from '../shared/analyticsFilters.js';
 
 const CREDENTIALS = join(homedir(), 'Developer/Credentials');
@@ -66,6 +67,15 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
 }
 
 interface GaReport { rows?: { dimensionValues?: { value: string }[]; metricValues: { value: string }[] }[] }
+
+/**
+ * CIV-6011: beta shares the public site's Google Analytics property, so every report counts the public site's host only
+ * (its own filter, if any, still applies).
+ */
+export function publicSiteOnly<R extends { dimensionFilter?: unknown }>(request: R): R & { dimensionFilter: unknown } {
+  const host = { filter: { fieldName: 'hostName', stringFilter: { value: new URL(SITE_URL).hostname } } };
+  return { ...request, dimensionFilter: request.dimensionFilter ? { andGroup: { expressions: [host, request.dimensionFilter] } } : host };
+}
 
 /**
  * The five reports for one window (batchRunReports' limit): totals for the window and the one before it, top pages by
@@ -209,7 +219,8 @@ function writeCache(read: GoodRead): void {
 /** One read of every window from Google, one batch at a time (GA limits how many run at once). */
 async function readGoogle(sa: ServiceAccount, property: string): Promise<AnalyticsWindow[]> {
   const token = await accessToken(sa);
-  const batch = async (requests: unknown[]) => {
+  const batch = async (all: { dimensionFilter?: unknown }[]) => {
+    const requests = all.map(publicSiteOnly);
     const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:batchRunReports`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
