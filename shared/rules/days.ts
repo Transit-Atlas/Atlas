@@ -24,6 +24,18 @@ export const DAYS_SUNDAY_FIRST: DayName[] = ['Sunday', 'Monday', 'Tuesday', 'Wed
 /** Short day labels, Monday first ("Mon–Fri"). */
 export const SHORT_DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
+/** "Mon–Thu", "Fri–Sat", "Mon–Thu, Sat": runs of consecutive days (0 = Monday), joined. */
+export function weekDaysLabel(days: readonly number[]): string {
+  const sorted = [...days].sort((a, b) => a - b);
+  const runs: number[][] = [];
+  for (const day of sorted) {
+    const run = runs[runs.length - 1];
+    if (run && run[run.length - 1] === day - 1) run.push(day); else runs.push([day]);
+  }
+  if (sorted.length === 7) return 'Daily';
+  return runs.map(run => run.length === 1 ? SHORT_DAY_LABELS[run[0]] : `${SHORT_DAY_LABELS[run[0]]}–${SHORT_DAY_LABELS[run[run.length - 1]]}`).join(', ');
+}
+
 /** GTFS calendar.txt day columns, Monday first as the file lists them. */
 export const CALENDAR_DAY_FIELDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
 /** The same columns Sunday first, so Date.getDay() indexes it. */
