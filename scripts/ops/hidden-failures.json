@@ -16,6 +16,11 @@
     "Install": { "hides": 1, "why": "The commit step needs this step's output and fails the run without it." },
     "Roll up last week": { "hides": 1, "why": "The commit step needs this step's output and fails the run without it." }
   },
+  "cloudflare-site-test.yml": {
+    "Deploy to the test address": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." },
+    "Check the test address": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." },
+    "Compare with the live site": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." }
+  },
   "daily-feed-check.yml": {
     "Read the open refresh pull request's dates": { "hides": 1, "why": "Optional: without the dates, an agency may be refreshed twice." },
     "List held agencies ending soon or held over 14 days": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },

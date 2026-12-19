@@ -336,6 +336,18 @@ jobs:
   # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in
   # the refresh runs' MCP files step), so inside the deploy job it hit that job's 45-minute limit three nights running and
   # was cancelled. Here it has its own limit, after the deploy, and a slow or failed rebuild never cancels the deploy.
+
+  # CIV-6010 (the move off Vercel, CIV-6004): the Cloudflare copy of the site, built and deployed at the site's commit beside
+  # Vercel and compared with the live site, in parallel with the MCP files. Test address only (workers.dev); a failure
+  # warns and never fails the daily deploy.
+  cloudflare-site:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    uses: ./.github/workflows/cloudflare-site-test.yml
+    with:
+      ref: ${{ needs.deploy.outputs.sha }}
+      report_only: true
+    secrets: inherit
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.
