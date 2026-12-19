@@ -5,7 +5,7 @@ declare const __ATLAS_BUILD_ID__: string;
 interface ImportMetaEnv {
   /** CARTO basemap key, public and locked to Atlas's hosts in CARTO's dashboard. */
   readonly VITE_CARTO_BASEMAP_KEY?: string;
-  /** CIV-6007: 'cloudflare' leaves Vercel Analytics and Speed Insights out of the build; unset on Vercel. */
+  /** CIV-6007: 'cloudflare' leaves Vercel Analytics out of the build; unset on Vercel. */
   readonly VITE_SITE_HOST?: string;
   /** CIV-6007: where the map tiles come from, for the Cloudflare test copy only; unset means the public data address. */
   readonly VITE_PMTILES_PUBLIC_URL?: string;
