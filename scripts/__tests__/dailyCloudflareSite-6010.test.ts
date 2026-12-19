@@ -19,7 +19,7 @@ describe('the daily deploy keeps the Cloudflare copy on main (CIV-6010)', () => 
 
   it('the test-copy workflow builds the commit it is given and stamps that commit, failing a hand run on any difference', () => {
     const test = wf('cloudflare-site-test.yml');
-    expect(Object.keys(test.on.workflow_call?.inputs ?? {})).toEqual(['ref', 'report_only']);
+    expect(Object.keys(test.on.workflow_call?.inputs ?? {})).toEqual(['site', 'ref', 'report_only']);
     const steps = test.jobs.deploy.steps!;
     expect(steps[0].with?.ref).toBe('${{ inputs.ref || github.sha }}');
     const text = readFileSync('.github/workflows/cloudflare-site-test.yml', 'utf8');
@@ -27,5 +27,17 @@ describe('the daily deploy keeps the Cloudflare copy on main (CIV-6010)', () => 
     expect(text.match(/\$SITE_SHA/g)?.length).toBeGreaterThanOrEqual(2);
     for (const id of ['deploy', 'check', 'compare']) expect(steps.find(s => s.id === id)?.['continue-on-error']).toBe('${{ inputs.report_only == true }}');
     expect(steps.find(s => s.id === 'compare')?.run).toContain('scripts/ops/site-compare.ts');
+  });
+
+  it('also deploys the beta Worker in beta mode at the same commit (CIV-6011)', () => {
+    const job = wf('vercel-daily-deploy.yml').jobs['cloudflare-beta'];
+    expect(job.uses).toBe('./.github/workflows/cloudflare-site-test.yml');
+    expect(job.with).toEqual({ site: 'beta', ref: '${{ needs.deploy.outputs.sha }}', report_only: true });
+    const text = readFileSync('.github/workflows/cloudflare-site-test.yml', 'utf8');
+    expect(text).toContain('echo "VITE_ATLAS_MODE=beta"');
+    expect(text).toContain('WRANGLER_CONFIG=wrangler.beta.jsonc');
+    const beta = readFileSync('workers/atlas-site-test/wrangler.beta.jsonc', 'utf8');
+    expect(beta).toContain('"name": "atlas-site-beta"');
+    expect(beta).not.toMatch(/"routes?"|custom_domain/);
   });
 });
