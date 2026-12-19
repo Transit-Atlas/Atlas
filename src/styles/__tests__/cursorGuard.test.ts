@@ -71,6 +71,10 @@ const EXPECTED = [
   // and a summary, so the base rule already gives them the hand. Listed until those files are next touched.
   'components/ui/FigureTile.tsx::cursor-pointer',
   'pages/AnalyticsPage.tsx::cursor-pointer',
+  // Arrived on main after this branch (CIV-6368 replay): text that is not a control, where the browser would show the
+  // text cursor: a pill with no click of its own, and Live's stale-data badge on the map.
+  'components/ui/Pill.tsx::cursor-default',
+  'apps/live/routeReport.tsx::cursor-default',
 ].sort();
 
 describe('no component sets its cursor by hand', () => {

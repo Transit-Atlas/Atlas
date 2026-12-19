@@ -20,7 +20,7 @@ export default function ModeFilterPill({ label, count, selected, onClick, title,
   reason?: string;
 }) {
   return (
-    <Pill onClick={disabled ? undefined : onClick} selected={selected} title={disabled ? reason : title} aria-disabled={disabled || undefined} className={disabled ? 'px-2 !cursor-default hover:!bg-transparent opacity-50' : 'px-2'}>
+    <Pill onClick={disabled ? undefined : onClick} selected={selected} title={disabled ? reason : title} aria-disabled={disabled || undefined} className={disabled ? 'px-2 hover:!bg-transparent opacity-50' : 'px-2'}>
       {label}
       {!disabled && (
         /* The count in the top bar's tab style ("Live 9"): never bold (CIV-3320). */
