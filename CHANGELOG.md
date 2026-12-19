@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The privacy policy says what really counts visits**: it named Vercel Speed Insights, which was off, and said Google Analytics ran only on the public site; Speed Insights' leftover code is gone and the policy names the beta site too.
 - **Live splits its days like the map: Weekday, Saturday and Sunday**: Live's late figures and the MCP read Saturdays and Sundays apart instead of as one weekend, so Live and the map use the same days.
 - **Routes that run for only part of the chosen time now show on the map, as a plain grey line with its own step in the key, "Part of the time"**: a route like Chicago's 35, which runs until 12:10 AM on weekday Late, had no line at all.
 - **The dark map's streets are dimmer, and its place names stay as bright as before**: every route stands out more against the streets.
