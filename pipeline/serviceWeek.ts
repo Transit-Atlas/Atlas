@@ -29,6 +29,7 @@ import { applyAnalysisCriteria } from './transit-phase2.js';
 import { previousNightTailDays } from './previousNightTail.js';
 import { makeShapeCoverChecker } from './shapeCoverage.js';
 import { weekdayServiceDaysByRouteDir } from './terminalReadings.js';
+import { weekdayRunDaysByRouteDir } from './weekdayRunDays.js';
 import { fullRouteShapeKeys } from './fullRouteShapes.js';
 
 /** Local run date as YYYYMMDD. */
@@ -196,8 +197,10 @@ export function readServiceWeek(
   // A burst or stray-trip pattern is demoted to irregular only when other regular shapes already
   // draw its road (#732). Unknown geometry counts as not covered, so nothing is hidden blindly.
   const isShapeCovered = makeShapeCoverChecker(shapeById);
+  // CIV-6368: the part-week label's weekdays, read over the coming weeks (weekdayRunDays.ts).
+  const weekdayRunDays = weekdayRunDaysByRouteDir(gtfs, refDate);
   const analyze = options?.analysisCriteriaFn
-    ?? ((input: RawRouteDepartures[]) => applyAnalysisCriteria(input, undefined, undefined, weekdayServiceDays, isShapeCovered));
+    ?? ((input: RawRouteDepartures[]) => applyAnalysisCriteria(input, undefined, undefined, weekdayServiceDays, isShapeCovered, weekdayRunDays));
   const analyzed = analyze(raw);
   options?.onAnalysisResults?.(analyzed);
 

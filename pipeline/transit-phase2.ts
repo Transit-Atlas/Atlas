@@ -43,6 +43,11 @@ export function applyAnalysisCriteria(
      * (scripts and tests without geometry), nothing counts as covered and nothing is demoted.
      */
     isShapeCovered: (shapeId: string | undefined, coveringShapeIds: string[]) => boolean = () => false,
+    /**
+     * CIV-6368: the weekdays each route_id::dir runs on most weeks (weekdayRunDaysByRouteDir), for the label. When
+     * omitted (scripts and tests), the read week's own days are named where they agree with the part-week count.
+     */
+    weekdayRunDays?: ReadonlyMap<string, DayName[]>,
 ): AnalysisResult[] {
     const tailDays = previousNightTailDays(rawData);
     const rawWeekdays = new Map<string, Set<DayName>>();
@@ -445,7 +450,9 @@ export function applyAnalysisCriteria(
         // and still says which days). Only where the set agrees with the count the partial
         // decision read, so a supplied count that overrules the raw days publishes nothing.
         const directionWeekdays = rawWeekdays.get(`${entries[0].result.route}::${entries[0].result.dir}`);
-        const publishedWeekdayDays = dayType === 'Weekday' && directionWeekdays != null
+        const publishedWeekdayDays = weekdayRunDays
+            ? (dayType === 'Weekday' ? weekdayRunDays.get(`${entries[0].result.route}::${entries[0].result.dir}`) : undefined)
+            : dayType === 'Weekday' && directionWeekdays != null
             && directionWeekdays.size >= 1 && directionWeekdays.size < WEEKDAYS.length
             && directionWeekdays.size === routeDirWeekdays(entries[0].result.route, entries[0].result.dir)
             ? WEEKDAYS.filter(day => directionWeekdays.has(day))

@@ -1,0 +1,84 @@
+/**
+ * CIV-6368: the weekdays a part-week route direction runs on, for the "Thu–Fri only" label (#710) on cards, agency pages
+ * and the MCP. Read from the feed's calendar over WEEKDAY_LABEL_WEEKS weeks from the reference date, not from the one
+ * week the figures read, so a holiday or a semester's last week never reads as a part-week route:
+ *  - a weekday counts when any trip of the direction runs that date (CCTA 344's one Wednesday trip is a Wednesday; the
+ *    two-departure floor of weekdayServiceDaysByRouteDir is for tiers, not for naming days);
+ *  - the label is the set of weekdays most weeks share, and only where more than half the weeks share it (TTC 400,
+ *    running only Dec 21-Jan 3, and Cata 33, Mon-Tue only in the fall semester's last week, get none);
+ *  - only a set of one to four weekdays is published.
+ * A synthesized direction is a guess from shapes, so such routes are read as a whole (as weekdayServiceDaysByRouteDir).
+ */
+import type { GtfsData } from '../types/gtfs.js';
+import { WEEKDAYS, type DayName } from '../types/gtfs.js';
+import { dateToYmd } from '../shared/ymdDates.js';
+
+/** How many weeks from the reference date the weekday label reads. */
+export const WEEKDAY_LABEL_WEEKS = 8;
+
+const CALENDAR_FIELDS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+
+export function weekdayRunDaysByRouteDir(
+  gtfs: Pick<GtfsData, 'trips' | 'calendar' | 'calendarDates' | 'synthesizedDirectionRouteIds'>,
+  referenceDate: string,
+  weeks: number = WEEKDAY_LABEL_WEEKS,
+): Map<string, DayName[]> {
+  const start = new Date(Number(referenceDate.slice(0, 4)), Number(referenceDate.slice(4, 6)) - 1, Number(referenceDate.slice(6, 8)));
+  // Back to that week's Monday, so each week read is Monday to Friday.
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const added = new Map<string, Set<string>>();
+  const removed = new Set<string>();
+  for (const cd of gtfs.calendarDates ?? []) {
+    if (cd.exception_type === '1') { const s = added.get(cd.date) ?? new Set<string>(); s.add(cd.service_id); added.set(cd.date, s); }
+    else if (cd.exception_type === '2') removed.add(`${cd.service_id}|${cd.date}`);
+  }
+  const activeOn = (date: Date): Set<string> => {
+    const ymd = dateToYmd(date);
+    const field = CALENDAR_FIELDS[date.getDay()];
+    const out = new Set<string>(added.get(ymd) ?? []);
+    for (const cal of gtfs.calendar ?? []) {
+      if (cal[field] === '1' && cal.start_date <= ymd && cal.end_date >= ymd && !removed.has(`${cal.service_id}|${ymd}`)) out.add(cal.service_id);
+    }
+    return out;
+  };
+  const synthesized = gtfs.synthesizedDirectionRouteIds;
+  const keyOf = (trip: { route_id: string; direction_id?: string }) => `${trip.route_id}::${trip.direction_id?.trim() || '0'}`;
+  const servicesByKey = new Map<string, Set<string>>();
+  for (const trip of gtfs.trips ?? []) {
+    const key = keyOf(trip);
+    const s = servicesByKey.get(key) ?? new Set<string>(); s.add(trip.service_id); servicesByKey.set(key, s);
+  }
+  // A synthesized route's directions share the route's services.
+  if (synthesized && synthesized.size > 0) {
+    const byRoute = new Map<string, Set<string>>();
+    for (const [key, services] of servicesByKey) {
+      const routeId = key.slice(0, key.lastIndexOf('::'));
+      if (!synthesized.has(routeId)) continue;
+      const s = byRoute.get(routeId) ?? new Set<string>(); for (const id of services) s.add(id); byRoute.set(routeId, s);
+    }
+    for (const key of servicesByKey.keys()) {
+      const all = byRoute.get(key.slice(0, key.lastIndexOf('::')));
+      if (all) servicesByKey.set(key, all);
+    }
+  }
+  // Each week's weekday set per direction, as a key like "Thu,Fri".
+  const weekSets = new Map<string, Map<string, number>>();
+  for (let w = 0; w < weeks; w++) {
+    const active = WEEKDAYS.map((_, i) => { const d = new Date(start); d.setDate(start.getDate() + w * 7 + i); return activeOn(d); });
+    for (const [key, services] of servicesByKey) {
+      const days = WEEKDAYS.filter((_, i) => [...services].some(id => active[i].has(id)));
+      const tally = weekSets.get(key) ?? new Map<string, number>();
+      const setKey = days.join(',');
+      tally.set(setKey, (tally.get(setKey) ?? 0) + 1);
+      weekSets.set(key, tally);
+    }
+  }
+  const out = new Map<string, DayName[]>();
+  for (const [key, tally] of weekSets) {
+    const [setKey, count] = [...tally].sort((a, b) => b[1] - a[1])[0];
+    if (count * 2 <= weeks || setKey === '') continue;
+    const days = setKey.split(',') as DayName[];
+    if (days.length >= 1 && days.length < WEEKDAYS.length) out.set(key, days);
+  }
+  return out;
+}
