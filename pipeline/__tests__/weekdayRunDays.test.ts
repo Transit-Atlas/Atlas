@@ -46,3 +46,31 @@ describe('the weekdays a part-week route runs, read over the coming weeks (CIV-6
     expect(days.get('2::0')).toEqual(['Friday']);
   });
 });
+
+// CIV-6368: the label must read the feed's own calendar, not the one rider week the pipeline narrows gtfs to (the first
+// dry run published no label anywhere because it read that week).
+describe('a Friday-only route through the whole pipeline (CIV-6368)', () => {
+  it('names Friday', async () => {
+    const { default: JSZip } = await import('jszip');
+    const { processGtfsBuffer } = await import('../process-core');
+    const zip = new JSZip();
+    zip.file('agency.txt', 'agency_id,agency_name,agency_url,agency_timezone\na,Test,https://example.test,America/New_York\n');
+    zip.file('routes.txt', 'route_id,route_short_name,route_long_name,route_type\nF,2,Friday,3\nD,1,Daily,3\n');
+    zip.file('stops.txt', 'stop_id,stop_name,stop_lat,stop_lon\nA,Alpha,40.00,-75.90\nB,Beta,40.05,-75.85\n');
+    zip.file('shapes.txt', 'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nsh,40.00,-75.90,1\nsh,40.05,-75.85,2\n');
+    zip.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nfri,0,0,0,0,1,0,0,20260101,20301231\nwk,1,1,1,1,1,0,0,20260101,20301231\n');
+    const trips = ['route_id,service_id,trip_id,trip_headsign,direction_id,shape_id'];
+    const times = ['trip_id,arrival_time,departure_time,stop_id,stop_sequence'];
+    for (const [route, svc] of [['F', 'fri'], ['D', 'wk']]) for (let h = 7; h <= 18; h++) {
+      const id = `${route}${h}`;
+      trips.push(`${route},${svc},${id},Beta,0,sh`);
+      times.push(`${id},${String(h).padStart(2, '0')}:00:00,${String(h).padStart(2, '0')}:00:00,A,1`, `${id},${String(h).padStart(2, '0')}:20:00,${String(h).padStart(2, '0')}:20:00,B,2`);
+    }
+    zip.file('trips.txt', trips.join('\n') + '\n');
+    zip.file('stop_times.txt', times.join('\n') + '\n');
+    const result = await processGtfsBuffer(await zip.generateAsync({ type: 'nodebuffer' }), undefined, { slug: 'test' });
+    const rows = JSON.parse(result.geojson).features.map((f: any) => f.properties).filter((p: any) => p.stopId == null && p.day === 'Weekday');
+    expect(rows.find((p: any) => p.routeId === 'F')?.weekdayDays).toEqual(['Friday']);
+    expect(rows.find((p: any) => p.routeId === 'D')?.weekdayDays).toBeUndefined();
+  });
+});

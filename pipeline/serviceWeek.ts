@@ -198,7 +198,9 @@ export function readServiceWeek(
   // draw its road (#732). Unknown geometry counts as not covered, so nothing is hidden blindly.
   const isShapeCovered = makeShapeCoverChecker(shapeById);
   // CIV-6368: the part-week label's weekdays, read over the coming weeks (weekdayRunDays.ts).
-  const weekdayRunDays = weekdayRunDaysByRouteDir(gtfs, refDate);
+  // It reads the feed's own calendar files: gtfs.calendar is the one rider week by now (riderWeek above), and a
+  // calendar parseGtfs synthesized from calendar_dates is left out, so the dates themselves decide.
+  const weekdayRunDays = weekdayRunDaysByRouteDir({ ...gtfs, calendar: gtfs.calendarSynthesized ? [] : feedCalendar, calendarDates: feedCalendarDates }, refDate);
   const analyze = options?.analysisCriteriaFn
     ?? ((input: RawRouteDepartures[]) => applyAnalysisCriteria(input, undefined, undefined, weekdayServiceDays, isShapeCovered, weekdayRunDays));
   const analyzed = analyze(raw);
