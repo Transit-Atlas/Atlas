@@ -102,7 +102,7 @@ export function releasePublishError(evidence: PublishEvidence): string | null {
   const expected = (key: string) => evidence.agencyStampHolders?.[key] ?? manifest.releaseId;
   const mismatched = sampled.filter(([key, stamp]) => stamp !== expected(key));
   if (mismatched.length > 0) {
-    return `Agency snapshots not stamped with the release that holds them (${manifest.releaseId} unless its agencyReuse names another): `
+    return `Agency snapshots not stamped with ${manifest.releaseId} (or the release its agencyReuse names): `
       + `${mismatched.map(([slug, stamp]) => `${slug}=${String(stamp)}${expected(slug) === manifest.releaseId ? '' : ` (expected ${expected(slug)})`}`).join(', ')}.`;
   }
   return null;

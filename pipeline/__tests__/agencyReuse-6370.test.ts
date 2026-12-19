@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { agencyFileKey, agencyHolder, agencyPrefixFor, agencyReuseError, agencyReuseHolders, type AgencyFilePointer } from '../agencyReuse';
-import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../artifactSchema';
+import { agencyFileKey, agencyHolder, agencyPrefixFor, agencyReuseError, agencyReuseHolders, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../shared/artifactSchema';
 import { dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, type DataRelease } from '../../src/lib/dataRelease';
-import { releasePublishError, type ReleaseManifest } from '../../pipeline/releaseGuard';
-import { rollbackFileKeys } from '../../pipeline/releaseRollback';
-import { liveBaselinePrefixesBySlug, releaseBaselineReader } from '../../pipeline/releaseDiff';
+import { releasePublishError, type ReleaseManifest } from '../releaseGuard';
+import { rollbackFileKeys } from '../releaseRollback';
+import { liveBaselinePrefixesBySlug, releaseBaselineReader } from '../releaseDiff';
 
 // CIV-6370 phase 1: every reader of a release's agency files follows the pointer's agencyReuse (slug -> the earlier
 // release holding that agency's files). Releases still name none; these pin what readers do once one does.
