@@ -41,6 +41,13 @@ describe('the silent recorder feed rule', () => {
     const hours = serviceHoursFromKeys(keys, TZ, at(12));
     expect(hours.flatMap((on, h) => (on ? [h] : []))).toEqual([8, 9, 10]);
   });
+  it('#1936: a night hour with vehicles in only a few of its snapshots is not service', () => {
+    const snap = (day: number, h: number, i: number, size: number) => ({ key: `live/x/2026-12-0${day}/${Date.UTC(2026, 11, day, h, i) / 1000}.json`, size });
+    const hour = (day: number, h: number, withVehicles: number) => Array.from({ length: 40 }, (_, i) => snap(day, h, i, i < withVehicles ? 900 : 200));
+    const keys = [7, 8, 9].flatMap(d => [...hour(d, 3, 4), ...hour(d, 12, 40), ...hour(d, 13, 20)]);
+    const on = serviceHoursFromKeys(keys, TZ, at(12)).flatMap((x, h) => (x ? [h] : []));
+    expect(on).toEqual([12, 13]); // 4 of 40 at 3 AM: thin night, not service; 20 of 40 is half: service
+  });
   it('counts every hour as service when the feed has no recent data', () => {
     expect(serviceHoursFromKeys([], TZ, at(12)).every(Boolean)).toBe(true);
   });
