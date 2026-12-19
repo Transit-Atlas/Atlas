@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FETCH_TIMEOUT_MS } from '../../lib/cachedFetch';
 import type { LoadStatus } from '../../hooks/loadState.ts';
 import type { McpExternalQuestion, McpExternalQuestionPage } from '../../../shared/mcpLinks';
-import DataTable, { figureColumn, nameColumn, type DataTableColumn } from '../../components/ui/DataTable';
+import DataTable, { figureColumn, nameColumn, wideFigureColumn, type DataTableColumn } from '../../components/ui/DataTable';
 import ScrollX from '../../components/ui/ScrollX';
 
 const P = C.pages;
@@ -64,7 +64,7 @@ const columns: DataTableColumn<McpExternalQuestion>[] = [
   nameColumn({ key: 'question', header: C.questions.question, rowHeader: true, className: 'font-normal', cell: q => q.question ?? MISSING_VALUE }),
   { key: 'link', header: P.link, cell: q => q.tester },
   figureColumn({ key: 'calls', header: P.calls, cell: q => countText(q.calls) }),
-  figureColumn({ key: 'asked', header: P.asked, className: 'whitespace-nowrap', cell: q => recentDateTimeText(q.at) ?? MISSING_VALUE }),
+  wideFigureColumn({ key: 'asked', header: P.asked, cell: q => recentDateTimeText(q.at) ?? MISSING_VALUE }),
 ];
 
 export function ExternalQuestionsTable({ rows }: { rows: readonly McpExternalQuestion[] }) {

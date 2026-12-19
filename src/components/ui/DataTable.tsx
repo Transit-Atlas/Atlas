@@ -202,6 +202,12 @@ export const PAGE_FIGURE_COLUMN_REM = 5.5;
  */
 export const figureColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_FIGURE_COLUMN_REM });
 /**
+ * #1933 / CIV-6375: a figure written in a few words ("10 min slower", "Dec 15, 9:12 AM") at the one shared wider width, so
+ * the longest usual value stays on one line now that set-width cells wrap; only longer text ("same as the schedule") wraps.
+ */
+export const PAGE_WIDE_FIGURE_COLUMN_REM = 7;
+export const wideFigureColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_WIDE_FIGURE_COLUMN_REM });
+/**
  * CIV-5501 (Ryan: "these columns are not the same wdith too"): the names column of a `page` table with many figure
  * columns. From sm up it still takes the width the figures leave; this smaller floor keeps a 7-figure table from counting
  * as too wide for its box, which drops every set width (CIV-4891) and left its figures narrow and uneven.
@@ -318,9 +324,11 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
   // #1933 (Atlas-Internal; "same as the schedule" ran into the Bunching cell on Live's routes table): wherever the table lays out
   // at set widths, every cell wraps its text inside its own column, even a column that asks for one line, so no cell's text can
   // run into the next. Where the table lays out by content instead (a phone's fitted table, a growing column from lg up), one
-  // line just widens the column, so it is kept there.
-  const fixedAt = tight || !fixed ? null : fit ? 'sm:' : grows ? 'max-lg:' : '';
-  const wrapInCell = fixedAt == null ? '' : ` ${fixedAt}!whitespace-normal ${fixedAt}break-words`;
+  // line just widens the column, so it is kept there. A column that cuts its text short with "…" (`truncate`) already keeps it
+  // inside the cell, so it keeps its one line too.
+  // Whole class names, written out, so Tailwind finds them.
+  const fixedAt = tight || !fixed ? null : fit ? 'sm' : grows ? 'max-lg' : 'all';
+  const wrapInCell = fixedAt == null ? '' : { sm: ' sm:!whitespace-normal sm:break-words', 'max-lg': ' max-lg:!whitespace-normal max-lg:break-words', all: ' !whitespace-normal break-words' }[fixedAt];
   // A tight table's figure columns: as narrow as their content, never wrapping a figure; words columns wrap.
   const narrowCol = (i: number) => i > 0 && !words(i) && !columns[i].grow;
   const tightPad = (i: number) => (i === columns.length - 1 ? '' : ' pr-4') + (narrowCol(i) ? ' w-px' : ' break-words') + (end && narrowCol(i) ? ' text-right' : '');
@@ -396,7 +404,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
               // A tight table keeps a plain figure ("1,234", "Dec 9") on one line; drawn content (tags, pills) wraps
               // in its narrow column, as CIV-3190's two Live tags stack.
               const oneLine = tight && end && narrowCol(i) && (typeof content === 'string' || typeof content === 'number');
-              const className = `${v.td}${grouped ? ' pt-0' : ''}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight && fixedAt !== '' ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}${wrapInCell}`;
+              const className = `${v.td}${grouped ? ' pt-0' : ''}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight && fixedAt !== 'all' ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}${/\btruncate\b/.test(col.className ?? '') ? '' : wrapInCell}`;
               return col.rowHeader
                 ? <th key={col.key} scope="row" className={className}>{content}</th>
                 : <td key={col.key} className={className}>{content}</td>;

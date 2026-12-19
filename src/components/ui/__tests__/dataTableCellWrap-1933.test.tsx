@@ -23,7 +23,22 @@ describe('a table cell never spills into the next (#1933)', () => {
       expect(c).not.toMatch(/(^| )!whitespace-normal/);
     }
   });
+  it('a column that cuts its text short with "…" keeps its one line', () => {
+    const cut = [{ key: 'id', header: 'Route', className: 'truncate', cell: (r: { id: string }) => r.id }, columns[2]];
+    const c = render(<DataTable layout="page" rows={rows} rowKey={r => r.id} columns={cut} />).container.querySelector('tbody td')!.className;
+    expect(c).toContain('truncate');
+    expect(c).not.toContain('whitespace-normal');
+  });
   it('a content table sizes columns to their text, so it keeps one line', () => {
     for (const c of cells('content')) expect(c).not.toContain('!whitespace-normal');
+  });
+});
+
+// Tailwind only builds class names it finds written out whole in the source, so the wrap classes are never pieced together.
+describe('the wrap classes are written out whole (#1933)', () => {
+  it('DataTable names each one in full', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/components/ui/DataTable.tsx', 'utf8');
+    for (const c of ['sm:!whitespace-normal sm:break-words', 'max-lg:!whitespace-normal max-lg:break-words', "' !whitespace-normal break-words'"]) expect(src).toContain(c);
   });
 });
