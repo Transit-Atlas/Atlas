@@ -47,9 +47,10 @@ describe('DataTable layouts (CIV-984)', () => {
       'py-1 font-bold sm:pl-2 sm:text-right pr-2 align-bottom',
     ]);
     expect([...t.querySelectorAll('tbody td')].map(c => c.className)).toEqual([
-      'py-1 pr-6 pl-2 break-words',
-      'py-1 pr-4 sm:pr-0 sm:pl-2 sm:text-right',
-      'py-1 sm:pl-2 sm:text-right pr-2',
+      // #1933: every cell of a set-width table wraps inside its column.
+      'py-1 pr-6 pl-2 !whitespace-normal break-words',
+      'py-1 pr-4 sm:pr-0 sm:pl-2 sm:text-right !whitespace-normal break-words',
+      'py-1 sm:pl-2 sm:text-right pr-2 !whitespace-normal break-words',
     ]);
     expect(t.innerHTML).not.toContain('max-sm:hidden');
   });
@@ -67,9 +68,10 @@ describe('DataTable layouts (CIV-984)', () => {
     expect([...t.querySelectorAll('col')].map(c => c.className)).toEqual(['sm:w-auto', 'sm:w-[var(--col-w)] max-sm:hidden', 'sm:w-[var(--col-w)]', 'sm:w-[var(--col-w)] max-sm:hidden']);
     const cells = [...t.querySelectorAll('tbody td')].map(c => c.className);
     // Words stay left-aligned with their gap on the right; figures are right-aligned from sm up; phone gaps are phone-only.
-    expect(cells[1]).toBe('py-1 max-sm:pr-3 sm:pr-4 max-sm:hidden');
-    expect(cells[2]).toBe('py-1 sm:pl-2 sm:text-right');
-    expect(cells[3]).toBe('py-1 max-sm:pr-3 sm:pl-2 sm:text-right max-sm:hidden');
+    // #1933: from sm up, where the table lays out at set widths, every cell wraps inside its column.
+    expect(cells[1]).toBe('py-1 max-sm:pr-3 sm:pr-4 max-sm:hidden sm:!whitespace-normal sm:break-words');
+    expect(cells[2]).toBe('py-1 sm:pl-2 sm:text-right sm:!whitespace-normal sm:break-words');
+    expect(cells[3]).toBe('py-1 max-sm:pr-3 sm:pl-2 sm:text-right max-sm:hidden sm:!whitespace-normal sm:break-words');
     expect(t.querySelector('thead th')!.className).toContain('align-bottom');
   });
   it('page: a sorted figure column keeps its arrow before the words, and an unsorted one has none', () => {
