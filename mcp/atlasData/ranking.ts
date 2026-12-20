@@ -128,13 +128,14 @@ export async function agenciesRunningRoute(route: string): Promise<Array<{ agenc
 }
 
 /** Agencies with a weekday route whose name holds the text as whole words (#1682), each with up to six of those routes' names (finding a service brand such as Viva). */
-export async function agenciesWithRouteName(text: string): Promise<Array<{ agency: string; routes: string[] }>> {
+export async function agenciesWithRouteName(text: string): Promise<Array<{ agency: string; routes: string[]; routesMore: number }>> {
   const q = text.trim().toLowerCase();
   // #1687: only agencies this server has schedules for, so a pointer never leads to "no data here".
   const have = new Set((await availableAgencies()).map(a => a.slug));
   const found = (agency: string, lines: readonly string[]) => {
     const names = [...new Set(lines.filter(line => line && lineMatches(line, q)).map(lineLabel))];
-    return names.length ? [{ agency, routes: cutList(names, 6).rows }] : [];
+    const cut = cutList(names, 6);
+    return names.length ? [{ agency, routes: cut.rows, routesMore: cut.leftOut }] : [];
   };
   if (store.routeNameText) {
     const [agencies, texts] = await Promise.all([rankAgencies(), store.routeNameText()]);

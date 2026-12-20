@@ -257,6 +257,8 @@ export const MCP_ANSWER_NOTES = {
   stopsNoArrivals: (n: number) => `${n} other ${n === 1 ? 'stop' : 'stops'} of this name had no arrivals in the next hour, so ${n === 1 ? 'it isn\'t' : 'they aren\'t'} listed.`,
   stopsNotRead: (n: number, cap: number) => `${n} more ${n === 1 ? 'stop' : 'stops'} of this name past the first ${cap} ${n === 1 ? 'wasn\'t' : 'weren\'t'} read; ask with a route or a stop_id to read one.`,
   moreLeftOut: (left: number, what: string, how: string) => `${left} more ${what} not listed here; ${how}.`,
+  // CIV-6396: the stops a place matched past the names listed are read too; only their names are left out.
+  matchedStopsMore: (left: number) => `${left} more ${left === 1 ? 'stop matches' : 'stops match'} this place and ${left === 1 ? 'is' : 'are'} read too, but ${left === 1 ? 'its name is' : 'their names are'} not listed here.`,
   giveAgency: 'No agency was given. Call again with agency set to the agency\'s name or short name, such as "TTC"; list_agencies finds it.',
   // #1634: an argument the tool doesn't take.
   ignoredArguments: (names: readonly string[]) => `${names.map(n => `"${n}"`).join(', ')} ${names.length > 1 ? 'aren\'t arguments' : 'isn\'t an argument'} of this tool, so the answer doesn't use ${names.length > 1 ? 'them' : 'it'}. Say so if it mattered to the question, and call again with the tool's own arguments.`,

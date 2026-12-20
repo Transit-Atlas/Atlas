@@ -271,7 +271,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     const others = nearOnce.length ? [...new Set(zones.map(areaName))].filter(n => !shown.has(n)) : [];
     const nearNote = sharedHoursNote(nearOnce.map(({ f }) => zoneText(service, areaName(f))));
     return {
-      ...base, place, matchedStops: cutList([...new Set(seeds.map(s => s.name))], 8).rows, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
+      ...base, place, ...data.matchedStopsOf(seeds), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
       ...(nearCut.truncated ? { more: `${nearCut.leftOut} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
       ...(nearNote ? { hoursNote: nearNote, ...holidayHoursNote(nearNote) } : {}),
       zones: withoutSharedNote(nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })), nearNote),

@@ -290,11 +290,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         const own = (await data.agenciesWithRouteName(rest)).find(x => named[0].members.some(m => m.name === x.agency));
         if (!own) continue;
         const g = named[0], home = groupHome(g);
-        return { matches: 1, agencies: [`${agencyGroupName(g, a => a.name)} | ${home.region ?? ''} | ${earliest(g.members.map(m => validThrough(m))) ?? ''}`], columns: 'name | region | schedule valid through', routesNamed: own.routes, routesNamedNote: MCP_ANSWER_NOTES.agencyWithRouteWords(typed.slice(0, k).join(' '), typed.slice(k).join(' '), own.routes) };
+        return { matches: 1, agencies: [`${agencyGroupName(g, a => a.name)} | ${home.region ?? ''} | ${earliest(g.members.map(m => validThrough(m))) ?? ''}`], columns: 'name | region | schedule valid through', routesNamed: own.routes, ...(own.routesMore ? { routesNamedMore: MCP_ANSWER_NOTES.moreLeftOut(own.routesMore, own.routesMore === 1 ? 'route name holds these words and is' : 'route names hold these words and are', 'call list_agencies or find_route with the agency for its routes') } : {}), routesNamedNote: MCP_ANSWER_NOTES.agencyWithRouteWords(typed.slice(0, k).join(' '), typed.slice(k).join(' '), own.routes) };
       }
       // A service brand is not an agency name (Viva is part of York Region Transit): look for it in route names.
       const inRoutes = await data.agenciesWithRouteName(q);
-      if (inRoutes.length) { const inRouteCut = cutList(inRoutes, 8); return { matches: 0, note: MCP_ANSWER_NOTES.agencyInRouteNames(query, inRouteCut.rows.map(x => x.agency)), inRouteNames: inRouteCut.rows }; }
+      if (inRoutes.length) { const inRouteCut = cutList(inRoutes, 8); return { matches: 0, note: MCP_ANSWER_NOTES.agencyInRouteNames(query, inRouteCut.rows.map(x => x.agency)), inRouteNames: inRouteCut.rows, ...(inRouteCut.truncated ? { inRouteNamesMore: MCP_ANSWER_NOTES.moreLeftOut(inRouteCut.leftOut, inRouteCut.leftOut === 1 ? 'agency has a route name holding these words and is' : 'agencies have route names holding these words and are', 'call again with a region or country to narrow it') } : {}) }; }
     }
     // #1702 (MCP Breaker): a partial server (the hosted pilot) says how many more agencies the filter finds in Atlas that it
     // has no schedules for ("ON" listed the pilot's 5 Ontario agencies and said nothing of the other 30).
