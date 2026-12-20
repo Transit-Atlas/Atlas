@@ -89,6 +89,7 @@ pipeline/__tests__/csvParseGuard-5850.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
+pipeline/__tests__/feedServiceEnd-5982.test.ts
 pipeline/__tests__/gateReportWords.test.ts
 pipeline/__tests__/heldAgencyAlerts-5460.test.ts
 pipeline/__tests__/heldStatus-5462.test.ts

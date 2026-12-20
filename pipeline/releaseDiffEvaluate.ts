@@ -250,6 +250,18 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
     flags.push(flag(slug, 'placeholder-expiry', 'yellow',
       `calendar runs to ${calendarEnd}, more than ${PLACEHOLDER_EXPIRY_YEARS} years out; likely a placeholder, recorded expiry is capped`));
   }
+  // CIV-5982: a placeholder calendar now reads as no end date even when feed_info's own end has passed (feedServiceEnd), so
+  // the date check lets the feed through. Whether its trips still run is not something the feed can show (Simi Valley:
+  // a 2022 timetable, feed_info ended 20230601, calendar to 2030), so new output holds for a look; output equal to live,
+  // or a gate approval (config/gate-approvals.json), lets it through.
+  const feedInfoEnd = input.service?.feedInfoEnd ?? null;
+  const placeholderCalendar = !!calendarEnd && /^\d{8}$/.test(calendarEnd) && calendarEnd > placeholderAfter;
+  if (placeholderCalendar && feedInfoEnd && /^\d{8}$/.test(feedInfoEnd) && feedInfoEnd < todayYmd && !(end && /^\d{8}$/.test(end) && end < todayYmd)) {
+    const unchanged = !!live && live.contentHash === next.contentHash;
+    flags.push(unchanged
+      ? flag(slug, 'expired', 'yellow', `feed_info ended ${feedInfoEnd} under a placeholder calendar (to ${calendarEnd}); output unchanged from live`)
+      : flag(slug, 'expired', 'red', `feed_info ended ${feedInfoEnd}, before today (${todayYmd}), and the calendar runs to a placeholder ${calendarEnd}: whether its trips still run needs a look`));
+  }
   // CIV-6050: a hold keeps the live map up, so one that keeps a whole network on its holiday timetable is cleared first.
   // Never one for doubled timetables (CIV-6325): clearing that puts the doubled service on the map, and the kept one is the truer.
   const marked = week?.liveUnusual
