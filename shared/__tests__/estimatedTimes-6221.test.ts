@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockTime, clockTimeMatcher } from '../timeText';
+import { clockTime, clockTimeMatcher, hourRange, timeRange } from '../timeText';
 import { stopTimesEstimated, type AgencyStopEdges } from '../stopEdges';
 
 // CIV-6221: a stop's times are marked "about" only when every one of them was worked out by Atlas.
@@ -28,6 +28,12 @@ describe('clockTimeMatcher (CIV-6221)', () => {
     }
     const text = `every 29 min until ${clockTime(20 * 60 + 4)}, from ${clockTime(6 * 60 + 12)}`;
     expect([...text.matchAll(clockTimeMatcher())].map(m => m[0])).toEqual(['8:04 PM', '6:12 AM']);
+  });
+
+  it("never matches a part of the day's hours (timeRange, hourRange)", () => {
+    for (const range of [timeRange(15 * 60, 19 * 60), timeRange(9 * 60, 13 * 60), hourRange(6, 9), hourRange(23, 26), '16 trips from 3\u2060–\u20607 PM']) {
+      expect([...`every 15, ${range}`.matchAll(clockTimeMatcher())]).toEqual([]);
+    }
   });
   it('matches a time with a no-break space, and not a plain number', () => {
     expect([...'until 8:04\u00a0PM'.matchAll(clockTimeMatcher())]).toHaveLength(1);

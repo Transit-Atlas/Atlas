@@ -28,8 +28,10 @@ export function clockTime(minutes: number): string {
 /**
  * CIV-6221: matches each clock time clockTime writes ("7 AM", "7:42 AM") inside longer words, so a card can mark the times in
  * "every 29 min until 8:04 PM". The space may be the no-break one a card puts before the last word. A fresh regex each call.
+ * Either end of a range timeRange or hourRange writes ("3–7 PM", "9 AM–1 PM", a part of the day's hours, not a stop time) is
+ * never matched.
  */
-export const clockTimeMatcher = (): RegExp => /\b\d{1,2}(?::\d{2})?[ \u00a0](?:AM|PM)\b/g;
+export const clockTimeMatcher = (): RegExp => /(?<![\d:–\u2060])\b\d{1,2}(?::\d{2})?[ \u00a0](?:AM|PM)\b(?!\u2060?–)/g;
 
 /**
  * Whole minutes from one moment to another (epoch seconds) as their clock times read, each cut to its minute (CIV-5098,
