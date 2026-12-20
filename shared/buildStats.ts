@@ -197,6 +197,8 @@ export const BUILD_STATS_COPY = {
   /** CIV-6070 (Ryan: "\"all time\" is incorrect because we only started tracking them Nov 21"): the first counted day, said once for the page. */
   lead: (since: string | null) => `The AI tokens, hours and commits behind Atlas${since ? ` since ${since}` : ''}, counted from this Mac through the day.`,
   mainCheckout: 'main checkout',
+  /** CIV-6115: Claude sessions outside the Atlas folders that used the Atlas MCP server (chats opened in the home folder, MCP test runs), one row so the Chats table adds up to the Claude figure. */
+  otherAtlasMcp: `Other ${MCP_PRODUCT_NAME} sessions`,
   nav: { overview: 'Overview', daily: 'By day', chats: 'Claude chats' },
   /** CIV-5968 (Ryan: "You could put my all time messages as a marker? idk. and then sure to both too? idk"): his hours, the AI's, his messages. */
   yourHours: 'Your hours',

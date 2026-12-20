@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { addTokens, atlasSessionCounts, buildStatsDay, claudeChatName, claudeFolderPath, isAtlasMcpName, launcherChats, joinedMinutes, mergeWork, NO_TOKENS, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type UnplacedTokens, type WorkCounts } from '../shared/buildStats.js';
+import { addTokens, atlasSessionCounts, BUILD_STATS_COPY, buildStatsDay, claudeChatName, claudeFolderPath, isAtlasMcpName, launcherChats, joinedMinutes, mergeWork, NO_TOKENS, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type UnplacedTokens, type WorkCounts } from '../shared/buildStats.js';
 import { apiSpendFigure, parseSpendLines, type ApiSpendFigure, type SpendRecord } from '../shared/apiSpend.js';
 import { atlasInternalDir } from '../scripts/lib/atlasInternal.js';
 
@@ -332,7 +332,9 @@ async function readLogs(home: string): Promise<{ days: TokenDay[]; unplaced: Unp
       for (const f of jsonlFiles(join(projects, folder))) {
         // An Atlas folder counts whatever it called; other folders count only a session that used the Atlas MCP server.
         const counts = folderCounts || ((await entriesOf(f, claudePlaceRead, 'place'))[0] ?? NO_PLACE).usedAtlasMcp;
-        addSession('Claude', chat ?? undefined, chat ? `Claude|${chat}` : f, await entriesOf(f, claudeRead), counts, seen);
+        // CIV-6115: a counted session in no chat's folder gets the one row "Other Atlas MCP sessions", so every counted token has a row.
+        const row = chat ?? (counts ? BUILD_STATS_COPY.otherAtlasMcp : undefined);
+        addSession('Claude', row, chat ? `Claude|${chat}` : f, await entriesOf(f, claudeRead), counts, seen);
         if (chat) for (const m of await entriesOf(f, messageRead, 'messages')) yours.set(m.id, m.at);
       }
     }

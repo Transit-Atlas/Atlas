@@ -134,7 +134,8 @@ describe('readBuildStats counts only Atlas sessions', () => {
       [join(museDir, 'sess-b/session.jsonl'), null],
       [join(museDir, 'sess-c/session.jsonl'), '/Users/atlas'],
     ]);
-    // Claude: a temp-folder session that used the Atlas MCP server counts (no chat row); a plain Desktop one does not.
+    // Claude: a temp-folder session that used the Atlas MCP server counts, on the one "Other Atlas MCP sessions" row so the
+    // Chats table adds up to the Claude figure; a plain Desktop one does not.
     const tmpProj = join(home, '.claude/projects/-private-tmp-odmcp');
     mkdirSync(tmpProj, { recursive: true });
     writeFileSync(join(tmpProj, 's1.jsonl'), [claudeLine('msg_m'), claudeMcpLine()].join('\n'));
@@ -148,7 +149,7 @@ describe('readBuildStats counts only Atlas sessions', () => {
     expect(byTool('Muse')).toEqual([{ tool: 'Muse', day: '2026-12-10', tokens: { input: 20, cacheRead: 200, cacheWrite: 0, output: 8 } }]);
     expect(byTool('Codex')).toEqual([{ tool: 'Codex', day: '2026-12-10', tokens: { input: 40, cacheRead: 60, cacheWrite: 0, output: 10 } }]);
     expect(byTool('Gemini')).toEqual([{ tool: 'Gemini', day: '2026-12-10', tokens: { input: 7, cacheRead: 3, cacheWrite: 0, output: 2 } }]);
-    expect(byTool('Claude')).toEqual([{ tool: 'Claude', day: '2026-12-10', tokens: { input: 10, cacheRead: 100, cacheWrite: 0, output: 5 } }]);
+    expect(byTool('Claude')).toEqual([{ tool: 'Claude', chat: 'Other Atlas MCP sessions', day: '2026-12-10', tokens: { input: 10, cacheRead: 100, cacheWrite: 0, output: 5 } }]);
     expect(out.unplaced).toEqual(expect.arrayContaining([
       { tool: 'Codex', tokens: { input: 50, cacheRead: 0, cacheWrite: 0, output: 5 } },
       { tool: 'Gemini', tokens: { input: 7, cacheRead: 3, cacheWrite: 0, output: 2 } },
