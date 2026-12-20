@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **History dashes the lines of years drawn straight from stop to stop**: those years' feeds had no route shapes, so the dashes show the line is only the order of the stops, not the street path (Big Blue Bus 2012–2014, Votran 2015–2020 and a few routes elsewhere).
 - **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
 - **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
 - **A route card opens sooner on big networks**: it copied every route of the agency before picking the one opened (all of Toronto, several times over), and now picks first, with the same card.
