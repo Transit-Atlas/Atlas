@@ -9,7 +9,6 @@ import { PERIOD_WORD } from '../shared/periodWords';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { timeRange } from '../shared/timeText';
-import { countryForRegion } from '../shared/regionCountry';
 import * as data from './atlasData';
 import { cardPeriodFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
@@ -213,10 +212,13 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (near != null) return agenciesNearAnswer(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
     const q = String(query ?? '').trim().toLowerCase(), reg = String(region ?? '').trim().toLowerCase(), ctry = String(country ?? '').trim();
     const all = await data.availableAgencies();
+    // CIV-5612: a group is in the region asked for when any of its feeds is, and in the country of its home feed.
+    const groupInPlace = (g: AgencyGroup<(typeof all)[number]>) =>
+      (!reg || g.members.some(a => sameRegion(a.region, reg))) && inRegionAndCountry(groupHome(g).region, '', ctry);
     // CIV-5382, CIV-5274: History's and Live's lists narrow by query, region and country as the agency list does.
     const narrowed = (g: AgencyGroup<(typeof all)[number]>) =>
       (!q || g.members.some(a => [a.slug, a.name, ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || (!!g.parent && data.hasWordsAt(g.parent.name, q)))
-      && (!reg || g.members.some(a => sameRegion(a.region, reg))) && (!ctry || data.sameCountry(countryForRegion(groupHome(g).region), ctry));
+      && groupInPlace(g);
     if (live === true) return liveAgencyList(all.filter(a => liveArchiveSlugsNow().includes(a.slug)), narrowed);
     if (history === true) return historyAgencyList(all, narrowed);
     // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row under its name.
@@ -229,10 +231,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
     const namedBy = (g: (typeof entries)[number], t: string) => (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, t))) || g.members.some(a => [a.slug, a.name, ...(namesOf.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(data.withoutAccents(x), data.withoutAccents(t))));
     const matches = (g: (typeof entries)[number]) => {
-      const home = groupHome(g);
-      return (!q || namedBy(g, q) || !!operator?.members.some(a => g.members.includes(a)))
-        && (!reg || g.members.some(a => sameRegion(a.region, reg)))
-        && (!ctry || data.sameCountry(countryForRegion(home.region), ctry));
+      return (!q || namedBy(g, q) || !!operator?.members.some(a => g.members.includes(a))) && groupInPlace(g);
     };
     const byWords = entries.filter(matches);
     // #2297 (CIV-4515), CIV-4523: a name the route tools resolve ("NJ Transit Bus" is NJ Transit) finds it here too, through
@@ -241,7 +240,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const rankRows = !byWords.length && q ? new Map(((await data.rankAgencies().catch(() => null)) ?? []).map(x => [x.slug, x])) : null;
     const tie = !byWords.length && q ? await data.agenciesMatching(String(query), all, slug => { const r = rankRows?.get(slug); return r ? data.modesMaybeRun(r) : null; }) : { agencies: [] };
     const resolved = tie.agencies;
-    const hitGroups = resolved.length ? entries.filter(g => g.members.some(m => resolved.includes(m)) && (!reg || g.members.some(a => sameRegion(a.region, reg))) && (!ctry || data.sameCountry(countryForRegion(groupHome(g).region), ctry))) : byWords;
+    const hitGroups = resolved.length ? entries.filter(g => g.members.some(m => resolved.includes(m)) && groupInPlace(g)) : byWords;
     const earliest = (xs: Array<string | null>) => xs.filter((x): x is string => !!x).sort()[0] ?? null;
     // CIV-2081: when its schedule runs out (the earliest of a parent's feeds). #1905: no "schedule added" date: Atlas records
     // when it last refreshed an agency, not when the schedule changed, so an old schedule read as new.
