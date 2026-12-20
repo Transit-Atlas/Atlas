@@ -278,6 +278,19 @@ export function createStopDepIndex(ctx: StopDepIndexContext) {
     visits.push(visit);
   };
   const stopDepsByHeadsignGroupNight = new Map<string, Map<string, number[]>>();
+  // CIV-6221: for the departures stopDepsByGroup / stopDepsByHeadsignGroup hold, whether the time at that stop is one Atlas worked
+  // out (interpolate-untimed-stops): group key -> stop -> minute -> true where every departure at that minute was, false where one
+  // was timed. Filled only for a feed that has any, so every other feed pays nothing and publishes nothing new.
+  const trackEstimated = (gtfs.stopTimes ?? []).some(st => st.atlasEstimated === true);
+  const estimatedDeps = new Map<string, Map<string, Map<number, boolean>>>();
+  const noteEstimated = (key: string, stopId: string, mins: number, estimated: boolean) => {
+    if (!trackEstimated) return;
+    let stops = estimatedDeps.get(key);
+    if (!stops) { stops = new Map(); estimatedDeps.set(key, stops); }
+    let minutes = stops.get(stopId);
+    if (!minutes) { minutes = new Map(); stops.set(stopId, minutes); }
+    minutes.set(mins, estimated && (minutes.get(mins) ?? true));
+  };
   // Shared-stretch pooling (CIV-82): each pattern's departures inside its route group,
   // direction and day, all on the GROUP's representative weekday (inGroup), so patterns
   // pooled at a shared stop never mix two different weekdays. Keyed by shape for buses and
@@ -348,6 +361,7 @@ export function createStopDepIndex(ctx: StopDepIndexContext) {
     boardableStopsByShape, markBoardable, stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, stretchVisitsByGroup, stretchTripHeadsign, addStretchVisit,
     stopDepsByHeadsignGroupNight, stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember,
     firstDepartureByTripId, lastDepartureByTripId, stopTimesByTripId, chainedTripEnds, isTripFinalStop, endsTripAt,
+    estimatedDeps, noteEstimated,
   };
 }
 
@@ -371,7 +385,7 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
     gtfs, tripById, routesByStop, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey,
     tripGroupByTripId, serviceIdMaxMinute, stopDepsByGroup, stopPatternsByKey, stopDepsByHeadsignGroup, stopDepsByShapeGroup, stopDepsByShapeRoute, departureTwin, markLeaves,
     markBoardable, stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, addStretchVisit, stopDepsByHeadsignGroupNight,
-    stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember, firstDepartureByTripId, chainedTripEnds, isTripFinalStop, endsTripAt,
+    stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember, firstDepartureByTripId, chainedTripEnds, isTripFinalStop, endsTripAt, noteEstimated,
   } = ctx;
   // Track first visit per (trip_id, stop_id) to avoid double-counting loop routes
   // where the terminus appears at both the start and end of the same trip.
@@ -447,9 +461,9 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
           const pushAll = (stopId: string) => {
             const pooledOk = chainedEnd === undefined;
             const headsignOk = chainedEnd !== true;
-            if (grp.inGroup && pooledOk) pushDep(stopDepsByGroup, gKey, stopId, mins);
+            if (grp.inGroup && pooledOk) { pushDep(stopDepsByGroup, gKey, stopId, mins); noteEstimated(gKey, stopId, mins, st.atlasEstimated === true); }
             if (grp.dayType === 'Weekday' && pooledOk && mins < MONDAY_MORNING_END_MIN && mondayServiceIds.has(grp.serviceId)) pushDep(mondayMorningByGroup, gKey, stopId, mins);
-            if (hsKey && grp.inHeadsign && headsignOk) pushDep(stopDepsByHeadsignGroup, hsKey, stopId, mins);
+            if (hsKey && grp.inHeadsign && headsignOk) { pushDep(stopDepsByHeadsignGroup, hsKey, stopId, mins); noteEstimated(hsKey, stopId, mins, st.atlasEstimated === true); }
             if (shKey && grp.inShape) pushDep(stopDepsByShapeGroup, shKey, stopId, mins);
             if (shRtKey && grp.inShape) pushDep(stopDepsByShapeRoute, shRtKey, stopId, mins);
             if (shHsKey && grp.inShape) pushDep(stopDepsByShapeRoute, shHsKey, stopId, mins);

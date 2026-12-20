@@ -19,7 +19,14 @@ export type StopPeriodEdge = [number, number, number];
  * its morning trips pass; at Rutherford GO Platform 4 its evening runs every 16 until 7:34 PM). Same rule as the measuring
  * stop's (ownEdgesAtStop), so the stop card words it the same way.
  */
-export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>> & { ownEdge?: Partial<Record<PeriodKey, PeriodEdge>> };
+export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>> & {
+  ownEdge?: Partial<Record<PeriodKey, PeriodEdge>>;
+  /**
+   * CIV-6221: per period, which of the entry's first and last departure (minutes) Atlas worked out between a trip's timed stops;
+   * written only where one is. Files built before it, and entries with none, read as none estimated. An ownEdge carries its own (PeriodEdge.est).
+   */
+  est?: Partial<Record<PeriodKey, number[]>>;
+};
 
 export interface AgencyStopEdges {
   /** Bumped when the entry shape changes. */
@@ -37,8 +44,9 @@ type Props = Record<string, unknown>;
 type Feature = { geometry?: { type?: string } | null; properties?: Props | null };
 
 /**
- * CIV-6221: whether every one of a stop's times is one Atlas worked out. A stop where only some were is not marked: the card
- * cannot tell which of its times those are.
+ * CIV-6221: whether every one of a stop's times is one Atlas worked out. The fallback for a time the per-time flags
+ * (PeriodEdge.est, StopEdgesByPeriod.est) don't name: where every time at the stop was worked out, any time the card shows is.
+ * A stop where only some were is marked time by time.
  */
 export function stopTimesEstimated(file: AgencyStopEdges | null | undefined, stopId: string): boolean {
   const entry = file?.estimated?.[stopId];

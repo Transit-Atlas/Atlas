@@ -71,8 +71,9 @@ describe('stop_frequency reads the timetable\'s own marks too (CIV-6221)', () =>
 });
 
 describe('route_frequency (CIV-6221)', () => {
-  it('adds the explanation when the stop its lines are read at has estimated times', async () => {
-    expect(note(await (await handlers(undefined, { '2048': [8, 8] })).route_frequency({ agency: 'FX', route: '29' }))).toBe(ESTIMATED_TIME_HINT);
+  // The exact cases (a row's own flags, the fallback for an all-estimated read stop with a clock time) are in estimatedTimesExact-6221.test.ts.
+  it('adds nothing where no card line gives a clock time, even at a read stop where every time is estimated', async () => {
+    expect(note(await (await handlers(undefined, { '2048': [8, 8] })).route_frequency({ agency: 'FX', route: '29' }))).toBeUndefined();
   });
   it('adds nothing when that stop is plain, or only partly estimated', async () => {
     expect(note(await (await handlers(undefined, { '2048': [3, 8], '9999': [8, 8] })).route_frequency({ agency: 'FX', route: '29' }))).toBeUndefined();

@@ -1,5 +1,6 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { periodEdgeText } from './effectiveHeadway';
+import { routeCardPeriodShapeEdge, type PeriodEdge } from './periodEdgeWords';
 import { rowOwnTreatment, rowRuleWords, rowTrips } from './rowTrips';
 import { PERIOD_MINUTES, type PeriodKey } from './config';
 import { MINUTES_PER_DAY } from './rules/periods';
@@ -62,6 +63,16 @@ export function stopPeriodEdge(p: ShapeProperties, stopId: string, period: TimeP
  * (before / then) reads the stop's own such edge, where the pipeline wrote one (CIV-5413). Undefined: no change at this stop.
  */
 export function rowOwnEdgeTextAtStop(p: ShapeProperties, period: TimePeriod, stopId: string, shown: string, loneMinutes?: ReadonlySet<number>): string | undefined {
+  const edge = rowOwnEdgeAtStop(p, period, stopId, shown, loneMinutes);
+  return edge ? periodEdgeText(edge) : undefined;
+}
+
+/**
+ * rowOwnEdgeTextAtStop's edge: the words' edge with this stop's own time, and (CIV-6221) its `est` read at this stop: a time moved
+ * to this stop's first or last bus is estimated where the stop-edges entry says so (StopEdgesByPeriod.est), any other time the
+ * edge names keeps the measuring stop's own flag.
+ */
+export function rowOwnEdgeAtStop(p: ShapeProperties, period: TimePeriod, stopId: string, shown: string, loneMinutes?: ReadonlySet<number>): PeriodEdge | undefined {
   // CIV-4659: p is the row with its edges widened to the lone trips (withLoneEdges); the stop's own first / last bus counts them too.
   const loneRange = loneEdgeRange(period, loneMinutes);
   const stopEdge = stopPeriodEdge(p, stopId, period);
@@ -73,11 +84,31 @@ export function rowOwnEdgeTextAtStop(p: ShapeProperties, period: TimePeriod, sto
   // edge, from its own trips (stopPeriodEdges' ownEdge), where the pipeline wrote one: OC Transpo 19 at Hurdman, weekday Evening.
   if (own && (own.then != null || own.before != null)) {
     const here = p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey];
-    return here && (here.then != null || here.before != null) && shown === periodEdgeText(own) ? periodEdgeText(here) : undefined;
+    return here && (here.then != null || here.before != null) && shown === periodEdgeText(own) ? here : undefined;
   }
   if (!atStop || atStop[2] === 0 || !own || (own.from == null) === (own.until == null)) return undefined;
   if (shown !== periodEdgeText(own)) return undefined;
-  return periodEdgeText(own.from != null ? { ...own, from: atStop[0] } : { ...own, until: atStop[1] });
+  const moved = own.from != null ? atStop[0] : atStop[1];
+  const est = [...(own.est ?? []).filter(t => t !== own.from && t !== own.until), ...(p.stopPeriodEdges?.[stopId]?.est?.[period as PeriodKey]?.includes(moved) ? [moved] : [])];
+  const { est: _measuringEst, ...rest } = own;
+  return { ...rest, ...(own.from != null ? { from: moved } : { until: moved }), ...(est.length > 0 ? { est } : {}) };
+}
+
+/**
+ * CIV-6221: which clock times in a stop row's period words are ones Atlas worked out, as minutes after midnight (the card marks
+ * exactly those "about"). The words are matched to the edge that wrote them (the row's measuring-stop, last-stop and stretch
+ * edges, this stop's own edge, the substitute edge), whose `est` names them; words no edge wrote, and edges with none, name none.
+ * Pass `atStop` (rowOwnEdgeAtStop) when the words are the stop's own first or last bus.
+ */
+export function estimatedMinutesOfWords(p: ShapeProperties, period: TimePeriod, stopId: string, text: string, atStop?: PeriodEdge): readonly number[] | undefined {
+  if (period === 'all') return undefined;
+  const own = rowOwnTreatment(p, period);
+  const candidates: Array<PeriodEdge | undefined> = [
+    atStop, measuringStopEdges(p)?.[period], p.rowPeriodEdge?.[period], routeCardPeriodShapeEdge(p, period), own?.t === 'tail' ? own : undefined,
+    p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey], p.rowSubstituteEdge?.[period as PeriodKey],
+  ];
+  const edge = candidates.find(c => c != null && edgeHasTimes(c) && periodEdgeText(c) === text);
+  return edge?.est?.length ? edge.est : undefined;
 }
 
 /** CIV-4659: the first and last lone departure inside the period (a time after midnight counts on the previous day's late period). */

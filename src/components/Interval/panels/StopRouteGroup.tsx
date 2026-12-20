@@ -24,7 +24,7 @@ interface Props {
   /** The map hover (CIV-918): a destination row shows its route and direction on the map. */
   hoveredBranch?: HoveredBranch | null;
   setHoveredBranch?: (branch: HoveredBranch | null) => void;
-  /** CIV-6221: the stop's times are ones Atlas worked out; the rows' clock times read "about" with an explanation. */
+  /** CIV-6221: every time at the stop is one Atlas worked out (the fallback where a row names no times of its own): the rows' clock times all read "about" with an explanation. A row's own estimatedMinutes name exactly its times. */
   estimatedTimes?: boolean;
 }
 
@@ -114,7 +114,7 @@ export default function StopRouteGroup({
               label={SHARED_STRETCH_LABEL}
               headway={sharedHeadway}
               headwayLabel={sharedEdge?.text}
-              estimatedTimes={estimatedTimes}
+              estimatedTimes={sharedEdge?.estimated ?? estimatedTimes}
               onClick={() => onOpenRoute(rKey)}
               {...(setHoveredBranch ? {
                 onHoverStart: () => setHoveredBranch({ routeKey: rKey, directionId: item.directionId }),
@@ -139,7 +139,7 @@ export default function StopRouteGroup({
               limited={item.periodText != null || noFigure(item)}
               limitedLabel={item.periodText ?? (showsTrips(item) ? item.tripsText : noNumberRowLabel({ nightView: false }))}
               live={live}
-              estimatedTimes={estimatedTimes}
+              estimatedTimes={item.estimatedMinutes ?? estimatedTimes}
               onClick={() => onOpenRoute(item.rKey)}
               {...(setHoveredBranch && item.headsign ? {
                 onHoverStart: () => setHoveredBranch({ routeKey: item.rKey, directionId: item.directionId, headsign: item.headsign ?? undefined }),

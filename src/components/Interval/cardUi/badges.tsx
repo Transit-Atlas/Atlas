@@ -6,7 +6,7 @@ import { headwayToTierColor } from '../HeadwaySparkline';
 import { getTierColor } from '../../../../shared/colors';
 import { useColorMode } from '../../../hooks/useColorMode';
 import { LIVE_DATA_AVAILABLE_LABEL } from '../../../../shared/noticeCopy';
-import { badgeWords } from './estimatedTimes';
+import { badgeWords, type EstimatedTimes } from './estimatedTimes';
 
 const SUFFIX_TONE = {
   dim: 'text-[var(--text-dim)]',
@@ -29,7 +29,7 @@ function twoPartSplit(text: string | undefined): [string, string] | null {
 /** Whether a value splits into two parts ("every 15 min," / "with one 32 min gap"; "every 60 min" / "until 5:05 PM"). */
 export const twoPart = (text: string | undefined) => twoPartSplit(text) != null;
 
-function TwoPartBadge({ dot, text, className, estimatedTimes }: { dot: React.ReactNode; text: string; className: string; estimatedTimes?: boolean }) {
+function TwoPartBadge({ dot, text, className, estimatedTimes }: { dot: React.ReactNode; text: string; className: string; estimatedTimes?: EstimatedTimes }) {
   const [first, second] = twoPartSplit(text) ?? [text, ''];
   return (
     <span className={`inline-flex flex-wrap justify-end gap-x-1 min-w-0 text-right ${className}`}>
@@ -47,7 +47,7 @@ function TwoPartBadge({ dot, text, className, estimatedTimes }: { dot: React.Rea
  * CIV-1300: a two-part value as two lines in a route list's value column, both ending at the row's right edge like every
  * other value (Ryan, 2026-11-13), the dot beside the first line.
  */
-function StackedBadge({ dot, text, estimatedTimes }: { dot: React.ReactNode; text: string; estimatedTimes?: boolean }) {
+function StackedBadge({ dot, text, estimatedTimes }: { dot: React.ReactNode; text: string; estimatedTimes?: EstimatedTimes }) {
   const [first, second] = twoPartSplit(text) ?? [text, ''];
   return (
     <span className="inline-flex flex-col items-end min-w-0 text-right">
@@ -95,7 +95,7 @@ export function HeadwayBadge({
    */
   stacked?: boolean;
   /** CIV-6221: the stop's times are ones Atlas worked out: each clock time in the words reads "about" and carries the explanation. */
-  estimatedTimes?: boolean;
+  estimatedTimes?: EstimatedTimes;
 }) {
   const colorMode = useColorMode();
   const words = label ?? fmtHeadway(headway);
@@ -121,7 +121,7 @@ function SecondLineBadge({ color, words }: { color: string; words: string }) {
   return <><span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{words}</>;
 }
 
-export function LimitedBadge({ label, className = '', secondLine = false, estimatedTimes = false }: { label?: string; className?: string; /** See HeadwayBadge. */ secondLine?: boolean; /** See HeadwayBadge. */ estimatedTimes?: boolean }) {
+export function LimitedBadge({ label, className = '', secondLine = false, estimatedTimes = false }: { label?: string; className?: string; /** See HeadwayBadge. */ secondLine?: boolean; /** See HeadwayBadge. */ estimatedTimes?: EstimatedTimes }) {
   const colorMode = useColorMode();
   if (secondLine) return <SecondLineBadge color={getTierColor(null, colorMode)} words={label ?? ''} />;
   const dot = <span className="w-2 h-2 rounded-full shrink-0" style={{ background: getTierColor(null, colorMode) }} />;

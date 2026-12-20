@@ -14,10 +14,10 @@ const branch = (headsign: string, directionId: number, periodText: string): Stop
   service: { byPeriod: { midday: 29 } } as unknown as StopBranch['service'],
   rowHeadway: 29,
 });
-const renderGroup = (estimatedTimes?: boolean) => render(
+const renderGroup = (estimatedTimes?: boolean, branches?: StopBranch[]) => render(
   <StopRouteGroup
     shortName="29" label={routeLabels({ shortName: '29', longName: 'Dufferin' })} longName="Dufferin"
-    branches={[branch('Exhibition', 0, 'every 29 min until 8:04 PM'), branch('Wilson', 1, 'from 6:12 AM')]}
+    branches={branches ?? [branch('Exhibition', 0, 'every 29 min until 8:04 PM'), branch('Wilson', 1, 'from 6:12 AM')]}
     period="midday" onOpenRoute={() => {}} {...(estimatedTimes === undefined ? {} : { estimatedTimes })}
   />,
 );
@@ -41,5 +41,26 @@ describe('stop card times Atlas worked out (CIV-6221)', () => {
       expect(screen.queryAllByRole('button', { name: /about/ })).toHaveLength(0);
       cleanup();
     }
+  });
+});
+
+describe('a stop with some estimated times (CIV-6221)', () => {
+  it('marks only the time the row names as worked out; the timed row reads as before', () => {
+    renderGroup(false, [
+      { ...branch('Exhibition', 0, 'every 29 min until 8:04 PM'), estimatedMinutes: [20 * 60 + 4] },
+      branch('Wilson', 1, 'from 6:12 AM'),
+    ]);
+    expect(text()).toContain('every 29 min until about 8:04 PM');
+    expect(text()).toContain('from 6:12 AM');
+    expect(text()).not.toContain('about 6:12');
+    expect(screen.getAllByRole('button', { name: /^about \d/ }).map(h => h.textContent?.replace(/\u00a0/g, ' '))).toEqual(['about 8:04 PM']);
+  });
+  it('names one time of a row and leaves its other time alone', () => {
+    renderGroup(false, [{ ...branch('Exhibition', 0, 'every 29 min from 6:12 AM until 8:04 PM'), estimatedMinutes: [6 * 60 + 12] }]);
+    expect(text()).toContain('from about 6:12 AM until 8:04 PM');
+  });
+  it('a row that names none reads as before, but marks every time where all the stop\'s are estimated', () => {
+    renderGroup(true, [{ ...branch('Wilson', 1, 'from 6:12 AM') }]);
+    expect(text()).toContain('from about 6:12 AM');
   });
 });

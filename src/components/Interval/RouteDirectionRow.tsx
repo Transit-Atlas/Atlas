@@ -1,4 +1,5 @@
 import React from 'react';
+import type { EstimatedTimes } from './cardUi/estimatedTimes';
 import { heldRowStyles, type HeldSize } from '../../utils/heldLayout';
 import { ChevronRight } from 'lucide-react';
 import { frequencyShown, frequencyText } from '../../../shared/frequencyDisplay';
@@ -78,7 +79,7 @@ interface Props {
   /** Any other figure at the right end of the row, in place of a frequency (Live's vehicle delay). */
   value?: React.ReactNode;
   /** CIV-6221: the stop card's rows where the stop's times are ones Atlas worked out: each clock time reads "about" with its explanation. */
-  estimatedTimes?: boolean;
+  estimatedTimes?: EstimatedTimes;
 }
 
 

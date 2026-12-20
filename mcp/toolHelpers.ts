@@ -2,7 +2,7 @@
  * Helpers the MCP's tool handlers share (CIV-1864): reading an agency, a period or a time window from the arguments,
  * map links, and the notes answers carry.
  */
-import { timeRange } from '../shared/timeText';
+import { hasEstimatedClockTime, timeRange, type EstimatedClockTimes } from '../shared/timeText';
 import * as data from './atlasData';
 import { agencyNow, agencyTodayIso, isNow, todayIso, type NowInfo } from './nowClock';
 import type { PeriodKey } from '../shared/config';
@@ -68,6 +68,20 @@ export const pageOf = (args: Args): { from: number; size: number } => ({
 /** The shared list cut (listCut.ts, apart so atlasData can use it without a cycle), re-exported here with the other shared helpers. */
 export { cutList } from './listCut.js';
 /** CIV-6221: the stop card's explanation of a time Atlas worked out, as a note, when `estimated` says an answer gives one. */
+/**
+ * CIV-6221: whether route_frequency gives a clock time Atlas worked out: in a card line's words, or a direction's last departure at
+ * its line stop. `which` is what the route's rows name (data.routeEstimatedTimes).
+ */
+export function estimatedLinesShown(
+  which: EstimatedClockTimes,
+  periods: ReadonlyArray<unknown>,
+  directionSpans: ReadonlyArray<{ lastAtLineStop?: { time: string } }>,
+): boolean {
+  if (which === false || (Array.isArray(which) && which.length === 0)) return false;
+  const lines = (periods as Array<{ cardLines?: Array<{ lines: Array<{ value: string }> }> }>).flatMap(p => p.cardLines ?? []).flatMap(d => d.lines);
+  return lines.some(l => hasEstimatedClockTime(l.value, which)) || directionSpans.some(d => !!d.lastAtLineStop && hasEstimatedClockTime(d.lastAtLineStop.time, which));
+}
+
 export const estimatedTimesField = (estimated: boolean): { estimatedTimesNote: string } | Record<string, never> =>
   estimated ? { estimatedTimesNote: MCP_ANSWER_NOTES.estimatedTimes } : {};
 /**
