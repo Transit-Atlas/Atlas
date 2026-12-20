@@ -76,6 +76,11 @@ describe('the shared Atlas placement rule', () => {
     expect(atlasSessionCounts('/private/tmp', true)).toBe(true);
     expect(atlasSessionCounts('/private/tmp', false)).toBe(false);
     expect(atlasSessionCounts(null, false)).toBe(false);
+    // Another project's folder: its Atlas MCP calls were for that project, not Atlas (CIV-6115, "where it worked on Atlas").
+    expect(atlasSessionCounts('/Users/atlas/Developer/Code/Products/Transit-Stats', true)).toBe(false);
+    expect(atlasSessionCounts(claudeFolderPath('-Users-atlas-Developer-Code-Products-Transit-Stats'), true)).toBe(false);
+    expect(atlasSessionCounts('/Users/atlas', true)).toBe(true);
+    expect(atlasSessionCounts('/Users/atlas/Developer/Code/Platforms/Atlas-worktrees/mcp', false)).toBe(true);
   });
 });
 

@@ -157,9 +157,20 @@ export function isAtlasPath(path: string): boolean {
   ].some(wanted => hasSegments(seg, wanted));
 }
 
-/** The shared rule: a session counts when it used the Atlas MCP server or ran in an Atlas folder. */
+/**
+ * CIV-6115: a folder of another project on this Mac (~/Developer/Code/<group>/<project> that is not Atlas, such as
+ * Transit-Stats). Ryan asked for tokens "where it worked on Atlas": a session there that only called the Atlas MCP worked
+ * on that project, so it isn't counted (manager, by the accuracy-first rule).
+ */
+export function isOtherProjectPath(path: string): boolean {
+  const seg = path.replace(/\\/g, '/').split('/').filter(Boolean);
+  const i = seg.findIndex((s, j) => s === 'Developer' && seg[j + 1] === 'Code');
+  return i >= 0 && seg.length >= i + 4 && !isAtlasPath(path);
+}
+
+/** The shared rule: a session counts when it ran in an Atlas folder, or used the Atlas MCP server outside another project's folder. */
 export const atlasSessionCounts = (place: string | null, usedAtlasMcp: boolean): boolean =>
-  usedAtlasMcp || (place != null && isAtlasPath(place));
+  place != null && isAtlasPath(place) ? true : usedAtlasMcp && !(place != null && isOtherProjectPath(place));
 
 /**
  * A Claude Code project folder's path shape: Claude turns each "/" into "-", flattening names like Atlas-worktrees, so the

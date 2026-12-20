@@ -331,7 +331,7 @@ async function readLogs(home: string): Promise<{ days: TokenDay[]; unplaced: Unp
       const folderCounts = atlasSessionCounts(claudeFolderPath(folder), false);
       for (const f of jsonlFiles(join(projects, folder))) {
         // An Atlas folder counts whatever it called; other folders count only a session that used the Atlas MCP server.
-        const counts = folderCounts || ((await entriesOf(f, claudePlaceRead, 'place'))[0] ?? NO_PLACE).usedAtlasMcp;
+        const counts = folderCounts || atlasSessionCounts(claudeFolderPath(folder), ((await entriesOf(f, claudePlaceRead, 'place'))[0] ?? NO_PLACE).usedAtlasMcp);
         // CIV-6115: a counted session in no chat's folder gets the one row "Other Atlas MCP sessions", so every counted token has a row.
         const row = chat ?? (counts ? BUILD_STATS_COPY.otherAtlasMcp : undefined);
         addSession('Claude', row, chat ? `Claude|${chat}` : f, await entriesOf(f, claudeRead), counts, seen);
