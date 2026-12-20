@@ -61,7 +61,7 @@ export function agencyReuseError(value: { agencyReuse?: unknown } | null | undef
 /** What can follow a slug in an agency file's name (before `.json`), other than nothing (the route file). */
 export const AGENCY_FILE_SUFFIXES: readonly string[] = ['-stops', '-corridors', '-sections', '-stop-edges', STRETCHES_SUFFIX, ...AGENCY_DAY_SUFFIXES];
 
-/** The agency an agencies/ folder file belongs to (`ttc-day-weekday.json` -> `ttc`), or null for a name that isn't `<slug><suffix>.json`. */
+/** The agency an agencies/ folder file belongs to (`<slug>-day-weekday.json` -> `<slug>`), or null for a name that isn't `<slug><suffix>.json`. */
 export function agencySlugOfFile(name: string): string | null {
   const m = /^(.+)\.json$/.exec(name);
   if (!m) return null;
