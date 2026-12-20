@@ -34,6 +34,15 @@ describe('one live-gap colour for both pages (CIV-6107)', () => {
     expect(read('src/apps/studio/Live.tsx')).toContain('liveFrequencySegments(kept.segments, shownRows, colorMode, directionGap)');
   });
 
+  it("CIV-5990: Studio's open route with no reading draws in Live's not-measured grey at full strength, never faint", () => {
+    // Faint is only for a stretch with neither a step nor a colour (PageMapLayer's seg-nm); the open route always carries a colour.
+    const live = read('src/apps/studio/Live.tsx');
+    expect(live).toMatch(/liveFrequencySegments\(kept\.segments, shownRows, colorMode, directionGap\)\.map\(seg => \(seg\.color \? seg : \{ \.\.\.seg, color: NOT_MEASURED_LINE_COLOUR \}\)\)/);
+    expect(read('src/components/Interval/map/PageMapLayer.tsx')).toContain("nm: s.step == null && !s.color ? 1 : 0");
+    // Main Live's picked route takes the same grey with no reading.
+    expect(read('src/components/Interval/map/useRouteStyling.ts')).toContain('selected: buildLiveGapColourExpression(liveColours.routes, NOT_MEASURED_LINE_COLOUR)');
+  });
+
   it('both Studio segment paths colour through liveGapColour', () => {
     const src = read('src/utils/liveFrequencyColours.ts');
     expect(src.match(/color: liveGapColour\(gap, mode\)/g)).toHaveLength(2);

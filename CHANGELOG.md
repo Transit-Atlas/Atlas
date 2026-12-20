@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **In Studio's Live, the route you open stands out from the faded rest**: with no live reading it drew as a faint grey line, no stronger than the others; it now draws in solid grey, as Live does.
 - **Studio's Live search works like Live's**: it lists the routes running on screen with how far apart their buses are now, and says "No routes match your search."; Live's map lines also keep their colours while you type, and an open route's line in Studio is coloured whenever Live colours it.
 - **Table text stays inside its own column**: on Live's routes table, "same as the schedule" ran into the Bunching figure next to it; long text now wraps within its column, and the trip-time and "Asked" columns are wide enough for their usual values.
 - **The privacy policy says what really counts visits**: it named Vercel Speed Insights, which was off, and said Google Analytics ran only on the public site; Speed Insights' leftover code is gone and the policy names the beta site too.

@@ -4,6 +4,7 @@ import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
 import { StudioLiveSearch } from './StudioSearch';
+import { NOT_MEASURED_LINE_COLOUR } from '../../components/Interval/map/routeStyle';
 import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { MapNote } from '../../components/ui/MapNote';
@@ -185,7 +186,10 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     // The open route's stretches no card row covers take its shown direction's whole-line gap, else its slower direction's,
     // the one main Live colours the open route's line by (CIV-6048: Spokane's 4 was grey here and yellow on Live).
     const directionGap = openKey ? lineGaps?.routes[openKey]?.[0]?.gap ?? slowerDirectionGap(networkGaps?.routes[openKey]) : null;
-    return { ...kept, segments: route ? liveFrequencySegments(kept.segments, shownRows, colorMode, directionGap) : networkFrequencySegments(kept.segments, networkGaps, colorMode) };
+    // CIV-5990 (Ryan: "the rest of the routes do not fade when i click one"): an open route with no live reading draws in
+    // Live's not-measured grey at full strength, as main Live draws its picked route, so it stands out over the faded others.
+    if (route) return { ...kept, segments: liveFrequencySegments(kept.segments, shownRows, colorMode, directionGap).map(seg => (seg.color ? seg : { ...seg, color: NOT_MEASURED_LINE_COLOUR })) };
+    return { ...kept, segments: networkFrequencySegments(kept.segments, networkGaps, colorMode) };
   }, [frequencyOn, m.model, route, shownRows, networkGaps, lineGaps, openKey, colorMode, mapRoutes, modeRoutes, s.routes, s.held]);
 
   // The page overlay: the map draws Live's segments, the pick's card follows its anchor. The overlay's pick callback is kept
