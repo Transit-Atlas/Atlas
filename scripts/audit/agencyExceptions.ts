@@ -57,6 +57,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   stopValuesOwnDestination: 'Stop card shows its own destination\'s wait',
   mainStretchByVisits: 'Main stretch by visits',
   refStopOverrides: 'Reference stop set',
+  skipArchiveKeys: 'Archived zip skipped',
   secondsRoutes: 'Seconds-precision routes',
   skipBlockTripHeadways: 'Block-trip headways skipped',
   anchorWeekWhenRoutesDrop: 'Anchor week read when the picked week drops routes',

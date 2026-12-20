@@ -10,6 +10,8 @@ export interface ArchivePickAgency {
   lastFeedExpiry?: string | null;
   lastRawArchiveKey?: string | null;
   excludeRouteShortNames?: string[];
+  /** Archived zips a rebuild never reads (config `skipArchiveKeys`): a file that fails validation for a fault in the feed itself. */
+  skipArchiveKeys?: Array<{ key: string }>;
 }
 
 export type ReprocessPick = { key: string; reason: string; uploaded: string | null } | { refuse: string } | null;
@@ -21,6 +23,8 @@ export async function reprocessArchivePick(
   todayYmd: string,
   getArchive: (key: string) => Promise<Buffer | null>,
 ): Promise<ReprocessPick> {
+  const skipped = new Set((agency.skipArchiveKeys ?? []).map(s => s.key));
+  if (skipped.size) objects = objects.filter(obj => !skipped.has(obj.key));
   // When the picked zip was archived: Atlas's first copy of that file (the listing-end safeguard).
   const withUploaded = (p: { key: string; reason: string }) => {
     const at = objects.find(o => o.key === p.key)?.lastModified;

@@ -63,6 +63,8 @@ export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFr
   timezoneOverride?: string;
   /** #1292: the main stretch's reference stop for a route and direction (NYC J, skip-stop). */
   refStopOverrides?: Array<{ routeShortName: string; directionId: number; stopId: string }>;
+  /** Archived zips (full R2 key) a rebuild never reads, each with reason, issue and date. */
+  skipArchiveKeys?: Array<{ key: string }>;
   /** #1514: route-periods whose slower branch is read by branch pooling (pipeline/branchReadCorrections.ts). */
   branchReadCorrections?: BranchReadCorrection[];
   /** CIV-3804: route-direction-days whose rows stand for the tail they end on (pipeline/endTailRows.ts). */
@@ -124,7 +126,7 @@ export type AgencyProcessingOptions = Pick<AgencyFeedConfig,
   | 'agencyId' | 'routeTypes' | 'preprocess' | 'excludeRouteShortNames' | 'excludeTripHeadsigns' | 'supplementalFeedUrls' | 'fare'
   | 'skipLetterSuffixMerge' | 'mergeEquivalentShapeVariants' | 'mergeEquivalentShapeVariantsAllModes' | 'mergeEquivalentShapeVariantsRouteTypes'
   | 'keepLongShapeJumps' | 'skipClusteredJumpRepair' | 'poolSingleTripShapes' | 'mergeIdenticalShapeIds'
-  | 'referenceDateFromRunDate' | 'skipBlockTripHeadways' | 'anchorWeekWhenRoutesDrop' | 'nextServiceDatesFeedUrls' | 'nextServiceDatesSkipWeekendEvents' | 'region'>;
+  | 'referenceDateFromRunDate' | 'skipArchiveKeys' | 'skipBlockTripHeadways' | 'anchorWeekWhenRoutesDrop' | 'nextServiceDatesFeedUrls' | 'nextServiceDatesSkipWeekendEvents' | 'region'>;
 
 export interface AgencyProcessOverrides {
   /** Resolved fare (e.g. from fare-overrides.json); falls back to the agency's legacy `fare`. */
