@@ -20,6 +20,7 @@ import { CardDirectionRow, SidebarCardSection, SIDEBAR_CARD_BODY } from '../../c
 import { buildRouteKey, splitRouteKey } from '../../../shared/routeKey';
 import { useLiveGapsNowMany } from '../../hooks/useLiveGapsNow';
 import { liveRouteKeyNow } from './liveVehicles/liveRouteKeyNow';
+import { withOpenRouteGaps } from '../../utils/liveFrequencyColours';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
@@ -100,8 +101,8 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   });
 
   // CIV-6107: the map lines' colours in Live come from the gaps between vehicles now (Studio's gaps-now reading and
-  // 30 s refresh, asked once per agency in the list, never per route): the same answer the route list's gap and the
-  // picked route read, carried to the map on the vehicles overlay. Its agencies are those with a vehicle on screen, not
+  // 30 s refresh, asked once per agency in the list, never per route): the same answer the route list's gap reads (the
+  // picked route's own line takes its card's readings, mapGaps below), carried to the map on the vehicles overlay. Its agencies are those with a vehicle on screen, not
   // narrowed by the search (CIV-6048: typing turned TTC's lines grey). Read while Live is on, route card open or not, so
   // an open route keeps its colours; off, the map's scheduled colours return at once.
   const gapsByAgency = useLiveGapsNowMany(gapAgencies, active);
@@ -129,7 +130,6 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const handleStopClick = (compositeId: string) => { endFollow(); onStopClick?.(compositeId); };
 
   const cardVehicleId = cardVehicle?.id ?? null;
-  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, linkRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency });
 
   const { selectedRouteHeadwayLine, requestedRouteNote, cardOpen, sheetMode, frameStyle, sheetExpanded, sheetHandle } = useLiveCardSheet({
     selectedRoute, selectedGroup, selectedDirection, cardVehicle, pickVehicles, headwaysBySlug, errorBySlug, isLoading, routeLayer, agencies,
@@ -148,6 +148,15 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const { destinationGaps, onDestinationGaps, shownDirs, onShownDirections, liveRowFor, sectionGroups } = useLiveRowModel({
     selectedRoute, selectedGroup, vehiclesByDirection, selectedRouteModeWord, routeCard, canGroupByDirection, directionLabels, setSelectedDirection, cardRows, drawnDirections,
   });
+  // The open route's line takes its card's own readings, as Studio's does; every other line keeps the reader's (withOpenRouteGaps).
+  const mapGaps = React.useMemo(() => {
+    if (!selectedGroup) return gapsByAgency;
+    const slug = selectedGroup.agencySlug, short = selectedGroup.routeShortName;
+    const geoKey = liveRouteKeyNow(slug, routeLayer(slug), short);
+    const keys = [...new Set([short, ...(geoKey ? [splitRouteKey(geoKey).routeId] : [])])];
+    return withOpenRouteGaps(gapsByAgency, slug, keys, destinationGaps);
+  }, [selectedGroup, gapsByAgency, routeLayer, destinationGaps]);
+  useLiveMapOverlay({ active, allVehicles, focusedVehicle, vehicleFly, cardVehicleId, mapRouteKey, linkRouteKey, focus, focusArea, cardRef, setOverlay, openVehicleCard, setVehiclePick, followVehicle, onFollowEnd: endFollow, gapsByAgency: mapGaps });
   // CIV-6089: the route list's live spacing, from the gaps-now answer above (the card reading and map line
   // colours' one source, asked once per agency for both), its slower direction per route; a route with no
   // reading there is absent and keeps its vehicle count. The answer keys routes by their analysis key: the

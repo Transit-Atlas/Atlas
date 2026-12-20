@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { headwayToTierColor } from '../../../shared/colors';
 import { slowerDirectionGap } from '../../../shared/liveGapsNow';
 import { NOT_MEASURED_LINE_COLOUR, buildLiveGapColourExpression, buildLiveGapRankExpression } from '../../components/Interval/map/routeStyle';
-import { liveFrequencySegments, liveGapColour, liveNetworkColours, networkFrequencySegments } from '../liveFrequencyColours';
+import { liveFrequencySegments, liveGapColour, liveNetworkColours, networkFrequencySegments, withOpenRouteGaps } from '../liveFrequencyColours';
 import type { MapSegment } from '../../apps/live/components/routeMapModel';
 
 const gap = (median: number, longest = median) => ({ from: null, longest, median });
@@ -41,6 +41,17 @@ describe('one live-gap colour for both pages (CIV-6107)', () => {
     expect(read('src/components/Interval/map/PageMapLayer.tsx')).toContain("nm: s.step == null && !s.color ? 1 : 0");
     // Main Live's picked route takes the same grey with no reading.
     expect(read('src/components/Interval/map/useRouteStyling.ts')).toContain('selected: buildLiveGapColourExpression(liveColours.routes, NOT_MEASURED_LINE_COLOUR)');
+  });
+
+  it("main Live's open route takes its card's readings, as Studio's does (Spokane 1: grey on Live, green on Studio)", () => {
+    const reader = { spokane: { agency: 'spokane', now: 0, routes: { '1': [{ directionId: 0, gap: null }, { directionId: 1, gap: null }], '4': [{ directionId: 0, gap: gap(20) }] } } };
+    const card = new Map([[0, new Map([['a', gap(14)], ['b', gap(23)]])], [1, new Map([['c', gap(10)]])]]);
+    const out = withOpenRouteGaps(reader, 'spokane', ['1'], card);
+    expect(slowerDirectionGap(out.spokane.routes['1'])).toEqual(gap(23));
+    expect(out.spokane.routes['4']).toBe(reader.spokane.routes['4']);
+    // No card reading: the reader's answer stands.
+    expect(withOpenRouteGaps(reader, 'spokane', ['1'], new Map())).toBe(reader);
+    expect(read('src/apps/live/LiveVehicles.tsx')).toContain('return withOpenRouteGaps(gapsByAgency, slug, keys, destinationGaps)');
   });
 
   it('both Studio segment paths colour through liveGapColour', () => {
@@ -124,7 +135,7 @@ describe('both pages, one path (CIV-6107 guard)', () => {
     // CIV-6048: the agencies with a vehicle on screen, never narrowed by the search box.
     expect(vehicles).toContain('useLiveGapsNowMany(gapAgencies, active)');
     expect(read('src/apps/live/liveVehicles/useLiveListModel.ts')).toContain('const gapAgencies = useMemo');
-    expect(vehicles).toContain('gapsByAgency }');
+    expect(vehicles).toContain('gapsByAgency: mapGaps }');
     expect(read('src/hooks/useLiveGapsNow.ts')).toContain('for (const agency of slugs) void readGapsNow(agency)');
     // The route list's dot reads that same single answer (its slower direction), so dot and line cannot differ.
     expect(vehicles).toContain('gaps={routeListGaps}');

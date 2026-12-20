@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **On Live, the route you open is coloured by the gaps its own card shows**: it could draw grey while its card read "23 min apart now" (Spokane's City Line), where Studio drew it in colour.
 - **Studio's Live no longer says a route has no buses running when Live doesn't read that route**: it said "No TTC 86 vehicles are running right now" while buses were out; it now says Live doesn't cover the route, as Live does.
 - **Studio's Live list shows Live's status dot**: green while buses show, amber while loading, the feed's Delayed or Unavailable colour otherwise, as on Live.
 - **In Studio's Live, the route you open stands out from the faded rest**: with no live reading it drew as a faint grey line, no stronger than the others; it now draws in solid grey, as Live does.

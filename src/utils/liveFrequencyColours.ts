@@ -100,3 +100,23 @@ export function liveNetworkColours(gapsByAgency: Readonly<Record<string, Network
   }
   return { directions, routes };
 }
+
+/**
+ * Main Live's map with a route open: the open route's line takes its own card's readings, each direction's slowest destination
+ * row, as Studio's open route does (its card rows), so the line and the card's dots always agree. The cloud reader's gaps-now
+ * answer can hold no figure for a route whose card reads "23 min apart now" (Spokane's City Line drew grey on Live, green
+ * on Studio). `keys`: the open route's keys in that answer (its analysis key and its short name); other routes keep the reader's.
+ */
+export function withOpenRouteGaps(
+  gapsByAgency: Readonly<Record<string, NetworkGapsNow>>,
+  slug: string,
+  keys: readonly string[],
+  cardGaps: ReadonlyMap<number, ReadonlyMap<string, LiveRowGap>>,
+): Record<string, NetworkGapsNow> {
+  const dirs = [...cardGaps].map(([directionId, rows]) => ({ directionId, gap: slowerDirectionGap([...rows.values()].map(gap => ({ directionId, gap }))) }));
+  if (!dirs.some(d => d.gap)) return gapsByAgency as Record<string, NetworkGapsNow>;
+  const agency = gapsByAgency[slug] ?? { agency: slug, now: 0, routes: {} };
+  const routes = { ...agency.routes };
+  for (const k of keys) routes[k] = dirs;
+  return { ...gapsByAgency, [slug]: { ...agency, routes } };
+}
