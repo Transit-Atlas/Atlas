@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1236 config exceptions across 414 agencies (231 with reason, link and date); 39 in code.
+1268 config exceptions across 414 agencies (263 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -34,7 +34,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
-| Direction labels set | `directionLabels` | 3 | 5 | 3 | 3 | 3 |
+| Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
 | Direction route pairs | `directionRoutePairs` | 1 | 1 | 0 | 0 | 0 |
 | Branch end set | `branchEnds` | 1 | 1 | 0 | 0 | 0 |
 | Branch reading corrected | `branchReadCorrections` | 4 | 5 | 5 | 5 | 0 |
@@ -1304,6 +1304,38 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| brampton | 2 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 3 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 4 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 6 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 7 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 8 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 12 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 13 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 14 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 15 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 16 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 17 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 18 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 19 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 24 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 25 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 27 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 28 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 30 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 31 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 35 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 50 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 51 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 52 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 57 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 58 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 104 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 115 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 300 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 302 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 502 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| calgary | 720 | Calgary 720's own headsigns are North and South; the shape-made labels read Westbound/Eastbound (CIV-5438, Strategy 2026-12-16). | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
 | go | 47 | GO Lakeshore West (LW) runs west to West Harbour, Aldershot and Niagara Falls (direction 0) and east to Union (1), GO's own Westbound and Eastbound. The shape-… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1623 | 2026-12-14 |
 | go | LW | GO Lakeshore West (LW) runs west to West Harbour, Aldershot and Niagara Falls (direction 0) and east to Union (1), GO's own Westbound and Eastbound. The shape-… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1623 | 2026-12-14 |
 | guelph | 99 | Guelph 99's direction groups end further apart east-west than north-south, so the shape-made labels read Westbound and Eastbound; its own headsigns are Mainlin… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1599 | 2026-12-12 |
