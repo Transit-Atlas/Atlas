@@ -24,8 +24,9 @@ export function SectionHeaderEnd({ children }: { children: React.ReactNode }) {
   return <span className={`${CARD_NOTE} ml-auto whitespace-nowrap`} data-testid="section-header-end">{children}</span>;
 }
 
-export function SidebarCardSection({ label, aside, end, first = false, children }: { label?: string; /** The card's first section: no line over it. */ first?: boolean; /** On the line under the label (Live's SectionNotes). */ aside?: React.ReactNode; /** At the right end of the label's line (Live's time of day, CIV-3159). */ end?: React.ReactNode; children: React.ReactNode }) {
-  const heading = label && <CardSectionLabel className={aside || end ? 'mb-0 whitespace-nowrap' : undefined}>{label}</CardSectionLabel>;
+export function SidebarCardSection({ label, lead, aside, end, first = false, children }: { label?: string; /** Before the label, on its line (Studio's Live status dot, as main Live's heading has it; CIV-6382). */ lead?: React.ReactNode; /** The card's first section: no line over it. */ first?: boolean; /** On the line under the label (Live's SectionNotes). */ aside?: React.ReactNode; /** At the right end of the label's line (Live's time of day, CIV-3159). */ end?: React.ReactNode; children: React.ReactNode }) {
+  const text = label && <CardSectionLabel className={aside || end || lead ? 'mb-0 whitespace-nowrap' : undefined}>{label}</CardSectionLabel>;
+  const heading = label && lead ? <div className={`flex items-center gap-2 ${aside || end ? '' : 'mb-2'}`}>{lead}{text}</div> : text;
   return (
     <div className={first ? '' : 'mt-3 pt-3 border-t border-[var(--border-primary)]'}>
       {/* The heading on its own line, never wrapped, the time of day at its right end (SectionHeaderEnd), or under it where both don't fit; the aside (Live's

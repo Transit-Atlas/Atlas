@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type CSSProperties } from 'react';
+import { createContext, useContext, useMemo, type CSSProperties, type ReactNode } from 'react';
 import StudioPanel from '../../components/ui/WidePanel';
 import { PanelBody } from '../../components/ui/Panel';
 import { SearchResultsList } from '../../components/Interval/SearchResultsList';
@@ -85,8 +85,10 @@ const NO_LAYERS: Record<string, GeoJSON.FeatureCollection> = {};
  * routes running on screen narrowed by the words typed, each with its live spacing (RouteGroupList), a vehicle's whole number
  * found by name (CIV-6001), and Live's own words when nothing matches.
  */
-export function StudioLiveSearch({ agencySlug, live, gaps, onPick, frameStyle }: {
+export function StudioLiveSearch({ agencySlug, live, gaps, dot, onPick, frameStyle }: {
   agencySlug: string;
+  /** The "Live" heading's status dot, as on the page's list (CIV-6382). */
+  dot?: ReactNode;
   live: Pick<StudioLiveVehicles, 'vehicles' | 'buses'>;
   /** Each route's live spacing by its route key (CIV-6089); absent, every row shows its count. */
   gaps?: ReadonlyMap<string, LiveRowGap>;
@@ -106,7 +108,7 @@ export function StudioLiveSearch({ agencySlug, live, gaps, onPick, frameStyle }:
   return (
     <StudioPanel style={frameStyle} aria-label={query}>
       <PanelBody className="px-4 pt-4">
-        <SidebarCardSection label={liveListTitle(null)}>
+        <SidebarCardSection label={liveListTitle(null)} lead={dot}>
           {/* The rows carry their own side spacing, as in main Live's panel. */}
           <div className="-mx-4">
             {found.length > 0 && <VehicleNumberResults found={found} colorMode={colorMode} modeWordFor={live.buses.modeWordFor} vehicleNounFor={live.buses.vehicleNounFor} onOpen={live.buses.openVehicle} onSearchDone={done} />}

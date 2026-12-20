@@ -40,7 +40,7 @@ import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import { useStudioInfo } from './studioInfo';
 import LiveGlance from './LiveGlance';
 import RouteRightNow from './RouteRightNow';
-import StudioRunningRoutes, { useStudioRunning } from './StudioRunningRoutes';
+import StudioRunningRoutes, { StudioLiveDot, useStudioRunning } from './StudioRunningRoutes';
 import LiveVehiclesOnly from './LiveVehiclesOnly';
 import StudioLivePanel from './StudioLivePanel';
 import { useStudioLiveVehicles, type StudioLiveVehicles } from './useStudioLiveVehicles';
@@ -281,12 +281,13 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
       <WidgetPanel widgets={m.summary} className="!grid-cols-1 !gap-0" />
     </PanelSectionsProvider>
   );
-  const running = (only: ReadonlySet<string> | null, none: string | null = null) => <StudioRunningRoutes running={listed} only={only} none={none} gaps={routeListGaps} onPick={openNumber} />;
+  const liveDot = <StudioLiveDot live={live} running={listed} />;
+  const running = (only: ReadonlySet<string> | null, none: string | null = null) => <StudioRunningRoutes running={listed} dot={liveDot} only={only} none={none} gaps={routeListGaps} onPick={openNumber} />;
 
   return (
     <>
       <StudioChips container={headerPortal} menus={menus} />
-      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioLiveSearch live={live} agencySlug={slug} gaps={routeListGaps} onPick={openNumber} frameStyle={frameStyle} />}>
+      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioLiveSearch live={live} agencySlug={slug} gaps={routeListGaps} dot={liveDot} onPick={openNumber} frameStyle={frameStyle} />}>
       {route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">

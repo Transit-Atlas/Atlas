@@ -10,7 +10,7 @@ import { ELIGIBLE_SLUGS } from './constants';
 import type { RouteGroup } from './types';
 
 /** CIV-5588: a vehicle inside the map's bounds (south, north, west, east), as the list and the count read it. */
-const inBounds = (v: { lat: number; lon: number }, b: { s: number; n: number; w: number; e: number }) => v.lat >= b.s && v.lat <= b.n && v.lon >= b.w && v.lon <= b.e;
+export const inBounds = (v: { lat: number; lon: number }, b: { s: number; n: number; w: number; e: number }) => v.lat >= b.s && v.lat <= b.n && v.lon >= b.w && v.lon <= b.e;
 
 type Bounds = ReturnType<typeof useViewport>['bounds'];
 

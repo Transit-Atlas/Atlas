@@ -26,6 +26,12 @@ type Args = {
   setFocusedVehicle: SetState<FocusedVehicle | null>;
 };
 
+/** CIV-2902 (#1797): the "Live" heading dot's state by the shared rule (CIV-2084): the worst of the feeds shown, on main Live and Studio's Live (CIV-6382). */
+export function liveHeaderStatus(feeds: readonly LiveAgencyFeed[] | null | undefined): ReturnType<typeof worstLiveStatus> {
+  const nowSec = Math.floor(Date.now() / 1000);
+  return worstLiveStatus((feeds ?? []).map(f => liveAgencyStatus(f, nowSec)));
+}
+
 /** The route list the sidebar shows, the header dot's status, and the place and route click handlers. */
 export function useLiveRouteList({ allVehicles, query, layers, localLayers, bounds, visibleSlugs, agencies, statusFeeds, vehiclesBySlug, setFocusArea, setSelectedRoute, setFocusedVehicle }: Args) {
   const routeGroups = useLiveRouteGroups(allVehicles, query, layers, localLayers);
@@ -45,11 +51,8 @@ export function useLiveRouteList({ allVehicles, query, layers, localLayers, boun
     return slugs.size > 1;
   }, [sidebarRouteGroups]);
   // CIV-2902 (#1797): the header dot's state by the shared rule (CIV-2084).
-  const headerStatus = useMemo(() => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    // CIV-2902 (Ryan's pick): the header names no agency, so its dot is the worst in view, as the bottom-right pill's.
-    return worstLiveStatus((statusFeeds ?? []).map(f => liveAgencyStatus(f, nowSec)));
-  }, [statusFeeds]);
+  // CIV-2902 (Ryan's pick): the header names no agency, so its dot is the worst in view, as the bottom-right pill's.
+  const headerStatus = useMemo(() => liveHeaderStatus(statusFeeds), [statusFeeds]);
 
   const handleRouteClick = useCallback((key: string) => {
     setSelectedRoute(prev => {

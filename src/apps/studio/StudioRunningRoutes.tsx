@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { useAgencies } from '../../hooks/useAgencies';
 import { useColorMode } from '../../hooks/useColorMode';
@@ -8,7 +8,10 @@ import PanelEmpty from '../../components/ui/PanelEmpty';
 import { SidebarCardSection } from '../../components/Interval/cardUi';
 import { RouteGroupList } from '../live/liveVehicles/RouteGroupList';
 import { OutsideViewHead } from '../live/liveVehicles/OutsideViewHead';
-import { useGroupsInView } from '../live/liveVehicles/useLiveListModel';
+import { inBounds, useGroupsInView } from '../live/liveVehicles/useLiveListModel';
+import { LiveHeaderDot } from '../live/liveVehicles/LiveHeaderDot';
+import { liveHeaderStatus } from '../live/liveVehicles/useLiveRouteList';
+import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 import { useViewport } from '../../context/ViewportContext';
 import { useLiveRouteGroups } from '../live/liveVehicles/useLiveRouteGroups';
 import { splitRouteKey } from '../../../shared/routeKey';
@@ -26,20 +29,39 @@ export function useStudioRunning(slug: string, vehicles: LiveVehicle[]) {
   const { bounds } = useViewport();
   const { listed: groups, offScreenOnly } = useGroupsInView(useLiveRouteGroups(vehicles, '', layers, NO_LAYERS), bounds);
   const names = useMemo(() => new Set(groups.map(g => g.routeShortName)), [groups]);
-  return { groups, names, offScreenOnly };
+  const inView = useMemo(() => (bounds ? vehicles.filter(v => inBounds(v, bounds)).length : vehicles.length), [vehicles, bounds]);
+  return { groups, names, offScreenOnly, inView };
+}
+
+/**
+ * CIV-6382 (Ryan: "i literally asked for these both to be brought up to parity"): the "Live" heading's status dot, main Live's own
+ * (LiveHeaderDot), read from this page's one feed by the same rule: green while its vehicles show, the feed's Delayed or
+ * Unavailable state, amber while loading or when its vehicles are all off screen.
+ */
+export function StudioLiveDot({ live, running }: { live: Pick<StudioLiveVehicles, 'answered' | 'feedError' | 'vehicles' | 'status'>; running: ReturnType<typeof useStudioRunning> }) {
+  return (
+    <LiveHeaderDot
+      isZoomedIn
+      headerStatus={liveHeaderStatus(live.status.liveStatusFeeds)}
+      vehiclesInViewport={running.inView}
+      isLoading={!live.answered}
+      hasAnyError={!!live.feedError && live.vehicles.length === 0}
+      hasLiveElsewhere={running.offScreenOnly}
+    />
+  );
 }
 
 /**
  * CIV-6000 (Ryan: "i literally asked for these both to be brought up to parity"): every route with a vehicle on screen now, each with
  * how far apart its vehicles are now (CIV-6089: its slower direction's reading, or its count with none) and how many are late, under the agency's weekly figures: main Live's own list (RouteGroupList), under its title.
  */
-export default function StudioRunningRoutes({ running: { groups: running, offScreenOnly }, only = null, none = null, gaps, onPick }: { running: ReturnType<typeof useStudioRunning>; /** The routes of the card's picked mode pill (CIV-5554); null for all. */ /** Each route's live spacing by its route key (CIV-6089); absent, every row shows its count. */ gaps?: ReadonlyMap<string, LiveRowGap>; only?: ReadonlySet<string> | null; /** Said when none of those is out, so the list never just vanishes. */ none?: string | null; /** The route's number, as riders know it. */ onPick: (routeShortName: string) => void }) {
+export default function StudioRunningRoutes({ running: { groups: running, offScreenOnly }, dot, only = null, none = null, gaps, onPick }: { running: ReturnType<typeof useStudioRunning>; /** The heading's status dot (CIV-6382). */ dot?: ReactNode; /** The routes of the card's picked mode pill (CIV-5554); null for all. */ /** Each route's live spacing by its route key (CIV-6089); absent, every row shows its count. */ gaps?: ReadonlyMap<string, LiveRowGap>; only?: ReadonlySet<string> | null; /** Said when none of those is out, so the list never just vanishes. */ none?: string | null; /** The route's number, as riders know it. */ onPick: (routeShortName: string) => void }) {
   const { agencies } = useAgencies();
   const colorMode = useColorMode();
   const groups = useMemo(() => (only ? running.filter(g => only.has(g.routeShortName)) : running), [only, running]);
   if (!groups.length) return none ? <PanelEmpty>{none}</PanelEmpty> : null;
   return (
-    <SidebarCardSection label={liveListTitle(null)}>
+    <SidebarCardSection label={liveListTitle(null)} lead={dot}>
       {/* The rows carry their own side spacing, as in main Live's panel. */}
       <div className="-mx-4">
         {offScreenOnly && <OutsideViewHead vehicles={groups.reduce((n, g) => n + g.vehicles.length, 0)} />}
