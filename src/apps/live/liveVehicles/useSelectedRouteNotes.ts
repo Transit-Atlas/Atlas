@@ -10,7 +10,8 @@ import { liveRouteKeyNow } from './liveRouteKeyNow';
 import { liveRouteEmptyNotice } from '../../../../shared/noticeCopy';
 import { liveRecordingDays } from '../../../../shared/liveRecorderFeeds';
 import { scheduleEndedLong } from '../../../../shared/feedAvailability';
-import { liveAgencyDayHour, liveScheduledHeadway } from '../../../../shared/liveScheduledHeadway';
+import { liveAgencyDayHour, liveRouteScheduledNow, liveScheduledHeadway } from '../../../../shared/liveScheduledHeadway';
+import { STUDIO_ROUTE_PANEL_PENDING } from '../../../../shared/liveWording';
 import { capitalizeFirst, headwayAbout, headwayEvery } from '../../../utils/headwayText';
 import type { useLiveFeeds } from '../../../hooks/useLiveFeeds';
 import type { RouteGroup, RouteLayerFn } from './types';
@@ -49,19 +50,22 @@ export function useSelectedRouteHeadwayLine(selectedGroup: RouteGroup | null, he
  * right now" while ten were out, because Live didn't read that route's vehicles). A route Live doesn't read says so, with the
  * routes it does; only a route it reads, on a feed that answered, says none is running.
  */
-export function liveRouteEmptyNoteFor(agencyName: string, slug: string, routeShortName: string, feedFailed: boolean): string {
+export function liveRouteEmptyNoteFor(agencyName: string, slug: string, routeShortName: string, feedFailed: boolean, scheduledNow = false): string {
   if (!liveFollowsHere(slug, routeShortName)) {
     const followed = LIVE_POLLING_ROUTES.filter(r => r.slug === slug).map(r => r.displayRouteShortName);
     return liveRouteEmptyNotice(agencyName, routeShortName, false, followed, false, liveRecordingDays(slug));
   }
+  // A route the timetable has running now with no vehicle in the feed has no reading, never "none running" (the TTC's
+  // subway lines: the feed sends no subway trains, every 4 to 5 min by schedule).
+  if (scheduledNow && !feedFailed) return STUDIO_ROUTE_PANEL_PENDING.noReading;
   return liveRouteEmptyNotice(agencyName, routeShortName, true, [], feedFailed);
 }
 
 /** A route picked (from a link or the address) that has no card: say why, never show nothing. */
-export function useRequestedRouteNote(selectedRoute: string | null, selectedGroup: RouteGroup | null, isLoading: boolean, agencies: Agency[], errorBySlug: Feeds['errorBySlug']) {
+export function useRequestedRouteNote(selectedRoute: string | null, selectedGroup: RouteGroup | null, isLoading: boolean, agencies: Agency[], errorBySlug: Feeds['errorBySlug'], routeLayer: RouteLayerFn) {
   return useMemo((): string | null => {
     if (!selectedRoute || selectedGroup || isLoading) return null;
     const { agencySlug: slug, routeId: routeShortName } = splitRouteKey(selectedRoute);
-    return liveRouteEmptyNoteFor(agencyNameBySlug(agencies, slug), slug, routeShortName, errorBySlug[slug] != null);
-  }, [selectedRoute, selectedGroup, isLoading, agencies, errorBySlug]);
+    return liveRouteEmptyNoteFor(agencyNameBySlug(agencies, slug), slug, routeShortName, errorBySlug[slug] != null, liveRouteScheduledNow(routeLayer(slug), slug, routeShortName));
+  }, [selectedRoute, selectedGroup, isLoading, agencies, errorBySlug, routeLayer]);
 }

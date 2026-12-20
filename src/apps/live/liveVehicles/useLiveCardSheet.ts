@@ -27,7 +27,7 @@ export function useLiveCardSheet({ selectedRoute, selectedGroup, selectedDirecti
 
 
 
-  const requestedRouteNote = useRequestedRouteNote(selectedRoute, selectedGroup, isLoading, agencies, errorBySlug);
+  const requestedRouteNote = useRequestedRouteNote(selectedRoute, selectedGroup, isLoading, agencies, errorBySlug, routeLayer);
 
   // A route or vehicle card opens in the map card's body; on phones, in its bottom sheet (as SidebarControls).
   const cardOpen = !!selectedGroup && pickVehicles.length <= 1;

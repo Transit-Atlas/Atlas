@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live's Settings button opens again**: Live's own gear sat under the top bar, so clicks never reached it; Live now uses the top bar's gear, as Studio does.
 - **On Live, the route you open is coloured by the gaps its own card shows**: it could draw grey while its card read "23 min apart now" (Spokane's City Line), where Studio drew it in colour.
 - **Studio's Live no longer says a route has no buses running when Live doesn't read that route**: it said "No TTC 86 vehicles are running right now" while buses were out; it now says Live doesn't cover the route, as Live does.
+- **Live no longer says a scheduled route has no vehicles running when it simply has no reading**: the TTC's subway lines read "No TTC 1 vehicles are running right now" while trains ran every 4–5 minutes; they now say there's no live reading, on Live and in Studio.
 - **Studio's Live list shows Live's status dot**: green while buses show, amber while loading, the feed's Delayed or Unavailable colour otherwise, as on Live.
 - **In Studio's Live, the route you open stands out from the faded rest**: with no live reading it drew as a faint grey line, no stronger than the others; it now draws in solid grey, as Live does.
 - **Studio's Live search works like Live's**: it lists the routes running on screen with how far apart their buses are now, and says "No routes match your search."; Live's map lines also keep their colours while you type, and an open route's line in Studio is coloured whenever Live colours it.

@@ -24,7 +24,7 @@ import { useLiveTripDirections } from '../../hooks/useLiveTripDirections';
 import { resolveLiveVehicles } from '../../utils/liveResolveVehicles';
 import { LIVE_SHARED_GAP_KEY, STUDIO_ROUTE_PANEL_PENDING, type LiveRowGap } from '../../../shared/liveWording';
 import { sameLiveRowGap } from '../../utils/liveRowValue';
-import { liveCardDirections, liveCardModelNow, liveCardRowKeys } from '../../../shared/liveScheduledHeadway';
+import { liveCardDirections, liveCardModelNow, liveCardRowKeys, liveRouteScheduledNow } from '../../../shared/liveScheduledHeadway';
 import { cardRowKey, directionSectionGroups, focusDirectionKey, groupsAfterCard, groupVehiclesByDirection, mergeIntoCardRows, routeDirectionLabels } from '../../../shared/liveGrouping';
 import { streetJoin } from '../../../shared/stopLabel';
 import { liveRouteEmptyNoteFor } from '../live/liveVehicles/useSelectedRouteNotes';
@@ -118,7 +118,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   // CIV-6048 (#1750): once the feed has answered, a route with no vehicle out says so in main Live's words; "No live reading" only
   // while there is no answer, or with vehicles out whose gaps can't be read.
   const emptyNote = vehicles.length === 0 && feed.answered
-    ? liveRouteEmptyNoteFor(agencyNameBySlug(agencies, slug), slug, routeShortName, feed.error != null)
+    ? liveRouteEmptyNoteFor(agencyNameBySlug(agencies, slug), slug, routeShortName, feed.error != null, liveRouteScheduledNow(geo, slug, routeShortName))
     : STUDIO_ROUTE_PANEL_PENDING.noReading;
   // CIV-5297: the route's card as main Live builds it (useLiveRouteCard), from this agency's route layer.
   const wantsCard = !!card;

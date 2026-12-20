@@ -202,6 +202,14 @@ export function scheduledAtMinute(rows: Parameters<typeof routeRuns>[0], minute:
  * part of the day, the card's no-trips line. Null while it runs, or where its rows don't say. Live, Studio's Live panel
  * and the MCP's route_now read it.
  */
+/**
+ * CIV-6222: whether the timetable has the route running now (it has trips in this part of the day, and no "Not running" line).
+ * False when the route isn't in the layer, so an unknown route never counts as scheduled.
+ */
+export function liveRouteScheduledNow(fc: GeoJSON.FeatureCollection | undefined, slug: string, routeShortName: string, now: Date = new Date()): boolean {
+  return liveRouteNow(fc, slug, routeShortName, now) != null && liveNotRunningNow(fc, slug, routeShortName, now) == null;
+}
+
 export function liveNotRunningNow(
   fc: GeoJSON.FeatureCollection | undefined,
   slug: string,
