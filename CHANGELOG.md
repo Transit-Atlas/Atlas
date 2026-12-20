@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The agency card says when an agency's schedule has ended**: it showed nothing, though its route cards already gave the notice, on the map and in Studio's Live page alike.
 - **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
 - **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
 - **A route card opens sooner on big networks**: it copied every route of the agency before picking the one opened (all of Toronto, several times over), and now picks first, with the same card.
