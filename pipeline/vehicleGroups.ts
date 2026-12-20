@@ -10,7 +10,7 @@
  * target (CIV-2005): "if every route ran every N" is the whole route every N, which the full pattern already gives, and
  * keeping them at today's headway counted most of a frequent line's fleet at every 60 (TTC Line 1: 15 where ~5 run it).
  */
-import type { PeriodPatterns, Pattern } from './vehiclePatterns.js';
+import { sumScheduledByHour, type PeriodPatterns, type Pattern } from './vehiclePatterns.js';
 import { cycleMin, needVehicles, targetVehicles } from './vehicleTargets.js';
 import { STUDIO_MINUTES, vehiclesAtMinutes, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles.js';
 
@@ -41,10 +41,14 @@ export function vehicleGroupRows(
     // CIV-2031: a short turn repeats part of a full pattern, so it isn't another branch to add to the running time.
     const cycle = regular.filter(p => p.role !== 'short turn');
     const layovers = cycle.map(p => p.layoverMin).filter((v): v is number => v != null);
+    // The same buses at half past each clock hour of the period (see vehiclePatterns.ts); left out only
+    // where the period holds no full clock hour.
+    const scheduledByHour = group ? group.scheduledByHour : sumScheduledByHour(patterns);
     rows.push({
       routes: memberIds.map(nameOf).sort((x, y) => x.localeCompare(y, undefined, { numeric: true })),
       ...(modeOf ? { modes: [...new Set(memberIds.map(modeOf).filter((m): m is number => m != null))].sort((x, y) => x - y) } : {}),
       scheduled: group ? group.scheduledVehicles : patterns.reduce((s, p) => s + p.scheduledVehicles, 0),
+      ...(Object.keys(scheduledByHour).length ? { scheduledByHour } : {}),
       implied: group ? group.impliedVehicles : up(regular.reduce((s, p) => s + needVehicles(p, SCHEDULE), 0)),
       runningMin: Math.round(cycle.reduce((s, p) => s + p.runningMin, 0)),
       layoverMin: layovers.length ? Math.round(layovers.reduce((s, v) => s + v, 0)) : null,
