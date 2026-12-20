@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
+- **A History link with a year opens on that year**: a shared link such as MBTA 2011 jumped to the newest year a moment after it opened.
 - **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
 - **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
 - **Table text stays inside its own column**: on Live's routes table, "same as the schedule" ran into the Bunching figure next to it; long text now wraps within its column, and the trip-time and "Asked" columns are wide enough for their usual values.

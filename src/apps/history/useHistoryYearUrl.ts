@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { type RouteModeFilterKey } from '../../utils/routeModeFilters';
 import { yearsAvailable } from '../../../shared/historyV2Reader';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
@@ -23,19 +23,28 @@ export function useHistoryYearUrl({ active, historyData, openAgency, openAgencyH
   // Slider stops: the years with a snapshot (yearsAvailable); the latest is the default stop.
   const availableYears = useMemo(() => (openAgencyHistory ? yearsAvailable(openAgencyHistory) : []), [openAgencyHistory]);
 
+  // CIV-6393 (#1940): the agency and years the year was last placed for. The effect also runs when the history index or
+  // the open agency's file object changes (its shapes arriving); the same agency's same years must keep the year placed,
+  // or a linked ?year= was replaced by the newest year a moment after it applied.
+  const placedForRef = useRef<{ slug: string; years: number[] } | null>(null);
   useEffect(() => {
     if (selectedSlug && availableYears.length > 0) {
+      const placed = placedForRef.current;
+      if (placed && placed.slug === selectedSlug && placed.years === availableYears && pendingUrlYearRef.current === 0
+        && availableYears.includes(selectedYear)) return;
+      placedForRef.current = { slug: selectedSlug, years: availableYears };
       const linkedYear = pendingUrlYearRef.current;
       pendingUrlYearRef.current = 0;
       setSelectedYear(availableYears.includes(linkedYear) ? linkedYear : availableYears[availableYears.length - 1]);
     } else {
+      placedForRef.current = null;
       // Once the data is in (and the open agency has loaded or failed), a linked year that never
       // matched is dropped.
       const agencyResolved = !selectedSlug || openAgency?.slug === selectedSlug;
       if (historyData !== null && agencyResolved) pendingUrlYearRef.current = 0;
       setSelectedYear(0);
     }
-  }, [selectedSlug, availableYears, historyData, openAgency, pendingUrlYearRef, setSelectedYear]);
+  }, [selectedSlug, availableYears, historyData, openAgency, pendingUrlYearRef, setSelectedYear, selectedYear]);
 
   // Keep the URL in step so the page link reproduces this view. Waits for the data so the
   // linked values (and the default year, the newest one) are known before anything is rewritten.
