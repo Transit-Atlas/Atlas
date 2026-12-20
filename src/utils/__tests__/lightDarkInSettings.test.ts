@@ -19,9 +19,13 @@ describe('light/dark lives only in the Settings menu (CIV-3813)', () => {
     expect(drawers).toEqual(['components/Interval/FilterPanel.tsx']);
   });
 
-  it('Live shows the main map\'s Settings menu with App\'s general settings', () => {
+  it('Live shows the top bar\'s one Settings gear with App\'s general settings, never a gear of its own', () => {
+    // Live's own gear sat under the top bar's left row, so clicks never reached it (2026-12-20 review): the bar's gear shows in Live.
     const live = readFileSync(join(root, 'apps/live/LiveVehicles.tsx'), 'utf8');
-    expect(live).toMatch(/<FilterPanel \{\.\.\.settings\} \/>/);
-    expect(readFileSync(join(root, 'App.tsx'), 'utf8')).toMatch(/settings=\{studioSettings\}\s*\n\s*active=\{liveShown\}/);
+    expect(live).not.toMatch(/<FilterPanel/);
+    const header = readFileSync(join(root, 'apps/intervalView/HeaderControls.tsx'), 'utf8');
+    expect(header).toContain('const generalOnly = studioActive || liveActive;');
+    expect(header).toContain('const gearShown = generalOnly || !hideFilterPanel;');
+    expect(readFileSync(join(root, 'apps/Interval.tsx'), 'utf8')).toContain('liveActive={liveRoutesOnly}');
   });
 });

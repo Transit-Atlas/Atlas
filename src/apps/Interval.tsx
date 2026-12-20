@@ -564,7 +564,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         moreMenuPortalContainer,
       )}
       <HeaderControls
-        headerPortalContainer={headerPortalContainer} settingsPortalContainer={settingsPortalContainer} studioSettingsSections={studioSettingsSections} showUi={showUi} hideFilterPanel={hideFilterPanel} nightServiceView={nightServiceView} historyView={historyView}
+        headerPortalContainer={headerPortalContainer} settingsPortalContainer={settingsPortalContainer} studioSettingsSections={studioSettingsSections} showUi={showUi} hideFilterPanel={hideFilterPanel} liveActive={liveRoutesOnly} nightServiceView={nightServiceView} historyView={historyView}
         connectionsBar={connectionsBar} studioFilters={studioFilters} studioPage={pageView} selectedModes={selectedModes} setSelectedModes={setSelectedModes} allAgencies={allAgencies}
         agencies={agencies} selectedAgencies={selectedAgencies} setSelectedAgenciesByUser={setSelectedAgenciesByUser} bounds={bounds} maxHeadway={maxHeadway}
         setMaxHeadway={setMaxHeadway} day={day} setDay={setDay} period={period} setPeriod={setPeriod} periodNow={periodNow} frequentServiceView={frequentServiceView}

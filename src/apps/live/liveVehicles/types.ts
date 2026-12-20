@@ -1,15 +1,9 @@
 import type { OpenInfoFn } from '../../../components/InfoPanel';
 import type { Agency } from '../../../App';
-import type { StudioGeneralSettings } from '../../studio/StudioSettings';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 
 export interface Props {
   agencies: Agency[];
-  /**
-   * CIV-3813 (Ryan, 2026-12-02, picked 1: "keep it in Settings everywhere, and Live matches"): App's general settings
-   * (light/dark, map key, data saver), shown in the main map's own Settings menu (FilterPanel), as Studio does (CIV-2006).
-   */
-  settings: StudioGeneralSettings;
   active: boolean;
   onInfoOpen?: OpenInfoFn;
   query: string;

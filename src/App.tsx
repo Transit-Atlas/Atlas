@@ -225,7 +225,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const openCompare = useCallback(() => setActiveApp('frequency', COMPARE_PATH), [setActiveApp]);
   const closeAppLinks = useCallback(() => setAppLinksOpen(false), []);
   const {
-    lightMode, setLightMode, hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, setDataSaver, studioSettings,
+    lightMode, setLightMode, hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, setDataSaver,
   } = useAppSettings();
 
   // CIV-98: a slow connection loads like Data saver until the visitor answers; the answer is kept for the session.
@@ -730,7 +730,6 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
                 <React.Suspense fallback={null}>
                   <LiveVehicles
                   agencies={visibleAgencies}
-                    settings={studioSettings}
                     active={liveShown}
                     onInfoOpen={openInfo}
                     query={deferredQuery}

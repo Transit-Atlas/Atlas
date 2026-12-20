@@ -2,13 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { LIVE_SHARED_GAP_KEY, type LiveRowGap } from '../../../shared/liveWording';
 import { slowerDirectionGap } from '../../../shared/liveGapsNow';
 import { createPortal } from 'react-dom';
-import { Info } from 'lucide-react';
-import { FilterPanel } from '../../components/Interval/FilterPanel';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
 import { LiveStatusPanel } from './components/LiveStatusPill';
 import type { LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
 import { useViewport } from '../../context/ViewportContext';
-import { ICON_BTN, TRANSITION_SLOW, SIDEBAR_CARD, SIDEBAR_CARD_MAX_H, Z_HEADER, PANEL_TITLE, SIDEBAR_PANEL_WIDTH } from '../../styles';
+import { TRANSITION_SLOW, SIDEBAR_CARD, SIDEBAR_CARD_MAX_H, PANEL_TITLE, SIDEBAR_PANEL_WIDTH } from '../../styles';
 import { BOTTOM_SHEET_FIT_CONTENT, BOTTOM_SHEET_FRAME, BottomSheetHandle, bottomSheetBodyClass } from '../../components/ui/BottomSheet';
 import LiveCityList, { BrowseLiveAgenciesLink } from './components/LiveCityList';
 import RouteCardTitle from '../../components/RouteCardTitle';
@@ -26,7 +24,7 @@ import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
 import { vehicleCardBack } from './liveVehicles/vehicleCardBack';
 import PanelEmpty from '../../components/ui/PanelEmpty';
-import { loadingText, LIVE_NO_ROUTE_MATCHES, LIVE_NO_VEHICLES_ON_ROUTE, ABOUT_ATLAS, LIVE_TAB_LABEL, liveListTitle } from '../../../shared/noticeCopy';
+import { loadingText, LIVE_NO_ROUTE_MATCHES, LIVE_NO_VEHICLES_ON_ROUTE, LIVE_TAB_LABEL, liveListTitle } from '../../../shared/noticeCopy';
 import type { Props } from './liveVehicles/types';
 import { directionSummary } from './liveVehicles/directionSummary';
 import { LiveDestinationRows } from './liveVehicles/LiveDestinationRows';
@@ -61,7 +59,7 @@ function SheetPortal({ on, children }: { on: boolean; children: React.ReactNode 
   return on ? createPortal(children, document.body) : <>{children}</>;
 }
 
-export default function LiveVehicles({ agencies, settings, active, onInfoOpen, query, onSearchDone, layers = {}, selectionActive = false, routeRequest = null, onAgencyClick, dismissKey, onStopClick }: Props) {
+export default function LiveVehicles({ agencies, active, onInfoOpen, query, onSearchDone, layers = {}, selectionActive = false, routeRequest = null, onAgencyClick, dismissKey, onStopClick }: Props) {
   const { colorVisionFriendly } = useColorVision();
   const colorMode = colorVisionFriendly ? 'friendly' : 'default';
   const { setOverlay } = useLiveVehiclesMapOverlay();
@@ -418,16 +416,6 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       </div>
       </SheetPortal>
 
-      {/* Toolbar */}
-      <div data-map-overlay="live-toolbar" className={`absolute top-6 right-6 ${Z_HEADER} flex items-center gap-1.5 pointer-events-auto`}>
-        {/* CIV-3813: light/dark sits in the main map's Settings menu, the same component, never a button of Live's own. */}
-        <FilterPanel {...settings} />
-        {onInfoOpen && (
-          <button onClick={() => onInfoOpen('about')} className={ICON_BTN} aria-label={ABOUT_ATLAS}>
-            <Info className="w-4 h-4" />
-          </button>
-        )}
-      </div>
     </div>
   );
 }

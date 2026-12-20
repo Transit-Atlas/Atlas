@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { syncUrlParams } from '../../shared/syncUrlParams';
 import { APP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../shared/urlSchema';
 
@@ -25,9 +25,6 @@ export function useAppSettings() {
       return localStorage.getItem('atlas_pref_data_saver') === 'true';
     })()
   ));
-  // CIV-2006: the same general settings in Studio's Settings menu, and Live's (CIV-3813).
-  const studioSettings = useMemo(() => ({ lightMode, setLightMode, showMapLegend, setShowMapLegend, dataSaver, setDataSaver }), [lightMode, showMapLegend, dataSaver]);
-
   useEffect(() => {
     localStorage.setItem('atlas_pref_hide_low_quality', String(hideLowQuality));
     syncUrlParams(urlParamUpdate(APP_URL.hideLowQuality, hideLowQuality));
@@ -41,6 +38,6 @@ export function useAppSettings() {
     localStorage.setItem('atlas_pref_data_saver', String(dataSaver));
   }, [dataSaver]);
   return {
-    lightMode, setLightMode, hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, setDataSaver, studioSettings,
+    lightMode, setLightMode, hideLowQuality, setHideLowQuality, showMapLegend, setShowMapLegend, dataSaver, setDataSaver,
   };
 }

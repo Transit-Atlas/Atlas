@@ -25,7 +25,7 @@ function SettingsFold({ hidden, children }: { hidden: boolean; children: React.R
   );
 }
 
-export function HeaderControls({ headerPortalContainer, settingsPortalContainer, studioSettingsSections, showUi, hideFilterPanel, nightServiceView, historyView, connectionsBar, studioFilters, studioPage = false, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, periodNow, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
+export function HeaderControls({ headerPortalContainer, settingsPortalContainer, studioSettingsSections, showUi, hideFilterPanel, liveActive = false, nightServiceView, historyView, connectionsBar, studioFilters, studioPage = false, selectedModes, setSelectedModes, allAgencies, agencies, selectedAgencies, setSelectedAgenciesByUser, bounds, maxHeadway, setMaxHeadway, day, setDay, period, setPeriod, periodNow, frequentServiceView, frequentServiceDays, setFrequentServiceDays, frequentServiceFrequency, setFrequentServiceFrequency, frequentServiceWindow, setFrequentServiceWindow, nightServiceFrequency, setNightServiceFrequency, compareActive, connectionsBarControls, filterPanelProps, contextMetric, setContextMetric, isLoading, stats }: {
   /** CIV-5733: a Studio page is open: its own chips show and this row folds every chip away (still mounted). */
   studioPage?: boolean;
   headerPortalContainer: IntervalProps['headerPortalContainer'];
@@ -33,6 +33,8 @@ export function HeaderControls({ headerPortalContainer, settingsPortalContainer,
   studioSettingsSections?: IntervalProps['studioSettingsSections'];
   showUi: boolean;
   hideFilterPanel: boolean;
+  /** Live is on over the map: the gear shows App's general settings (light/dark, map key, data saver), as in Studio (CIV-3813). */
+  liveActive?: boolean;
   nightServiceView: boolean;
   historyView: IntervalProps['historyView'];
   connectionsBar: IntervalProps['connectionsBar'];
@@ -73,9 +75,12 @@ export function HeaderControls({ headerPortalContainer, settingsPortalContainer,
   // StudioChips inside Studio's fold slot), so leaving Studio folded one copy out and unfolded the other and the button
   // blinked. Now this one button stays put through the change (folded only in the modes that hide it at rest: Live,
   // History, Night...), and only what its menu shows changes: Studio's sections in Studio, the map's settings elsewhere.
+  // Live's own gear sat under the top bar's left row, so a click never reached it and Settings never opened on Live; Live now
+  // shows this one gear too, with the general settings it showed (CIV-3813).
   const studioActive = studioFilters || studioPage;
-  const gearShown = studioActive || !hideFilterPanel;
-  const gear = studioActive ? (
+  const generalOnly = studioActive || liveActive;
+  const gearShown = generalOnly || !hideFilterPanel;
+  const gear = generalOnly ? (
     <FilterPanel
       lightMode={filterPanelProps.lightMode}
       setLightMode={filterPanelProps.setLightMode}
@@ -83,7 +88,7 @@ export function HeaderControls({ headerPortalContainer, settingsPortalContainer,
       setShowMapLegend={filterPanelProps.setShowMapLegend}
       dataSaver={filterPanelProps.dataSaver}
       setDataSaver={filterPanelProps.setDataSaver}
-      extraSection={studioSettingsSections ?? []}
+      extraSection={studioActive ? studioSettingsSections ?? [] : []}
     />
   ) : (
     <FilterPanel
