@@ -55,7 +55,8 @@ export const liveDataMissing = (r: Response) => r.status === 404 || (fromR2 && !
 /**
  * A Live page's route title in parts, for RouteTitleName (CIV-1128), through routeLabels (shared/format.ts) like every
  * other surface: the analysis title ("510 Spadina", "2 Barton", "Church") parsed once into its short and long parts. */
-export function liveRouteTitleLabel(title: string, route: string) {
+export function liveRouteTitleLabel(title: string, route: string, /** CIV-6166: the route's own names, when the file has them; then nothing is parsed. */ name?: { shortName: string; longName: string | null } | null) {
+  if (name) return routeLabels(name);
   const clean = cleanRouteShortName(route), first = title.split(' ', 1)[0], lead = first === route || first === clean;
   // Some routes are addressed by a feed id, not their number (Hamilton's 5780 is its 02): the title's first word is then the short name.
   const idShort = /^\d{4,}$/.test(route) && /^\d/.test(first) ? first : '';

@@ -76,8 +76,9 @@ describe('live-dashboard API: always a status and a reason, never a bare 404 or 
     process.env.LIVE_SEGMENTS_DIR = dir;
     const v3 = { schema: 3, window: { days: 7, dates: [] }, swaps: { rate: 0.01, reassigned: 0, dropped: 0 }, adherence: { timepoints: { all: { overall: { n: 900 } } } } };
     writeFileSync(join(dir, 'hamilton-5780-segments.json'), JSON.stringify({ generatedAt: 'x', v3 }));
-    writeFileSync(join(dir, 'hamilton-agency.json'), JSON.stringify({ routes: [{ route: '5780', titleLabel: '2 Barton' }] }));
-    expect((await get('agency=hamilton&route=02')).body).toMatchObject({ status: 'ready', route: '02', routeTitle: '2 Barton' });
+    writeFileSync(join(dir, 'hamilton-agency.json'), JSON.stringify({ routes: [{ route: '5780', shortName: '02', longName: 'Barton', titleLabel: '2 Barton' }] }));
+    // CIV-6166: with the row's own names, for the map card's title rule.
+    expect((await get('agency=hamilton&route=02')).body).toMatchObject({ status: 'ready', route: '02', routeTitle: '2 Barton', routeName: { shortName: '02', longName: 'Barton' } });
     expect((await get('agency=hamilton&route=03')).body.status).toBe('unknown_route');
   });
 });
