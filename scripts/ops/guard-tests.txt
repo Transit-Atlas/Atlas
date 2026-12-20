@@ -376,6 +376,7 @@ src/components/Interval/__tests__/rowNoticeRepeat.test.ts
 src/components/Interval/__tests__/searchHeadCounts.test.ts
 src/components/Interval/__tests__/settingsNoDividers.test.ts
 src/components/Interval/map/__tests__/corridorsPublic-1092.test.ts
+src/components/Interval/map/__tests__/darkMapInfrequent-6343.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
 src/components/Interval/map/__tests__/firstVisit-5748.test.ts
 src/components/Interval/map/__tests__/hoveredLineMatch-5564.test.ts
