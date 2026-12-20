@@ -20,9 +20,20 @@ import { routeNames } from './routeNames.js';
 const CACHE_MS = 30_000;
 const cache = new Map<string, { at: number; body: string }>();
 
-function json(body: unknown, status = 200, cacheControl = 'no-store'): Response {
-  return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': cacheControl } });
+function json(body: unknown, status = 200, cacheControl = 'no-store', timing?: string): Response {
+  return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': cacheControl, ...(timing ? { 'Server-Timing': timing } : {}) } });
 }
+
+/**
+ * CIV-6402: where one answer's time went, as a Server-Timing header (milliseconds): the half hour's snapshots, the other
+ * files (summary, route names, the gaps file) and the calculation, plus how many snapshots there were. Read from any
+ * request's response headers, so the Worker's own split is known without logging. A cached answer says so instead.
+ */
+export function gapsTiming(parts: { snapshots: number; snapshotsMs: number; filesMs: number; calcMs: number }): string {
+  const ms = (x: number) => Math.round(x);
+  return `snapshots;dur=${ms(parts.snapshotsMs)};desc="${parts.snapshots} snapshots", files;dur=${ms(parts.filesMs)}, calc;dur=${ms(parts.calcMs)}`;
+}
+export const GAPS_TIMING_CACHED = 'cache;desc="hit"';
 
 async function handler(req: Request): Promise<Response> {
   const slug = new URL(req.url, 'http://localhost').searchParams.get('agency')?.trim().toLowerCase() ?? '';
@@ -34,21 +45,26 @@ async function handler(req: Request): Promise<Response> {
   const source = nowSource();
   if (!source) return json({ noData: true });
   const hit = cache.get(slug);
-  if (hit && Date.now() - hit.at < CACHE_MS) return json(hit.body, 200, 'public, max-age=0, s-maxage=30');
+  if (hit && Date.now() - hit.at < CACHE_MS) return json(hit.body, 200, 'public, max-age=0, s-maxage=30', GAPS_TIMING_CACHED);
   try {
-    const raw = await files.read(`${slug}-agency.json`);
+    let filesMs = 0;
+    const timed = async <T>(work: Promise<T>): Promise<T> => { const at = performance.now(); try { return await work; } finally { filesMs += performance.now() - at; } };
+    const raw = await timed(files.read(`${slug}-agency.json`));
     if (raw == null) return json({ noData: true });
     const summary = JSON.parse(raw) as AgencySummary;
     const now = nowSec();
     const period = periodKeyForHour(liveAgencyDayHour(slug, new Date(now * 1000)).hour);
-    const names = await routeNames(slug);
+    const names = await timed(routeNames(slug));
     const idNames = [...liveRouteIdNames(slug, names), ...names];
+    const readAt = performance.now();
     const snapshots = await source.snapshots(slug, now - NOW_WINDOW_MIN * 60, now);
+    const snapshotsMs = performance.now() - readAt;
     const routes: NetworkGapsNow['routes'] = {};
     const idsOf = (short: string) => new Set(idNames.filter(([, n]) => n.shortName === short).map(([id]) => id));
     // CIV-6170: the one small file the daily build writes for this part of the day. A build from before it has none, so its
     // routes' own files are read, as before; never for more routes than the reader can hold (LIVE_WHOLE_FILES_MAX).
-    const packed = period ? await files.read(liveGapsFileName(slug, period)).catch(() => null) : null;
+    const packed = period ? await timed(files.read(liveGapsFileName(slug, period)).catch(() => null)) : null;
+    const calcAt = performance.now();
     if (packed && period) {
       const file = JSON.parse(packed) as LiveGapsFile;
       for (const row of summary.routes) {
@@ -71,9 +87,11 @@ async function handler(req: Request): Promise<Response> {
         if (dirs.length) routes[row.route] = dirs;
       }));
     }
+    // A build without the gaps file reads each route's file inside this part, so its calculation time includes those reads.
+    const calcMs = performance.now() - calcAt;
     const body = JSON.stringify({ agency: slug, now, routes } satisfies NetworkGapsNow);
     cache.set(slug, { at: Date.now(), body });
-    return json(body, 200, 'public, max-age=0, s-maxage=30');
+    return json(body, 200, 'public, max-age=0, s-maxage=30', gapsTiming({ snapshots: snapshots.length, snapshotsMs, filesMs, calcMs }));
   } catch {
     return json({ error: 'archive unavailable' }, 503);
   }
