@@ -7,16 +7,19 @@
  * fetches or reads files. Figures only (shares, minutes, period keys, stop ids); sentences belong to the caller, worded
  * with shared/liveWording.ts. Thresholds come from shared/rules/live.ts. No percentiles: a figure is a share or minutes.
  */
-import { weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
+import { LIVE_WEEK_DAY_KEY, nearNormalSpacingLateLine, weekForBand, withMainPatternTrip, type LiveFigureBand, type LiveV3, type WeekMetrics } from './liveDashboard';
+import { DAY_TYPES } from './rules/days';
+import { LIVE_FEW_MEASUREMENTS } from './noticeCopy/live';
 import { LIVE_PERIOD_KEYS, type LivePeriodKey } from './rules/periods';
 import { busiestDayTrips, livePeriodShown } from './livePeriods';
-import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow } from './rules/live';
+import { BUNCHED_GAP_SEC, EARLY_AT_OR_BELOW_MIN, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_GOOD_DAYS, LIVE_MIN_SAMPLE, onTimeWindow } from './rules/live';
 import { earlyLimitAmount, onTimeWindowText } from './liveWording';
 import { LIVE_AGENCY_EXTRAS } from './liveAgencyConfig';
 import { round3, roundTenth } from './liveFormat';
 import { BUNCHING_WORST_STOPS_SHOWN } from './rules/limits';
 import { DEFAULT_CUTOFFS, bunchedText, earlyText, gappedText, lateText, type CutoffCounts } from './liveCutoffs';
 import type { DeliveredHourDirection } from './routeMetrics';
+import { vehicleModeWords } from './format';
 
 /** The time-of-day keys a reliability answer covers: the whole day, then Live's six periods (CIV-5478). */
 export const RELIABILITY_BANDS: readonly LiveFigureBand[] = ['all', ...LIVE_PERIOD_KEYS];
@@ -73,8 +76,15 @@ export interface BandReliability {
   lastWeek: WeekFigures | null;
   /** The stops most often late in this time of day, worst first (the Live page's ranked stops). */
   lateStops: LateStop[];
-  /** CIV-5237: the same two weeks over weekdays only (Monday to Friday); absent in older files. */
-  weekdays?: { thisWeek: WeekFigures | null; lastWeek: WeekFigures | null };
+  /**
+   * CIV-5237: the same two weeks over weekdays only (Monday to Friday); CIV-6367: and over Saturdays only and Sundays only,
+   * the map's own days. Each absent in files built before it.
+   */
+  weekdays?: DayWeeks<WeekFigures | null>;
+  saturdays?: DayWeeks<WeekFigures | null>;
+  sundays?: DayWeeks<WeekFigures | null>;
+  /** CIV-5991: spacing near normal yet many trips count as late, in the cards' own line (nearNormalSpacingLateLine, shared/liveDashboard.ts); absent where its limits do not hold. */
+  nearNormalSpacingLate?: string;
 }
 
 export interface RouteReliability {
@@ -111,7 +121,7 @@ export interface DirectionBunching {
 
 export interface RouteBunching {
   dates: string[];
-  bands: Partial<Record<LiveFigureBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** CIV-5237: weekdays only; absent in older files. */ weekdays?: { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching'] }; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
+  bands: Partial<Record<LiveFigureBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** CIV-5237, CIV-6367: each of the map's kinds of day only; absent in older files. */ weekdays?: DayWeeks<WeekFigures['bunching']>; saturdays?: DayWeeks<WeekFigures['bunching']>; sundays?: DayWeeks<WeekFigures['bunching']>; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
   /** CIV-5478: as RouteReliability.fewTrips. */
   fewTrips?: LivePeriodKey[];
   definitions: typeof RELIABILITY_DEFINITIONS;
@@ -135,7 +145,7 @@ function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
 const goodDates = (v3: LiveV3) => v3.window.goodDates ?? v3.window.dates;
 
 /** Schedule against actual for one route, by time of day: late share, trip time, service delivered, this week and last, and the stops most often late. */
-export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {}): RouteReliability {
+export function routeReliability(input: LiveV3, opts: { lateStops?: number; /** CIV-5991: the route's GTFS route_type, for the vehicle word in the near-normal spacing line. */ routeType?: number } = {}): RouteReliability {
   // #1557: trip time over each direction's main pattern, as the Live page shows it, not every short or partial trip's average.
   const v3 = withMainPatternTrip(input);
   const n = opts.lateStops ?? 3;
@@ -145,10 +155,12 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number } = {
     const week = weekForBand(v3.weekly, band);
     const stops = (v3.bands?.[band]?.stops ?? []).filter(s => s.ranked).sort((a, b) => b.lateShare - a.lateShare).slice(0, n);
     if (!week && !stops.length) continue;
+    const spacingLine = nearNormalSpacingLateLine(v3, band, vehicleModeWords(opts.routeType));
     bands[band] = {
       thisWeek: weekFigures(week?.thisWeek),
       lastWeek: weekFigures(week?.lastWeek),
-      ...weekdaysOf(v3, band, weekFigures),
+      ...(spacingLine ? { nearNormalSpacingLate: spacingLine } : {}),
+      ...daysOf(v3, band, weekFigures),
       lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round3(s.lateShare), typicalDelayMin: roundTenth(s.medianMin), departures: s.n })),
     };
   }
@@ -165,10 +177,24 @@ function bandsShown(v3: Pick<LiveV3, 'periodTrips'>): { shown: LiveFigureBand[];
   return { shown: RELIABILITY_BANDS.filter(b => b === 'all' || !fewTrips.includes(b)), fewTrips };
 }
 
-/** CIV-5237: a band's weekday-only weeks, through `f`; nothing for a file without them. */
-function weekdaysOf<T>(v3: LiveV3, band: LiveFigureBand, f: (w: WeekMetrics | null | undefined) => T): { weekdays?: { thisWeek: T; lastWeek: T } } {
-  const wd = v3.weekly?.weekdays && weekForBand(v3.weekly.weekdays, band);
-  return wd ? { weekdays: { thisWeek: f(wd.thisWeek), lastWeek: f(wd.lastWeek) } } : {};
+/**
+ * One kind of day's two weeks. `fewDays` (the report's own thin-figure words) marks a week resting on fewer than
+ * LIVE_MIN_GOOD_DAYS good days of that kind: a single Saturday or Sunday always does.
+ */
+export interface DayWeeks<T> { thisWeek: T; lastWeek: T; fewDays?: string }
+type DayKey = (typeof LIVE_WEEK_DAY_KEY)[keyof typeof LIVE_WEEK_DAY_KEY];
+
+/** CIV-5237, CIV-6367: a band's weeks for each of the map's kinds of day, through `f`; none a file lacks. */
+function daysOf<T>(v3: LiveV3, band: LiveFigureBand, f: (w: WeekMetrics | null | undefined) => T): Partial<Record<DayKey, DayWeeks<T>>> {
+  const out: Partial<Record<DayKey, DayWeeks<T>>> = {};
+  for (const day of DAY_TYPES) {
+    const key = LIVE_WEEK_DAY_KEY[day];
+    const pair = v3.weekly?.[key] && weekForBand(v3.weekly[key], band);
+    if (!pair) continue;
+    const few = pair.thisWeek.healthyDates.length < LIVE_MIN_GOOD_DAYS;
+    out[key] = { thisWeek: f(pair.thisWeek), lastWeek: f(pair.lastWeek), ...(few ? { fewDays: LIVE_FEW_MEASUREMENTS } : {}) };
+  }
+  return out;
 }
 
 /**
@@ -209,7 +235,7 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
     const [tw, lw] = [weekFigures(week?.thisWeek), weekFigures(week?.lastWeek)];
     bands[band] = {
       thisWeek: tw?.bunching ?? null, lastWeek: lw?.bunching ?? null, byDirection,
-      ...weekdaysOf(v3, band, w => weekFigures(w)?.bunching ?? null),
+      ...daysOf(v3, band, w => weekFigures(w)?.bunching ?? null),
       ...(tw?.cutoffCounts || lw?.cutoffCounts ? { cutoffCounts: { thisWeek: tw?.cutoffCounts ?? null, lastWeek: lw?.cutoffCounts ?? null } } : {}),
     };
   }
@@ -232,6 +258,6 @@ export interface LiveReliabilityFile {
   stopIdsOnMap?: true;
 }
 
-export function liveReliabilityFile(agency: string, route: string, routeTitle: string, generatedAt: string, v3: LiveV3): LiveReliabilityFile {
-  return { schema: 1, agency, route, routeTitle, generatedAt, reliability: routeReliability(v3), bunching: routeBunching(v3), ...(v3.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}) };
+export function liveReliabilityFile(agency: string, route: string, routeTitle: string, generatedAt: string, v3: LiveV3, routeType?: number): LiveReliabilityFile {
+  return { schema: 1, agency, route, routeTitle, generatedAt, reliability: routeReliability(v3, { routeType }), bunching: routeBunching(v3), ...(v3.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}) };
 }

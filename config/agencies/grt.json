@@ -101,7 +101,13 @@
   "shows": {
     "liveMap": "nowhere"
   },
+  "liveRecordedFrom": "2026-12-15",
   "exceptionNotes": {
+    "liveRecordedFrom": {
+      "reason": "Until the evening of 2026-12-14 the Live recorder read GRT's frozen vehicle feed (stuck on 2026-02-17), whose trips no GRT timetable has: 0% of them matched on December 12 and 13 and 8% on the 14th. Those days are left out, so GRT's figures rest only on days recorded from its working feed.",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1804",
+      "date": "2026-12-16"
+    },
     "shows": {
       "reason": "Recorded by the Live recorder only (Ryan, 2026-12-12: \"Yes start recording GRT and miway\"); its Live map is held back until he decides, about a week of recordings in.",
       "issue": "CIV-5313",

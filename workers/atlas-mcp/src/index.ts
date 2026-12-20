@@ -20,15 +20,16 @@ import { readUsage } from './usage';
 import { readOverview } from './overview';
 import { CALL_GROUPS_SINCE_SQL, CALL_GROUPS_SQL, callsSinceOf, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
 import { dailyCapFor, overDailyCap } from './dailyCap';
-import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, type RefusalReason } from './connections';
+import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, logRefused, type RefusalReason } from './connections';
+import { addressBlocked, addressHashOf, noteFailedAttempt } from './addressLimit';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
 import { LinearClient } from '../../../scripts/agents/lib/linear';
 import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
 import { bucketText } from '../../bucketReaders';
-import { countedCall, isInternalCheck, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
-import { jsonOrNull, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
+import { countedCall, isInternalCheckFor, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
+import { MCP_READER_FEATURES, jsonOrNull, packAware, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
 import { ACCEPTED_RELEASE_VERSIONS } from '../../../shared/artifactSchema';
 import { MCP_POINTER_RECHECK_MS } from '../../../shared/rules/limits';
@@ -127,11 +128,18 @@ function useLiveBucket(env: TestEnv): void {
  * 403). A URL under DATA_ORIGIN maps to the bucket key of the same path. Without the binding, the public URL is fetched.
  */
 export function bucketGet(bucket: R2Bucket): typeof fetch {
-  return (async (input: RequestInfo | URL) => {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
     // CIV-3310 (#1999): splitUrl encodes each part of the path once more for servers that decode it (a route key's file is
     // rows/Weekday/id%3ATL-3.json); the bucket doesn't, so the key is the path decoded once. Undecoded, every route keyed
     // by id (TransLink's Expo Line, all of Clemson's) read nothing and route_frequency said "No route data".
     const key = new URL(typeof input === 'string' || input instanceof URL ? input : input.url).pathname.replace(/^\/+/, '').split('/').map(decodeURIComponent).join('/');
+    // CIV-6370 fix 3: a packed file is one byte range of its pack (urlReader sends Range: bytes=a-b).
+    const range = /^bytes=(\d+)-(\d+)$/.exec(new Headers(init?.headers).get('Range') ?? '');
+    if (range) {
+      const offset = Number(range[1]), length = Number(range[2]) - offset + 1;
+      const part = await bucket.get(key, { range: { offset, length } });
+      return part ? new Response(part.body, { status: 206, headers: { 'content-type': 'application/octet-stream' } }) : new Response(null, { status: 404 });
+    }
     const obj = await bucket.get(key);
     return obj ? new Response(obj.body, { headers: { 'content-type': 'application/json' } }) : new Response(null, { status: 404 });
   }) as typeof fetch;
@@ -141,7 +149,11 @@ async function useCurrentRelease(env: TestEnv): Promise<string> {
   if (env.ASSETS && env.DATA_FROM_ASSETS) {
     const assets = env.ASSETS;
     if (activeRelease?.id !== 'bundled') {
-      data.useStore(splitStore(async path => jsonOrNull(await assets.fetch(splitUrl('https://assets.invalid', path)), path)));
+      data.useStore(splitStore(packAware(async path => jsonOrNull(await assets.fetch(splitUrl('https://assets.invalid', path)), path), async (path, offset, length) => {
+        const res = await assets.fetch(splitUrl('https://assets.invalid', path));
+        if (res.status === 404) return null;
+        return new TextDecoder().decode(new Uint8Array(await res.arrayBuffer()).subarray(offset, offset + length));
+      })));
       activeRelease = { id: 'bundled', checkedAt: Date.now() };
     }
     return 'bundled';
@@ -231,14 +243,14 @@ async function handleMcp(request: Request, env: TestEnv, ctx: ExecutionContext, 
  * CIV-5465: where and how a request ran, for its call row: cold is 1 on the first request this Worker instance served
  * (its ms includes start-up), colo the Cloudflare data centre that answered.
  */
-/** CIV-5974: `check` is 1 for a call our own checks made (MCP_CHECK_HEADER), logged apart and never counted. */
+/** CIV-5974: `check` is 1 for a check call on an Internal link (MCP_CHECK_HEADER, isInternalCheckFor), logged apart and never counted; fetch sets it once the link is known. */
 interface CallRun { cold: 0 | 1; colo: string | null; check: 0 | 1; /** CIV-5856: how the link's token arrived, never the token. */ via: TokenVia }
 let servedBefore = false;
 function callRunOf(request: Request): CallRun {
   const cold = servedBefore ? 0 : 1;
   servedBefore = true;
   const colo = (request as Request & { cf?: { colo?: unknown } }).cf?.colo;
-  return { cold, colo: typeof colo === 'string' ? colo.slice(0, 10) : null, check: isInternalCheck(request.headers) ? 1 : 0, via: tokenVia(request, new URL(request.url)) };
+  return { cold, colo: typeof colo === 'string' ? colo.slice(0, 10) : null, check: 0, via: tokenVia(request, new URL(request.url)) };
 }
 
 /** Live tools show on the hosted server where the LIVE_TOOLS var is "on" (CIV-1860; Ryan, 2026-11-21: "turn on live vehicles for cloud too"). */
@@ -347,6 +359,7 @@ async function handleRequestMore(request: Request, env: TestEnv, ref: string): P
 const capOf = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 1_000_000 ? v : null);
 
 async function handleAdmin(request: Request, env: Env, url: URL): Promise<Response> {
+  // The token is checked first, so a good sign-in always works; a wrong one is refused.
   const given = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? '';
   if (!env.ADMIN_TOKEN || !(await sameSecret(given, env.ADMIN_TOKEN))) return json({ error: 'Unauthorized' }, 401);
   const parts = url.pathname.split('/').filter(Boolean); // admin, testers, <name>, <what>, <row id>
@@ -505,8 +518,8 @@ export default {
     try {
       if (url.pathname === WORKER_HEALTH_PATH) {
         // CIV-3988: which releases this code reads, without loading one, so publish-data-release can hold a release the
-        // live code would refuse (#2163).
-        if (!url.searchParams.has('check')) return json({ ok: true, build: env.BUILD_SHA ?? null, code: env.CODE_HASH ?? null, version: stampedVersion(null, null, env.MCP_VERSION), accepts: ACCEPTED_RELEASE_VERSIONS });
+        // live code would refuse (#2163). CIV-6370: `reads` lists what it follows (a manifest's reuse), checked by releaseMcpFiles.
+        if (!url.searchParams.has('check')) return json({ ok: true, build: env.BUILD_SHA ?? null, code: env.CODE_HASH ?? null, version: stampedVersion(null, null, env.MCP_VERSION), accepts: ACCEPTED_RELEASE_VERSIONS, reads: MCP_READER_FEATURES });
         // CIV-3111: the deploy workflow's smoke check. The commit it deployed (BUILD_SHA, set with --var) and how many
         // agencies the current release serves, so CI can tell the new code is live and still answering.
         const release = await useCurrentRelease(env);
@@ -517,15 +530,23 @@ export default {
       if (more) return await handleRequestMore(request, env, more[1]);
       const token = linkToken(request, url);
       if (token !== undefined) {
+        // The link is looked up first, so a good link is always answered. Claude's and ChatGPT's servers call for many
+        // people from shared addresses, so another person's failed attempts must never refuse it (addressLimit.ts).
         const tester = token ? await testerFor(token, env) : null;
         // CIV-5464: a refused link is logged with its reason and the app, never its token; an unknown link has no name.
+        // Past its address's failed-attempt limit, a refusal writes and reads nothing more.
         const refused = async (name: string | null, reason: RefusalReason) => {
+          const addr = await addressHashOf(request, env.ADMIN_TOKEN);
+          const linkKey = addr ? `link:${addr}` : null;
+          if (linkKey && addressBlocked(linkKey)) return;
+          if (linkKey) await noteFailedAttempt(env, linkKey);
           const init = request.method === 'POST' ? initializeInfo(await readBody(request).catch(() => null)) : null;
-          ctx.waitUntil(logConnection(env.DB, { tester: name, event: 'refused', reason, client: init?.client, protocolVersion: init?.protocolVersion ?? null, serverVersion: stampedVersion(env.BUILD_SHA, null, env.MCP_VERSION) }));
+          ctx.waitUntil(logRefused(env.DB, { tester: name, event: 'refused', reason, client: init?.client, protocolVersion: init?.protocolVersion ?? null, serverVersion: stampedVersion(env.BUILD_SHA, null, env.MCP_VERSION) }, addr));
         };
         if (!tester) { await refused(null, 'unknown link'); return json({ error: 'This link is not valid.' }, 401); }
         // CIV-4992: an expired link is refused, in plain words.
         if (mcpLinkExpired(tester.expiresAt, new Date())) { await refused(tester.name, 'expired link'); return json({ error: MCP_LINK_EXPIRED_MESSAGE }, 401); }
+        run.check = isInternalCheckFor(request.headers, tester.kind) ? 1 : 0;
         return await handleMcp(request, env, ctx, tester, run);
       }
       return json({ error: 'Not found' }, 404);

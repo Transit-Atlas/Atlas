@@ -58,3 +58,13 @@ export function archiveLister(
   const file = parseArchiveListing(read(path));
   return { list: async prefix => pinnedArchiveObjects(file, prefix), pinnedAt: file.listedAt };
 }
+
+/** CIV-6370: the listing ATLAS_ARCHIVE_LISTING names, read once per process; null when none is named. A named file that
+ * can't be read stops the run, as archiveLister does. */
+let pinnedCache: { path: string; file: ArchiveListingFile } | null = null;
+export function pinnedArchiveListing(env: NodeJS.ProcessEnv = process.env): ArchiveListingFile | null {
+  const path = env[ARCHIVE_LISTING_ENV]?.trim();
+  if (!path) return null;
+  if (pinnedCache?.path !== path) pinnedCache = { path, file: parseArchiveListing(readFileSync(path, 'utf8')) };
+  return pinnedCache.file;
+}

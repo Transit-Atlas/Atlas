@@ -53,6 +53,8 @@ export const STUDIO_CHANGES_TEXT = {
   smallIntro: 'Frequency or trip time moved by less than 5 min, first or last trip by less than 15 min, or trips by 1 or 2.',
   // Ryan (CIV-1806): "25 other routes didn't change", the agency's own count.
   unchangedCount: (n: number) => `${n} other ${plural(n, 'route')} didn’t change`,
+  /** An opened route with no change entry between the two schedules: what the Schedules route card says in place of its figures. */
+  noChanges: (before: string, after: string) => `No changes to this route between ${before} and ${after}.`,
   before: 'Before',
   after: 'After',
   trips: 'Trips',
@@ -76,6 +78,9 @@ export const STUDIO_CHANGES_TEXT = {
  * 2026-11-29, "right aligned"): two quiet rows, "not on a trip" and "at garages", each figure in the count column beside
  * "In service"; the second only where some are at a garage.
  */
+/** Studio's words where it has no figure for what is shown: Fleet's in-service cell, a stop's card (CIV-6092). */
+export const STUDIO_NO_DATA = 'No data';
+
 /**
  * CIV-4421: Fleet's per-mode table for an agency running more than one mode (rows are the shared mode labels, modeLabel). Its
  * in-service cell where the feed sends no positions for the mode (the TTC subway): "No data", on one line in quiet grey
@@ -83,9 +88,11 @@ export const STUDIO_CHANGES_TEXT = {
  * its colon as a label before its value (TEXT.md's exception).
  */
 export const FLEET_MODE_TEXT = {
-  noPositions: 'No data',
+  noPositions: STUDIO_NO_DATA,
   /** The chart's line names the mode it follows (the first row, or the hovered one): "Subway/Metro: 79 trains at midday". */
   chartLine: (mode: string, line: string) => `${mode}: ${line}`,
+  /** CIV-6205: the chart's title where no table names it, as "All routes · Midday" is built; the fleet file is the weekday schedule. */
+  chartTitle: (mode: string) => `${mode} · Weekday`,
 } as const;
 
 export const notOnTripRows = (noTrip: number, atGarage?: number): { key: string; label: string; n: number }[] =>

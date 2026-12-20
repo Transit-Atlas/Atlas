@@ -42,7 +42,7 @@ Not on either site yet.
 - **Mapping**: MapLibre GL JS, deck.gl, PMTiles, CARTO base map
 - **Pipeline**: Node.js / tsx, JSZip, PapaParse, GTFS-Realtime protobuf bindings, Tippecanoe
 - **Infrastructure**: Vercel (hosting; the site updates once a day from `main`), Cloudflare R2 (public map artifacts, private GTFS and history archives, retained GTFS-RT snapshots), Cloudflare Workers (Atlas Studio MCP server, daily deploy trigger, GTFS-RT recorder), Cloudflare D1 (MCP tester links and usage), GitHub Actions (weekly feed refresh on Mondays, daily feed checks and Live report refreshes)
-- **Analytics**: Umami and Google Analytics 4 for privacy-conscious feature usage measurement, Vercel Web Analytics and Speed Insights for page views and real-user performance
+- **Analytics**: Umami and Google Analytics 4 for privacy-conscious feature usage measurement, Vercel Web Analytics for page views
 - **Error reporting**: Sentry
 - **Automation**: Anthropic API (bug triage and feed checks)
 - **Testing**: Vitest

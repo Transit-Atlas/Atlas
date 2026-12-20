@@ -1,7 +1,7 @@
 import type { HoveredBranch, ShapeProperties } from './cardTypes';
 import { directionBranchFallback } from './headsignDisplay';
 import { dirIdNum } from './routeCardTrunk';
-import { branchCodeOf } from './branchCode';
+import { branchCodeOf, letterBranchCode } from './branchCode';
 import { headwayAbout } from './headwayText';
 import { frequencyShown, frequencyText, frequencyWithLowText } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, noNumberRowLabel } from './noticeCopy';
@@ -29,7 +29,9 @@ export function sharedIsHovered(hoveredBranch: HoveredBranch | null, dirId: numb
 
 /** CIV-1456: the row's branch ID, from processing's headsign code, the route_variant or a lettered short name, in that order. */
 export function rowBranchCode(row: Pick<ShapeProperties, 'branchCode' | 'routeVariant' | 'routeShortName'>, base: string): string | null {
-  return branchCodeOf(row.branchCode, base) ?? branchCodeOf(row.routeVariant, base) ?? branchCodeOf(row.routeShortName, base);
+  // Processing already settled which letters count (headsignBranchCode, letterBranchCode), so its code is read as it is.
+  const own = row.branchCode?.trim();
+  return (own && base && own.startsWith(base) && letterBranchCode(own.slice(base.length), base)) || (branchCodeOf(row.routeVariant, base) ?? branchCodeOf(row.routeShortName, base));
 }
 
 /** A row label led by its branch ID, in the card's "variant · label" form; unchanged with no ID or one it already shows. */
@@ -61,7 +63,7 @@ export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string
       : `; each branch ${frequencyWithLowText(branchHeadways[branchHeadways.length - 1], branchHeadways[0], 'about', { maxRatio: Infinity })}`}`, shared: true as const }]
     : [];
   // The report's whole job is completeness: a row whose label is empty (redundant with its section) still gets one (#300).
-  const branchLines = shown.map(({ row }) => ({ label: row.label || row.feature.headsign?.trim() || directionBranchFallback(row.feature.directionId ?? gi), value: reportRowValueText(row) }));
+  const branchLines = shown.map(({ row }) => ({ label: row.label || (row.unnamed ? group.boundLabel : row.feature.headsign?.trim()) || directionBranchFallback(row.feature.directionId ?? gi), value: reportRowValueText(row) }));
   const spanLines = group.spanRows.filter(span => span.label).map(span => ({ label: span.label, value: limitedWord }));
   return [...sharedLines, ...branchLines, ...spanLines];
 }
@@ -85,7 +87,8 @@ export function reportRowValueText(row: CardRow): string {
   if (row.night) return row.night.grade != null ? headwayAbout(row.night.grade) : noNumberRowLabel({ nightView: true });
   const { value, limitedLabel } = row.display(null);
   if (value.isLimited) return limitedLabel ?? LIMITED_SERVICE_LABEL;
-  if (value.headway == null) return 'no data for this period';
+  // CIV-6218: a row read from its stretch can have words and no figure of its own (CTA 21 Sunday late: "every 20 min until 11:41 PM").
+  if (value.headway == null) return value.edgeText ?? 'no data for this period';
   const range = frequencyShown(value.trunkHeadway, value.headway);
   if (range?.top != null) return frequencyText(range.value, range.top, 'about');
   return value.headwayLabel ?? headwayAbout(value.headway);

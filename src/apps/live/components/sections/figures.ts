@@ -1,4 +1,5 @@
-import type { DashboardBand, LiveV3 } from '../../../../../shared/liveDashboard';
+import { LIVE_DAYS, type DashboardBand, type DayKind, type LiveV3 } from '../../../../../shared/liveDashboard';
+import { ALL_DAYS_LABEL } from '../../../../../shared/noticeCopy';
 import { minutesText } from '../../../../../shared/liveFormat';
 import { PERIOD_LABELS } from '../../../../../shared/config';
 import { LIVE_PERIOD_KEYS } from '../../../../../shared/rules/periods';
@@ -26,5 +27,5 @@ export const periodBandsShown = (v3: Pick<LiveV3, 'periodTrips'>) => {
 /** A time of day in a sentence ("across the day", "in the AM peak"). */
 export const BAND_WORDS: Record<DashboardBand, string> = PERIOD_IN_SENTENCE;
 
-/** The kinds of day, "All days" first. */
-export const DAYS: ['all' | 'weekday' | 'weekend', string][] = [['all', 'All days'], ['weekday', 'Weekdays'], ['weekend', 'Weekends']];
+/** The kinds of day, "All days" first, then the map's own days (CIV-6367: Weekday, Saturday, Sunday, never a weekend). */
+export const DAYS: [DayKind, string][] = LIVE_DAYS.map(k => [k, k === 'all' ? ALL_DAYS_LABEL : k]);

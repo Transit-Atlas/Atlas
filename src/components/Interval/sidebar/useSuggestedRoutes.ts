@@ -4,7 +4,7 @@ import { routeLabels } from '../../../../shared/format';
 import { agencyNames } from '../../../../shared/agencyName';
 import { type RouteListDisplay } from '../../../../shared/effectiveHeadway';
 import { routeReading } from '../../../../shared/routeReading';
-import { combineSuggestedRouteNames, suggestedRouteGroupKey } from '../../../utils/routeSuggestion';
+import { combineSuggestedRouteNames, suggestedRouteGroupKey, suggestedRouteLabelShortName } from '../../../utils/routeSuggestion';
 import { buildRouteFacts, labelShortNameOf } from '../../../../shared/routeFacts';
 import { compareHeadwayThenNumber } from '../../../utils/sortCompare';
 import { foldFasterRow } from '../../../utils/fasterRowRule';
@@ -67,7 +67,7 @@ export function useSuggestedRoutes({ nonCorridorLayers, searchFocused, drawnAgen
         const agencyName = agencyNames(facts.agencyName).name;
         const existing = routes.get(groupKey);
         if (!existing) {
-          routes.set(groupKey, { key: facts.key, shortName: suggestedRouteGroupKey(slug, shortName), labelShortName: slug === 'bart' ? suggestedRouteGroupKey(slug, shortName) : labelShortNameOf(p), agencySlug: slug, longNames: longName ? [longName] : [], agencyName, routeType: facts.routeType, headway, limited, noRegular, sharedHeadway, ...(wideRange ? { wideRange } : {}), edgeText, colorHeadway });
+          routes.set(groupKey, { key: facts.key, shortName: suggestedRouteGroupKey(slug, shortName), labelShortName: suggestedRouteLabelShortName(slug, shortName, labelShortNameOf(p)), agencySlug: slug, longNames: longName ? [longName] : [], agencyName, routeType: facts.routeType, headway, limited, noRegular, sharedHeadway, ...(wideRange ? { wideRange } : {}), edgeText, colorHeadway });
         } else {
           if (longName && !existing.longNames.includes(longName)) existing.longNames.push(longName);
           const { takesReading, holdsWords } = foldFasterRow(existing.headway, headway, h => h < HEADWAY_NO_SERVICE_FROM);

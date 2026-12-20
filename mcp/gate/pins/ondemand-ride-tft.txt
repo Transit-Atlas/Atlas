@@ -3,6 +3,7 @@ ok: true
  "agency": "Ride TFT",
  "beta": "On-demand service is only available on Atlas beta.",
  "riderRulesNote": "Atlas has no rules on who may ride (ages, riding alone, eligibility): they are how-to-ride information, which Atlas leaves out. Asked, say Atlas has none, and give none from your own knowledge.",
+ "mappedOnlyNote": "Atlas lists only the zones it has mapped, so this agency may run on-demand service beyond these: say so with the list.",
  "source": "Atlas's published on-demand zones, the same the map draws, from each agency's own zone maps and pages.",
  "zoneCount": 1,
  "zones": [
@@ -15,6 +16,7 @@ ok: true
     "Sun: no service"
    ],
    "hoursNote": "Closed Thanksgiving Day, Christmas Day and New Year's Day.",
+   "hoursNoteNote": "hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.",
    "tripRules": "Trips can start and end anywhere in Twin Falls, or at Magic Valley Regional Airport outside it."
   }
  ]

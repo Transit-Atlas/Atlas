@@ -14,11 +14,17 @@ name: "Live: refresh the report"
 #
 # Atlas Studio agencies (Kingston) get no report pages here: this repository is public, so their Live files rebuild in
 # studio-live-refresh.yml into the private archive bucket (CIV-2077). The mcp-live job below builds the hosted
-# Atlas Studio MCP's Live files for every recorded agency into a PRIVATE bucket only the hosted MCP reads (Ryan approved
-# this route 2026-11-18, CIV-1860); its log shows counts only and it uploads no artifact.
+# Atlas Studio MCP's Live files for the TTC into a PRIVATE bucket only the hosted MCP reads (Ryan approved this route
+# 2026-11-18, CIV-1860); its log shows counts only and it uploads no artifact. Every other agency's MCP Live files are
+# built in studio-live-refresh.yml from the analysis it has just done (CIV-6363).
 on:
   workflow_dispatch:
     inputs:
+      scheduled:
+        description: 'Set by the Cloudflare cron (CIV-6370): a timed run, skipped once that day''s refresh has succeeded.'
+        required: false
+        type: boolean
+        default: false
       mode:
         description: 'no-publish builds the files and a summary as a run artifact (read-only keys). publish also replaces the public files (main only).'
         required: true
@@ -35,11 +41,8 @@ on:
   # 11:17 UTC = 06:17 or 07:17 Toronto, after the 6 a.m. end of the service date (CIV-5478), off the :00/:30 rush.
   # A scheduled run publishes; the publish job writes only the report JSON under atlas/live/ttc/.
   # 14:17 and 19:17 UTC are backups (CIV-2177): they run only when the day's refresh hasn't succeeded yet (the gate job).
-  schedule:
-    - cron: '17 11 * * *'
-    - cron: '17 14 * * *'
-    - cron: '17 19 * * *'
-
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
 permissions:
   contents: read
 
@@ -79,8 +82,10 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          # CIV-6370: a Cloudflare-started timed run counts as scheduled.
+          SCHEDULED: ${{ inputs.scheduled }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$SCHEDULED" != "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           start="$(date -u +%F)T11:00:00Z"
           [ "$(date -u +%H)" -lt 11 ] && start="$(date -u -d yesterday +%F)T11:00:00Z"
           last="$(bash scripts/ci/refresh-last-success.sh live-report-refresh.yml publish || true)"  # on an API error, run anyway
@@ -112,6 +117,8 @@ jobs:
       R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
       # The stored TTC surface timetables are in the private archive bucket (pipeline/r2.ts reads it from this name).
       R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+      # CIV-6370: every Live fetch adds its R2 reads here; a step prints the run's total (counts only).
+      LIVE_R2_READS_LOG: /tmp/live-r2-reads.jsonl
     steps:
       - name: Check the mode, the branch and the read-only keys
         run: |
@@ -222,6 +229,10 @@ jobs:
             echo "No report files were built. See the log; the timetable match report, if any, is in the run artifact." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Count the run's R2 reads of the Live recordings
+        if: always()
+        run: npx tsx scripts/ci/sum-r2-reads.ts "$LIVE_R2_READS_LOG"
+
       - name: Upload the report files and the summary
         if: always()
         uses: actions/upload-artifact@v7
@@ -291,7 +302,8 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
   # ---------------------------------------------------------------------------------------
-  # The hosted Atlas Studio MCP's Live files (CIV-1860), after the report files are published. Every recorded agency;
+  # The hosted Atlas Studio MCP's Live files (CIV-1860), after the report files are published. The TTC only (CIV-6363: the
+  # other agencies' are built in studio-live-refresh.yml from its analysis);
   # writes only the private bucket. The log shows counts only (no agency, route or figure), and nothing is uploaded as an
   # artifact or cached: the analysis output stays on the runner. Failing here never touches the published report.
   # ---------------------------------------------------------------------------------------
@@ -302,7 +314,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 120
+    timeout-minutes: 30  # CIV-6363: the TTC only, from its published files
     env:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -323,5 +335,5 @@ jobs:
       - run: npm ci
 
       - name: Build and upload the MCP's Live files
-        run: npx tsx mcp/releaseLivePrivate.ts --days 15 --work "$RUNNER_TEMP/mcp-live"
+        run: npx tsx mcp/releaseLivePrivate.ts --days 15 --only ttc --work "$RUNNER_TEMP/mcp-live"
 

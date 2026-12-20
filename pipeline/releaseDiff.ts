@@ -8,6 +8,9 @@
  *
  * Flags (see docs/operations/DATA_REPROCESSING.md § Release diff gate):
  *   red    drop          more than MAX_DROP_FRACTION of live routes, stops or stop points lost (the shared drop guard)
+ *   red    ordinary-drop the live map shows a holiday or break week, and the file's ordinary weeks have far fewer departures than live's did (CIV-6050)
+ *   red    stacked-timetables  timetables that normally replace each other all run on the dates read, and a figure moves with them
+ *                        (CIV-6325); yellow when none does, or nothing is live to compare with
  *   red    empty         live had routes, the new output has none
  *   red    mode-lost     a mode present live (e.g. Commuter Rail) is missing from the new output
  *   red    duplicate     route output identical or near-identical to a different agency's
@@ -25,6 +28,8 @@
  *   yellow headway-lost  a smaller share of route/directions lose their weekday headway
  *   red    day-lost      a day type (Weekday, Saturday, Sunday) with route lines live has none now
  *   yellow day-shrunk    a day type's route lines fall below DAY_SHRUNK_RATIO of live (live >= DAY_SHRUNK_MIN_LIVE)
+ *   red    weekday-empty the feed's calendar lists weekday service but no trip in it runs on a weekday, whatever is live
+ *                        (CIV-6258); yellow when the live data has no weekdays either
  *   red    future-start  service does not start until a future date while the live data's
  *                        feed still runs (service.liveFeedExpiry >= today, #1144)
  *   yellow future-start  the same with no running live feed, or no live expiry given
@@ -48,6 +53,9 @@
 export * from './releaseDiffRules.js';
 export * from './releaseDiffSummary.js';
 export * from './releaseDiffChecks.js';
+export * from './releaseDiffWeek.js';
+export * from './releaseDiffStacked.js';
+export * from './carriedService.js';
 export * from './releaseDiffEvaluate.js';
 export * from './releaseDiffBaseline.js';
 export * from './releaseDiffOverrides.js';

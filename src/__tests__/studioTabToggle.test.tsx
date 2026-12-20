@@ -1,10 +1,13 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Studio from '../apps/studio/Studio';
 import { MODE_EASE_MS } from '../components/ModeTransition';
+import type { SettingsSection } from '../components/Interval/FilterPanel';
+import { AGENCY_COLUMN } from '../../shared/noticeCopy';
 
 import { PageMapOverlayProvider } from '../context/PageMapOverlay';
+import { ViewportProvider } from '../context/ViewportContext';
 // CIV-3188 (b): YRT has vehicles on the Live map and no weekly figures yet; the MBTA has neither here.
 vi.mock('../apps/studio/useDevFile', () => ({ useDevFile: (url: string) => (url.includes('live') ? { agencies: ['ttc', 'kingston'], coverage: { ttc: { hasVehicles: true }, kingston: { hasVehicles: false }, yrt: { hasVehicles: true }, mbta: { hasVehicles: false } } } : { agencies: ['kingston', 'hamilton'] }) }));
 // Each page shows the frame key Studio hands it and the key the map last framed (CIV-1925).
@@ -23,20 +26,25 @@ function Where() { const l = useLocation(); return <span data-testid="where">{l.
 function setup(url: string) {
   const tabs = document.createElement('div');
   document.body.appendChild(tabs);
-  render(<MemoryRouter initialEntries={[url]}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={tabs} headerPortal={null} /></PageMapOverlayProvider><Where /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[url]}><ViewportProvider><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={tabs} headerPortal={null} /></PageMapOverlayProvider></ViewportProvider><Where /></MemoryRouter>);
   return tabs;
 }
 
-// #1747: with no page open, Studio's top bar still holds the Settings gear.
+// #1747: with no page open, the shared Settings gear still shows in Studio's top bar, alone (the general
+// settings only). The gear itself now lives in the shared bar (HeaderControls, see topBarSharedControls.test.tsx);
+// Studio publishes the sections it adds to it, and with no page open there are none.
 describe('Studio with no page open (#1747)', () => {
-  it('shows the Settings gear in the top bar, alone', async () => {
-    const tabs = document.createElement('div');
-    const header = document.createElement('div');
-    document.body.append(tabs, header);
-    render(<MemoryRouter initialEntries={['/studio']}><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={tabs} headerPortal={header} settings={{ lightMode: true, setLightMode: () => {}, showMapLegend: true, setShowMapLegend: () => {}, dataSaver: false, setDataSaver: () => {} }} /></PageMapOverlayProvider></MemoryRouter>);
+  it('publishes no Settings sections, so the shared gear shows the general settings alone', () => {
+    const captured: { sections: readonly SettingsSection[] | null } = { sections: null };
+    render(<MemoryRouter initialEntries={['/studio']}><ViewportProvider><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={null} headerPortal={null} onSettingsSections={s => { captured.sections = s; }} /></PageMapOverlayProvider></ViewportProvider></MemoryRouter>);
     expect(screen.queryByText('live panel')).toBeNull();
-    // CIV-5733: it folds in (ModeFoldSlot), so it is named once the fold has opened.
-    expect((await within(header).findAllByRole('button', { name: /settings/i })).length).toBe(1);
+    expect(captured.sections?.map(s => s.title)).toEqual([]);
+  });
+
+  it('publishes the agency section on a Fleet page, for the shared gear to show in Studio', () => {
+    const captured: { sections: readonly SettingsSection[] | null } = { sections: null };
+    render(<MemoryRouter initialEntries={['/studio/fleet/ttc']}><ViewportProvider><PageMapOverlayProvider><Studio agencyCatalog={[]} tabsPortal={null} headerPortal={null} onSettingsSections={s => { captured.sections = s; }} /></PageMapOverlayProvider></ViewportProvider></MemoryRouter>);
+    expect(captured.sections?.map(s => s.title)).toEqual([AGENCY_COLUMN]);
   });
 });
 
@@ -146,7 +154,7 @@ describe('Studio keeps the map where it is between its screens (#1763)', () => {
   function setupWith(url: string) {
     const tabs = document.createElement('div');
     document.body.appendChild(tabs);
-    render(<MemoryRouter initialEntries={[url]}><PageMapOverlayProvider><Studio agencyCatalog={[kingston] as never} tabsPortal={tabs} headerPortal={null} /></PageMapOverlayProvider><Where /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={[url]}><ViewportProvider><PageMapOverlayProvider><Studio agencyCatalog={[kingston] as never} tabsPortal={tabs} headerPortal={null} /></PageMapOverlayProvider></ViewportProvider><Where /></MemoryRouter>);
     return tabs;
   }
   afterEach(() => window.history.replaceState(null, '', '/'));

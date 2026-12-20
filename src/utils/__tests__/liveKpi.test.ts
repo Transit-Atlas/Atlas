@@ -112,11 +112,13 @@ describe('lateForDays', () => {
   const healthy = ['2026-10-09', '2026-10-10', '2026-10-11'];
   it('counts only days with good recordings, so All days matches the Late tile', () => {
     expect(lateForDays(byDate, healthy, 'all')).toEqual({ share: 0.2, n: 300, days: 3 });
-    expect(lateForDays(byDate, healthy, 'weekday')).toEqual({ share: 0.1, n: 100, days: 1 });
-    expect(lateForDays(byDate, healthy, 'weekend')).toEqual({ share: 0.25, n: 200, days: 2 });
+    expect(lateForDays(byDate, healthy, 'Weekday')).toEqual({ share: 0.1, n: 100, days: 1 });
+    // CIV-6367: Saturday and Sunday apart, the map's days, never one weekend figure.
+    expect(lateForDays(byDate, healthy, 'Saturday')).toEqual({ share: 0.3, n: 100, days: 1 });
+    expect(lateForDays(byDate, healthy, 'Sunday')).toEqual({ share: 0.2, n: 100, days: 1 });
   });
   it('is empty when no day of that kind is left', () => {
-    expect(lateForDays(byDate, ['2026-10-09'], 'weekend')).toBeNull();
+    expect(lateForDays(byDate, ['2026-10-09'], 'Saturday')).toBeNull();
   });
 });
 

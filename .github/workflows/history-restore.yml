@@ -36,7 +36,27 @@ permissions:
   contents: read
 
 jobs:
+  # CIV-6173: stops a write that would cancel a run waiting for the data release queue. Outside the queue on purpose.
+  queue:
+    name: Nothing else is waiting
+    if: inputs.mode == 'write'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+
   restore:
+    needs: queue
+    if: ${{ !cancelled() && (needs.queue.result == 'success' || needs.queue.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

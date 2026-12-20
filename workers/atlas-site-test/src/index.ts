@@ -1,10 +1,17 @@
-import { SITE_TEST_DATA_PATH } from '../../../shared/rules/paths';
+import { API_PATH, SITE_TEST_DATA_PATH, apiPath } from '../../../shared/rules/paths';
+import vercelJson from '../../../vercel.json';
+import { runApi } from './api';
+import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
 
 /**
- * CIV-6007: the test copy of the site. Pages are static files; this code only passes the map data through, because
- * data.transitatlas.fyi answers only Atlas's own addresses. It reads the public bucket and never writes to it.
+ * CIV-6007: the test copy of the site. It passes the map data through, because data.transitatlas.fyi answers only
+ * Atlas's own addresses, reading the public bucket and never writing to it.
+ * CIV-6008: every other request is answered as Vercel answers it, from vercel.json itself (vercelRules.ts): its headers,
+ * then the first matching redirect, then a real file, then the first matching rewrite (a page, a function in api/ through
+ * api.ts, or another address fetched and passed on), else the 404 page.
  */
 interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket }
+const config = vercelJson as VercelConfig;
 
 const NOINDEX = { 'X-Robots-Tag': 'noindex, nofollow' };
 const plain = (status: number, text: string, headers: Record<string, string> = {}) =>
@@ -58,6 +65,64 @@ export default {
     const { pathname } = new URL(request.url);
     const prefix = `${SITE_TEST_DATA_PATH}/`;
     if (pathname.startsWith(prefix)) return dataFile(request, env.ATLAS_DATA, decodeURIComponent(pathname.slice(prefix.length)));
-    return env.ASSETS.fetch(request);
+    return withHeaders(await site(request, env), request);
   },
 };
+
+/** vercel.json's headers for this address, added to (and replacing) the answer's own, and the test copy's noindex. */
+function withHeaders(response: Response, request: Request): Response {
+  const out = new Response(response.body, response);
+  for (const [k, v] of headersFor(config, request, new URL(request.url))) out.headers.set(k, v);
+  for (const [k, v] of Object.entries(NOINDEX)) out.headers.set(k, v);
+  return out;
+}
+
+/** A static file at exactly this path (no directory index, no trailing-slash redirect), or null. */
+async function file(env: Env, request: Request, path: string): Promise<Response | null> {
+  const url = new URL(request.url);
+  const [pathname, search = ''] = path.split('?');
+  url.pathname = pathname;
+  url.search = search;
+  const response = await env.ASSETS.fetch(new Request(url, request));
+  return response.status === 404 ? null : response;
+}
+
+export async function site(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const redirect = redirectFor(config, request, url);
+  if (redirect) return new Response(null, { status: redirect.status, headers: { Location: redirect.location } });
+  if (url.pathname !== '/' && !url.pathname.endsWith('/')) {
+    const real = await file(env, request, url.pathname + url.search);
+    if (real) return real;
+  }
+  // Vercel's functions answer at their own paths (api/<name>) before any rewrite.
+  if (url.pathname.startsWith(`${API_PATH}/`)) {
+    const answered = await apiCached(url.pathname + url.search, request);
+    if (answered) return answered;
+  }
+  const target = rewriteFor(config, request, url);
+  if (target) {
+    if (/^https?:\/\//.test(target)) return fetch(new Request(target, { method: request.method, headers: request.headers }));
+    if (target.startsWith(`${API_PATH}/`)) {
+      const answered = await apiCached(target, request);
+      if (answered) return answered;
+    }
+    const page = await file(env, request, target);
+    if (page) return page;
+  }
+  const notFound = await file(env, request, '/404.html');
+  return new Response(notFound?.body ?? 'Not found', { status: 404, headers: notFound?.headers ?? { 'Content-Type': 'text/plain' } });
+}
+
+/** A function's answer; the share picture is kept in Cloudflare's cache as long as its Cache-Control allows (s-maxage). */
+async function apiCached(target: string, request: Request): Promise<Response | null> {
+  const cacheable = request.method === 'GET' && target.startsWith(apiPath('share-image'));
+  const key = new Request(new URL(target, request.url), { method: 'GET' });
+  if (cacheable) {
+    const hit = await caches.default.match(key);
+    if (hit) return hit;
+  }
+  const answered = await runApi(target, request);
+  if (answered && cacheable && answered.status === 200) await caches.default.put(key, answered.clone());
+  return answered;
+}

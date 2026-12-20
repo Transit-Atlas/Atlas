@@ -4,11 +4,12 @@
  * description also carries for apps that drop server instructions.
  */
 import { describe, expect, it } from 'vitest';
+import { memoryStore } from '../shared/mcpMemoryStore';
 import { INSTRUCTIONS, TOOLS } from './toolDefs';
 
 describe('a route named with no agency is asked about, never guessed (CIV-5695)', () => {
   it('says so in the server instructions and the tool list that carries them', () => {
-    const rule = /route named with no agency or city[^.]*ask which agency or city is meant[^.]*never answer for a guessed agency/;
+    const rule = /route named with no agency or city[^.]*\. When several do, ask which agency or city is meant[^.]*never answer for a guessed agency; when only one does, answer for it and name it/;
     expect(INSTRUCTIONS).toMatch(rule);
     expect(TOOLS.some(t => rule.test(t.description))).toBe(true);
   });
@@ -36,5 +37,25 @@ describe('find_route lists the agencies that run a route asked with no agency (C
     const { MCP_ANSWER_NOTES } = await import('./answerNotes');
     expect(MCP_ANSWER_NOTES.routeNumberAgencies('29', 53)).toBe('53 agencies in Atlas run a weekday route named "29" (the biggest networks first).');
     expect(MCP_ANSWER_NOTES.routeNumberAsk).toMatch(/give no figure for any of them until they say/);
+  });
+
+  // #1889: "Is the 504 King a 10-minute route?" was asked back "Is that the agency you meant?", with the TTC the only match.
+  it('asks which agency only when more than one runs the route (#1889)', async () => {
+    const data = await import('./atlasData');
+    const { handlers } = await import('./tools');
+    const { MCP_ANSWER_NOTES } = await import('./answerNotes');
+    const agencies = ['one', 'two'].map(slug => ({ slug: `fixture-${slug}`, name: `Fixture ${slug}`, region: 'Ontario', cities: [], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] }));
+    // The first `running` of the two agencies run a 504; the rest run only a 9.
+    const noteFor = async (running: number) => {
+      data.useStore({
+        ...memoryStore({ catalog: agencies, meta: {}, files: Object.fromEntries(agencies.map(a => [a.slug, []])) }),
+        rankAgencies: async () => agencies.map(a => ({ slug: a.slug, name: a.name, region: a.region, country: null, partOf: null, railRoutes: 0, weekdayRoutes: 1, kind: 'bus' as const })),
+        routeNameText: async () => Object.fromEntries(agencies.map((a, i) => [a.slug, i < running ? '504\t504 King' : '9\t9 Main'])),
+      } as never);
+      return (await handlers.find_route({ route: '504' }) as { note: string }).note;
+    };
+    expect(await noteFor(0)).toBe(MCP_ANSWER_NOTES.findRouteNoAgency);
+    expect(await noteFor(1)).toBe(MCP_ANSWER_NOTES.routeNumberOne);
+    expect(await noteFor(2)).toBe(MCP_ANSWER_NOTES.routeNumberAsk);
   });
 });

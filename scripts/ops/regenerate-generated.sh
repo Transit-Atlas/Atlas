@@ -28,7 +28,7 @@ before="$(git diff --name-only -- "${specs[@]}")"
 for e in "${GENERATED[@]}"; do
   cmd="${e#*|}"
   [ -n "$cmd" ] || continue
-  $cmd >/dev/null 2>&1 || { echo "regenerate-generated: '$cmd' failed" >&2; exit 2; }
+  scripts/ops/step-limit.sh --quiet $cmd || { echo "regenerate-generated: '$cmd' failed" >&2; exit 2; }
 done
 changed="$(git diff --name-only -- "${specs[@]}" | grep -vxF -f <(printf '%s\n' "$before") || true)"
 [ -n "$changed" ] && echo "$changed"

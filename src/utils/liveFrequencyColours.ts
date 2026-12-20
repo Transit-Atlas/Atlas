@@ -3,7 +3,7 @@ import { projectOntoSegment } from '../../shared/geoDistance';
 import type { LiveRowGap } from '../../shared/liveWording';
 import { LIVE_ROW_DOT_GAP } from '../../shared/rules/live';
 import type { MapSegment } from '../apps/live/components/routeMapModel';
-import type { NetworkGapsNow } from '../../shared/liveGapsNow';
+import { slowerDirectionGap, type NetworkGapsNow } from '../../shared/liveGapsNow';
 
 /**
  * CIV-5476 (Ryan picked 1: "coloured based on real time similar to how the normal map is coloured based on frequency"):
@@ -38,6 +38,15 @@ export function stretchLiveGap(seg: Pick<MapSegment, 'coordinates'>, rows: reado
 }
 
 /**
+ * CIV-6107: the one colour a live gap takes, on the main map's tiers (headwayToTierColor, the colour of the row's
+ * dot), from its typical gap (LIVE_ROW_DOT_GAP): Studio's Frequency view and main Live's map lines both colour
+ * through here, so a route's dot and its line cannot differ. No reading: no colour (the caller draws it grey).
+ */
+export function liveGapColour(gap: LiveRowGap | null, mode: ColorVisionMode): string | undefined {
+  return gap ? headwayToTierColor(gap[LIVE_ROW_DOT_GAP], mode) : undefined;
+}
+
+/**
  * Each stretch's colour on the main map's frequency tiers (headwayToTierColor, the colour of the row's dot), from the
  * typical live gap (LIVE_ROW_DOT_GAP). A stretch with no live gap gets no colour and no step: grey and dashed, as Live
  * draws anything not measured (CIV-2912).
@@ -45,7 +54,7 @@ export function stretchLiveGap(seg: Pick<MapSegment, 'coordinates'>, rows: reado
 export function liveFrequencySegments(segments: readonly MapSegment[], rows: readonly LiveRowLine[] | undefined, mode: ColorVisionMode): MapSegment[] {
   return segments.map(s => {
     const gap = rows ? stretchLiveGap(s, rows) : null;
-    return { ...s, value: null, step: null, color: gap ? headwayToTierColor(gap[LIVE_ROW_DOT_GAP], mode) : undefined };
+    return { ...s, value: null, step: null, color: liveGapColour(gap, mode) };
   });
 }
 
@@ -58,6 +67,35 @@ export function networkFrequencySegments(segments: readonly MapSegment[], gaps: 
   return segments.map(s => {
     const gap = s.route != null && s.directionId != null ? gaps?.routes[s.route]?.find(d => d.directionId === s.directionId)?.gap ?? null : null;
     // CIV-5735: the less frequent direction (the longer gap) draws on top where the two share one line.
-    return { ...s, value: null, step: null, color: gap ? headwayToTierColor(gap[LIVE_ROW_DOT_GAP], mode) : undefined, rank: gap ? gap[LIVE_ROW_DOT_GAP] : undefined };
+    return { ...s, value: null, step: null, color: liveGapColour(gap, mode), rank: gap ? gap[LIVE_ROW_DOT_GAP] : undefined };
   });
+}
+
+/** One measured direction (or, with no directionId, one route's slower direction) and the colour its live gap takes. */
+export interface LiveGapColourEntry { agency: string; route: string; directionId?: number; color: string; rank: number }
+
+/**
+ * CIV-6107: the colours main Live's map lines take from its gaps-now answers, through liveGapColour (the same
+ * function Studio's Frequency view colours by), per agency so several agencies in view colour each from its own
+ * answer. `directions`: each measured direction (the network, as Studio's network view draws it: the slower
+ * direction's rank on top where the two share one line). `routes`: each route's slower direction (the picked
+ * route's line, and the route list dot's figure). A direction or route with no reading has no entry: the caller
+ * draws it grey, never its scheduled colour.
+ */
+export function liveNetworkColours(gapsByAgency: Readonly<Record<string, NetworkGapsNow | null | undefined>>, mode: ColorVisionMode): { directions: LiveGapColourEntry[]; routes: LiveGapColourEntry[] } {
+  const directions: LiveGapColourEntry[] = [];
+  const routes: LiveGapColourEntry[] = [];
+  for (const [agency, gaps] of Object.entries(gapsByAgency)) {
+    if (!gaps) continue;
+    for (const [route, dirs] of Object.entries(gaps.routes)) {
+      for (const d of dirs) {
+        const color = liveGapColour(d.gap, mode);
+        if (d.gap && color) directions.push({ agency, route, directionId: d.directionId, color, rank: d.gap[LIVE_ROW_DOT_GAP] });
+      }
+      const slower = slowerDirectionGap(dirs);
+      const color = liveGapColour(slower, mode);
+      if (slower && color) routes.push({ agency, route, color, rank: slower[LIVE_ROW_DOT_GAP] });
+    }
+  }
+  return { directions, routes };
 }

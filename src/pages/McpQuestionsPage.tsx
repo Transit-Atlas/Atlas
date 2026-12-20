@@ -7,9 +7,10 @@ import {
   QUESTION_ALL_LINKS, QUESTION_DATE_DEFAULT, QUESTION_DATE_WINDOWS, inDateWindow, matchesLink, questionLinks, type QuestionDateWindow,
 } from '../../shared/mcpQuestionFilters';
 import { NO_SEARCH_MATCHES, SHOW_MORE_RESULTS_LABEL } from '../../shared/noticeCopy';
+import { searchFinds } from '../../shared/searchFold';
 import { tabTitle } from '../../shared/pageNames';
 import { MCP_QUESTIONS_PATH } from '../../shared/rules/paths';
-import McpPageLayout from './McpPageLayout';
+import McpPageLayout, { McpFiguresUpdatedLine, useMcpFiguresReadAt } from './McpPageLayout';
 import { ExternalQuestionsTable, useExternalQuestions } from './mcp/McpExternalQuestions';
 import { ACTION_PILL, PARAGRAPH } from './mcp/mcpShared';
 import Pill from '../components/ui/Pill';
@@ -24,19 +25,23 @@ const F = C.questions.filters;
  */
 export default function McpQuestionsPage() {
   const external = useExternalQuestions();
+  // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens).
+  const figures = useMcpFiguresReadAt();
+  const { report } = figures;
+  useEffect(() => { if (external.readAt) report(external.readAt); }, [external.readAt, report]);
   const [search, setSearch] = useState('');
   const [date, setDate] = useState<QuestionDateWindow>(QUESTION_DATE_DEFAULT);
   const [link, setLink] = useState(QUESTION_ALL_LINKS);
   useEffect(() => { document.title = tabTitle(C.contents.questions); }, []);
 
-  const q = search.trim().toLowerCase();
   const externalAll = external.data ?? [];
-  const externalRows = externalAll.filter(r => matchesLink(r, link) && inDateWindow(r.at, date) && (!q || (r.question ?? '').toLowerCase().includes(q)));
+  const externalRows = externalAll.filter(r => matchesLink(r, link) && inDateWindow(r.at, date) && searchFinds(search, [r.question]));
   const links = questionLinks(externalAll);
 
   return (
-    <McpPageLayout page={MCP_QUESTIONS_PATH}>
+    <McpPageLayout page={MCP_QUESTIONS_PATH} figuresReadAt={figures.readAt}>
       <PageTitle>{C.contents.questions}</PageTitle>
+      <McpFiguresUpdatedLine line={figures.line} />
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <MenuButton label={F.date[date]} value={date} onChange={setDate} options={QUESTION_DATE_WINDOWS.map(w => ({ key: w.key, label: F.date[w.key] }))} />
         {links.length > 1 && (

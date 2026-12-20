@@ -8,7 +8,7 @@ import { addMapPointerTest } from './mapPointer';
 import { stopDotPaint } from './stopStyle';
 import { SELECTED_ROUTE_GLOW_WIDTH_PX, pageLineHaloWidth, pageLineOffset, pageLineWidth, cssVarColour, lineWidthPaint } from './routeStyle';
 import { MAP_STEP_LIMITS, mapStep, type MapMeasure, type RouteMapModel } from '../../../apps/live/components/routeMapModel';
-import { frameRoute, routeFramePadding } from './routeFraming';
+import { ensureRouteOnScreen, frameRoute, routeFramePadding } from './routeFraming';
 import { FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
 import { usePageMapOverlay, type PageMapOverlay } from '../../../context/PageMapOverlay';
 import { moveMapView } from './mapView';
@@ -57,9 +57,11 @@ interface Props extends PageMapOverlay {
   prefix?: string;
   /** CIV-5994: whether a live vehicle is under the pointer; its click is the vehicle's, never the line's or an empty one. */
   vehicleAt?: (point: { x: number; y: number }) => boolean;
+  /** CIV-6108: the opening link carries its own map position: a route open on that load keeps it, unmoved. */
+  linkView?: boolean;
 }
 
-export default function PageMapLayer({ map, light, prefix = '', vehicleAt, layer, selected, onPick, anchor = null, card = null, centerOn = null, highlightRoute = null, frameKey, padding, frameCard, framedMemory, holdFrame = false }: Props) {
+export default function PageMapLayer({ map, light, prefix = '', vehicleAt, linkView = false, layer, selected, onPick, anchor = null, card = null, centerOn = null, highlightRoute = null, frameKey, padding, frameCard, framedMemory, holdFrame = false, openRouteLines = null, vehicleCardOpen = false }: Props) {
   const id = (name: string) => `${prefix}${name}`;
   const model = layer.kind === 'segments' ? layer.model : EMPTY_MODEL;
   const measure: MapMeasure = layer.kind === 'segments' ? layer.measure : 'late';
@@ -72,8 +74,12 @@ export default function PageMapLayer({ map, light, prefix = '', vehicleAt, layer
   pick.current = onPick;
   const onVehicle = useRef(vehicleAt);
   onVehicle.current = vehicleAt;
-  const latest = useRef({ model, measure, selected, frameKey, padding, heat, lines, holdFrame, frameTo });
-  latest.current = { model, measure, selected, frameKey, padding, heat, lines, holdFrame, frameTo };
+  const latest = useRef({ model, measure, selected, frameKey, padding, heat, lines, holdFrame, frameTo, openRouteLines, vehicleCardOpen });
+  latest.current = { model, measure, selected, frameKey, padding, heat, lines, holdFrame, frameTo, openRouteLines, vehicleCardOpen };
+  // CIV-6108: the open route last handled here, and the route open on this mount (a positioned link's route:
+  // the first render's key, so a route picked later is never mistaken for the link's).
+  const routeHandledRef = useRef<string | null>(null);
+  const linkRouteKeyRef = useRef<string | null>(openRouteLines?.key ?? null);
   const ownFramed = useRef<string | null>(null);
   const framed = framedMemory ?? ownFramed;
   const [at, setAt] = useState<MapCardAt | null>(null);
@@ -93,7 +99,7 @@ export default function PageMapLayer({ map, light, prefix = '', vehicleAt, layer
   const draw = () => {
     if (!map || !ready) return;
     // Everything it frames with is read from the latest props.
-    const { model: m, measure: me, selected: sel, frameKey: key, padding: pad, heat: hp, lines: ln, holdFrame: hold, frameTo: ft } = latest.current;
+    const { model: m, measure: me, selected: sel, frameKey: key, padding: pad, heat: hp, lines: ln, holdFrame: hold, frameTo: ft, openRouteLines: open, vehicleCardOpen: vehicleOpen } = latest.current;
     const seg = map.getSource(id('segments')) as maplibregl.GeoJSONSource | undefined;
     const stp = map.getSource(id('stops')) as maplibregl.GeoJSONSource | undefined;
     const hs = map.getSource(id('heat')) as maplibregl.GeoJSONSource | undefined;
@@ -148,6 +154,20 @@ export default function PageMapLayer({ map, light, prefix = '', vehicleAt, layer
       // No padding: the main map's own route framing, clear of the page's sidebar card where it really is.
       const card = frameCard?.current?.getBoundingClientRect();
       frameRoute(map, 'user-pick', points, { maxZoom: 15, duration: 0, padding: pad ?? routeFramePadding(map, 'left', { card }) });
+    }
+    // CIV-6108 (replaces CIV-5737's never-for-a-route in Studio Live): opening a route moves the map only when
+    // the route is not already on screen, by the shared rule (ensureRouteOnScreen); closing one (openRouteLines
+    // null) never moves it, and resets the marker so reopening the same route is checked again. A vehicle card
+    // open over the new route wins: handled without moving. A positioned link's opened route keeps its position.
+    if (!open) routeHandledRef.current = null;
+    else if (!hold && routeHandledRef.current !== open.key && open.lines.some(l => l.length)) {
+      routeHandledRef.current = open.key;
+      const linkKept = linkView && linkRouteKeyRef.current === open.key;
+      if (!linkKept && !vehicleOpen) {
+        map.resize();
+        const card = frameCard?.current?.getBoundingClientRect();
+        ensureRouteOnScreen(map, 'user-pick', open.lines, { maxZoom: 15, duration: 0, card, padding: pad ?? routeFramePadding(map, 'left', { card }) });
+      }
     }
   };
 
@@ -237,7 +257,7 @@ export default function PageMapLayer({ map, light, prefix = '', vehicleAt, layer
     for (const [k, v] of Object.entries(stopDotPaint(light))) map.setPaintProperty(id('stp'), k as Parameters<maplibregl.Map['setPaintProperty']>[1], v as unknown as maplibregl.ExpressionSpecification);
   }, [map, ready, light]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(draw, [map, ready, model, measure, selected, frameKey, heat, lines, holdFrame, frameTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(draw, [map, ready, model, measure, selected, frameKey, heat, lines, holdFrame, frameTo, openRouteLines, vehicleCardOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(place, [map, anchor]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(draw, [highlightRoute]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (centerOn && map) moveMapView(map, 'user-pick', { ease: { center: centerOn.lonLat, duration: 300 } }); }, [centerOn?.k]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -250,7 +270,7 @@ export default function PageMapLayer({ map, light, prefix = '', vehicleAt, layer
 }
 
 /** The page overlay's drawing on the main map (MapCanvas): whatever page has set one (usePageMapOverlay), else nothing. */
-export function PageMapOverlayLayer({ map, light, vehicleAt }: Pick<Props, 'map' | 'light' | 'vehicleAt'>) {
+export function PageMapOverlayLayer({ map, light, vehicleAt, linkView }: Pick<Props, 'map' | 'light' | 'vehicleAt' | 'linkView'>) {
   const { overlay, onDismiss } = usePageMapOverlay();
   if (!overlay) return null;
   // CIV-5989: an empty click first closes what the page has open (its picked stop or stretch, then its route); with nothing
@@ -259,7 +279,7 @@ export function PageMapOverlayLayer({ map, light, vehicleAt }: Pick<Props, 'map'
     if (!pick && !overlay.selected && !overlay.closeOpen?.()) onDismiss();
     overlay.onPick(pick, at);
   };
-  return <PageMapLayer map={map} light={light} vehicleAt={vehicleAt} prefix={PAGE_LAYER_PREFIX} {...overlay} onPick={onPick} />;
+  return <PageMapLayer map={map} light={light} vehicleAt={vehicleAt} linkView={linkView} prefix={PAGE_LAYER_PREFIX} {...overlay} onPick={onPick} />;
 }
 
 /** The main map's page layers' id prefix, apart from the map's own ids. */

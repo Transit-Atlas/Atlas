@@ -149,8 +149,9 @@ export const AI_ASSISTANT_ENABLED = typeof import.meta !== 'undefined' && !!impo
 export const NEARBY_ROUTES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 // CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): a line whose card row reads a
 // number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value is drawn faded, in no
-// frequency colour, with its own map key entry. The dev server only until Ryan has looked at it.
-export const PART_PERIOD_LINES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// frequency colour, with its own map key entry. On in every build since CIV-4910 (Ryan, 2026-12-17, picked 1, "1 I suppose": dim
+// the dark map's streets and keep a plain line).
+export const PART_PERIOD_LINES_ENABLED = true;
 // CIV-1092 (Ryan, 2026-10-29, "1"; public, Ryan picked 1 on CIV-1092): a Settings switch "Combine shared stretches" that
 // colours shared stretches by their combined service. On in every build; the switch itself starts off (src/apps/Interval.tsx).
 // Its lines are the release's `<slug>-stretches.json`.

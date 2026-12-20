@@ -3,6 +3,8 @@ name: "Data: test rebuild (dry run)"
 # CIV-3949 (CIV-3948 a): push a dryrun/<name> tag and this builds, in one run, the tagged commit and its merge-base
 # with main, each through rebuild-release.yml's own dry-run job (read-only R2 keys, read-only token), with one pinned
 # run date so both sides read the same service day. Then it deletes its own tag. No gh workflow run needed.
+# History test runs use histdry/ tags in their own workflows, so they never start this rebuild (and this workflow,
+# which deletes its tag, never deletes theirs). A guard test keeps the tag prefixes apart between workflows.
 #
 #   git tag -a dryrun/civ-1234 -m "base=$(git merge-base <branch> main)" <branch> && git push origin dryrun/civ-1234
 #
@@ -13,6 +15,10 @@ name: "Data: test rebuild (dry run)"
 # switch is already in main (both sides then read the agency's new feed, so only the code's effect differs):
 #   git tag -a dryrun/civ-1234 -m "base=$(git merge-base <branch> main)
 #   feed_base=$(git rev-parse <commit before the switch merged>)" <branch>
+#
+# An optional run_at=<ISO UTC> line (CIV-6050) builds both sides as of another day, such as the next weekly refresh:
+#   run_at=2026-12-21T06:00:00Z
+# Without one, both sides build as of now.
 #
 # Artifacts (kept as rebuild-release.yml keeps them; the route JSON for 2 days):
 #   rebuild-report-dry-run-<run id>-change / -base, rebuild-all-agency-json-<run id>-change / -base
@@ -38,6 +44,7 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -65,6 +72,7 @@ jobs:
           change="$(git rev-parse HEAD)"
           named=""
           feed_named=""
+          run_at_named=""
           # CIV-5047: a lookup that fails, or a base= line that doesn't resolve to a commit, stops the run. Both used to fall
           # back silently to the merge-base with GitHub's main (run 48670028766: base=8c36b75de in the tag, built from
           # 60c5d43a7, so another change's stop-card effect read as this one's). A short sha now resolves.
@@ -84,6 +92,18 @@ jobs:
             named="$(resolve base)" || exit 1
             # CIV-4307: feed_base=<sha> compares feedUrls with an older config, for a switch already merged into main.
             feed_named="$(resolve feed_base)" || exit 1
+            # CIV-6050: run_at=<ISO UTC> builds both sides as of that day; a line that isn't a real time stops the run.
+            run_at_of() {
+              local raw
+              raw="$(printf '%s\n' "$message" | sed -n 's/^run_at=[[:space:]]*\(.*[^[:space:]]\)[[:space:]]*$/\1/p' | head -1)"
+              if [ -z "$raw" ]; then
+                printf '%s\n' "$message" | grep -q '^run_at=' || return 0
+              fi
+              [[ "$raw" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z$ ]] && node -e 'const t = new Date(process.argv[1]); process.exit(!isNaN(t) && t.toISOString().slice(0, 10) === process.argv[1].slice(0, 10) ? 0 : 1)' "$raw" \
+                || { echo "::error::run_at=$raw in the tag message is not an ISO UTC time like 2026-12-21T06:00:00Z." >&2; return 1; }
+              echo "$raw"
+            }
+            run_at_named="$(run_at_of)" || exit 1
           fi
           if [ -n "$named" ]; then
             git merge-base --is-ancestor "$named" "$change" || { echo "::error::base=$named in the tag message is not an ancestor of the tagged commit"; exit 1; }
@@ -102,7 +122,7 @@ jobs:
           else
             feed_base="$base"
           fi
-          run_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          run_at="${run_at_named:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
           if [ "$change" = "$base" ]; then
             sides='["change"]'
             note="The tag is on main itself: one build, no base."
@@ -154,6 +174,7 @@ jobs:
           retention-days: 2
           if-no-files-found: error
 
+  # No timeout-minutes on this job: it calls rebuild-release.yml, whose dry-run job sets its own (345).
   build:
     needs: plan
     strategy:
@@ -189,6 +210,7 @@ jobs:
     needs: [plan, build]
     if: always() && needs.plan.outputs.sides == '["change","base"]'
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read
@@ -275,20 +297,26 @@ jobs:
     needs: [plan, build]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
+      # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
+      # run may have moved) is what checkout can always fetch.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Delete this run's dryrun/ tag
+        id: delete-tag
+        uses: ./.github/actions/delete-tag-if-unchanged
+        with:
+          tag: ${{ github.ref_name }}
+          tag-prefix: 'dryrun/'
+          sha: ${{ github.sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Note the deleted tag
+        if: steps.delete-tag.outputs.deleted == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
-        run: |
-          case "$TAG" in dryrun/*) ;; *) echo "Not a dryrun/ tag: $TAG"; exit 1 ;; esac
-          if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" 2>err.txt; then
-            echo "Deleted tag $TAG"
-          elif grep -q "Reference does not exist" err.txt; then
-            echo "Tag $TAG was already gone"
-          else
-            cat err.txt; exit 1
-          fi
-          echo "- Tag \`$TAG\` deleted; delete your local copy with \`git tag -d $TAG\`." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "- Tag \`$TAG\` deleted; delete your local copy with \`git tag -d $TAG\`." >> "$GITHUB_STEP_SUMMARY"

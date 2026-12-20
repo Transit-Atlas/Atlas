@@ -23,4 +23,13 @@ describe('ChipOptions', () => {
     fireEvent.change(screen.getByPlaceholderText('Find a route'), { target: { value: 'spad' } });
     expect(screen.getAllByRole('button', { pressed: false }).map(b => b.getAttribute('aria-label'))).toEqual(['510 Spadina']);
   });
+  it('finds rows by folded text, hyphens and leading spaces aside', () => {
+    render(<ChipOptions value="" onPick={() => {}} search={{ placeholder: 'Find a route', text: o => o.ariaLabel ?? o.key }}
+      options={[{ key: '50u', label: <b>50 U</b>, ariaLabel: '50 U' }, { key: 'egl', label: <b>Église</b>, ariaLabel: 'Église' }]} />);
+    const box = screen.getByPlaceholderText('Find a route');
+    fireEvent.change(box, { target: { value: ' 50-u' } });
+    expect(screen.getAllByRole('button', { pressed: false }).map(b => b.getAttribute('aria-label'))).toEqual(['50 U']);
+    fireEvent.change(box, { target: { value: 'eglise' } });
+    expect(screen.getAllByRole('button', { pressed: false }).map(b => b.getAttribute('aria-label'))).toEqual(['Église']);
+  });
 });

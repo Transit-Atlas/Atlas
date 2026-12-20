@@ -7,9 +7,8 @@ name: "Monitor: weekly data watch (agents)"
 # is this workflow's own "data-watch-state" artifact. Logs show counts, issue IDs and cost only.
 
 on:
-  schedule:
-    # Mondays 17:00 UTC, after the 06:00 weekly refresh and the 16:00 reported-problems check.
-    - cron: '0 17 * * 1'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
     inputs:
       dry_run:

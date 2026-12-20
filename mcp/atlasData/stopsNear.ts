@@ -18,11 +18,12 @@ import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
-import { availableAgencies, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
+import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
 import { store } from './state';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
+import { cutList } from '../listCut.js';
 
 type StopRowBranch = ReturnType<typeof buildStopRoutes>[number]['branches'][number];
 /**
@@ -235,9 +236,10 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
     const dayService = day === 'Weekday'
       ? { weekdayService: w ? await weekdayServiceOf(agency, w, spanOf) : none }
       : { service: w ? await weekdayServiceOf(agency, w, spanOf) : none };
-    return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: closest.slice(0, 4).map(([n]) => n), ...dayService, ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
+    return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: cutList(closest, 4, x => x[1]).rows.map(([n]) => n), ...dayService, ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
   }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
-  return { matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${[...new Set(seeds.map(s => s.name))].slice(0, 8).join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, ...(day === 'Weekday' ? { weekdayServiceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) } : { serviceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) }), routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), routes };
+  const matchedCut = cutList([...new Set(seeds.map(s => s.name))], 8);
+  return { matchedStops: matchedCut.rows, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${matchedCut.rows.join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, ...(day === 'Weekday' ? { weekdayServiceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) } : { serviceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) }), routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), routes };
 }
 
 /**
@@ -262,7 +264,7 @@ export async function matchForRoute(agency: CatalogAgency, m: Awaited<ReturnType
   }
   if (served.length !== 1) return m;
   const others = [...(m.matched === null ? [] : [m.matched]), ...candidates].filter(n => n !== served[0]);
-  return { matched: served[0], at: stops.filter(s => s.name === served[0]), ...(others.length ? { alsoNamed: others.slice(0, STOP_CHOICES_SHOWN) } : {}) };
+  return { matched: served[0], at: stops.filter(s => s.name === served[0]), ...(others.length ? { alsoNamed: cutList(others, STOP_CHOICES_SHOWN).rows } : {}) };
 }
 
 /**
@@ -277,7 +279,7 @@ export async function routeStopsNearest(agency: CatalogAgency, routeName: string
     const m = Math.round(Math.min(...at.map(t => metresBetween({ lat: s.lat, lon: s.lon }, { lat: t.lat, lon: t.lon }))));
     best.set(s.name, Math.min(best.get(s.name) ?? Infinity, m));
   }
-  return [...best].sort((x, y) => x[1] - y[1]).slice(0, shown).map(([stop, metresAway]) => ({ stop, metresAway }));
+  return cutList([...best].sort((x, y) => x[1] - y[1]), shown, x => x[1]).rows.map(([stop, metresAway]) => ({ stop, metresAway }));
 }
 
 /**
@@ -359,23 +361,23 @@ async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{
   if (caseOnly) {
     const lead = exact.find(n => n.trim().replace(/\s+/g, ' ') === place.trim().replace(/\s+/g, ' ')) ?? exact[0];
     const others = names.filter(n => !exact.includes(n));
-    return { matched: lead, at: seeds.filter(s => exact.includes(s.name)), ...(others.length ? { alsoNamed: others.slice(0, STOP_CHOICES_SHOWN) } : {}) };
+    return { matched: lead, at: seeds.filter(s => exact.includes(s.name)), ...(others.length ? { alsoNamed: cutList(others, STOP_CHOICES_SHOWN).rows } : {}) };
   }
   // CIV-5278 (Atlas-Internal#1637): a name typed without its side ("Spadina Ave at College St") is every side of it ("...
   // North Side", "... South Side"), read together as one stop, as a station's platforms are.
   const sides = exact.length ? [] : names.filter(n => stopMatchText(withoutSide(n)) === stopMatchText(place));
-  if (sides.length > 1) return { matched: withoutSide(sides[0]), at: seeds.filter(s => sides.includes(s.name)), ...(names.length > sides.length ? { alsoNamed: names.filter(n => !sides.includes(n)).slice(0, STOP_CHOICES_SHOWN) } : {}) };
+  if (sides.length > 1) return { matched: withoutSide(sides[0]), at: seeds.filter(s => sides.includes(s.name)), ...(names.length > sides.length ? { alsoNamed: cutList(names.filter(n => !sides.includes(n)), STOP_CHOICES_SHOWN).rows } : {}) };
   if (names.length > 1 && exact.length !== 1) {
     const station = oneStationName(seeds, names);
     if (station) return { matched: station, at: seeds };
     const bays = bayGroupNamed(seeds, names, place);
-    if (bays) return { matched: bays.name, at: bays.at, ...(names.length > bays.names.length ? { alsoNamed: names.filter(n => !bays.names.includes(n)).slice(0, STOP_CHOICES_SHOWN) } : {}) };
-    return { matched: null, choices: names.slice(0, STOP_CHOICES_SHOWN), more: Math.max(0, names.length - STOP_CHOICES_SHOWN) };
+    if (bays) return { matched: bays.name, at: bays.at, ...(names.length > bays.names.length ? { alsoNamed: cutList(names.filter(n => !bays.names.includes(n)), STOP_CHOICES_SHOWN).rows } : {}) };
+    return { matched: null, choices: cutList(names, STOP_CHOICES_SHOWN).rows, more: Math.max(0, names.length - STOP_CHOICES_SHOWN) };
   }
   const name = names.length === 1 ? names[0] : exact[0];
   // #2326: other stops whose names also hold every word typed are listed, so the answer can name them or ask which is meant.
   const others = names.filter(n => n !== name);
-  return { matched: name, at: seeds.filter(s => s.name === name), ...(others.length ? { alsoNamed: others.slice(0, STOP_CHOICES_SHOWN) } : {}) };
+  return { matched: name, at: seeds.filter(s => s.name === name), ...(others.length ? { alsoNamed: cutList(others, STOP_CHOICES_SHOWN).rows } : {}) };
 }
 
 /**
@@ -590,16 +592,24 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
   const q = query.trim().toLowerCase();
   const all = await publicAgencies();
   const meta = await store.meta();
-  const exactAgency = all.find(a => a.slug === q || a.name.toLowerCase() === q || (meta.get(a.slug)?.shortName ?? '').toLowerCase() === q);
+  const exactAgencies = all.filter(a => a.slug === q || a.name.toLowerCase() === q || (meta.get(a.slug)?.shortName ?? '').toLowerCase() === q);
+  // CIV-4786: an exact tie the name as typed settles (caseExactOwnNameWinner, as findAgency does); any other tie keeps
+  // the first match and says the others it also matches, as the places branch below does.
+  const winner = exactAgencies.length > 1 ? caseExactOwnNameWinner(query, exactAgencies, a => meta.get(a.slug)?.shortName ?? '') : null;
+  const exactAgency = winner ?? exactAgencies[0] ?? null;
   const places = exactAgency ? [] : placesNamed(query);
   let centre: [number, number] | null = null, centredOn = '', near = query;
   const notes: string[] = [];
   if (exactAgency) {
     centre = exactAgency.center ?? null; near = exactAgency.name; centredOn = `the centre of ${exactAgency.name}'s area`;
+    if (exactAgencies.length > 1 && !winner) {
+      const others = exactAgencies.filter(a => a !== exactAgency);
+      notes.push(`"${query}" also matches ${others.length === 1 ? 'the agency' : 'agencies'} ${others.map(a => a.name).join('; ')}; to measure from its area instead, give its full name.`);
+    }
   } else if (places.length) {
     const [p, ...others] = places;
     centre = [p.lat, p.lon]; near = `${p.name}, ${p.region}`; centredOn = `the city of ${near}`;
-    if (others.length) notes.push(`"${query}" is also ${others.slice(0, 4).map(o => `${o.name}, ${o.region}`).join('; ')}. This used the largest; name the state or province to choose another.`);
+    if (others.length) notes.push(`"${query}" is also ${cutList(others, 4).rows.map(o => `${o.name}, ${o.region}`).join('; ')}. This used the largest; name the state or province to choose another.`);
     const agency = await findAgency(query, all).catch(() => null);
     if (agency) notes.push(`"${query}" also matches the agency ${agency.name}; to measure from its area instead, give its full name.`);
   } else {

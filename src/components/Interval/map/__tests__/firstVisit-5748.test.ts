@@ -30,6 +30,15 @@ describe('a first visit is decided before the map moves (CIV-5748)', () => {
     expect(peekFirstVisit()).toBe(false);
   });
 
+  it('a link without a map position remembers where the map was last left, read before the map moves (CIV-6324)', async () => {
+    expect((await load()).linkWithoutView()).toBeNull(); // nothing saved: a first visit
+    saveView(43.65, -79.38, 11);
+    const { linkWithoutView } = await load();
+    window.history.replaceState(null, '', '/studio/live/ttc?lat=43.65&lon=-79.38&z=11');
+    expect(linkWithoutView()).toMatchObject({ pathname: '/studio/live/halifax', lastView: { lat: 43.65, lon: -79.38 } });
+    expect((await load()).linkWithoutView()).toBeNull(); // the link has its own
+  });
+
   it('Studio peeks while rendering and takes it only in an effect', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');

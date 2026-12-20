@@ -8,6 +8,7 @@ vi.mock('../../mcp/atlasData', () => {
     availableAgencies: async () => [hamilton],
     hasWordsAt: (text: string, q: string) => new RegExp(`(^|[^a-z0-9])${q.toLowerCase()}`).test(text.toLowerCase()),
     findAgency: async (q: string, list: Array<{ slug: string; name: string }>) => list.find(a => a.name.toLowerCase().includes(q.toLowerCase()) || a.slug === q) ?? null,
+    noAgencyMatching: async (q: string) => new Error(`No agency matching "${q}"`),
     placeStops: async (_a: unknown, place: string) => ({
       stops: [],
       seeds: place === 'Inside' ? [{ name: 'Inside Stop', lat: 0.5, lon: 0.5 }] : place === 'Near' ? [{ name: 'Near Stop', lat: 0.5, lon: 1.002 }] : place === 'Far' ? [{ name: 'Far Stop', lat: 0.5, lon: 2 }] : place === 'Keswick' ? [{ name: 'Keswick Stop', lat: 0.5, lon: 0.1 }] : [],
@@ -74,6 +75,29 @@ describe('on_demand_zones', () => {
       delete east.validUntil;
     }
     expect((await call({ agency: 'Hamilton' })).zones[0]).not.toHaveProperty('lastDay');
+  });
+  // CIV-6317: the card says no last day when a later zone takes over all of this one, and the answer agrees.
+  it('gives no last day when a later zone takes the whole zone over', async () => {
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, Record<string, unknown>> } }> };
+    const meta = index.services[0].area.zoneMetadata;
+    const geometry = Object.entries(files).find(([k]) => k.startsWith('v/v1/') && k !== 'v/v1/index.json')![1] as { features: Array<{ properties: { areaName: string } }> };
+    const pieces = geometry.features.filter(f => f.properties.areaName === 'East');
+    const later = pieces.map(f => ({ ...f, properties: { ...f.properties, areaName: 'East, later' } }));
+    meta.East.validUntil = '2099-01-22';
+    meta['East, later'] = { ...meta.East, validUntil: undefined, validFrom: '2099-01-23' };
+    try {
+      geometry.features.push(later[0]);
+      expect((await call({ agency: 'Hamilton' })).zones[0].lastDay).toBe('2099-01-22'); // one of its two pieces isn't covered
+      geometry.features.push(later[1]);
+      const zones = (await call({ agency: 'Hamilton' })).zones;
+      expect(zones[0].zone).toBe('East');
+      expect(zones[0]).not.toHaveProperty('lastDay');
+      expect(zones.map((z: { zone: string }) => z.zone)).not.toContain('East, later');
+    } finally {
+      geometry.features.splice(-2);
+      delete meta['East, later'];
+      delete meta.East.validUntil;
+    }
   });
 
   it('lists every zone once, in the map card’s words, marked as beta', async () => {
@@ -143,6 +167,87 @@ describe('on_demand_zones', () => {
     const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
     useOnDemandBase('https://od.test', false);
     expect(((await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' })) as { zones: unknown[] }).zones).toEqual([]);
+  });
+
+  // Asked by the service's own name, as list_agencies finds it. Hamilton's entry here has no agency object, as
+  // Edmonton's "ETS On Demand" in the release has none (its agency has fixed routes, so the catalog finds it).
+  it('finds a service by its own name, although its release entry has no agency object', async () => {
+    const r = await call({ agency: 'Trans-Cab' });
+    expect(r.agency).toBe('Hamilton Street Railway');
+    expect(r.zones).toHaveLength(1);
+    expect(r.zones[0]).toMatchObject({ zone: 'East', service: 'Trans-Cab' });
+  });
+
+  it('finds an on-demand-only service by its own name, not only its agency name or city', async () => {
+    const index = files['v/v1/index.json'] as { services: unknown[] };
+    index.services.push({
+      slug: 'stat', public: true, bbox: [0, 0, 1, 1], geometryKey: 'agencies/stat.json',
+      area: { sourceUrl: 'https://example.test', sourceLabel: 'x', serviceName: 'StAT On-Demand', zoneMetadata: { East: { availability: { Weekday: [{ startHour: 6, endHour: 22 }], Saturday: [], Sunday: [] } } } },
+      agency: { slug: 'stat', name: 'St. Albert Transit (StAT)', cities: ['St. Albert, Alberta'] },
+    });
+    files['v/v1/agencies/stat.json'] = { slug: 'stat', features: [
+      { type: 'Feature', properties: { areaName: 'East' }, geometry: { type: 'Polygon', coordinates: square(0) } },
+    ] };
+    try {
+      const r = await call({ agency: 'StAT On-Demand' });
+      expect(r.agency).toBe('St. Albert Transit (StAT)');
+      expect(r.zones).toHaveLength(1);
+      expect(r.zones[0]).toMatchObject({ zone: 'East', service: 'StAT On-Demand' });
+    } finally {
+      index.services.pop();
+      delete files['v/v1/agencies/stat.json'];
+    }
+  });
+
+  it('asks which service is meant when a service name matches several', async () => {
+    const index = files['v/v1/index.json'] as { services: unknown[] };
+    const svc = (slug: string, name: string) => ({
+      slug, public: true, bbox: [0, 0, 1, 1], geometryKey: `agencies/${slug}.json`,
+      area: { sourceUrl: 'https://example.test', sourceLabel: 'x', serviceName: 'Flex Ride' },
+      agency: { slug, name, cities: ['Elsewhere, Alberta'] },
+    });
+    index.services.push(svc('alpha-flex', 'Alpha Transit'), svc('beta-flex', 'Beta Transit'));
+    try {
+      await expect(call({ agency: 'Flex Ride' })).rejects.toThrow('several agencies: Alpha Transit; Beta Transit');
+    } finally {
+      index.services.pop();
+      index.services.pop();
+    }
+  });
+
+  // A hyphen typed for a space, or the other way round, is still the service's own name: the release spells
+  // Edmonton's "ETS On Demand" with a space and St. Albert's "StAT On-Demand" with a hyphen, and either flips.
+  it('finds a service by its own name with a space for its hyphen ("Trans Cab" for "Trans-Cab")', async () => {
+    const r = await call({ agency: 'Trans Cab' });
+    expect(r.agency).toBe('Hamilton Street Railway');
+    expect(r.zones[0]).toMatchObject({ zone: 'East', service: 'Trans-Cab' });
+  });
+
+  it('finds a service by its own name with a space for its hyphen ("StAT On Demand" for "StAT On-Demand")', async () => {
+    const index = files['v/v1/index.json'] as { services: unknown[] };
+    index.services.push({
+      slug: 'stat', public: true, bbox: [0, 0, 1, 1], geometryKey: 'agencies/stat.json',
+      area: { sourceUrl: 'https://example.test', sourceLabel: 'x', serviceName: 'StAT On-Demand', zoneMetadata: { East: { availability: { Weekday: [{ startHour: 6, endHour: 22 }], Saturday: [], Sunday: [] } } } },
+      agency: { slug: 'stat', name: 'St. Albert Transit (StAT)', cities: ['St. Albert, Alberta'] },
+    });
+    files['v/v1/agencies/stat.json'] = { slug: 'stat', features: [
+      { type: 'Feature', properties: { areaName: 'East' }, geometry: { type: 'Polygon', coordinates: square(0) } },
+    ] };
+    try {
+      const r = await call({ agency: 'StAT On Demand' });
+      expect(r.agency).toBe('St. Albert Transit (StAT)');
+      expect(r.zones).toHaveLength(1);
+      expect(r.zones[0]).toMatchObject({ zone: 'East', service: 'StAT On-Demand' });
+    } finally {
+      index.services.pop();
+      delete files['v/v1/agencies/stat.json'];
+    }
+  });
+
+  it('does not name a beta-only service by its own name on a server that does not serve beta', async () => {
+    const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
+    useOnDemandBase('https://od.test', false);
+    await expect(onDemandHandlers.on_demand_zones({ agency: 'Trans-Cab' })).rejects.toThrow('No agency matching "Trans-Cab"');
   });
 });
 

@@ -85,6 +85,8 @@ export const TILE_ROUTE_SCALAR_KEYS: readonly string[] = [
   'noRouteShape', 'frequentService', 'nightService', 'nightService30', 'nightService60', 'nightService90',
   // CIV-1006: booked routes read as on-demand in the map's mode expression.
   'bookingRequired',
+  // CIV-6069: the card's temporary schedule note.
+  'temporaryService', 'temporaryUntil',
 ];
 
 export const TILE_ROUTE_FLAT_KEY = /^(pch|wdpch|hps|msph|wdph|hph|pws|rv|rr|tv|ewf|srv|ppl)_/;
@@ -96,4 +98,27 @@ export function pickTileRouteProperties(props: Record<string, unknown>): Record<
     if (TILE_ROUTE_SCALAR_KEYS.includes(key) || TILE_ROUTE_FLAT_KEY.test(key)) out[key] = value;
   }
   return out;
+}
+
+/**
+ * Tile properties the zoomed-out lines (below zoom 8) leave out because no filter or colour there reads them. They add a
+ * quarter to a file every visitor downloads first. Everything else in the tile list is carried, so a new fact the
+ * filter reads reaches both zooms by default (CIV-6207).
+ * headsign and routeVariant only light up one direction of a picked route; they would add 3.6 MB.
+ */
+const OVERVIEW_OMITTED_KEYS: readonly string[] = [
+  'agencyName', 'headsign', 'routeVariant', 'routeColor', 'busSubType', 'noRouteShape',
+  'frequentService', 'nightService', 'nightService30', 'nightService60', 'nightService90',
+];
+
+/**
+ * The route properties for the zoomed-out lines: the tile list without what only the detailed lines use. A trunk value
+ * (tv_) goes in only where it differs from the route's own (rv_), which tileEffectiveHeadwayExpr reads when tv_ is absent.
+ */
+export function pickOverviewRouteProperties(props: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(pickTileRouteProperties(props)).filter(([key, value]) => (
+    !OVERVIEW_OMITTED_KEYS.includes(key)
+    && !key.startsWith('ppl_')
+    && !(key.startsWith('tv_') && props[`rv_${key.slice(3)}`] === value)
+  )));
 }

@@ -7,6 +7,7 @@ import {
   formatOnDemandHoursRange,
   isOnDemandStopShown,
   isOnDemandZoneShown,
+  isFridayServiceDayIn,
   localDateIn,
   onDemandZonesInEffect,
   withoutExpiredOnDemandZones,
@@ -183,6 +184,17 @@ describe('zones past their last day', () => {
     expect(localDateIn('America/Edmonton', now)).toBe('2026-12-31');
     expect(localDateIn('Europe/Paris', now)).toBe('2027-01-01');
     expect(localDateIn(undefined, now)).toBe('2026-12-31');
+    expect(localDateIn('Mars/Olympus', now)).toBe('2026-12-31');
+  });
+
+  it('reads Friday service day in the agency zone, after midnight still Friday, and falls back to the viewer clock for a bad zone', () => {
+    const toronto = (iso: string) => new Date(`${iso}-05:00`);
+    expect(isFridayServiceDayIn('America/Toronto', toronto('2026-11-20T19:00:00'))).toBe(true); // Friday evening
+    expect(isFridayServiceDayIn('America/Toronto', toronto('2026-11-21T01:30:00'))).toBe(true); // Saturday 1:30 AM: Friday's service
+    expect(isFridayServiceDayIn('America/Toronto', toronto('2026-11-21T07:00:00'))).toBe(false); // Saturday daytime
+    expect(isFridayServiceDayIn('America/Toronto', toronto('2026-11-20T00:30:00'))).toBe(false); // Friday 12:30 AM: Thursday's service
+    const at = toronto('2026-11-21T01:30:00');
+    expect(isFridayServiceDayIn('Mars/Olympus', at)).toBe(isFridayServiceDayIn(undefined, at));
   });
 });
 

@@ -6,11 +6,11 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1231 config exceptions across 413 agencies (226 with reason, link and date); 39 in code.
+1234 config exceptions across 414 agencies (229 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
-| Not shown everywhere | `shows` | 224 | 224 | 77 | 77 | 72 |
+| Not shown everywhere | `shows` | 225 | 225 | 78 | 78 | 73 |
 | Mode corrected | `modeOverrides` | 44 | 119 | 119 | 36 | 2 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
 | Route renamed | `routeRenames` | 7 | 97 | 6 | 6 | 6 |
@@ -20,6 +20,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
 | Split trips joined | `joinSplitTripRoutes` | 1 | 3 | 3 | 3 | 3 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
+| End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
 | Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
@@ -47,7 +48,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Origin read from its own trips | `originOwnTripRows` | 1 | 1 | 1 | 1 | 1 |
 | Stop card shows its own destination's wait | `stopValuesOwnDestination` | 1 | 1 | 1 | 1 | 1 |
 | Main stretch by visits | `mainStretchByVisits` | 1 | 1 | 1 | 1 | 0 |
-| Reference stop set | `refStopOverrides` | 2 | 2 | 2 | 2 | 1 |
+| Reference stop set | `refStopOverrides` | 3 | 3 | 3 | 3 | 2 |
 | Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
 | Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 2 | 2 | 2 | 2 | 2 |
@@ -63,13 +64,14 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Long shape jumps kept | `keepLongShapeJumps` | 2 | 2 | 1 | 1 | 1 |
 | Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
-| Feed with no end date accepted | `noFeedEnd` | 88 | 88 | 87 | 87 | 87 |
+| Feed with no end date accepted | `noFeedEnd` | 87 | 87 | 86 | 86 | 86 |
 | Feed with no end date accepted (one version) | `noFeedEndFor` | 11 | 11 | 0 | 0 | 0 |
 | Weekend events skipped for service dates | `nextServiceDatesSkipWeekendEvents` | 1 | 1 | 0 | 0 | 0 |
 | Expired feed pinned | `expiredFeedPin` | 1 | 2 | 0 | 0 | 0 |
 | Feed kept by hand | `manualFeedSource` | 3 | 3 | 0 | 0 | 0 |
 | Live: a trip counts as run only after a timed stop | `liveDeliveredNeedsTimedStop` | 1 | 1 | 1 | 1 | 1 |
 | Live: stops keyed by the timetable's stop_code | `liveTimetableStopCodes` | 1 | 1 | 1 | 1 | 1 |
+| Live: recordings before this date left out | `liveRecordedFrom` | 1 | 1 | 1 | 1 | 1 |
 
 ## In code
 
@@ -255,6 +257,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | mont-de-marsan | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | montauban | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | montbeliard | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
+| moose-jaw | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | The feed has a weekday calendar but no weekday trips, though the city runs buses Monday through Saturday; hidden until the weekday trips are in the file. | CIV-6258 | 2026-12-16 |
 | morlaix | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | moulins | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | mulhouse | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -1162,6 +1165,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | stjoseph-mo | DR E | — | — | — |
 | stratford | LOS | — | — | — |
 
+## End date read without a route (`endDateWithoutRoutes`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| athens-oh | Line 5 Plains | Ten of the eleven routes end December 31, 2026 in the agency's own file (144 of the 157 trips still to run); Line 5 Plains alone is dated to December 31, 2027,… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1892 | 2026-12-16 |
+
 ## Routes read as on-demand (`onDemandRoutes`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1398,6 +1407,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 |---|---|---|---|---|
 | cape-cod | routeShortName id:2976, stopId 800576, directionId 0 | CIV-4428: the Sealine toward Hyannis was read at Community Health Center, 42 minutes down the line, so each period's first wait ran from the period start to a … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1381 | 2026-12-07 |
 | nyct-subway | routeShortName J, stopId J27S, directionId 1 | The J's AM skip-stop pattern runs past Chauncey St (J28S), the middle stop; read at Broadway Junction, which every J serves. | https://github.com/Transit-Atlas/Atlas-Internal/issues/750 | — |
+| sun-metro | routeShortName 02, stopId 4520, directionId 1 | Toward Downtown, 15 of the 02's 23 weekday trips go by Father Rahm Ave (486, the middle stop) and 8 by Seventh Ave, swapping three times a day; read at 509 St … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1888 | 2026-12-16 |
 
 ## Seconds-precision routes (`secondsRoutes`)
 
@@ -1510,7 +1520,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 |---|---|---|---|---|
 | appalcart | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | appleton | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end, 20281208, is a placeholder. | https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383 | 2026-12-09 |
-| athens-oh | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | bangor | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | bata | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | beach-cities-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
@@ -1645,3 +1654,9 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | ttc | — | Live reads the TTC's surface GTFS (its trip numbers match the vehicle feed), which keys stops by its own stop_id and gives the map's stop_id as stop_code: Live… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1615 | 2026-12-13 |
+
+## Live: recordings before this date left out (`liveRecordedFrom`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| grt | 2026-12-15 | Until the evening of 2026-12-14 the Live recorder read GRT's frozen vehicle feed (stuck on 2026-02-17), whose trips no GRT timetable has: 0% of them matched on… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1804 | 2026-12-16 |

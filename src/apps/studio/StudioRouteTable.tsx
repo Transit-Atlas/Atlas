@@ -9,7 +9,7 @@ import { countText } from '../../../shared/numberText';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { dateRange } from '../../../shared/dateText';
 import { STOPS_TERM } from '../../../shared/liveGlossary';
-import { oneSlowWait, periodEdgeText } from '../../../shared/effectiveHeadway';
+import { earlyBusesNamed, periodEdgeText } from '../../../shared/effectiveHeadway';
 import { tidyStopName } from '../../utils/segmentDelayView';
 import type { StudioRouteChange, StudioRouteDay } from '../../../shared/studioBeforeAfter';
 import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, routeEndsText } from '../../../shared/studioWording';
@@ -43,9 +43,9 @@ export function periodCell(d: StudioRouteDay | null, k: PeriodKey): { main: stri
   const edge = d.edge?.[k];
   if (!edge) return { main: headwayAmount(d.headway[k]), note: null };
   const { main, note } = periodShapeParts(periodEdgeText(edge));
-  // CIV-5882: one early bus before steady service keeps the card's own words over two lines ("At 6 AM" / "then every 15 min from
+  // CIV-5882, CIV-6272: one or more early buses before steady service keeps the card's own words over two lines ("At 6 AM" / "then every 15 min from
   // 6:38 AM"), so the early bus isn't dropped and the spacing isn't said twice.
-  if (oneSlowWait(edge)) return { main, note };
+  if (earlyBusesNamed(edge)) return { main, note };
   // CIV-3164 (Ryan, 2026-11-28, picked "1": "—" with "15 min from 2:26 PM" under it): a time of day that runs only part of the
   // period has no map figure, so it reads as the no-figure mark, with the route card's "N min from/until <time>" under it.
   // Never "Runs only from 2:26–3 PM": Ryan, "But it doesn't run until 3 pm" (the bus keeps running past the period's end).

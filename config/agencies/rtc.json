@@ -1,6 +1,9 @@
 {
   "slug": "rtc",
   "officialName": "RTC",
+  "fullNames": [
+    "Réseau de transport de la Capitale"
+  ],
   "nameQualifier": "Québec",
   "displayArea": "Québec City",
   "websiteUrl": "https://www.rtcquebec.ca",

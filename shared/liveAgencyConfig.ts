@@ -75,10 +75,24 @@ export interface LiveAgencyConfig {
   excludedHeadsigns: ReadonlySet<string>;
   /** CIV-5258: the Live timetable gives the map's stop IDs as stop_code (TTC's surface GTFS; config liveTimetableStopCodes). */
   timetableStopCodes: boolean;
+  /**
+   * CIV-6311: the first service date (YYYY-MM-DD) whose recordings count (config liveRecordedFrom), or null for all: what was
+   * recorded before it came from a broken feed (GRT's frozen one), and is left out as if never recorded.
+   */
+  recordedFrom: string | null;
+  /** CIV-6311: how many more timetables the agency publishes beside its main one (config supplementalFeedUrls). */
+  secondTimetables: number;
 }
 
 /** The settings read from config/agencies/<slug>.json besides the timezone. */
-export interface LiveAgencyJsonSettings { liveDeliveredNeedsTimedStop?: boolean; excludeTripHeadsigns?: readonly string[]; liveTimetableStopCodes?: boolean }
+export interface LiveAgencyJsonSettings { liveDeliveredNeedsTimedStop?: boolean; excludeTripHeadsigns?: readonly string[]; liveTimetableStopCodes?: boolean; liveRecordedFrom?: string; supplementalFeedUrls?: readonly string[] }
+
+/** A date that isn't one would quietly keep or drop every day, so it fails loudly. */
+function recordedFromOf(slug: string, date: string | undefined): string | null {
+  if (date == null) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new Error(`live agency ${slug}: liveRecordedFrom must be a date (YYYY-MM-DD), not ${JSON.stringify(date)}`);
+  return date;
+}
 
 export function liveAgencyConfig(slug: string, timeZone: string | undefined, settings: LiveAgencyJsonSettings = {}): LiveAgencyConfig {
   if (!timeZone) throw new Error(`live agency ${slug}: no timezone (set "timezone" in config/agencies/${slug}.json)`);
@@ -101,6 +115,8 @@ export function liveAgencyConfig(slug: string, timeZone: string | undefined, set
     deliveredNeedsTimedStop: settings.liveDeliveredNeedsTimedStop === true,
     excludedHeadsigns: new Set((settings.excludeTripHeadsigns ?? []).map(h => h.trim().toLowerCase())),
     timetableStopCodes: settings.liveTimetableStopCodes === true,
+    recordedFrom: recordedFromOf(slug, settings.liveRecordedFrom),
+    secondTimetables: settings.supplementalFeedUrls?.length ?? 0,
   };
 }
 
@@ -126,6 +142,12 @@ const minuteFmts = new Map<string | undefined, Intl.DateTimeFormat>();
 /** Local minute of the hour (0-59) at an instant (ms). With no zone, the runtime's own clock. */
 export function localMinute(ms: number, timeZone: string | undefined): number {
   return Number(fmt(minuteFmts, timeZone, { minute: 'numeric' }).format(ms));
+}
+
+const secondFmts = new Map<string | undefined, Intl.DateTimeFormat>();
+/** Local second of the minute (0-59) at an instant (ms). With no zone, the runtime's own clock. */
+export function localSecond(ms: number, timeZone: string | undefined): number {
+  return Number(fmt(secondFmts, timeZone, { second: 'numeric' }).format(ms));
 }
 
 /** Local day of the week (0 Sunday to 6 Saturday, as Date.getDay() numbers it) at an instant (ms). With no zone, the runtime's own clock. */

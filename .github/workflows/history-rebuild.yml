@@ -17,7 +17,7 @@ name: "History: rebuild an agency's periods"
 #          back); any refusal stops the run. Needs Ryan's explicit go-ahead, like any R2 write.
 #
 # A workflow that is not on the default branch cannot be dispatched (HTTP 404), so pushing a tag named
-# dryrun/civ-1430-* also starts a DRY RUN of mbta at that tag (never write mode).
+# histdry/civ-1430-* also starts a DRY RUN of mbta at that tag (never write mode).
 #
 # CIV-4374 (Ryan, 2026-12-09, pick 1): ticket CIV-4374 re-reads the sidecars stored before Dec 6 under the current
 # main-stretch rule (historyV2Replace.ts APPROVED_REREADS, mode 'reread'): each period is rebuilt pinned to its published
@@ -32,14 +32,14 @@ name: "History: rebuild an agency's periods"
 #
 # CIV-1313: repick=true re-picks every published period with the vote picker (anchored at each zip's first full week
 # in force, no --pin-from) and uploads under the CIV-1313 approval (mode 'repick': refDate, refDateQuality and the
-# routes may change). A dryrun/civ-1313-* tag starts a re-pick DRY RUN of mbta.
+# routes may change). A histdry/civ-1313-* tag starts a re-pick DRY RUN of mbta.
 #   gh workflow run history-rebuild.yml -f ref=main -f slug=mbta -f repick=true                         (dry run)
 #   gh workflow run history-rebuild.yml -f ref=main -f slug=mbta -f repick=true -f mode=write -f ticket=CIV-1313
 on:
   push:
     tags:
-      - 'dryrun/civ-1430-*'
-      - 'dryrun/civ-1313-*'
+      - 'histdry/civ-1430-*'
+      - 'histdry/civ-1313-*'
   workflow_dispatch:
     inputs:
       ref:
@@ -117,7 +117,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - name: The agencies, one runner each (CIV-5291 skips agencies with no config)
         id: list
@@ -141,9 +141,10 @@ jobs:
       max-parallel: 8
       matrix:
         slug: ${{ fromJSON(needs.plan.outputs.slugs) }}
-    # One agency's dry runs queue behind each other (as the single job did); different agencies run side by side.
+    # CIV-6183: each run's dry runs get groups of their own (ref, run id, agency). GitHub keeps one pending run per group, so a
+    # group per agency let a second dispatch for that agency replace a queued one unstarted. Write runs stay serialized below.
     concurrency:
-      group: history-rebuild-dry-run-${{ matrix.slug }}
+      group: history-rebuild-dry-run-${{ github.ref }}-${{ github.run_id }}-${{ matrix.slug }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -154,7 +155,7 @@ jobs:
       SLUGS: ${{ inputs.slugs }}
       TICKET: ${{ inputs.ticket }}
       PERIOD: ${{ inputs.period }}
-      REPICK: ${{ inputs.repick || startsWith(github.ref_name, 'dryrun/civ-1313-') }}
+      REPICK: ${{ inputs.repick || startsWith(github.ref_name, 'histdry/civ-1313-') }}
       FETCH_ONLY: ${{ inputs.fetch_only || false }}
       # CIV-6037: the switches the release sets. Without them the rebuild reads each route by its slowest branch, and 287
       # saved files were marked as read by their main stretch when they weren't (backfill-history-v2.ts now stops).
@@ -196,7 +197,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
 
       - uses: actions/setup-node@v7
@@ -238,10 +239,11 @@ jobs:
           set -o pipefail
           npx tsx pipeline/backfill-history-v2.ts --slug "$SLUG" --zip-dir "$OUT/zips" --out-dir "$OUT/full-rebuild" 2>&1 | tee "$OUT/backfill-0.log"
 
+      # CIV-6236: a failed rebuild turns the dry run red. Every step below runs anyway (always()), so the diff, the plan and
+      # the report still show the rest.
       - name: Rebuild every period pinned to its published reference date
         if: env.REPICK != 'true' && env.FETCH_ONLY != 'true'
         id: backfill
-        continue-on-error: true
         env:
           ATLAS_HISTORY_V2: '1'
           ATLAS_HISTORY_WEEKEND_PERIODS: ${{ inputs.slugs || inputs.slug || 'mbta' }}
@@ -287,12 +289,17 @@ jobs:
       - name: Diff every period and route against the published sidecars
         if: always() && env.FETCH_ONLY != 'true'
         run: |
+          rc=0
           for s in $LIST; do
             D="$OUT"; [ "$MULTI" = true ] && D="$OUT/$s"
-            npx tsx pipeline/history-v2-diff.ts --slug "$s" --published "$D/published" --rebuilt "$D/full-rebuild" --out "$D/diff.json" --md "$D/diff.md" || echo "DIFF FAILED: $s"
+            # CIV-5048: an agency with no archived zip has nothing rebuilt, so nothing to compare; the plan below names it.
+            if ! compgen -G "$D/full-rebuild/history-v2/$s/*.json" > /dev/null && ! compgen -G "$D/zips*/*.zip" > /dev/null; then echo "Nothing rebuilt to compare: $s"; continue; fi
+            # CIV-6236: every agency is compared, and one that couldn't be turns the dry run red.
+            npx tsx pipeline/history-v2-diff.ts --slug "$s" --published "$D/published" --rebuilt "$D/full-rebuild" --out "$D/diff.json" --md "$D/diff.md" || { echo "DIFF FAILED: $s"; rc=1; }
             cat "$D/diff.md" >> "$GITHUB_STEP_SUMMARY" || true
             [ "$REPICK" = true ] || npx tsx pipeline/history-v2-diff.ts --slug "$s" --published "$D/published" --rebuilt "$D/rebuilt" --out "$D/diff-weekend-merge.json" --md "$D/diff-weekend-merge.md" > /dev/null || true
           done
+          exit $rc
 
       # Continue-on-error so the report still uploads; but a CONFLICT the write would refuse fails the dry run in the
       # next step (CIV-4374: dry run 49146482743 passed with the CONFLICT that stopped write run 49195334925). Every
@@ -377,10 +384,29 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+  # CIV-6173: stops a write that would cancel a run waiting for the data release queue. Outside the queue on purpose.
+  queue:
+    name: Nothing else is waiting
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'write'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+
   # ---------------------------------------------------------------------------------------
   # Write. Only the tip of main, only with an explicit ticket, and only after Ryan's go-ahead.
   # ---------------------------------------------------------------------------------------
   write:
+    needs: queue
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'write'
     runs-on: ubuntu-latest
     # Never beside a data release, which runs build-history over these sidecars.

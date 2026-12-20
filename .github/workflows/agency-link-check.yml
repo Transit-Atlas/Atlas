@@ -4,8 +4,8 @@ name: "Monitor: monthly agency website check"
 # in the issues repo, "Agency website links that no longer work", listing dead and redirected links. The run goes red while
 # any link is dead. Feed links are checked by the weekly refresh, not here. No data writes.
 on:
-  schedule:
-    - cron: '0 14 1 * *'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
     inputs:
       dry_run:

@@ -1,9 +1,10 @@
 name: "Feeds: download new feeds"
+# The first title is how refresh-monday.yml and the daily health check know the weekly refresh ran: keep it the same as
+# FULL_REFRESH_TITLE in .github/scripts/start-weekly-refresh.mjs.
+run-name: "Feeds: ${{ inputs.mode != 'write' && 'no-write check' || inputs.agencies == '' && 'full refresh' || 'some agencies' }}"
 
+# No `schedule:` here (CIV-6237): refresh-monday.yml starts the weekly refresh, once a week, from two timers.
 on:
-  schedule:
-    # Mondays 06:00 UTC (~01:00 Toronto)
-    - cron: '0 6 * * 1'
   workflow_dispatch:
     inputs:
       agencies:
@@ -21,7 +22,7 @@ on:
         default: false
       # CIV-4139: no-write checks refresh code in the cloud before merge (as live-report-refresh.yml's no-publish): read-only
       # R2 keys, every upload and delete skipped and listed, no pull requests, issues, Linear posts or release; the refreshed
-      # files, the gate report and the list of skipped writes come back as an artifact. The Monday run is always write.
+      # files, the gate report and the list of skipped writes come back as an artifact. refresh-monday.yml starts the Monday run in write mode.
       mode:
         description: 'no-write (default): read-only keys, nothing published, results as an artifact; any branch. write: the real refresh and release; main only.'
         required: true
@@ -46,9 +47,11 @@ env:
 # Never run two data releases at once: overlapping runs could publish tiles
 # and agency data from different builds. Queue instead of cancelling, so a
 # run that is mid-upload always finishes.
-# A no-write run publishes nothing, so it queues on its own group and never holds up a release (CIV-4139).
+# A no-write run publishes nothing, so it gets a group of its own run, keyed by ref and run id (as live-report does),
+# and never holds up a release (CIV-4139): GitHub keeps one pending run per group, so a shared per-branch group let a
+# queued no-write run be replaced and cancelled unstarted by the next dispatch.
 concurrency:
-  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}', github.ref) }}
+  group: ${{ inputs.mode == 'write' && 'atlas-data-release' || format('refresh-no-write-{0}-{1}', github.ref, github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -69,7 +72,7 @@ jobs:
       - name: Read the safety stop
         id: plan
         env:
-          REQUESTED_MODE: ${{ github.event_name == 'schedule' && 'write' || inputs.mode }}
+          REQUESTED_MODE: ${{ inputs.mode }}
           SAFETY_STOP_REHEARSE: ${{ inputs.safety_stop != 'as-set' && inputs.safety_stop || '' }}
         run: node pipeline/refreshSafetyStop.ts
 
@@ -83,7 +86,8 @@ jobs:
       actions: write
     runs-on: ubuntu-latest
     # Full runs take about 50-85 minutes.
-    timeout-minutes: 180
+    # CIV-6050: a holiday week processes about 340 agencies instead of about 75, so the run can pass its old 3 hours.
+    timeout-minutes: 300
     env:
       MODE: ${{ needs.safety-stop.outputs.mode }}
     steps:
@@ -127,6 +131,14 @@ jobs:
 
       - name: Test
         run: npm run test
+
+      # CIV-6050 (as rebuild-release.yml, #1380): the date is read once, after the tests (which fake their own), so a late run that
+      # crosses midnight Toronto reads one day, and one week, for every agency (shared/runClock.ts).
+      - name: Fix the run date
+        run: |
+          run_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "ATLAS_RUN_AT=$run_at" >> "$GITHUB_ENV"
+          echo "Run date fixed at $run_at"
 
       - name: Refresh agency feeds
         run: |
@@ -182,6 +194,7 @@ jobs:
       # its own name says) gets one "Email <agency>: ..." issue with the draft, recipient and proof; Linear's sync imports
       # it and the manager sets Lead Instinct. An open one closes when a later refresh no longer holds the agency.
       - name: File publisher emails for feeds the gate held
+        id: publisher-emails
         if: ${{ !cancelled() && env.MODE == 'write' }}
         continue-on-error: true
         env:
@@ -197,6 +210,7 @@ jobs:
       # publisher error becomes an Instinct email task in Linear, anything else one item for Ryan. It never allows a
       # hold. Capped at 5 agencies, one call each and $1 a run; the job summary logs each run's cost.
       - name: Feed watch (explain dropped routes)
+        id: feed-watch
         if: ${{ !cancelled() && env.MODE == 'write' }}
         continue-on-error: true
         timeout-minutes: 15
@@ -321,6 +335,7 @@ jobs:
       # only marks it stale. Keep one open issue listing those agencies so each gets a newer
       # feed (#612). Never blocks the release.
       - name: Report agencies on expired timetables
+        id: expired-report
         if: env.MODE == 'write'
         continue-on-error: true
         env:
@@ -348,6 +363,7 @@ jobs:
       # (CIV-1360). Suggestions only: it changes no config or data. Skips itself when the
       # ANTHROPIC_API_KEY_LINK_FINDER secret is not set. Never blocks the release.
       - name: Suggest newer links for agencies on expired timetables
+        id: link-suggestions
         if: env.MODE == 'write'
         continue-on-error: true
         timeout-minutes: 30
@@ -467,6 +483,7 @@ jobs:
       # CIV-5570: the change record of this release (lines added, removed, changed per agency), committed to Atlas-Internal.
       # Never allowed to fail or slow the publish: continue-on-error, a short timeout, and a warning-and-skip without the token.
       - name: Record what this release changed
+        id: change-record
         if: env.MODE == 'write'
         continue-on-error: true
         timeout-minutes: 8
@@ -573,6 +590,7 @@ jobs:
           bash .github/scripts/cancel-bot-pr-ci.sh automation/agency-pages
 
       - name: Auto-merge agency pages pull request once checks pass
+        id: agency-pages-merge
         if: steps.agency-pages-pr.outputs.pull-request-number != '' && env.MODE == 'write'
         continue-on-error: true
         env:
@@ -736,3 +754,54 @@ jobs:
           name: refresh-no-write-${{ github.run_id }}
           path: ${{ runner.temp }}/no-write
           retention-days: 30
+
+      # CIV-6236: these four may fail without stopping the release, and only the run page showed it. One issue, which closes
+      # itself when they work again. This step may not fail quietly.
+      - name: Say which side reports of this refresh failed
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEPS: |
+            ${{ steps.publisher-emails.outcome }} File publisher emails for feeds the gate held
+            ${{ steps.feed-watch.outcome }} Feed watch (explain dropped routes)
+            ${{ steps.expired-report.outcome }} Report agencies on expired timetables
+            ${{ steps.link-suggestions.outcome }} Suggest newer links for agencies on expired timetables
+        run: npx tsx scripts/ops/tell-quiet-failures.ts "Feed refresh"
+
+      # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
+      # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
+      # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
+      - name: Fail when the change record or agency pages merge failed
+        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
+        env:
+          RECORD_OUTCOME: ${{ steps.change-record.outcome }}
+          MERGE_OUTCOME: ${{ steps.agency-pages-merge.outcome }}
+          PR_NUMBER: ${{ steps.agency-pages-pr.outputs.pull-request-number }}
+        run: |
+          failed=0
+          if [ "$RECORD_OUTCOME" = "failure" ] || [ "$RECORD_OUTCOME" = "cancelled" ]; then
+            echo "::error::This release's change record was not saved to Atlas-Internal, though the release published. Write it by hand before two more releases replace the files it compares."
+            failed=1
+          fi
+          if [ "$MERGE_OUTCOME" = "failure" ] || [ "$MERGE_OUTCOME" = "cancelled" ]; then
+            echo "::error::The agency pages pull request${PR_NUMBER:+ #$PR_NUMBER} could not be set to auto-merge, so this release's agency page files may not reach main. Set it to auto-merge by hand."
+            failed=1
+          fi
+          exit "$failed"
+
+  # CIV-6237: the check that refreshed data went live follows a refresh a person started, but GitHub sends it no event for
+  # one its own token started (the Monday refresh and the daily feed check's), so those ask for it here. It files the issue
+  # when the refresh failed, timed out or didn't publish.
+  check-live:
+    needs: [safety-stop, refresh]
+    if: ${{ always() && inputs.mode == 'write' && github.actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the check that this refresh's data went live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run data-landed-check.yml --repo "$GITHUB_REPOSITORY" --ref main -f wait_for_run="$GITHUB_RUN_ID"

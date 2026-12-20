@@ -1,6 +1,7 @@
+import { usePageSlug } from '../hooks/usePageSlug';
+import { AREA_PATH_PREFIX } from '../../shared/rules/paths';
 import { useEffect } from 'react';
 import AppLink from '../components/ui/AppLink';
-import { useParams } from 'react-router';
 import {
   areaAgencyRowHref,
   AREA_BAR_NOTE,
@@ -26,10 +27,11 @@ import { PageTitle } from '../components/ui/PageTitle';
 import { MissingPage, useEmbeddedPageData } from './pageShell';
 import { AREA_PAGE_NOT_FOUND_TITLE, VIEW_ON_MAP } from '../../shared/noticeCopy';
 import { agencyArticle } from '../../shared/agencyArticle';
+import { areaRegionName } from '../../shared/areaRegions';
 
-/** Read this page's numbers from the JSON the prerender embedded next to the app root. */
-function readEmbeddedData(slug: string | undefined): AreaPageData | null {
-  const data = readEmbeddedJson<AreaPageData>(AREA_DATA_SCRIPT_ID);
+/** Read this page's numbers from the JSON the prerender embedded next to the app root, here or in the page's own HTML (`from`). */
+function readEmbeddedData(slug: string | undefined, from?: Document): AreaPageData | null {
+  const data = readEmbeddedJson<AreaPageData>(AREA_DATA_SCRIPT_ID, from);
   return data && data.area.slug === slug ? data : null;
 }
 
@@ -38,8 +40,8 @@ const loadDevData = (slug: string | undefined) => import('./areaPageDevData').th
 
 /** One metro area: its agencies side by side, with the numbers added up from the agency pages. */
 export default function AreaPage({ data: dataProp }: { data?: AreaPageData }) {
-  const params = useParams();
-  const { data, lookedUp } = useEmbeddedPageData(dataProp, params.slug, readEmbeddedData, loadDevData);
+  const slug = usePageSlug(AREA_PATH_PREFIX);
+  const { data, lookedUp } = useEmbeddedPageData(dataProp, slug, readEmbeddedData, loadDevData);
 
   useEffect(() => {
     if (!data) return;
@@ -75,7 +77,7 @@ export default function AreaPage({ data: dataProp }: { data?: AreaPageData }) {
           </p>
           {data.area.note && <p className="mt-3 max-w-2xl text-sm text-[var(--text-muted)]">{data.area.note}</p>}
 
-          <AgencyGroupSection data={data} barNote={AREA_BAR_NOTE} />
+          <AgencyGroupSection data={data} barNote={AREA_BAR_NOTE} place={areaRegionName(data.area)} />
 
           <p className="mt-12 text-sm leading-6 text-[var(--text-dim)]">
             This area is {data.area.officialName}, a {data.area.type === 'CMA' ? 'Statistics Canada census metropolitan area' : 'US Census metropolitan statistical area'}. {areaDatesText(data)}

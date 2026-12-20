@@ -27,7 +27,7 @@ describe('useStretchesAvailable', () => {
     const { result } = renderHook(() => useStretchesAvailable([agency('has')], 'has', true));
     await waitFor(() => expect(result.current).toBe(true));
     const src = readFileSync(resolve(__dirname, '../../apps/Interval.tsx'), 'utf8');
-    expect(src).toContain("useState(() => FEATURES.corridors && searchParams.get('corridors') === '1')");
+    expect(src).toContain("useState(() => FEATURES.corridors && !!readUrlParam(searchParams, LINK_SWITCHES.corridors))");
     expect(src).toContain('FEATURES.corridors && stretchesAvailable && !nightServiceView');
   });
 

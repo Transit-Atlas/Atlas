@@ -1,3 +1,4 @@
+import { headwayPeriodShape } from './headwayText';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { featurePassesHeadwayFilter, routeFilterColourHeadway } from './routeHeadwayFilter';
 import { routeCardDisplayLimited } from './effectiveHeadway';
@@ -19,6 +20,8 @@ import type { PeriodKey } from './config';
 
 /** The card-level facts every row of the route card reads (CIV-992). */
 export interface RouteCardRowContext {
+  /** CIV-6261: false leaves the wait across the period's end out of the words (the lists add it last). */
+  waitAcross?: boolean;
   period: TimePeriod;
   /** The sparkline hour under the pointer, or null. */
   hoveredHour: number | null;
@@ -139,6 +142,25 @@ export function ownDirectionReading(d: ShapeProperties, period: TimePeriod): { e
 }
 
 export function routeCardRowValue(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowValue {
+  const value = settledRowValue(d, ctx);
+  const words = waitAcrossWords(d, ctx, value);
+  return words ? { ...value, edgeText: words, headwayLabel: words } : value;
+}
+
+/**
+ * CIV-6261: the stretch's one long wait that starts in the period and ends after it ("every 15 min, with one 30 min gap"), added once
+ * everything else about the row is settled, and only where the row shows the stretch's plain number. So it never changes a number,
+ * and a branch whose own buses run less often keeps its own (RTD 100 to Arvada Ridge, weekday PM: every 60 on a stretch every 30).
+ */
+function waitAcrossWords(d: ShapeProperties, ctx: RouteCardRowContext, value: RouteCardRowValue): string | undefined {
+  if (ctx.waitAcross === false || ctx.period === 'all' || ctx.hoveredHour != null || d.stretchRole !== 'main' || ctx.ownWordsUnderShared?.has(d)) return undefined;
+  const across = d.stretchPeriodWaitAcross?.[ctx.period];
+  if (!across || value.isLimited || value.rowNoRegular || value.edgeText || value.headwayLabel || value.trunkHeadway != null || value.headway !== across.every) return undefined;
+  const ownLongest = d.maxGapByPeriod?.[ctx.period];
+  return typeof ownLongest === 'number' && ownLongest > across.gap ? undefined : headwayPeriodShape(across);
+}
+
+function settledRowValue(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowValue {
   const value = rowValueOf(d, ctx);
   // CIV-3748 (Ryan 2026-12-05, "1"): a row that would read "Irregular" while its own trips run steadily shows the number
   // stamped for it (shared/steadyCardRows.ts), the one its map line is coloured at.

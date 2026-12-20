@@ -16,6 +16,7 @@ import JSZip from 'jszip';
 import { peekFeedDates } from '../../pipeline/feedDates.js';
 import { parseCsv } from '../../pipeline/parseGtfs.js';
 import { recordedFeedExpiry } from '../../pipeline/refreshMeta.js';
+import { lastServiceByRoute } from '../../pipeline/seasonalPause.js';
 import { isEntryPoint } from '../../pipeline/historyPublishLib.js';
 import { compareDirections, rtTrips, staticTripsFromZip } from '../live/rt-direction-check.js';
 import { LIVE_ARCHIVE_POSITION_FEEDS, LIVE_ARCHIVE_TRIP_FEEDS } from '../../shared/liveArchiveFeeds.js';
@@ -23,6 +24,8 @@ import { flagSpeedOnRoutes, flagTripBackwardsTimes, type SpeedFlagInput } from '
 import { flagInputFromZip, stopsFromZip } from './trip-flags-local.js';
 import { metresBetween } from '../../shared/geoDistance.js';
 import { githubRepoFetch } from '../agents/lib/github.js';
+import { calendarRowsAndChanges, dayNumber, runningServices, ymdOf } from '../../pipeline/service-days/days.js';
+import type { GtfsCalendar, GtfsCalendarDate } from '../../types/gtfs.js';
 
 export type Check =
   | { type: 'feed-end-date'; slug: string }
@@ -42,6 +45,17 @@ export type Check =
    * of where it really is (near, [lat, lon]); a stop_id the agency drops reads as an error, not fixed.
    */
   | { type: 'stop-location'; slug: string; stopId: string; near: [number, number]; withinKm: number }
+  /**
+   * CIV-6325: timetables that should replace each other, running on the same dates. Each group of service_ids may have one
+   * running on any date from today; fixed when none has two. Renumbered service_ids, or the last bad date passing, read fixed too.
+   */
+  | { type: 'one-timetable'; slug: string; groups: string[][] }
+  /**
+   * CIV-6309: a newer timetable, where the feed's own end date can't show it. startsFrom: fixed when a service with trips
+   * starts on or after that day (Springfield, Missouri, whose old file runs past today). runsPast: fixed when every
+   * listed route (by route_id) runs after that day (Athens, Ohio, where one other route already does). Dates are YYYYMMDD.
+   */
+  | { type: 'new-timetable'; slug: string; startsFrom?: string; runsPast?: string; routes?: string[] }
   /**
    * CIV-3715 (outreach.md): a reported problem no machine check can test. Listed every run as "manual" so it stays on the
    * watch list; it never posts. `note` says what a person looks at.
@@ -115,6 +129,37 @@ export async function earlyTrips(buf: Buffer, route: string, before: string): Pr
   return [...first].filter(([, f]) => pad(f.time) < pad(before)).map(([id, f]) => `${id} ${f.time}`);
 }
 
+/** The dates (YYYYMMDD) from `today` on which more than one service_id of a group runs. */
+export async function sharedDates(buf: Buffer, group: readonly string[], today: string): Promise<string[]> {
+  const zip = await JSZip.loadAsync(buf);
+  const rows = async <T extends object>(name: string): Promise<T[]> => parseCsv<T>((await zip.file(name)?.async('string')) ?? '');
+  const own = (r: { service_id: string }) => group.includes(r.service_id);
+  const calendar = (await rows<GtfsCalendar>('calendar.txt')).filter(own);
+  const dates = (await rows<GtfsCalendarDate>('calendar_dates.txt')).filter(own);
+  const { rows: ranges, changesByDay } = calendarRowsAndChanges(calendar, dates);
+  const last = Math.max(...ranges.map(r => r.end), ...changesByDay.keys());
+  const found: string[] = [];
+  for (let n = dayNumber(today); n <= Math.min(last, dayNumber(today) + 366); n++) if (runningServices(ranges, changesByDay, n).length > 1) found.push(ymdOf(n));
+  return found;
+}
+
+/** What keeps a file from being the newer timetable the check waits for, or null when it is one. */
+export function oldTimetable(gtfs: Pick<Awaited<ReturnType<typeof flagInputFromZip>>, 'trips' | 'calendar' | 'calendarDates'>, c: { startsFrom?: string; runsPast?: string; routes?: readonly string[] }): string | null {
+  if (c.startsFrom) {
+    const starts = new Map(gtfs.calendar.map(s => [s.service_id, s.start_date]));
+    const added = gtfs.calendarDates.filter(d => d.exception_type === '1').sort((a, b) => a.date.localeCompare(b.date));
+    for (const d of added) if (!starts.has(d.service_id)) starts.set(d.service_id, d.date);
+    const latest = gtfs.trips.map(t => starts.get(t.service_id) ?? '').reduce((a, b) => (b > a ? b : a), '');
+    if (latest < c.startsFrom) return `the file downloads, but its newest timetable starts ${latest || 'on no day'}`;
+  }
+  if (c.runsPast) {
+    const last = lastServiceByRoute(gtfs);
+    const ended = (c.routes ?? Object.keys(last)).filter(id => (last[id] ?? '') <= c.runsPast!);
+    if (ended.length || !Object.keys(last).length) return `${ended.length} routes have no trips after ${c.runsPast}${ended.length ? `: ${ended.join(', ')}` : ''}`;
+  }
+  return null;
+}
+
 /** The trips on the given routes (all routes when none are given) that show the problem, as one line each. */
 export function tripProblems(gtfs: SpeedFlagInput, rule: TripProblem, routes?: readonly string[], maxKmh?: number): string[] {
   const want = routes?.length ? new Set(routes) : null;
@@ -168,11 +213,15 @@ export async function runCheck(p: Problem, today: string): Promise<Result> {
         ? { id: p.id, status: 'fixed', detail: `stop ${c.stopId} is now within ${c.withinKm} km of where it should be` }
         : { id: p.id, status: 'broken', detail: `stop ${c.stopId} is still ${Math.round(km)} km from where it should be` };
     }
-    if (c.type === 'feed-end-date') {
+    if (c.type === 'feed-end-date' || c.type === 'new-timetable') {
       const url = feedUrlOf(c.slug);
       if (!url) return { id: p.id, status: 'error', detail: 'no feedUrl in the agency config' };
       const d = await download(url);
       if (!d.buf) return { id: p.id, status: 'broken', detail: `feed URL returned HTTP ${d.status}` };
+      if (c.type === 'new-timetable') {
+        const old = oldTimetable(await flagInputFromZip(d.buf), c);
+        return old ? { id: p.id, status: 'broken', detail: old } : { id: p.id, status: 'fixed', detail: 'the feed now has the newer timetable' };
+      }
       // The end Atlas itself records for the feed (feed_info, a placeholder calendar capped), so "fixed" means Atlas would show it current.
       const dates = await peekFeedDates(d.buf);
       const end = recordedFeedExpiry(dates.feedInfoEnd, dates.feedExpiry, today, dates.calendarOnlyEnd);
@@ -196,6 +245,18 @@ export async function runCheck(p: Problem, today: string): Promise<Result> {
       return early.length === 0
         ? { id: p.id, status: 'fixed', detail: `no route ${c.route} trip starts before ${c.before.slice(0, 5)}` }
         : { id: p.id, status: 'broken', detail: `route ${c.route} still has ${early.join(', ')}` };
+    }
+    if (c.type === 'one-timetable') {
+      const buf = await feedZip(c.slug);
+      if (!buf) return { id: p.id, status: 'error', detail: 'feed unreachable' };
+      const bad: string[] = [];
+      for (const group of c.groups) {
+        const dates = await sharedDates(buf, group, today.replaceAll('-', ''));
+        if (dates.length) bad.push(`${group.join(', ')} together on ${dates.slice(0, 6).join(', ')}${dates.length > 6 ? ` and ${dates.length - 6} more` : ''}`);
+      }
+      return bad.length === 0
+        ? { id: p.id, status: 'fixed', detail: 'no coming date runs two of these timetables' }
+        : { id: p.id, status: 'broken', detail: bad.join('; ') };
     }
     if (c.type === 'trip-flags') {
       const buf = await feedZip(c.slug);

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { FALLBACK_GREY, PART_PERIOD_LINE_DARK, TEXT_ON_LIGHT } from '../../../../../shared/rules/colours';
+import { FADED_STEP_SOLID_FROM, readableTextOn } from '../../../../../shared/colors';
 import type { ShapeProperties } from '../../../../../shared/cardTypes';
 import { evaluateMapFilter, routeFilterTileProps } from '../../../../../shared/routeHeadwayFilter';
 import { normalizeRouteFilterFeatures } from '../../../../../shared/routeFilterNormalize';
 import { buildTileHeadwayFilterClause } from '../../../../../shared/tileFilterExprs';
-import { buildRouteTileFilter } from '../../../../../shared/routeTileFilter';
-import { PART_PERIOD_LINE_OPACITY_BY_ZOOM, partPeriodLineFilter } from '../routeStyle';
+import { buildRouteTileFilter, partPeriodLineFilter, routeFeaturePassesMapFilter } from '../../../../../shared/routeTileFilter';
+import { ALL_ROUTES_ZOOM, PART_PERIOD_LINE, partPeriodOpacityByZoom, withPartPeriodHits } from '../routeStyle';
 import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../../shared/rules/limits';
 import cta35 from '../../../../../shared/__tests__/fixtures/cta-35-weekday.json';
 
@@ -43,6 +45,20 @@ describe('the faded part-period layer (CIV-4269)', () => {
     }
   });
 
+  it('counts them where the map draws them, and only when asked to (CIV-6342)', () => {
+    const marked = tileLines().filter(l => l.partPeriodLineByPeriod?.late);
+    const counted = (line: ShapeProperties, change: object = {}) => routeFeaturePassesMapFilter({ ...line, day: 'Weekday' },
+      { agencies: new Set(['cta']), day: 'Weekday', period: 'late', maxHeadway: Infinity, modes: new Set<number>(), partPeriodLines: true, ...change }, 'cta');
+    for (const line of marked) {
+      expect(counted(line)).toBe(true);
+      expect(counted(line, { partPeriodLines: false })).toBe(false);
+      expect(counted(line, { maxHeadway: 30 })).toBe(false);
+      expect(counted(line, { day: 'Sunday' })).toBe(false);
+      expect(counted(line, { agencies: new Set(['metra']) })).toBe(false);
+      expect(counted(line, { modes: new Set([1]) })).toBe(false);
+    }
+  });
+
   it('draws no line the main layers already draw, and none in Overnight or All day', () => {
     const all = buildTileHeadwayFilterClause('evening', Infinity);
     for (const line of tileLines()) {
@@ -53,9 +69,30 @@ describe('the faded part-period layer (CIV-4269)', () => {
     }
   });
 
+  it('can be clicked where it is drawn: from that zoom, and not behind a picked route (CIV-4910)', () => {
+    const all = buildTileHeadwayFilterClause('late', Infinity);
+    const hit = withPartPeriodHits(['==', ['get', 'agencySlug'], 'none'], 'late', all, Infinity, false) as unknown[];
+    expect(hit[0]).toBe('any');
+    expect(JSON.stringify(hit[2])).toContain(JSON.stringify(['step', ['zoom'], false, ALL_ROUTES_ZOOM, true]));
+    expect(JSON.stringify(hit[2])).toContain('ppl_late');
+    expect(withPartPeriodHits('gated', 'late', all, Infinity, true)).toBe('gated');
+  });
+
   it('shows from the zoom where the map draws every route', () => {
     const allRoutesZoom = MAP_ZOOM_HEADWAY_STEPS.find(([, max]) => max >= NO_HEADWAY_LIMIT)![0];
-    expect(PART_PERIOD_LINE_OPACITY_BY_ZOOM[3]).toBe(allRoutesZoom);
-    expect(PART_PERIOD_LINE_OPACITY_BY_ZOOM[2]).toBe(0);
+    for (const light of [true, false]) {
+      const byZoom = partPeriodOpacityByZoom(light);
+      expect(byZoom[3]).toBe(allRoutesZoom);
+      expect(byZoom[2]).toBe(0);
+      expect(byZoom[4]).toBe(PART_PERIOD_LINE[light ? 'light' : 'dark'].opacity);
+    }
+  });
+
+  // CIV-4910 (Ryan, 2026-12-17, picked 1): a plain line on the dark map, light and near solid so it stands out from the dimmed streets.
+  it('is a plain line in both themes, near solid and lighter than Infrequent on the dark map', () => {
+    expect(PART_PERIOD_LINE.light).toEqual({ colour: FALLBACK_GREY, opacity: 0.5 });
+    expect(PART_PERIOD_LINE.dark.colour).toBe(PART_PERIOD_LINE_DARK);
+    expect(PART_PERIOD_LINE.dark.opacity).toBeGreaterThanOrEqual(FADED_STEP_SOLID_FROM);
+    expect(readableTextOn(PART_PERIOD_LINE_DARK)).toBe(TEXT_ON_LIGHT);
   });
 });

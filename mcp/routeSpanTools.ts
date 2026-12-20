@@ -9,7 +9,7 @@ import type { NightServiceFrequency } from '../shared/nightService';
 import * as data from './atlasData';
 import * as trips from './tripData';
 import { partialPeriodReadings } from './partialReadings';
-import { needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, window, type Args, FIGURE_LABELS, gradeFigure, pageOf } from './toolHelpers';
+import { needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, window, type Args, FIGURE_LABELS, gradeFigure, pageOf, cutList } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { inputError } from '../shared/mcpInputError';
 
@@ -54,7 +54,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     // CIV-4539 (HD2): today's first and last trips, read as route_frequency reads them, so the answer can end on them.
     const found = data.findRoute(await data.routeList(a, dayType), String(route ?? ''));
     const today = found && !data.runsThroughNight(found.night) ? await routeServiceSpan(a.slug, found, dayType) : null;
-    return { agency: a.name, day: dayType, figureNote: MCP_ANSWER_NOTES.historyFigure(gradeFigure('Each figure is', 'route_frequency'), 'olderReading' in h && !!h.olderReading), ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
+    return { agency: a.name, day: dayType, figureNote: MCP_ANSWER_NOTES.historyFigure(gradeFigure('Each figure is', 'route_frequency'), 'olderReading' in h && !!h.olderReading), ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), partsOfDay: PERIOD_KEYS.map(periodWithHours).join(', '), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
   },
   // CIV-4787: each route's figure, first and last trip, and pass or fail against "every N" over a span, from routes_at_frequency's own reading.
   route_standards: async (args) => {
@@ -80,7 +80,8 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     // Atlas-Internal#1749 (CIV-5939): list "passing" pages the passing routes with their figures, as failing routes come.
     const passingPage = args.list === 'passing';
     const paged = passingPage ? pass : fail;
-    const page = paged.slice(from, from + size);
+    const pageCut = cutList(paged, size, undefined, from);
+    const page = pageCut.rows;
     const shown = paged.length ? `${Math.min(from + 1, paged.length)}–${Math.min(from + size, paged.length)} of ${paged.length}` : 'none';
     return {
       agency: a.name, day: dayType, every: minutes, span: spanText, periodsTested: periods.map(periodWithHours),
@@ -102,7 +103,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
       ...(res.someTripsOnly.length ? { someTripsOnlyNote: MCP_ANSWER_NOTES.routeStandardsSomeTripsOnly(res.someTripsOnly.length) } : {}),
       compactNote: passingPage ? MCP_ANSWER_NOTES.routeStandardsCompactPassing(shown, pass.length, fail.length) : MCP_ANSWER_NOTES.routeStandardsCompact(shown, fail.length, pass.length),
       ...(passingPage ? { passingRoutes: page.map(data.failingStandardRow) } : { failingRoutes: page.map(data.failingStandardRow) }), shown,
-      ...(from + size < paged.length ? { more: (passingPage ? MCP_ANSWER_NOTES.routeStandardsMorePassing : MCP_ANSWER_NOTES.routeStandardsMore)(from + size, Math.min(size, paged.length - from - size)) } : {}),
+      ...(pageCut.truncated ? { more: (passingPage ? MCP_ANSWER_NOTES.routeStandardsMorePassing : MCP_ANSWER_NOTES.routeStandardsMore)(from + size, Math.min(size, paged.length - from - size)) } : {}),
       passing: names(pass),
       failing: names(fail), startsAfterSpanOpens: names(res.rows.filter(r => 'startsAfterSpanOpens' in r)), endsBeforeSpanCloses: names(res.rows.filter(r => 'endsBeforeSpanCloses' in r)),
       ...(res.notRunning.length ? { notRunningRoutes: res.notRunning } : {}),
@@ -122,6 +123,6 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     if (endsBefore == null && startsAfter == null && endsAfter == null) throw inputError('Give ends_before, ends_after or starts_after as a clock time, such as "22:00".');
     const routes = await data.routesByHours(a, dayType, endsBefore, startsAfter, r => routeServiceSpan(a.slug, r, dayType), endsAfter);
     const allNight = await data.allNightRoutesByHours(a, dayType, startsAfter);
-    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), ...(endsAfter != null ? { endsAfter: data.serviceClock(endsAfter) } : {}), ...((list => { const none = list.filter(r => !r.bounds).length; return { routesOnDay: list.length, ...(none ? { routesWithNoTimes: none, routesWithNoTimesNote: MCP_ANSWER_NOTES.routesWithNoTimes(none) } : {}) }; })(await data.routeList(a, dayType))), count: routes.length, routes, ...(allNight.length ? { allNightRoutes: allNight, allNightNote: MCP_ANSWER_NOTES.startsAfterAllNight } : {}), ...(!routes.length && endsBefore != null && startsAfter != null && startsAfter >= endsBefore ? { answer: MCP_ANSWER_NOTES.startsAfterEndsBefore(clockTime(startsAfter), data.serviceClock(endsBefore)) } : {}), note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
+    return { agency: a.name, day: dayType, ...(endsBefore != null ? { endsBefore: data.serviceClock(endsBefore) } : {}), ...(startsAfter != null ? { startsAfter: clockTime(startsAfter) } : {}), ...(endsAfter != null ? { endsAfter: data.serviceClock(endsAfter) } : {}), ...((list => { const none = list.filter(r => !r.bounds).length; return { routesOnDay: list.length, ...(none ? { routesWithNoTimes: none, routesWithNoTimesNote: MCP_ANSWER_NOTES.routesWithNoTimes(none) } : {}) }; })(await data.routeList(a, dayType))), count: routes.length, routes, ...(routes.some(r => r.runsAllNight) ? { runsAllNightNote: MCP_ANSWER_NOTES.runsAllNight } : {}), ...(allNight.length ? { allNightRoutes: allNight, allNightNote: MCP_ANSWER_NOTES.startsAfterAllNight } : {}), ...(!routes.length && endsBefore != null && startsAfter != null && startsAfter >= endsBefore ? { answer: MCP_ANSWER_NOTES.startsAfterEndsBefore(clockTime(startsAfter), data.serviceClock(endsBefore)) } : {}), note: MCP_ANSWER_NOTES.afterMidnight, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };

@@ -10,6 +10,8 @@ import { timeRange } from '../shared/timeText';
 import { stopMatchText } from '../shared/stopNameText';
 import { decimalText } from '../shared/numberText';
 import type { Args } from './toolHelpers';
+// From listCut itself, not toolHelpers: toolHelpers reads toolDefs, which reads this file's hours, so that path is a cycle.
+import { cutList } from './listCut.js';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
 const coverageMetros = coverageFile.windows[0];
@@ -53,8 +55,9 @@ export const coverageHandlers: Record<string, (args: Args) => unknown | Promise<
       return { city: q, metros: [], note: MCP_ANSWER_NOTES.noCoverage(q), source: SOURCE };
     }
     // #2328: a city's figure comes with its country's total and other metros, so a comparison doesn't rest on memory.
-    const shownCountries = new Set(hits.slice(0, COVERAGE_METROS_SHOWN).map(h => h.country));
+    const cut = cutList(hits, COVERAGE_METROS_SHOWN);
+    const shownCountries = new Set(cut.rows.map(h => h.country));
     const comparison = coverageMetros.countries.filter(c => shownCountries.has(COUNTRY_LABEL[c.country])).map(countryRow);
-    return { city: q, metros: hits.slice(0, COVERAGE_METROS_SHOWN), ...(hits.length > COVERAGE_METROS_SHOWN ? { more: MCP_ANSWER_NOTES.moreLeftOut(hits.length - COVERAGE_METROS_SHOWN, 'metros matching that name', 'ask with more of the name') } : {}), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, qualityNote: MCP_ANSWER_NOTES.coverageNotQuality, countsNote: MCP_ANSWER_NOTES.coverageCounts, source: SOURCE };
+    return { city: q, metros: cut.rows, ...(cut.truncated ? { more: MCP_ANSWER_NOTES.moreLeftOut(cut.leftOut, 'metros matching that name', 'ask with more of the name') } : {}), ...(comparison.length ? { comparison } : {}), note: MCP_ANSWER_NOTES.coverageRun, qualityNote: MCP_ANSWER_NOTES.coverageNotQuality, countsNote: MCP_ANSWER_NOTES.coverageCounts, source: SOURCE };
   },
 };

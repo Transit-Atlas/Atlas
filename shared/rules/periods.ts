@@ -88,6 +88,9 @@ export type DaytimePeriodKey = (typeof DAYTIME_PERIOD_KEYS)[number];
 export const LIVE_PERIOD_KEYS: readonly PeriodKey[] = PERIOD_KEYS;
 export type LivePeriodKey = PeriodKey;
 
+/** The whole day plus Live's six periods, in report order: the one parts-of-the-day list every Live report reads. */
+export const LIVE_BANDS: readonly ('all' | PeriodKey)[] = ['all', ...LIVE_PERIOD_KEYS];
+
 /** The grading windows (DEFAULT_CRITERIA), in minutes after midnight: 07:00–22:00 weekdays and Saturdays, 09:00–21:00 Sundays. */
 export const WEEKDAY_GRADING_WINDOW = { start: 7 * 60, end: 22 * 60 } as const;
 export const SATURDAY_GRADING_WINDOW = { start: 7 * 60, end: 22 * 60 } as const;

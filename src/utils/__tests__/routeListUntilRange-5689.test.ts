@@ -24,8 +24,8 @@ describe('directions at one spacing that stop at different times read a range of
     expect(untilRangeShape(['every 15 min until 10 PM', 'every 15 min until 9:45 PM'])).toBe('every 15 min until 9:45–10 PM');
   });
 
-  it('held: Miami-Dade Metromover weekday evening keeps "every 2 min until 10:02 PM", never the card\'s "every 5 min until 10–10:06 PM" (CIV-5697)', () => {
-    expect(routeListDisplay(mmo, 'evening').edgeText).toBe('every 2 min until 10:02 PM');
+  it('held: Miami-Dade Metromover weekday evening keeps "every 2 min" with its later end, 10:11 PM (#1887), never the card\'s "every 5 min until 10–10:06 PM" (CIV-5697)', () => {
+    expect(routeListDisplay(mmo, 'evening').edgeText).toBe('every 2 min until 10:11 PM');
   });
 
   it('legitimate: anything but plain "every N min until <time>" at one N keeps today\'s rule (no words)', () => {

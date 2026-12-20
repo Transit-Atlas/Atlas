@@ -2,6 +2,7 @@ import { useIntervalStats, type ViewportBounds, type TimePeriod, type DayType } 
 import { MapCanvas } from '../../components/Interval/MapCanvas';
 import { Z_PANEL_RAISED } from '../../styles';
 import type * as maplibregl from 'maplibre-gl';
+import { ChipRowsTogether } from '../../components/Interval/ChipMenu';
 import { CompareSideBar, CompareLinkToggle, type CompareSide } from '../../components/Interval/CompareControl';
 import { ModeEnter, ModeLoadingLabel, ModeSplitPane, modeFadeWhen } from '../../components/ModeTransition';
 import { MAP_URL, readUrlParam } from '../../../shared/urlSchema';
@@ -74,7 +75,7 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
   // The split is on for Compare, or for History Compare (whose halves show History's years, not Compare's settings).
   const split = compareActive || historyCompare != null;
   return (
-    <>
+    <ChipRowsTogether>
       <div className={`absolute inset-0 flex ${split ? 'flex-col sm:flex-row gap-1 bg-[var(--text-primary)]' : ''}`}>
         {/* Map A: while Compare's split eases in, it glides to the centre of its half and resizes once at the end. */}
         <ModeSplitPane enabled anchor="center" entering={compareEntering} easing={compareEasing} leaving={compareLeaving} divider={COMPARE_DIVIDER} className="relative flex-1 min-h-0 min-w-0"
@@ -84,7 +85,7 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
                 side="A"
                 settings={compareA}
                 labelSettings={shownLabelA}
-                onChange={next => { setDay(next.day); if (next.followsNow) setPeriodNow(); else setPeriod(next.period); setMaxHeadway(next.maxHeadway); }}
+                onChange={next => { if (next.day !== day) setDay(next.day); if (next.followsNow) setPeriodNow(); else setPeriod(next.period); setMaxHeadway(next.maxHeadway); }}
                 counts={shownCountA}
                 nowDisabled={nowDisabled}
               />
@@ -173,6 +174,6 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
           </div>
         )}
       </div>
-    </>
+    </ChipRowsTogether>
   );
 }

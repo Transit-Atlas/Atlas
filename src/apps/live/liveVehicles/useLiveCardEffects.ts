@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useNowSec } from '../../../hooks/useNowSec';
 import type { Agency } from '../../../App';
 import { fetchAgencyGeo } from '../../../lib/agencyGeo';
 import { splitRouteKey } from '../../../../shared/routeKey';
@@ -34,12 +35,5 @@ export function useAgencyGeoFetch(
 
 /** CIV-2024: the card's Updated row counts up each second while a vehicle card is open. */
 export function useCardNowSec(cardClockOn: boolean) {
-  const [cardNowSec, setCardNowSec] = useState(() => Date.now() / 1000);
-  useEffect(() => {
-    if (!cardClockOn) return;
-    setCardNowSec(Date.now() / 1000);
-    const t = setInterval(() => setCardNowSec(Date.now() / 1000), 1000);
-    return () => clearInterval(t);
-  }, [cardClockOn]);
-  return cardNowSec;
+  return useNowSec(1000, [cardClockOn], cardClockOn) / 1000;
 }

@@ -20,6 +20,8 @@ export const MAP_PILE_PAPER = '#e9e6df';
 
 /** A colour for a value no palette covers (an unknown tier, a missing CSS variable). */
 export const FALLBACK_GREY = '#9ca3af';
+/** CIV-4269: the dark map's line for a route that runs only part of the picked time; light enough to stand out from the dimmed streets. */
+export const PART_PERIOD_LINE_DARK = '#e2e8f0';
 
 export interface StatusColor {
   bg: string;
