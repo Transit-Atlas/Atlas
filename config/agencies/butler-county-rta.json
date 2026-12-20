@@ -11,7 +11,9 @@
   "feedUrl": "https://www.buztrakr.com/gtfs",
   "websiteUrl": "https://www.butlercountyrta.com/",
   "cities": [
-    "Butler County, Ohio"
+    "Middletown, Ohio",
+    "Oxford, Ohio",
+    "Hamilton, Ohio"
   ],
   "feedQuality": {
     "status": "healthy",

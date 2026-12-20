@@ -58,5 +58,11 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "00d675131d75a4e0",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "09116539543112a3"
+  "lastProcessConfigKey": "09116539543112a3",
+  "cities": [
+    "Lincoln, California",
+    "North Auburn, California",
+    "Rocklin, California",
+    "Roseville, California"
+  ]
 }

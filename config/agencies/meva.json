@@ -65,5 +65,12 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "47f715685ac00165"
+  "lastProcessConfigKey": "47f715685ac00165",
+  "cities": [
+    "Lawrence, Massachusetts",
+    "Haverhill, Massachusetts",
+    "Methuen, Massachusetts",
+    "Amesbury, Massachusetts",
+    "Andover, Massachusetts"
+  ]
 }

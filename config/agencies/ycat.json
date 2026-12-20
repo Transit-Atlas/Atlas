@@ -21,7 +21,11 @@
   "lastFeedExpiry": "20270101",
   "lastFeedVersion": null,
   "cities": [
-    "Yuma, Arizona"
+    "Yuma, Arizona",
+    "San Luis, Arizona",
+    "Fortuna Foothills, Arizona",
+    "El Centro, California",
+    "Wellton, Arizona"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

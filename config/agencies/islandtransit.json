@@ -21,9 +21,11 @@
   "lastFeedVersion": "UTC: 29-Sep-2026 22:45",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Marysville, Washington",
-    "Everett, Washington",
-    "Bellingham, Washington"
+    "Oak Harbor, Washington",
+    "Camano, Washington",
+    "Stanwood, Washington",
+    "Coupeville, Washington",
+    "Freeland, Washington"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

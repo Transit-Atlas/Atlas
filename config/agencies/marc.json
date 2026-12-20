@@ -39,16 +39,10 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-11",
   "cities": [
-    "Silver Spring, Maryland",
     "Baltimore, Maryland",
-    "Columbia, Maryland",
-    "Bowie, Maryland",
-    "Germantown, Maryland",
-    "Glen Burnie, Maryland",
+    "Arbutus, Maryland",
     "Gaithersburg, Maryland",
-    "Downtown DC, District of Columbia",
-    "Bethesda, Maryland",
-    "Rockville, Maryland"
+    "College Park, Maryland"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

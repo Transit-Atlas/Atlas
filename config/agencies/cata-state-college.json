@@ -80,5 +80,11 @@
   "lastRawArchiveKey": "20270509-a5515e95b045054a",
   "lastFeedContentKey": "326b7a22552d8838",
   "lastProcessConfigKey": "23156bd192c3418b",
-  "nextResumeDate": "20270111"
+  "nextResumeDate": "20270111",
+  "cities": [
+    "State College, Pennsylvania",
+    "Park Forest Village, Pennsylvania",
+    "Toftrees, Pennsylvania",
+    "Lemont, Pennsylvania"
+  ]
 }

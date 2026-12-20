@@ -66,5 +66,8 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "7f2733b00e50d88e"
+  "lastProcessConfigKey": "7f2733b00e50d88e",
+  "cities": [
+    "Tuscaloosa, Alabama"
+  ]
 }

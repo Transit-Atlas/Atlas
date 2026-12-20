@@ -57,5 +57,9 @@
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "40b5ad5b443d9e33",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "5bc6d6a1685152bd"
+  "lastProcessConfigKey": "5bc6d6a1685152bd",
+  "cities": [
+    "South Lake Tahoe, California",
+    "Carson City, Nevada"
+  ]
 }

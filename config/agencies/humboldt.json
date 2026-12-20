@@ -59,5 +59,12 @@
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20270630-0375fc55ba3de060",
   "lastFeedContentKey": "ed5a6b131057f681",
-  "lastProcessConfigKey": "2b1b22377ba481c1"
+  "lastProcessConfigKey": "2b1b22377ba481c1",
+  "cities": [
+    "Eureka, California",
+    "Arcata, California",
+    "McKinleyville, California",
+    "Fortuna, California",
+    "Myrtletown, California"
+  ]
 }

@@ -58,5 +58,10 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "ea4c61dfa6c4bf8e",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "1f7e9f77e1f1f92f"
+  "lastProcessConfigKey": "1f7e9f77e1f1f92f",
+  "cities": [
+    "Oak Bluffs, Massachusetts",
+    "Edgartown, Massachusetts",
+    "Vineyard Haven, Massachusetts"
+  ]
 }

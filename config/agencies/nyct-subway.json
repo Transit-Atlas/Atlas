@@ -60,16 +60,10 @@
   "lastFeedVersion": "20261028-fall-2026-pick-with-long-term-supplements",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "East Village, New York",
-    "Park Slope, New York",
+    "Brooklyn, New York",
     "Manhattan, New York",
-    "Bushwick, New York",
-    "Astoria, New York",
-    "Financial District, New York",
-    "Washington Heights, New York",
-    "Mott Haven, New York",
-    "Chinatown, New York",
-    "Cypress Hills, New York"
+    "Queens, New York",
+    "The Bronx, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

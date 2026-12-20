@@ -29,12 +29,9 @@
   "gtfsFares": true,
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Pierrefonds, Quebec",
-    "Notre-Dame-de-Grâce, Quebec",
-    "Le Sud-Ouest, Quebec",
-    "Saint-Laurent, Quebec",
-    "Verdun, Quebec",
-    "Ville-Marie, Quebec"
+    "Châteauguay, Quebec",
+    "Beauharnois, Quebec",
+    "Mercier, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

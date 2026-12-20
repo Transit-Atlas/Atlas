@@ -26,9 +26,11 @@
     "checkedOn": "2026-11-21"
   },
   "cities": [
-    "Seattle, Washington",
-    "Burien, Washington",
-    "Shoreline, Washington"
+    "Bremerton, Washington",
+    "Silverdale, Washington",
+    "Bainbridge Island, Washington",
+    "Port Orchard, Washington",
+    "Poulsbo, Washington"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1304/latest.zip",
   "lastFeedCheckAt": "20261215",

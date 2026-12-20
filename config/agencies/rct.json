@@ -61,5 +61,11 @@
   "lastFeedContentKey": "0e57a95e6c16b588",
   "lastTimetableKey": "5a774b7c4dcd7bdb",
   "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "a8b996d6865c576b"
+  "lastProcessConfigKey": "a8b996d6865c576b",
+  "cities": [
+    "Crescent City, California",
+    "Bertsch-Oceanview, California",
+    "Klamath, California",
+    "Gasquet, California"
+  ]
 }

@@ -21,8 +21,8 @@
   "lastFeedVersion": "20261112",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
-    "Bossier City, Louisiana",
-    "Shreveport, Louisiana"
+    "Shreveport, Louisiana",
+    "Bossier City, Louisiana"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1060/latest.zip",
   "lastFeedCheckAt": "20261215",

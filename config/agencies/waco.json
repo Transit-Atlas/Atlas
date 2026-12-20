@@ -17,8 +17,7 @@
   ],
   "feedUrl": "https://wacotransit.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
   "cities": [
-    "Waco, Texas",
-    "McGregor, Texas"
+    "Waco, Texas"
   ],
   "feedQuality": {
     "status": "review",

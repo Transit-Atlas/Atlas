@@ -58,5 +58,8 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "b2b446d13b8f5532",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "3b7367eacc6322af"
+  "lastProcessConfigKey": "3b7367eacc6322af",
+  "cities": [
+    "Sault Ste. Marie, Ontario"
+  ]
 }

@@ -22,10 +22,7 @@
   "lastFeedVersion": "262-10/31/2026,265-11/19/2026,272-12/3/2026",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Brentwood, New York",
-    "Levittown, New York",
-    "Milford, Connecticut",
-    "Stratford, Connecticut"
+    "Brentwood, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

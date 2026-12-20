@@ -44,9 +44,11 @@
   "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Springfield, Massachusetts",
-    "North Chicopee, Massachusetts",
+    "Holyoke, Massachusetts",
     "Chicopee, Massachusetts",
-    "Worcester, Massachusetts"
+    "Amherst Town, Massachusetts",
+    "West Springfield Town, Massachusetts",
+    "Northampton, Massachusetts"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

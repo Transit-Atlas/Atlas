@@ -334,5 +334,8 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "096117a4fb951b19",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "b30b4cce6b2edfa8"
+  "lastProcessConfigKey": "b30b4cce6b2edfa8",
+  "cities": [
+    "Cochrane, Unorganized, North Part, Ontario"
+  ]
 }

@@ -60,5 +60,10 @@
   "lastServiceWeek": "47b1e8946544f605",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "41d2c24aa4b4938c",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "cities": [
+    "Taunton, Massachusetts",
+    "Attleboro, Massachusetts",
+    "North Attleborough Town, Massachusetts"
+  ]
 }

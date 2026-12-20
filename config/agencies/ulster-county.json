@@ -60,5 +60,9 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "ae564b4122ff3227",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "9024193f0aedb708"
+  "lastProcessConfigKey": "9024193f0aedb708",
+  "cities": [
+    "Kingston, New York",
+    "New Paltz, New York"
+  ]
 }

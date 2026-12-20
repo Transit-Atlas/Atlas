@@ -59,5 +59,11 @@
   "lastServiceWeek": "d8823595e6c06439",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "062ab1774254b25f",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "San Juan, Puerto Rico",
+    "Carolina, Puerto Rico",
+    "Bayamón, Puerto Rico",
+    "Guaynabo, Puerto Rico"
+  ]
 }

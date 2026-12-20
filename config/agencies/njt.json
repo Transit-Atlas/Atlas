@@ -41,16 +41,8 @@
   ],
   "mergeIdenticalShapeIds": true,
   "cities": [
-    "Trenton, New Jersey",
-    "Passaic, New Jersey",
-    "Cherry Hill, New Jersey",
-    "Camden, New Jersey",
-    "East Orange, New Jersey",
-    "Paterson, New Jersey",
     "Newark, New Jersey",
-    "Plainfield, New Jersey",
-    "Elizabeth, New Jersey",
-    "Irvington, New Jersey"
+    "Jersey City, New Jersey"
   ],
   "timezone": "America/New_York",
   "modeOverrides": [

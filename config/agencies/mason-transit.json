@@ -58,5 +58,12 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "3471428dae346f8a",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "3b3bccb7dd54ba1e"
+  "lastProcessConfigKey": "3b3bccb7dd54ba1e",
+  "cities": [
+    "Shelton, Washington",
+    "Belfair, Washington",
+    "Allyn, Washington",
+    "Grapeview, Washington",
+    "Olympia, Washington"
+  ]
 }

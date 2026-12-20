@@ -11,7 +11,10 @@
   "feedUrl": "https://indigobus.availtec.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://www.indigobus.com/",
   "cities": [
-    "Indiana, Pennsylvania"
+    "Indiana, Pennsylvania",
+    "Chevy Chase Heights, Pennsylvania",
+    "Black Lick, Pennsylvania",
+    "Blairsville, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",

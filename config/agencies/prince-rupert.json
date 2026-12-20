@@ -58,5 +58,9 @@
   "feedObtainedAt": "20261220",
   "lastTimetableKey": "b359e4d8f413b439",
   "timetableChangedAt": "20261220",
-  "lastProcessConfigKey": "f63a3d46ca4826f9"
+  "lastProcessConfigKey": "f63a3d46ca4826f9",
+  "cities": [
+    "Prince Rupert, British Columbia",
+    "Port Edward, British Columbia"
+  ]
 }

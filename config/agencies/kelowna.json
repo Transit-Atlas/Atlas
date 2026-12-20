@@ -20,7 +20,10 @@
     "checkedOn": "2026-11-21"
   },
   "cities": [
-    "Kelowna, British Columbia"
+    "Kelowna, British Columbia",
+    "West Kelowna, British Columbia",
+    "Tsinstikeptum 9, British Columbia",
+    "Lake Country, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2555/latest.zip",
   "lastFeedCheckAt": "20261215",

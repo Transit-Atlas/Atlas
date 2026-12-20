@@ -67,5 +67,8 @@
     "checkedOn": "2026-12-09"
   },
   "lastProcessConfigKey": "b10fd1969d1e8505",
-  "nextResumeDate": "20270111"
+  "nextResumeDate": "20270111",
+  "cities": [
+    "Juneau, Alaska"
+  ]
 }

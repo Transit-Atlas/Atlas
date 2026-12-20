@@ -64,5 +64,13 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "aff7176c4bb1e395",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "c762a79e0bbdb272"
+  "lastProcessConfigKey": "c762a79e0bbdb272",
+  "cities": [
+    "Trail, British Columbia",
+    "Nelson, British Columbia",
+    "Central Kootenay H, British Columbia",
+    "Castlegar, British Columbia",
+    "Central Kootenay F, British Columbia",
+    "Central Kootenay E, British Columbia"
+  ]
 }

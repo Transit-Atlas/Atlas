@@ -60,5 +60,15 @@
       "issue": "https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383",
       "date": "2026-12-09"
     }
-  }
+  },
+  "cities": [
+    "Franklin Center, New Jersey",
+    "Hillsborough, New Jersey",
+    "Somerville, New Jersey",
+    "Bound Brook, New Jersey",
+    "Finderne, New Jersey",
+    "Somerset, New Jersey",
+    "Green Knoll, New Jersey",
+    "New Brunswick, New Jersey"
+  ]
 }

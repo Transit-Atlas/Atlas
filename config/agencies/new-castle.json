@@ -12,7 +12,9 @@
   "feedUrl": "https://ncata.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://newcastletransit.org/",
   "cities": [
-    "New Castle, Pennsylvania"
+    "New Castle, Pennsylvania",
+    "New Bedford, Pennsylvania",
+    "New Castle Northwest, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",

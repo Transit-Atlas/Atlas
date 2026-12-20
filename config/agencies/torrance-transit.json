@@ -15,15 +15,9 @@
   "lastRefreshedAt": "2026-11-16",
   "cities": [
     "Torrance, California",
-    "Gardena, California",
-    "Carson, California",
-    "Redondo Beach, California",
-    "Hawthorne, California",
-    "Wilmington, California",
     "Los Angeles, California",
-    "Long Beach, California",
-    "Compton, California",
-    "Inglewood, California"
+    "Carson, California",
+    "Redondo Beach, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270109-f87a51f4d561b631",

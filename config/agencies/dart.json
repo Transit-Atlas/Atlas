@@ -23,15 +23,9 @@
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Dallas, Texas",
-    "Richardson, Texas",
     "Garland, Texas",
-    "Carrollton, Texas",
     "Irving, Texas",
-    "Mesquite, Texas",
-    "DeSoto, Texas",
-    "Plano, Texas",
-    "Grand Prairie, Texas",
-    "Frisco, Texas"
+    "Richardson, Texas"
   ],
   "timezone": "America/Chicago",
   "lastFeedCheckAt": "20261216",

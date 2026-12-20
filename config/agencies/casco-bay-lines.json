@@ -52,5 +52,8 @@
   "lastServiceWeek": "9445e7a2d19c8238",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "5f4f23bdd81890c5",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Portland, Maine"
+  ]
 }

@@ -14,16 +14,11 @@
   "ntdId": "40029",
   "lastRefreshedAt": "2026-11-23",
   "cities": [
-    "Pompano Beach, Florida",
-    "Hollywood, Florida",
     "Fort Lauderdale, Florida",
-    "Lauderhill, Florida",
-    "Plantation, Florida",
-    "Tamarac, Florida",
-    "West Hollywood, Florida",
+    "Hollywood, Florida",
+    "Pompano Beach, Florida",
     "Sunrise, Florida",
-    "Coconut Creek, Florida",
-    "Miramar, Florida"
+    "Coral Springs, Florida"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

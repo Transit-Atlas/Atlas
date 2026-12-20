@@ -15,14 +15,12 @@
   "lastFeedVersion": "UTC: 30-Oct-2026 20:14",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
-    "Breckenridge, Colorado",
     "Frisco, Colorado",
     "Silverthorne, Colorado",
+    "Breckenridge, Colorado",
+    "Blue River, Colorado",
     "Dillon, Colorado",
-    "Keystone, Colorado",
-    "Copper Mountain, Colorado",
-    "Leadville, Colorado",
-    "Fairplay, Colorado"
+    "Keystone, Colorado"
   ],
   "timezone": "America/Denver",
   "feedQuality": {

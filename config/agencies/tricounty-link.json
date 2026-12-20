@@ -19,8 +19,12 @@
   ],
   "cities": [
     "Moncks Corner, South Carolina",
+    "Hollywood, South Carolina",
     "Summerville, South Carolina",
-    "Goose Creek, South Carolina"
+    "Charleston, South Carolina",
+    "Ravenel, South Carolina",
+    "Mount Pleasant, South Carolina",
+    "Awendaw, South Carolina"
   ],
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",

@@ -66,5 +66,14 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "be6fb6ffc0e0a495",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "28cd6bb2ad228ab9"
+  "lastProcessConfigKey": "28cd6bb2ad228ab9",
+  "cities": [
+    "Lebanon, Virginia",
+    "Tazewell, Virginia",
+    "Clintwood, Virginia",
+    "Richlands, Virginia",
+    "Claypool Hill, Virginia",
+    "Grundy, Virginia",
+    "Haysi, Virginia"
+  ]
 }

@@ -58,5 +58,13 @@
   "lastServiceWeek": "0c06d3bd0358d5c4",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "1c38365794db68c9",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "cities": [
+    "Snyderville, Utah",
+    "Park City, Utah",
+    "Summit Park, Utah",
+    "East Basin, Utah",
+    "Salt Lake City, Utah",
+    "Heber, Utah"
+  ]
 }

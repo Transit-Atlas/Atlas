@@ -52,15 +52,8 @@
   "lastRefreshedAt": "2026-11-30",
   "cities": [
     "Seattle, Washington",
-    "Shoreline, Washington",
-    "Renton, Washington",
-    "Kirkland, Washington",
-    "Burien, Washington",
-    "Kent, Washington",
     "Bellevue, Washington",
-    "Federal Way, Washington",
-    "Sammamish, Washington",
-    "Redmond, Washington"
+    "Kent, Washington"
   ],
   "historyNameFromDesc": true,
   "lastFeedCheckAt": "20261215",

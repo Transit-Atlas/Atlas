@@ -59,5 +59,10 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "12013e0516f175e3",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "933b0cc3a8eafaed"
+  "lastProcessConfigKey": "933b0cc3a8eafaed",
+  "cities": [
+    "Petersburg, Virginia",
+    "Hopewell, Virginia",
+    "Colonial Heights, Virginia"
+  ]
 }

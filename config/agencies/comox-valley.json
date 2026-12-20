@@ -59,5 +59,12 @@
   },
   "lastTimetableKey": "5753a5a6b6afd004",
   "timetableChangedAt": "20261123",
-  "lastProcessConfigKey": "af0faf74cae88aba"
+  "lastProcessConfigKey": "af0faf74cae88aba",
+  "cities": [
+    "Courtenay, British Columbia",
+    "Comox, British Columbia",
+    "Comox Valley A, British Columbia",
+    "Comox Valley B (Lazo North), British Columbia",
+    "Cumberland, British Columbia"
+  ]
 }

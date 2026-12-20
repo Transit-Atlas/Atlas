@@ -22,13 +22,11 @@
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Norfolk, Virginia",
-    "Newport News, Virginia",
-    "Chesapeake, Virginia",
     "Virginia Beach, Virginia",
+    "Newport News, Virginia",
     "Hampton, Virginia",
-    "Portsmouth Heights, Virginia",
-    "East Hampton, Virginia",
-    "Portsmouth, Virginia"
+    "Portsmouth, Virginia",
+    "Chesapeake, Virginia"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

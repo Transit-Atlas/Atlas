@@ -25,14 +25,8 @@
   "cities": [
     "Salt Lake City, Utah",
     "Ogden, Utah",
-    "Millcreek, Utah",
-    "Layton, Utah",
     "West Valley City, Utah",
-    "West Jordan, Utah",
-    "Provo, Utah",
-    "Taylorsville, Utah",
-    "Sandy, Utah",
-    "Orem, Utah"
+    "West Jordan, Utah"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

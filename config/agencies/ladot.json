@@ -23,16 +23,7 @@
   "ntdId": "90147",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Los Angeles, California",
-    "Florence-Graham, California",
-    "Koreatown, California",
-    "Mid-City, California",
-    "Hollywood, California",
-    "Van Nuys, California",
-    "Boyle Heights, California",
-    "San Pedro, California",
-    "North Hills, California",
-    "North Hollywood, California"
+    "Los Angeles, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

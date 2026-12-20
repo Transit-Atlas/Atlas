@@ -30,15 +30,8 @@
   "lastRefreshedAt": "2026-11-30",
   "cities": [
     "Oakland, California",
-    "Berkeley, California",
-    "Daly City, California",
-    "South San Francisco, California",
-    "San Leandro, California",
-    "Chinatown, California",
     "San Francisco, California",
-    "Walnut Creek, California",
-    "Fremont, California",
-    "Hayward, California"
+    "Berkeley, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

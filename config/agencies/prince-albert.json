@@ -61,5 +61,8 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "3537fcb9b565ff24"
+  "lastProcessConfigKey": "3537fcb9b565ff24",
+  "cities": [
+    "Prince Albert, Saskatchewan"
+  ]
 }

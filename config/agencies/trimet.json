@@ -25,11 +25,8 @@
   "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Portland, Oregon",
-    "Gresham, Oregon",
-    "Tigard, Oregon",
     "Beaverton, Oregon",
-    "Hillsboro, Oregon",
-    "Vancouver, Washington"
+    "Gresham, Oregon"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -22,10 +22,14 @@
   "lastFeedVersion": "UTC: 04-Dec-2026 19:34",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "White Salmon, Washington",
     "Goldendale, Washington",
+    "Bingen, Washington",
+    "Dallesport, Washington",
+    "The Dalles, Oregon",
+    "White Salmon, Washington",
     "Hood River, Oregon",
-    "The Dalles, Oregon"
+    "Wishram, Washington",
+    "Lyle, Washington"
   ],
   "feedQuality": {
     "status": "healthy",

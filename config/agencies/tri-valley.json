@@ -59,5 +59,13 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "6f402e62014ff153",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "197d58d2b74eb0f9"
+  "lastProcessConfigKey": "197d58d2b74eb0f9",
+  "cities": [
+    "Middlebury, Vermont",
+    "Montpelier, Vermont",
+    "Barre, Vermont",
+    "Burlington, Vermont",
+    "South Burlington, Vermont",
+    "Waitsfield, Vermont"
+  ]
 }

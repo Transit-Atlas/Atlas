@@ -22,12 +22,10 @@
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Rockville, Maryland",
-    "Silver Spring, Maryland",
-    "Gaithersburg, Maryland",
-    "Bethesda, Maryland",
     "Germantown, Maryland",
-    "Leesburg, Virginia",
-    "Reston, Virginia"
+    "Silver Spring, Maryland",
+    "Bethesda, Maryland",
+    "Gaithersburg, Maryland"
   ],
   "timezone": "America/New_York",
   "lastFeedCheckAt": "20261215",

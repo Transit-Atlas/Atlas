@@ -36,7 +36,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-733/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Kingston, Ontario"
+    "Kingston, Ontario",
+    "Loyalist, Ontario"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

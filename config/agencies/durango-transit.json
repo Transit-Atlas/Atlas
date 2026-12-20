@@ -52,5 +52,8 @@
   "lastFeedContentKey": "5bbedb6cffb6a2ec",
   "lastTimetableKey": "d2c5846b01af165d",
   "timetableChangedAt": "20261123",
-  "lastProcessConfigKey": "0702d95c6d23bf52"
+  "lastProcessConfigKey": "0702d95c6d23bf52",
+  "cities": [
+    "Durango, Colorado"
+  ]
 }

@@ -34,11 +34,12 @@
   "ntdId": "10001",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Warwick, Rhode Island",
     "Providence, Rhode Island",
-    "Pawtucket, Rhode Island",
+    "Warwick, Rhode Island",
     "Cranston, Rhode Island",
-    "Fall River, Massachusetts"
+    "Pawtucket, Rhode Island",
+    "East Providence, Rhode Island",
+    "Newport, Rhode Island"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

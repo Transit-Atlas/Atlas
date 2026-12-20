@@ -51,5 +51,14 @@
   "lastFeedStart": "20260920",
   "lastTimetableKey": "f31b90ef39de95cf",
   "timetableChangedAt": "20260916",
-  "lastProcessConfigKey": "12c95cf935c13b90"
+  "lastProcessConfigKey": "12c95cf935c13b90",
+  "cities": [
+    "Montebello, California",
+    "Los Angeles, California",
+    "Pico Rivera, California",
+    "Whittier, California",
+    "East Los Angeles, California",
+    "Commerce, California",
+    "Monterey Park, California"
+  ]
 }

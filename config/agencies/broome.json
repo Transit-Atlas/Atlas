@@ -85,5 +85,9 @@
       "reason": "Every weekday inbound trip runs Oakdale Commons (3562.2) to BC Junction (1) under one headsign, about every 40 minutes, on 7inb_with_AR (4 trips, 7:50 AM and 3:10-4:30 PM), 7inb_with_Walmart (0.640 of the longest, 14 trips) or 7inb_No_Walmart (0.573, the evening trips): full-route versions. Naming only two left the AM and PM peak reading 75 and 100 against the timetable's 40. 7inb_LB (starts at Legacy Bay) stays out. Hand-checked against the feed, 2026-12-09."
     }
   ],
-  "lastProcessConfigKey": "12a2d6d9c1a4d18b"
+  "lastProcessConfigKey": "12a2d6d9c1a4d18b",
+  "cities": [
+    "Binghamton, New York",
+    "Johnson City, New York"
+  ]
 }

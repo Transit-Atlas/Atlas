@@ -18,16 +18,7 @@
   "preprocess": "cta-loop-directions",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
-    "South Shore, Illinois",
-    "Chicago Lawn, Illinois",
-    "Chicago, Illinois",
-    "South Lawndale, Illinois",
-    "West Town, Illinois",
-    "Portage Park, Illinois",
-    "Logan Square, Illinois",
-    "Belmont Cragin, Illinois",
-    "Near North Side, Illinois",
-    "Oak Park, Illinois"
+    "Chicago, Illinois"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

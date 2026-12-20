@@ -35,16 +35,7 @@
   "lastFeedVersion": "v202611220",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Havertown, Pennsylvania",
-    "Philadelphia, Pennsylvania",
-    "Abington, Pennsylvania",
-    "Center City, Pennsylvania",
-    "Bensalem, Pennsylvania",
-    "Wilmington, Delaware",
-    "Levittown, Pennsylvania",
-    "Cherry Hill, New Jersey",
-    "Camden, New Jersey",
-    "Reading, Pennsylvania"
+    "Philadelphia, Pennsylvania"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -22,16 +22,13 @@
   "lastFeedVersion": "UTC: 13-Nov-2026 14:55",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
-    "San Mateo, California",
     "San Jose, California",
-    "South San Francisco, California",
-    "Redwood City, California",
-    "Palo Alto, California",
+    "San Mateo, California",
     "San Francisco, California",
+    "Burlingame, California",
     "Mountain View, California",
-    "Sunnyvale, California",
-    "Gilroy, California",
-    "Daly City, California"
+    "Palo Alto, California",
+    "Sunnyvale, California"
   ],
   "lastRawArchiveKey": "20270131-a045808f6fecfd7d",
   "lastFeedCheckAt": "20261215",

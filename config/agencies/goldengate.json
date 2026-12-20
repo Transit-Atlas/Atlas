@@ -21,13 +21,13 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Chinatown, California",
-    "San Rafael, California",
-    "Novato, California",
-    "Richmond, California",
     "San Francisco, California",
-    "Santa Rosa, California",
-    "Petaluma, California"
+    "Novato, California",
+    "Mill Valley, California",
+    "San Rafael, California",
+    "Sausalito, California",
+    "Petaluma, California",
+    "Richmond, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -58,5 +58,12 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "59ad9a9cf48545b1",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "2a3fb662902f3b33"
+  "lastProcessConfigKey": "2a3fb662902f3b33",
+  "cities": [
+    "Panama City, Florida",
+    "Panama City Beach, Florida",
+    "Upper Grand Lagoon, Florida",
+    "Springfield, Florida",
+    "Laguna Beach, Florida"
+  ]
 }

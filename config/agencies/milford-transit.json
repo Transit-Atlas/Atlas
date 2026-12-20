@@ -52,5 +52,8 @@
   "lastServiceWeek": "194c7316b895abf4",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "b0f2f4e780e206bf",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Milford, Connecticut"
+  ]
 }

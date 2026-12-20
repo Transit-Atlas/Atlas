@@ -71,5 +71,10 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "bdd0b6cc123affa5"
+  "lastProcessConfigKey": "bdd0b6cc123affa5",
+  "cities": [
+    "Sumter, South Carolina",
+    "Orangeburg, South Carolina",
+    "Bishopville, South Carolina"
+  ]
 }

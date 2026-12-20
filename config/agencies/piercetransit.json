@@ -22,14 +22,7 @@
   "cities": [
     "Tacoma, Washington",
     "Lakewood, Washington",
-    "South Hill, Washington",
-    "Federal Way, Washington",
-    "Seattle, Washington",
-    "Auburn, Washington",
-    "Burien, Washington",
-    "Renton, Washington",
-    "Bellevue, Washington",
-    "Kent, Washington"
+    "Puyallup, Washington"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-265/latest.zip",
   "lastFeedCheckAt": "20261215",

@@ -31,15 +31,10 @@
   "lastRefreshedAt": "2026-11-30",
   "cities": [
     "Vaughan, Ontario",
-    "Richmond Hill, Ontario",
     "Markham, Ontario",
+    "Richmond Hill, Ontario",
     "Newmarket, Ontario",
-    "Willowdale East, Ontario",
-    "Aurora, Ontario",
-    "Barrie, Ontario",
-    "Willowdale, Ontario",
-    "Etobicoke, Ontario",
-    "Pickering, Ontario"
+    "Aurora, Ontario"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

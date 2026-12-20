@@ -24,16 +24,9 @@
   "gtfsFares": true,
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Pierrefonds, Quebec",
-    "Notre-Dame-de-Grâce, Quebec",
-    "Saint-Hubert, Quebec",
-    "Pierrefonds-Roxboro, Quebec",
-    "Saint-Laurent, Quebec",
-    "Saint-Louis-de-Terrebonne, Quebec",
+    "Montréal, Quebec",
     "Laval, Quebec",
-    "Ahuntsic-Cartierville, Quebec",
-    "Verdun, Quebec",
-    "Rivière-des-Prairies–Pointe-aux-Trembles, Quebec"
+    "Pointe-Claire, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

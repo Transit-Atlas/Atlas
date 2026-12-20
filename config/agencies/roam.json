@@ -57,5 +57,10 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "07cd20d82d2dc6fe",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "888d0df8b108916c"
+  "lastProcessConfigKey": "888d0df8b108916c",
+  "cities": [
+    "Canmore, Alberta",
+    "Banff, Alberta",
+    "Improvement District No. 9 Banff, Alberta"
+  ]
 }

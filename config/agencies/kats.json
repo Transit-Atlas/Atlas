@@ -59,5 +59,8 @@
   "feedObtainedAt": "20261130",
   "lastTimetableKey": "dc08a09b682be38a",
   "timetableChangedAt": "20261130",
-  "lastProcessConfigKey": "45025850861706df"
+  "lastProcessConfigKey": "45025850861706df",
+  "cities": [
+    "Kingsport, Tennessee"
+  ]
 }

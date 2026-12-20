@@ -62,5 +62,10 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "b4109eecbea3463f",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "b29acbed52cbb0c0"
+  "lastProcessConfigKey": "b29acbed52cbb0c0",
+  "cities": [
+    "Centralia, Washington",
+    "Chehalis, Washington",
+    "Fords Prairie, Washington"
+  ]
 }

@@ -66,5 +66,10 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "3b74125eef574ba9",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "9ebd00e5f65f68c5"
+  "lastProcessConfigKey": "9ebd00e5f65f68c5",
+  "cities": [
+    "Vernon, British Columbia",
+    "Salmon Arm, British Columbia",
+    "Coldstream, British Columbia"
+  ]
 }

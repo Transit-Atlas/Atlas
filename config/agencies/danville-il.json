@@ -64,5 +64,9 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "9b5f2ed38895d9f9",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "1967ab6f27a509cb"
+  "lastProcessConfigKey": "1967ab6f27a509cb",
+  "cities": [
+    "Danville, Illinois",
+    "Tilton, Illinois"
+  ]
 }

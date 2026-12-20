@@ -66,5 +66,10 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "25a2818bc42134c5",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "44bfaf6719784ed3"
+  "lastProcessConfigKey": "44bfaf6719784ed3",
+  "cities": [
+    "Faribault, Minnesota",
+    "Northfield, Minnesota",
+    "Red Wing, Minnesota"
+  ]
 }

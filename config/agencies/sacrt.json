@@ -29,13 +29,8 @@
   "cities": [
     "Sacramento, California",
     "Arden-Arcade, California",
-    "Citrus Heights, California",
     "Rancho Cordova, California",
-    "West Sacramento, California",
-    "Carmichael, California",
-    "Elk Grove, California",
-    "Folsom, California",
-    "Davis, California"
+    "Carmichael, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270102-46ea2ee24b05d055",

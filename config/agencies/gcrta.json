@@ -24,10 +24,7 @@
   "lastFeedVersion": "2611a",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Cleveland, Ohio",
-    "Parma, Ohio",
-    "Lakewood, Ohio",
-    "Elyria, Ohio"
+    "Cleveland, Ohio"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-406/latest.zip",
   "lastFeedCheckAt": "20261215",

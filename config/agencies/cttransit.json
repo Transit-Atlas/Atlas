@@ -15,12 +15,13 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-02",
   "cities": [
+    "Hartford, Connecticut",
+    "New Haven, Connecticut",
     "Waterbury, Connecticut",
-    "Meriden, Connecticut",
+    "Stamford, Connecticut",
+    "East Hartford, Connecticut",
     "New Britain, Connecticut",
-    "Bristol, Connecticut",
-    "Hamden, Connecticut",
-    "Hartford, Connecticut"
+    "West Hartford, Connecticut"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

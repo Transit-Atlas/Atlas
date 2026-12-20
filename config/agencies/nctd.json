@@ -16,15 +16,13 @@
   "ntdId": "90030",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
-    "Vista, California",
-    "Escondido, California",
     "Oceanside, California",
+    "Escondido, California",
     "Carlsbad, California",
-    "Encinitas, California",
+    "Vista, California",
     "San Marcos, California",
-    "Mira Mesa, California",
-    "Temecula, California",
-    "Rancho Penasquitos, California"
+    "Encinitas, California",
+    "San Diego, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270131-c17a0dfa9ed36195",

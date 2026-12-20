@@ -74,5 +74,12 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "8ebec5dec674c5d2"
+  "lastProcessConfigKey": "8ebec5dec674c5d2",
+  "cities": [
+    "Canton, New York",
+    "Potsdam, New York",
+    "Massena, New York",
+    "Ogdensburg, New York",
+    "Gouverneur, New York"
+  ]
 }

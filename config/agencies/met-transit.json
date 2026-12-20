@@ -59,5 +59,9 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "5309f40bae612700",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "b5f73bf34a3c5b35"
+  "lastProcessConfigKey": "b5f73bf34a3c5b35",
+  "cities": [
+    "Waterloo, Iowa",
+    "Cedar Falls, Iowa"
+  ]
 }

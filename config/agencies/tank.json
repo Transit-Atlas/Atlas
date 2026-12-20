@@ -19,8 +19,9 @@
   "feedUrl": "https://tank.rideralerts.com/InfoPoint/GTFS-Zip.ashx",
   "cities": [
     "Covington, Kentucky",
+    "Florence, Kentucky",
     "Newport, Kentucky",
-    "Florence, Kentucky"
+    "Highland Heights, Kentucky"
   ],
   "feedQuality": {
     "status": "healthy",

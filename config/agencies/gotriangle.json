@@ -16,11 +16,11 @@
   "lastRefreshedAt": "2026-11-16",
   "cities": [
     "Durham, North Carolina",
-    "Cary, North Carolina",
-    "Chapel Hill, North Carolina",
-    "West Raleigh, North Carolina",
     "Raleigh, North Carolina",
-    "Burlington, North Carolina"
+    "Chapel Hill, North Carolina",
+    "Cary, North Carolina",
+    "Apex, North Carolina",
+    "Morrisville, North Carolina"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3183/latest.zip",
   "lastFeedCheckAt": "20261215",

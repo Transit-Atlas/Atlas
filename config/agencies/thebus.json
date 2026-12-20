@@ -15,7 +15,9 @@
   "ntdId": "90002",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Honolulu, Hawaii"
+    "Honolulu, Hawaii",
+    "East Honolulu, Hawaii",
+    "Pearl City, Hawaii"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

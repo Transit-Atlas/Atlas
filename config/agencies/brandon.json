@@ -54,5 +54,8 @@
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20261102",
   "lastRawArchiveKey": "20261227-a872dfcd53e86943",
-  "lastProcessConfigKey": "39851ab03a07e869"
+  "lastProcessConfigKey": "39851ab03a07e869",
+  "cities": [
+    "Brandon, Manitoba"
+  ]
 }

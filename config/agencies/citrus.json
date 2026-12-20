@@ -59,5 +59,11 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "a17c39cb94348aa9",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "e9e423ad8ecb5c4b"
+  "lastProcessConfigKey": "e9e423ad8ecb5c4b",
+  "cities": [
+    "Lakeland, Florida",
+    "Winter Haven, Florida",
+    "Bartow, Florida",
+    "Lake Wales, Florida"
+  ]
 }

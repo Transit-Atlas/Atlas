@@ -56,5 +56,10 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "423e96f9dbdba8ec",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "1ff51c3d35fe70cd"
+  "lastProcessConfigKey": "1ff51c3d35fe70cd",
+  "cities": [
+    "Framingham, Massachusetts",
+    "Marlborough, Massachusetts",
+    "Milford, Massachusetts"
+  ]
 }

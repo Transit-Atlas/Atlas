@@ -17,8 +17,7 @@
   ],
   "feedUrl": "https://mjcaction.com/MJC_GTFS_Public/sandusky_google_transit.zip",
   "cities": [
-    "Sandusky, Ohio",
-    "Huron, Ohio"
+    "Sandusky, Ohio"
   ],
   "feedQuality": {
     "status": "healthy",

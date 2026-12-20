@@ -68,5 +68,9 @@
       "date": "2026-12-10"
     }
   },
-  "lastProcessConfigKey": "83c55ee202c402d1"
+  "lastProcessConfigKey": "83c55ee202c402d1",
+  "cities": [
+    "Quinte West, Ontario",
+    "Prince Edward County, Ontario"
+  ]
 }

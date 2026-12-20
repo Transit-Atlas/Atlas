@@ -61,5 +61,12 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "cd458c06248796c2",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "61e73b67ef1df844"
+  "lastProcessConfigKey": "61e73b67ef1df844",
+  "cities": [
+    "Leominster, Massachusetts",
+    "Fitchburg, Massachusetts",
+    "Gardner, Massachusetts",
+    "Athol, Massachusetts",
+    "Worcester, Massachusetts"
+  ]
 }

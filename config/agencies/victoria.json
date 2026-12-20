@@ -14,8 +14,11 @@
   "lastRefreshedAt": "2026-12-15",
   "websiteUrl": "https://www.bctransit.com/",
   "cities": [
+    "Saanich, British Columbia",
     "Victoria, British Columbia",
-    "Saanich, British Columbia"
+    "Langford, British Columbia",
+    "Central Saanich, British Columbia",
+    "Colwood, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2571/latest.zip",
   "lastFeedCheckAt": "20261215",

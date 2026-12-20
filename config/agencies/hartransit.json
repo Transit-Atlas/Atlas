@@ -65,5 +65,9 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "d731df96a6427c39"
+  "lastProcessConfigKey": "d731df96a6427c39",
+  "cities": [
+    "Danbury, Connecticut",
+    "Bethel, Connecticut"
+  ]
 }

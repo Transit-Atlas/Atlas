@@ -22,9 +22,7 @@
   "cities": [
     "Abbotsford, British Columbia",
     "Chilliwack, British Columbia",
-    "Langley, British Columbia",
-    "Burnaby, British Columbia",
-    "New Westminster, British Columbia"
+    "Mission, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1991/latest.zip",
   "lastFeedCheckAt": "20261215",

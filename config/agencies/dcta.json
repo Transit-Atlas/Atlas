@@ -18,9 +18,7 @@
   ],
   "feedUrl": "https://gtfs.remix.com/dcta_denton_tx_us.zip",
   "cities": [
-    "Denton, Texas",
-    "Lewisville, Texas",
-    "Highland Village, Texas"
+    "Denton, Texas"
   ],
   "feedQuality": {
     "status": "healthy",

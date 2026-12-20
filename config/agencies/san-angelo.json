@@ -70,5 +70,8 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "a7e1a3056da245ab"
+  "lastProcessConfigKey": "a7e1a3056da245ab",
+  "cities": [
+    "San Angelo, Texas"
+  ]
 }

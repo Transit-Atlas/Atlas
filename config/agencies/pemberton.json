@@ -60,5 +60,11 @@
   "lastFeedContentKey": "ac6216e6c8400892",
   "lastTimetableKey": "5b1411e6aee63bdd",
   "timetableChangedAt": "20261123",
-  "lastProcessConfigKey": "a53843c01f9fdbff"
+  "lastProcessConfigKey": "a53843c01f9fdbff",
+  "cities": [
+    "Pemberton, British Columbia",
+    "Whistler, British Columbia",
+    "Mount Currie, British Columbia",
+    "Squamish-Lillooet C, British Columbia"
+  ]
 }

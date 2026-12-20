@@ -24,12 +24,11 @@
   "lastRefreshedAt": "2026-12-11",
   "websiteUrl": "http://www.panynj.gov/path/",
   "cities": [
-    "East Village, New York",
-    "Hoboken, New Jersey",
-    "Newark, New Jersey",
+    "Manhattan, New York",
     "Jersey City, New Jersey",
-    "Financial District, New York",
-    "New York City, New York"
+    "Harrison, New Jersey",
+    "Hoboken, New Jersey",
+    "Newark, New Jersey"
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270101-9846257d473d3c8b",

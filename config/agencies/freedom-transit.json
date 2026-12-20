@@ -11,7 +11,10 @@
   "feedUrl": "https://freedom.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://www.freedom-transit.org/",
   "cities": [
-    "Washington, Pennsylvania"
+    "Washington, Pennsylvania",
+    "Canonsburg, Pennsylvania",
+    "Pittsburgh, Pennsylvania",
+    "Houston, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",

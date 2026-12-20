@@ -21,16 +21,10 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-11",
   "cities": [
-    "White Plains, New York",
-    "Greenburgh, New York",
     "Yonkers, New York",
-    "Mount Vernon, New York",
     "New Rochelle, New York",
-    "Wakefield, New York",
-    "North Stamford, Connecticut",
-    "Danbury, Connecticut",
-    "The Bronx, New York",
-    "Kings Bridge, New York"
+    "Mount Vernon, New York",
+    "White Plains, New York"
   ],
   "timezone": "America/New_York",
   "lastFeedCheckAt": "20261215",

@@ -75,9 +75,7 @@
   "lastFeedVersion": "20261208",
   "lastRefreshedAt": "2026-12-11",
   "cities": [
-    "San Francisco, California",
-    "Daly City, California",
-    "Chinatown, California"
+    "San Francisco, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

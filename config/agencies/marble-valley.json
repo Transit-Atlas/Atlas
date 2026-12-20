@@ -67,5 +67,10 @@
     "name": "Vermont GTFS terms and guidelines",
     "checkedOn": "2026-12-10"
   },
-  "lastProcessConfigKey": "a8f712062ac8151d"
+  "lastProcessConfigKey": "a8f712062ac8151d",
+  "cities": [
+    "Rutland, Vermont",
+    "Killington Village, Vermont",
+    "Proctor, Vermont"
+  ]
 }

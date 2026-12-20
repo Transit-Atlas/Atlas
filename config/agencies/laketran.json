@@ -16,7 +16,13 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-410/latest.zip",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Cleveland, Ohio"
+    "Mentor, Ohio",
+    "Wickliffe, Ohio",
+    "Painesville, Ohio",
+    "Willoughby, Ohio",
+    "Cleveland, Ohio",
+    "Willowick, Ohio",
+    "Eastlake, Ohio"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

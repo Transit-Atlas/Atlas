@@ -60,5 +60,13 @@
   "lastServiceWeek": "0018713ac45771eb",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "f2c88d7347350ce2",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Manhattan, New York",
+    "Keansburg, New Jersey",
+    "Lakewood, New Jersey",
+    "Robertsville, New Jersey",
+    "West Freehold, New Jersey",
+    "Old Bridge, New Jersey"
+  ]
 }

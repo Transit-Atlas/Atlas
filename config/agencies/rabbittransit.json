@@ -60,5 +60,12 @@
   "feedObtainedAt": "20261215",
   "lastTimetableKey": "c070df6b53e7c804",
   "timetableChangedAt": "20261215",
-  "lastProcessConfigKey": "49342a86c73c8ffe"
+  "lastProcessConfigKey": "49342a86c73c8ffe",
+  "cities": [
+    "York, Pennsylvania",
+    "Hanover, Pennsylvania",
+    "Shiloh, Pennsylvania",
+    "Gettysburg, Pennsylvania",
+    "East York, Pennsylvania"
+  ]
 }

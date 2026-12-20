@@ -65,5 +65,10 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "46903678c60af2be"
+  "lastProcessConfigKey": "46903678c60af2be",
+  "cities": [
+    "Commerce, California",
+    "East Los Angeles, California",
+    "Bell Gardens, California"
+  ]
 }

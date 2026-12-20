@@ -44,5 +44,8 @@
   "lastFeedStart": "20260924",
   "lastTimetableKey": "ea9ee8b3174562ec",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "a1db9e32572df83c"
+  "lastProcessConfigKey": "a1db9e32572df83c",
+  "cities": [
+    "Brantford, Ontario"
+  ]
 }

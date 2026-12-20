@@ -83,5 +83,8 @@
     "credit": "powered by 511NY",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "c14738a4bb594628"
+  "lastProcessConfigKey": "c14738a4bb594628",
+  "cities": [
+    "Queens, New York"
+  ]
 }

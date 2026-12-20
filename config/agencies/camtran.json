@@ -11,7 +11,9 @@
   "feedUrl": "https://live.camtranbus.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://www.camtranbus.com/",
   "cities": [
-    "Johnstown, Pennsylvania"
+    "Johnstown, Pennsylvania",
+    "Southmont, Pennsylvania",
+    "Belmont, Pennsylvania"
   ],
   "feedQuality": {
     "status": "review",

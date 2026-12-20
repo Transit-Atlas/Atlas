@@ -52,5 +52,8 @@
   "lastFeedStart": "20250101",
   "lastTimetableKey": "e5b9ec993cbd1b36",
   "timetableChangedAt": "20250922",
-  "lastProcessConfigKey": "003018f1ddc17938"
+  "lastProcessConfigKey": "003018f1ddc17938",
+  "cities": [
+    "Sierra Vista, Arizona"
+  ]
 }

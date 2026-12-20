@@ -61,5 +61,9 @@
   "lastFeedContentKey": "095acc7f4768be56",
   "lastTimetableKey": "f96776bb71adb1a9",
   "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "29a63afcd19bccb6"
+  "lastProcessConfigKey": "29a63afcd19bccb6",
+  "cities": [
+    "Klamath Falls, Oregon",
+    "Altamont, Oregon"
+  ]
 }

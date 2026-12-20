@@ -64,5 +64,10 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "6a4ee90dba9b2cbe",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "d4998e9834344d5e"
+  "lastProcessConfigKey": "d4998e9834344d5e",
+  "cities": [
+    "Terrace, British Columbia",
+    "Kitimat, British Columbia",
+    "Kitimat-Stikine E, British Columbia"
+  ]
 }

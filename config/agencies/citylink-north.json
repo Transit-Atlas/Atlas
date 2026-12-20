@@ -17,8 +17,9 @@
   ],
   "feedUrl": "https://passio3.com/kootenai/passioTransit/gtfs/google_transit.zip",
   "cities": [
-    "Coeur d’Alene, Idaho",
-    "Post Falls, Idaho"
+    "Coeur d'Alene, Idaho",
+    "Post Falls, Idaho",
+    "Hayden, Idaho"
   ],
   "feedQuality": {
     "status": "review",

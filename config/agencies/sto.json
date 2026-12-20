@@ -32,11 +32,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-740/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Gatineau, Quebec",
-    "Aylmer, Quebec",
-    "Hull, Quebec",
-    "Orléans, Ontario",
-    "Ottawa, Ontario"
+    "Gatineau, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

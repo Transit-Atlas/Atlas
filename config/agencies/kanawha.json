@@ -58,5 +58,13 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "4629ae485e9d7744",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "13af731f19f0326f"
+  "lastProcessConfigKey": "13af731f19f0326f",
+  "cities": [
+    "Charleston, West Virginia",
+    "Nitro, West Virginia",
+    "South Charleston, West Virginia",
+    "St. Albans, West Virginia",
+    "Cross Lanes, West Virginia",
+    "Dunbar, West Virginia"
+  ]
 }

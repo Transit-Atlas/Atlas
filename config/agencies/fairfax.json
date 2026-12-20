@@ -39,14 +39,7 @@
   "lastFeedVersion": "S1000209",
   "lastRefreshedAt": "2026-11-23",
   "cities": [
-    "Reston, Virginia",
-    "Alexandria, Virginia",
-    "Arlington, Virginia",
-    "Centreville, Virginia",
-    "Dale City, Virginia",
-    "Bethesda, Maryland",
-    "Washington, District of Columbia",
-    "Downtown DC, District of Columbia"
+    "Reston, Virginia"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

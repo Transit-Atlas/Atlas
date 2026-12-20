@@ -29,11 +29,13 @@
   },
   "cities": [
     "Livermore, California",
-    "Fremont, California",
-    "Milpitas, California",
     "Santa Clara, California",
+    "Fremont, California",
+    "Lathrop, California",
+    "Pleasanton, California",
     "San Jose, California",
-    "Pleasanton, California"
+    "Stockton, California",
+    "Tracy, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

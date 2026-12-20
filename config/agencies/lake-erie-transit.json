@@ -52,5 +52,10 @@
   "lastServiceWeek": "d0a9f3ac5596c086",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "69a3c11a180c1b8b",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Monroe, Michigan",
+    "South Monroe, Michigan",
+    "West Monroe, Michigan"
+  ]
 }

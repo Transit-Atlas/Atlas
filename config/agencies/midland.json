@@ -55,5 +55,9 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "0a48f5d125d07839",
   "timetableChangedAt": "20261125",
-  "lastProcessConfigKey": "d805ded91dc9d3f4"
+  "lastProcessConfigKey": "d805ded91dc9d3f4",
+  "cities": [
+    "Midland, Ontario",
+    "Penetanguishene, Ontario"
+  ]
 }

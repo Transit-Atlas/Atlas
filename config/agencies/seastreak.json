@@ -52,5 +52,10 @@
   "lastServiceWeek": "cffd8bd783c351df",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "6cadcd4f7e1a9c14",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Manhattan, New York",
+    "Atlantic Highlands, New Jersey",
+    "Highlands, New Jersey"
+  ]
 }

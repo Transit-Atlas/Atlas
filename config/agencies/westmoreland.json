@@ -12,7 +12,11 @@
   "feedUrl": "https://wcta.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://www.westmorelandtransit.com/",
   "cities": [
-    "Greensburg, Pennsylvania"
+    "Greensburg, Pennsylvania",
+    "New Kensington, Pennsylvania",
+    "Jeannette, Pennsylvania",
+    "Pittsburgh, Pennsylvania",
+    "Mount Pleasant, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",

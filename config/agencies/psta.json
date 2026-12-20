@@ -16,12 +16,9 @@
   "websiteUrl": "http://www.psta.net",
   "cities": [
     "St. Petersburg, Florida",
-    "Pinellas Park, Florida",
-    "Largo, Florida",
     "Clearwater, Florida",
-    "Palm Harbor, Florida",
-    "Town 'n' Country, Florida",
-    "Tampa, Florida"
+    "Largo, Florida",
+    "Pinellas Park, Florida"
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270605-95e354fa400ebb92",

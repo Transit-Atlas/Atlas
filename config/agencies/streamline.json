@@ -70,5 +70,9 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "249da5e0373eca95"
+  "lastProcessConfigKey": "249da5e0373eca95",
+  "cities": [
+    "Bozeman, Montana",
+    "Belgrade, Montana"
+  ]
 }

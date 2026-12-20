@@ -51,5 +51,14 @@
   "lastFeedContentKey": "0c0f34ea658553c2",
   "lastTimetableKey": "f358a1631c6db762",
   "timetableChangedAt": "20261122",
-  "lastProcessConfigKey": "a216e7328ecda664"
+  "lastProcessConfigKey": "a216e7328ecda664",
+  "cities": [
+    "Gypsum, Colorado",
+    "Edwards, Colorado",
+    "Minturn, Colorado",
+    "Vail, Colorado",
+    "Leadville, Colorado",
+    "Avon, Colorado",
+    "Eagle, Colorado"
+  ]
 }

@@ -26,8 +26,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-724/latest.zip",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
-    "Burlington, Ontario",
-    "Hamilton, Ontario"
+    "Burlington, Ontario"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

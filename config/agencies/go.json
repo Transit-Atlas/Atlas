@@ -21,14 +21,8 @@
   "cities": [
     "Mississauga, Ontario",
     "Brampton, Ontario",
-    "Oshawa, Ontario",
-    "Halton Hills, Ontario",
-    "Richmond Hill, Ontario",
-    "Newmarket, Ontario",
-    "Guelph, Ontario",
-    "Caledon, Ontario",
-    "Pickering, Ontario",
-    "Barrie, Ontario"
+    "Toronto, Ontario",
+    "Halton Hills, Ontario"
   ],
   "timezone": "America/Toronto",
   "directionLabels": {

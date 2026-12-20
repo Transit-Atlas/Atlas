@@ -22,10 +22,9 @@
     -119.03
   ],
   "cities": [
-    "Richland, Washington",
-    "Tri-Cities, Washington",
     "Kennewick, Washington",
-    "Pasco, Washington"
+    "Pasco, Washington",
+    "Richland, Washington"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -66,5 +66,8 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "b762af22e1521645",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "f0e9147b70901174"
+  "lastProcessConfigKey": "f0e9147b70901174",
+  "cities": [
+    "Prince George, British Columbia"
+  ]
 }

@@ -66,5 +66,8 @@
   "feedObtainedAt": "20261213",
   "lastTimetableKey": "b810a90f77a3df83",
   "timetableChangedAt": "20261213",
-  "lastProcessConfigKey": "6576bfba46642a8e"
+  "lastProcessConfigKey": "6576bfba46642a8e",
+  "cities": [
+    "Mammoth Lakes, California"
+  ]
 }

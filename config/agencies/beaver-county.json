@@ -11,7 +11,12 @@
   "feedUrl": "https://bcta.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://bcta.com/",
   "cities": [
-    "Beaver County, Pennsylvania"
+    "Aliquippa, Pennsylvania",
+    "Ambridge, Pennsylvania",
+    "Beaver Falls, Pennsylvania",
+    "Beaver, Pennsylvania",
+    "Pittsburgh, Pennsylvania",
+    "New Brighton, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",

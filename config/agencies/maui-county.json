@@ -18,7 +18,15 @@
   "region": "Hawaii",
   "ntdId": "90241",
   "cities": [
-    "Maui County, Hawaii"
+    "Kahului, Hawaii",
+    "Kihei, Hawaii",
+    "Wailuku, Hawaii",
+    "Napili-Honokowai, Hawaii",
+    "Waihee-Waiehu, Hawaii",
+    "Kaanapali, Hawaii",
+    "Kula, Hawaii",
+    "Lahaina, Hawaii",
+    "Wailea, Hawaii"
   ],
   "timezone": "Pacific/Honolulu",
   "lastFeedExpiry": "20281208",

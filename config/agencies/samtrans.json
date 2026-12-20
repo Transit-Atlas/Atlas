@@ -30,13 +30,13 @@
   "mergeEquivalentShapeVariantsAllModes": true,
   "lastRefreshedAt": "2026-11-15",
   "cities": [
-    "South San Francisco, California",
-    "San Mateo, California",
     "Daly City, California",
     "Redwood City, California",
-    "Palo Alto, California",
-    "San Francisco, California",
-    "Chinatown, California"
+    "San Mateo, California",
+    "South San Francisco, California",
+    "Pacifica, California",
+    "Menlo Park, California",
+    "San Bruno, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

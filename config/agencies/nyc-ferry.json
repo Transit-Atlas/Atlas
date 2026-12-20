@@ -27,16 +27,9 @@
   "lastFeedVersion": "20261203",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "South Ozone Park, New York",
-    "Sheepshead Bay, New York",
-    "East Village, New York",
-    "Canarsie, New York",
-    "Financial District, New York",
-    "Chinatown, New York",
-    "Astoria, New York",
-    "Sunset Park, New York",
-    "Parkchester, New York",
-    "Park Slope, New York"
+    "Queens, New York",
+    "Manhattan, New York",
+    "Brooklyn, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

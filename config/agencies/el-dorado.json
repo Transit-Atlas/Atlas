@@ -64,5 +64,12 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "6008ee5a4411c6e1",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "9cded24863567355"
+  "lastProcessConfigKey": "9cded24863567355",
+  "cities": [
+    "Placerville, California",
+    "Sacramento, California",
+    "Diamond Springs, California",
+    "Pollock Pines, California",
+    "Cameron Park, California"
+  ]
 }

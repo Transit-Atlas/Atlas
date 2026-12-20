@@ -25,7 +25,10 @@
     -70.74
   ],
   "cities": [
-    "Haverhill, Massachusetts"
+    "Somersworth, New Hampshire",
+    "Dover, New Hampshire",
+    "Portsmouth, New Hampshire",
+    "Rochester, New Hampshire"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

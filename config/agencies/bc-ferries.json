@@ -60,5 +60,15 @@
   "lastFeedContentKey": "1f19cb836a1b425d",
   "lastTimetableKey": "092819472121e36f",
   "timetableChangedAt": "20261130",
-  "lastProcessConfigKey": "e3e8d789e3dd9baf"
+  "lastProcessConfigKey": "e3e8d789e3dd9baf",
+  "cities": [
+    "Nanaimo, British Columbia",
+    "Southern Gulf Islands, British Columbia",
+    "Comox Valley A, British Columbia",
+    "Bowen Island, British Columbia",
+    "North Cowichan, British Columbia",
+    "Saltspring Island, British Columbia",
+    "Strathcona C, British Columbia",
+    "Sunshine Coast A, British Columbia"
+  ]
 }

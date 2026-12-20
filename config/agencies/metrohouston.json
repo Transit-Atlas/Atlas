@@ -22,16 +22,7 @@
   "ntdId": "60008",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Houston, Texas",
-    "Alief, Texas",
-    "Missouri City, Texas",
-    "Pasadena, Texas",
-    "Spring, Texas",
-    "Pearland, Texas",
-    "Atascocita, Texas",
-    "Cypress, Texas",
-    "League City, Texas",
-    "Baytown, Texas"
+    "Houston, Texas"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2060/latest.zip",
   "lastFeedCheckAt": "20261215",

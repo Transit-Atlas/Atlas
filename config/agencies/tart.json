@@ -57,5 +57,15 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "7c30158d9f685db5",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "7fdba574c3ad6e35"
+  "lastProcessConfigKey": "7fdba574c3ad6e35",
+  "cities": [
+    "Truckee, California",
+    "Incline Village, Nevada",
+    "Sunnyside-Tahoe City, California",
+    "Kings Beach, California",
+    "Tahoe Vista, California",
+    "Tahoma, California",
+    "Carnelian Bay, California",
+    "Dollar Point, California"
+  ]
 }

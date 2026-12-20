@@ -56,5 +56,10 @@
   "lastServiceWeek": "54101c4805d89026",
   "feedObtainedAt": "20261127",
   "lastProcessConfigKey": "1f8e1d5e7a54040d",
-  "heldFeedStart": "20261220"
+  "heldFeedStart": "20261220",
+  "cities": [
+    "Chico, California",
+    "Oroville, California",
+    "Paradise, California"
+  ]
 }

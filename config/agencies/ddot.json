@@ -18,15 +18,7 @@
   "lastRefreshedAt": "2026-11-02",
   "websiteUrl": "https://DetroitMI.gov/DDOT",
   "cities": [
-    "Detroit, Michigan",
-    "Dearborn, Michigan",
-    "Southfield, Michigan",
-    "Warren, Michigan",
-    "Royal Oak, Michigan",
-    "Dearborn Heights, Michigan",
-    "Saint Clair Shores, Michigan",
-    "Livonia, Michigan",
-    "Windsor, Ontario"
+    "Detroit, Michigan"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-464/latest.zip",
   "lastFeedCheckAt": "20261215",

@@ -52,5 +52,11 @@
   "lastFeedStart": "20210101",
   "lastTimetableKey": "809ea2441b8bf5b4",
   "timetableChangedAt": "20231228",
-  "lastProcessConfigKey": "59680a2ebcd54544"
+  "lastProcessConfigKey": "59680a2ebcd54544",
+  "cities": [
+    "Morgantown, West Virginia",
+    "Westover, West Virginia",
+    "Granville, West Virginia",
+    "Brookhaven, West Virginia"
+  ]
 }

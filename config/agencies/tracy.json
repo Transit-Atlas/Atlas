@@ -57,5 +57,8 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "8ef311af3324155c",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "d07eb8969659cee8"
+  "lastProcessConfigKey": "d07eb8969659cee8",
+  "cities": [
+    "Tracy, California"
+  ]
 }

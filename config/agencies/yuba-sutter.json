@@ -66,5 +66,13 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "96d49f8ef64dbea2",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "077be9974ff232a8"
+  "lastProcessConfigKey": "077be9974ff232a8",
+  "cities": [
+    "Yuba City, California",
+    "Marysville, California",
+    "Sacramento, California",
+    "Olivehurst, California",
+    "Live Oak, California",
+    "Linda, California"
+  ]
 }

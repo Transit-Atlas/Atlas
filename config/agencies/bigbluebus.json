@@ -15,11 +15,8 @@
   "ntdId": "90008",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Santa Monica, California",
-    "Mid-City, California",
-    "Inglewood, California",
     "Los Angeles, California",
-    "Koreatown, California"
+    "Santa Monica, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-37/latest.zip",
   "lastFeedCheckAt": "20261215",

@@ -54,5 +54,9 @@
   "lastFeedStart": "20260115",
   "lastTimetableKey": "d6bb6a721567ab02",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "cfa0c8733bfb1164"
+  "lastProcessConfigKey": "cfa0c8733bfb1164",
+  "cities": [
+    "Fredericksburg, Virginia",
+    "England Run, Virginia"
+  ]
 }

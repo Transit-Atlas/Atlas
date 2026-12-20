@@ -53,5 +53,11 @@
   "lastServiceWeek": "bdfe679a202a4b4d",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "16881abf7f7f985b",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Wenatchee, Washington",
+    "East Wenatchee, Washington",
+    "Chelan, Washington",
+    "Entiat, Washington"
+  ]
 }

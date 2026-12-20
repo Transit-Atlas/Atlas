@@ -16,16 +16,8 @@
   "mergeIdenticalShapeIds": true,
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Waukegan, Illinois",
-    "Des Plaines, Illinois",
-    "Skokie, Illinois",
-    "Berwyn, Illinois",
     "Joliet, Illinois",
-    "Oak Lawn, Illinois",
-    "Elgin, Illinois",
-    "Oak Park, Illinois",
-    "Tinley Park, Illinois",
-    "Wheaton, Illinois"
+    "Chicago, Illinois"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

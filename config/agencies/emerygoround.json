@@ -58,5 +58,8 @@
   "timetableChangedAt": "20260114",
   "lastRawArchiveKey": "20271127-0edfb39b71c51ff5",
   "lastFeedContentKey": "6593cde937419aa4",
-  "lastProcessConfigKey": "0256dd0a0ed56639"
+  "lastProcessConfigKey": "0256dd0a0ed56639",
+  "cities": [
+    "Emeryville, California"
+  ]
 }

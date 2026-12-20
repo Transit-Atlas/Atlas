@@ -64,5 +64,13 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "69d55576e5f5c77c",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "cb39754ce38ddf3b"
+  "lastProcessConfigKey": "cb39754ce38ddf3b",
+  "cities": [
+    "Greensboro, North Carolina",
+    "High Point, North Carolina",
+    "Winston-Salem, North Carolina",
+    "Chapel Hill, North Carolina",
+    "Asheboro, North Carolina",
+    "Kernersville, North Carolina"
+  ]
 }

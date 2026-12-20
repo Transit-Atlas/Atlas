@@ -22,7 +22,11 @@
   "lastFeedVersion": "12-14-26  02:35",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Medford, Oregon"
+    "Medford, Oregon",
+    "Ashland, Oregon",
+    "Central Point, Oregon",
+    "White City, Oregon",
+    "Phoenix, Oregon"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

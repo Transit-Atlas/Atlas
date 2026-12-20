@@ -21,9 +21,12 @@
   "lastFeedVersion": "S1000138",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Greenburgh, New York",
     "White Plains, New York",
-    "Paterson, New Jersey"
+    "Tarrytown, New York",
+    "Nyack, New York",
+    "Airmont, New York",
+    "Nanuet, New York",
+    "West Nyack, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

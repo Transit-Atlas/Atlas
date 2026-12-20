@@ -22,12 +22,16 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Dale City, Virginia",
-    "Centreville, Virginia",
     "Alexandria, Virginia",
-    "Downtown DC, District of Columbia",
+    "Manassas, Virginia",
     "Washington, District of Columbia",
-    "Arlington, Virginia"
+    "Woodbridge, Virginia",
+    "Arlington, Virginia",
+    "Burke Centre, Virginia",
+    "Burke, Virginia",
+    "Franconia, Virginia",
+    "Fredericksburg, Virginia",
+    "Lorton, Virginia"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

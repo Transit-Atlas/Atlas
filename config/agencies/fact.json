@@ -11,7 +11,10 @@
   "feedUrl": "https://fact.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://factbus.com/",
   "cities": [
-    "Uniontown, Pennsylvania"
+    "Uniontown, Pennsylvania",
+    "Connellsville, Pennsylvania",
+    "Brownsville, Pennsylvania",
+    "Pittsburgh, Pennsylvania"
   ],
   "feedQuality": {
     "status": "review",

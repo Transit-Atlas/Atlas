@@ -66,5 +66,13 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "e212efd9d3442a57",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "a255fc1879cae148"
+  "lastProcessConfigKey": "a255fc1879cae148",
+  "cities": [
+    "Exmore, Virginia",
+    "Onley, Virginia",
+    "Onancock, Virginia",
+    "Accomac, Virginia",
+    "Cape Charles, Virginia",
+    "Chincoteague, Virginia"
+  ]
 }

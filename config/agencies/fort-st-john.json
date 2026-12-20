@@ -58,5 +58,8 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "50590b0b7ed92ec8",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "cdebcf7bf527fa05"
+  "lastProcessConfigKey": "cdebcf7bf527fa05",
+  "cities": [
+    "Fort St. John, British Columbia"
+  ]
 }

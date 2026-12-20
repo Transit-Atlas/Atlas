@@ -20,8 +20,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-717/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Winnipeg, Manitoba",
-    "Fort Garry South, Manitoba"
+    "Winnipeg, Manitoba"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -60,5 +60,10 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "35fd2b433945e167",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "e91a9d22a3233368"
+  "lastProcessConfigKey": "e91a9d22a3233368",
+  "cities": [
+    "Meadville, Pennsylvania",
+    "Oil City, Pennsylvania",
+    "Franklin, Pennsylvania"
+  ]
 }

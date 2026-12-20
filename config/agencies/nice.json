@@ -29,15 +29,9 @@
   "lastFeedVersion": "",
   "lastRefreshedAt": "2026-11-23",
   "cities": [
-    "Hempstead, New York",
-    "Levittown, New York",
-    "Queens Village, New York",
-    "Bayside, New York",
-    "South Ozone Park, New York",
-    "New Rochelle, New York",
-    "Jamaica, New York",
-    "Briarwood, New York",
-    "Corona, New York"
+    "Queens, New York",
+    "Uniondale, New York",
+    "Hempstead, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

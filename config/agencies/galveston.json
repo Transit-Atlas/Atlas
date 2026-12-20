@@ -59,5 +59,8 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "31a23e8faed52cd4",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "17bd344a49455d8e"
+  "lastProcessConfigKey": "17bd344a49455d8e",
+  "cities": [
+    "Galveston, Texas"
+  ]
 }

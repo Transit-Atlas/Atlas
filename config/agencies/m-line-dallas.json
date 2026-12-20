@@ -53,5 +53,8 @@
   "lastServiceWeek": "382fd5d171a632a2",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "230c44003dd44324",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Dallas, Texas"
+  ]
 }

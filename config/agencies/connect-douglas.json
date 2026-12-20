@@ -63,5 +63,9 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "7cc20ca261bc75c3"
+  "lastProcessConfigKey": "7cc20ca261bc75c3",
+  "cities": [
+    "Douglasville, Georgia",
+    "Lithia Springs, Georgia"
+  ]
 }

@@ -58,5 +58,8 @@
   "lastServiceWeek": "0a1c8cfb2fcbdec8",
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "b3814385800df7f5",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "cities": [
+    "Columbia, Missouri"
+  ]
 }

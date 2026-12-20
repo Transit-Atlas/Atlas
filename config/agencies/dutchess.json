@@ -22,7 +22,10 @@
   "lastFeedVersion": "144",
   "lastRefreshedAt": "2026-11-15",
   "cities": [
-    "Danbury, Connecticut"
+    "Poughkeepsie, New York",
+    "Beacon, New York",
+    "Fairview, New York",
+    "Arlington, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

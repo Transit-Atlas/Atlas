@@ -28,12 +28,12 @@
   "lastFeedVersion": "2026-12-07",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Chinatown, California",
-    "Oakland, California",
     "Alameda, California",
+    "San Francisco, California",
+    "Oakland, California",
     "Vallejo, California",
-    "South San Francisco, California",
-    "Richmond, California"
+    "Richmond, California",
+    "South San Francisco, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -53,5 +53,8 @@
   "lastFeedStart": "20261015",
   "lastTimetableKey": "61b2dae91bff21bc",
   "timetableChangedAt": "20261015",
-  "lastProcessConfigKey": "a259f181e5675dd3"
+  "lastProcessConfigKey": "a259f181e5675dd3",
+  "cities": [
+    "Ellensburg, Washington"
+  ]
 }

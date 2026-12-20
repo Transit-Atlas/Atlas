@@ -28,16 +28,8 @@
   "lastFeedVersion": "20261009",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Bushwick, New York",
-    "Park Slope, New York",
-    "Flatlands, New York",
-    "Borough Park, New York",
-    "Brownsville, New York",
-    "Bensonhurst, New York",
-    "Sunset Park, New York",
-    "Flatbush, New York",
-    "Ridgewood, New York",
-    "East New York, New York"
+    "Brooklyn, New York",
+    "Queens, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

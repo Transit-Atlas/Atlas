@@ -11,8 +11,11 @@
   "feedUrl": "https://mmvta.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://www.mmvta.com/",
   "cities": [
+    "Bethel Park, Pennsylvania",
     "Monessen, Pennsylvania",
-    "Charleroi, Pennsylvania"
+    "Donora, Pennsylvania",
+    "Monongahela, Pennsylvania",
+    "Pittsburgh, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",

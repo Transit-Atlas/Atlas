@@ -22,16 +22,11 @@
   "ntdId": "90136",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
-    "Deer Valley, Arizona",
-    "Encanto, Arizona",
-    "Scottsdale, Arizona",
-    "Central City, Arizona",
-    "Maryvale, Arizona",
-    "Tempe Junction, Arizona",
-    "Glendale, Arizona",
-    "Alhambra, Arizona",
+    "Phoenix, Arizona",
+    "Tempe, Arizona",
     "Mesa, Arizona",
-    "Ahwatukee Foothills, Arizona"
+    "Glendale, Arizona",
+    "Scottsdale, Arizona"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

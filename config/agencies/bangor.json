@@ -75,5 +75,11 @@
   },
   "noFeedEndRolling": true,
   "noFeedEnd": true,
-  "lastProcessConfigKey": "7c9a59aab8fbd776"
+  "lastProcessConfigKey": "7c9a59aab8fbd776",
+  "cities": [
+    "Bangor, Maine",
+    "Orono, Maine",
+    "Brewer, Maine",
+    "Hampden, Maine"
+  ]
 }

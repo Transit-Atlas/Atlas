@@ -29,16 +29,12 @@
     "checkedOn": "2026-11-21"
   },
   "cities": [
-    "Berkeley, California",
     "Oakland, California",
-    "San Leandro, California",
-    "Richmond, California",
-    "Alameda, California",
+    "Berkeley, California",
     "Fremont, California",
     "Hayward, California",
-    "Union City, California",
-    "Castro Valley, California",
-    "Milpitas, California"
+    "Richmond, California",
+    "San Leandro, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

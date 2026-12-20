@@ -22,7 +22,8 @@
     "checkedOn": "2026-11-21"
   },
   "cities": [
-    "Green Bay, Wisconsin"
+    "Green Bay, Wisconsin",
+    "Ashwaubenon, Wisconsin"
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270504-d5d48c92ada10942",

@@ -66,5 +66,8 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "92f5f621189b54a6"
+  "lastProcessConfigKey": "92f5f621189b54a6",
+  "cities": [
+    "Rouyn-Noranda, Quebec"
+  ]
 }

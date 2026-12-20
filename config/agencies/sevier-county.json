@@ -52,5 +52,8 @@
   "lastFeedContentKey": "5c8ba89d9b25479c",
   "lastTimetableKey": "d3383d5b6c27ea9c",
   "timetableChangedAt": "20261123",
-  "lastProcessConfigKey": "e6e420c29bc67608"
+  "lastProcessConfigKey": "e6e420c29bc67608",
+  "cities": [
+    "Gatlinburg, Tennessee"
+  ]
 }

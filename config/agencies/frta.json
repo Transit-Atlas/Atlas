@@ -59,5 +59,13 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "f84074da1d9cba89",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "94af09eec59c2f82"
+  "lastProcessConfigKey": "94af09eec59c2f82",
+  "cities": [
+    "Greenfield, Massachusetts",
+    "Turners Falls, Massachusetts",
+    "South Deerfield, Massachusetts",
+    "Orange, Massachusetts",
+    "Northampton, Massachusetts",
+    "Shelburne Falls, Massachusetts"
+  ]
 }

@@ -29,10 +29,14 @@
   "lastFeedVersion": "20261125",
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "Santa Rosa, California",
+    "Novato, California",
     "Petaluma, California",
     "San Rafael, California",
-    "Novato, California"
+    "Santa Rosa, California",
+    "Cotati, California",
+    "Larkspur, California",
+    "Rohnert Park, California",
+    "Windsor, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

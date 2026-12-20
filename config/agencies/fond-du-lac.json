@@ -66,5 +66,8 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "51f89363f4bfedc1"
+  "lastProcessConfigKey": "51f89363f4bfedc1",
+  "cities": [
+    "Fond du Lac, Wisconsin"
+  ]
 }

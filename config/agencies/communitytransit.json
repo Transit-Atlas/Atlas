@@ -24,14 +24,12 @@
   "lastFeedVersion": "20261130-20270326",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Shoreline, Washington",
+    "Lynnwood, Washington",
     "Marysville, Washington",
-    "Everett, Washington",
-    "Kirkland, Washington",
-    "Seattle, Washington",
-    "Redmond, Washington",
-    "Bellevue, Washington",
-    "Sammamish, Washington"
+    "Edmonds, Washington",
+    "Bothell, Washington",
+    "Mountlake Terrace, Washington",
+    "Everett, Washington"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

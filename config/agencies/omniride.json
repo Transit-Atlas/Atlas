@@ -22,11 +22,14 @@
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Dale City, Virginia",
-    "Centreville, Virginia",
+    "Manassas, Virginia",
+    "Montclair, Virginia",
     "Washington, District of Columbia",
-    "Downtown DC, District of Columbia",
-    "Arlington, Virginia",
-    "Alexandria, Virginia"
+    "Potomac Mills, Virginia",
+    "Woodbridge, Virginia",
+    "Lake Ridge, Virginia",
+    "Cherry Hill, Virginia",
+    "Leesylvania, Virginia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1156/latest.zip",
   "lastFeedCheckAt": "20261215",

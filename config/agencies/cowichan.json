@@ -21,9 +21,12 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2528/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Saanich, British Columbia",
-    "Nanaimo, British Columbia",
-    "Victoria, British Columbia"
+    "North Cowichan, British Columbia",
+    "Ladysmith, British Columbia",
+    "Cowichan Valley B, British Columbia",
+    "Cowichan Valley E, British Columbia",
+    "Cowichan Valley A, British Columbia",
+    "Duncan, British Columbia"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

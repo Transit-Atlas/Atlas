@@ -27,8 +27,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-759/latest.zip",
   "lastRefreshedAt": "2026-12-11",
   "cities": [
-    "Milton, Ontario",
-    "Brampton, Ontario"
+    "Milton, Ontario"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

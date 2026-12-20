@@ -28,12 +28,11 @@
   "lastFeedVersion": null,
   "gtfsFares": true,
   "cities": [
-    "Saint-Hyacinthe, Quebec",
-    "Longueuil, Quebec",
+    "Saint-Basile-le-Grand, Quebec",
     "Beloeil, Quebec",
-    "McMasterville, Quebec",
     "Mont-Saint-Hilaire, Quebec",
-    "Saint-Basile-le-Grand, Quebec"
+    "Otterburn Park, Quebec",
+    "Saint-Hyacinthe, Quebec"
   ],
   "timezone": "America/Montreal",
   "lastFeedCheckAt": "20261215",

@@ -21,9 +21,14 @@
   "ntdId": "90079",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Cathedral City, California",
+    "Palm Springs, California",
     "Indio, California",
-    "Palm Desert, California"
+    "Cathedral City, California",
+    "La Quinta, California",
+    "Palm Desert, California",
+    "Desert Hot Springs, California",
+    "Rancho Mirage, California",
+    "Coachella, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

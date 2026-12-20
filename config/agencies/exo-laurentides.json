@@ -29,13 +29,13 @@
   "gtfsFares": true,
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Saint-Louis-de-Terrebonne, Quebec",
     "Saint-Jérôme, Quebec",
-    "Pierrefonds-Roxboro, Quebec",
-    "Pierrefonds, Quebec",
-    "Chomedey, Quebec",
-    "Terrebonne, Quebec",
-    "Laval, Quebec"
+    "Saint-Eustache, Quebec",
+    "Blainville, Quebec",
+    "Boisbriand, Quebec",
+    "Sainte-Thérèse, Quebec",
+    "Rosemère, Quebec",
+    "Mirabel, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -53,5 +53,8 @@
   "timetableChangedAt": "20261109",
   "lastRawArchiveKey": "20280131-7af9779c869ff015",
   "lastFeedContentKey": "d44f1fb6f795182d",
-  "lastProcessConfigKey": "0aa11c69e4134f25"
+  "lastProcessConfigKey": "0aa11c69e4134f25",
+  "cities": [
+    "Galesburg, Illinois"
+  ]
 }

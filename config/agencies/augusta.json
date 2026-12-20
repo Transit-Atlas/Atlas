@@ -49,5 +49,8 @@
   "lastServiceWeek": "bcf1ed9db4941d48",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261024",
-  "lastProcessConfigKey": "ffafa5ca17b3b24f"
+  "lastProcessConfigKey": "ffafa5ca17b3b24f",
+  "cities": [
+    "Augusta, Georgia"
+  ]
 }

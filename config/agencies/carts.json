@@ -57,5 +57,11 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "53a90fb554109503",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "727235606430f20f"
+  "lastProcessConfigKey": "727235606430f20f",
+  "cities": [
+    "Jamestown, New York",
+    "Dunkirk, New York",
+    "Falconer, New York",
+    "Lakewood, New York"
+  ]
 }

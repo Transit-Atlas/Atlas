@@ -59,5 +59,9 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "b042425779cd65bf",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "fc236ae936056b8a"
+  "lastProcessConfigKey": "fc236ae936056b8a",
+  "cities": [
+    "Mankato, Minnesota",
+    "North Mankato, Minnesota"
+  ]
 }

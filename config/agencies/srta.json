@@ -58,5 +58,9 @@
   "feedObtainedAt": "20261216",
   "lastTimetableKey": "c90f388e5eb4a8ab",
   "timetableChangedAt": "20261216",
-  "lastProcessConfigKey": "24d6bb6d59e7a6f0"
+  "lastProcessConfigKey": "24d6bb6d59e7a6f0",
+  "cities": [
+    "Fall River, Massachusetts",
+    "New Bedford, Massachusetts"
+  ]
 }

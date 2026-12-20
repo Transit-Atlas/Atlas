@@ -16,8 +16,7 @@
   "ntdId": "90027",
   "lastRefreshedAt": "2026-11-12",
   "cities": [
-    "Fresno, California",
-    "Clovis, California"
+    "Fresno, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-90/latest.zip",
   "lastFeedCheckAt": "20261215",

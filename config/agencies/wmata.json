@@ -36,16 +36,8 @@
     "checkedOn": "2026-11-21"
   },
   "cities": [
-    "Downtown DC, District of Columbia",
-    "Silver Spring, Maryland",
-    "Arlington, Virginia",
-    "Alexandria, Virginia",
-    "Bowie, Maryland",
     "Washington, District of Columbia",
-    "Bethesda, Maryland",
-    "Rockville, Maryland",
-    "Centreville, Virginia",
-    "Reston, Virginia"
+    "Arlington, Virginia"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

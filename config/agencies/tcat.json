@@ -54,5 +54,14 @@
   "lastTimetableKey": "2deee704057f86fe",
   "timetableChangedAt": "20260922",
   "lastProcessConfigKey": "0e34ce8dab59bd00",
-  "heldFeedStart": "20261220"
+  "heldFeedStart": "20261220",
+  "cities": [
+    "Ithaca, New York",
+    "East Ithaca, New York",
+    "Lansing, New York",
+    "Northwest Ithaca, New York",
+    "Cayuga Heights, New York",
+    "Northeast Ithaca, New York",
+    "South Hill, New York"
+  ]
 }

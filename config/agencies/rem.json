@@ -27,14 +27,11 @@
   "gtfsFares": true,
   "lastRefreshedAt": "2026-12-11",
   "cities": [
-    "Pierrefonds-Roxboro, Quebec",
-    "Saint-Laurent, Quebec",
+    "Montréal, Quebec",
     "Brossard, Quebec",
-    "Pierrefonds, Quebec",
-    "Ville-Marie, Quebec",
-    "Chomedey, Quebec",
-    "Verdun, Quebec",
-    "Montréal, Quebec"
+    "Deux-Montagnes, Quebec",
+    "Laval, Quebec",
+    "Pointe-Claire, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

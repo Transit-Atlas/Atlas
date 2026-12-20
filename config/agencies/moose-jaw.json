@@ -60,5 +60,8 @@
       "issue": "CIV-6258",
       "date": "2026-12-16"
     }
-  }
+  },
+  "cities": [
+    "Moose Jaw, Saskatchewan"
+  ]
 }

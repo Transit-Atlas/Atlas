@@ -19,12 +19,10 @@
   "websiteUrl": "http://vvta.org/",
   "cities": [
     "Victorville, California",
-    "Hesperia, California",
     "Apple Valley, California",
-    "San Bernardino, California",
-    "Fontana, California",
-    "Colton, California",
-    "Rancho Cucamonga, California"
+    "Hesperia, California",
+    "Barstow, California",
+    "Adelanto, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270102-cbdd2274398b8758",

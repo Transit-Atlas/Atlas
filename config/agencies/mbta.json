@@ -66,16 +66,8 @@
   "gtfsFares": true,
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Dorchester, Massachusetts",
-    "Brookline, Massachusetts",
-    "Quincy, Massachusetts",
-    "Medford, Massachusetts",
-    "Malden, Massachusetts",
-    "Lynn, Massachusetts",
-    "Waltham, Massachusetts",
-    "Revere, Massachusetts",
-    "Newton, Massachusetts",
-    "Cambridge, Massachusetts"
+    "Boston, Massachusetts",
+    "Quincy, Massachusetts"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -21,9 +21,10 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-538/latest.zip",
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "West Albany, New York",
+    "Albany, New York",
+    "Troy, New York",
     "Schenectady, New York",
-    "Albany, New York"
+    "Amsterdam, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

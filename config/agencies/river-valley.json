@@ -59,5 +59,12 @@
   "lastTimetableKey": "1ab1debe1550fe86",
   "timetableChangedAt": "20261215",
   "lastProcessConfigKey": "deaf008e3a40e0c8",
-  "nextResumeDate": "20270111"
+  "nextResumeDate": "20270111",
+  "cities": [
+    "Williamsport, Pennsylvania",
+    "Kenmar, Pennsylvania",
+    "South Williamsport, Pennsylvania",
+    "Montoursville, Pennsylvania",
+    "Garden View, Pennsylvania"
+  ]
 }

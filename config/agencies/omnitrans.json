@@ -17,14 +17,9 @@
   "cities": [
     "San Bernardino, California",
     "Fontana, California",
-    "Rialto, California",
-    "Rancho Cucamonga, California",
-    "Colton, California",
     "Ontario, California",
-    "Redlands, California",
-    "Highland, California",
-    "Upland, California",
-    "Chino, California"
+    "Rancho Cucamonga, California",
+    "Rialto, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-97/latest.zip",
   "lastFeedCheckAt": "20261215",

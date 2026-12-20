@@ -67,5 +67,16 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "43a6f27a7786af78",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "e7d423cd5b97eb97"
+  "lastProcessConfigKey": "e7d423cd5b97eb97",
+  "cities": [
+    "El Portal, California",
+    "Mammoth Lakes, California",
+    "Yosemite Valley, California",
+    "Mariposa, California",
+    "Midpines, California",
+    "Coarsegold, California",
+    "Fresno, California",
+    "Lee Vining, California",
+    "Merced, California"
+  ]
 }

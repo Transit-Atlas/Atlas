@@ -71,5 +71,10 @@
       "date": "2026-12-07"
     }
   ],
-  "lastProcessConfigKey": "7d99ec8e266da75b"
+  "lastProcessConfigKey": "7d99ec8e266da75b",
+  "cities": [
+    "Barnstable Town, Massachusetts",
+    "South Yarmouth, Massachusetts",
+    "Orleans, Massachusetts"
+  ]
 }

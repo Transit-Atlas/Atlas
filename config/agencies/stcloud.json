@@ -66,5 +66,11 @@
       "date": "2026-11-22"
     }
   },
-  "lastProcessConfigKey": "abc92e379e8d3f40"
+  "lastProcessConfigKey": "abc92e379e8d3f40",
+  "cities": [
+    "St. Cloud, Minnesota",
+    "Sauk Rapids, Minnesota",
+    "Waite Park, Minnesota",
+    "Sartell, Minnesota"
+  ]
 }

@@ -28,16 +28,7 @@
   "lastFeedVersion": "20261009",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "East Village, New York",
-    "Manhattan, New York",
-    "Harlem, New York",
-    "Upper West Side, New York",
-    "Morningside Heights, New York",
-    "Washington Heights, New York",
-    "East Harlem, New York",
-    "Chinatown, New York",
-    "New York City, New York",
-    "Financial District, New York"
+    "Manhattan, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -22,13 +22,7 @@
   "pageTitleQualifier": "Bus, Metro and Light Rail",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Baltimore, Maryland",
-    "Towson, Maryland",
-    "Dundalk, Maryland",
-    "Ellicott City, Maryland",
-    "Glen Burnie, Maryland",
-    "Bowie, Maryland",
-    "Columbia, Maryland"
+    "Baltimore, Maryland"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

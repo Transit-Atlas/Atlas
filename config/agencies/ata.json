@@ -20,10 +20,11 @@
   "feedUrl": "https://rideata.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "cities": [
     "Bradford, Pennsylvania",
-    "Clearfield, Pennsylvania",
     "DuBois, Pennsylvania",
-    "Emporium, Pennsylvania",
+    "Clearfield, Pennsylvania",
     "Punxsutawney, Pennsylvania",
+    "Clarion, Pennsylvania",
+    "Reynoldsville, Pennsylvania",
     "St. Marys, Pennsylvania"
   ],
   "timezone": "America/New_York",

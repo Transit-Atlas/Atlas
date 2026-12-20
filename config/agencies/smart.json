@@ -18,16 +18,10 @@
   "lastRefreshedAt": "2026-11-02",
   "websiteUrl": "https://smartbus.org",
   "cities": [
-    "Royal Oak, Michigan",
-    "Southfield, Michigan",
-    "Saint Clair Shores, Michigan",
-    "Taylor, Michigan",
+    "Detroit, Michigan",
     "Warren, Michigan",
-    "Clinton Township, Michigan",
-    "Pontiac, Michigan",
-    "Dearborn Heights, Michigan",
-    "Troy, Michigan",
-    "Farmington Hills, Michigan"
+    "Southfield, Michigan",
+    "St. Clair Shores, Michigan"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-414/latest.zip",
   "lastFeedCheckAt": "20261215",

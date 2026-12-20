@@ -69,5 +69,8 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "1353b5c14cc20687"
+  "lastProcessConfigKey": "1353b5c14cc20687",
+  "cities": [
+    "Watertown, New York"
+  ]
 }

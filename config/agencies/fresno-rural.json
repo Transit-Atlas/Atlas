@@ -66,5 +66,15 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "3d5ef80d8db73a7f",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "d4fdaf4d3b358b2a"
+  "lastProcessConfigKey": "d4fdaf4d3b358b2a",
+  "cities": [
+    "Fresno, California",
+    "Sanger, California",
+    "Mendota, California",
+    "Coalinga, California",
+    "Firebaugh, California",
+    "Parlier, California",
+    "Reedley, California",
+    "Selma, California"
+  ]
 }

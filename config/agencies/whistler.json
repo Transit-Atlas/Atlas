@@ -59,5 +59,8 @@
   "lastFeedContentKey": "52e9f86163037c24",
   "lastTimetableKey": "a2695406c4bd95aa",
   "timetableChangedAt": "20261130",
-  "lastProcessConfigKey": "4e912cec44dd1b51"
+  "lastProcessConfigKey": "4e912cec44dd1b51",
+  "cities": [
+    "Whistler, British Columbia"
+  ]
 }

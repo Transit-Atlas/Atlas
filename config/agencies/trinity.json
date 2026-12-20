@@ -56,5 +56,13 @@
   "lastFeedStart": "20260202",
   "lastTimetableKey": "e140500f3eaa7d93",
   "timetableChangedAt": "20261007",
-  "lastProcessConfigKey": "16d0cce3cbfa2663"
+  "lastProcessConfigKey": "16d0cce3cbfa2663",
+  "cities": [
+    "Hayfork, California",
+    "Weaverville, California",
+    "Junction City, California",
+    "Douglas City, California",
+    "Willow Creek, California",
+    "Burnt Ranch, California"
+  ]
 }

@@ -34,16 +34,9 @@
   "ntdId": "40034",
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "North Miami, Florida",
-    "Allapattah, Florida",
-    "Hialeah, Florida",
-    "Little Havana, Florida",
-    "Kendall, Florida",
     "Miami, Florida",
-    "Homestead, Florida",
-    "Carol City, Florida",
-    "Flagami, Florida",
-    "Coral Gables, Florida"
+    "Hialeah, Florida",
+    "Miami Gardens, Florida"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

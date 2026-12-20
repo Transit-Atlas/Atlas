@@ -59,5 +59,10 @@
   "lastFeedContentKey": "6c7cdbcb81b373a5",
   "lastTimetableKey": "44402ce0d7640fbc",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "7acb05ae12c02211"
+  "lastProcessConfigKey": "7acb05ae12c02211",
+  "cities": [
+    "Bayou Cane, Louisiana",
+    "Thibodaux, Louisiana",
+    "Houma, Louisiana"
+  ]
 }

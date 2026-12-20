@@ -532,5 +532,8 @@
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "9063bc57c2fc63d6",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "75761c7fc0f44d21"
+  "lastProcessConfigKey": "75761c7fc0f44d21",
+  "cities": [
+    "St. Joseph, Missouri"
+  ]
 }
