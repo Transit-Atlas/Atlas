@@ -26,6 +26,12 @@ export function clockTime(minutes: number): string {
 }
 
 /**
+ * CIV-6221: matches each clock time clockTime writes ("7 AM", "7:42 AM") inside longer words, so a card can mark the times in
+ * "every 29 min until 8:04 PM". The space may be the no-break one a card puts before the last word. A fresh regex each call.
+ */
+export const clockTimeMatcher = (): RegExp => /\b\d{1,2}(?::\d{2})?[ \u00a0](?:AM|PM)\b/g;
+
+/**
  * Whole minutes from one moment to another (epoch seconds) as their clock times read, each cut to its minute (CIV-5098,
  * Atlas-Internal#1571): "in N min" always equals the clock time shown minus the time asked, where rounding the seconds
  * between them put it a minute off.

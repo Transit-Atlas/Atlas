@@ -6,6 +6,7 @@ import { headwayToTierColor } from '../HeadwaySparkline';
 import { getTierColor } from '../../../../shared/colors';
 import { useColorMode } from '../../../hooks/useColorMode';
 import { LIVE_DATA_AVAILABLE_LABEL } from '../../../../shared/noticeCopy';
+import { badgeWords } from './estimatedTimes';
 
 const SUFFIX_TONE = {
   dim: 'text-[var(--text-dim)]',
@@ -28,16 +29,16 @@ function twoPartSplit(text: string | undefined): [string, string] | null {
 /** Whether a value splits into two parts ("every 15 min," / "with one 32 min gap"; "every 60 min" / "until 5:05 PM"). */
 export const twoPart = (text: string | undefined) => twoPartSplit(text) != null;
 
-function TwoPartBadge({ dot, text, className }: { dot: React.ReactNode; text: string; className: string }) {
+function TwoPartBadge({ dot, text, className, estimatedTimes }: { dot: React.ReactNode; text: string; className: string; estimatedTimes?: boolean }) {
   const [first, second] = twoPartSplit(text) ?? [text, ''];
   return (
     <span className={`inline-flex flex-wrap justify-end gap-x-1 min-w-0 text-right ${className}`}>
       {/* #2029 (CIV-3527): the value breaks between its two parts first; a part still wider than the column ("every 6 min
           until 10:38 PM," beside "to Spadina Station") then wraps between its own words instead of running left over the
           destination, never leaving "PM," alone (keepLastWord). The dot sits in the first part's text, before "every". */}
-      <span data-testid="two-part" className="min-w-0"><span className="inline-flex align-middle mr-1 -mt-px">{dot}</span>{keepLastWord(first)}</span>
+      <span data-testid="two-part" className="min-w-0"><span className="inline-flex align-middle mr-1 -mt-px">{dot}</span>{badgeWords(first, estimatedTimes, keepLastWord)}</span>
       {' '}
-      <span data-testid="two-part" className="min-w-0">{keepLastWord(second)}</span>
+      <span data-testid="two-part" className="min-w-0">{badgeWords(second, estimatedTimes, keepLastWord)}</span>
     </span>
   );
 }
@@ -46,7 +47,7 @@ function TwoPartBadge({ dot, text, className }: { dot: React.ReactNode; text: st
  * CIV-1300: a two-part value as two lines in a route list's value column, both ending at the row's right edge like every
  * other value (Ryan, 2026-11-13), the dot beside the first line.
  */
-function StackedBadge({ dot, text }: { dot: React.ReactNode; text: string }) {
+function StackedBadge({ dot, text, estimatedTimes }: { dot: React.ReactNode; text: string; estimatedTimes?: boolean }) {
   const [first, second] = twoPartSplit(text) ?? [text, ''];
   return (
     <span className="inline-flex flex-col items-end min-w-0 text-right">
@@ -55,10 +56,10 @@ function StackedBadge({ dot, text }: { dot: React.ReactNode; text: string }) {
           A line that fits stays on one line. */}
       {/* The dot sits in the text's own flow, so on a wrapped line it stays just before "every", on the first line, as on
           an unwrapped row, never centred in the gap beside the whole figure (CIV-3527 follow-up). */}
-      <span data-testid="stacked-first-line"><span className="inline-flex align-middle mr-1 -mt-px" data-testid="stacked-dot">{dot}</span>{keepLastWord(first)}</span>
+      <span data-testid="stacked-first-line"><span className="inline-flex align-middle mr-1 -mt-px" data-testid="stacked-dot">{dot}</span>{badgeWords(first, estimatedTimes, keepLastWord)}</span>
       {/* Read as one phrase ("every 9 min from 7:17 AM"); the space takes no room between the lines. */}
       {' '}
-      <span>{keepLastWord(second)}</span>
+      <span>{badgeWords(second, estimatedTimes, keepLastWord)}</span>
     </span>
   );
 }
@@ -74,6 +75,7 @@ export function HeadwayBadge({
   className = '',
   secondLine = false,
   stacked = false,
+  estimatedTimes = false,
 }: {
   headway: number;
   colorHeadway?: number | null;
@@ -92,6 +94,8 @@ export function HeadwayBadge({
    * two lines, both right-aligned like the other rows' values, the dot beside the first, so the value keeps its column.
    */
   stacked?: boolean;
+  /** CIV-6221: the stop's times are ones Atlas worked out: each clock time in the words reads "about" and carries the explanation. */
+  estimatedTimes?: boolean;
 }) {
   const colorMode = useColorMode();
   const words = label ?? fmtHeadway(headway);
@@ -102,7 +106,7 @@ export function HeadwayBadge({
   return (
     <span className={`inline-flex items-center gap-1 ${base} ${twoPart(words) ? 'min-w-0' : 'shrink-0'} ${className}`}>
       {live && <LiveIcon className="w-2.5 h-2.5 text-[var(--accent)] shrink-0" aria-label={LIVE_DATA_AVAILABLE_LABEL} />}
-      {twoPart(words) ? (stacked ? <StackedBadge dot={dot} text={words} /> : <TwoPartBadge dot={dot} text={words} className={base} />) : <>{dot}<span className="whitespace-nowrap">{words}</span></>}
+      {twoPart(words) ? (stacked ? <StackedBadge dot={dot} text={words} estimatedTimes={estimatedTimes} /> : <TwoPartBadge dot={dot} text={words} className={base} estimatedTimes={estimatedTimes} />) : <>{dot}<span className="whitespace-nowrap">{badgeWords(words, estimatedTimes)}</span></>}
       {suffix && <span className={`text-xs font-bold whitespace-nowrap ${SUFFIX_TONE[suffixTone]}`}>{suffix}</span>}
     </span>
   );
@@ -117,11 +121,11 @@ function SecondLineBadge({ color, words }: { color: string; words: string }) {
   return <><span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{words}</>;
 }
 
-export function LimitedBadge({ label, className = '', secondLine = false }: { label?: string; className?: string; /** See HeadwayBadge. */ secondLine?: boolean }) {
+export function LimitedBadge({ label, className = '', secondLine = false, estimatedTimes = false }: { label?: string; className?: string; /** See HeadwayBadge. */ secondLine?: boolean; /** See HeadwayBadge. */ estimatedTimes?: boolean }) {
   const colorMode = useColorMode();
   if (secondLine) return <SecondLineBadge color={getTierColor(null, colorMode)} words={label ?? ''} />;
   const dot = <span className="w-2 h-2 rounded-full shrink-0" style={{ background: getTierColor(null, colorMode) }} />;
-  if (label && twoPart(label)) return <TwoPartBadge dot={dot} text={label} className={`text-xs font-black text-[var(--text-primary)] leading-snug ${className}`} />;
+  if (label && twoPart(label)) return <TwoPartBadge dot={dot} text={label} estimatedTimes={estimatedTimes} className={`text-xs font-black text-[var(--text-primary)] leading-snug ${className}`} />;
   // A several-word label ("Runs irregularly overnight") breaks between words, right-aligned, where the row is
   // too narrow, instead of running over the destination (TTC 25 northbound AM; the #1128 rule). It stays one line where it fits.
   if (label?.includes(' ')) {
@@ -129,7 +133,7 @@ export function LimitedBadge({ label, className = '', secondLine = false }: { la
       <span className={`inline-flex min-w-0 text-xs font-black text-[var(--text-primary)] leading-snug ${className}`.trim()}>
         <span className="min-w-0 text-right">
           <span className="inline-block w-2 h-2 rounded-full mr-1 align-middle" style={{ background: getTierColor(null, colorMode) }} />
-          {label}
+          {label && badgeWords(label, estimatedTimes)}
         </span>
       </span>
     );
@@ -137,7 +141,7 @@ export function LimitedBadge({ label, className = '', secondLine = false }: { la
   return (
     <span className={`inline-flex items-center gap-1 text-xs font-black text-[var(--text-primary)] leading-snug shrink-0 whitespace-nowrap ${label ? '' : 'min-h-[1lh]'} ${className}`.trim()}>
       {dot}
-      {label}
+      {label && badgeWords(label, estimatedTimes)}
     </span>
   );
 }

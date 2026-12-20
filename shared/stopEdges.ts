@@ -28,14 +28,22 @@ export interface AgencyStopEdges {
   edges: Record<string, Record<string, StopEdgesByPeriod>>;
   /**
    * CIV-6221: stops whose feed left some times blank that Atlas worked out between the trip's timed stops: stop id ->
-   * [estimated stop times, all its stop times] in the schedule. Nothing reads it yet: it is there so the stop card can call
-   * those times Atlas's estimates. Missing where no time was worked out, and on files built before it.
+   * [estimated stop times, all its stop times] in the schedule (stopTimesEstimated). Missing where no time was worked out, and on files built before it.
    */
   estimated?: Record<string, [estimated: number, all: number]>;
 }
 
 type Props = Record<string, unknown>;
 type Feature = { geometry?: { type?: string } | null; properties?: Props | null };
+
+/**
+ * CIV-6221: whether every one of a stop's times is one Atlas worked out. A stop where only some were is not marked: the card
+ * cannot tell which of its times those are.
+ */
+export function stopTimesEstimated(file: AgencyStopEdges | null | undefined, stopId: string): boolean {
+  const entry = file?.estimated?.[stopId];
+  return !!entry && entry[1] > 0 && entry[0] === entry[1];
+}
 
 /** The file a release carries for an agency that has none yet, so the app never requests a file the release lacks. */
 export function emptyAgencyStopEdges(): AgencyStopEdges {

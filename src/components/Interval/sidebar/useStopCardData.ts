@@ -10,7 +10,7 @@ import { NEARBY_ROUTES_METERS } from '../../../../shared/connections';
 import { FEATURES } from '../../../../shared/config';
 import { buildStopRoutes, stopCardAgencies, stopRoutePeriodBits } from '../../../../shared/stopRoutes';
 import { buildRouteFacts, type RouteLabel } from '../../../../shared/routeFacts';
-import { attachStopEdges, type AgencyStopEdges } from '../../../../shared/stopEdges';
+import { attachStopEdges, stopTimesEstimated, type AgencyStopEdges } from '../../../../shared/stopEdges';
 import { fetchAgencyStopEdges } from '../../../lib/agencyGeo';
 
 /** The picked stop's card data: the stop with its hub siblings, its route rows, agency filter list and nearby connections. */
@@ -129,6 +129,16 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
     return out;
   }, [currentStop, nonCorridorLayers, stopEdges]);
 
+  // CIV-6221: the agencies whose times at this card's stops are all ones Atlas worked out (stopTimesEstimated, every stop the card reads).
+  const estimatedAgencies = useMemo(() => {
+    const out = new Set<string>();
+    if (!currentStop) return out;
+    for (const [slug, ids] of Object.entries(currentStop.cardSiblingIdsByAgency as Record<string, Set<string>> || {})) {
+      if (ids.size > 0 && [...ids].every(id => stopTimesEstimated(stopEdges[slug], id))) out.add(slug);
+    }
+    return out;
+  }, [currentStop, stopEdges]);
+
   // The stop card's routes and destination rows, built in one tested place (utils/stopRoutes.ts, CIV-997).
   const stopRoutes = useMemo(() => (currentStop
     ? buildStopRoutes({
@@ -230,5 +240,5 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
     return applyNearbyRoutesRule(Array.from(seen.values()).filter(conn => !departingKeys.has(conn.rKey)));
   }, [currentStop, nonCorridorLayers, currentDay, period, stopRoutes]);
 
-  return { currentStop, stopRoutes, stopAgencies, filteredStopRoutes, nearbyConnections };
+  return { currentStop, stopRoutes, stopAgencies, filteredStopRoutes, nearbyConnections, estimatedAgencies };
 }

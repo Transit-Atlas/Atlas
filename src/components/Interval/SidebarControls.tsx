@@ -307,7 +307,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     selectedRoute, nonCorridorLayers, currentDay, period, agencies, compareActive, compareSideB, nightServiceView,
   });
 
-  const { currentStop, stopRoutes, stopAgencies, filteredStopRoutes, nearbyConnections } = useStopCardData({
+  const { currentStop, stopRoutes, stopAgencies, filteredStopRoutes, nearbyConnections, estimatedAgencies } = useStopCardData({
     nonCorridorLayers, selectedStop, currentDay, period, agencies, stopAgencyFilter,
   });
 
@@ -530,6 +530,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             period={period}
             day={currentDay}
             nearbyConnections={nearbyConnections as NearbyConnection[]}
+            estimatedAgencies={estimatedAgencies}
             liveStop={FEATURES.live && currentStop.agencySlug && currentStop.stopId
               ? { slug: currentStop.agencySlug as string, stopId: currentStop.stopId as string, lat: currentStop.lat as number, lon: currentStop.lon as number }
               : null}
