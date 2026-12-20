@@ -17,7 +17,9 @@ export async function gate(branch: string, given: string): Promise<{ ok: boolean
   if (!change.files.length) return { ok: true, lines: [`${given}|ship|nothing in it shows on the site`], comments: [], figures: change.figures };
   const why = saysNotVisible(change.messages);
   const shown = shownChanges(change.diff);
-  if (why && !shown.length) return { ok: true, lines: change.items.map(i => `${i}|ship|nothing visible changed: ${why}`), comments: [], figures: change.figures };
+  if (why && !shown.length) return { ok: true, lines: (change.items.length ? change.items : [given]).map(i => `${i}|ship|nothing visible changed: ${why}`), comments: [], figures: change.figures };
+  // CIV-6388: a branch that names only umbrella items (Part of:) has no item of its own to check against.
+  if (!change.items.length) return { ok: false, lines: [`${given}: every item this branch names is marked "Part of:". Name the part's own item in a commit subject (e.g. "CIV-1234: ...") and check that one.`], comments: [], figures: change.figures };
   const records = change.items.map(item => ({ item, record: readRecord(item) }));
   const isOpen = await openStates(records.flatMap(r => r.record ? [r.record] : []));
   const missing = records.flatMap(({ item, record }) => record
