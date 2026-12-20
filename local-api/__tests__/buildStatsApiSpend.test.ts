@@ -76,7 +76,10 @@ describe('Build stats API spend', () => {
     const page = readFileSync(join(import.meta.dirname, '../../src/pages/BuildStatsPage.tsx'), 'utf8');
     expect(page).toContain('...(data.apiSpend ? [<FigureTile key="apiSpend" name={C.apiSpend}');
     expect(page).toContain('usdText(data.apiSpend.totalUsd)');
-    expect(page).toContain('C.apiSpendSince');
+    expect(page).toContain('hint={C.apiSpendHint(');
+    // CIV-6105 round 3: no line of its own (its neighbours have none), and a figure as large as theirs.
+    expect(page).not.toMatch(/key="apiSpend"[^\n]*note=/);
+    expect(page).toContain('value={usdShortText(data.apiSpend.totalUsd)}');
     // Inside the FigureTiles top group with the other figures, not its own tile above Overview (CIV-6117 on main).
     expect(page).not.toContain('<dl className="m-0 grid"><FigureTile name={C.apiSpend}');
     expect(page.indexOf('name={C.apiSpend}')).toBeGreaterThan(page.indexOf('key="commits"'));

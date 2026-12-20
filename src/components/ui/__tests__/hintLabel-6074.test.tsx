@@ -36,6 +36,16 @@ describe('a dotted label shows its explanation (CIV-6074)', () => {
     fireEvent.click(button);
     expect(isOpen()).toBe(true);
   });
+  // CIV-6105 round 3: a tile's name is set on one line (whitespace-nowrap); its explanation wrapped nowhere and ran past
+  // its box. The box wraps its own text and never runs wider than the page.
+  it('wraps its explanation inside a box no wider than the page', () => {
+    render(<div className="whitespace-nowrap"><HintLabel hint="Why">Name</HintLabel></div>);
+    fireEvent.focus(screen.getByRole('button', { name: 'Name' }));
+    const tip = screen.getByRole('tooltip');
+    expect(tip.className).toContain('whitespace-normal');
+    expect(tip.className).toContain('break-words');
+    expect(tip.className).toContain('max-w-[calc(100vw-2rem)]');
+  });
   it('no other file draws a dotted underline: HintLabel explains, MenuButton opens a menu', () => {
     const own = files(SRC).filter(p => /decoration-dotted|border-dotted|cursor-help/.test(readFileSync(p, 'utf8'))).map(p => relative(SRC, p)).sort();
     expect(own).toEqual(['components/ui/HintLabel.tsx', 'components/ui/MenuButton.tsx']);

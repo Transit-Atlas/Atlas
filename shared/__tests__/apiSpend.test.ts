@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apiSpendFigure, parseSpendLines, spendFileName, spendMonthOf, type SpendRecord } from '../apiSpend';
-import { usdText } from '../numberText';
+import { usdShortText, usdText } from '../numberText';
 
 const line = (over: Record<string, unknown> = {}) => JSON.stringify({
   date: '2026-12-10', job: 'data-watch', model: 'claude-haiku-5-5',
@@ -24,6 +24,12 @@ describe('API spend records', () => {
     expect(spendFileName('2026-12-10')).toBe('2026-12.jsonl');
   });
 
+  it('a tile figure stays short enough to set as large as a count (CIV-6105)', () => {
+    expect(usdShortText(0.37)).toBe('$0.37');
+    expect(usdShortText(99.99)).toBe('$99.99');
+    expect(usdShortText(1234.56)).toBe('$1,235');
+    expect(usdShortText(123456)).toBe('$123,456');
+  });
   it('totals the spend, with the first day recorded', () => {
     const records: SpendRecord[] = [
       ...parseSpendLines(line()),

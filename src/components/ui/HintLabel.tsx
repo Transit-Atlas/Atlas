@@ -8,7 +8,8 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 export default function HintLabel({ hint, children }: { hint: string; children: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  // CIV-6105: a name near its box's right edge (the last tile in a row) opens its explanation leftward, so it stays inside.
+  // CIV-6105: a name near its box's right edge (the last tile in a row) opens its explanation leftward, so it stays inside;
+  // it wraps on its own lines even inside a name set on one line (a tile's name is whitespace-nowrap, which it would inherit).
   const tip = useRef<HTMLSpanElement>(null);
   const [alignRight, setAlignRight] = useState(false);
   useLayoutEffect(() => {
@@ -31,7 +32,7 @@ export default function HintLabel({ hint, children }: { hint: string; children: 
         {children}
       </button>
       {open && (
-        <span ref={tip} id={id} role="tooltip" className={`absolute ${alignRight ? 'right-0' : 'left-0'} top-full z-20 mt-1 block w-56 max-w-[70vw] rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]`}>
+        <span ref={tip} id={id} role="tooltip" className={`absolute ${alignRight ? 'right-0' : 'left-0'} top-full z-20 mt-1 block w-56 max-w-[calc(100vw-2rem)] whitespace-normal break-words rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]`}>
           {hint}
         </span>
       )}

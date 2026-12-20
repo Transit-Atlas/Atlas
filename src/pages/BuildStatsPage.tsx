@@ -6,7 +6,7 @@ import FigureTile, { FigureGrid, type SparkDay } from '../components/ui/FigureTi
 import DataTable, { type DataTableColumn } from '../components/ui/DataTable';
 import { useFetchJson } from '../hooks/useFetchJson';
 import { tabTitle } from '../../shared/pageNames';
-import { compactCountShort, compactCountText, countText, decimalText, percentText, usdText } from '../../shared/numberText';
+import { compactCountShort, compactCountText, countText, decimalText, percentText, usdShortText, usdText } from '../../shared/numberText';
 import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
 import { shiftDay } from '../../shared/mcpTesters';
 import { figuresUpdatedLine, monthDay, recentDateTimeText, shortDate } from '../../shared/dateText';
@@ -125,7 +125,7 @@ export default function BuildStatsPage() {
                   <FigureTile key="aiHours" name={C.aiHours} hint={C.aiHoursHint(GAP)} value={hoursText(workTotal('aiMinutes'))} sparkline={{ days: workSpark('aiMinutes'), dayText: d => C.dayHours(dayName(d.date), dayHoursText(d.value)) }} />,
                   <FigureTile key="commits" name={C.commits} hint={C.commitsHint} value={countText(workTotal('commits'))} sparkline={{ days: workSpark('commits'), dayText: d => C.dayCount(dayName(d.date), d.value) }} />,
                   // CIV-6105: in this group, not the tokens one, so neither grid is left with a lone tile (figureGridColumns).
-                  ...(data.apiSpend ? [<FigureTile key="apiSpend" name={C.apiSpend} hint={C.apiSpendHint} value={usdText(data.apiSpend.totalUsd)} note={C.apiSpendSince(monthDay(data.apiSpend.firstDate) ?? data.apiSpend.firstDate)} sparkline={{ days: shownDays.map(date => ({ date, value: data.apiSpend!.byDay?.[date] ?? 0 })), dayText: d => C.daySpend(dayName(d.date), usdText(d.value)) }} />] : []),
+                  ...(data.apiSpend ? [<FigureTile key="apiSpend" name={C.apiSpend} hint={C.apiSpendHint(monthDay(data.apiSpend.firstDate) ?? data.apiSpend.firstDate)} value={usdShortText(data.apiSpend.totalUsd)} sparkline={{ days: shownDays.map(date => ({ date, value: data.apiSpend!.byDay?.[date] ?? 0 })), dayText: d => C.daySpend(dayName(d.date), usdText(d.value)) }} />] : []),
                 ]} />
                 {tokenTotal(allTokens) > 0 && (
                   <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.rereadNote(rereadShare(allTokens))}</p>
