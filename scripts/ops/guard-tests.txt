@@ -97,6 +97,7 @@ pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyBackfillWeekendParity-5110.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
+pipeline/__tests__/historyKeepsAgency-6404.test.ts
 pipeline/__tests__/historyMapCheck-6037.test.ts
 pipeline/__tests__/historyPastPeriodKeepsStreetcars-5858.test.ts
 pipeline/__tests__/historyPeriodReading-6037.test.ts
