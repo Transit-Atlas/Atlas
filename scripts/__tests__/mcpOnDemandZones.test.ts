@@ -346,10 +346,13 @@ describe('on_demand_zones with many zones (#2247)', () => {
     try {
       const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
       useOnDemandBase('https://od.test', true);
-      const r = await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' }) as { hoursNote?: string; zones: Array<Record<string, unknown>> };
+      const r = await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' }) as { hoursNote?: string; hoursNoteNote?: string; zones: Array<Record<string, unknown>> };
       expect(r.hoursNote).toBe('Holidays follow Sunday hours.');
       expect(r.zones).toHaveLength(2);
       expect(r.zones.every(z => !('hoursNote' in z))).toBe(true);
+      // The note's own explainer moves to the top with it.
+      expect(r).toHaveProperty('hoursNoteNote');
+      expect(r.zones.every(z => !('hoursNoteNote' in z))).toBe(true);
     } finally {
       vi.unstubAllGlobals();
       files['v/v1/index.json'] = JSON.parse(saved[0]);

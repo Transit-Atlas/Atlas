@@ -101,7 +101,7 @@ function sharedHoursNote(entries: ReadonlyArray<Record<string, unknown>>) {
 
 /** The entries with the shared note taken off, already given at the top; unchanged when there is none. */
 function withoutSharedNote(entries: ReadonlyArray<Record<string, unknown>>, note: string | undefined) {
-  return note ? entries.map(({ hoursNote: _hoursNote, ...rest }) => rest) : entries;
+  return note ? entries.map(({ hoursNote: _hoursNote, hoursNoteNote: _hoursNoteNote, ...rest }) => rest) : entries;
 }
 
 /**
@@ -121,7 +121,7 @@ export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
   const left = entries.reduce((n, e) => n + named(e), 0) - cut.rows.reduce((n, e) => n + named(e), 0);
   const note = sharedHoursNote(entries);
   return {
-    zoneCount: list.length, ...(note ? { hoursNote: note } : {}), zones: withoutSharedNote(cut.rows, note),
+    zoneCount: list.length, ...(note ? { hoursNote: note, ...holidayHoursNote(note) } : {}), zones: withoutSharedNote(cut.rows, note),
     ...(left ? { more: `${left} more zones not listed here; ask with a place to get the zones there.` } : {}),
   };
 }
@@ -273,7 +273,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     return {
       ...base, place, matchedStops: cutList([...new Set(seeds.map(s => s.name))], 8).rows, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
       ...(nearCut.truncated ? { more: `${nearCut.leftOut} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
-      ...(nearNote ? { hoursNote: nearNote } : {}),
+      ...(nearNote ? { hoursNote: nearNote, ...holidayHoursNote(nearNote) } : {}),
       zones: withoutSharedNote(nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })), nearNote),
       ...(near.length ? {} : { note: MCP_ANSWER_NOTES.noZoneNear(name, within) }),
       ...otherZones(others),
