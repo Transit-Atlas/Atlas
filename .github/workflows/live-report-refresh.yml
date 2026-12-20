@@ -254,7 +254,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      # The trip record's files for the trip-record job. TTC trips come from the TTC's open feeds; the files stay a week.
+      # The trip record's files for the trip-record job, kept a week. None exist while LIVE_TRIP_RECORD_WRITES is off (the build
+      # step saves nothing then), so the public run carries no trip files until Ryan's go (CIV-5823).
       - name: Upload the trip record
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

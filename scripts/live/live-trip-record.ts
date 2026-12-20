@@ -46,9 +46,13 @@ export async function build(agency: string, obsDir: string, outDir: string, thro
   for (const [date, day] of records) {
     if (sink && await sink.exists(tripRecordKey(agency, date))) { existing++; continue; }
     const gz = gzipSync(JSON.stringify(day));
-    const path = join(outDir, tripRecordKey(agency, date));
-    mkdirSync(join(path, '..'), { recursive: true });
-    writeFileSync(path, gz);
+    // While writes are off, nothing is saved even locally: the TTC job hands these files on as a run artifact, and the public
+    // repo's run artifacts carry counts only (#1811). Sizes are still counted for the report.
+    if (LIVE_TRIP_RECORD_WRITES) {
+      const path = join(outDir, tripRecordKey(agency, date));
+      mkdirSync(join(path, '..'), { recursive: true });
+      writeFileSync(path, gz);
+    }
     made++; bytes += gz.length;
     console.log(`${agency} ${date}: ${day.trips.length} trips, ${day.unmatched.length} unmatched runs, ${mb(gz.length)}`);
   }
