@@ -11,7 +11,7 @@ import { NOW_WINDOW_MIN } from '../shared/liveNow.js';
 import { liveRouteIdNames } from '../shared/livePollingConfig.js';
 import { liveAgencyDayHour } from '../shared/liveScheduledHeadway.js';
 import { periodKeyForHour } from '../shared/config.js';
-import { routeGapsNow, type NetworkGapsNow } from '../shared/liveGapsNow.js';
+import { routeGapsNow, snapshotsByRoute, type NetworkGapsNow } from '../shared/liveGapsNow.js';
 import { liveGapsFileName, unpackRouteGaps, type LiveGapsFile } from '../shared/liveGapsFile.js';
 import { LIVE_WHOLE_FILES_MAX } from '../shared/rules/live.js';
 import { liveRouteNumber, type AgencySummary } from '../shared/liveAgency.js';
@@ -43,7 +43,8 @@ async function handler(req: Request): Promise<Response> {
     const period = periodKeyForHour(liveAgencyDayHour(slug, new Date(now * 1000)).hour);
     const names = await routeNames(slug);
     const idNames = [...liveRouteIdNames(slug, names), ...names];
-    const snapshots = await source.snapshots(slug, now - NOW_WINDOW_MIN * 60, now);
+    // CIV-6302: each snapshot's cars listed by route once, for every route below.
+    const snapshots = snapshotsByRoute(await source.snapshots(slug, now - NOW_WINDOW_MIN * 60, now));
     const routes: NetworkGapsNow['routes'] = {};
     const idsOf = (short: string) => new Set(idNames.filter(([, n]) => n.shortName === short).map(([id]) => id));
     // CIV-6170: the one small file the daily build writes for this part of the day. A build from before it has none, so its
