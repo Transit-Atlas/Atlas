@@ -20,10 +20,23 @@ export interface AgencyReusePlan {
   kept: number;
 }
 
-/** An agency file's JSON with the release stamp left out, as text, for comparing two releases' copies. */
+/**
+ * An agency file's JSON with the stamps that differ on every build left out, as text, for comparing two releases' copies:
+ * the release stamp, and the commit and run in builtFrom (pipeline/agencyFeeds.ts buildStamp). Without the second, no
+ * file ever matched the live copy (dry run 50571952150 reused 11 of 6,690). builtFrom's feed key stays compared: it names
+ * the zip the file was read from, which History checks against. A reused file keeps the older build's commit and run,
+ * which is where it was really built.
+ */
 export function stampFree(text: string): string {
   const data = JSON.parse(text) as unknown;
-  if (data && typeof data === 'object' && !Array.isArray(data)) delete (data as Record<string, unknown>)[RELEASE_STAMP_FIELD];
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const d = data as Record<string, unknown>;
+    delete d[RELEASE_STAMP_FIELD];
+    if (d.builtFrom && typeof d.builtFrom === 'object') {
+      const { commit: _commit, runId: _runId, ...rest } = d.builtFrom as Record<string, unknown>;
+      d.builtFrom = rest;
+    }
+  }
   return JSON.stringify(data);
 }
 

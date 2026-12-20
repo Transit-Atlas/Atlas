@@ -24,6 +24,10 @@ describe('CIV-6370 phase 2: agency reuse plan', () => {
   it('leaves the release stamp out of the comparison', () => {
     expect(stampFree(stamped('release-a', { x: 1 }))).toBe(stampFree(stamped('release-b', { x: 1 })));
     expect(stampFree(stamped('release-a', { x: 1 }))).not.toBe(stampFree(stamped('release-a', { x: 2 })));
+    // Each build stamps its own commit and run (buildStamp): those never make a file differ; the feed it was read from does.
+    const built = (commit: string, runId: string, feed: string) => JSON.stringify({ builtFrom: { commit, runId, feed }, x: 1 });
+    expect(stampFree(built('aaa', '1', 'f1'))).toBe(stampFree(built('bbb', '2', 'f1')));
+    expect(stampFree(built('aaa', '1', 'f1'))).not.toBe(stampFree(built('aaa', '1', 'f2')));
   });
 
   it('reuses an unchanged agency from the live release, keeps an older holder, and sends a changed one', async () => {
