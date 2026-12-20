@@ -338,7 +338,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       : await data.noStopAnswer(a, String(stop ?? ''));
     // #2326 (CIV-4549): other stops whose names hold every word asked for are named, as stop_frequency names them, so one
     // terminal's arrivals (SEPTA 69th St Transit Center) never read as the whole station's.
-    const others = m.alsoNamed ? { otherStopsNamedAlike: m.alsoNamed, ...(m.alsoNamedMore ? { otherStopsMore: MCP_ANSWER_NOTES.moreLeftOut(m.alsoNamedMore, m.alsoNamedMore === 1 ? 'stop matches the words asked for and is' : 'stops match the words asked for and are', 'ask with more of the stop\'s name to narrow it') } : {}), otherStopsNote: MCP_ANSWER_NOTES.otherStops } : {};
+    const others = m.alsoNamed ? { otherStopsNamedAlike: m.alsoNamed, ...(m.alsoNamedMore ? { otherStopsMore: MCP_ANSWER_NOTES.otherStopNamesMore(m.alsoNamedMore) } : {}), otherStopsNote: MCP_ANSWER_NOTES.otherStops } : {};
     const n = Math.max(1, Math.min(STOP_NOW_MAX_ARRIVALS, count != null ? Math.round(Number(count)) || STOP_NOW_DEFAULT_ARRIVALS : STOP_NOW_DEFAULT_ARRIVALS));
     const timeZone = LIVE_AGENCY_TIMEZONES[a.slug] ?? (await data.timeZoneOf(a.slug)) ?? 'UTC';
     const now = nowSec();
