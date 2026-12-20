@@ -79,6 +79,6 @@ describe('Build stats API spend', () => {
     expect(page).toContain('C.apiSpendSince');
     // Inside the FigureTiles top group with the other figures, not its own tile above Overview (CIV-6117 on main).
     expect(page).not.toContain('<dl className="m-0 grid"><FigureTile name={C.apiSpend}');
-    expect(page.indexOf('name={C.apiSpend}')).toBeGreaterThan(page.indexOf('top={'));
+    expect(page.indexOf('name={C.apiSpend}')).toBeGreaterThan(page.indexOf('key="commits"'));
   });
 });

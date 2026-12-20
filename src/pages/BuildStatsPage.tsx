@@ -119,12 +119,13 @@ export default function BuildStatsPage() {
                         hint={total ? C.toolHint(C.toolWhere[tool], rereadShare(t), compactCountText(t.output)) : undefined} />;
                   }),
                   <FigureTile key="messages" name={C.messages} hint={C.messagesHint} value={countText(work.reduce((n, w) => n + (w.messages ?? 0), 0))} />,
-                  ...(data.apiSpend ? [<FigureTile key="apiSpend" name={C.apiSpend} value={usdText(data.apiSpend.totalUsd)} note={C.apiSpendSince(dayName(data.apiSpend.firstDate))} />] : []),
                 ]} />
                 <FigureGrid tiles={[
                   <FigureTile key="yourHours" name={C.yourHours} hint={C.yourHoursHint(GAP)} value={hoursText(workTotal('yourMinutes'))} sparkline={{ days: workSpark('yourMinutes'), dayText: d => C.dayHours(dayName(d.date), dayHoursText(d.value)) }} />,
                   <FigureTile key="aiHours" name={C.aiHours} hint={C.aiHoursHint(GAP)} value={hoursText(workTotal('aiMinutes'))} sparkline={{ days: workSpark('aiMinutes'), dayText: d => C.dayHours(dayName(d.date), dayHoursText(d.value)) }} />,
                   <FigureTile key="commits" name={C.commits} hint={C.commitsHint} value={countText(workTotal('commits'))} sparkline={{ days: workSpark('commits'), dayText: d => C.dayCount(dayName(d.date), d.value) }} />,
+                  // CIV-6105: in this group, not the tokens one, so neither grid is left with a lone tile (figureGridColumns).
+                  ...(data.apiSpend ? [<FigureTile key="apiSpend" name={C.apiSpend} hint={C.apiSpendHint} value={usdText(data.apiSpend.totalUsd)} note={C.apiSpendSince(monthDay(data.apiSpend.firstDate) ?? data.apiSpend.firstDate)} />] : []),
                 ]} />
                 {tokenTotal(allTokens) > 0 && (
                   <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.rereadNote(rereadShare(allTokens))}</p>
