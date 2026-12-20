@@ -387,7 +387,7 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
                   </div>
                   <div className="space-y-1.5">
                     {selectedCategoryReasons.map(reason => (
-                      <label key={reason} className="flex items-start gap-1.5 px-1.5 py-0.5 rounded-lg hover:bg-[var(--bg-btn-hover)] cursor-pointer">
+                      <label key={reason} className="flex items-start gap-1.5 px-1.5 py-0.5 rounded-lg hover:bg-[var(--bg-btn-hover)]">
                         <input
                           type="checkbox"
                           checked={selectedReasons.includes(reason)}
@@ -409,7 +409,7 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
                 <fieldset className={`space-y-1.5 ${CARD_CALLOUT_SURFACE} p-3`}>
                   <legend className={`px-1 ${CARD_FIELD_LABEL}`}>Frequency details</legend>
                   {FREQUENCY_REASONS.map(reason => (
-                    <label key={reason} className="flex items-start gap-2 px-1.5 py-0.5 rounded-lg hover:bg-[var(--bg-btn-hover)] cursor-pointer">
+                    <label key={reason} className="flex items-start gap-2 px-1.5 py-0.5 rounded-lg hover:bg-[var(--bg-btn-hover)]">
                       <input
                         type="checkbox"
                         checked={frequencyReasons.includes(reason)}

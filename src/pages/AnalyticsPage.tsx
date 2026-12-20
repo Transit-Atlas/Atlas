@@ -158,7 +158,7 @@ function Filters({ w }: { w: AnalyticsWindow }) {
                 <Choices of={f.count} choices={f.top} />
                 {f.rest.length > 0 && (
                   <details>
-                    <summary className="w-fit cursor-pointer text-[var(--text-muted)]">{C.moreChoices(f.rest.length)}</summary>
+                    <summary className="w-fit text-[var(--text-muted)]">{C.moreChoices(f.rest.length)}</summary>
                     <Choices of={f.count} choices={f.rest} />
                   </details>
                 )}

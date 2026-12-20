@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { FLOATING_CARD, PANEL_ENTER_TOP, CARD_SECTION, TOP_BAR_OUTLINE, COMPARE_GROUP } from '../../styles';
+import { CARD_SECTION, COMPARE_GROUP, CURSOR_ARROW, FLOATING_CARD, PANEL_ENTER_TOP, TOP_BAR_OUTLINE } from '../../styles';
 import { AgencyRegionSection } from '../ui/AgencyList';
 import Pill from '../ui/Pill';
 import PillGroup from '../ui/PillGroup';
@@ -403,7 +403,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     </div>
   );
   const bothMapsLabel = (padRight: string) => (
-    <span title={compactTopBar ? 'Both maps' : undefined} className={`flex items-center gap-1.5 pl-1.5 ${padRight} text-xs font-bold text-[var(--text-primary)] whitespace-nowrap cursor-default select-none`}>
+    <span title={compactTopBar ? 'Both maps' : undefined} className={`flex items-center gap-1.5 pl-1.5 ${padRight} text-xs font-bold text-[var(--text-primary)] whitespace-nowrap ${CURSOR_ARROW} select-none`}>
       <SideBadge side="A+B" />
       {!compactTopBar && 'Both maps'}
     </span>

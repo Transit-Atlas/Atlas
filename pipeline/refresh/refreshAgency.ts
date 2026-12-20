@@ -15,7 +15,7 @@ import { clearOverrideUserFacingOnFeedChange, formatOverrideUserFacingClearedLog
 import { configNames } from '../agencyIdentity.js';
 import { readFeedReviewHistory, reviewStatusForNewFeed } from '../feedReview.js';
 import { compareStopSnapshots, formatStopAuditLog, type AuditedStop } from '../stopAudit.js';
-import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, isRollingFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
+import { feedContentsChanged, feedFileDate, feedPeriodStart, isNewFeedFile, lowerStoredFeedExpiry, candidateIsOlderThanActive, decideRefreshSkipUnchanged, rawArchiveKeyDigest, isFeedExpired, markFeedHeld, markFeedStale, shouldSkipAllExpiredFeeds, shouldStampFeedMeta, stampFeedMeta, refreshedFeedExpiry, feedServiceEnd, routeLineCount, stampSupplementalFeedMeta, isPlaceholderFeedEnd, isRollingFeedEnd, stampNoFeedEnd, stampTimetableChange, stampReplacedTimetable } from '../refreshMeta.js';
 import { buildHiddenRoutesForAgency } from '../hiddenRoutes.js';
 import { historyV2Enabled } from '../historyV2.js';
 import { historyV2InputFor } from '../historyRefreshSidecar.js';
@@ -111,17 +111,21 @@ export async function refreshAgency(
     agency.lastFeedSourceUrl = selectedCandidate.url;
   }
 
-  recordFeedCheck(agency as FeedCheckFields, { feedExpiry: peekedExpiry, todayYmd: today, expiryTodayYmd: expiryToday });
+  const peekedDates = await peekFeedDates(buf, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd: expiryToday });
+  // CIV-5982: whether the feed has ended is read as the rebuild reads it (feedServiceEnd), not from the raw latest date.
+  // A kept copy (heldFeedCopy) carries no dates of its own to re-read, so it keeps the expiry it was picked with.
+  const peekedServiceEnd = peekedDates.feedExpiry ? feedServiceEnd(peekedDates, expiryToday) : peekedExpiry;
+  // The check records the zip's own latest date while it runs (a placeholder cap would move every day).
+  recordFeedCheck(agency as FeedCheckFields, { feedExpiry: isFeedExpired(peekedServiceEnd, expiryToday) ? peekedServiceEnd : peekedExpiry, todayYmd: today, expiryTodayYmd: expiryToday });
 
-  if (peekedExpiry && isFeedExpired(peekedExpiry, expiryToday)) {
-    const expDate = `${peekedExpiry.slice(0, 4)}-${peekedExpiry.slice(4, 6)}-${peekedExpiry.slice(6, 8)}`;
+  if (peekedServiceEnd && isFeedExpired(peekedServiceEnd, expiryToday)) {
+    const expDate = `${peekedServiceEnd.slice(0, 4)}-${peekedServiceEnd.slice(4, 6)}-${peekedServiceEnd.slice(6, 8)}`;
     const daysAgo = Math.round((Date.now() - new Date(expDate).getTime()) / 86_400_000);
     writeLog(`\n  [warn] feed expired ${daysAgo}d ago (${expDate}) — update the feedUrl\n  `);
   }
 
   // #1144: a timetable that hasn't started waits while the current one still runs. The zip is
   // archived and the agency marked, so the run on its start date (heldFeedsDue) processes it.
-  const peekedDates = await peekFeedDates(buf, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd: expiryToday });
   const { feedStart: peekedStart, feedExpiry: peekedCalendarEnd, feedInfoEnd: peekedFeedInfoEnd, calendarOnlyEnd: peekedCalendarOnlyEnd, blanketYearEnd: peekedBlanketYearEnd } = peekedDates;
   const peekedPeriodStart = feedPeriodStart(peekedDates);
   const heldUntil = futureFeedHoldUntil({ feedStart: peekedStart, todayYmd: expiryToday, liveFeedExpiry: agency.lastFeedExpiry });
@@ -157,20 +161,20 @@ export async function refreshAgency(
     }
   }
 
-  const allExpired = shouldSkipAllExpiredFeeds([peekedExpiry, ...supplementalFeeds.map(feed => feed.feedExpiry)], expiryToday);
+  const allExpired = shouldSkipAllExpiredFeeds([peekedServiceEnd, ...supplementalFeeds.map(feed => feed.feedExpiry)], expiryToday);
   // CIV-6242: a holiday or break map whose file has ended is built once more, from that same file, with its usual week.
-  const ordinaryWeek = allExpired && peekedExpiry && restoresUsualWeek({
+  const ordinaryWeek = allExpired && peekedServiceEnd && restoresUsualWeek({
     // A live map that can't be read leaves the agency as any other ended one; the run's closing list names it.
     liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
-    ends: [peekedExpiry, ...supplementalFeeds.map(feed => feed.feedExpiry)],
+    ends: [peekedServiceEnd, ...supplementalFeeds.map(feed => feed.feedExpiry)],
     todayYmd: expiryToday,
     sameFile: rawFeedDigest(buf) === rawArchiveKeyDigest(agency.lastRawArchiveKey) || (!!agency.lastFeedContentKey && zipContentKey(buf) === agency.lastFeedContentKey),
-  }) ? await lastOrdinaryWeek(buf, peekedExpiry, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents }).catch(() => null) : null;
+  }) ? await lastOrdinaryWeek(buf, peekedServiceEnd, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents }).catch(() => null) : null;
   const usualAfterEnd = ordinaryWeek != null;
-  if (usualAfterEnd) writeLog(`\n  [info] the timetable ended ${peekedExpiry} on a holiday or break week: built again from its last ordinary week, ${ordinaryWeek}\n`);
+  if (usualAfterEnd) writeLog(`\n  [info] the timetable ended ${peekedServiceEnd} on a holiday or break week: built again from its last ordinary week, ${ordinaryWeek}\n`);
 
   if (!forceRefresh && !usualAfterEnd && allExpired) {
-    const reason = `all available feeds expired (latest ${peekedExpiry ?? 'unknown'})`;
+    const reason = `all available feeds expired (latest ${peekedServiceEnd ?? 'unknown'})`;
     markFeedStale(agency, { reason, todayYmd: today });
     // CIV-3926: an ended feed newer than the timetable on show ends that timetable too.
     if (!hasSupplementals && stampReplacedTimetable(agency, { candidateExpiry: peekedExpiry, candidateStart: peekedPeriodStart })) {
@@ -220,7 +224,7 @@ export async function refreshAgency(
   const skipDecision = decideRefreshSkipUnchanged({
     forceRefresh: forceRefresh || usualAfterEnd,
     hasSupplementals,
-    feedExpired: isFeedExpired(peekedExpiry, expiryToday),
+    feedExpired: isFeedExpired(peekedServiceEnd, expiryToday),
     peekedExpiry,
     peekedVersion,
     lastFeedExpiry: agency.lastFeedExpiry,
@@ -348,7 +352,7 @@ export async function refreshAgency(
   const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd: expiryToday });
   // The end this refresh records (#1304): an expired feed is refused here and keeps its live file.
   const serviceEnd = refreshedFeedExpiry({ feedExpiry, peekedExpiry, todayYmd: todayUtcIsoDate(), calendarExpiry: keptCalendarExpiry, calendarOnlyEnd });
-  const service: ServiceWindow = { start: feedStart, end: serviceEnd, ...(usualAfterEnd ? { usualAfterEnd: serviceEnd } : {}), calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: weekdayServicesWithoutTrips(await readFeedTables(buf), expiryToday) };
+  const service: ServiceWindow = { start: feedStart, end: serviceEnd, ...(usualAfterEnd ? { usualAfterEnd: serviceEnd } : {}), calendarEnd: keptCalendarExpiry, feedInfoEnd: feedExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: weekdayServicesWithoutTrips(await readFeedTables(buf), expiryToday) };
   let agencyFlags = await evaluateRun({
     candidates: [{
       slug: agency.slug,
@@ -493,7 +497,7 @@ export async function refreshAgency(
     });
     stampSupplementalFeedMeta(agency, supplementalMeta);
     // The figures are new, the timetable isn't: it has still ended, and the next check still looks for a newer file.
-    if (usualAfterEnd) markFeedStale(agency, { reason: `all available feeds expired (latest ${peekedExpiry ?? 'unknown'})`, todayYmd: today });
+    if (usualAfterEnd) markFeedStale(agency, { reason: `all available feeds expired (latest ${peekedServiceEnd ?? 'unknown'})`, todayYmd: today });
   }
 
   // Write a compact headway snapshot for history tracking (all agencies with a feedUrl).

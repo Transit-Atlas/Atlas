@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type Key, type MouseEvent, type ReactNode } from 'react';
 import { useOpenPath } from './AppLink';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import { HOVER_TRANSITION } from '../../styles';
+import { CURSOR_POINTER, HOVER_TRANSITION } from '../../styles';
 import { SHORT_MONTHS } from '../../../shared/dateText';
 
 export interface DataTableColumn<T> {
@@ -393,7 +393,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
           )}
           <tr
             data-sort-key={String(rowKey(row))}
-            className={`${v.row}${rowHref ? ` cursor-pointer ${ROW_HOVER}` : rowHover ? ` ${ROW_HOVER}` : ''}${rowCurrent?.(row) ? ` ${SELECTION_ROW}` : ''}${rowMuted?.(row) ? ' text-[var(--text-muted)]' : ''}`}
+            className={`${v.row}${rowHref ? ` ${CURSOR_POINTER} ${ROW_HOVER}` : rowHover ? ` ${ROW_HOVER}` : ''}${rowCurrent?.(row) ? ` ${SELECTION_ROW}` : ''}${rowMuted?.(row) ? ' text-[var(--text-muted)]' : ''}`}
             aria-current={rowCurrent?.(row) ? 'true' : undefined}
             title={rowTitle?.(row)}
             onClick={rowHref ? e => openRow(e, rowHref(row), openPath) : undefined}
