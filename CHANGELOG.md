@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
+- **History shows only the chosen year's lines for every agency**: for some agencies, today's whole network was drawn over the past year.
 - **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
 - **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
 - **"Combine shared stretches" no longer goes missing from Settings**: if the map's agencies changed while it checked for shared stretches, the switch stayed hidden for the whole visit.
