@@ -118,7 +118,7 @@ export function medianHeadwayInWindow(
   typical = false,
   orAverage = false,
 ): number | null {
-  const times = withoutStartUpTrips(oncePerClockMinute(departureTimes).filter(t => clockMinute(t) >= start && clockMinute(t) <= end), start, end);
+  const times = withoutStartUpTrips(oncePerClockMinute(departureTimes.filter(t => clockMinute(t) >= start && clockMinute(t) <= end)), start, end);
   if (times.length < minDeps) return null;
   const gaps: number[] = [];
   for (let i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);
@@ -155,8 +155,8 @@ export function forCrossMidnightWindow(departureTimes: number[], windowEnd: numb
  */
 export function departuresInWindow(times: readonly number[], start: number, end: number, includeEnd: boolean): number[] {
   // CIV-1958: membership and one departure per minute by clock minute (clockMinute); exact times are returned.
-  return withoutStartUpTrips(oncePerClockMinute(forCrossMidnightWindow([...times], end))
-    .filter(t => clockMinute(t) >= start && (includeEnd ? clockMinute(t) <= end : clockMinute(t) < end)), start, end);
+  return withoutStartUpTrips(oncePerClockMinute(forCrossMidnightWindow([...times], end)
+    .filter(t => clockMinute(t) >= start && (includeEnd ? clockMinute(t) <= end : clockMinute(t) < end))), start, end);
 }
 
 // headwayByHour used a fixed 90-min-wide window ([h*60, h*60+90]) for every hour, because a
@@ -229,7 +229,7 @@ export function sustainedMedianHeadwayInWindow(
   dominantGapRatio: number = DOMINANT_GAP_RATIO,
   typical = false,
 ): number | null {
-  const times = withoutStartUpTrips(oncePerClockMinute(departureTimes).filter(t => clockMinute(t) >= start && clockMinute(t) <= end), start, end);
+  const times = withoutStartUpTrips(oncePerClockMinute(departureTimes.filter(t => clockMinute(t) >= start && clockMinute(t) <= end)), start, end);
   if (times.length < minDeps) return null;
   const gaps: number[] = [];
   for (let i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);

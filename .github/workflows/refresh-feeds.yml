@@ -217,6 +217,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY_FEED_WATCH: ${{ secrets.ANTHROPIC_API_KEY_FEED_WATCH }}
           LINEAR_API_KEY_FEED_WATCH: ${{ secrets.LINEAR_API_KEY_FEED_WATCH }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend-feed-watch.jsonl
         run: |
           report=$(ls -t tmp/release-diff/refresh-*.json 2>/dev/null | head -1)
           if [ -z "$report" ]; then echo "No release gate report from this refresh."; exit 0; fi
@@ -224,6 +225,14 @@ jobs:
             echo "Feed watch keys not set; skipped." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           npx tsx scripts/agents/feed-watch/feed-watch.ts "$report"
+
+      - name: Record feed watch API spend
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend-feed-watch.jsonl
 
       # The refresh changes config/agencies (and the uncommitted public/data/index.json). Regenerate the
       # index and catalogs from config so the steps below read the refreshed registry; only config goes
@@ -362,7 +371,16 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_LINK_FINDER }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend-link-finder.jsonl
         run: npx tsx scripts/audit/find-expired-feed-links.ts
+
+      - name: Record link finder API spend
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend-link-finder.jsonl
 
       - name: Install tippecanoe
         if: env.MODE == 'write'

@@ -1,3 +1,7 @@
+# CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files as text or walks the repo, so
+# `vitest related` never finds it. Worker checks (run-checks.sh, the cloud worker check) and merge checks run all of them.
+# scripts/ops/guardTests.test.ts fails when a test that looks like a guard is missing here: add its path, sorted.
+local-api/__tests__/buildStatsApiSpend.test.ts
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files it doesn't import, walks the repo or
 # imports code by a built path, so `vitest related` never finds it. Worker checks (`vitest related` through run-checks.sh,
 # the cloud worker check) and merge checks run all of them. scripts/ops/guardTests.test.ts fails when a guard is missing
@@ -136,6 +140,7 @@ pipeline/__tests__/wsfAnchorWeek-5563.test.ts
 scripts/__tests__/actionPins-5856.test.ts
 scripts/__tests__/agencyDerivedFiles-4914.test.ts
 scripts/__tests__/agencyLinkCheck.test.ts
+scripts/__tests__/apiSpendRecordAction-6105.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
@@ -243,6 +248,7 @@ scripts/__tests__/workerMergeCheck-5075.test.ts
 scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
+scripts/agents/feed-watch/feedWatch.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/build/build-agency-page-summaries.test.ts
@@ -406,6 +412,7 @@ src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
 src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
+src/components/ui/__tests__/BottomSheet.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/figureCard-6071.test.ts
@@ -455,6 +462,7 @@ src/lib/__tests__/analyticsEvents-5693.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
 src/lib/__tests__/liveFollowsHere-5998.test.ts
 src/lib/__tests__/loadFailures-5466.dom.test.ts
+src/lib/__tests__/locateCount-6334.test.ts
 src/lib/__tests__/releaseHoldsAgency-5958.test.ts
 src/lib/__tests__/speedInsightsGone-6053.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
@@ -516,3 +524,4 @@ workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
+scripts/__tests__/macSlept-5842.test.ts

@@ -24,6 +24,7 @@ import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, r
 import { store } from './state';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cutList } from '../listCut.js';
+import { matchedStopsOf } from '../matchedStops.js';
 
 type StopRowBranch = ReturnType<typeof buildStopRoutes>[number]['branches'][number];
 /**
@@ -238,8 +239,8 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
       : { service: w ? await weekdayServiceOf(agency, w, spanOf) : none };
     return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: cutList(closest, 4, x => x[1]).rows.map(([n]) => n), ...dayService, ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
   }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
-  const matchedCut = cutList([...new Set(seeds.map(s => s.name))], 8);
-  return { matchedStops: matchedCut.rows, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${matchedCut.rows.join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, ...(day === 'Weekday' ? { weekdayServiceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) } : { serviceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) }), routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), routes };
+  const matched = matchedStopsOf(seeds);
+  return { ...matched, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${matched.matchedStops.join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, ...(day === 'Weekday' ? { weekdayServiceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) } : { serviceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) }), routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), routes };
 }
 
 /**
@@ -264,7 +265,7 @@ export async function matchForRoute(agency: CatalogAgency, m: Awaited<ReturnType
   }
   if (served.length !== 1) return m;
   const others = [...(m.matched === null ? [] : [m.matched]), ...candidates].filter(n => n !== served[0]);
-  return { matched: served[0], at: stops.filter(s => s.name === served[0]), ...(others.length ? { alsoNamed: cutList(others, STOP_CHOICES_SHOWN).rows } : {}) };
+  return { matched: served[0], at: stops.filter(s => s.name === served[0]), ...(others.length ? alsoNamedOf(others) : {}) };
 }
 
 /**
@@ -324,6 +325,8 @@ const withoutSide = (name: string) => name.replace(/\s+(north|south|east|west|n|
 
 /** How many different stop names a place may match before stopFrequency asks which one is meant. */
 const STOP_CHOICES_SHOWN = 8;
+/** CIV-6396: the other stops named alike, cut to STOP_CHOICES_SHOWN, with how many more there are when the cut leaves some out. */
+const alsoNamedOf = (names: readonly string[]) => { const cut = cutList(names, STOP_CHOICES_SHOWN); return { alsoNamed: cut.rows, ...(cut.truncated ? { alsoNamedMore: cut.leftOut } : {}) }; };
 
 /**
  * CIV-2060: how often each route comes at one stop, per part of the day, as the map's stop card shows it (buildStopRoutes:
@@ -334,7 +337,7 @@ const STOP_CHOICES_SHOWN = 8;
  * The stops a rider means by a place (every stop of one name: each side of the street, each platform), as stop_frequency
  * and stop_now find them; or the names to choose from when the place matches several.
  */
-export async function matchStopPlace(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[] } | { matched: null; choices: string[]; more?: number }> {
+export async function matchStopPlace(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[]; alsoNamedMore?: number } | { matched: null; choices: string[]; more?: number }> {
   const found = await matchStopPlaceAs(agency, place);
   // CIV-5445: as placeStops, a trailing city or agency is dropped only where the place as typed matches no stop.
   if (found.matched !== null || found.choices.length) return found;
@@ -342,7 +345,7 @@ export async function matchStopPlace(agency: CatalogAgency, place: string): Prom
   return bare === place ? found : matchStopPlaceAs(agency, bare);
 }
 
-async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[] } | { matched: null; choices: string[]; more?: number }> {
+async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[]; alsoNamedMore?: number } | { matched: null; choices: string[]; more?: number }> {
   const stops = await stopsOf(agency);
   const parts = placeParts(place);
   let seeds = stopsNamed(stops, parts);
@@ -361,23 +364,24 @@ async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{
   if (caseOnly) {
     const lead = exact.find(n => n.trim().replace(/\s+/g, ' ') === place.trim().replace(/\s+/g, ' ')) ?? exact[0];
     const others = names.filter(n => !exact.includes(n));
-    return { matched: lead, at: seeds.filter(s => exact.includes(s.name)), ...(others.length ? { alsoNamed: cutList(others, STOP_CHOICES_SHOWN).rows } : {}) };
+    return { matched: lead, at: seeds.filter(s => exact.includes(s.name)), ...(others.length ? alsoNamedOf(others) : {}) };
   }
   // CIV-5278 (Atlas-Internal#1637): a name typed without its side ("Spadina Ave at College St") is every side of it ("...
   // North Side", "... South Side"), read together as one stop, as a station's platforms are.
   const sides = exact.length ? [] : names.filter(n => stopMatchText(withoutSide(n)) === stopMatchText(place));
-  if (sides.length > 1) return { matched: withoutSide(sides[0]), at: seeds.filter(s => sides.includes(s.name)), ...(names.length > sides.length ? { alsoNamed: cutList(names.filter(n => !sides.includes(n)), STOP_CHOICES_SHOWN).rows } : {}) };
+  if (sides.length > 1) return { matched: withoutSide(sides[0]), at: seeds.filter(s => sides.includes(s.name)), ...(names.length > sides.length ? alsoNamedOf(names.filter(n => !sides.includes(n))) : {}) };
   if (names.length > 1 && exact.length !== 1) {
     const station = oneStationName(seeds, names);
     if (station) return { matched: station, at: seeds };
     const bays = bayGroupNamed(seeds, names, place);
-    if (bays) return { matched: bays.name, at: bays.at, ...(names.length > bays.names.length ? { alsoNamed: cutList(names.filter(n => !bays.names.includes(n)), STOP_CHOICES_SHOWN).rows } : {}) };
-    return { matched: null, choices: cutList(names, STOP_CHOICES_SHOWN).rows, more: Math.max(0, names.length - STOP_CHOICES_SHOWN) };
+    if (bays) return { matched: bays.name, at: bays.at, ...(names.length > bays.names.length ? alsoNamedOf(names.filter(n => !bays.names.includes(n))) : {}) };
+    const choiceCut = cutList(names, STOP_CHOICES_SHOWN);
+    return { matched: null, choices: choiceCut.rows, more: choiceCut.leftOut };
   }
   const name = names.length === 1 ? names[0] : exact[0];
   // #2326: other stops whose names also hold every word typed are listed, so the answer can name them or ask which is meant.
   const others = names.filter(n => n !== name);
-  return { matched: name, at: seeds.filter(s => s.name === name), ...(others.length ? { alsoNamed: cutList(others, STOP_CHOICES_SHOWN).rows } : {}) };
+  return { matched: name, at: seeds.filter(s => s.name === name), ...(others.length ? alsoNamedOf(others) : {}) };
 }
 
 /**

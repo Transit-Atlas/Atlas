@@ -33,6 +33,7 @@ import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
 import { WORKER_HEALTH_PATH, releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
+import { cutList } from './listCut.js';
 
 assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--timetable-prefix': 'value', '--live-release': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
 const args = process.argv.slice(2);
@@ -245,7 +246,7 @@ if (dryRun) {
   // CIV-5857: every built file, sent, skipped or reused, is in R2 as built before the manifest (which publish requires) goes up.
   for (const id of [releaseId, ...new Set(Object.values(p.reuse))]) await listFolder(id, true);
   const problems = servedProblems(releaseId, built, p.reuse, id => listings.get(id) ?? new Map());
-  if (problems.length) throw new Error(`${problems.length} MCP files are not in R2 as built; no manifest written:\n${problems.slice(0, 50).join('\n')}`);
+  if (problems.length) throw new Error(`${problems.length} MCP files are not in R2 as built; no manifest written:\n${cutList(problems, 50).rows.join('\n')}`);
   console.log(`Checked: all ${body.length} MCP files are served as built.`);
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as SplitManifest;
   writeFileSync(manifestFile, JSON.stringify({ ...manifest, cacheSeconds: MCP_FILE_CACHE_SECONDS, ...(Object.keys(p.reuse).length ? { reuse: p.reuse } : {}) } satisfies SplitManifest));
