@@ -30,7 +30,7 @@ describe('API spend records', () => {
       ...parseSpendLines(line({ date: '2026-12-11', job: 'feed-watch', model: 'claude-sonnet-5-5', costUsd: 0.02, inputTokens: 200 })),
       ...parseSpendLines(line({ date: '2027-01-02', costUsd: 0.03 })),
     ];
-    expect(apiSpendFigure(records)).toEqual({ totalUsd: 0.06, firstDate: '2026-12-10' });
+    expect(apiSpendFigure(records)).toEqual({ totalUsd: 0.06, firstDate: '2026-12-10', byDay: { '2026-12-10': 0.01, '2026-12-11': 0.02, '2027-01-02': 0.03 } });
     expect(apiSpendFigure([])).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * CIV-6074 (Ryan, of "Engaged visits" and its dotted underline: "Hovering over this shows me nothing"): a name with a dotted
@@ -8,6 +8,15 @@ import { useId, useState } from 'react';
 export default function HintLabel({ hint, children }: { hint: string; children: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  // CIV-6105: a name near its box's right edge (the last tile in a row) opens its explanation leftward, so it stays inside.
+  const tip = useRef<HTMLSpanElement>(null);
+  const [alignRight, setAlignRight] = useState(false);
+  useLayoutEffect(() => {
+    if (!open || !tip.current) { setAlignRight(false); return; }
+    const box = tip.current.parentElement?.closest('figure, section, main') ?? document.documentElement;
+    const anchor = tip.current.parentElement!.getBoundingClientRect();
+    setAlignRight(anchor.left + tip.current.offsetWidth > box.getBoundingClientRect().right);
+  }, [open]);
   return (
     <span className="relative inline-block" onPointerEnter={e => { if (e.pointerType !== 'touch') setOpen(true); }} onPointerLeave={e => { if (e.pointerType !== 'touch') setOpen(false); }}>
       <button
@@ -22,7 +31,7 @@ export default function HintLabel({ hint, children }: { hint: string; children: 
         {children}
       </button>
       {open && (
-        <span id={id} role="tooltip" className="absolute left-0 top-full z-20 mt-1 block w-56 max-w-[70vw] rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]">
+        <span ref={tip} id={id} role="tooltip" className={`absolute ${alignRight ? 'right-0' : 'left-0'} top-full z-20 mt-1 block w-56 max-w-[70vw] rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]`}>
           {hint}
         </span>
       )}

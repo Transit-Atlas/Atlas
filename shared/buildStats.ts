@@ -164,6 +164,7 @@ export const BUILD_STATS_COPY = {
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
+  daySpend: (date: string, usd: string) => `${date}: ${usd}`,
   totalTokens: 'Total tokens',
   tokensByDay: 'Tokens by day',
   /** A day's bar's hover words: each tool's total. */

@@ -21,9 +21,9 @@ describe('Build stats API spend', () => {
     writeFileSync(join(base, '2026-12.jsonl'), [spendLine('2026-12-10', 'data-watch', 0.01), spendLine('2026-12-11', 'mcp-bank', 0.02)].join('\n') + '\n');
     writeFileSync(join(base, '2027-01.jsonl'), spendLine('2027-01-02', 'data-watch', 0.03) + '\n');
 
-    expect(readApiSpend(home)).toEqual({ totalUsd: 0.06, firstDate: '2026-12-10' });
+    expect(readApiSpend(home)).toMatchObject({ totalUsd: 0.06, firstDate: '2026-12-10' });
     const stats = await readBuildStats(home, join(home, 'ledger.json'), () => []);
-    expect(stats.apiSpend).toEqual({ totalUsd: 0.06, firstDate: '2026-12-10' });
+    expect(stats.apiSpend).toMatchObject({ totalUsd: 0.06, firstDate: '2026-12-10' });
   });
 
   it('reads local files by default and origin/main only when fetching (the daily job)', () => {
@@ -48,8 +48,8 @@ describe('Build stats API spend', () => {
     // The working copy differs from origin/main: a local read sees the working file, a fetching read sees origin.
     writeFileSync(join(base, 'records/api-spend/2026-12.jsonl'), spendLine('2026-12-10', 'data-watch', 0.01) + '\n');
 
-    expect(readApiSpend(home)).toEqual({ totalUsd: 0.01, firstDate: '2026-12-10' });
-    expect(readApiSpend(home, base, true)).toEqual({ totalUsd: 0.99, firstDate: '2026-12-10' });
+    expect(readApiSpend(home)).toMatchObject({ totalUsd: 0.01, firstDate: '2026-12-10' });
+    expect(readApiSpend(home, base, true)).toMatchObject({ totalUsd: 0.99, firstDate: '2026-12-10' });
   });
 
   it('reads the checkout ATLAS_INTERNAL_DIR names when no home is given', () => {
@@ -60,7 +60,7 @@ describe('Build stats API spend', () => {
     const saved = process.env.ATLAS_INTERNAL_DIR;
     process.env.ATLAS_INTERNAL_DIR = join(home, 'internal');
     try {
-      expect(readApiSpend()).toEqual({ totalUsd: 0.01, firstDate: '2026-12-10' });
+      expect(readApiSpend()).toMatchObject({ totalUsd: 0.01, firstDate: '2026-12-10' });
     } finally {
       if (saved === undefined) delete process.env.ATLAS_INTERNAL_DIR;
       else process.env.ATLAS_INTERNAL_DIR = saved;

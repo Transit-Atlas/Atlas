@@ -23,10 +23,12 @@ export interface SpendRecord {
   runUrl: string | null;
 }
 
-/** The figure the Build stats page shows: the total and the first day recorded. */
+/** The figure the Build stats page shows: the total, the first day recorded, and each day's spend for its bars (CIV-6105). */
 export interface ApiSpendFigure {
   totalUsd: number;
   firstDate: string;
+  /** US dollars by day (YYYY-MM-DD), days with a record only. */
+  byDay: Record<string, number>;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -66,10 +68,13 @@ export function apiSpendFigure(records: readonly SpendRecord[]): ApiSpendFigure 
   if (!records.length) return null;
   let total = 0;
   let firstDate = records[0].date;
+  const byDay: Record<string, number> = {};
   for (const r of records) {
     total += r.costUsd;
+    byDay[r.date] = (byDay[r.date] ?? 0) + r.costUsd;
     if (r.date < firstDate) firstDate = r.date;
   }
-  return { totalUsd: roundUsd(total), firstDate };
+  for (const d of Object.keys(byDay)) byDay[d] = roundUsd(byDay[d]);
+  return { totalUsd: roundUsd(total), firstDate, byDay };
 }
 
