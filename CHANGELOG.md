@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio's Live no longer says a route has no buses running when Live doesn't read that route**: it said "No TTC 86 vehicles are running right now" while buses were out; it now says Live doesn't cover the route, as Live does.
 - **Studio's Live list shows Live's status dot**: green while buses show, amber while loading, the feed's Delayed or Unavailable colour otherwise, as on Live.
 - **In Studio's Live, the route you open stands out from the faded rest**: with no live reading it drew as a faint grey line, no stronger than the others; it now draws in solid grey, as Live does.
 - **Studio's Live search works like Live's**: it lists the routes running on screen with how far apart their buses are now, and says "No routes match your search."; Live's map lines also keep their colours while you type, and an open route's line in Studio is coloured whenever Live colours it.

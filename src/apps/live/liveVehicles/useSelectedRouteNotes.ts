@@ -44,16 +44,24 @@ export function useSelectedRouteHeadwayLine(selectedGroup: RouteGroup | null, he
   }, [selectedGroup, headwaysBySlug, routeLayer, agencies]);
 }
 
+/**
+ * Why a route has no vehicle to show, for main Live and Studio's Live alike (CIV-6222: Studio said "No TTC 86 vehicles are running
+ * right now" while ten were out, because Live didn't read that route's vehicles). A route Live doesn't read says so, with the
+ * routes it does; only a route it reads, on a feed that answered, says none is running.
+ */
+export function liveRouteEmptyNoteFor(agencyName: string, slug: string, routeShortName: string, feedFailed: boolean): string {
+  if (!liveFollowsHere(slug, routeShortName)) {
+    const followed = LIVE_POLLING_ROUTES.filter(r => r.slug === slug).map(r => r.displayRouteShortName);
+    return liveRouteEmptyNotice(agencyName, routeShortName, false, followed, false, liveRecordingDays(slug));
+  }
+  return liveRouteEmptyNotice(agencyName, routeShortName, true, [], feedFailed);
+}
+
 /** A route picked (from a link or the address) that has no card: say why, never show nothing. */
 export function useRequestedRouteNote(selectedRoute: string | null, selectedGroup: RouteGroup | null, isLoading: boolean, agencies: Agency[], errorBySlug: Feeds['errorBySlug']) {
   return useMemo((): string | null => {
     if (!selectedRoute || selectedGroup || isLoading) return null;
     const { agencySlug: slug, routeId: routeShortName } = splitRouteKey(selectedRoute);
-    const agencyName = agencyNameBySlug(agencies, slug);
-    if (!liveFollowsHere(slug, routeShortName)) {
-      const followed = LIVE_POLLING_ROUTES.filter(r => r.slug === slug).map(r => r.displayRouteShortName);
-      return liveRouteEmptyNotice(agencyName, routeShortName, false, followed, false, liveRecordingDays(slug));
-    }
-    return liveRouteEmptyNotice(agencyName, routeShortName, true, [], errorBySlug[slug] != null);
+    return liveRouteEmptyNoteFor(agencyNameBySlug(agencies, slug), slug, routeShortName, errorBySlug[slug] != null);
   }, [selectedRoute, selectedGroup, isLoading, agencies, errorBySlug]);
 }
