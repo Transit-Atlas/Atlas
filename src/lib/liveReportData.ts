@@ -62,3 +62,8 @@ export function liveRouteTitleLabel(title: string, route: string, /** CIV-6166: 
   const idShort = /^\d{4,}$/.test(route) && /^\d/.test(first) ? first : '';
   return routeLabels({ shortName: lead ? route : idShort || (/^[A-Za-z]+$/.test(clean) ? route : ''), longName: lead || idShort ? title.slice(first.length).trim() || null : title });
 }
+
+/** CIV-6166: a ready Live report's route title in parts, the one value its heading and its tab title both read; null without a title. */
+export function liveReportRouteLabel(data: { routeTitle?: string | null; routeName?: { shortName: string; longName: string | null } | null }, route: string) {
+  return data.routeTitle ? liveRouteTitleLabel(data.routeTitle, route, data.routeName) : null;
+}
