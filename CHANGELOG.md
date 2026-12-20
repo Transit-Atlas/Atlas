@@ -8,6 +8,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
+- **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
+- **Table text stays inside its own column**: on Live's routes table, "same as the schedule" ran into the Bunching figure next to it; long text now wraps within its column, and the trip-time and "Asked" columns are wide enough for their usual values.
+- **The privacy policy says what really counts visits**: it named Vercel Speed Insights, which was off, and said Google Analytics ran only on the public site; Speed Insights' leftover code is gone and the policy names the beta site too.
+- **Live splits its days like the map: Weekday, Saturday and Sunday**: Live's late figures and the MCP read Saturdays and Sundays apart instead of as one weekend, so Live and the map use the same days.
 - **Routes that run for only part of the chosen time now show on the map, as a plain grey line with its own step in the key, "Part of the time"**: a route like Chicago's 35, which runs until 12:10 AM on weekday Late, had no line at all.
 - **The dark map's streets are dimmer, and its place names stay as bright as before**: every route stands out more against the streets.
 - **The homepage leads with "Every agency’s schedule, on one map" and three big cards: routes across agency borders, Compare, and how often routes run at any time**: Compare was only in a menu, and nothing said one map shows every agency's routes together.
