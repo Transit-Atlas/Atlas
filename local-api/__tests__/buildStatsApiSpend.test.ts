@@ -74,7 +74,7 @@ describe('Build stats API spend', () => {
     expect(stats.apiSpend).toBeNull();
 
     const page = readFileSync(join(import.meta.dirname, '../../src/pages/BuildStatsPage.tsx'), 'utf8');
-    expect(page).toContain('data.apiSpend && <FigureTile name={C.apiSpend}');
+    expect(page).toContain('...(data.apiSpend ? [<FigureTile key="apiSpend" name={C.apiSpend}');
     expect(page).toContain('usdText(data.apiSpend.totalUsd)');
     expect(page).toContain('C.apiSpendSince');
     // Inside the FigureTiles top group with the other figures, not its own tile above Overview (CIV-6117 on main).
