@@ -200,6 +200,12 @@ export interface Pattern {
   layoverMin: number | null;
   /** Buses on this pattern at the period's midpoint (block-based, or trips without blocks). */
   scheduledVehicles: number;
+  /**
+   * Buses on this pattern at half past each clock hour of the period (clock hour 0-23, so 25:30 reads as
+   * hour 1), counted the same way as scheduledVehicles, at that hour's midpoint. Only the period's own
+   * hours are in it.
+   */
+  scheduledByHour: Record<number, number>;
   scheduledBasis: 'blocks' | 'trips';
   /** Routes this pattern's blocks run on before or after it (an interlined group). */
   interlinedWith: string[];
@@ -223,6 +229,15 @@ export interface InterlineGroup {
   combinedCycleMin: number | null;
   cycleSamples: number;
   scheduledVehicles: number;
+  /** The group's buses at half past each clock hour of the period, as on its patterns. */
+  scheduledByHour: Record<number, number>;
+}
+
+/** Patterns' hourly buses added up, hour by hour (the hours any of them has). */
+export function sumScheduledByHour(patterns: readonly Pattern[]): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const p of patterns) for (const [hour, n] of Object.entries(p.scheduledByHour)) { const h = Number(hour); out[h] = (out[h] ?? 0) + n; }
+  return out;
 }
 
 export interface PeriodPatterns {
@@ -465,6 +480,7 @@ export function periodPatterns(
       runningMin: pl.reduce((s, l) => s + l.runningMin, 0),
       layoverMin: layovers.every(v => v != null) ? layovers.reduce((s, v) => s! + v!, 0) : null,
       scheduledVehicles: 0,
+      scheduledByHour: {},
       scheduledBasis: pl.every(l => l.unblocked === l.departures) ? 'trips' : 'blocks',
       interlinedWith: [],
       notes,
@@ -483,6 +499,15 @@ export function periodPatterns(
     intervalsByPattern.set(id, list);
   }
   for (const p of patterns) p.scheduledVehicles = concurrentAt(intervalsByPattern.get(p.id) ?? [], mid);
+
+  // The same count at the midpoint of each clock hour in the window (25:30 reads as clock hour 1), so a
+  // reading for "now" can use its own hour instead of the period's midpoint (the evening figure is for 9 PM).
+  const hourStarts: number[] = [];
+  for (let h = Math.floor(window.start / 60) * 60; h + 60 <= window.end; h += 60) hourStarts.push(h);
+  for (const p of patterns) {
+    const intervals = intervalsByPattern.get(p.id) ?? [];
+    p.scheduledByHour = Object.fromEntries(hourStarts.map(h => [(h / 60) % 24, concurrentAt(intervals, h + 30)]));
+  }
 
   const trunks = classify(patterns, places);
 
@@ -520,6 +545,7 @@ export function periodPatterns(
       combinedCycleMin: median(samples),
       cycleSamples: samples.length,
       scheduledVehicles: patterns.filter(p => routes.has(p.routeId)).reduce((s, p) => s + p.scheduledVehicles, 0),
+      scheduledByHour: sumScheduledByHour(patterns.filter(p => routes.has(p.routeId))),
       impliedVehicles: Math.ceil(patterns
         .filter(p => routes.has(p.routeId) && p.role !== 'partial')
         .reduce((s, p) => s + needVehicles(p, { kind: 'schedule' }), 0) - 1e-9),

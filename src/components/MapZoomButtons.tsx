@@ -9,14 +9,14 @@ export default function MapZoomButtons({ onZoomIn, onZoomOut, className = '' }: 
       <button
         onClick={onZoomIn}
         aria-label={ZOOM_IN_LABEL}
-        className={`w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center text-[var(--text-dim)] border-b border-[var(--border-primary)] hover:text-[var(--accent)] ${HOVER_TRANSITION} cursor-pointer`}
+        className={`w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center text-[var(--text-dim)] border-b border-[var(--border-primary)] hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
       >
         <Plus className="w-3.5 h-3.5" />
       </button>
       <button
         onClick={onZoomOut}
         aria-label={ZOOM_OUT_LABEL}
-        className={`w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center text-[var(--text-dim)] hover:text-[var(--accent)] ${HOVER_TRANSITION} cursor-pointer`}
+        className={`w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center text-[var(--text-dim)] hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
       >
         <Minus className="w-3.5 h-3.5" />
       </button>

@@ -1,7 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GateFlag } from '../../../pipeline/releaseDiff.js';
 import { lineEvidence, lostLineIds, heldFeedTargets, type Tables } from './evidence.js';
 import { ANSWER_TOOL, FINDING_SCHEMA, feedWatchIssue, leakedField, markerFor, pauseVsLossLines, settledVerdict, type Finding } from './feed-watch.js';
+
+describe('spend recording (CIV-6105)', () => {
+  it('records spend in a finally, so a later agency failing does not lose earlier spend', () => {
+    const src = readFileSync(join(import.meta.dirname, 'feed-watch.ts'), 'utf8');
+    expect(src).toMatch(/finally \{\s*recordSpend\('feed-watch', results/);
+  });
+});
 
 describe('leakedField (CIV-4062)', () => {
   const clean: Finding = { verdict: 'publisher-error', summary: 'Route 20 ends on 1 Dec.', lines: [{ line: '20', explanation: 'Its only calendar ended.' }], email: { subject: 'Route 20 end date', body: 'Is 1 Dec right?' } };

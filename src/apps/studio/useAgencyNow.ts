@@ -7,7 +7,7 @@ import { LIVE_AGENCY_TIMEZONES } from '../../../shared/livePollingConfig';
 import { NOW_PERIOD_CHECK_MS } from '../../../shared/nowPeriod';
 
 /** The agency's day type and part of the day now, and the date its service day started (a new one from 6 AM). */
-export interface AgencyNow { day: DayType; period: PeriodKey; serviceDate: string }
+export interface AgencyNow { day: DayType; period: PeriodKey; serviceDate: string; /** The agency's local clock hour (0-23), for Fleet's current-hour scheduled count. */ hour: number }
 
 function read(slug: string, timezone: string | null | undefined): AgencyNow | null {
   const timeZone = timezone || LIVE_AGENCY_TIMEZONES[slug];
@@ -15,7 +15,7 @@ function read(slug: string, timezone: string | null | undefined): AgencyNow | nu
   const ms = Date.now();
   const hour = localHour(ms, timeZone);
   const { day } = serviceDayOf(localDow(ms, timeZone), hour);
-  return { day, period: periodKeyForHour(hour)!, serviceDate: localDate(ms - SERVICE_DAY_END_HOUR * 3_600_000, timeZone) };
+  return { day, period: periodKeyForHour(hour)!, serviceDate: localDate(ms - SERVICE_DAY_END_HOUR * 3_600_000, timeZone), hour };
 }
 
 /**
@@ -27,7 +27,7 @@ function read(slug: string, timezone: string | null | undefined): AgencyNow | nu
 export function useAgencyNow(slug: string, timezone: string | null | undefined): AgencyNow | null {
   const [, tick] = useState('');
   const now = read(slug, timezone);
-  const key = (n: AgencyNow | null) => (n ? `${n.serviceDate} ${n.day} ${n.period}` : '');
+  const key = (n: AgencyNow | null) => (n ? `${n.serviceDate} ${n.day} ${n.period} ${n.hour}` : '');
   useEffect(() => {
     const id = setInterval(() => tick(key(read(slug, timezone))), NOW_PERIOD_CHECK_MS);
     return () => clearInterval(id);

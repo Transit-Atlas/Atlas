@@ -184,12 +184,12 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
                   </OutboundLink>
                 )),
                 ...pillCredits.slice(0, pillCredits.length - hiddenCredits).map(c => (
-                  <button key={`agency-${c.slug}`} type="button" className={`${BASEMAP_CREDIT_LINK} cursor-pointer`} title={c.text} onClick={() => onCreditOpen?.(c.slug)}>
+                  <button key={`agency-${c.slug}`} type="button" className={`${BASEMAP_CREDIT_LINK}`} title={c.text} onClick={() => onCreditOpen?.(c.slug)}>
                     {c.shortName}
                   </button>
                 )),
                 ...(hiddenCredits > 0 ? [(
-                  <button key="agency-more" type="button" className={`${BASEMAP_CREDIT_LINK} cursor-pointer`} onClick={() => onCreditOpen?.(null, agencyCredits.map(c => c.slug))} aria-label={compactCount && hiddenCredits === pillCredits.length ? countOf(hiddenAgencies, 'agency', 'agencies') : undefined}>
+                  <button key="agency-more" type="button" className={`${BASEMAP_CREDIT_LINK}`} onClick={() => onCreditOpen?.(null, agencyCredits.map(c => c.slug))} aria-label={compactCount && hiddenCredits === pillCredits.length ? countOf(hiddenAgencies, 'agency', 'agencies') : undefined}>
                     {hiddenCredits === pillCredits.length ? (compactCount ? `+${countText(hiddenAgencies)}` : countOf(hiddenAgencies, 'agency', 'agencies')) : andOthers(hiddenAgencies, 'agency', 'agencies')}
                   </button>
                 )] : []),

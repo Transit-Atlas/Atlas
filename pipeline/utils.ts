@@ -37,24 +37,6 @@ export function bearingDiff(a: number, b: number): number {
     return Math.min(d, 360 - d);
 }
 
-/**
- * Formats seconds into a human-readable duration string.
- */
-export function formatTime(seconds: number): string {
-    const totalSeconds = Math.round(seconds);
-    const hrs = Math.floor(totalSeconds / 3600);
-    const mins = Math.floor((totalSeconds % 3600) / 60);
-    const secs = totalSeconds % 60;
-
-    if (hrs > 0) {
-        return `${hrs}h ${mins}m ${secs}s`;
-    }
-    if (mins > 0) {
-        return `${mins}m ${secs}s`;
-    }
-    return `${secs}s`;
-}
-
 /** UTC calendar date (YYYY-MM-DD) for index.json lastRefreshedAt. */
 export function todayUtcIsoDate(): string {
     return new Date().toISOString().slice(0, 10);

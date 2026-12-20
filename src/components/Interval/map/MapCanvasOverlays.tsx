@@ -94,7 +94,7 @@ export function MapControls({ exportEnabled, onExport, onZoomIn, onZoomOut, onLo
         <button
           onClick={onExport}
           aria-label={EXPORT_MAP_TITLE}
-          className={`box-border !h-8 !w-8 max-sm:!h-[32px] max-sm:!w-[32px] min-h-8 min-w-8 shrink-0 p-0 max-sm:hidden flex items-center justify-center rounded-full bg-[var(--bg-panel)] border border-[var(--border-primary)] text-[var(--text-dim)] backdrop-blur-md hover:text-[var(--accent)] hover:border-[var(--accent-border)] ${HOVER_TRANSITION} cursor-pointer`}
+          className={`box-border !h-8 !w-8 max-sm:!h-[32px] max-sm:!w-[32px] min-h-8 min-w-8 shrink-0 p-0 max-sm:hidden flex items-center justify-center rounded-full bg-[var(--bg-panel)] border border-[var(--border-primary)] text-[var(--text-dim)] backdrop-blur-md hover:text-[var(--accent)] hover:border-[var(--accent-border)] ${HOVER_TRANSITION}`}
         >
           <Download className="w-3.5 h-3.5" />
         </button>
@@ -104,7 +104,7 @@ export function MapControls({ exportEnabled, onExport, onZoomIn, onZoomOut, onLo
       <button
         onClick={onLocate}
         aria-label={LOCATE_ME_LABEL}
-        className={`w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center rounded-full bg-[var(--bg-panel)] border border-[var(--border-primary)] text-[var(--text-dim)] backdrop-blur-md hover:text-[var(--accent)] hover:border-[var(--accent-border)] ${HOVER_TRANSITION} cursor-pointer`}
+        className={`w-8 h-8 max-sm:w-[32px] max-sm:h-[32px] flex items-center justify-center rounded-full bg-[var(--bg-panel)] border border-[var(--border-primary)] text-[var(--text-dim)] backdrop-blur-md hover:text-[var(--accent)] hover:border-[var(--accent-border)] ${HOVER_TRANSITION}`}
       >
         <LocateFixed className="w-3.5 h-3.5" />
       </button>

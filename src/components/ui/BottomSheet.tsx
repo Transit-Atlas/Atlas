@@ -23,6 +23,14 @@ export function bottomSheetBodyClass(expanded: boolean, collapsedHeight = BOTTOM
   return `relative ${FLOATING_CARD} rounded-b-none px-4 pt-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden overscroll-contain transition-[height] ${TRANSITION_BASE} ${expanded ? 'h-[calc(100dvh-76px)]' : collapsedHeight}`;
 }
 
+/**
+ * CIV-6212: what a card's sheet is about, for useBottomSheet: the route's key, else the open stop's key, which names its agency
+ * and its stop. A stop with the same id at another agency is another subject, so its card opens short too.
+ */
+export function cardSheetSubject(routeKey: string | null, stopKey: string | null): string | null {
+  return routeKey ?? stopKey;
+}
+
 /** Expanded state and the handle's pointer handlers; the sheet closes back to short when `subject` changes. */
 export function useBottomSheet(subject: unknown) {
   const [expanded, setExpanded] = useState(false);

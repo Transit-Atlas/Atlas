@@ -57,5 +57,18 @@
   "feedRefreshStatus": "stale",
   "feedRefreshError": "pipeline produced 0 route lines",
   "feedRefreshErrorAt": "20261215",
-  "feedRefreshRetryCount": 9
+  "feedRefreshRetryCount": 9,
+  "calendarServiceRenames": [
+    {
+      "from": "WD",
+      "to": "mtwtf"
+    }
+  ],
+  "exceptionNotes": {
+    "calendarServiceRenames": {
+      "reason": "Every trip runs on service mtwtf, but the feed's only calendar row (Monday to Friday, Dec 1 2025 to Feb 1 2027) is listed as WD and serves no trips, so the feed read as having no service. The row is read as mtwtf; the feed's own mtwtf holiday dates still apply.",
+      "issue": "CIV-6175",
+      "date": "2026-12-20"
+    }
+  }
 }

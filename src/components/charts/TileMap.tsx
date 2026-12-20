@@ -46,7 +46,7 @@ export default function TileMap({ tiles, label, details }: {
         const on = active === t.key;
         return (
           <button key={t.key} type="button" aria-label={t.sentence} {...partEvents(t.key)}
-            className="relative aspect-square cursor-pointer rounded-md border-0 p-0 outline-none transition-opacity"
+            className="relative aspect-square rounded-md border-0 p-0 outline-none transition-opacity"
             style={{
               gridColumn: t.col + 1, gridRow: t.row + 1,
               background: t.fill === 'none' ? 'var(--bg-panel)' : t.fill,

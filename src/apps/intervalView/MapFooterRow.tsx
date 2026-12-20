@@ -151,7 +151,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
               aria-expanded={!!listedMapErrors && listedMapErrors === failedAgencyLines}
               onClick={() => setListedMapErrors(listedMapErrors === failedAgencyLines ? null : failedAgencyLines)}
               data-map-errors-pill
-              className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} cursor-pointer`}
+              className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}
               title={networksFailedHint([...failedSlugs].map(slug => hintNames.get(slug) ?? slug))}
             >
               <span className={MAP_BADGE_LABEL}>
@@ -195,7 +195,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                       aria-label={`${countOf(mapContextRouteCount ?? 0, 'route')} in view`}
                       aria-expanded={mapContextOpen && mapContextView === 'routes'}
                       title={ROUTES_IN_VIEW_LABEL}
-                      className={`flex items-center gap-1.5 cursor-pointer hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
+                      className={`flex items-center gap-1.5 hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
                     >
                       <span className={MAP_BADGE_COUNT}>{countText(mapContextRouteCount ?? 0)}</span>
                       {' '}
@@ -215,7 +215,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                     aria-label={`${countOf(mapContextAgencyCount ?? 0, 'agency', 'agencies')} in view`}
                     aria-expanded={mapContextOpen && mapContextView === 'agencies'}
                     title={AGENCIES_IN_VIEW_LABEL}
-                    className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} cursor-pointer hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
+                    className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
                   >
                     <span className={MAP_BADGE_COUNT}>{countText(mapContextAgencyCount ?? 0)}</span>
                     {' '}

@@ -223,9 +223,20 @@ export function saysNotVisible(messages: string): string | null {
   return /^Visible: no\s*[-–:,]\s*(\S.*)$/im.exec(messages)?.[1].trim() ?? null;
 }
 
-/** The Linear items named in the subjects of the commits that can show, plus the one given for the merge. */
-export const itemsOf = (given: string, subjects: readonly string[]): string[] =>
-  [...new Set([given, ...subjects.flatMap(s => s.match(/\bCIV-\d+\b/g) ?? [])])];
+/**
+ * CIV-6388: the umbrella items a branch builds one part of, from its commits' `Part of: CIV-6368` lines. Those are context:
+ * the umbrella's quotes cover every part, so one part's branch could never meet them all, and the gate leaves them out.
+ */
+export function partOf(messages: string): string[] {
+  return [...new Set([...messages.matchAll(/^Part of:\s*(.+)$/gim)].flatMap(m => m[1].match(/\bCIV-\d+\b/g) ?? []))];
+}
+
+/**
+ * The Linear items named in the subjects of the commits that can show, plus the one given for the merge, less the umbrella
+ * items a `Part of:` line names (CIV-6388). Empty when the branch names only umbrellas: the gate then asks for the part's own item.
+ */
+export const itemsOf = (given: string, subjects: readonly string[], context: readonly string[] = []): string[] =>
+  [...new Set([given, ...subjects.flatMap(s => s.match(/\bCIV-\d+\b/g) ?? [])])].filter(item => item && !context.includes(item));
 
 // ---------- What the check can't see ----------
 

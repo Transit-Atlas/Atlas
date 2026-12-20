@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { MapContextAgency, MapContextRoute } from '../../utils/mapContext';
-import { AGENCY_LIST_FILTERS, LIST_ROW_PRIMARY, PANEL_TITLE, PILL_SCROLL_ROW, sidebarFrameStyle } from '../../styles';
+import { AGENCY_LIST_FILTERS, CURSOR_ARROW, CURSOR_POINTER, LIST_ROW_PRIMARY, PANEL_TITLE, PILL_SCROLL_ROW, sidebarFrameStyle } from '../../styles';
 import RouteListRow from '../RouteListRow';
 import RegionFilterPills from '../RegionFilterPills';
 import Panel, { PanelBody, PanelTitleBar } from '../ui/Panel';
@@ -96,7 +96,7 @@ export const MapContextPanel: React.FC<MapContextPanelProps> = ({ agencies, mode
                 <ListRow
                   variant="spaced"
                   onClick={() => onSelectAgency?.(agency.slug)}
-                  className={`min-w-0 flex-1 ${onSelectAgency ? 'cursor-pointer' : 'cursor-default'}`}
+                  className={`min-w-0 flex-1 ${onSelectAgency ? CURSOR_POINTER : CURSOR_ARROW}`}
                 >
                   {/* "Agency · place", as every agency list writes it (CIV-971). */}
                   <span className={`${LIST_ROW_PRIMARY} min-w-0 truncate text-left`} title={agency.name}>
@@ -126,7 +126,7 @@ export const MapContextPanel: React.FC<MapContextPanelProps> = ({ agencies, mode
                     name={labels.name}
                     variant="spaced"
                     onClick={() => onSelectRoute?.(route.key)}
-                    className={onSelectRoute ? 'cursor-pointer' : 'cursor-default'}
+                    className={onSelectRoute ? CURSOR_POINTER : CURSOR_ARROW}
                   />
                 );
               })}

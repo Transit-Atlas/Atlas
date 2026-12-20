@@ -3,7 +3,6 @@ import { FEED_DOWNLOAD_MAX_BYTES } from './feedSizeLimits.js';
 
 /** CIV-2976 D4: the one feed download's timeout (its size limit is in feedSizeLimits.ts, shared with the zip checks). */
 export const FEED_DOWNLOAD_TIMEOUT_MS = 180_000;
-export { FEED_DOWNLOAD_MAX_BYTES } from './feedSizeLimits.js';
 const FEED_DOWNLOAD_USER_AGENT = 'atlas-frequency-map/1.0';
 
 const tooLargeMessage = (maxBytes: number) => `feed download too large: exceeds the ${maxBytes}-byte limit`;

@@ -20,7 +20,6 @@ import { splitTripChains } from '../../shared/splitTripChains.js';
  * it; the old "every 30" came only from two short trips on a one-stop stretch); the shared stop becomes one stop time (the first half's
  * arrival, the second half's departure); the second half's shape is appended to the first's.
  */
-export { JOIN_SPLIT_MAX_GAP_MINUTES } from '../../shared/splitTripChains.js';
 
 
 export interface JoinSplitTripsResult {

@@ -90,7 +90,10 @@ export default function History({ active, view = HISTORY_VIEW_ALL, initialAgency
 
   useEffect(() => {
     const openOn = openOnSlugRef.current;
-    if (!active || selectedSlug || !openOn || appliedInitialSlugRef.current) return;
+    // CIV-6393: an agency already open (a link's ?agency=) uses up the opening agency too, so "Back to agencies" stays on
+    // the chooser instead of the agency in view opening again at once.
+    if (active && selectedSlug) { appliedInitialSlugRef.current = true; return; }
+    if (!active || !openOn || appliedInitialSlugRef.current) return;
     const entry = entryOf.get(openOn) ?? openOn;
     if (historyAgencies.some(a => a.slug === entry)) {
       setSelectedSlug(entry);

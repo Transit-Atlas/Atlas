@@ -2,7 +2,7 @@ import type { Key, ReactNode } from 'react';
 import LegendItem from '../ui/LegendItem';
 import { withCount } from './chartCategories';
 import { ACTIVE_BG, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
-import { HOVER_TRANSITION } from '../../styles';
+import { CURSOR_POINTER, HOVER_TRANSITION } from '../../styles';
 
 /** One part of a split bar: its count, fill, a sentence for screen readers and its legend words. */
 export interface SplitBarSegment {
@@ -43,7 +43,7 @@ export default function SplitBar({ segments, label, trailing, onPick, titles = f
       <div onMouseLeave={clear}>
         <div role="group" aria-label={label} className="flex h-4 gap-0.5 overflow-hidden rounded-full">
           {shown.map(s => (
-            <button key={s.key} type="button" aria-label={s.sentence} title={titles ? s.sentence : undefined} className="h-full min-w-1 cursor-pointer border-0 p-0 outline-offset-2 transition-opacity"
+            <button key={s.key} type="button" aria-label={s.sentence} title={titles ? s.sentence : undefined} className="h-full min-w-1 border-0 p-0 outline-offset-2 transition-opacity"
               style={{ flexGrow: s.value, flexBasis: 0, background: s.fill, opacity: faded(s.key) ? FADED_OPACITY : 1 }}
               {...partEvents(s.key)} />
           ))}
@@ -54,7 +54,7 @@ export default function SplitBar({ segments, label, trailing, onPick, titles = f
           {shown.map(s => (
             <li key={s.key} data-active={active === s.key ? 'true' : undefined}
               tabIndex={0} aria-label={s.sentence} title={titles ? s.sentence : undefined}
-              className={`-mx-1.5 flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 outline-offset-2 ${HOVER_TRANSITION} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`}
+              className={`-mx-1.5 flex ${CURSOR_POINTER} select-none items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 outline-offset-2 ${HOVER_TRANSITION} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`}
               style={active === s.key ? { background: ACTIVE_BG } : undefined}
               {...partEvents(s.key)} onMouseLeave={clear}>
               <LegendItem color={s.fill}>{s.legend}</LegendItem>

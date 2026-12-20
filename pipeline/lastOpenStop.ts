@@ -20,7 +20,6 @@ export function lastOpenStopByTrip(stopTimes: readonly StopTimeLike[], skipClose
 type StopNameLike = { stop_id: string; stop_name?: string };
 
 // CIV-4954: one layover-name test for the pipeline and the MCP (shared/layoverStop.ts).
-export { isLayoverName } from '../shared/layoverStop.js';
 import { isLayoverName } from '../shared/layoverStop.js';
 
 /**

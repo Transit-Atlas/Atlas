@@ -156,6 +156,9 @@ export const PART_PERIOD_LINES_ENABLED = true;
 // colours shared stretches by their combined service. On in every build; the switch itself starts off (src/apps/Interval.tsx).
 // Its lines are the release's `<slug>-stretches.json`.
 export const CORRIDORS_ENABLED = true;
+// CIV-6334 (Ryan, 2026-12-16: "Should we track how many people use it", of "Go to my location"): count each press as allowed,
+// refused or failed. Off in every build until the privacy policy names the count.
+export const LOCATE_COUNT_ENABLED = false;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
@@ -174,6 +177,8 @@ export const FEATURES = {
   frequentService: RESEARCH_APPS_ENABLED,
   falloffStory: FALLOFF_STORY_ENABLED,
   shareUtm: SHARE_UTM_ENABLED,
+  /** CIV-6334: count "Go to my location" presses (src/lib/locateCount.ts). */
+  locateCount: LOCATE_COUNT_ENABLED,
   collapseModeTabs: COLLAPSE_MODE_TABS_ENABLED,
   onDemand: ON_DEMAND_ENABLED,
   cardClickToFlag: CARD_CLICK_TO_FLAG_ENABLED,

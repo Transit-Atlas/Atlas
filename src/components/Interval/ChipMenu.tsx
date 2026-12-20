@@ -2,7 +2,7 @@ import { useCallback, createContext, Fragment, useContext, useEffect, useId, use
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { PillLabelValue } from '../ui/PillCount';
 import { ChevronDown } from 'lucide-react';
-import { FLOATING_CARD, PANEL_ENTER_TOP, TRANSITION_SLOW } from '../../styles';
+import { CURSOR_ARROW, FLOATING_CARD, PANEL_ENTER_TOP, TRANSITION_SLOW } from '../../styles';
 import Reveal from '../ui/Reveal';
 import ActiveDot from '../ui/ActiveDot';
 import { MAP_TOP_BAR_SELECTOR } from '../../mapOverlayLayout';
@@ -233,7 +233,7 @@ export function ChipOptions({ options, value, onPick, search }: {
   const [pointed, setPointed] = useState<string | null>(null);
   const rows = (list: readonly ChipOption[]) => list.map(o => {
     const row = (
-      <button key={o.key} type="button" disabled={o.disabled} onClick={() => onPick(o.key)} className={`${chipRowClass(o.key === value)}${o.disabled ? ' opacity-40 cursor-default' : ''}`} aria-pressed={o.key === value} aria-label={o.ariaLabel}>
+      <button key={o.key} type="button" disabled={o.disabled} onClick={() => onPick(o.key)} className={`${chipRowClass(o.key === value)}${o.disabled ? ` opacity-40 ${CURSOR_ARROW}` : ''}`} aria-pressed={o.key === value} aria-label={o.ariaLabel}>
         {o.label}
       </button>
     );

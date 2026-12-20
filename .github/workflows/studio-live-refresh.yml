@@ -68,7 +68,7 @@ jobs:
     outputs:
       run: ${{ steps.check.outputs.run }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           sparse-checkout: scripts/ci
@@ -123,11 +123,11 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -137,7 +137,7 @@ jobs:
       # CIV-6350: the TTC's archived positions as live-report-refresh.yml cached them (the same fetch, the same files), so the
       # build fetches only the days not in it: about 7 of the TTC's 40 minutes. Read only; this job never saves the cache.
       - name: Restore the TTC's archived positions
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/live-data/archive
           key: live-report-archive-all-studio-${{ github.run_id }}

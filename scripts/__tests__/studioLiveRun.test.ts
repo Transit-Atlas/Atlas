@@ -148,7 +148,7 @@ describe('the cloud script (public repository)', () => {
     const wf = readFileSync(resolve(__dirname, '../../.github/workflows/studio-live-refresh.yml'), 'utf8');
     expect(wf).not.toMatch(/upload-artifact|actions\/cache\/save|actions\/cache@/);
     // CIV-6350: it may restore only live-report-refresh.yml's archive cache (positions the public refresh already fetched).
-    expect([...wf.matchAll(/uses: actions\/cache\/restore@\S+\n\s+with:\n\s+path: (.+)/g)].map(m => m[1])).toEqual(['${{ runner.temp }}/live-data/archive']);
+    expect([...wf.matchAll(/uses: actions\/cache\/restore@\S+(?: # \S+)?\n\s+with:\n\s+path: (.+)/g)].map(m => m[1])).toEqual(['${{ runner.temp }}/live-data/archive']);
     expect(wf).toContain("(github.event_name != 'schedule' && !inputs.scheduled) || vars.STUDIO_LIVE_DAILY == '1'");
     expect(wf).toMatch(/refs\/heads\/main/);
   });

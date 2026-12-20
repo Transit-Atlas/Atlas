@@ -44,15 +44,15 @@ jobs:
     outputs:
       areas: ${{ steps.matrix.outputs.areas }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build:agency-index
       - name: The agencies counted, and the ones not counted, by name
         run: cd $STUDY && node src/not-counted.mjs --index ../../../public/data/index.json --out output/grid/agencies
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: grid-agencies
           path: ${{ env.STUDY }}/output/grid/agencies
@@ -87,8 +87,8 @@ jobs:
       matrix:
         area: ${{ fromJSON(needs.plan.outputs.areas) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -120,7 +120,7 @@ jobs:
             (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, ['area=' + a, 'part=' + part, 'slug=' + slug, 'out=' + out, 'country=' + (ca ? 'ca' : 'us'), 'osm=' + osm, 'osm2=' + osm2, 'pop=' + pop, 'month=' + new Date().toISOString().slice(0, 7)].join('\n') + '\n');
           "
       - name: Cache the area's inputs (OSM per month; census files never change)
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ env.STUDY }}/data/grid
           key: grid-${{ steps.names.outputs.slug }}-${{ steps.names.outputs.month }}
@@ -180,7 +180,7 @@ jobs:
           node src/run-grid-area.mjs --area "$AREA" ${PART:+--part "$PART"} --index ../../../public/data/index.json \
             --population data/grid/blocks.zip --pbf "data/grid/$SLUG.osm.pbf" --out "output/grid/areas/$OUT"
           rm -f output/grid/areas/$OUT/*.osm.pbf output/grid/areas/$OUT/*.geojsonseq
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: grid-${{ steps.names.outputs.out }}
@@ -194,14 +194,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
       # The study reads Atlas's rule files through tsx (coverage.mjs), so every job that runs it installs packages
       # (run 46295374738's summarize failed without: "Cannot find package 'tsx'").
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: grid-*
           path: reports
@@ -211,7 +211,7 @@ jobs:
           node $STUDY/src/merge-grid.mjs --out merged --agencies reports/grid-agencies/agencies.json $(find reports -name grid.json | sort)
           cp reports/grid-agencies/not-counted.md merged/
           # Not on the run page: it is public and outlives the 1-day artifact (CIV-3293). The figures are in grid-summary only.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: grid-summary
           path: merged

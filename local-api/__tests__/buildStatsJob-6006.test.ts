@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { saveBuildStats, savedBuildStats } from '../build-stats';
-import { JOB_LABEL, jobPlist } from '../../scripts/ops/save-build-stats';
+import { BUILD_STATS_RUN_HOURS, JOB_LABEL, jobPlist } from '../../scripts/ops/save-build-stats';
 import { BUILD_STATS_COPY, BUILD_STATS_EVERY_HOURS, buildStatsStale } from '../../shared/buildStats';
 
 // CIV-6006 (Ryan's page read "Build stats can't be read: the local API isn't running"): a scheduled job on this Mac saves the figures
@@ -23,7 +23,10 @@ describe('the Build stats job (CIV-6006)', () => {
     const plist = jobPlist('/repo', '/home');
     expect(plist).toContain(`<string>${JOB_LABEL}</string>`);
     expect(plist).toContain('<string>/repo/scripts/ops/save-build-stats.ts</string>');
-    expect(plist).toContain(`<key>StartInterval</key><integer>${BUILD_STATS_EVERY_HOURS * 3600}</integer>`);
+    // CIV-6105: clock times, so a sleeping Mac runs a missed day on waking; an interval counted only time awake.
+    expect(plist).not.toContain('StartInterval</key>');
+    expect(BUILD_STATS_RUN_HOURS).toHaveLength(24 / BUILD_STATS_EVERY_HOURS);
+    for (const h of BUILD_STATS_RUN_HOURS) expect(plist).toContain(`<dict><key>Hour</key><integer>${h}</integer><key>Minute</key><integer>0</integer></dict>`);
     expect(plist).toContain('<key>RunAtLoad</key><true/>');
   });
   it('the page says so once a daily run was missed', () => {

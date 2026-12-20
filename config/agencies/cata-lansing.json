@@ -9,19 +9,17 @@
     42.733,
     -84.556
   ],
-  "feedUrl": "http://developers.cata.org/gtfsdownload.ashx?data=base",
-  "feedApiKeyEnvVar": "CATA_LANSING_API_KEY",
-  "feedApiKeyParam": "key",
-  "lastFeedExpiry": "20261220",
-  "lastFeedVersion": "26-06 (Aug24-Dec20)_20260917",
-  "lastRefreshedAt": "2026-11-02",
+  "feedUrl": "https://www.cata.org/GTFS/google_transit.zip",
+  "lastFeedExpiry": "20270117",
+  "lastFeedVersion": "26-07 (Oct12-Jan17)_20261110",
+  "lastRefreshedAt": "2026-12-20",
   "cities": [
     "Lansing, Michigan"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261220",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261220",
+  "expiredFeedCheckExpiry": "20270117",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -32,26 +30,26 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 136,
-      "feedExpiry": "20261220",
+      "feedExpiry": "20270117",
       "routeCount": 32,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-20"
   },
   "timezone": "America/Detroit",
-  "feedRefreshStatus": "stale",
-  "feedRefreshError": "fetch failed",
-  "feedRefreshErrorAt": "20261215",
-  "feedRefreshRetryCount": 1,
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "http://developers.cata.org/gtfsdownload.ashx?data=base",
-  "lastPeekedExpiry": "20261220",
-  "lastServiceWeek": "b7750e2cac8a0417",
-  "feedObtainedAt": "20260917",
-  "lastFeedStart": "20260824",
+  "lastFeedSourceUrl": "https://www.cata.org/GTFS/google_transit.zip",
+  "lastPeekedExpiry": "20270117",
+  "lastServiceWeek": "1aaf594ed2be109e",
+  "feedObtainedAt": "20261220",
+  "lastFeedStart": "20261012",
   "dataLicense": {
     "url": "https://web.archive.org/web/20260418111007/https://www.cata.org/Portals/0/CATAGTFSLicenseAgreement20150323.pdf",
     "attribution": "required",
@@ -64,8 +62,8 @@
     "creditBold": true,
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "7350a00f7337c1fe",
-  "timetableChangedAt": "20260917",
+  "lastTimetableKey": "02c997575db3c1da",
+  "timetableChangedAt": "20261220",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -77,5 +75,7 @@
       "date": "2026-11-22"
     }
   },
-  "lastProcessConfigKey": "7cbf5459363d3200"
+  "lastProcessConfigKey": "7cbf5459363d3200",
+  "lastRawArchiveKey": "20270117-2aadd2c3f567fa4d",
+  "lastFeedContentKey": "6ffc05d2ae651fbb"
 }

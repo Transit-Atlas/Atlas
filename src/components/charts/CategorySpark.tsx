@@ -3,7 +3,7 @@ import { withCount } from './chartCategories';
 import { AXIS_W, SPARK_BAR, SparkTicks } from './sparkParts';
 import { ACTIVE_BG, CHART_COUNT, CHART_TEXT, FADED_OPACITY, useActivePart } from './useActivePart';
 import { countText } from '../../../shared/numberText';
-import { HOVER_TRANSITION } from '../../styles';
+import { CURSOR_ARROW, HOVER_TRANSITION } from '../../styles';
 
 /** One column: its name under the axis, its count and fill, and a sentence for screen readers. */
 export interface SparkColumn {
@@ -63,10 +63,10 @@ export default function CategorySpark({ columns: allColumns, keepEmpty = false, 
             );
             return c.value > 0 ? (
               <button key={c.key} type="button" aria-label={c.sentence} {...partEvents(c.key)}
-                className="flex min-w-0 flex-1 cursor-pointer select-none flex-col rounded-sm border-0 bg-transparent p-0 outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+                className="flex min-w-0 flex-1 select-none flex-col rounded-sm border-0 bg-transparent p-0 outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
                 {inner}
               </button>
-            ) : <div key={c.key} className="flex min-w-0 flex-1 cursor-default flex-col">{inner}</div>;
+            ) : <div key={c.key} className={`flex min-w-0 flex-1 ${CURSOR_ARROW} flex-col`}>{inner}</div>;
           })}
         </div>
       </div>

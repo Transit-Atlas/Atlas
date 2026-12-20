@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { briefOf, canMoveFigures, MERGED, newRecord, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
+import { briefOf, canMoveFigures, itemsOf, MERGED, newRecord, partOf, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
 
 // CIV-6029: a visible change isn't merged while a difference from Ryan's ask has no outcome. The cases are real ones,
 // with the item text and the reviewer's report as they were (CIV-6027's study).
@@ -173,6 +173,31 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     branch('<p>4 buses</p>\n', 'CIV-5253: grey line');
     record(CIV_5469, []);
     expect(merge('b', 'CIV-5469').stdout).toContain('CIV-5253: no check record');
+  });
+  // CIV-6388: a parity branch replayed on main builds one part of an umbrella item (fix/civ-6368-cursor-rules: "CIV-6368:
+  // cursors set once in the shared styles (Muse's ux/cursor-rules, CIV-6090), replayed on main"). The umbrella's quotes cover
+  // every part, so its own check could never pass; a "Part of:" line makes it context and the part's own item is checked.
+  it('checks the part, not the umbrella its "Part of:" line names', () => {
+    branch('<p>4 buses</p>\n', 'CIV-6368: cursors set once in the shared styles (CIV-5469), replayed on main\n\nPart of: CIV-6368');
+    record(CIV_5469, []);
+    const r = merge('b', 'CIV-6368', '--check-only');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).not.toContain('CIV-6368: no check record');
+  });
+  it('still wants the umbrella\'s own check when no "Part of:" line names it', () => {
+    branch('<p>4 buses</p>\n', 'CIV-6368: cursors set once in the shared styles (CIV-5469), replayed on main');
+    record(CIV_5469, []);
+    expect(merge('b', 'CIV-6368', '--check-only').stdout).toContain('CIV-6368: no check record');
+  });
+  it('asks for the part\'s own item when a branch names only umbrellas', () => {
+    branch('<p>4 buses</p>\n', 'CIV-6368: replayed on main\n\nPart of: CIV-6368');
+    const r = merge('b', 'CIV-6368', '--check-only');
+    expect(r.status).toBe(10);
+    expect(r.stdout).toContain('every item this branch names is marked "Part of:"');
+  });
+  it('reads every umbrella on a "Part of:" line', () => {
+    expect(partOf('CIV-1: a\n\nPart of: CIV-6368, CIV-6048\npart of: CIV-7\nNot part of: CIV-8')).toEqual(['CIV-6368', 'CIV-6048', 'CIV-7']);
+    expect(itemsOf('CIV-6368', ['CIV-6368: x (CIV-6090)'], ['CIV-6368'])).toEqual(['CIV-6090']);
   });
   it('counts a finished check of the branch this one is built on, until that item changes again', () => {
     branch('<p>4 buses</p>\n', 'CIV-5297: base');

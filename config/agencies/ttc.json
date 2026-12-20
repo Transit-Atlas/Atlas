@@ -242,6 +242,16 @@
     -79.12
   ],
   "feedUrl": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/b811ead4-6eaf-4adb-8408-d389fb5a069c/resource/c920e221-7a1c-488b-8c5b-6d8cd4e85eaf/download/completegtfs.zip",
+  "refStopOverrides": [
+    {
+      "routeShortName": "133",
+      "directionId": 0,
+      "stopId": "1379",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1873",
+      "date": "2026-12-20",
+      "reason": "The version without Centenary Hospital, which runs the whole weekday AM peak, skips 11597, the middle stop; read at 1379, the stop before it, which every 133 serves."
+    }
+  ],
   "lastFeedExpiry": "20261221",
   "lastFeedVersion": "S1000544",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2253/latest.zip",
@@ -288,16 +298,16 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-15",
-    "scoredAt": "2026-12-18"
+    "scoredAt": "2026-12-20"
   },
-  "lastFeedCheckAt": "20261218",
+  "lastFeedCheckAt": "20261220",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/b811ead4-6eaf-4adb-8408-d389fb5a069c/resource/c920e221-7a1c-488b-8c5b-6d8cd4e85eaf/download/completegtfs.zip",
   "lastPeekedExpiry": "20261221",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -365,5 +375,8 @@
     "900"
   ],
   "lastProcessConfigKey": "c27189500b503505",
-  "heldFeedStart": "20261220"
+  "heldFeedStart": "20261220",
+  "refusedFeedSha256": "2eda3c84ee0dd850a3d6b5909824347d94adfefa6950d8807dd1d749e8177348",
+  "refusedSince": "20261220",
+  "refusedConfigKey": "0d5dc29527aab135"
 }

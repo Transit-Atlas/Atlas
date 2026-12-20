@@ -530,12 +530,12 @@ describe('reprocess and publish read one expiry (#875)', () => {
     return zip.generateAsync({ type: 'nodebuffer' });
   };
 
-  it('refuses the Simi Valley zip at reprocess on the expiry publish records', async () => {
+  it('reads the Simi Valley zip as no end date at reprocess, as publish records it (CIV-5982)', async () => {
     const { feedExpiry: calendarEnd, feedInfoEnd } = await peekFeedDates(await simiZip());
     expect(calendarEnd).toBe('20301231');
     const expiry = recordedFeedExpiry(feedInfoEnd, calendarEnd, '20261015');
-    expect(expiry).toBe('20250601');
-    expect(feedDateRefusal(expiry, '20250601', '20261015')).toMatch(/ended 20250601, before today/);
+    expect(expiry).toBe('20281015');
+    expect(feedDateRefusal(expiry, '20250601', '20261015')).toBeNull();
   });
 
   it('still accepts a current feed_info under a placeholder calendar', async () => {

@@ -48,7 +48,7 @@ describe('Studio Live speed-ups (CIV-6350)', () => {
 
   it('the workflow restores the Live refresh cache read-only, into the folder the TTC fetch reads', () => {
     const wf = readFileSync(join(__dirname, '../../.github/workflows/studio-live-refresh.yml'), 'utf8');
-    expect(wf).toContain('uses: actions/cache/restore@v6');
+    expect(wf).toMatch(/uses: actions\/cache\/restore@[0-9a-f]{40} # v6\n/);
     expect(wf).not.toContain('actions/cache/save');
     expect(wf).toContain('restore-keys: live-report-archive-all-');
     expect(wf).toContain('"$RUNNER_TEMP/studio-live/archive"');

@@ -3,7 +3,7 @@ import { RouteTitleName } from '../RouteRowName';
 import { headwayToTierColor } from '../../../shared/colors';
 import { useColorMode } from '../../hooks/useColorMode';
 export { headwayToTierColor };
-import { CARD_NOTE, CHART_HEADING, EXPAND_DIALOG_WIDE_WIDTH, HEADING_GAP, TRANSITION_INSTANT } from '../../styles';
+import { CARD_NOTE, CHART_HEADING, CURSOR_POINTER, EXPAND_DIALOG_WIDE_WIDTH, HEADING_GAP, TRANSITION_INSTANT } from '../../styles';
 import { SPARKLINE_HOURS, SPARKLINE_HOUR_LABELS } from '../../../shared/config';
 import { clockTime } from '../../../shared/timeText';
 import type { PeriodKey } from '../../hooks/useIntervalStats';
@@ -289,7 +289,7 @@ export function HeadwaySparkline({ underHeading = false, tripsByHour, byHour, st
     <div className={`relative ${sharedMode ? '' : expanded ? 'mt-2 mb-4' : underHeading ? 'mb-1' : 'mt-6 mb-4'}`}>
       {allowExpand && !expanded && <ExpandButton label={EXPAND_SCHEDULE_LABEL} onClick={() => setIsExpanded(true)} />}
       <div
-        className={`relative ${expanded ? 'pt-1' : underHeading ? '' : 'pt-5'} ${interactive ? 'cursor-pointer select-none' : ''}`}
+        className={`relative ${expanded ? 'pt-1' : underHeading ? '' : 'pt-5'} ${interactive ? `${CURSOR_POINTER} select-none` : ''}`}
         onClick={handleClick}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}

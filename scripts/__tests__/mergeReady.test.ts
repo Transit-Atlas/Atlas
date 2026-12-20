@@ -68,6 +68,8 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     expect(git('log', '-1', '--format=%s')).toBe('Merge admin/clean (CIV-1: x is 2)');
     expect(git('branch', '--list', 'admin/clean')).toBe('');
     expect(r.stdout).toMatch(/Linear \(CIV-1\): Ready to Ship, merged [0-9a-f]{7} \(/);
+    // CIV-5842: the report names each step's time and clock, so a slow batch shows which step held it.
+    expect(r.stdout).toMatch(/^Steps: gates \d+s \(\d\d:\d\d:\d\d\), diffstat \d+s .*merge \d+s .*checks \d+s .*cleanup \d+s .*\.$/m);
     const ran = readFileSync(join(dir, 'ran.log'), 'utf8');
     for (const c of ['npm run -s typecheck', 'npm run typecheck:workers', 'npm run check:unused', 'npm run check:agency-index', 'npm run check:agency-exceptions', 'npm run check:line-counts', 'check-duplicates.mjs', 'npm run -s check:mcp-gate', 'src/components/ui/__tests__', 'vitest related src/x.ts --run']) {
       expect(ran).toContain(c);

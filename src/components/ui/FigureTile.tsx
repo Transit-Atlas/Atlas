@@ -122,7 +122,7 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
               {parts.map(p => (
                 <button key={p.label} type="button" {...partEvents(p.label)} onMouseLeave={clear} style={active === p.label ? { background: ACTIVE_BG } : undefined}
-                  className="-mx-1.5 cursor-pointer rounded-md border-0 bg-transparent px-1.5 py-0.5 text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+                  className="-mx-1.5 rounded-md border-0 bg-transparent px-1.5 py-0.5 text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
                   <LegendItem color={p.color}>{p.label}</LegendItem>
                 </button>
               ))}

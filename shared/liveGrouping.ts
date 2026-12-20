@@ -98,39 +98,21 @@ export function liveDirectionName(label: string): string {
 }
 
 /**
- * CIV-4002: each direction's Live name from a route's rows with no shapes (the MCP's): each row stands for its shape as a
- * line from its first stop to its last, which is all routeDirectionLabels measures (the span between a shape's ends).
+ * CIV-4002: each direction's Live name from a route's rows with no shapes (the MCP's split release): only the map label
+ * stamped on each row at release build (CIV-4019, routeDirectionLabels over the real shapes in mcp/splitBuild.ts). No
+ * stamp, no name: a first-to-last-stop line can pick a different longest shape than the map (TTC 501: the stop-end
+ * reading said "to Humber" where the map says "to Long Branch"), so nothing here guesses from stop ends any more.
  */
 export function liveDirectionNamesFromRows(
-  rows: readonly { directionId: number | string; headsign?: string | null; stopOrder?: string[] | null; mapDirectionLabel?: unknown }[],
-  stops: ReadonlyMap<string, { lat: number; lon: number }>,
-  routeShortName: string,
+  rows: readonly { directionId: number | string; mapDirectionLabel?: unknown }[],
 ): Map<number, string> {
-  // CIV-4019: the split release stamps each row with the map's own label (routeDirectionLabels over the real shapes), since
-  // a row's first-to-last-stop line can pick a different longest shape than the map (TTC 501: "to Humber", not "to Long Branch").
-  const stamped = new Map<number, string>();
-  for (const r of rows) if (typeof r.mapDirectionLabel === 'string' && r.mapDirectionLabel) stamped.set(Number(r.directionId), r.mapDirectionLabel);
-  const fromStops = liveDirectionNamesFromStopEnds(rows, stops, routeShortName);
-  for (const [d, l] of stamped) fromStops.set(d, liveDirectionName(l));
-  return fromStops;
+  const names = new Map<number, string>();
+  for (const r of rows) if (typeof r.mapDirectionLabel === 'string' && r.mapDirectionLabel) names.set(Number(r.directionId), liveDirectionName(r.mapDirectionLabel));
+  return names;
 }
 
 /** Each direction's Live name from a route's shapes, exactly as the map names it. */
 export function liveDirectionNamesFromFeatures(features: readonly GeoJSON.Feature[], routeShortName: string): Map<number, string> {
-  return new Map([...routeDirectionLabels(features, routeShortName)].map(([d, l]) => [d, liveDirectionName(l)]));
-}
-
-function liveDirectionNamesFromStopEnds(
-  rows: readonly { directionId: number | string; headsign?: string | null; stopOrder?: string[] | null }[],
-  stops: ReadonlyMap<string, { lat: number; lon: number }>,
-  routeShortName: string,
-): Map<number, string> {
-  // The first and last stops with a place; a row with none still names its direction, at no length.
-  const features = rows.map(r => {
-    const placed = (r.stopOrder ?? []).map(id => stops.get(id)).filter((x): x is { lat: number; lon: number } => !!x);
-    const ends = placed.length ? [placed[0], placed[placed.length - 1]] : [{ lat: 0, lon: 0 }, { lat: 0, lon: 0 }];
-    return { type: 'Feature' as const, properties: { routeShortName, directionId: r.directionId, headsign: r.headsign }, geometry: { type: 'LineString' as const, coordinates: ends.map(e => [e.lon, e.lat]) } };
-  });
   return new Map([...routeDirectionLabels(features, routeShortName)].map(([d, l]) => [d, liveDirectionName(l)]));
 }
 

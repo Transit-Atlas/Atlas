@@ -370,11 +370,12 @@ describe('a tester token has one shape (20 to 128 of A-Z a-z 0-9 _ -)', () => {
   it('reads a token from the private path', () => {
     expect(Object.fromEntries(Object.entries(tokens).map(([k, t]) => [k, inPath(t)]))).toEqual({ short: '', min: tokens.min, mixed: tokens.mixed, max: tokens.max, long: '', dot: '', space: '' });
   });
-  it('reads a token from the header or the key on /mcp, and nothing from another path', () => {
+  it('reads a token from the header on /mcp (never ?key=, CIV-5856), and nothing from another path', () => {
     const read = (init: RequestInit, search = '') => { const url = new URL(`${ORIGIN}${MCP_ENDPOINT_PATH}${search}`); return linkToken(new Request(url, init), url); };
     expect(read({ headers: { Authorization: `Bearer ${tokens.min}` } })).toBe(tokens.min);
     expect(read({ headers: { 'X-Api-Key': tokens.max } })).toBe(tokens.max);
-    expect(read({}, `?key=${tokens.mixed}`)).toBe(tokens.mixed);
+    expect(read({ headers: { 'X-Api-Key': tokens.mixed } })).toBe(tokens.mixed);
+    expect(read({}, `?key=${tokens.mixed}`)).toBe('');
     expect(read({ headers: { 'X-Api-Key': tokens.short } })).toBe('');
     expect(read({ headers: { 'X-Api-Key': tokens.long } })).toBe('');
     expect(read({})).toBe('');

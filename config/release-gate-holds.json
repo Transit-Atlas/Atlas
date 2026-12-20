@@ -1228,6 +1228,17 @@
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (9X not in the feed)",
       "sort": "ryan",
       "outcomeOn": "2026-12-17"
+    },
+    {
+      "slug": "ttc",
+      "check": "line-lost",
+      "firstHeld": "2026-12-20",
+      "lastHeld": "2026-12-20",
+      "runs": 1,
+      "message": "6 lines live has are gone, with no later service in this feed (830 not in the feed; 938 not in the feed; 941 not in the feed; 943 not in the feed; 944 not in the feed; 985 not in the feed)",
+      "outcome": "held",
+      "cause": "needs Ryan: line-lost: 6 lines live has are gone, with no later service in this feed (830 not in the feed; 938 not in the feed; 941 not in the feed; 943 not in the feed; 944 not in the feed; 985 not in the feed)",
+      "sort": "ryan"
     }
   ]
 }

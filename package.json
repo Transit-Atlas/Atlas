@@ -79,6 +79,7 @@
     "build:gtfs-flex-on-demand": "tsx scripts/build/build-gtfs-flex-on-demand.mjs",
     "build:gtfs-flex-metadata": "tsx scripts/build/build-gtfs-flex-metadata.mjs",
     "validate-index": "npx tsx pipeline/validate-index.ts",
+    "build:share-cities": "npx tsx scripts/build/build-share-cities.ts",
     "build:agency-index": "npx tsx scripts/build-agency-index.ts",
     "build:agency-data": "npm run build:agency-index && npm run build:agency-catalog",
     "flags": "npx tsx scripts/ops/print-flags.ts",

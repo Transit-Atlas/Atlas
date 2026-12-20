@@ -39,14 +39,10 @@ describe('cutList', () => {
   });
 });
 
-/** The tool-layer files: the handlers and the mcp helpers that build their answer lists, plus every atlasData/ source file. */
-const TOOL_FILES = [
-  'tools.ts', 'coverageTools.ts', 'speedTools.ts', 'liveNowTools.ts', 'onDemandTools.ts', 'transferTools.ts',
-  'tripTools.ts', 'findRouteList.ts', 'tripData.ts', 'regionTotals.ts', 'scheduleChangesTools.ts',
-  'routeSpanTools.ts', 'historyTools.ts', 'agencyLists.ts', 'liveTools.ts', 'nightTools.ts', 'docsTools.ts', 'serverTools.ts',
-  ...readdirSync(join(import.meta.dirname, 'atlasData')).filter(f => /\.ts$/.test(f) && !/\.test\.ts$/.test(f)).map(f => `atlasData/${f}`),
-];
-/** `.slice(0, …)` lines that cut text, not a list: splitting the words typed, a date's year, and all-but-last for a sentence. */
+/** Every mcp/ and mcp/atlasData/ source file but the helper itself (CIV-6139), so a new tool file is covered without being named here. */
+const sourcesIn = (dir: string) => readdirSync(join(import.meta.dirname, dir)).filter(f => /\.ts$/.test(f) && !/\.test\.ts$/.test(f));
+const TOOL_FILES = [...sourcesIn('.').filter(f => f !== 'listCut.ts'), ...sourcesIn('atlasData').map(f => `atlasData/${f}`)];
+/** `.slice(0, …)` lines that cut text, not a list: splitting the words typed, a date's year or day, a short commit hash, all-but-last for a sentence, a file name's extension. */
 const TEXT_SLICES: Record<string, string[]> = {
   'tools.ts': ['words.slice(0, k)', 'typed.slice(0, k)'],
   'tripTools.ts': ['named.slice(0, -1)'],
@@ -55,6 +51,19 @@ const TEXT_SLICES: Record<string, string[]> = {
   'atlasData/history.ts': ['toISOString().slice(0, 7)', 'lastRefreshedAt?.slice(0, 7)', 'lastFeedExpiry.slice(0, 4)', 'todayIso.slice(0, 4)'],
   'atlasData/historyDates.ts': ['asked.ymd.slice(0, 4)'],
   'atlasData/stopsNear.ts': ['parts.slice(0, end)', 'split[0].slice(0, end)'],
+  'atlas-mcp.ts': ['questionId.trim().slice(0, 100)'],
+  'call-local.ts': ['buf.slice(0, i)'],
+  'devReload.ts': ['at?.slice(0, 9)'],
+  'diskStore.ts': ['name.slice(0, -5)'],
+  'localCallLog.ts': ['text.slice(0, MAX_ERROR)', 'call.at.slice(0, 7)'],
+  'nowClock.ts': ['toISOString().slice(0, 10)'],
+  'places.ts': ['q.slice(0, comma)', 'words.slice(0, -n)'],
+  'releaseLivePrivate.ts': ['toISOString().slice(0, 10)'],
+  'testTally.ts': ["path.slice(0, -'.jsonl'.length)"],
+  'toolDefs.ts': ['codeHash.slice(0, 7)', 'sha.slice(0, 7)'],
+  'toolHelpers.ts': ['c.label.slice(0, i)'],
+  'versionCheck.ts': ['hosted.slice(0, 7)', 'x.slice(0, 7)'],
+  'weeklyReview.ts': ['c.at.slice(0, 10)', 'since.slice(0, 10)', 'q.firstAt.slice(0, 16)'],
 };
 
 describe('no tool slices a result list by itself', () => {
@@ -75,6 +84,10 @@ describe('no tool slices a result list by itself', () => {
       });
     }
     expect(offenders).toEqual([]);
+  });
+  it('no file counts what a cut left out by hand; it reads the cut\'s leftOut', () => {
+    const handCounts = TOOL_FILES.flatMap(f => texts[f].split('\n').flatMap((line, i) => (/\.length\s*-\s*[A-Z][A-Z0-9_]*\b/.test(line) ? [`${f}:${i + 1}: ${line.trim()}`] : [])));
+    expect(handCounts).toEqual([]);
   });
   it('agenciesNearAnswer does not redeclare its place argument as its cut', () => {
     expect(texts['tools.ts']).not.toMatch(/const near = cutList\(/);

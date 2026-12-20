@@ -13,15 +13,16 @@ export function useStretchesAvailable(agencies: readonly Agency[], inViewKey: st
 
   useEffect(() => {
     if (!enabled || !inViewKey) return;
-    let live = true;
+    // CIV-6384: an answer is kept even when the list or the view changed while it loaded (agencies still arriving, a pan,
+    // ?quality=1's filtered list): the agency is already marked asked, so a dropped answer was never fetched again and the
+    // switch stayed hidden all visit. Each answer is about its own agency, so a late one is still right.
     for (const agency of agencies) {
       if (asked.has(agency.slug) || !inViewKey.split('|').includes(agency.slug)) continue;
       asked.add(agency.slug);
       void fetchAgencyStretches(agency).then(features => {
-        if (live && features.length > 0) setHas(prev => new Set(prev).add(agency.slug));
+        if (features.length > 0) setHas(prev => new Set(prev).add(agency.slug));
       });
     }
-    return () => { live = false; };
   }, [enabled, agencies, inViewKey, asked]);
 
   return enabled && inViewKey.split('|').some(slug => has.has(slug));

@@ -15,6 +15,10 @@ export const ANALYTICS_EVENTS = [
   'feedback_opened',
   'contact_opened',
   'report_issue_opened',
+  // CIV-6334: one per press of "Go to my location", by what the browser did; never a position (src/lib/locateCount.ts).
+  'location_allowed',
+  'location_refused',
+  'location_failed',
   'page_view',
 ] as const;
 

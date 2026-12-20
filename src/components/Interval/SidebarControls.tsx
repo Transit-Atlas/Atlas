@@ -32,7 +32,7 @@ import { SIDEBAR_CARD_BODY } from './cardUi';
 import SlowConnectionPanel, { SlowConnectionBody, type SlowPromptChoice } from '../SlowConnectionPrompt';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useFadePresence } from '../../hooks/useFadePresence';
-import { bottomSheetFrameClass, BottomSheetGrip, BottomSheetHandle, bottomSheetBodyClass, useBottomSheet, BOTTOM_SHEET_FIT_CONTENT } from '../ui/BottomSheet';
+import { bottomSheetFrameClass, BottomSheetGrip, BottomSheetHandle, bottomSheetBodyClass, cardSheetSubject, useBottomSheet, BOTTOM_SHEET_FIT_CONTENT } from '../ui/BottomSheet';
 import { chooserRouteRow } from '../../utils/chooserRoutes';
 import { searchGroupHeadLabel } from '../../../shared/noticeCopy';
 import { useSuggestedRoutes } from './sidebar/useSuggestedRoutes';
@@ -444,7 +444,8 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   const matchSearchBarWidth = !!searchBarWidth && !isPhone;
   // CIV-4467: the Data saver card on its own takes the panel's full phone width, as search results do (a 44 is cramped for it).
   const phonePanelWidth = isPhone && !searchFocused ? 'max-sm:w-44' : '';
-  const sheetSubject = selectedRoute ?? (currentStop as { stopId?: string } | null)?.stopId ?? null;
+  // CIV-6212: the open stop's key (its agency and stop, as selectedStop holds it), not its bare stopId.
+  const sheetSubject = cardSheetSubject(selectedRoute, currentStop ? selectedStop : null);
   const { expanded: sheetExpanded, handle: sheetHandle } = useBottomSheet(sheetSubject);
 
   const { mounted: panelShouldRender, visible: panelVisible } = useFadePresence(hasContent);

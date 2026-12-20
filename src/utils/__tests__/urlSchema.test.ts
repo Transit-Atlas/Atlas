@@ -57,7 +57,7 @@ function writeLink(path: string, state: ReturnType<typeof linkState>): string {
   });
   if (state.history) {
     const { view, ...h } = state.history;
-    qs = mergeUrlSearchParams(qs, encodeHistoryUrlState(h, 0));
+    qs = mergeUrlSearchParams(qs, encodeHistoryUrlState(h));
     qs = mergeUrlSearchParams(qs, encodeHistoryView(view));
   }
   if (state.agencies) qs = mergeUrlSearchParams(qs, { [AGENCIES_PARAM]: state.agencies.kind === 'include' ? state.agencies.slugs.join('.') : null, hide: state.agencies.kind === 'exclude' ? state.agencies.slugs.join('.') : null });

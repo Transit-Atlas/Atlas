@@ -483,6 +483,15 @@ export function stretchPeriods(s: Stretch): Record<ReadKey, StretchPeriod> {
   const coverageClock = computePeriodCoverageHeadways(clock, READ_WINDOWS) as Partial<Record<ReadKey, number | null>>;
   const sustained = computePeriodSustained(clock, READ_WINDOWS) as Partial<Record<ReadKey, boolean>>;
   const out = {} as Record<ReadKey, StretchPeriod>;
+  // CIV-6385: the clock times, once each and in order, as each window reads them. forCrossMidnightWindow adds the next
+  // night only for a window ending after midnight, so there are two lists at most; each is built once, not twice per window.
+  const orderedLists = new Map<boolean, readonly number[]>();
+  const orderedFor = (end: number): readonly number[] => {
+    const late = end > MINUTES_PER_DAY;
+    let list = orderedLists.get(late);
+    if (!list) { list = [...new Set(forCrossMidnightWindow(clock, end))].sort((a, b) => a - b); orderedLists.set(late, list); }
+    return list;
+  };
   for (const { key, start, end } of READ_WINDOWS) {
     const runs = coverage[key] != null;
     const steady = sustained[key] === true;
@@ -502,7 +511,7 @@ export function stretchPeriods(s: Stretch): Record<ReadKey, StretchPeriod> {
     // Settled rule 3: a tail that does not run steadily is left out. Only whether the tail counts for
     // the period changes here; its own value, the main stretch, the published steady flag and the
     // all-day branch test (countsSettled) are unchanged.
-    const ordered = [...new Set(forCrossMidnightWindow(clock, end))].sort((a, b) => a - b);
+    const ordered = orderedFor(end);
     const inWindow = ordered.filter(t => t >= start && t <= end);
     const windowGaps = inWindow.slice(1).map((t, i) => t - inWindow[i]);
     const tailSteady = steady && (windowGaps.length !== 2 || isSteadyPeriodGaps(windowGaps, headwaysClock[key] ?? 0));
@@ -519,7 +528,7 @@ export function stretchPeriods(s: Stretch): Record<ReadKey, StretchPeriod> {
       coverage: coverage[key] ?? null,
       ...(coverageClock[key] !== coverage[key] ? { coverageClock: coverageClock[key] ?? null } : {}),
       sustained: sustained[key] ?? null,
-      sustainedMid: sustainedWithMidpoint([...new Set(forCrossMidnightWindow(clock, end))].sort((a, b) => a - b), sustained[key], start, end),
+      sustainedMid: sustainedWithMidpoint(ordered, sustained[key], start, end),
       oneGap: runs && isOneGapPeriod(clock, start, end, value, sustained[key]),
       uneven,
     };

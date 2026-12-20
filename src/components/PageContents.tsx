@@ -235,13 +235,13 @@ export default function PageContents({ items, title, links, back, updated }: { i
           aria-label={pageTopLinkLabel(title)}
           tabIndex={titleVisible ? 0 : -1}
           onClick={goToTop}
-          className={`absolute left-0 right-0 top-6 hidden cursor-pointer truncate text-sm font-black text-[var(--text-primary)] transition-opacity hover:underline ${TRANSITION_SLOW} motion-reduce:transition-none lg:block ${titleVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+          className={`absolute left-0 right-0 top-6 hidden truncate text-sm font-black text-[var(--text-primary)] transition-opacity hover:underline ${TRANSITION_SLOW} motion-reduce:transition-none lg:block ${titleVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
         >
           {title}
         </a>
       )}
       <details key={isDesktop ? 'desktop' : 'compact'} open={isDesktop} className="group">
-        <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-black text-[var(--text-muted)] lg:pointer-events-none lg:mb-2 [&::-webkit-details-marker]:hidden">
+        <summary className="flex list-none items-center justify-between text-xs font-black text-[var(--text-muted)] lg:pointer-events-none lg:mb-2 [&::-webkit-details-marker]:hidden">
           On this page
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 lg:hidden" aria-hidden="true" />
         </summary>

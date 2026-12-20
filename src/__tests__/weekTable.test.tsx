@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { WeekTable } from '../apps/live/components/WeekTable';
 import { kpiTiles } from '../utils/liveKpi';
@@ -39,7 +39,11 @@ describe('WeekTable', () => {
   it('keeps the notes, the colour caption with its rule, and the days left out under the table', () => {
     view();
     expect(screen.getByText('more than 5½ min late')).toBeTruthy();
-    expect(screen.getByText('Grey = within normal day-to-day change').getAttribute('title')).toBe('rule');
+    // Copies item 8: the caption's rule shows at once from its own box (HintLabel), never as a browser title.
+    const caption = screen.getByText('Grey = within normal day-to-day change');
+    expect(caption.closest('p')!.getAttribute('title')).toBeNull();
+    fireEvent.focus(screen.getByRole('button', { name: /Grey = within normal day-to-day change/ }));
+    expect(screen.getByRole('tooltip').textContent).toBe('rule');
     // CIV-5473: the reason is shown in words, once, not "Excluding …" with a hover.
     expect(screen.getAllByText(/left out because of gaps in the recordings those days/)).toHaveLength(1);
     expect(screen.queryByText(/Excluding/)).toBeNull();

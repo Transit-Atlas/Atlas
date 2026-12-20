@@ -8,7 +8,7 @@ import { clockTime } from '../shared/timeText';
 import { dayTypeOfDow, type DayType } from '../shared/rules/days';
 import { periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
-import { localDate, localDow, localHour, localMinute } from '../shared/liveAgencyConfig.js';
+import { localDate, localDow, localHour, localMinute, localOffsetName } from '../shared/liveAgencyConfig.js';
 
 export interface NowInfo {
   day: DayType;
@@ -88,7 +88,7 @@ export function agencyNow(a: { slug: string; name: string }, timeZone: string | 
  */
 export function timeZoneText(timeZone: string | null | undefined, ms = nowMs()): string {
   if (!timeZone) return '';
-  const name = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' }).formatToParts(new Date(ms)).find(p => p.type === 'timeZoneName')?.value ?? '';
+  const name = localOffsetName(ms, timeZone);
   const m = /^GMT(?:([+-])(\d{2}):(\d{2}))?$/.exec(name);
   if (!m) return timeZone;
   const offset = m[1] ? `UTC${m[1]}${Number(m[2])}${m[3] !== '00' ? `:${m[3]}` : ''}` : 'UTC+0';

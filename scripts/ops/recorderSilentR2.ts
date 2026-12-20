@@ -52,8 +52,8 @@ async function recentKeys(s3: S3Client, slug: string, nowSec: number): Promise<L
   return (await Promise.all(days.map(d => listKeys(s3, `${LIVE_V2_PREFIX}/${slug}/${d}/`)))).flat();
 }
 
-/** How many recorder feeds are silent for 2 hours in service hours right now. Throws when the listing fails. */
-export async function countSilentRecorderFeeds(nowSec = Math.floor(Date.now() / 1000), s3: S3Client = getR2Client()): Promise<number> {
+/** The recorder feeds silent for 2 hours in service hours right now, with when each last recorded a vehicle. Throws when the listing fails. */
+export async function silentRecorderFeeds(nowSec = Math.floor(Date.now() / 1000), s3: S3Client = getR2Client()): Promise<Array<{ slug: string; newestSec: number | null }>> {
   const quiet: string[] = [];
   for (const slug of RECORDER_SLUGS) {
     if (!liveRecorderFeed(slug)) continue;
@@ -64,5 +64,6 @@ export async function countSilentRecorderFeeds(nowSec = Math.floor(Date.now() / 
     const timeZone = loadLiveAgencyConfig(slug).timeZone;
     states.push({ slug, timeZone, newestSec: await newestSnapshot(s3, slug, nowSec), serviceHours: serviceHoursFromKeys(await recentKeys(s3, slug, nowSec), timeZone, nowSec) });
   }
-  return silentFeeds(states, nowSec).length;
+  const silent = new Set(silentFeeds(states, nowSec));
+  return states.filter(f => silent.has(f.slug)).map(f => ({ slug: f.slug, newestSec: f.newestSec }));
 }

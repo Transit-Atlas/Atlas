@@ -2,7 +2,7 @@ import { GtfsCalendar, DayName } from '../types/gtfs';
 import { getGtfsModeName } from '../shared/modes.js';
 
 /**
- * Converts HH:MM:SS string to minutes from beginning of day, seconds kept as a fraction of a minute.
+ * Converts HH:MM:SS string (or HH_MM_SS, CIV-6175) to minutes from beginning of day, seconds kept as a fraction of a minute.
  * Feed times reach it with their seconds already dropped except on the routes an agency config lists in
  * `secondsRoutes` (#1824, parseGtfs.ts dropFeedSeconds), so every other time reads whole minutes as before.
  * Returns null for invalid, empty, or negative times.
@@ -10,7 +10,8 @@ import { getGtfsModeName } from '../shared/modes.js';
  */
 export const t2m = (s: string): number | null => {
     if ((s || '').trimStart().startsWith('-')) return null;
-    const p = (s || '').split(':');
+    // CIV-6175: a feed that writes its times with underscores (Roswell's 06_07) reads them as colons.
+    const p = (s || '').split(s && !s.includes(':') ? '_' : ':');
     if (p.length < 2) return null;
     const secs = p.length > 2 && p[2].trim() !== '' ? +p[2] : 0;
     const mins = (+p[0]) * 60 + (+p[1]) + secs / 60;

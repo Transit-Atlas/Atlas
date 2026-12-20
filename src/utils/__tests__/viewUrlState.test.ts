@@ -14,14 +14,14 @@ const MAP_PARAMS = 'agencies=ttc.go&lat=43.65&lon=-79.38&z=11.00&route=ttc%3A%3A
 
 const empty: HistoryUrlState = { agency: null, route: null, year: 0, regions: [], routeQuery: '', routeMode: null };
 
-function historyRoundTrip(state: HistoryUrlState, latestYear: number) {
-  const qs = mergeUrlSearchParams(MAP_PARAMS, encodeHistoryUrlState(state, latestYear));
+function historyRoundTrip(state: HistoryUrlState) {
+  const qs = mergeUrlSearchParams(MAP_PARAMS, encodeHistoryUrlState(state));
   return { qs, parsed: parseHistoryUrlState(qs) };
 }
 
 describe('History URL state', () => {
   it('writes nothing for the default view', () => {
-    const { qs } = historyRoundTrip(empty, 0);
+    const { qs } = historyRoundTrip(empty);
     expect(qs).toBe(MAP_PARAMS);
   });
 
@@ -34,7 +34,7 @@ describe('History URL state', () => {
       routeQuery: 'king st',
       routeMode: 'mode:0',
     };
-    const { qs, parsed } = historyRoundTrip(state, 2025);
+    const { qs, parsed } = historyRoundTrip(state);
     expect(parsed).toEqual({ ...state, regions: ['Ontario', 'Washington DC'] });
     // The map's own params are untouched.
     const sp = new URLSearchParams(qs);
@@ -43,22 +43,23 @@ describe('History URL state', () => {
     expect(sp.get('day')).toBe('Saturday');
   });
 
-  it('leaves the newest year out', () => {
-    const { qs, parsed } = historyRoundTrip({ ...empty, agency: 'ttc', year: 2025 }, 2025);
-    expect(new URLSearchParams(qs).has('year')).toBe(false);
-    expect(parsed.year).toBe(0);
+  // CIV-6394: the newest year is written too, so the link opens on it after a newer year of data arrives.
+  it('writes the newest year too', () => {
+    const { qs, parsed } = historyRoundTrip({ ...empty, agency: 'ttc', year: 2025 });
+    expect(new URLSearchParams(qs).get('year')).toBe('2025');
+    expect(parsed.year).toBe(2025);
   });
 
   it('keeps region names with dots and spaces whole', () => {
-    const { parsed } = historyRoundTrip({ ...empty, regions: ['Washington D.C.', 'Nouvelle-Aquitaine'] }, 0);
+    const { parsed } = historyRoundTrip({ ...empty, regions: ['Washington D.C.', 'Nouvelle-Aquitaine'] });
     expect(parsed.regions).toEqual(['Nouvelle-Aquitaine', 'Washington D.C.']);
   });
 
   it('clears its params when the view returns to the default', () => {
     const withState = mergeUrlSearchParams(MAP_PARAMS, encodeHistoryUrlState({
       agency: 'ttc', route: '504', year: 2019, regions: ['Ontario'], routeQuery: 'x', routeMode: 'subtype:brt',
-    }, 2025));
-    expect(mergeUrlSearchParams(withState, encodeHistoryUrlState(empty, 0))).toBe(MAP_PARAMS);
+    }));
+    expect(mergeUrlSearchParams(withState, encodeHistoryUrlState(empty))).toBe(MAP_PARAMS);
   });
 
   it('ignores bad values', () => {
@@ -66,7 +67,7 @@ describe('History URL state', () => {
     expect(parseHistoryUrlState('agency=ttc&year=19')).toMatchObject({ year: 0 });
     // Route, year, search and mode only mean something inside an agency.
     expect(parseHistoryUrlState('hroute=504&year=2019&rq=king&rmode=mode:3')).toEqual(empty);
-    expect(encodeHistoryUrlState({ ...empty, route: '504', routeQuery: 'king' }, 0)).toMatchObject({ hroute: null, rq: null });
+    expect(encodeHistoryUrlState({ ...empty, route: '504', routeQuery: 'king' })).toMatchObject({ hroute: null, rq: null });
   });
 });
 

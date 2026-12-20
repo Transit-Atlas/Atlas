@@ -8,13 +8,13 @@ describe('Live direction names', () => {
     expect(liveDirectionName('to Union')).toBe('to Union');
   });
 
-  it('names each direction by its longest row, measured end to end as the map measures a shape', () => {
-    const stops = new Map([['a', { lat: 0, lon: 0 }], ['b', { lat: 0, lon: 0.01 }], ['c', { lat: 0, lon: 0.05 }]]);
+  it('names only the directions whose rows carry the stamped map label', () => {
     const rows = [
-      { directionId: 0, headsign: 'Short Turn Loop', stopOrder: ['a', 'b'] },
-      { directionId: 0, headsign: 'Warden', stopOrder: ['a', 'b', 'c'] },
-      { directionId: 1, headsign: 'Kennedy', stopOrder: ['missing', 'also missing'] },
+      { directionId: 0, mapDirectionLabel: 'Warden' },
+      { directionId: 0, mapDirectionLabel: 'Warden' },
+      { directionId: 1 },
     ];
-    expect(liveDirectionNamesFromRows(rows, stops, '102')).toEqual(new Map([[0, 'to Warden'], [1, 'to Kennedy']]));
+    expect(liveDirectionNamesFromRows(rows)).toEqual(new Map([[0, 'to Warden']]));
+    expect(liveDirectionNamesFromRows([{ directionId: 1 }])).toEqual(new Map());
   });
 });

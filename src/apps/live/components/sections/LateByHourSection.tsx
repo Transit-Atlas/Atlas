@@ -22,6 +22,7 @@ import { LIVE_FEW_MEASUREMENTS, LIVE_NO_DEPARTURES_IN_PERIOD, LIVE_TOO_FEW_DEPAR
 import { percentText, countText } from '../../../../../shared/numberText';
 import { SubsectionTitle } from '../../../../components/ui/PageTitle';
 import Card from '../../../../components/ui/Card';
+import HintLabel from '../../../../components/ui/HintLabel';
 import { LIVE_MIN_CHART_HOUR_SHARE, LIVE_MIN_GOOD_DAYS, LIVE_MIN_SAMPLE } from '../../../../../shared/rules/live';
 
 /** Fewer departures than this and an hour's bar is faded. */
@@ -112,7 +113,7 @@ function ChartRow({ cols, tall = false, withLabels = true, showNote }: { cols: D
                     <SubsectionTitle>{c.label}</SubsectionTitle>
                     <LeftOutDays className="text-sm text-[var(--text-dim)]" dates={c.leftOut ?? []} />
                   </div>
-                  {c.late && c.late.n > 0 && <div className="mt-1 text-2xl font-black tracking-tight" title={`${countText(c.late.n)} departures`}>{percentText(c.late.share)} <span className="text-sm font-bold text-[var(--text-muted)]">late</span></div>}
+                  {c.late && c.late.n > 0 && <div className="mt-1 text-2xl font-black tracking-tight"><HintLabel hint={`${countText(c.late.n)} departures`}>{percentText(c.late.share)} <span className="text-sm font-bold text-[var(--text-muted)]">late</span></HintLabel></div>}
                 </>
               )}
               {c.late && c.late.n > 0 ? (

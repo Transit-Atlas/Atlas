@@ -85,6 +85,23 @@ export function silentFeeds(feeds: readonly RecorderFeedState[], nowSec: number)
   return feeds.filter(f => inServiceGapSec(f.newestSec, nowSec, f.timeZone, f.serviceHours) >= RECORDER_SILENT_SEC).map(f => f.slug);
 }
 
-/** The issue line (a count only, never a slug or agency name, #1811). */
+/** The log line (a count only, never a slug or agency name, #1811: the public repo's logs). */
 export const silentReason = (count: number): string =>
   `${count} Live recorder feed${count === 1 ? ' has' : 's have'} recorded nothing for 2 hours in service hours`;
+
+/** Ryan's clock for the issue's times (Toronto time). */
+const ISSUE_TIME_ZONE = 'America/Toronto';
+
+/** When a feed last recorded a vehicle, in Toronto time ("Dec 16, 1:12 AM"), or that none was found in the days listed. */
+export function lastRecordedText(newestSec: number | null): string {
+  if (newestSec == null) return 'no vehicle in the last 2 days';
+  const when = new Date(newestSec * 1000).toLocaleString('en-US', { timeZone: ISSUE_TIME_ZONE, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return `last recorded a vehicle ${when} Toronto time`;
+}
+
+/**
+ * CIV-6238: the issue line, which names each silent feed and when it last recorded a vehicle. The issue lives in the private
+ * Atlas-Internal repo; the public run log keeps silentReason's count only (#1811).
+ */
+export const silentIssueReason = (feeds: ReadonlyArray<{ slug: string; newestSec: number | null }>): string =>
+  `${silentReason(feeds.length)}: ${feeds.map(f => `${f.slug} (${lastRecordedText(f.newestSec)})`).join(', ')}`;

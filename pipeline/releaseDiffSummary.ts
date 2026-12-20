@@ -113,6 +113,8 @@ export interface ServiceWindow {
   end?: string | null;
   /** Latest calendar end (calendar.txt / calendar_dates), when it differs from `end`. */
   calendarEnd?: string | null;
+  /** CIV-5982: feed_info.txt's own end, for the hold on a passed one under a placeholder calendar. */
+  feedInfoEnd?: string | null;
   /** Expiry of the feed the live data was built from: a future start is red while it still runs (#1144). */
   liveFeedExpiry?: string | null;
   /**

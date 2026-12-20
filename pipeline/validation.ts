@@ -285,8 +285,11 @@ export function validateGtfs(gtfs: GtfsData, feedName: string = 'Uploaded Feed')
             const latRaw = s.stop_lat != null ? String(s.stop_lat).trim() : '';
             const lonRaw = s.stop_lon != null ? String(s.stop_lon).trim() : '';
             const requires = stopRequiresNameAndCoords(s.location_type);
-            // Optional location_types may omit both; if either is present both must parse.
-            if (!requires && latRaw === '' && lonRaw === '') return false;
+            // GTFS reference, stops.txt: stop_lat and stop_lon are "Conditionally Required: Required for locations which are
+            // stops (location_type=0), stations (location_type=1) or entrances/exits (location_type=2). Optional for locations
+            // which are generic nodes (location_type=3) or boarding areas (location_type=4)." No route reads those rows' points,
+            // so their coordinates are not checked (TTC's generic node 104027 had stop_lat -2E-06 and no stop_lon).
+            if (!requires) return false;
             const lat = parseFloat(latRaw);
             const lon = parseFloat(lonRaw);
             return isNaN(lat) || isNaN(lon) || lat < -MAX_LATITUDE || lat > MAX_LATITUDE || lon < -MAX_LONGITUDE || lon > MAX_LONGITUDE;

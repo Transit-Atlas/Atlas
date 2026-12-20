@@ -1,6 +1,6 @@
-import { PERIOD_KEYS, type PeriodKey } from '../../../shared/config';
+import { PERIOD_KEYS, SPARKLINE_HOURS, periodKeyForHour, type PeriodKey } from '../../../shared/config';
 import { sortModes } from '../../../shared/modes';
-import type { StudioVehiclesFile } from '../../../shared/studioVehicles';
+import type { StudioVehicleGroup, StudioVehiclesFile } from '../../../shared/studioVehicles';
 
 /**
  * CIV-4421 (Ryan, 2026-12-07, on Fleet's table: "for agencies w more than just buses should we split this up to each mode do u
@@ -16,12 +16,26 @@ export interface ModeCount { mode: number; scheduled: number }
  * split: no group that time of day, a group without its modes (a file from before CIV-2002), or a group running more than
  * one mode (its vehicles would be counted twice or guessed). A single mode gives one entry; Fleet splits only from two.
  */
-export function fleetByMode(vehicles: StudioVehiclesFile, period: PeriodKey): ModeCount[] | null {
+function fleetByModeFigure(vehicles: StudioVehiclesFile, period: PeriodKey, figure: (g: StudioVehicleGroup) => number | undefined): ModeCount[] | null {
   const groups = vehicles.periods[period];
-  if (!groups?.length || groups.some(g => g.modes?.length !== 1)) return null;
+  if (!groups?.length || groups.some(g => g.modes?.length !== 1 || figure(g) == null)) return null;
   const by = new Map<number, number>();
-  for (const g of groups) by.set(g.modes![0], (by.get(g.modes![0]) ?? 0) + g.scheduled);
+  for (const g of groups) by.set(g.modes![0], (by.get(g.modes![0]) ?? 0) + figure(g)!);
   return sortModes(by.entries(), ([mode]) => mode).map(([mode, scheduled]) => ({ mode, scheduled }));
+}
+
+export function fleetByMode(vehicles: StudioVehiclesFile, period: PeriodKey): ModeCount[] | null {
+  return fleetByModeFigure(vehicles, period, g => g.scheduled);
+}
+
+/**
+ * Each mode's scheduled vehicles at half past a clock hour (0 to 23) of a period (shared/studioVehicles.ts
+ * `scheduledByHour`), in the shared mode order; null under the same conditions as fleetByMode, and where any
+ * group has no figure for that hour (a file built before the hourly figures), so a reader keeps the period count.
+ */
+export function fleetByModeAtHour(vehicles: StudioVehiclesFile, period: PeriodKey, clockHour: number): ModeCount[] | null {
+  const hour = ((Math.floor(clockHour) % 24) + 24) % 24;
+  return fleetByModeFigure(vehicles, period, g => g.scheduledByHour?.[hour]);
 }
 
 /**
@@ -45,4 +59,13 @@ export function modeScheduledByPeriod(vehicles: StudioVehiclesFile, mode: number
     const split = fleetByMode(vehicles, p);
     return [p, split?.find(m => m.mode === mode)?.scheduled ?? null];
   })) as Record<PeriodKey, number | null>;
+}
+
+/** One mode's scheduled vehicles at each hour of the chart's day (null where the file has no hourly figure for that hour), for the chart. */
+export function modeScheduledByHour(vehicles: StudioVehiclesFile, mode: number): Record<number, number | null> {
+  return Object.fromEntries(SPARKLINE_HOURS.map(h => {
+    const period = periodKeyForHour(h);
+    const split = period ? fleetByModeAtHour(vehicles, period, h % 24) : null;
+    return [h, split?.find(m => m.mode === mode)?.scheduled ?? null];
+  }));
 }

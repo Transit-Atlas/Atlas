@@ -46,7 +46,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: .github/actions
           persist-credentials: false
@@ -78,7 +78,7 @@ jobs:
       R2_ACCESS_KEY_ID: ${{ inputs.mode == 'write' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ inputs.mode == 'write' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Check the inputs
@@ -92,7 +92,7 @@ jobs:
             git fetch --no-tags --depth=1 origin main
             [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || { echo "Refusing to write: this is not the tip of main."; exit 1; }
           fi
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -115,7 +115,7 @@ jobs:
           grep "^Totals\|^Put back" tmp/history-restore/restore.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: history-restore-${{ github.run_id }}
           path: tmp/history-restore/restore.txt

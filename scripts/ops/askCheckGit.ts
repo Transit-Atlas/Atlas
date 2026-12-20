@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { canMoveFigures, canShow, itemsOf, MERGED, type AskRecord } from './askCheck';
+import { canMoveFigures, canShow, itemsOf, MERGED, partOf, type AskRecord } from './askCheck';
 
 /** CIV-6029: what ask-check and the merge read from git. Run from any worktree of the repo. */
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 << 20 });
@@ -26,7 +26,8 @@ export function branchChange(branch: string, given: string): BranchChange {
   const subjects = files.length ? git('log', '--no-merges', '--format=%s', `main..${branch}`, '--', ...files).split('\n') : [];
   // Line numbers and blob ids move when main is merged in; the changed lines don't.
   const lines = diff.split('\n').filter(l => !/^(@@|index )/.test(l)).join('\n');
-  return { commit: git('rev-parse', branch).trim(), files, figures: all.filter(canMoveFigures), diff, messages: git('log', '--format=%B', `main..${branch}`), items: itemsOf(given, subjects), patch: createHash('sha256').update(lines).digest('hex').slice(0, 16) };
+  const messages = git('log', '--format=%B', `main..${branch}`);
+  return { commit: git('rev-parse', branch).trim(), files, figures: all.filter(canMoveFigures), diff, messages, items: itemsOf(given, subjects, partOf(messages)), patch: createHash('sha256').update(lines).digest('hex').slice(0, 16) };
 }
 
 /**

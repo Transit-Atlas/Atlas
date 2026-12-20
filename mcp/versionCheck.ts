@@ -13,6 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MCP_PILOT_ORIGIN } from '../shared/mcpTesters';
 import { WORKER_HEALTH_PATH } from '../shared/rules/paths';
+import { cutList } from './listCut.js';
 
 /** The repo the running MCP's code comes from: found from this file, never from the working folder (#1968). */
 export const MCP_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -82,6 +83,7 @@ export function versionLine(c: VersionCompare): string {
   const where = c.mac === 'ahead' ? 'the Mac has MCP changes the hosted one doesn\'t yet (unpushed or not deployed)'
     : c.mac === 'behind' ? 'the Mac is behind the hosted MCP: pull main'
       : 'the two are on different lines of work';
-  const files = c.files.length > 5 ? `${c.files.slice(0, 5).join(', ')} and ${c.files.length - 5} more` : c.files.join(', ');
+  const cut = cutList(c.files, 5);
+  const files = cut.truncated ? `${cut.rows.join(', ')} and ${cut.leftOut} more` : c.files.join(', ');
   return `Warning: Mac MCP ${s(c.local)} and hosted MCP ${s(c.hosted)} run different MCP code; ${where}. Changed: ${files}.`;
 }

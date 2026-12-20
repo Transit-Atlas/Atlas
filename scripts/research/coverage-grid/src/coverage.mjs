@@ -28,7 +28,7 @@ export function distance(a, b) {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
 }
 
-export function metros(collection) {
+function metros(collection) {
   return collection.features.map((feature, index) => {
     const p = feature.properties ?? {};
     return {
@@ -112,7 +112,7 @@ export function qualifies(properties, maxHeadwayMinutes = 15, rule = coverageRul
  * The weekday rows of the routes that qualify. Routes are grouped as the map's lists group them (routeGroupKey: the
  * short name, else the route_id, so unnamed routes such as TriMet's MAX lines stay separate).
  */
-export function qualifyingRoutes(features, maxHeadwayMinutes = 15, rule = coverageRule()) {
+function qualifyingRoutes(features, maxHeadwayMinutes = 15, rule = coverageRule()) {
   return qualifyingRows(features, maxHeadwayMinutes, rule).rows;
 }
 
@@ -319,7 +319,7 @@ export async function coverageForAgencies(allAgencies, baseUrl = DEFAULT_ATLAS_B
   return { agencies, coverage: result };
 }
 
-export async function atlasCoverage(agencies, baseUrl = DEFAULT_ATLAS_BASE_URL, maxHeadwayMinutes = 15) {
+async function atlasCoverage(agencies, baseUrl = DEFAULT_ATLAS_BASE_URL, maxHeadwayMinutes = 15) {
   return coverageForAgencies(agencies.filter(agency => CANADIAN_REGIONS.has(agency.region)), baseUrl, maxHeadwayMinutes);
 }
 
@@ -376,4 +376,4 @@ export function nearest(g, point) {
   return best;
 }
 
-export async function readJson(path) { return JSON.parse(await readFile(path, 'utf8')); }
+async function readJson(path) { return JSON.parse(await readFile(path, 'utf8')); }

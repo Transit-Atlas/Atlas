@@ -757,18 +757,24 @@ describe('the manual test workflow', () => {
   it('has the least permissions, a short timeout and no data-store secrets', () => {
     expect(workflow.match(/^permissions:\n((?:  .*\n)+)/m)?.[1]).toBe('  contents: read\n  issues: write\n');
     expect(workflow).toContain('timeout-minutes: 15');
-    // CIV-4572: issues go to Atlas-Internal with its Issues-only key, not a data-store secret.
-    expect(workflow.match(/secrets\.[A-Z0-9_]+/g)?.sort()).toEqual(['secrets.ANTHROPIC_API_KEY_LINK_FINDER', 'secrets.ATLAS_INTERNAL_ISSUES_TOKEN']);
+    // CIV-4572: issues go to Atlas-Internal with its Issues-only key, not a data-store secret. The records
+    // token only writes spend lines to Atlas-Internal (the record-api-spend action), as in refresh-feeds.yml.
+    expect(workflow.match(/secrets\.[A-Z0-9_]+/g)?.sort()).toEqual(['secrets.ANTHROPIC_API_KEY_LINK_FINDER', 'secrets.ATLAS_INTERNAL_ISSUES_TOKEN', 'secrets.ATLAS_INTERNAL_RECORDS_TOKEN']);
     expect(workflow).not.toMatch(/R2_|git push|npm run /);
   });
 
   it('passes the inputs through env, never straight into the shell', () => {
-    const run = workflow.slice(workflow.indexOf('        run: |'));
+    const run = workflow.slice(workflow.indexOf('        run: |'), workflow.indexOf('      - name: Record link finder API spend'));
     expect(run).not.toContain('${{');
     expect(workflow).toContain('LIMIT: ${{ inputs.limit }}');
     expect(workflow).toContain('POST: ${{ inputs.post }}');
     expect(run).toContain('args=(--limit "$LIMIT")');
     expect(run).toContain('npx tsx scripts/audit/find-expired-feed-links.ts "${args[@]}"');
+    // Dry runs still spend on lookups, so a hand run records its spend like the weekly refresh-feeds run.
+    expect(workflow).toContain('API_SPEND_FILE: ${{ runner.temp }}/api-spend-link-finder.jsonl');
+    expect(workflow).toContain('      - name: Record link finder API spend\n        if: ${{ !cancelled() }}\n        continue-on-error: true\n        uses: ./.github/actions/record-api-spend');
+    expect(workflow).toContain('token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}');
+    expect(workflow).toContain('spend-file: ${{ runner.temp }}/api-spend-link-finder.jsonl');
   });
 });
 

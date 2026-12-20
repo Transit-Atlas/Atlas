@@ -105,6 +105,16 @@ describe('Studio route groups (CIV-1693)', () => {
     expect(studioTargetMapTier(60)).toBe(60);
   });
 
+  it('carries each group\'s buses at half past every hour of the period, interlined groups included', () => {
+    for (const row of rows) {
+      const expected: Record<number, number> = {};
+      for (const p of analysis.patterns.filter(p => row.routes.includes(p.routeId)))
+        for (const [h, n] of Object.entries(p.scheduledByHour)) { const hour = Number(h); expected[hour] = (expected[hour] ?? 0) + n; }
+      expect(row.scheduledByHour).toEqual(expected);
+      expect(Object.keys(row.scheduledByHour!).map(Number)).toEqual([9, 10, 11, 12, 13, 14]);
+    }
+  });
+
   it('lists each route once even when every member is passed in', () => {
     expect(rows.flatMap(r => r.routes).sort()).toEqual(['A', 'B', 'C']);
   });

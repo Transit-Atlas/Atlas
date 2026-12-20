@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import ListRow from './ListRow';
 import AgencyName from './AgencyName';
-import { AGENCY_LIST_PRIMARY, LIST_REGION_HEAD } from '../../styles';
+import { AGENCY_LIST_PRIMARY, CURSOR_ARROW, LIST_REGION_HEAD } from '../../styles';
 
 /**
  * The agency browser list: region sections of agency rows. The About panel's agency list and
@@ -40,7 +40,7 @@ export function AgencyListRow({ primary, secondary, title, detail, tags, onClick
     </span>
   );
   return (
-    <ListRow variant="agency" {...(onClick ? { onClick } : { as: 'div', className: 'cursor-default' })}>
+    <ListRow variant="agency" {...(onClick ? { onClick } : { as: 'div', className: CURSOR_ARROW })}>
       {detail != null ? (
         <span className="min-w-0">
           {name}

@@ -4,6 +4,7 @@
  * the internal Build stats page. First pass: AI tokens, read on each load from the chats' own logs on this Mac (the atlas
  * Mac user only), by tool, by day and, for Claude, by chat. Counts only: no log text ever leaves local-api.
  */
+import type { ApiSpendFigure } from './apiSpend.js';
 import { usageDay } from './mcpTesters.js';
 import { countText } from './numberText.js';
 
@@ -49,6 +50,8 @@ export interface BuildStatsResponse {
   work?: WorkDay[];
   /** CIV-5969: the chats the launcher starts (its ATLAS_CHATS list), the one source for chat families. */
   launcherChats?: string[];
+  /** What the AI jobs' Claude API runs cost, totalled from Atlas-Internal's records; absent or null until one is recorded. */
+  apiSpend?: ApiSpendFigure | null;
 }
 
 /** CIV-5969: the launcher's chat list, read from its `ATLAS_CHATS="manager | questions | data | data2 | …"` line. */
@@ -161,6 +164,7 @@ export const BUILD_STATS_COPY = {
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
+  daySpend: (date: string, usd: string) => `${date}: ${usd}`,
   totalTokens: 'Total tokens',
   tokensByDay: 'Tokens by day',
   /** A day's bar's hover words: each tool's total. */
@@ -168,6 +172,9 @@ export const BUILD_STATS_COPY = {
   toolTokens: (tool: string, total: string) => `${tool} ${total}`,
   /** CIV-5971 "Not asked for": Claude's cache reads dwarf the other tools, so every tool with any tokens keeps a visible sliver. */
   smallToolsNote: 'A small count still shows as a thin line, not to scale. Hover a day for the real numbers.',
+  /** Ryan asked for emails sent and spend (CIV-5812); emails was dropped (CIV-6070) and spend is recorded by the AI jobs (CIV-6105). */
+  apiSpend: 'API spend',
+  apiSpendHint: (since: string) => `What the cloud AI jobs spent on the Claude API since ${since}, from the record each run writes.`,
   /** CIV-6102: over a day old (buildStatsStale); the fresh line is the shared figuresUpdatedLine. */
   stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
   loading: 'Loading the saved figures.',

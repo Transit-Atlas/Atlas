@@ -2,6 +2,7 @@ import { ATLAS_MODE, R2_PUBLIC_URL } from '../../shared/config';
 import { liveTabTitle } from '../../shared/liveLinkPreview';
 import { liveCloudUrl } from '../../shared/liveCloud';
 import { seoTitlePrefix } from '../../shared/seo';
+import { cleanRouteShortName, routeLabels } from '../../shared/format';
 
 /**
  * Where the Live report pages read their data. Dev: the cloud reader atlas-live-read (CIV-2914; nothing runs on the Mac). Production and
@@ -52,10 +53,11 @@ export function liveGapsDataUrl(agency: string, route: string): string | null {
 export const liveDataMissing = (r: Response) => r.status === 404 || (fromR2 && !r.ok);
 
 /**
- * A Live page's route title in parts, for RouteTitleName (CIV-1128): the analysis file's title ("510 Spadina") starts
- * with the route's number; the rest is its name. A title that doesn't is shown whole.
- */
-export function liveRouteTitleLabel(title: string, route: string): { primary: string; secondary?: string; text: string } {
-  const rest = title.startsWith(`${route} `) ? title.slice(route.length + 1).trim() : '';
-  return rest ? { primary: route, secondary: rest, text: `${route} — ${rest}` } : { primary: title, text: title };
+ * A Live page's route title in parts, for RouteTitleName (CIV-1128), through routeLabels (shared/format.ts) like every
+ * other surface: the analysis title ("510 Spadina", "2 Barton", "Church") parsed once into its short and long parts. */
+export function liveRouteTitleLabel(title: string, route: string) {
+  const clean = cleanRouteShortName(route), first = title.split(' ', 1)[0], lead = first === route || first === clean;
+  // Some routes are addressed by a feed id, not their number (Hamilton's 5780 is its 02): the title's first word is then the short name.
+  const idShort = /^\d{4,}$/.test(route) && /^\d/.test(first) ? first : '';
+  return routeLabels({ shortName: lead ? route : idShort || (/^[A-Za-z]+$/.test(clean) ? route : ''), longName: lead || idShort ? title.slice(first.length).trim() || null : title });
 }
