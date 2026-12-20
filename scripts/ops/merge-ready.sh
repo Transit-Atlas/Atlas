@@ -106,6 +106,19 @@ what=""; for i in "${!B[@]}"; do what+="${what:+, }${B[$i]} (${C[$i]})"; done
 echo "$what$([ "$check_only" = 1 ] && echo ', --check-only')" > "$MERGE_LOCK/what"
 # CIV-4404: merges are checked on a detached HEAD; a run stopped part-way goes back to main, which never moved.
 detached=0 cloud_tag="" REF=() cloud_wait=""
+# CIV-5842: each step's start (seconds in and clock time), printed in the report, so a slow batch names the step that
+# held it (b73's 2.5 hours turned out to be the Mac asleep, which a clock jump between two steps shows).
+STEP_NAMES=() STEP_AT=() STEP_CLOCK=()
+step() { STEP_NAMES+=("$1"); STEP_AT+=("$SECONDS"); STEP_CLOCK+=("$(date +%H:%M:%S)"); }
+step_times() {
+  local i out="" end n=${#STEP_NAMES[@]}
+  for ((i = 0; i < n; i++)); do
+    if ((i + 1 < n)); then end=${STEP_AT[$((i + 1))]}; else end=$SECONDS; fi
+    out+="${out:+, }${STEP_NAMES[$i]} $((end - STEP_AT[i]))s (${STEP_CLOCK[$i]})"
+  done
+  echo "Steps: $out."
+}
+step "gates"
 cleanup() {
   [ "$detached" = 1 ] && { git merge --abort 2>/dev/null; git switch --quiet main 2>/dev/null; }
   [ -n "$cloud_tag" ] && git tag -d "$cloud_tag" >/dev/null 2>&1
@@ -129,6 +142,7 @@ done
 . "$here/merge-batch-lib.sh"
 msg_of() { merge_message "${B[$1]}" "${C[$1]}" "${S[$1]}" "${V[$1]}" "${REF[$1]:-${B[$1]}}"; }
 
+step "diffstat"
 # ---- Steps 1-2: each branch's diffstat and what needs a second look ---------------------------------
 flags=()
 for i in "${!B[@]}"; do
@@ -207,6 +221,7 @@ if [ "$unready" = 1 ]; then
 fi
 [ "$check_only" = 1 ] && { echo "--check-only: stopping before the merge."; exit 0; }
 
+step "merge"
 # ---- Step 3: merge -------------------------------------------------------------------------------
 [ "$(git symbolic-ref --quiet --short HEAD)" = main ] || { echo "Run this from the checkout that has main checked out." >&2; exit 2; }
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
@@ -337,6 +352,7 @@ cloud_checks() {
   fi
 }
 
+step "clashes"
 # ---- Step 3b: every clash at once (CIV-5842) --------------------------------------------------------
 # The tips as tried are what gets checked and merged, even if a branch moves meanwhile (CIV-4856). A branch that clashes
 # is left out with its reason, and the rest go on in one run; the run ends with exit 5 naming who to send back.
@@ -375,6 +391,7 @@ if [ ${#CLASH[@]} -gt 0 ] || [ ${#refused[@]} -gt 0 ]; then
   echo "Going on with the other ${n}."
 fi
 
+step "checks"
 # ---- Step 4: checks (on the Mac, or with --cloud in GitHub Actions) ------------------------------
 if [ "$cloud" = 1 ]; then
   cloud_checks || exit $?
@@ -407,6 +424,7 @@ else
   exit 7
 fi
 
+step "cleanup"
 # ---- Step 5: delete the branches -----------------------------------------------------------------
 # Chat homes are never removed (CIV-4362): every worktree named in the chat list (chats-linear.md, "worktree `name`"),
 # plus this built-in list in case the file is missing or a name is added there later than here. CIV-4568: and a worktree
@@ -456,6 +474,7 @@ for i in "${todo[@]}"; do
   fi
 done
 
+step "bundle"
 # ---- Step 6: the review bundle ---------------------------------------------------------------------
 bundle="$root/../Atlas-worktrees/bundle"
 [ -d "$bundle" ] || bundle="$root/../bundle"
@@ -485,6 +504,7 @@ echo
 echo "Done: merged into local main as $sha. Not pushed."
 # CIV-5842: where the time went, so a slow batch shows whether the Mac or the cloud held it up.
 echo "Time: ${SECONDS}s in all${cloud_wait:+, ${cloud_wait}s waiting on the cloud, $((SECONDS - cloud_wait))s on the Mac}."
+step_times
 for i in "${todo[@]}"; do
   while IFS='|' read -r item kind why; do
     if [ "$kind" = ship ]; then echo "Linear ($item): Ready to Ship, merged ${SHA[$i]} ($why)."
