@@ -48,12 +48,13 @@ export function liveGapColour(gap: LiveRowGap | null, mode: ColorVisionMode): st
 
 /**
  * Each stretch's colour on the main map's frequency tiers (headwayToTierColor, the colour of the row's dot), from the
- * typical live gap (LIVE_ROW_DOT_GAP). A stretch with no live gap gets no colour and no step: grey and dashed, as Live
- * draws anything not measured (CIV-2912).
+ * typical live gap (LIVE_ROW_DOT_GAP). A stretch no card row covers takes `directionGap`, the direction's whole-line
+ * reading main Live colours the open route's line by (CIV-6048: Studio drew Spokane's 28 grey while Live coloured it).
+ * A stretch with neither gets no colour and no step: grey and dashed, as Live draws anything not measured (CIV-2912).
  */
-export function liveFrequencySegments(segments: readonly MapSegment[], rows: readonly LiveRowLine[] | undefined, mode: ColorVisionMode): MapSegment[] {
+export function liveFrequencySegments(segments: readonly MapSegment[], rows: readonly LiveRowLine[] | undefined, mode: ColorVisionMode, directionGap: LiveRowGap | null = null): MapSegment[] {
   return segments.map(s => {
-    const gap = rows ? stretchLiveGap(s, rows) : null;
+    const gap = (rows ? stretchLiveGap(s, rows) : null) ?? directionGap;
     return { ...s, value: null, step: null, color: liveGapColour(gap, mode) };
   });
 }

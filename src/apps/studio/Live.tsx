@@ -3,7 +3,7 @@ import { MEASURE_LABEL } from '../../../shared/noticeCopy';
 import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
-import { StudioRouteSearch } from './StudioSearch';
+import { StudioLiveSearch } from './StudioSearch';
 import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { MapNote } from '../../components/ui/MapNote';
@@ -153,12 +153,12 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // route this page has no recorded line for now (every one of them overnight) still shows its live gap.
   const { setLineGaps } = live;
   // The open route's line shows one direction, so only that direction's gap colours what is under it.
+  const openKey = useMemo(() => route ? findLiveRouteRow([...s.routes, ...s.held], route)?.route ?? route : null, [route, s.routes, s.held]);
   const lineGaps = useMemo(() => {
     if (!frequencyOn) return null;
     const all = networkGaps ?? { agency: slug, now: 0, routes: {} };
-    const key = route ? findLiveRouteRow([...s.routes, ...s.held], route)?.route ?? route : null;
-    return key && all.routes[key] ? { ...all, routes: { ...all.routes, [key]: all.routes[key].filter(d => d.directionId === m.shown) } } : all;
-  }, [frequencyOn, networkGaps, slug, route, s.routes, s.held, m.shown]);
+    return openKey && all.routes[openKey] ? { ...all, routes: { ...all.routes, [openKey]: all.routes[openKey].filter(d => d.directionId === m.shown) } } : all;
+  }, [frequencyOn, networkGaps, slug, openKey, m.shown]);
   useEffect(() => { setLineGaps(lineGaps); return () => setLineGaps(null); }, [setLineGaps, lineGaps]);
   const routeListGaps = useMemo(() => {
     const out = new Map<string, LiveRowGap>();
@@ -182,8 +182,11 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     const shortNameOf = (key: string | undefined) => { const row = key ? findLiveRouteRow([...s.routes, ...s.held], key) : null; return row ? liveRouteNumber(row) : key; };
     const kept = route ? m.model : { ...m.model, segments: onMapRoutes(onMapRoutes(m.model.segments, mapRoutes, seg => shortNameOf(seg.route)), modeRoutes, seg => shortNameOf(seg.route)) };
     if (!frequencyOn) return kept;
-    return { ...kept, segments: route ? liveFrequencySegments(kept.segments, shownRows, colorMode) : networkFrequencySegments(kept.segments, networkGaps, colorMode) };
-  }, [frequencyOn, m.model, route, shownRows, networkGaps, colorMode, mapRoutes, modeRoutes, s.routes, s.held]);
+    // The open route's stretches no card row covers take its shown direction's whole-line gap, else its slower direction's,
+    // the one main Live colours the open route's line by (CIV-6048: Spokane's 4 was grey here and yellow on Live).
+    const directionGap = openKey ? lineGaps?.routes[openKey]?.[0]?.gap ?? slowerDirectionGap(networkGaps?.routes[openKey]) : null;
+    return { ...kept, segments: route ? liveFrequencySegments(kept.segments, shownRows, colorMode, directionGap) : networkFrequencySegments(kept.segments, networkGaps, colorMode) };
+  }, [frequencyOn, m.model, route, shownRows, networkGaps, lineGaps, openKey, colorMode, mapRoutes, modeRoutes, s.routes, s.held]);
 
   // The page overlay: the map draws Live's segments, the pick's card follows its anchor. The overlay's pick callback is kept
   // in a ref: a new one each render would redraw the map every time.
@@ -242,7 +245,6 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // CIV-2001: the top bar's search finds this page's routes; its results take the panel's place while it's open.
   // CIV-6094: the routes Live has data for: recorded this week, or with a vehicle out now anywhere, in view or not.
   const sent = useMemo(() => new Set([...s.routes, ...s.held].map(liveRouteNumber).concat(live.vehicles.map(v => v.routeShortName))), [s.routes, s.held, live.vehicles]);
-  const searchRoutes = useMemo(() => [...s.routes, ...s.held].map(r => ({ route: liveRouteNumber(r), longName: r.longName ?? null, routeType: r.mode ?? null })), [s.routes, s.held]);
   const regularRow = route ? findLiveRouteRow(s.routes, route) : null;
   const routeRow = regularRow ?? (route ? findLiveRouteRow(s.held, route) : null);
   const label = route ? routeLabels({ shortName: regularRow ? liveRouteNumber(regularRow) : route, longName: routeRow?.longName ?? null, mode: routeRow?.mode ?? 3, agencyName: s.agency }) : null;
@@ -280,7 +282,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   return (
     <>
       <StudioChips container={headerPortal} menus={menus} />
-      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch live={live} agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={openNumber} frameStyle={frameStyle} />}>
+      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioLiveSearch live={live} agencySlug={slug} gaps={routeListGaps} onPick={openNumber} frameStyle={frameStyle} />}>
       {route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">

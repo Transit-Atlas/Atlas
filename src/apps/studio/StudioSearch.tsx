@@ -4,9 +4,19 @@ import { PanelBody } from '../../components/ui/Panel';
 import { SearchResultsList } from '../../components/Interval/SearchResultsList';
 import { useColorMode } from '../../hooks/useColorMode';
 import { VehicleNumberResults, useVehiclesByNumber } from '../live/liveVehicles/VehicleNumberResults';
+import { RouteGroupList } from '../live/liveVehicles/RouteGroupList';
+import { useLiveRouteGroups } from '../live/liveVehicles/useLiveRouteGroups';
+import { useGroupsInView } from '../live/liveVehicles/useLiveListModel';
+import { SidebarCardSection } from '../../components/Interval/cardUi';
+import PanelEmpty from '../../components/ui/PanelEmpty';
+import { useAgencyGeo } from '../../hooks/useAgencyGeo';
+import { useAgencies } from '../../hooks/useAgencies';
+import { useViewport } from '../../context/ViewportContext';
 import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 import { routeListResults } from '../../utils/searchResults';
-import { NO_MATCHING_ROUTES, searchGroupHeadLabel } from '../../../shared/noticeCopy';
+import { LIVE_NO_ROUTE_MATCHES, NO_MATCHING_ROUTES, liveListTitle, searchGroupHeadLabel } from '../../../shared/noticeCopy';
+import { splitRouteKey } from '../../../shared/routeKey';
+import type { LiveRowGap } from '../../../shared/liveWording';
 
 /**
  * CIV-2001 (Ryan: "In Studio should we have the search bar too"; option 1): the main map's search box, in Studio's top bar.
@@ -31,31 +41,21 @@ export function useStudioSearchOpen(): boolean {
 }
 
 /** The results panel, in the page panel's place while a search is open. */
-export function StudioRouteSearch({ agencySlug, agencyName, routes, onPick, frameStyle, live }: {
+export function StudioRouteSearch({ agencySlug, agencyName, routes, onPick, frameStyle }: {
   agencySlug: string;
   agencyName: string;
   routes: ReadonlyArray<{ route: string; longName?: string | null; routeType?: number | null }>;
   onPick: (route: string) => void;
   frameStyle: CSSProperties;
-  /** CIV-6001: the Live page's vehicles, so a vehicle's whole number finds it, as on main Live; its row opens its card. */
-  live?: Pick<StudioLiveVehicles, 'vehicles' | 'buses'>;
 }) {
   const { query, setQuery, setFocused } = useContext(StudioSearchContext);
   const results = useMemo(() => routeListResults(routes.map(r => ({ ...r, agencySlug, agencyName })), query), [routes, agencySlug, agencyName, query]);
-  const found = useVehiclesByNumber(live?.vehicles, query);
-  const colorMode = useColorMode();
   // A result's key is "<agency>::<route>"; the page opens the route by its own name.
   const routeOf = useMemo(() => new Map(results.map(r => [r.key, r.key.slice(r.key.indexOf('::') + 2)])), [results]);
   return (
     <StudioPanel style={frameStyle} aria-label={query}>
       <PanelBody className="px-4 pt-4">
-        {live && found.length > 0 && (
-          // The rows carry their own side spacing, as in main Live's panel.
-          <div className="-mx-4">
-            <VehicleNumberResults found={found} colorMode={colorMode} modeWordFor={live.buses.modeWordFor} vehicleNounFor={live.buses.vehicleNounFor} onOpen={live.buses.openVehicle} onSearchDone={() => { setQuery(''); setFocused(false); }} />
-          </div>
-        )}
-        {(results.length > 0 || found.length === 0) && <SearchResultsList
+        <SearchResultsList
           query={query}
           displayAgencyGroups={[]}
           displayRouteResults={results}
@@ -72,7 +72,49 @@ export function StudioRouteSearch({ agencySlug, agencyName, routes, onPick, fram
           saveRecentSearch={() => {}}
           displayForRouteKey={() => ({ headway: null, limited: false })}
           emptyText={NO_MATCHING_ROUTES}
-        />}
+        />
+      </PanelBody>
+    </StudioPanel>
+  );
+}
+
+const NO_LAYERS: Record<string, GeoJSON.FeatureCollection> = {};
+
+/**
+ * CIV-6048 (Ryan: "i literally asked for these both to be brought up to parity"): the Live pages' search, as main Live's: its
+ * routes running on screen narrowed by the words typed, each with its live spacing (RouteGroupList), a vehicle's whole number
+ * found by name (CIV-6001), and Live's own words when nothing matches.
+ */
+export function StudioLiveSearch({ agencySlug, live, gaps, onPick, frameStyle }: {
+  agencySlug: string;
+  live: Pick<StudioLiveVehicles, 'vehicles' | 'buses'>;
+  /** Each route's live spacing by its route key (CIV-6089); absent, every row shows its count. */
+  gaps?: ReadonlyMap<string, LiveRowGap>;
+  /** The route's number, as riders know it. */
+  onPick: (routeShortName: string) => void;
+  frameStyle: CSSProperties;
+}) {
+  const { query, setQuery, setFocused } = useContext(StudioSearchContext);
+  const geo = useAgencyGeo(agencySlug);
+  const layers = useMemo(() => (geo ? { [agencySlug]: geo } : NO_LAYERS), [geo, agencySlug]);
+  const { bounds } = useViewport();
+  const { listed: groups } = useGroupsInView(useLiveRouteGroups(live.vehicles, query, layers, NO_LAYERS), bounds);
+  const found = useVehiclesByNumber(live.vehicles, query);
+  const { agencies } = useAgencies();
+  const colorMode = useColorMode();
+  const done = () => { setQuery(''); setFocused(false); };
+  return (
+    <StudioPanel style={frameStyle} aria-label={query}>
+      <PanelBody className="px-4 pt-4">
+        <SidebarCardSection label={liveListTitle(null)}>
+          {/* The rows carry their own side spacing, as in main Live's panel. */}
+          <div className="-mx-4">
+            {found.length > 0 && <VehicleNumberResults found={found} colorMode={colorMode} modeWordFor={live.buses.modeWordFor} vehicleNounFor={live.buses.vehicleNounFor} onOpen={live.buses.openVehicle} onSearchDone={done} />}
+            {groups.length > 0
+              ? <RouteGroupList groups={groups} selectedRoute={null} colorMode={colorMode} multipleAgencies={false} agencies={agencies} gaps={gaps} onRouteClick={key => { onPick(splitRouteKey(key).routeId); done(); }} />
+              : found.length === 0 && <PanelEmpty>{LIVE_NO_ROUTE_MATCHES}</PanelEmpty>}
+          </div>
+        </SidebarCardSection>
       </PanelBody>
     </StudioPanel>
   );

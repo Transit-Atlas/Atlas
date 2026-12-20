@@ -35,6 +35,13 @@ export function useLiveListModel(routeGroups: RouteGroup[], allVehicles: LiveVeh
     return allVehicles.filter(v => inBounds(v, bounds)).length;
   }, [allVehicles, bounds]);
 
+  // CIV-6048: the agencies whose live gaps colour the map's lines: those with a vehicle on screen (all of them when none
+  // is, as the list keeps them), never narrowed by the search box, so typing doesn't turn the lines grey (Studio's stay coloured).
+  const gapAgencies = useMemo(() => {
+    const onScreen = bounds ? allVehicles.filter(v => inBounds(v, bounds)) : allVehicles;
+    return [...new Set((onScreen.length ? onScreen : allVehicles).map(v => v.agencySlug))].sort();
+  }, [allVehicles, bounds]);
+
   const monitoredRoutes = useMemo(() => {
     return LIVE_POLLING_ROUTES
       .filter(r => ELIGIBLE_SLUGS.has(r.slug) && visibleSlugs.includes(r.slug))
@@ -46,5 +53,5 @@ export function useLiveListModel(routeGroups: RouteGroup[], allVehicles: LiveVeh
         agencyName: agencyNameBySlug(agencies, r.slug),
       }));
   }, [visibleSlugs, agencies]);
-  return { displayedRouteGroups, sidebarRouteGroups, offScreenOnly, vehiclesInViewport, monitoredRoutes };
+  return { displayedRouteGroups, sidebarRouteGroups, offScreenOnly, vehiclesInViewport, monitoredRoutes, gapAgencies };
 }

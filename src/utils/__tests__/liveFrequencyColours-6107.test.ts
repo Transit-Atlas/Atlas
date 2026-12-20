@@ -26,6 +26,14 @@ describe('one live-gap colour for both pages (CIV-6107)', () => {
     expect(n.color).toBe(liveGapColour(gap(6), 'default'));
   });
 
+  it("CIV-6048: a stretch no card row covers takes the direction's whole-line gap, as main Live colours the open route", () => {
+    const rows = [{ shared: false, gap: gap(5), coordinates: [[10, 10], [11, 11]] as [number, number][] }, { shared: false, gap: gap(7), coordinates: [[20, 20], [21, 21]] as [number, number][] }];
+    expect(liveFrequencySegments([seg({})], rows, 'default')[0].color).toBeUndefined();
+    expect(liveFrequencySegments([seg({})], rows, 'default', gap(11))[0].color).toBe(liveGapColour(gap(11), 'default'));
+    expect(liveFrequencySegments([seg({})], undefined, 'default', gap(11))[0].color).toBe(liveGapColour(gap(11), 'default'));
+    expect(read('src/apps/studio/Live.tsx')).toContain('liveFrequencySegments(kept.segments, shownRows, colorMode, directionGap)');
+  });
+
   it('both Studio segment paths colour through liveGapColour', () => {
     const src = read('src/utils/liveFrequencyColours.ts');
     expect(src.match(/color: liveGapColour\(gap, mode\)/g)).toHaveLength(2);
@@ -104,7 +112,9 @@ describe('both pages, one path (CIV-6107 guard)', () => {
   it('main Live asks each agency once and hands that answer to the map', () => {
     const vehicles = read('src/apps/live/LiveVehicles.tsx');
     expect(vehicles.match(/useLiveGapsNowMany\(/g)).toHaveLength(1);
-    expect(vehicles).toContain('sidebarRouteGroups.map(g => g.agencySlug)');
+    // CIV-6048: the agencies with a vehicle on screen, never narrowed by the search box.
+    expect(vehicles).toContain('useLiveGapsNowMany(gapAgencies, active)');
+    expect(read('src/apps/live/liveVehicles/useLiveListModel.ts')).toContain('const gapAgencies = useMemo');
     expect(vehicles).toContain('gapsByAgency }');
     expect(read('src/hooks/useLiveGapsNow.ts')).toContain('for (const agency of slugs) void readGapsNow(agency)');
     // The route list's dot reads that same single answer (its slower direction), so dot and line cannot differ.

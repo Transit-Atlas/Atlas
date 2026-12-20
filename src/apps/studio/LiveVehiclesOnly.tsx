@@ -21,7 +21,7 @@ import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import { buildRouteFacts, type RouteLabel } from '../../../shared/routeFacts';
 import { compareRouteNumber } from '../../../shared/sortCompare';
-import { StudioRouteSearch } from './StudioSearch';
+import { StudioLiveSearch } from './StudioSearch';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import RouteRightNow from './RouteRightNow';
 import StudioLivePanel from './StudioLivePanel';
@@ -91,12 +91,14 @@ export default function LiveVehiclesOnly({ slug, route, setRoute, agencyMenu, he
   // routes the feed sends say why (no vehicle out, or no live data for that mode at all).
   const sent = useMemo(() => new Set(vehicles.map(v => v.routeShortName)), [vehicles]);
   const pillsLive = useMemo(() => ({ listed: names, sent }), [names, sent]);
+  // The search lists only those routes too, so a row it finds always opens (CIV-6048).
+  const searchLive = useMemo(() => { const own = new Set(routes.map(r => r.route)); return { ...live, vehicles: vehicles.filter(v => own.has(v.routeShortName)) }; }, [live, vehicles, routes]);
   const running = useMemo(() => routes.filter(r => names.has(r.route) && (!modeRoutes || modeRoutes.has(r.route))).sort((a, b) => compareRouteNumber(a.route, b.route, a.longName, b.longName)), [routes, names, modeRoutes]);
 
   return (
     <>
       <StudioChips container={headerPortal} menus={[agencyMenu]} />
-      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch live={live} agencySlug={slug} agencyName={agencyName} routes={routes} onPick={setRoute} frameStyle={frameStyle} />}>
+      <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioLiveSearch live={searchLive} agencySlug={slug} onPick={setRoute} frameStyle={frameStyle} />}>
       {route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">

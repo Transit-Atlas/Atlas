@@ -30,7 +30,7 @@ type Args = {
 export function useLiveRouteList({ allVehicles, query, layers, localLayers, bounds, visibleSlugs, agencies, statusFeeds, vehiclesBySlug, setFocusArea, setSelectedRoute, setFocusedVehicle }: Args) {
   const routeGroups = useLiveRouteGroups(allVehicles, query, layers, localLayers);
 
-  const { displayedRouteGroups, sidebarRouteGroups, offScreenOnly, vehiclesInViewport, monitoredRoutes } = useLiveListModel(routeGroups, allVehicles, bounds, visibleSlugs, agencies);
+  const { displayedRouteGroups, sidebarRouteGroups, offScreenOnly, vehiclesInViewport, monitoredRoutes, gapAgencies } = useLiveListModel(routeGroups, allVehicles, bounds, visibleSlugs, agencies);
 
   const handlePlaceClick = useCallback((slug: string) => {
     const bounds = agencyFrameBounds(agencies, slug, LIVE_AGENCY_BBOXES[slug]);
@@ -64,5 +64,5 @@ export function useLiveRouteList({ allVehicles, query, layers, localLayers, boun
     });
   }, [vehiclesBySlug, setSelectedRoute, setFocusedVehicle]);
 
-  return { routeGroups, displayedRouteGroups, vehiclesInViewport, monitoredRoutes, handlePlaceClick, offScreenOnly, sidebarRouteGroups, multipleAgencies, headerStatus, handleRouteClick };
+  return { routeGroups, displayedRouteGroups, vehiclesInViewport, monitoredRoutes, handlePlaceClick, offScreenOnly, sidebarRouteGroups, multipleAgencies, headerStatus, handleRouteClick, gapAgencies };
 }

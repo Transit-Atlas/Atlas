@@ -94,17 +94,17 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
     setSelectedRoute, setVehiclePick, setVehicleCard, setVehicleFly, setFocusedVehicle, setFocusArea,
   });
 
-  const { routeGroups, displayedRouteGroups, vehiclesInViewport, monitoredRoutes, handlePlaceClick, offScreenOnly, sidebarRouteGroups, multipleAgencies, headerStatus, handleRouteClick } = useLiveRouteList({
+  const { routeGroups, displayedRouteGroups, vehiclesInViewport, monitoredRoutes, handlePlaceClick, offScreenOnly, sidebarRouteGroups, multipleAgencies, headerStatus, handleRouteClick, gapAgencies } = useLiveRouteList({
     allVehicles, query, layers, localLayers, bounds, visibleSlugs, agencies, statusFeeds, vehiclesBySlug,
     setFocusArea, setSelectedRoute, setFocusedVehicle,
   });
 
   // CIV-6107: the map lines' colours in Live come from the gaps between vehicles now (Studio's gaps-now reading and
   // 30 s refresh, asked once per agency in the list, never per route): the same answer the route list's gap and the
-  // picked route read, carried to the map on the vehicles overlay. Its agencies are the list's, so an agency with no
-  // route listed has no reading asked and its lines stay grey. Read while Live is on, route card open or not, so an
-  // open route keeps its colours; off, the map's scheduled colours return at once.
-  const gapsByAgency = useLiveGapsNowMany([...new Set(sidebarRouteGroups.map(g => g.agencySlug))], active);
+  // picked route read, carried to the map on the vehicles overlay. Its agencies are those with a vehicle on screen, not
+  // narrowed by the search (CIV-6048: typing turned TTC's lines grey). Read while Live is on, route card open or not, so
+  // an open route keeps its colours; off, the map's scheduled colours return at once.
+  const gapsByAgency = useLiveGapsNowMany(gapAgencies, active);
 
   const {
     selectedGroup, cardVehicle, cardNowSec, followVehicle, endFollow, toggleFollow, measuredLateness, cardDirectionsReady, selectedAgencyName,
