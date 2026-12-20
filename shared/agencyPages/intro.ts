@@ -1,5 +1,6 @@
 import { agencyInSentence, agencySentenceStart } from '../agencyArticle';
 import { countText } from '../numberText';
+import { stoppedRouteText } from '../noticeCopy/emptyStates';
 import { plural } from '../overflowText';
 import { CONNECTS_WITH, PART_OF, namesList } from './places';
 import { agencyTitle } from './titles';
@@ -11,7 +12,7 @@ import type { AgencyPageSummary } from './types';
  * Stops are unique places (same-name stops within 150 m count once); the connects-with clause drops when there are none.
  */
 export function agencyIntroSentence(
-  a: Pick<AgencyPageSummary, 'name' | 'city' | 'routes' | 'stops'>,
+  a: Pick<AgencyPageSummary, 'name' | 'city' | 'routes' | 'stops' | 'resumesOn'>,
   place: string,
   connections: ReadonlyArray<{ name: string }> = [],
   modes: ReadonlyArray<{ label: string; routes: number }> = [],
@@ -20,7 +21,8 @@ export function agencyIntroSentence(
   parentName?: string,
 ): string {
   const n = a.routes.length;
-  if (n === 0) return `${agencySentenceStart(title)} has no weekday routes in the data.`;
+  // CIV-6177: an agency between seasons says when it's back, in the words search uses for a route on a break (CIV-6292).
+  if (n === 0) return `${agencySentenceStart(title)} has no weekday routes in the data.${a.resumesOn ? ` ${stoppedRouteText(a.resumesOn)}.` : ''}`;
   let s = `${introLead(a, place, modes, title, parentName)}${place}`;
   if (a.stops) s += ` with ${countText(a.stops)} ${plural(a.stops, 'stop')}`;
   if (connections.length) s += `${CONNECTS_WITH}${namesList(connections.map(c => agencyInSentence(c.name)))}`;

@@ -1,3 +1,4 @@
+import { stoppedRouteText } from './noticeCopy';
 import { describe, expect, it, vi } from 'vitest';
 import {
   agencyIntroSentence, agencyMention, agencyTitle, sharedOfficialNames, agencySpansArea, namesList, agencyBreadcrumbs, agencyDatesText, agencyLeadSentence, agencyMapHref, agencyPageDescription, agencyPageH1, agencyPageJsonLd, hasMiddayService,
@@ -227,6 +228,14 @@ describe('agencyIntroSentence', () => {
     expect(agencyIntroSentence({ ...base, routes: rs([3, 10]) }, 'Hamilton')).toBe('The Hamilton Street Railway operates 1 route in Hamilton with 1,980 stops.');
     expect(agencyIntroSentence({ ...base, stops: undefined, routes: rs([3, 10]) }, 'the Bay Area')).toBe('The Hamilton Street Railway operates 1 route in the Bay Area.');
     expect(agencyIntroSentence({ ...base, routes: [] }, 'Hamilton')).toBe('The Hamilton Street Railway has no weekday routes in the data.');
+  });
+
+  // CIV-6177: every route between seasons (Telluride's Galloping Goose, Oct 20 to Nov 22): the page says when it's back, in
+  // search's words for a route on a break (CIV-6292).
+  it('an agency between seasons says when it is back', () => {
+    expect(agencyIntroSentence({ ...base, routes: [], resumesOn: '20261122' }, 'Hamilton'))
+      .toBe(`The Hamilton Street Railway has no weekday routes in the data. ${stoppedRouteText('20261122')}.`);
+    expect(stoppedRouteText('20261122')).toBe('Not running, back Nov 22');
   });
 
   it('lists names', () => {

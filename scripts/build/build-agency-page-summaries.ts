@@ -144,7 +144,7 @@ async function main() {
         const data = await getReleaseAgency(release, a.slug);
         const { stopCount, stops } = extractStops(data.features);
         stopsCache.set(a.slug, stops);
-        results.set(a.slug, { ...identityFor(a), ...agencyPageSummary(data.features, a.slug, a.lastRefreshedAt ?? null, boundaries, regionBoundaries), stops: stopCount });
+        results.set(a.slug, { ...identityFor(a), ...agencyPageSummary(data.features, a.slug, a.lastRefreshedAt ?? null, boundaries, regionBoundaries, data.resumingRoutes), stops: stopCount });
       } catch (err) {
         // Keep the previous numbers for an agency that failed, rather than dropping its page.
         failed.push(a.slug);

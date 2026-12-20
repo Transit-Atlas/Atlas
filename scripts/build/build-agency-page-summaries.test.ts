@@ -53,6 +53,14 @@ describe('night routes and weekend service', () => {
     },
   });
 
+  it('with every route between seasons, carries the earliest day one runs again (CIV-6177)', () => {
+    const paused = agencyPageSummary([line('S', 0, 5, { day: 'Saturday' })], 'x', null, undefined, undefined, { G1: '20261122', G2: '20261120' });
+    expect(paused.routes).toEqual([]);
+    expect(paused.resumesOn).toBe('20261120');
+    expect(agencyPageSummary([line('A', 0, 10)], 'x', null, undefined, undefined, { G1: '20261122' }).resumesOn).toBeUndefined();
+    expect(agencyPageSummary([], 'x', null).resumesOn).toBeUndefined();
+  });
+
   it('records overnight and evening cadence from the route card rule', () => {
     const s = agencyPageSummary([night('301'), line('A', 0, 10), line('A', 1, 10)], 'x', null);
     expect(s.routes.find(r => r.name === '301')).toMatchObject({ midday: null, am: null, pm: null, evening: null, overnight: 30 });

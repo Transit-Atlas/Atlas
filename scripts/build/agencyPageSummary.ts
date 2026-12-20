@@ -18,7 +18,9 @@ export function agencyPageSummary(
   boundaries?: AreaBoundaries,
   /** #1283: and with the states and provinces, by the same rule. */
   regionBoundaries?: AreaBoundaries,
-): Pick<AgencyPageSummary, 'routeCount' | 'routes' | 'span' | 'lastRefreshedAt' | 'sat' | 'sun'> {
+  /** CIV-6177: the route file's resumingRoutes; with no weekday routes listed, the earliest is the day service is back. */
+  resumingRoutes?: Record<string, string>,
+): Pick<AgencyPageSummary, 'routeCount' | 'routes' | 'span' | 'lastRefreshedAt' | 'sat' | 'sun' | 'resumesOn'> {
   const lines = features.filter(f => f.geometry?.type === 'LineString' && f.properties.day === 'Weekday');
   normalizeRouteFilterFeatures(lines);
   const routes = new Map<string, AgencyPageRoute>();
@@ -99,6 +101,7 @@ export function agencyPageSummary(
   return {
     routeCount: list.length,
     routes: list,
+    ...(list.length === 0 && resumingRoutes && Object.keys(resumingRoutes).length ? { resumesOn: Object.values(resumingRoutes).sort()[0] } : {}),
     span: Number.isFinite(first) ? { first, last } : null,
     lastRefreshedAt,
     sat: hasDay('Saturday'),
