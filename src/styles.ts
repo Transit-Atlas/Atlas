@@ -129,6 +129,14 @@ export const STICK_UNDER_HEADER = 'top-[var(--page-header-h,3.25rem)]';
 export const SCROLL_BELOW_HEADER = 'scroll-mt-[calc(var(--page-header-h,3.25rem)+1.25rem)]';
 /** The bottom map pills' height (About Atlas, What's New, Feedback, the OpenStreetMap credit, counts); the map key's colour bar uses it too (CIV-4910). 28px at the 14px root; 32px on phones, as tall as the round map buttons. */
 export const MAP_PILL_HEIGHT = 'h-8 max-sm:h-[32px]';
+// CIV-6397: the one place a cursor is set by class. Links, buttons, a summary and a label around a checkbox get the pointer from
+// the global rule (styles/index.css); anything else clickable takes CURSOR_POINTER, and a label or a disabled control that must show
+// the arrow takes CURSOR_ARROW. Guard: pillCursor.test fails on a cursor class anywhere else.
+export const CURSOR_POINTER = 'cursor-pointer';
+export const CURSOR_ARROW = 'cursor-default';
+export const CURSOR_ARROW_WHEN_DISABLED = 'disabled:cursor-default';
+/** The arrow over a pill's own pointer (a disabled mode pill). */
+export const CURSOR_ARROW_FORCED = '!cursor-default';
 // CIV-6090 (Ryan: "idk if this is supposed to be the I cursor when i mouse over it"): a pill that is not a button or a link
 // shows the normal arrow, never the text cursor; buttons and links keep their own. Guard: pillCursor.test.
 export const MAP_BADGE = 'flex items-center gap-1.5 bg-[var(--bg-panel)] backdrop-blur-md border border-[var(--border-primary)] rounded-full px-3 not-[:is(a,button)]:cursor-default';
