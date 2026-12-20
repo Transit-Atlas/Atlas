@@ -27,12 +27,12 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
   const anyDay = new Set<string>();
   for (const ids of byDay.values()) for (const id of ids) anyDay.add(id);
   const trips = (gtfs.trips ?? []).filter(t => anyDay.has(t.service_id) && !duplicates.has(t.trip_id));
-  const byTrip = new Map(trips.map(t => [t.trip_id, [] as Array<{ seq: number; stop: string; place: string; dep: number | null; arr: number | null; noPickup: boolean }>]));
+  const byTrip = new Map(trips.map(t => [t.trip_id, [] as Array<{ seq: number; stop: string; place: string; dep: number | null; arr: number | null; noPickup: boolean; estimated: boolean }>]));
   for (const st of gtfs.stopTimes ?? []) {
     const list = byTrip.get(st.trip_id);
     const seq = parseInt(st.stop_sequence);
     if (!list || Number.isNaN(seq)) continue;
-    list.push({ seq, stop: st.stop_id, place: place(st.stop_id), dep: t2m(st.departure_time) ?? t2m(st.arrival_time), arr: t2m(st.arrival_time) ?? t2m(st.departure_time), noPickup: st.pickup_type?.trim() === '1' });
+    list.push({ seq, stop: st.stop_id, place: place(st.stop_id), dep: t2m(st.departure_time) ?? t2m(st.arrival_time), arr: t2m(st.arrival_time) ?? t2m(st.departure_time), noPickup: st.pickup_type?.trim() === '1', estimated: st.atlasEstimated === true });
   }
   const windows = new Map<string, FrequencyWindow[]>();
   for (const f of gtfs.frequencies ?? []) {
@@ -79,6 +79,8 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
   const childStops: Record<string, number[]> = {};
   // #1654 (CIV-5381): visits where riders can't board (pickup_type 1) and the trip goes on, as [trip, position] pairs.
   const noPickup: number[] = [];
+  // CIV-6221: visits whose time Atlas worked out between timed stops (the feed left it blank), as [trip, position] pairs.
+  const estimated: number[] = [];
   // #1595 (CIV-5164): each entry's direction, as the route's rows are grouped (resultExtras' trips lookup reads it the same way).
   const tripDirections: number[] = [];
   for (const t of trips) {
@@ -103,6 +105,7 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       tripDirections.push(Number.isFinite(dir) ? dir : 0);
       visits.forEach((v, pos) => { if ((childrenOf.get(v.place)?.size ?? 0) > 1) (childStops[v.stop] ??= []).push(out.length - 1, pos); });
       visits.forEach((v, pos) => { if (v.noPickup && pos < visits.length - 1) noPickup.push(out.length - 1, pos); });
+      visits.forEach((v, pos) => { if (v.estimated) estimated.push(out.length - 1, pos); });
       for (const l of legsByTrip.get(t.trip_id) ?? []) {
         const a = visits.findIndex(v => v.stop === l.fromStopId);
         const b = a < 0 ? -1 : visits.findIndex((v, i) => i > a && v.stop === l.toStopId);
@@ -110,5 +113,5 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
       }
     }
   }
-  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}) };
+  return { v: TIMETABLE_VERSION, referenceDate, days, places, routes, headsigns, trips: out, kmMeasured: true, tripDirections, ...(flagged.length ? { flagged } : {}), ...(Object.keys(childStops).length ? { childStops } : {}), ...(noPickup.length ? { noPickup } : {}), ...(estimated.length ? { estimated } : {}) };
 }
