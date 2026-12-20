@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 7,
  "routesRunningInPeriod": 6,
  "routesWithSomeTripsOnly": 1,
@@ -12,18 +12,22 @@ ok: true
   {
    "route": "51",
    "name": "51 — Hospital-Finkbine/Arena",
-   "shown": "Irregular"
+   "schedule": "Irregular"
   }
  ],
  "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
+ "meetingCount": 0,
  "meeting": [],
  "mostFrequentRunning": [
   {
    "route": "41",
    "name": "41 — Hawk Lot-Hospital",
    "mode": "Bus",
-   "shown": "every 20 min",
-   "waitMinutes": 20
+   "schedule": "Every 20 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 20 min",
+    "waitMinutes": 20
+   }
   }
  ],
  "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).",

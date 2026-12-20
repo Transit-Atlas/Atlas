@@ -5,9 +5,9 @@ import { clientInfoFrom, type McpClientInfo } from '../../../shared/mcpCallLog';
 /**
  * CIV-5464: the hosted server logs each MCP initialize and each refused link to `connections` (migration 0009), so the log
  * shows who connected, with which app, and who was turned away and why. Never a token or key: a refused unknown link is
- * logged with no name at all.
+ * logged with no name at all, and at most one refused row an hour per address (logRefused).
  */
-export const CONNECTION_SQL = 'INSERT INTO connections (at, tester, event, reason, client_name, client_version, protocol_version, instructions_hash, server_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
+export const CONNECTION_SQL = 'INSERT INTO connections (at, tester, event, reason, client_name, client_version, protocol_version, instructions_hash, server_version, addr_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 export type RefusalReason = 'unknown link' | 'expired link';
 export interface ConnectionEvent {
   tester: string | null;
@@ -17,11 +17,28 @@ export interface ConnectionEvent {
   protocolVersion?: string | null;
   instructionsHash?: string | null;
   serverVersion?: string | null;
+  /** A short hash of the caller's address, on a refused row only (addressLimit.ts); never the raw address. */
+  addrHash?: string | null;
 }
 
 export function logConnection(db: D1Database, e: ConnectionEvent, at: Date = new Date()): Promise<unknown> {
   return db.prepare(CONNECTION_SQL).bind(at.toISOString(), e.tester, e.event, e.reason ?? null, e.client?.name ?? null, e.client?.version ?? null,
-    e.protocolVersion ?? null, e.instructionsHash ?? null, e.serverVersion ?? null).run();
+    e.protocolVersion ?? null, e.instructionsHash ?? null, e.serverVersion ?? null, e.addrHash ?? null).run();
+}
+
+/** How long a refused row stands for its address: at most one refused row per address and link name in this window, so two people's expired links on one shared address are both logged. */
+export const REFUSED_WINDOW_MS = 60 * 60 * 1000;
+/** Whether a refused row for this address hash was already written inside REFUSED_WINDOW_MS. */
+export const REFUSED_RECENT_SQL = "SELECT 1 AS one FROM connections WHERE addr_hash = ? AND tester IS ? AND event = 'refused' AND at >= ? LIMIT 1";
+
+/** Writes a refused row unless its address already has one for the same link inside REFUSED_WINDOW_MS; with no address hash it always writes. */
+export async function logRefused(db: D1Database, e: ConnectionEvent, addrHash: string | null, at: Date = new Date()): Promise<boolean> {
+  if (addrHash) {
+    const recent = await db.prepare(REFUSED_RECENT_SQL).bind(addrHash, e.tester, new Date(at.getTime() - REFUSED_WINDOW_MS).toISOString()).first();
+    if (recent) return false;
+  }
+  await logConnection(db, { ...e, addrHash }, at);
+  return true;
 }
 
 /** The app and protocol an initialize request names, from its raw body; nothing for any other request or a body that isn't JSON. */

@@ -30,6 +30,7 @@ const ALLOWED_LABEL_CALLS: Record<string, { count: number; why: string }> = {
   'src/apps/live/components/tool/OverviewList.tsx': { count: 1, why: 'Live route list' },
   'src/apps/live/components/tool/useLiveBody.tsx': { count: 1, why: 'Live route menu, named as the list rows (CIV-1117 row 5); moved from LiveToolPage with CIV-1828 step 2' },
   'src/apps/studio/Live.tsx': { count: 1, why: 'Studio Live route card title, from the summary route row (CIV-1828)' },
+  'src/lib/mapHtml.ts': { count: 1, why: 'the Live vehicle hover box, from the vehicle feed names (normal Live and Studio Live share it); a vehicle carries no route facts label' },
   'src/apps/studio/StudioRouteTable.tsx': { count: 1, why: 'Studio Schedules route titles and Small Changes rows (CIV-1715)' },
   'shared/format.ts': { count: 1, why: 'routeShortLabel: "Route " + the number as routeLabels shows it, from a short name only (CIV-1569)' },
 };
@@ -57,7 +58,7 @@ describe('route labels come from route facts (CIV-984)', () => {
       const stray = readFileSync(file, 'utf8').split('\n').filter(l => /\b(route)?[lL]abelShortName\??:/.test(l));
       // The sidebar's suggestions builder (useSuggestedRoutes) keeps one internally, to label a group once its long names are combined;
       // the suggestions panel reads it from a recent saved by an older build.
-      const internal = (l: string) => (file.endsWith('useSuggestedRoutes.ts') && (l.includes('labelShortName: string; agencySlug') || l.includes("labelShortName: slug === 'bart'")))
+      const internal = (l: string) => (file.endsWith('useSuggestedRoutes.ts') && (l.includes('labelShortName: string; agencySlug') || l.includes('labelShortName: suggestedRouteLabelShortName(')))
         || (file.endsWith('SearchSuggestionsPanel.tsx') && l.includes('RecentRoute & { labelShortName?: string }'));
       expect(stray.filter(l => !internal(l)), rel(file)).toEqual([]);
     }

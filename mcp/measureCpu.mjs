@@ -2,6 +2,7 @@
 // new version (so the call starts on a fresh isolate: cold), makes the call, then makes it again (warm), and reads the
 // CPU time Cloudflare reports for each request from `wrangler tail`. Usage: node mcp/measureCpu.mjs <tester link> [label]
 // Deploys workers/atlas-mcp with WORKER_CONFIG (default wrangler.perf.jsonc: the separate perf Worker, so a pilot in use is never redeployed).
+// CIV-5974: sends the check header (shared/mcpLinks.ts MCP_CHECK_HEADER; this plain-node script can't import it, so internalChecks-5974.test.ts checks the copy), so calls on an Internal link are logged as checks.
 import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 const [,, link, label = 'run'] = process.argv;
@@ -29,7 +30,7 @@ const tail = spawn('npx', [...WRANGLER, 'tail', WORKER, '--format', 'json'], { c
 let buf = '';
 tail.stdout.on('data', d => { buf += d; });
 await new Promise(r => setTimeout(r, 8000));
-const call = async (name, args, id) => { const t0 = Date.now(); const status = (await fetch(link, { method: 'POST', body: JSON.stringify(name.startsWith('@') ? { jsonrpc: '2.0', id, method: name.slice(1) } : { jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } }) })).status; return { t0, t1: Date.now(), status }; };
+const call = async (name, args, id) => { const t0 = Date.now(); const status = (await fetch(link, { method: 'POST', headers: { 'x-atlas-check': '1' }, body: JSON.stringify(name.startsWith('@') ? { jsonrpc: '2.0', id, method: name.slice(1) } : { jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } }) })).status; return { t0, t1: Date.now(), status }; };
 const order = [];
 for (const [i, [name, args]] of calls.entries()) {
   execFileSync('npx', [...WRANGLER, 'deploy', '-c', CONFIG, '--message', `cpu ${label} ${i}`], { cwd, stdio: 'ignore' });

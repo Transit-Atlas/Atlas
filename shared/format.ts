@@ -154,8 +154,18 @@ export function vehicleModeWord(routeType: number | null | undefined): string {
 
 /** The count and its vehicle word, lower-case: "1 streetcar", "10 streetcars", "3 buses", "2 ferries". */
 export function vehicleModeCount(count: number, modeWord: string): string {
-  const word = modeWord.toLowerCase();
-  return countOf(count, word, word === 'bus' ? 'buses' : word === 'ferry' ? 'ferries' : undefined);
+  return countOf(count, modeWord.toLowerCase(), vehicleModePlural(modeWord).toLowerCase());
+}
+
+/** A route type's vehicle word, one and many ("Bus", "Buses"; "Train", "Trains"), for a sentence about that route's vehicles. */
+export function vehicleModeWords(routeType: number | null | undefined): { one: string; many: string } {
+  const one = vehicleModeWord(routeType);
+  return { one, many: vehicleModePlural(one) };
+}
+
+/** A vehicle word's plural, as given: "Buses", "Trains", "Ferries". */
+export function vehicleModePlural(modeWord: string): string {
+  return /^bus$/i.test(modeWord) ? `${modeWord}es` : /^ferry$/i.test(modeWord) ? `${modeWord.slice(0, -1)}ies` : `${modeWord}s`;
 }
 
 /** Sidebar label for a live vehicle row when headsign is unavailable. */

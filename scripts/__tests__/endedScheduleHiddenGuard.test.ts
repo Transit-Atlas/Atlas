@@ -85,7 +85,7 @@ describe('long-ended schedules show no figures (CIV-4443)', () => {
     expect(interval).toContain('longEndedSlugs');
     expect(interval).toMatch(/layers: overlayLayers/);
     expect(interval).toContain('focusAgencySlugs: drawnFocusSlugs');
-    expect(read('src/apps/live/liveVehicles/useLiveRouteCard.ts')).toContain('scheduleEndedLong');
+    expect(read('src/apps/live/liveVehicles/useLiveRouteSchedule.ts')).toContain('scheduleEndedLong');
     expect(read('src/apps/live/liveVehicles/useSelectedRouteNotes.ts')).toContain('scheduleEndedLong');
     expect(read('src/pages/AgencyPage.tsx')).toMatch(/noMidday = !figuresHidden/);
     expect(read('mcp/tools.ts')).toContain('endedSchedules');

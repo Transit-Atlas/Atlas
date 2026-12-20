@@ -8,7 +8,7 @@ export const DIAGNOSTICS_PERFORMANCE_COPY = {
   kb: (kb: number) => `${kb} KB`,
   reload: 'Reload and measure',
   sections: { page: 'This Page', metrics: 'Timings' },
-  metricsIntro: 'Use the reload button for a fresh navigation measurement. These timings are local browser measurements; production also reports Vercel Speed Insights. Good and Rating use Google’s Core Web Vitals thresholds.',
+  metricsIntro: 'Use the reload button for a fresh navigation measurement. These timings are local browser measurements. Good and Rating use Google’s Core Web Vitals thresholds.',
   columns: { value: 'Value', measurement: 'Measurement', note: 'Note', good: 'Good', rating: 'Rating' },
   facts: { mode: 'Mode', agencies: 'Visible agencies', url: 'URL', captured: 'Captured' },
   metrics: {

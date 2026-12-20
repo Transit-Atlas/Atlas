@@ -57,7 +57,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 6,
-      "featureCount": 425,
+      "featureCount": 424,
       "feedExpiry": "20261219",
       "routeCount": 123,
       "problemShapes": 0,
@@ -65,8 +65,7 @@
       "mismatchRoutes": 5,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-728/latest.zip",
@@ -81,5 +80,6 @@
   "lastRawArchiveKey": "20261219-2dea1c9295dd3283",
   "lastFeedContentKey": "478ab767feeb61e1",
   "lastTimetableKey": "cb61512b0a2ddbd0",
-  "timetableChangedAt": "20261101"
+  "timetableChangedAt": "20261101",
+  "lastProcessConfigKey": "21726f5d5c5f6626"
 }

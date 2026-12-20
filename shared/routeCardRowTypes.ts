@@ -23,6 +23,8 @@ export interface CardRow {
   feature: ShapeProperties;
   /** The destination text on the row (with its origin when two rows share a destination). */
   label: string;
+  /** CIV-6218: its trips run under another sign than its destination, so nothing that lists the row names the destination. */
+  unnamed?: true;
   /** What hovering the row sends (none for a row without a destination). */
   hover: HoveredBranch | null;
   /** CIV-3805: the label naming only the origin, and the destination words it leaves out; used only under a row naming that destination. */
@@ -75,9 +77,13 @@ export interface CardGroup {
   /** Span-only branches not already a row: one row each when there is one, else one row naming them all. */
   spanRows: CardSpanRow[];
   hasVisibleRows: boolean;
+  /** CIV-6218: the direction runs but had nothing to show, so its rows were filled in from its stretch or its trips. */
+  filledIn?: true;
 }
 
 export interface RouteCardModelInput {
+  /** CIV-6261: false leaves the wait across the period's end out of every line's words (the lists add it last). */
+  waitAcross?: boolean;
   directions: ShapeProperties[];
   routeShortName: string | null;
   routeLongName: string | null;

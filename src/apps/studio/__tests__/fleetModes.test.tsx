@@ -32,7 +32,24 @@ describe('Fleet by mode (CIV-4421)', () => {
     expect(fleetByMode(ttc, 'late')).toBeNull();
   });
 
-  const props = { vehicles: ttc, period: 'midday' as const, setPeriod: () => {}, modes: [1, 100, 0, 3], scheduledNow: fleetByMode(ttc, 'midday') };
+  const props = { vehicles: ttc, period: 'midday' as const, setPeriod: () => {}, modes: [1, 100, 0, 3], scheduled: fleetByMode(ttc, 'midday') };
+
+  it('with neither live counts nor a figure for the day there is no table, and the chart names its mode (CIV-6205)', () => {
+    const { container } = render(<FleetModePanel {...props} scheduled={null} runningNow={null} />);
+    expect(container.querySelectorAll('table')).toHaveLength(0);
+    // Its title, above the chart and saying the day it is for, with nothing but the blank hover line under the chart: on a
+    // Saturday it read as a "Subway/Metro" heading over nothing.
+    const title = screen.getByText(FLEET_MODE_TEXT.chartTitle(modeLabel(1)));
+    const chart = container.querySelector('svg, [role="img"], [role="group"]') ?? container.children[1];
+    expect(title.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByText(new RegExp(modeLabel(1)))).toHaveLength(1);
+    expect(container.querySelector('[aria-live]')!.textContent!.trim()).toBe('');
+  });
+
+  it('with a table naming the modes the chart has no title of its own', () => {
+    render(<FleetModePanel {...props} runningNow={null} />);
+    expect(screen.queryByText(FLEET_MODE_TEXT.chartTitle(modeLabel(1)))).toBeNull();
+  });
 
   it('shows each mode its own in-service and scheduled counts, and a mode with no positions says so', () => {
     const { container } = render(<FleetModePanel {...props} runningNow={{ onTrip: 1100, noTrip: 40, byMode: { 0: 150, 3: 900, 100: 20 } }} />);
@@ -48,12 +65,17 @@ describe('Fleet by mode (CIV-4421)', () => {
     expect(screen.getByText(STUDIO_REDESIGN_TEXT.scheduledNow)).toBeTruthy();
     // No combined total anywhere: neither the scheduled sum (1,301) nor the in-service sum.
     expect(container.textContent).not.toMatch(/1,301|1,100/);
-    // The chart follows the first mode, and its line says which.
-    expect(container.textContent).toContain(FLEET_MODE_TEXT.chartLine(modeLabel(1), '79 trains at midday'));
+    // The chart follows the first mode; at rest its line stays blank, as the table already says the figure.
+    expect(container.textContent).not.toContain('79 trains at midday');
+    // A mode with no positions reads "No data" on one line in quiet grey (CIV-6082; Ryan on "No live positions": "not good wording lol").
+    expect(FLEET_MODE_TEXT.noPositions).toBe('No data');
+    const noData = screen.getByText(FLEET_MODE_TEXT.noPositions);
+    expect(noData.className).toContain('text-[var(--text-muted)]');
+    expect(noData.parentElement?.className).toContain('whitespace-nowrap');
   });
 
-  it('leaves the scheduled column out when the agency\'s "now" has no weekday figure, never blank', () => {
-    const { container } = render(<FleetModePanel {...props} scheduledNow={null} runningNow={{ onTrip: 1100, noTrip: null, byMode: { 3: 900 } }} />);
+  it('leaves the scheduled column out when there is no scheduled figure to show, never blank', () => {
+    const { container } = render(<FleetModePanel {...props} scheduled={null} runningNow={{ onTrip: 1100, noTrip: null, byMode: { 3: 900 } }} />);
     expect(container.textContent).not.toContain(STUDIO_REDESIGN_TEXT.scheduledNow);
     expect([...container.querySelectorAll('tbody tr')].map(tr => tr.querySelectorAll('td').length)).toEqual([1, 1, 1, 1]);
   });

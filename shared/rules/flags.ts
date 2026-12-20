@@ -4,7 +4,7 @@
  * The VITE_* reads stay literal import.meta.env reads so Vite can drop off features from each build. Flag docs:
  * docs/FEATURE_FLAGS.md.
  */
-import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, INTERNAL_FEATURES_PATH, INTERNAL_ROADMAP_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, MCP_QUESTIONS_PATH, MCP_TESTING_PATH, MCP_ANALYTICS_COMBINED_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
+import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, MCP_QUESTIONS_PATH, MCP_TESTING_PATH, MCP_ANALYTICS_COMBINED_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
 import { resolveAtlasMode, type AtlasMode } from '../atlasMode.ts';
 
 // Live and History cover a tiny sliver of agencies with no scaling plan yet (Ryan, 2026-07-29) --
@@ -149,8 +149,9 @@ export const AI_ASSISTANT_ENABLED = typeof import.meta !== 'undefined' && !!impo
 export const NEARBY_ROUTES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 // CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): a line whose card row reads a
 // number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value is drawn faded, in no
-// frequency colour, with its own map key entry. The dev server only until Ryan has looked at it.
-export const PART_PERIOD_LINES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// frequency colour, with its own map key entry. On in every build since CIV-4910 (Ryan, 2026-12-17, picked 1, "1 I suppose": dim
+// the dark map's streets and keep a plain line).
+export const PART_PERIOD_LINES_ENABLED = true;
 // CIV-1092 (Ryan, 2026-10-29, "1"; public, Ryan picked 1 on CIV-1092): a Settings switch "Combine shared stretches" that
 // colours shared stretches by their combined service. On in every build; the switch itself starts off (src/apps/Interval.tsx).
 // Its lines are the release's `<slug>-stretches.json`.
@@ -255,9 +256,6 @@ export const FEATURE_ROUTES = {
   buildStats: BUILD_STATS_PATH,
   /** CIV-5123: every study and dataset, local only like /internal. */
   internalResearch: INTERNAL_RESEARCH_PATH,
-  /** CIV-5327: the feature inventory, local only like /internal. */
-  internalFeatures: INTERNAL_FEATURES_PATH,
-  internalRoadmap: INTERNAL_ROADMAP_PATH,
   nightService: researchPagePath('night'),
   freeChildFares: researchPagePath('free-child-fares'),
   /** CIV-101: beta-only, not listed on /research yet. */

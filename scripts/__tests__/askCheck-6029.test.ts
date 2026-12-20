@@ -142,7 +142,7 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     branch('<p>4 buses</p>\n', 'CIV-5297: same card');
     const before = git('rev-parse', 'main');
     const r = merge('b', 'CIV-5297', '--yes');
-    expect(r.status, r.stdout + r.stderr).toBe(9);
+    expect(r.status, r.stdout + r.stderr).toBe(10);
     expect(r.stdout).toContain('CIV-5297: no check record');
     expect(r.stdout).not.toContain('Ready to Ship');
     expect(git('rev-parse', 'main')).toBe(before);
@@ -151,7 +151,7 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     branch('<p>4 buses</p>\n', 'CIV-5297: same card');
     record(CIV_5297, [noOutcome('Studio has no "›": it has no bus list')]);
     const refused = merge('b', 'CIV-5297');
-    expect(refused.status).toBe(9);
+    expect(refused.status).toBe(10);
     expect(refused.stdout).toContain('no outcome for: Studio has no "›"');
     record(CIV_5297, [{ what: 'Studio has no bus list', outcome: { open: 'CIV-9002' } }]);
     expect(merge('b', 'CIV-5297').stdout).toContain('CIV-9002, which is closed');
@@ -208,7 +208,7 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
   it('lets a refactor through without a record, but not one whose words changed', () => {
     branch('<p>4 buses</p>\n', 'CIV-1: tidy\n\nVisible: no - moves code only');
     const r = merge('b', 'CIV-1');
-    expect(r.status).toBe(9);
+    expect(r.status).toBe(10);
     expect(r.stdout).toContain('says nothing visible changed, but these did');
     git('branch', '-qD', 'b');
     branch('const n = 3;\n<p>3 buses</p>\n', 'CIV-1: tidy\n\nVisible: no - moves code only');

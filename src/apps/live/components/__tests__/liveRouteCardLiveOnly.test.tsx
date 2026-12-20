@@ -15,7 +15,11 @@ const status: { data: typeof segmentData | null; settled: boolean } = { data: se
 vi.mock('../../../../hooks/useSegmentDelay', () => ({ useSegmentDelayStatus: () => status }));
 
 import LiveRoutePerformance, { agencyHour, agencyTime } from '../LiveRoutePerformance';
+import { liveNotRunningText } from '../../../../../shared/noticeCopy';
 import { STUDIO_ROUTE_PANEL_PENDING } from '../../../../../shared/liveWording';
+import { localHour, localMinute } from '../../../../../shared/liveAgencyConfig';
+import { LIVE_AGENCY_TIMEZONES } from '../../../../../shared/livePollingConfig';
+import { clockTime } from '../../../../../shared/timeText';
 
 const car = (id: string, tripId: string, at: number, tsEpoch: number): LiveVehicle => ({
   id, tripId, routeShortName: '505', displayName: '', lat: LAT, lon: lon(at), bearing: null, speedKmh: null, tsEpoch,
@@ -47,6 +51,25 @@ describe('route card shows only what is live (CIV-892)', () => {
     expect(urls.some(u => u.includes('/live/recent?agency=ttc&route=505'))).toBe(true);
     expect(urls.some(u => u.includes('dashboard'))).toBe(false);
   });
+});
+
+// CIV-6247: TTC 86 said "Not running right now." above its own 5 buses.
+describe('a card with a live vehicle never says the route isn\'t running, whatever the timetable reads', () => {
+  beforeEach(() => { vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({}) }))); });
+  afterEach(() => { vi.unstubAllGlobals(); status.data = segmentData; });
+  const live = [car('a', 't1', 2, Math.floor(Date.now() / 1000))];
+  const LINE = liveNotRunningText(null);
+  for (const [name, data, feedDegraded, gaps] of [['with gaps', segmentData, false, false], ['on the route card\'s own rows', segmentData, false, true], ['with no analysis', null, false, false], ['with the feed down', segmentData, true, false]] as const) {
+    it(name, async () => {
+      status.data = data as typeof status.data;
+      const props = { slug: 'ttc', routeShortName: '505', feedDegraded, noTripsAt: () => LINE, ...(gaps ? { onDestinationGaps: () => {} } : {}) };
+      const view = render(<LiveRoutePerformance {...props} vehicles={[]} />);
+      await act(async () => {});
+      expect(screen.getByText(LINE)).toBeTruthy(); // with none out, it says so
+      view.rerender(<LiveRoutePerformance {...props} vehicles={live} />);
+      expect(screen.queryByText(LINE)).toBeNull();
+    });
+  }
 });
 
 describe('"Right now" from the map\'s live positions (CIV-893)', () => {
@@ -161,6 +184,30 @@ describe('agency clock (CIV-899 item 13)', () => {
     expect(agencyTime('sfmta', d)).toBe('6 AM');
     expect(agencyHour('sfmta', d)).toBe(6);
     expect(agencyHour('halifax', d)).toBe(10);
+  });
+
+  it('reads midnight on the agency clock as 12 AM, through the shared localHour', () => {
+    const midnight = new Date(Date.UTC(2026, 11, 12, 5, 0, 0));
+    expect(localHour(midnight.getTime(), LIVE_AGENCY_TIMEZONES.ttc)).toBe(0);
+    expect(agencyTime('ttc', midnight)).toBe('12 AM');
+    const afterMidnight = new Date(Date.UTC(2026, 11, 12, 5, 42, 0));
+    expect(localHour(afterMidnight.getTime(), LIVE_AGENCY_TIMEZONES.ttc)).toBe(0);
+    expect(localMinute(afterMidnight.getTime(), LIVE_AGENCY_TIMEZONES.ttc)).toBe(42);
+    expect(agencyTime('ttc', afterMidnight)).toBe('12:42 AM');
+  });
+
+  it('with no zone listed for the agency, reads the browser clock through the shared helpers', () => {
+    const d = new Date(T0_MS);
+    const expected = clockTime(localHour(d.getTime(), undefined) * 60 + localMinute(d.getTime(), undefined));
+    expect(agencyTime('no-such-agency', d)).toBe(expected);
+  });
+
+  it('keeps no private Intl clock: agencyTime reads through localHour and localMinute', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/apps/live/components/LiveRoutePerformance.tsx', 'utf8');
+    expect(src).not.toMatch(/Intl\.DateTimeFormat/);
+    expect(src).toMatch(/localHour\(ms, timeZone\)/);
+    expect(src).toMatch(/localMinute\(ms, timeZone\)/);
   });
 });
 

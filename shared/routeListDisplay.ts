@@ -8,10 +8,11 @@ import { type PeriodKey } from './config';
 import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown } from './frequencyDisplay';
-import { routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
-import { withOneGap } from './headwayText';
+import { cardRowReadings, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
+import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
+import { routePartwayEdge, routeWideEdge, routeWideWords } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
 /**
@@ -42,12 +43,42 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
  * filter's number. A card showing no number keeps the filter's reading (routeListFilterDisplay).
  */
 export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
+  const display = settledListDisplay(features, period);
+  // CIV-6261: a row showing only a plain number takes the card's words for the one long wait across the period's end, where a card row
+  // at that number has them (the longest, as #1856 picks). Added last, so no number, range or other words change.
+  if (period === 'all' || display.headway == null || display.limited || display.edgeText || display.sharedHeadway != null || !features.some(f => f.stretchPeriodWaitAcross?.[period])) return display;
+  const waits = cardRowReadings(features, period).flatMap(({ feature, value }) => {
+    const across = feature.stretchPeriodWaitAcross?.[period];
+    return across && across.every === display.headway && value.edgeText === headwayPeriodShape(across) ? [across] : [];
+  });
+  return waits.length ? { ...display, edgeText: headwayPeriodShape(waits.reduce((a, b) => (b.gap > a.gap ? b : a))) } : display;
+}
+
+/** The route list row before CIV-6261's wait across the period's end. */
+function settledListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
+  const display = cardRouteListDisplay(features, period);
+  // CIV-5966 (Ryan picked 2: "2 and next"): a row whose figure is set only by service ending or starting partway through the part
+  // of the day (Irregular, or a slower number) reads the card's words for it ("every 30 min until 12:58 AM"). Its dot keeps the
+  // map's colour (the filter's wait), and CIV-2954's Irregular stays for every other row with no number.
+  if (period === 'all') return display;
+  const edge = routePartwayEdge(features, period);
+  // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.
+  if (!edge || edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)) return display;
+  const wait = routeListFilterDisplay(features, period).headway;
+  const colour = Math.max(wait ?? 0, display.colorHeadway ?? 0, display.headway ?? 0);
+  return { headway: edge.every, limited: false, edge, edgeText: periodEdgeText(edge), ...(colour > edge.every ? { colorHeadway: colour } : {}) };
+}
+
+/** The route list row from the card's own numbers (routeListDisplay before CIV-5966's partway words). */
+function cardRouteListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const filter = routeListFilterDisplay(features, period);
   const card0 = filter.headway != null ? routeCardRange(features, period) : undefined;
   // CIV-5689 (held by the manager, 2026-12-14): a range of end times never changes the number a row's words name. Where the
   // filter's own edge names another spacing (Miami-Dade Metromover evening "every 2 min until 10:02 PM" beside the card's 5),
   // the row keeps today's words.
-  const card = card0?.untilRange && filter.edge && filter.edge.every !== card0.high ? { ...card0, words: undefined, untilRange: undefined } : card0;
+  const card1 = card0?.untilRange && filter.edge && filter.edge.every !== card0.high ? { ...card0, words: undefined, untilRange: undefined } : card0;
+  // #1887: the card's row speaks for its direction; the list speaks for the route.
+  const card = card1?.words && !card1.untilRange ? { ...card1, words: routeWideWords(features, period, card1.words) } : card1;
   // CIV-3210 (#1954, Ryan 2026-11-28, "1"): the list follows the map's tier tolerance, as CIV-3194 does for a row that slows
   // partway. Where the map grades the route (the filter's number, read with the tolerance) in a faster tier than the list's
   // own reading, or the card shows no number (CIV-1300 read Irregular) while the map colours the route in a tier, the list
@@ -161,8 +192,10 @@ function routeValueEdge(features: readonly ShapeProperties[], period: TimePeriod
     const edge = p.stretchPeriodEdge?.[period];
     if (!edgeHasTimes(edge) || edge.every >= value) continue;
     // #1510: an edge read on a tail (a numbered stretch) is a time for part of the route only, and says so.
-    const partOfRoute = typeof edge.stretch === 'number';
-    edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });
+    // #1888: so does a main-stretch time that other trips run on past without serving the stop it is read at.
+    const partOfRoute = typeof edge.stretch === 'number' || edge.partOfRoute === true;
+    edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, edge.early ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });
   }
-  return edges.size === 1 ? [...edges.values()][0] : undefined;
+  // #1887: one direction's end or start isn't the route's where another runs on past it.
+  return edges.size === 1 ? routeWideEdge(features, period, [...edges.values()][0]) : undefined;
 }

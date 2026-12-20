@@ -1,7 +1,7 @@
 /**
  * CIV-4908 / CIV-4909 (Ryan: "do u see the isue", "and the background pill thing lol is not long enough too"): a layout
  * check of the map's colour key in a real browser, at a phone and a desktop width. Fails when a step's number is not
- * inside its own colour, when the numbers are not all aligned the same way (CIV-4910), or when the key's card does not
+ * inside its own colour, when the numbers are not all aligned the same way, when the colours don't fill the pill (CIV-4910), or when the key's card does not
  * wrap the bar and the numbers.
  *
  * Usage: npx tsx scripts/ci/mapLegendLayout.ts <origin>   (e.g. http://localhost:5190). Exit 1 on any failure.
@@ -12,6 +12,8 @@ import { legendLayoutProblems, type LegendBoxes } from './mapLegendLayoutRules';
 
 const FORMS = [
   { name: 'phone', viewport: { width: 390, height: 844 } },
+  { name: 'small phone', viewport: { width: 360, height: 780 } },
+  { name: 'smallest phone', viewport: { width: 320, height: 640 } },
   { name: 'desktop', viewport: { width: 1350, height: 940 } },
 ] as const;
 
@@ -38,10 +40,14 @@ async function main() {
       const boxes = await page.evaluate(`(() => {
         const r = el => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
         const bar = document.querySelector('[data-legend-bar]');
+        // On the smallest phones the faded step isn't in the pill; the line shows above it instead.
+        const shown = el => el.getBoundingClientRect().width > 0;
         return {
           card: r(bar.closest('[data-map-overlay="legend"]')),
-          steps: [...bar.querySelectorAll('[data-legend-step]')].map(r),
-          numbers: [...bar.querySelectorAll('[data-legend-number]')].map(el => ({ ...r(el), text: el.textContent || '' })),
+          pill: r(bar.closest('[data-legend-pill]')),
+          rounded: [...bar.querySelectorAll('[data-legend-step]')].flatMap(el => [el, el.parentElement]).some(el => getComputedStyle(el).borderRadius !== '0px'),
+          steps: [...bar.querySelectorAll('[data-legend-step]')].filter(shown).map(r),
+          numbers: [...bar.querySelectorAll('[data-legend-number]')].filter(shown).map(el => ({ ...r(el), text: el.textContent || '' })),
           viewportWidth: window.innerWidth,
         };
       })()`) as LegendBoxes;

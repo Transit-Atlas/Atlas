@@ -4,7 +4,7 @@
  */
 import { timeRange } from '../shared/timeText';
 import * as data from './atlasData';
-import { agencyNow, isNow, todayIso, type NowInfo } from './nowClock';
+import { agencyNow, agencyTodayIso, isNow, todayIso, type NowInfo } from './nowClock';
 import type { PeriodKey } from '../shared/config';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { PUBLIC_TIER_MAXES } from '../shared/rules/frequency';
@@ -46,7 +46,7 @@ export function mapLink(view: { route?: { agency: string; routeId: string }; age
 // The early-morning window rule lives with the hour-by-hour view that also reads it (#1868).
 export { dayStartHas, startsInWindow, windowHas } from './atlasData';
 /** The schedule's end date, or for a feed that gives none Ryan's "no end date" words (CIV-3115), never the placeholder cap. */
-export const validThrough = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean; noFeedEndRolling?: boolean; timetableChangedAt?: string | null }, today = todayIso()) =>
+export const validThrough = (a: { slug?: string; timezone?: string | null; lastFeedExpiry?: string | null; noFeedEnd?: boolean; noFeedEndRolling?: boolean; timetableChangedAt?: string | null }, today = agencyTodayIso(a.slug, a.timezone)) =>
   givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, today.replace(/-/g, '')) ? noEndDateValidThrough(a, today) : isoDate(a.lastFeedExpiry);
 
 /**
@@ -59,12 +59,20 @@ export const endedLongIso = (end: unknown, today = todayIso()): boolean =>
 /** CIV-5339: each public agency's schedule end date by slug (validThrough), as the ranking and totals read it. */
 export const scheduleEnds = async (): Promise<Map<string, string | null>> => new Map((await data.publicAgencies()).map((x): [string, string | null] => [x.slug, validThrough(x)]));
 /** CIV-5339: whether every feed of a ranked agency has a schedule over ENDED_SCHEDULE_HIDE_DAYS days ended (endedLongIso), by the ends scheduleEnds gives. */
-export const endedLongEntry = (members: ReadonlyArray<{ slug: string }>, ends: ReadonlyMap<string, string | null>): boolean => members.every(m => endedLongIso(ends.get(m.slug)));
+export const endedLongEntry = (members: ReadonlyArray<{ slug: string; timezone?: string | null }>, ends: ReadonlyMap<string, string | null>): boolean => members.every(m => endedLongIso(ends.get(m.slug), agencyTodayIso(m.slug, m.timezone)));
 /** CIV-5339: the page a paged list asks for (offset and limit): where it starts (0 when no offset) and how many rows it holds (LIST_PAGE_DEFAULT when no limit, at least 1, at most LIST_PAGE_MAX). */
 export const pageOf = (args: Args): { from: number; size: number } => ({
   from: args.offset != null ? Math.max(0, Number(args.offset)) : 0,
   size: args.limit != null ? Math.max(1, Math.min(LIST_PAGE_MAX, Number(args.limit))) : LIST_PAGE_DEFAULT,
 });
+/** The shared list cut (listCut.ts, apart so atlasData can use it without a cycle), re-exported here with the other shared helpers. */
+export { cutList } from './listCut.js';
+/**
+ * Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered
+ * for named. A route asked for by its own name (routeAskedByOwnName) carries no such note.
+ */
+export const noExactRouteNameNote = <R extends Pick<data.RouteRows, 'shortName' | 'name' | 'longName'>>(found: R | null | undefined, asked: unknown, foundLabel: string) =>
+  found && !data.routeAskedByOwnName(found, String(asked ?? '')) ? { noExactRouteNameNote: MCP_ANSWER_NOTES.routeAskedNoExactMatch(asked, foundLabel) } : {};
 /**
  * CIV-5280 (Atlas-Internal#1639): a schedule that has ended, but under ENDED_SCHEDULE_HIDE_DAYS days ago, still has its
  * figures; every tool says it has ended, in these words. NFTA (ended 2026-12-05) read as current in compare_agencies and
@@ -183,10 +191,16 @@ export function withMapLinkTags(value: unknown, client: McpClient): unknown {
  * CIV-4391 (#2246): an answer about one agency that gives no schedule end date of its own (the Live tools, on-demand
  * zones) gets the agency's, read as the tool read the agency, so every answer says how current the schedule behind it is.
  */
-export async function withAgencyScheduleEnd(result: unknown, args: Args): Promise<unknown> {
+/** The agency an answer names, or null when none is named or none is found: a catalog read that fails must not fail the answer. */
+async function namedAgency(args: Args): Promise<Awaited<ReturnType<typeof data.findAgency>>> {
+  if (typeof args.agency !== 'string' || !args.agency.trim()) return null;
+  try { return await data.findAgency(args.agency, await data.publicAgencies()); } catch { return null; }
+}
+
+export async function withAgencyScheduleEnd(result: unknown, args: Args, agency?: Awaited<ReturnType<typeof data.findAgency>>): Promise<unknown> {
   if (!result || typeof result !== 'object' || Array.isArray(result) || 'scheduleValidThrough' in result) return result;
   if (typeof args.agency !== 'string' || !args.agency.trim()) return result;
-  const a = await data.findAgency(args.agency, await data.publicAgencies()).catch(() => null);
+  const a = agency !== undefined ? agency : await namedAgency(args);
   return a ? { ...result, scheduleValidThrough: validThrough(a) } : result;
 }
 
@@ -198,7 +212,10 @@ export const withoutCredit = <T extends object>(answer: T): T => { UNCREDITED.ad
 export function withScheduleWarning<T extends Record<string, (args: Args) => unknown | Promise<unknown>>>(handlers: T): T {
   return Object.fromEntries(Object.entries(handlers).map(([name, h]) => [name, async (args: Args) => {
     const raw = await h(args);
-    const out = scheduleEndsSoon(await withAgencyScheduleEnd(raw, args));
+    // A one-agency answer's end-date wording reads that agency's own today, as the site does; multi-agency
+    // answers keep the UTC default until each row can carry its zone.
+    const named = await namedAgency(args);
+    const out = scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone));
     return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out);
   }])) as T;
 }
@@ -255,6 +272,8 @@ export function needPeriod(p: unknown, nowToo = false) {
 export function window(args: Args): { start: number; end: number; label: string; periods: string[] } | null {
   if (args.from_time == null && args.to_time == null) return null;
   const start = data.parseClock(args.from_time ?? '0:00'), clockEnd = data.parseClock(args.to_time ?? '24:00');
+  // Both times given and equal spans nothing, not a day: say so instead of reading it as 24 hours past midnight.
+  if (args.from_time != null && args.to_time != null && start != null && start === clockEnd) throw inputError('Give an end time after the start time: from_time and to_time are the same, so the window spans nothing. To run past midnight, give the end earlier on the clock, such as "22:00" and "04:00".');
   // A window that ends earlier on the clock runs past midnight (10 PM to 4 AM), read as the schedule writes it (to 28:00).
   const end = clockEnd != null && start != null && clockEnd <= start && clockEnd + MINUTES_PER_DAY - start <= MINUTES_PER_DAY ? clockEnd + MINUTES_PER_DAY : clockEnd;
   if (start == null || end == null || end <= start) throw inputError('Give the window as from_time and to_time, such as "10:00" and "18:00", or "22:00" and "04:00" past midnight.');
@@ -265,11 +284,6 @@ export async function withAlso(a: Awaited<ReturnType<typeof needAgency>>, args: 
   const more = await Promise.all((Array.isArray(args.also_agencies) ? args.also_agencies : []).map(q => needAgency(q)));
   return [a, ...more].filter((x, i, all) => all.findIndex(y => y.slug === x.slug) === i);
 }
-/** Trip times read the schedule file on this Mac, which can be older than the schedule behind the map's figures: say so first. */
-// CIV-3115: no note for a feed with no end date, whose lastFeedExpiry is only the placeholder cap.
-export const staleNote = (a: { lastFeedExpiry?: string | null; noFeedEnd?: boolean }, ends: string | null) => (ends && a.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, todayIso().replace(/-/g, '')) && ends < a.lastFeedExpiry
-  ? { scheduleWarning: `These trip times come from an older schedule file on this Mac (service to ${isoDate(ends)}); the map's figures use the current one (to ${validThrough(a)}). Times may have changed since.` }
-  : {});
 export const windowNote = (w: { label: string; periods: string[] }) => `The window ${w.label} overlaps these Atlas periods: ${w.periods.join(', ')}. Hourly figures are the typical wait in trips leaving that hour.`;
 
 /** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone. */

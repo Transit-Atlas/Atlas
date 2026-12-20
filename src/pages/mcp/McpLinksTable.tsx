@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { dateTimeText, recentDateTimeText, shortDate } from '../../../shared/dateText';
 import { listIn, MCP_TESTERS_API_URL, MCP_CALL_TOOLS_SHOWN, type McpTester, groupCallsByQuestion, type McpQuestionCalls, type McpTesterCall } from '../../../shared/mcpTesters';
@@ -15,6 +15,7 @@ import ExpandDialog from '../../components/ui/ExpandDialog';
 import Tag from '../../components/ui/Tag';
 import { EXPAND_DIALOG_NARROW_WIDTH, EXPAND_DIALOG_WIDTH } from '../../styles';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { changeLink } from '../mcpLinkChange';
 import { PARAGRAPH, kindOf } from './mcpShared';
 import { LinkPermissions } from './McpLinkDialog';
@@ -41,6 +42,10 @@ export function Testers() {
   const closeOpen = useCallback(() => setOpen(null), []);
   // A refresh after a save keeps the table (and the open dialog) on screen while it refetches.
   const testersLoad = useFetchJson(MCP_TESTERS_API_URL, d => listIn<McpTester>(d, 'testers'), { reload, keep: true });
+  // CIV-6102: tell the page when these figures were read, once they are usable.
+  const readAt = testersLoad.state === 'ready' ? testersLoad.readAt : null;
+  const reportReadAt = useMcpFiguresReadReport();
+  useEffect(() => { if (readAt) reportReadAt(readAt); }, [readAt, reportReadAt]);
   const callsLoad = useFetchJson(open ? `${MCP_TESTERS_API_URL}?name=${encodeURIComponent(open)}` : null, d => listIn<McpTesterCall>(d, 'calls') ?? [], { reload });
   const calls = callsLoad.state === 'loading' ? null : callsLoad.data ?? [];
   const stop = async (name: string) => {
@@ -114,12 +119,13 @@ export function Testers() {
       {/* Ryan, 2026-12-05: "maybe instead of this opening in a drop down it opens in a pop up panel or smth bc this is too
           much too long idk": a link's latest questions and settings open in the shared dialog, so the table stays short. */}
       {openLink && (
-        <ExpandDialog fixedHeight title={openLink.name} ariaLabel={openLink.name} closeLabel={closeLabel(openLink.name)} onClose={closeOpen} width={cardTab === 'permissions' ? EXPAND_DIALOG_NARROW_WIDTH : EXPAND_DIALOG_WIDTH}>
+        <ExpandDialog fixedSize title={openLink.name} ariaLabel={openLink.name} closeLabel={closeLabel(openLink.name)} onClose={closeOpen} width={EXPAND_DIALOG_WIDTH}>
           <div className="mt-4">
             {/* CIV-4623 (Ryan: "How are these tabs lmfao"): the shared underlined Tabs, not pills. */}
             <Tabs label={openLink.name} value={cardTab} onChange={setCardTab} options={[['permissions', T.tabs.permissions], ['calls', T.tabs.calls]] as const} />
             {cardTab === 'permissions' ? (
-              <LinkPermissions tester={openLink} stopping={stopping != null} onStop={() => void stop(openLink.name)} onSaved={refresh} onRenamed={to => { setOpen(to); refresh(); }} />
+              // CIV-5975: the panel keeps one size on both tabs; Permissions' column stays CIV-5530's narrow width, centred inside it.
+              <div className={`mx-auto ${EXPAND_DIALOG_NARROW_WIDTH}`}><LinkPermissions tester={openLink} stopping={stopping != null} onStop={() => void stop(openLink.name)} onSaved={refresh} onRenamed={to => { setOpen(to); refresh(); }} /></div>
             ) : calls === null ? <p className={PARAGRAPH}>{T.loading}</p> : !calls.length ? <p className={PARAGRAPH}>{T.noCalls}</p> : (
               // CIV-4623 (Ryan: "i dont like having to scroll here"): the card fits the window. CIV-4926: the fixed-height panel scrolls
               // this list itself, so no inner scroller takes focus (the box on Calls).

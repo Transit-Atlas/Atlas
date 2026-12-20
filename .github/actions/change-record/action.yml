@@ -3,12 +3,25 @@ description: >-
   CIV-5570: after a data release is published, write its change record (lines added, removed and changed per agency, against
   the release it replaced) and commit it to Atlas-Internal at records/changes/<year>/<release-id>.json. Releases are pruned
   to 3, so the record can only be written at publish time. The caller runs this step with continue-on-error and a short
-  timeout: the publish must never fail or slow down because of it. With no token it prints a warning and skips.
+  timeout: the publish itself must never fail or slow down because of it, so an end-of-publish step in the calling job
+  fails the run if this step failed, after the publish and everything after it completed. With no token it prints a warning and skips.
 inputs:
   token:
     description: ATLAS_INTERNAL_RECORDS_TOKEN (fine-grained, contents write on Atlas-Internal only)
     required: false
     default: ''
+  r2-account-id:
+    description: The R2 account, and the bucket below, read with read-only keys. GitHub's machines get 403 from the public address.
+    required: true
+  r2-bucket-name:
+    description: The public bucket's name.
+    required: true
+  r2-read-key-id:
+    description: secrets.R2_RO_ACCESS_KEY_ID. Never a key that can write.
+    required: true
+  r2-read-secret:
+    description: secrets.R2_RO_SECRET_ACCESS_KEY
+    required: true
 runs:
   using: composite
   steps:
@@ -27,18 +40,30 @@ runs:
     - name: Write the change record
       if: steps.token.outputs.have == 'true'
       shell: bash
-      run: nice -n 10 npx tsx scripts/records/change-record.ts --out "$RUNNER_TEMP/change-record.json"
+      env:
+        R2_ACCOUNT_ID: ${{ inputs.r2-account-id }}
+        R2_BUCKET_NAME: ${{ inputs.r2-bucket-name }}
+        R2_ACCESS_KEY_ID: ${{ inputs.r2-read-key-id }}
+        R2_SECRET_ACCESS_KEY: ${{ inputs.r2-read-secret }}
+      run: nice -n 10 npx tsx scripts/records/change-record.ts --from-r2 --out "$RUNNER_TEMP/change-record.json"
     - uses: actions/checkout@v4
       if: steps.token.outputs.have == 'true'
       with:
         repository: Transit-Atlas/Atlas-Internal
         token: ${{ inputs.token }}
         path: _atlas-records
+        persist-credentials: false
     - name: Commit the record to Atlas-Internal
       if: steps.token.outputs.have == 'true'
       shell: bash
       working-directory: _atlas-records
+      env:
+        RECORDS_TOKEN: ${{ inputs.token }}
       run: |
+        # CIV-5856: the token is given to git for this step only; the checkout leaves none in .git/config.
+        auth="$(printf 'x-access-token:%s' "$RECORDS_TOKEN" | base64 -w0)"
+        echo "::add-mask::$auth"
+        export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
         id=$(jq -r '.releases.to.id' "$RUNNER_TEMP/change-record.json")
         year=$(jq -r '.at[0:4]' "$RUNNER_TEMP/change-record.json")
         mkdir -p "records/changes/$year"
@@ -54,6 +79,12 @@ runs:
         done
         echo "::warning::The change record for $id was written but could not be pushed to Atlas-Internal."
         exit 1
+    # The calling step is continue-on-error, so a failure here shows as a green step (release-mxp2f3yr, 2026-12-15);
+    # an end-of-publish step in the calling job reads this step's outcome and fails the run then.
+    - name: Say so when the record was not saved
+      if: failure() && steps.token.outputs.have == 'true'
+      shell: bash
+      run: echo "::error title=No change record::This release's change record was not saved to Atlas-Internal. Write it by hand before two more releases replace the files it compares."
     # The checkout sits inside the workspace; later steps of the calling job use git there, so it must not be left behind.
     - name: Remove the Atlas-Internal checkout
       if: always()

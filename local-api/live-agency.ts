@@ -3,7 +3,6 @@
  * analysis files. Always answers with a status; `reason` is a plain sentence (what is missing and what to do).
  */
 import { liveFiles } from './liveFiles.js';
-import { agencyHasLiveAnalysis } from '../shared/livePollingConfig.js';
 import type { AgencySummary } from '../shared/liveAgency.js';
 import { liveAgencyName } from './agencyName.js';
 import { liveNoAgencyAnalysis } from '../shared/noticeCopy';
@@ -19,12 +18,12 @@ function json(body: LiveAgencyResponse, status = 200): Response {
 async function handler(req: Request): Promise<Response> {
   const agency = new URL(req.url, 'http://localhost').searchParams.get('agency')?.trim().toLowerCase();
   if (!agency) return json({ status: 'unknown_agency', reason: 'Give an agency, for example ?agency=ttc.' }, 400);
-  // Whitelist: an agency with Live analysis, or one whose summary file is in the folder listing (CIV-1828: Studio's
-  // agencies, Kingston). Only a name found in the listing reaches the filesystem, never the request's text.
-  // The cloud's published files, or LIVE_SEGMENTS_DIR when set (CIV-2186).
+  // Whitelist: an agency whose summary file is in the listing (CIV-1828: Studio's agencies, Kingston; CIV-6170: no
+  // hand-kept route list decides this either). Only a name found in the listing reaches the filesystem, never the
+  // request's text. The cloud's published files, or LIVE_SEGMENTS_DIR when set (CIV-2186).
   const files = liveFiles();
   const listed = /^[a-z0-9-]+$/.test(agency) && (await files.list()).includes(`${agency}-agency.json`);
-  if (!/^[a-z0-9-]+$/.test(agency) || !(agencyHasLiveAnalysis(agency) || listed)) return json({ status: 'unknown_agency', reason: liveNoAgencyAnalysis(await liveAgencyName(agency)) }, 404);
+  if (!listed) return json({ status: 'unknown_agency', reason: liveNoAgencyAnalysis(await liveAgencyName(agency)) }, 404);
   try {
     const file = `${agency}-agency.json`;
     const raw = await files.read(file);

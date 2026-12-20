@@ -19,10 +19,10 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-90208/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261218",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261219",
+  "expiredFeedCheckExpiry": "20270130",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -40,8 +40,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15",
+    "scoredAt": "2026-12-18"
   },
   "lastRawArchiveKey": "20261219-7bebd95b8246634f",
   "lastFeedExpiry": "20261219",
@@ -54,5 +54,7 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "54101c4805d89026",
-  "feedObtainedAt": "20261127"
+  "feedObtainedAt": "20261127",
+  "lastProcessConfigKey": "1f8e1d5e7a54040d",
+  "heldFeedStart": "20261220"
 }

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import { describe, expect, it } from 'vitest';
 
 describe('live report refresh workflow contract', () => {
@@ -11,18 +12,19 @@ describe('live report refresh workflow contract', () => {
 
   it('runs daily off the hour (CIV-1690), and a manual run does not publish unless asked', () => {
     expect(workflow).toContain('  workflow_dispatch:');
-    const crons = [...workflow.matchAll(/^\s+- cron: '([^']+)'/gm)].map(m => m[1]);
-    // CIV-2177: the two later ones are backups, run only when the day's refresh hasn't succeeded (the gate job).
-    expect(crons).toEqual(['17 11 * * *', '17 14 * * *', '17 19 * * *']);
+    // CIV-6370: the Cloudflare cron starts it at 11:20, 14:20 and 19:20 UTC as a scheduled run. CIV-2177: the two later ones
+    // are backups, run only when the day's refresh hasn't succeeded (the gate job).
+    expect(TIMED_JOBS.find(j => j.workflow === 'live-report-refresh.yml')).toMatchObject({ minute: 20, hours: [11, 14, 19], inputs: { mode: 'publish', scheduled: 'true' } });
+    expect(workflow).toContain('if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$SCHEDULED" != "true" ]; then');
     expect(workflow).toMatch(/mode:\n(.*\n)*?\s+default: no-publish/);
     expect(publishJob).toContain("if: github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')");
     expect(buildJob).toContain('"$GITHUB_REF" != "refs/heads/main"');
   });
 
-  it('has only a manual run and the daily schedule as triggers', () => {
+  it('has only a manual run as its trigger (the Cloudflare cron dispatches it, CIV-6370)', () => {
     const on = workflow.slice(workflow.indexOf('\non:\n') + 5, workflow.indexOf('\npermissions:'));
     const triggers = on.split('\n').filter(l => /^  [a-z_]+:/.test(l)).map(l => l.trim());
-    expect(triggers).toEqual(['workflow_dispatch:', 'schedule:']);
+    expect(triggers).toEqual(['workflow_dispatch:']);
   });
 
   it('keeps the jobs apart: publish waits for build, mcp-live waits for publish, and none keeps the checkout token', () => {

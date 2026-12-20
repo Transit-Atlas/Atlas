@@ -10,7 +10,7 @@ import { compareSideListText, IRREGULAR_PERIOD_SHORT_LABEL, routeListHeadwayText
 import ListRow from '../ui/ListRow';
 import PanelEmpty from '../ui/PanelEmpty';
 import { CardDivider, HeadwayBadge, LimitedBadge } from './cardUi';
-import { LIMITED_SERVICE_LABEL, NO_ROUTE_SUGGESTIONS, CLEAR_LABEL } from '../../../shared/noticeCopy';
+import { stoppedRouteText, LIMITED_SERVICE_LABEL, NO_ROUTE_SUGGESTIONS, CLEAR_LABEL } from '../../../shared/noticeCopy';
 import { HEADWAY_NO_SERVICE_FROM } from '../../../shared/rules/limits';
 
 // Reusable/helper interfaces for route snippets
@@ -69,12 +69,20 @@ function recentRouteLabel(r: RecentRoute & { labelShortName?: string }): RouteLa
 /** The dot between an agency and its frequency in a suggestion's second line. */
 const SEP = <span className="text-[var(--text-dim)] font-normal"> · </span>;
 
+/** The row's agency and value on their own line under the route's name. */
+const STACKED_RIGHT = 'block max-w-full mt-1 ml-0 text-left';
+
+/** CIV-6292: "MiWay · Not running, back Jan 4", for a route out for a break. */
+export const stoppedRouteRight = (agencyName: string, backOn: string) => (
+  <span className={`${LIST_ROW_DIM} ${STACKED_RIGHT}`}>{agencyNames(agencyName).name}{SEP}{stoppedRouteText(backOn)}</span>
+);
+
 export function routeRowRight(agencyName: string, headway?: number | null, stacked = false, limited = false, sharedHeadway?: number | null, noRegular = false, compare?: RouteListDisplay['compare'], edgeText?: string, colorHeadway?: number, /** CIV-2909, CIV-2967: how the range is read */ range: ListRangeFlags = {}) {
   const agency = agencyNames(agencyName).name;
   // #1292: on its own line (stacked) a long value wraps to a second line instead of being cut off: "every 9 min from…"
   // hid the time that explains it. Beside the name (not stacked) the row keeps its one-line truncation.
   const layout = stacked
-    ? 'block max-w-full mt-1 ml-0 text-left'
+    ? STACKED_RIGHT
     : 'min-w-0 max-w-[34%] truncate shrink-0 ml-2 text-right whitespace-nowrap';
   // Compare (CIV-844): both maps' readings, "A every 3 · B every 4", each with its own tier dot.
   if (compare) {

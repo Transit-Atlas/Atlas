@@ -53,7 +53,7 @@ describe('left map cards take the search bar\'s edges from one source (#1917)', 
     // Measured 700–1600 px: without this, Studio's busy top bar squeezed the bar to 87 px over a 252 px card at 800 px.
     const app = files.find(f => f.rel === join('appView', 'AppHeaderBar.tsx'))!.text;
     const styles = files.find(f => f.rel === 'styles.ts')!.text;
-    expect(app).toMatch(/ref=\{searchBarRef\}[^>]*minWidth: SEARCH_BAR_MIN_WIDTH/);
+    expect(app).toMatch(/ref=\{searchBarRef\}[^>]*compareActive \? compareSearchRoom\(sidebarLeft, SEARCH_BAR_MIN_WIDTH\) : \{ minWidth: SEARCH_BAR_MIN_WIDTH \}/);
     expect(styles).toContain('SIDEBAR_CARD_MIN_WIDTH = `min(${SEARCH_BAR_MIN_WIDTH},');
     // The boxes holding the bar keep its width; the pills to its right wrap instead of sliding over it.
     expect(app.match(/TOP_BAR_KEEP_WIDTH\}/g)?.length).toBe(3);

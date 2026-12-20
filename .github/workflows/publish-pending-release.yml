@@ -13,9 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 # The same group as the refresh and the rebuild's publish: one release moves the pointer at a time.
 concurrency:
@@ -24,7 +22,14 @@ concurrency:
 
 jobs:
   publish:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # CIV-5856: contents and pull-requests: the agency pages pull request and its auto-merge. actions: read the pending
+    # release's artifact, delete it once published, and dispatch ci.yml on the pull request.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    # CIV-5857: never after a deploy between mornings: a pending release keeps its morning slot.
+    if: "${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.display_title != 'Site: deploy between mornings') }}"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -33,10 +38,12 @@ jobs:
       - name: Find the pending release
         id: find
         run: |
-          # read exits 1 on empty input (no pending release), which the step's errexit would turn into a failure (run 48279967809).
+          # No pending release gives an empty line, which reads as two empty values, not a failure (run 48279967809).
           artifact_id=''; run_id=''
-          read -r artifact_id run_id < <(gh api "repos/${{ github.repository }}/actions/artifacts?name=pending-release&per_page=20" \
-            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | select(.) | "\(.id) \(.workflow_run.id)"' || true) || true
+          # The lookup stands alone, so a failed one fails the job and is reported (CIV-6236), never reads as "none waiting".
+          waiting="$(gh api "repos/${{ github.repository }}/actions/artifacts?name=pending-release&per_page=20" \
+            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | select(.) | "\(.id) \(.workflow_run.id)"')"
+          read -r artifact_id run_id <<< "$waiting"
           if [ -z "${artifact_id:-}" ]; then echo "No pending release."; exit 0; fi
           # Code scanning #67 (actions/untrusted-checkout): only a weekly refresh's own run on main counts, and its commit
           # must be on main (checked after checkout); anything else is refused, never checked out.
@@ -123,12 +130,17 @@ jobs:
 
       # CIV-5570: the change record of this release, committed to Atlas-Internal. Never fails or slows the publish.
       - name: Record what this release changed
+        id: change-record
         if: steps.find.outputs.artifact_id != '' && steps.restore.outputs.stale != 'true'
         continue-on-error: true
         timeout-minutes: 8
         uses: ./.github/actions/change-record
         with:
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
+          r2-bucket-name: ${{ secrets.R2_BUCKET_NAME }}
+          r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       - name: Clear the pending release
         if: steps.find.outputs.artifact_id != ''
@@ -195,6 +207,28 @@ jobs:
           bash .github/scripts/cancel-bot-pr-ci.sh automation/agency-pages
 
       - name: Auto-merge agency pages pull request once checks pass
+        id: agency-pages-merge
         if: steps.agency-pages-pr.outputs.pull-request-number != ''
         continue-on-error: true
         run: gh pr merge "${{ steps.agency-pages-pr.outputs.pull-request-number }}" --auto --squash
+
+      # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
+      # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
+      # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
+      - name: Fail when the change record or agency pages merge failed
+        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
+        env:
+          RECORD_OUTCOME: ${{ steps.change-record.outcome }}
+          MERGE_OUTCOME: ${{ steps.agency-pages-merge.outcome }}
+          PR_NUMBER: ${{ steps.agency-pages-pr.outputs.pull-request-number }}
+        run: |
+          failed=0
+          if [ "$RECORD_OUTCOME" = "failure" ] || [ "$RECORD_OUTCOME" = "cancelled" ]; then
+            echo "::error::This release's change record was not saved to Atlas-Internal, though the release published. Write it by hand before two more releases replace the files it compares."
+            failed=1
+          fi
+          if [ "$MERGE_OUTCOME" = "failure" ] || [ "$MERGE_OUTCOME" = "cancelled" ]; then
+            echo "::error::The agency pages pull request${PR_NUMBER:+ #$PR_NUMBER} could not be set to auto-merge, so this release's agency page files may not reach main. Set it to auto-merge by hand."
+            failed=1
+          fi
+          exit "$failed"

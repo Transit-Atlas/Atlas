@@ -66,41 +66,5 @@
   "lastFeedContentKey": "e0bb58b660641e77",
   "lastTimetableKey": "e8c66d774ce115c6",
   "timetableChangedAt": "20261123",
-  "sameWeekDrop": {
-    "feed": "gtfs/archive/starmetro/20270101-00fa8d140ed32e3d.zip",
-    "weekStart": "20261214",
-    "counts": {
-      "stops": 797,
-      "stopPoints": 865,
-      "routes": 30,
-      "lines": 30,
-      "stopsServed": {
-        "Weekday": 781,
-        "Saturday": 668,
-        "Sunday": 283
-      },
-      "departures": {
-        "Weekday": 330,
-        "Saturday": 216,
-        "Sunday": 57
-      }
-    },
-    "forCounts": {
-      "stops": 797,
-      "stopPoints": 865,
-      "routes": 30,
-      "lines": 30,
-      "stopsServed": {
-        "Weekday": 781,
-        "Saturday": 668,
-        "Sunday": 283
-      },
-      "departures": {
-        "Weekday": 330,
-        "Saturday": 216,
-        "Sunday": 57
-      }
-    }
-  },
   "lastProcessConfigKey": "01cb7351bfc23acf"
 }

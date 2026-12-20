@@ -14,6 +14,7 @@
  * history-v2-upload.ts --replace-approved CIV-1850, is the only writer), plus <out>/{slug}-report.json and
  * <out>/{slug}-summary.md. Never writes R2.
  */
+import { applyPublishFlags, assertPublishFlagsSet } from './publishFlags.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { HistoryV2Sidecar } from '../shared/historyV2.js';
@@ -29,6 +30,9 @@ interface Row { periodKey: string; refDate: string; klass: Klass; outcome: strin
 
 async function main(): Promise<number> {
   await import('./loadEnv.js');
+  // CIV-6037: here, not only per period, where a failure is recorded as a skip.
+  applyPublishFlags();
+  assertPublishFlagsSet();
   const { values } = parseFlags(process.argv.slice(2), ['--slug', '--out', '--period', '--max-disagree-pct'], []);
   const slug = values['--slug'];
   const out = values['--out'];

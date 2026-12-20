@@ -1,10 +1,11 @@
+import { branchBase, namesBranches } from './branchCode';
+import { rowBranchCode, withBranchCode } from './routeCardRowHelpers';
 import { feedPlaceName } from './nameCase';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { isHourInPeriod, periodKeyForHour, type PeriodKey } from './config';
 import { branchStackColor } from './colors';
 import { branchDisplayHourHeadway } from './routeFacts';
-import { medianHeadway, sharedReadingInHour, shouldShowTrunkSummary, sparklineSourceDirections, trunkSparklineByHour, worstDirectionByHour } from './routeCardTrunk';
-import { isRiderMeaningfulGap } from './routeCardUneven';
+import { mainStretchHour, medianHeadway, sharedReadingInHour, shouldShowTrunkSummary, sparklineSourceDirections, trunkSparklineByHour, worstDirectionByHour } from './routeCardTrunk';
 import { HOUR_TO_PERIOD } from './sparklinePeriods';
 import { mainStretchTripsInHour } from './routeReading';
 import type { PeriodEdge } from './periodEdge';
@@ -72,11 +73,6 @@ export function tripsPerHourAxisTicks(maxFreq: number, height: number): AxisTick
   return [];
 }
 
-/** The headway a bar's tier colour reads: the hour's longest gap when it is a real gap for riders, else its headway (CIV-497). */
-export function hourBarColorHeadway(headway: number, maxGap: number | null | undefined): number {
-  return maxGap != null && isRiderMeaningfulGap(maxGap, headway) ? maxGap : headway;
-}
-
 /** How strongly a bar draws: full in the selected period (or with none selected), then the lit band, else faded. */
 export function hourBarEmphasis(hour: number, activePeriod: string | null, litPeriod: string | null): 'active' | 'lit' | 'dim' {
   if (!activePeriod || isHourInPeriod(hour, activePeriod)) return 'active';
@@ -108,16 +104,6 @@ export function sparklineHeadwayByHour(
     const values = directions.map(d => branchDisplayHourHeadway(d, h)).filter((v): v is number => v != null);
     return [h, values.length === 0 ? null : values.length === 1 ? values[0] : medianHeadway(values)];
   })) as Record<number, number | null>;
-}
-
-/** The longest gap of any of the directions in each hour. */
-function maxGapByHour(directions: ShapeProperties[], hours: readonly number[]): Record<number, number | null> {
-  return Object.fromEntries(hours.map(h => {
-    const values = directions
-      .map(d => d.maxGapByHour?.[h])
-      .filter((v): v is number => v != null);
-    return [h, values.length > 0 ? Math.max(...values) : null];
-  }));
 }
 
 /** A direction's "Shared stretch" value in a period, as the route card's row reads it (directionReading's headline, routeCardRows); null where the card has none. */
@@ -165,7 +151,7 @@ export function directionHourSeries(
     ? Object.fromEntries(hours.map(h => {
       const pk = periodKeyForHour(h);
       const shared = pk && unshared[h] != null ? namedShared(pk) : null;
-      return [h, shared ? sharedReadingInHour(shared, h) : unshared[h]];
+      return [h, shared ? hourOnSharedStretch(group.realTier, shared, h) : unshared[h]];
     })) as Record<number, number | null>
     : unshared;
   const idle = group.realTier.length === 0 ? group.idleStretchFeatures : undefined;
@@ -176,7 +162,7 @@ export function directionHourSeries(
   return Object.fromEntries(hours.map(h => {
     const pk = periodKeyForHour(h);
     const shared = pk && mainStretchTripsInHour(idle, h) > 0 ? sharedFor(pk) : null;
-    return [h, shared ? sharedReadingInHour(shared, h) : null];
+    return [h, shared ? hourOnSharedStretch(idle, shared, h) : null];
   })) as Record<number, number | null>;
 }
 
@@ -211,6 +197,23 @@ function beforeSplit(d: ShapeProperties, main: MainStretch | undefined): ShapePr
 function directionsBeforeSplit(directions: readonly ShapeProperties[]): ShapeProperties[] {
   if (!directions.some(d => d.stretchNamedRow === true)) return [...directions];
   return directions.map(d => beforeSplit(d, namedMainStretch(directions.filter(o => o.stretchNamedRow === true && o.directionId === d.directionId))));
+}
+
+/**
+ * How many trips a direction's hour counts, for an hour with no gap figure (CIV-4882). On a shared stretch they are counted where
+ * the hour's figure is read (CIV-5314), as Atlas Studio counts them: a row's own count is at another stop, so TTC 79's 1 AM said
+ * "2 trips" where one passes the shared part, and nine hours with one bus there drew no bar at all.
+ */
+export function directionHourTrips(dirId: number | null | undefined, rows: readonly ShapeProperties[], h: number, sharedIn?: SharedStretchIn): number {
+  const pk = periodKeyForHour(h);
+  const onShared = pk && dirId != null && sharedIn?.(dirId, pk) ? mainStretchTripsInHour(rows, h) : 0;
+  return onShared > 0 ? onShared : Math.max(0, ...rows.map(row => Number((row.departuresByHour as Record<string, number> | undefined)?.[h] ?? 0)));
+}
+
+/** An hour on a direction's shared stretch: its own figure there (CIV-5314), else the card's line for the hour's period. */
+function hourOnSharedStretch(rows: readonly ShapeProperties[], shared: SharedStretchReading, h: number): number | null {
+  const own = mainStretchHour(rows, h);
+  return own !== undefined ? own : sharedReadingInHour(shared, h);
 }
 
 /** directionHourSeries from the card's rows alone. */
@@ -279,9 +282,13 @@ export function branchHourStack(
   /** A branch's colour by something steadier than its place in the stack (Compare's two cards, CIV-844). */
   colorOf?: BranchColorOf,
 ): HourStackSegment[] {
+  // CIV-6260: the chart's key names each bus as the card's rows do ("54M · Maplewood Mall", then "54 · Downtown").
+  const base = branchBase(branches.find(b => b.routeShortName)?.routeShortName ?? '');
+  const lettered = namesBranches(branches) && branches.some(b => rowBranchCode(b, base) != null);
+  const codes = branches.map(b => (lettered ? rowBranchCode(b, base) : null));
   return branches
     .map((branch, i) => ({
-      label: branch.headsign?.trim() ? feedPlaceName(branch.headsign) : `Branch ${i + 1}`,
+      label: withBranchCode(branch.headsign?.trim() ? feedPlaceName(branch.headsign) : `Branch ${i + 1}`, codes[i] ?? (lettered ? base : null)),
       headway: branchDisplayHourHeadway(branch, hour),
       color: colorOf?.(branch, i) ?? branchStackColor(i),
       ...(isSelected ? { faded: !isSelected(branch) } : {}),
@@ -342,10 +349,6 @@ export function routeHourModel<G extends HourChartGroup & { dirId?: number }>({ 
     ? worstDirectionByHour(directionsWithHours.map(entry => entry.byHour), hours)
     : sparklineHeadwayByHour(defaultSparklineDirs, hours);
   const hasTrunkSparkline = !!primaryMultiBranch && shouldShowTrunkSummary(primaryMultiBranch.realTier, period);
-  const mergedMaxGaps = maxGapByHour(
-    directionsWithHours.length > 0 ? directionsWithHours.flatMap(entry => entry.group.realTier) : defaultSparklineDirs,
-    hours,
-  );
   // Branch stacks describe the primary multi-branch direction: every hour that direction
   // runs is stacked, so whether an hour shows branch colours never depends on two series
   // landing on the same number (CIV-497).
@@ -360,5 +363,5 @@ export function routeHourModel<G extends HourChartGroup & { dirId?: number }>({ 
   // of the card's bar), so the stack's own count no longer lifts the top above every bar drawn (MBTA 93: room for 3 an hour
   // over bars of 1.5).
   const scaleMaxFreq = hourChartMaxFreq([defaultMerged, ...perDirection.map(entry => entry.byHour)], hours);
-  return { defaultSparklineDirs, perDirection, directionsWithHours, defaultMerged, hasTrunkSparkline, mergedMaxGaps, defaultStackedByHour, scaleMaxFreq };
+  return { defaultSparklineDirs, perDirection, directionsWithHours, defaultMerged, hasTrunkSparkline, defaultStackedByHour, scaleMaxFreq };
 }

@@ -13,6 +13,8 @@ export interface Props {
   active: boolean;
   onInfoOpen?: OpenInfoFn;
   query: string;
+  /** Clears the search box: a vehicle found by its number was opened (CIV-6048). */
+  onSearchDone?: () => void;
   layers?: Record<string, GeoJSON.FeatureCollection>;
   selectionActive?: boolean;
   /** A route picked on the map or in a link, handed over from the main map. */
@@ -21,6 +23,8 @@ export interface Props {
   onAgencyClick?: (slug: string) => void;
   /** Bumped by an empty-map click or Escape: the open route or vehicle card closes, as the regular map's does (CIV-3816). */
   dismissKey?: number;
+  /** CIV-6092: a vehicle card stop opens that stop's card, through the main map's own stop selection (App's pending stop). */
+  onStopClick?: (compositeId: string) => void;
 }
 
 export interface RouteGroup {
@@ -32,6 +36,9 @@ export interface RouteGroup {
   earlyCount: number;
   dominantStatus: LiveVehicle['status'];
 }
+
+/** A route by its agency and the number riders know: all a card or list needs of a RouteGroup. */
+export type RouteId = Pick<RouteGroup, 'agencySlug' | 'routeShortName'>;
 
 export type RouteLayerFn = (slug: string) => GeoJSON.FeatureCollection | undefined;
 export type ColorMode = 'friendly' | 'default';

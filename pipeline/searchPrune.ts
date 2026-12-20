@@ -1,7 +1,7 @@
 /**
  * Retention for the content-addressed search index files under atlas/search/ (CIV-1056). They are
  * shared between releases, so they are kept by reference, not by release: a file stays while any
- * release still in R2 names it (index.json -> pages -> stop splits), which ties it to the release
+ * release still in R2 names it (index.json -> route splits, and pages -> stop splits), which ties it to the release
  * retention in releasePrune.ts. Pure selection logic; pruneSearchIndex does the R2 calls.
  */
 import { compareReleaseIds, releaseIdOfKey } from './releasePrune.js';
@@ -10,6 +10,7 @@ import {
   SEARCH_CONTENT_PREFIX,
   searchIndexKey,
   searchPageKey,
+  searchRouteSplitKey,
   searchStopsKey,
   type SearchIndexFile,
   type SearchPageFile,
@@ -18,7 +19,7 @@ import {
 /** A file newer than this is never deleted: a build uploads its splits before its index.json names them. */
 export const SEARCH_PRUNE_GRACE_MS = 24 * 60 * 60 * 1000;
 
-const CONTENT_KEY = new RegExp(`^${SEARCH_CONTENT_PREFIX}/(pages|stops)/[0-9a-f]{16}\\.json$`);
+const CONTENT_KEY = new RegExp(`^${SEARCH_CONTENT_PREFIX}/(pages|routes|stops)/[0-9a-f]{16}\\.json$`);
 
 export interface SearchObject {
   key: string;
@@ -35,9 +36,9 @@ export interface SearchPrunePlan {
   foreign: string[];
 }
 
-/** Every content key one release's index names: its pages, and every split those pages name. */
+/** Every content key one release's index names: its route splits, its pages, and every stop split those pages name. */
 export function referencedSearchKeys(index: SearchIndexFile, pages: ReadonlyMap<string, SearchPageFile>): string[] {
-  const keys: string[] = [];
+  const keys = Object.values(index.routes ?? {}).map(searchRouteSplitKey);
   for (const hash of Object.values(index.pages)) {
     keys.push(searchPageKey(hash));
     const page = pages.get(hash);

@@ -34,10 +34,10 @@
     "Frisco, Texas"
   ],
   "timezone": "America/Chicago",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261216",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261220",
+  "expiredFeedCheckExpiry": "20270131",
   "feedQuality": {
     "status": "review",
     "score": 99,
@@ -49,7 +49,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 540,
+      "featureCount": 541,
       "feedExpiry": "20261220",
       "routeCount": 92,
       "problemShapes": 0,
@@ -57,8 +57,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15",
+    "scoredAt": "2026-12-16"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -111,5 +111,7 @@
   "lastRawArchiveKey": "20261220-b6336be33e0acdf3",
   "lastFeedContentKey": "7d041fd2ee2f0059",
   "lastTimetableKey": "9bca49688cdeec1e",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "712724e190e2af85",
+  "heldFeedStart": "20261221"
 }

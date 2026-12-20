@@ -60,11 +60,36 @@ export interface HistorySnapshotLike {
   v2?: HistorySnapshotV2;
   /** CIV-4851: build-history marks a snapshot read the older way (a pre-v2 file, or a sidecar without `reading`). */
   olderReading?: true;
+  /** The build-appended "today" endpoint (no `v2` body): its figures are the current grade, read the current way. */
+  currentReading?: true;
 }
 
-/** CIV-4851: true when the snapshot's figure was read the older way: it has no v2 body, or the build marked it. */
-export function snapshotReadOlderWay(s: { v2?: unknown; olderReading?: unknown }): boolean {
-  return !s.v2 || s.olderReading === true;
+/** CIV-4851: true when the snapshot's figure was read the older way: it has no v2 body (unless the build marked it the current reading), or the build marked it. */
+export function snapshotReadOlderWay(s: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }): boolean {
+  return s.olderReading === true || (!s.v2 && s.currentReading !== true);
+}
+
+/**
+ * CIV-6036: how a snapshot's figure was read. 'current' is today's way; 'older' is a v2 body read by the slowest branch;
+ * 'single' is a pre-v2 save (one direction's own wait), and 'reread' a pre-v2 save re-read to the map's grade (CIV-5068).
+ * The build-appended "today" endpoint carries no `v2` body but is today's grade read the current way, so it is marked
+ * `currentReading` at build and reads 'current', never 'reread' (which would hide a real change to today).
+ */
+export type HistoryReadingWay = 'current' | 'older' | 'single' | 'reread';
+export function snapshotReadingWay(s: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }): HistoryReadingWay {
+  if (s.currentReading === true) return 'current';
+  const marked = s.olderReading === true;
+  return s.v2 ? (marked ? 'older' : 'current') : marked ? 'single' : 'reread';
+}
+
+/**
+ * CIV-6036: whether two snapshots can be compared: only when both were read the same way. A difference between two ways of
+ * reading can be the reading alone (STM 64's AM peak, 30 in 2015 and 8 in 2026: the 8 is one direction's wait). Two pre-v2
+ * saves never compare, since nothing says they hold the same direction (STM 64 again: 33 in 2025, then 8).
+ */
+export function readSameWay(a: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }, b: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }): boolean {
+  const way = snapshotReadingWay(a);
+  return way !== 'single' && way === snapshotReadingWay(b);
 }
 
 /**

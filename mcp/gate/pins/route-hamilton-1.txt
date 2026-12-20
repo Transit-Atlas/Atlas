@@ -5,19 +5,13 @@ ok: true
  "name": "1 — King",
  "mode": "Bus",
  "day": "Weekday",
- "figureNote": "waitMinutes is the typical wait",
+ "scheduleNote": "Answer how often it runs with each part of the day's schedule, in its own words and times: \"At\" names the earlier bus or buses in that part of the day, and only \"Starts at\" means the direction's first of the day. \"Shared stretch\" is where its branches run together; each branch's own line is in cardLines. A direction's times are read at its readAt stop, so they can differ from its first stop's (directionSpans). map is how Atlas's map colours and filters the route: give anything in it, its meaning and warning included, only when asked how the map shows the route or what it filters at, and never volunteer that a part of the day is graded or counted as some other figure. In map, waitMinutes is the typical wait the map uses.",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches, read at that direction's measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction's wait across the part's edge, so it can be slower than departures at a terminal. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).",
  "periods": [
   {
    "period": "AM peak",
    "hours": "6–9 AM",
-   "waitMinutes": 16,
-   "shown": "every 8–17 min",
-   "meaning": "every 8 min to every 17 min across the card's lines: 17 is the card's \"to West Hamilton Loop via McMaster University\" line (Westbound), only where it reads \"every 17 min from 6:40 AM\"",
-   "filter": {
-    "wait": 16,
-    "keptAt": 20
-   },
+   "schedule": "Eastbound, Shared stretch: Every 8 min from 6:52 AM to 9 AM; Westbound, Shared stretch: Every 8 min from 6:40 AM to 9 AM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -74,18 +68,21 @@ ok: true
       }
      ]
     }
-   ]
+   ],
+   "map": {
+    "shown": "every 8–17 min",
+    "waitMinutes": 16,
+    "filter": {
+     "wait": 16,
+     "keptAt": 20
+    },
+    "meaning": "every 8 min to every 17 min across the card's lines: 17 is the card's \"to West Hamilton Loop via McMaster University\" line (Westbound), only where it reads \"every 17 min from 6:40 AM\""
+   }
   },
   {
    "period": "Midday",
    "hours": "9 AM–3 PM",
-   "waitMinutes": 12,
-   "shown": "every 6–12 min",
-   "meaning": "every 6 min to every 12 min across the card's lines",
-   "filter": {
-    "wait": 12,
-    "keptAt": 15
-   },
+   "schedule": "Shared stretch: Every 6 min from 9 AM to 3 PM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -140,18 +137,21 @@ ok: true
       }
      ]
     }
-   ]
+   ],
+   "map": {
+    "shown": "every 6–12 min",
+    "waitMinutes": 12,
+    "filter": {
+     "wait": 12,
+     "keptAt": 15
+    },
+    "meaning": "every 6 min to every 12 min across the card's lines"
+   }
   },
   {
    "period": "PM peak",
    "hours": "3–7 PM",
-   "waitMinutes": 12,
-   "shown": "every 6–12 min",
-   "meaning": "every 6 min to every 12 min across the card's lines",
-   "filter": {
-    "wait": 12,
-    "keptAt": 15
-   },
+   "schedule": "Eastbound, Shared stretch: Every 6 min from 3 PM to 6:40 PM; Westbound, Shared stretch: Every 6 min from 3 PM to 6:21 PM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -207,17 +207,21 @@ ok: true
       }
      ]
     }
-   ]
+   ],
+   "map": {
+    "shown": "every 6–12 min",
+    "waitMinutes": 12,
+    "filter": {
+     "wait": 12,
+     "keptAt": 15
+    },
+    "meaning": "every 6 min to every 12 min across the card's lines"
+   }
   },
   {
    "period": "Evening",
    "hours": "7–11 PM",
-   "waitMinutes": 15,
-   "shown": "every 15 min",
-   "filter": {
-    "wait": 15,
-    "keptAt": 15
-   },
+   "schedule": "Shared stretch: Every 15 min from 7 PM to 11 PM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -245,17 +249,20 @@ ok: true
       }
      ]
     }
-   ]
+   ],
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15,
+    "filter": {
+     "wait": 15,
+     "keptAt": 15
+    }
+   }
   },
   {
    "period": "Late",
    "hours": "11 PM–2 AM",
-   "waitMinutes": 36,
-   "shown": "every 20 min until 12:53 AM, then every 36 min",
-   "filter": {
-    "wait": 36,
-    "keptAt": 60
-   },
+   "schedule": "Eastbound, Shared stretch: Every 20 min from 11 PM to 2 AM; Westbound, Shared stretch: Every 20 min from 11 PM to 12:53 AM, then every 36 min to 2 AM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -285,22 +292,33 @@ ok: true
      ],
      "readAt": "MAIN at PARK ROW"
     }
-   ]
+   ],
+   "map": {
+    "shown": "every 20 min until 12:53 AM, then every 36 min",
+    "waitMinutes": 36,
+    "filter": {
+     "wait": 36,
+     "keptAt": 60
+    }
+   }
   },
   {
    "period": "Overnight",
    "hours": "2–6 AM",
-   "waitMinutes": null,
-   "shown": "some trips (6), but no regular frequency",
+   "schedule": "some trips (6), but no regular frequency",
    "meaning": "None run through the night: the last boarding is at 1:42 AM (after midnight), and these 6 are morning trips, in the 5 AM hour",
-   "filter": {
-    "wait": null,
-    "keptAt": null
+   "map": {
+    "shown": "some trips (6), but no regular frequency",
+    "waitMinutes": null,
+    "filter": {
+     "wait": null,
+     "keptAt": null
+    }
    }
   }
  ],
  "branchSharedNote": "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
- "cardLinesNote": "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. A line's longestWaitMinutes is the longest scheduled wait between two of its trips in that part of the day (not the wait before its first trip or after its last): give it beside the line's typical wait when asked how long a wait can be, and say it is the longest, not how often it runs. Over an hour on a line that reads Irregular, it is one long break in service. Give them beside the grade, never in place of it: waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
+ "cardLinesNote": "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. A line's longestWaitMinutes is the longest scheduled wait between two of its trips in that part of the day (not the wait before its first trip or after its last): give it beside the line's typical wait when asked how long a wait can be, and say it is the longest, not how often it runs. Over an hour on a line that reads Irregular, it is one long break in service. They are not the map's grade: map's waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
  "directionSpans": [
   {
    "direction": "Eastbound",

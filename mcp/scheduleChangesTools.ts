@@ -8,8 +8,8 @@ import { publicTierOf } from '../shared/rules/frequency';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { todayIso } from './nowClock';
-import { gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
+import { agencyTodayIso } from './nowClock';
+import { cutList, gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
 
 export const COMPARISON_STALE_DAYS = 45;
 /** A note when a comparison's later schedule is from well before today, so an answer doesn't call a route gone that runs now. */
@@ -51,10 +51,14 @@ async function removedRunsOtherDays(a: Awaited<ReturnType<typeof needPublicAgenc
 export const scheduleSideText = (grade: number | null, runs: boolean): string =>
   grade != null ? headwayEvery(grade) : runs ? IRREGULAR_PERIOD_SHORT_LABEL : 'no service';
 
-export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNote?: string } {
+/** Whether a comparison's later schedule is well before today (COMPARISON_STALE_DAYS), the one rule both the stale note and the fallback below read. */
+const comparisonIsStale = (afterYmd: string, nowMs: number): boolean => {
   const after = Date.parse(`${afterYmd.slice(0, 4)}-${afterYmd.slice(4, 6)}-${afterYmd.slice(6, 8)}T12:00:00Z`);
-  if (Number.isNaN(after) || (nowMs - after) / 86_400_000 <= COMPARISON_STALE_DAYS) return {};
-  return { staleNote: MCP_ANSWER_NOTES.staleComparison };
+  return !Number.isNaN(after) && (nowMs - after) / 86_400_000 > COMPARISON_STALE_DAYS;
+};
+
+export function staleComparisonNote(afterYmd: string, nowMs: number): { staleNote?: string } {
+  return comparisonIsStale(afterYmd, nowMs) ? { staleNote: MCP_ANSWER_NOTES.staleComparison } : {};
 }
 
 type Change = ReturnType<typeof data.frequencyChanges>[number];
@@ -84,6 +88,13 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       if (!matches.length) {
         const current = data.findRoute(await data.routeList(a, file.day ?? DAY_TYPES[0]), String(routeQuery));
         if (current) matches = data.comparisonRoutes(file, current.shortName);
+        // CIV-6054 (#1872): a file built before the unchanged list was written has none, so an unchanged route (TTC 29)
+        // matched nothing and read as in neither schedule. The route is in the agency's own routes and not among the
+        // changes (added, removed and changed routes are all in the file's changes), so it is unchanged here, unless
+        // the comparison is stale: a route launched after its later schedule is in today's routes but in neither
+        // compared schedule, so today's list must not speak for it then. A route drawn on both sides is already
+        // matched above from the file's own lines, stale or not.
+        if (!matches.length && current && !Array.isArray(file.unchanged) && !comparisonIsStale(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone)))) matches = [{ route: current.shortName || current.name, name: null, kind: 'unchanged' }];
       }
       if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {
@@ -97,7 +108,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
             : m.kind === 'unchanged' ? MCP_ANSWER_NOTES.changesRouteUnchanged : stepRows.length ? MCP_ANSWER_NOTES.changesRouteChanged(stepRows.length, day) : own.length ? MCP_ANSWER_NOTES.changesRouteSameOnMap(day) : MCP_ANSWER_NOTES.changesRouteNoStep(day);
           return { route: m.route, ...(m.name ? { name: m.name } : {}), result, ...(otherDays ? { runsOtherDays: otherDays, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(file.day ?? 'one day') } : {}), ...(own.length ? { frequencyChanges: own } : {}) };
         })),
-        ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
+        ...staleComparisonNote(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone))),
         howToRead: MCP_ANSWER_NOTES.changesHowToRead,
       };
     }
@@ -105,7 +116,8 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
     const paired = data.pairedChanges(file);
     const stepChanges = changes.filter(c => c.publicChange);
     const added = paired.filter(c => !c.before), removed = paired.filter(c => !c.after);
-    const page = changes.slice(from, from + size);
+    const pageCut = cutList(changes, size, undefined, from);
+    const page = pageCut.rows;
     // CIV-5869: an offset at or past the end showed "4–3"; an empty page reads as none of them shown.
     const shown = page.length ? `${from + 1}–${from + page.length}` : `0 of ${changes.length} shown`;
     return {
@@ -121,10 +133,10 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       } : {}),
       frequencyChanges: page.map(changeRow),
       frequencyChangeCount: stepChanges.length, ...(stepChanges.length < changes.length ? { sameOnTheMapNote: MCP_ANSWER_NOTES.changesSameOnMapCount(changes.length - stepChanges.length) } : {}), shown,
-      ...staleComparisonNote(file.after.date, Date.parse(todayIso())),
+      ...staleComparisonNote(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone))),
       howToRead: MCP_ANSWER_NOTES.changesHowToRead,
-      ...(changes.slice(from, from + size).some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),
-      ...(from + size < changes.length ? { more: `Call again with offset ${from + size} for the next ${Math.min(size, changes.length - from - size)}.` } : {}),
+      ...(page.some(c => c.cardWords) ? { partPeriodNote: MCP_ANSWER_NOTES.changesPartPeriod } : {}),
+      ...(pageCut.truncated ? { more: `Call again with offset ${from + size} for the next ${Math.min(size, changes.length - from - size)}.` } : {}),
     };
   },
 };

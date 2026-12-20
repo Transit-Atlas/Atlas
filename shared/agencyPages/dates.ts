@@ -1,6 +1,6 @@
-import { isoDate, shortDate } from '../dateText';
+import { isoDate, monthYearText, shortDate } from '../dateText';
 import { agencyTodayYmd, earliestFeedExpiry, givesNoEndDate, isExpiredFeedExpiry, type SupplementalFeedExpiryEntry } from '../feedAvailability';
-import { isTimetableStale, monthYear } from '../timetableAge';
+import { isTimetableStale } from '../timetableAge';
 import type { AgencyPageSummary } from './types';
 
 /** The year, month and day of an ISO or yyyymmdd date (match groups 1 to 3), or null. */
@@ -46,17 +46,18 @@ export function scheduleCoversUntilText(a: SupplementalFeedExpiryEntry & { noFee
 }
 
 export function noEndDateValidThrough(a: { timetableChangedAt?: string | null; noFeedEndRolling?: boolean }, todayYmd: string): string {
-  const changed = isTimetableStale(a.timetableChangedAt, todayYmd) ? monthYear(a.timetableChangedAt) : null;
+  const changed = isTimetableStale(a.timetableChangedAt, todayYmd) ? monthYearText(a.timetableChangedAt) : null;
   return changed ? `${noEndDateShort(a)}; ${timetableStaleLine(changed).replace(/^The /, 'the ').replace(/\.$/, '')}` : noEndDateShort(a);
 }
 
 export function agencyDatesText(a: Pick<AgencyPageSummary, 'lastRefreshedAt' | 'validThrough' | 'listingEndedOn' | 'timezone' | 'noFeedEnd' | 'noFeedEndRolling' | 'timetableChangedAt'>, releaseDate: string | null, todayYmd: string = agencyTodayYmd(a)): string {
   const published = shortDate(a.lastRefreshedAt);
   const release = shortDate(releaseDate);
-  const listingEnded = shortDate(a.listingEndedOn);
+  // CIV-6256: most routes ending on the schedule's own last day is that day said twice.
+  const listingEnded = a.listingEndedOn && a.listingEndedOn === a.validThrough?.replace(/-/g, '') ? null : shortDate(a.listingEndedOn);
   if (givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.validThrough }, todayYmd)) {
     // CIV-3115 (CIV-5281: or an end past the placeholder cap): no made-up end date. The warning names the month the timetable last changed.
-    const changed = isTimetableStale(a.timetableChangedAt, todayYmd) ? monthYear(a.timetableChangedAt) : null;
+    const changed = isTimetableStale(a.timetableChangedAt, todayYmd) ? monthYearText(a.timetableChangedAt) : null;
     const datesClause = listingEnded ? listingEndedNotice(listingEnded, listingEndHasPassed(a.listingEndedOn!, todayYmd))
       : published ? `This schedule was added on ${published}.` : '';
     return [a.noFeedEndRolling ? ROLLING_END_LEAD : NO_END_DATE_LEAD, changed ? timetableStaleLine(changed) : '', datesClause, release ? `This page was last updated ${release}.` : ''].filter(Boolean).join(' ');

@@ -328,7 +328,7 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
     departureValues, loneDepartureValues, arrivalOnlyStops, rushPeriodOverlay, siblingRushOverlay, pieceReading, departurePooled, ownMember, childToParent: ctx.childToParent, stopSharersFor: ctx.stopSharersFor,
     poolKey, departureMetricMap, stopDepsBySharedMember: ctx.stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop, absorbedStopValues, headsignMap,
     stopDeparturesToward: (stopIds, published) => ctx.stopDeparturesToward(gKey, ctx.featureMetricHeadsign(feature), stopIds, published),
-    setPublishedStopTiers: lineReaders.setPublishedStopTiers,
+    setPublishedStopTiers: lineReaders.setPublishedStopTiers, loneDepartures: ctx.loneByRow.get(feature),
   });
 
   // Steps 2-4: the headline and tier, the no-own-stop-values path included (rowHeadline.ts, CIV-4156). Publish runs

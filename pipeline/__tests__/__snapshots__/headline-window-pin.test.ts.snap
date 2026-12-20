@@ -44,7 +44,6 @@ exports[`processed fixture output is pinned > matches the recorded hash for ever
   "humboldt-cph-semester": "56 features 9286fbc80605",
   "knoxville-41": "47 features f4ae0fe04880",
   "lacmta-105": "159 features 9de215f38e15",
-  "lacmta-105-weekday": "159 features 9de215f38e15",
   "lacmta-108-weekday": "238 features e8aba72cc5d8",
   "lacmta-240-owl-weekday": "154 features 282d3d358d84",
   "lacmta-240-owl-weekend": "156 features 104383e3a3e2",

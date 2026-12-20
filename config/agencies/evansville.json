@@ -1,6 +1,9 @@
 {
   "slug": "evansville",
   "officialName": "METS",
+  "fullNames": [
+    "Metropolitan Evansville Transit System"
+  ],
   "displayArea": "Evansville",
   "nameQualifier": "Evansville",
   "websiteUrl": "https://www.evansvillegov.org/city/department/index.php?structureid=225",
@@ -61,11 +64,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-10",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "lastPeekedExpiry": "20271231",
   "lastFeedStart": "20261005",
   "lastServiceWeek": "6379477828e0e4be",
-  "feedObtainedAt": "20261209"
+  "feedObtainedAt": "20261209",
+  "lastProcessConfigKey": "1abc72f02451a5e1"
 }

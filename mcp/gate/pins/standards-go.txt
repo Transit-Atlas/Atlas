@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 32,
  "pass": 0,
  "fail": 32,
@@ -102,13 +102,13 @@ ok: true
   {
    "route": "11",
    "name": "11 — Brock University",
-   "why": [
-    "Midday: every 120 min (every 120 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 120 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 120 min (every 120 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
    ],
    "first": "6:12 AM",
    "last": "8:05 PM",
@@ -117,13 +117,13 @@ ok: true
   {
    "route": "12",
    "name": "12 — Niagara Falls / Burlington",
-   "why": [
-    "Midday: every 67 min (every 35–63 min, then Starts at 9:10 AM), not every 15 min or better",
-    "Evening: every 64 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
-    "every 35–63 min, then Starts at 9:10 AM",
+    "every 35–63 min, then At 9:10 AM",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 67 min (every 35–63 min, then At 9:10 AM), not every 15 min or better",
+    "Evening: every 64 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "11:46 PM"
@@ -131,13 +131,13 @@ ok: true
   {
    "route": "15",
    "name": "15 — Brantford / Aldershot",
-   "why": [
-    "Midday: every 157 min (every 89–151 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 89–151 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 157 min (every 89–151 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
    ],
    "first": "5:15 AM",
    "last": "12:08 AM (after midnight)"
@@ -145,13 +145,13 @@ ok: true
   {
    "route": "16",
    "name": "16 — Hamilton / Toronto Express",
-   "why": [
-    "Midday: every 146 min (every 65 min from 11:26 AM), not every 15 min or better",
-    "Evening: every 96 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 65 min from 11:26 AM",
-    "Irregular"
+    "every 60 min from 8:36 PM"
+   ],
+   "why": [
+    "Midday: every 146 min (every 65 min from 11:26 AM), not every 15 min or better",
+    "Evening: every 96 min (every 60 min from 8:36 PM), not every 15 min or better"
    ],
    "first": "5:15 AM",
    "last": "12:30 AM (after midnight)"
@@ -159,13 +159,13 @@ ok: true
   {
    "route": "17",
    "name": "17 — Waterloo / Hamilton",
-   "why": [
-    "Midday: every 120 min (every 55–80 min), not every 15 min or better",
-    "Evening: every 109 min (every 64 min until 9:11 PM, then every 97 min), not every 15 min or better"
-   ],
    "figures": [
     "every 55–80 min",
     "every 64 min until 9:11 PM, then every 97 min"
+   ],
+   "why": [
+    "Midday: every 120 min (every 55–80 min), not every 15 min or better",
+    "Evening: every 109 min (every 64 min until 9:11 PM, then every 97 min), not every 15 min or better"
    ],
    "first": "5:05 AM",
    "last": "9 PM",
@@ -174,13 +174,13 @@ ok: true
   {
    "route": "18",
    "name": "18 — Lakeshore West",
-   "why": [
-    "Midday: no regular frequency (no service), so it does not meet every 15 min",
-    "Evening: every 117 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "no service",
     "Irregular"
+   ],
+   "why": [
+    "Midday: no regular frequency (no service), so it does not meet every 15 min",
+    "Evening: every 117 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "2:30 AM (after midnight)"
@@ -188,13 +188,13 @@ ok: true
   {
    "route": "19",
    "name": "19 — Mississauga / North York",
-   "why": [
-    "Midday: every 45 min (every 40–45 min), not every 15 min or better",
-    "Evening: every 63 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 40–45 min",
-    "Irregular"
+    "every 60 min until 9:57 PM"
+   ],
+   "why": [
+    "Midday: every 45 min (every 40–45 min), not every 15 min or better",
+    "Evening: every 63 min (every 60 min until 9:57 PM), not every 15 min or better"
    ],
    "first": "5:15 AM",
    "last": "12:20 AM (after midnight)"
@@ -202,13 +202,13 @@ ok: true
   {
    "route": "21",
    "name": "21 — Milton",
-   "why": [
-    "Midday: every 68 min (Irregular), not every 15 min or better",
-    "Evening: every 62 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 68 min (Irregular), not every 15 min or better",
+    "Evening: every 62 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "2:20 AM (after midnight)"
@@ -216,13 +216,13 @@ ok: true
   {
    "route": "22",
    "name": "22 — Milton / Oakville",
-   "why": [
-    "Midday: every 124 min (every 124 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 124 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 124 min (every 124 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
    ],
    "first": "6:54 AM",
    "last": "9:10 PM",
@@ -231,13 +231,13 @@ ok: true
   {
    "route": "25",
    "name": "25 — Waterloo / Mississauga",
-   "why": [
-    "Midday: every 63 min (every 63 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 63 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 63 min (every 63 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "5:25 AM",
    "last": "11:45 PM"
@@ -245,13 +245,13 @@ ok: true
   {
    "route": "27",
    "name": "27 — Milton / North York",
-   "why": [
-    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
-    "Evening: every 60 min (every 55–60 min), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "every 55–60 min"
+   ],
+   "why": [
+    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
+    "Evening: every 60 min (every 55–60 min), not every 15 min or better"
    ],
    "first": "5:05 AM",
    "last": "12:15 AM (after midnight)"
@@ -259,13 +259,13 @@ ok: true
   {
    "route": "29",
    "name": "29 — Guelph / Mississauga",
-   "why": [
-    "Midday: every 128 min (Irregular), not every 15 min or better",
-    "Evening: every 117 min (every 58–65 min), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "every 58–65 min"
+   ],
+   "why": [
+    "Midday: every 128 min (Irregular), not every 15 min or better",
+    "Evening: every 117 min (every 58–65 min), not every 15 min or better"
    ],
    "first": "5:20 AM",
    "last": "11:55 PM"
@@ -273,13 +273,13 @@ ok: true
   {
    "route": "30",
    "name": "30 — Kitchener / Vaughan",
-   "why": [
-    "Midday: every 65 min (Irregular), not every 15 min or better",
-    "Evening: every 86 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 65 min (Irregular), not every 15 min or better",
+    "Evening: every 86 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 6 AM hour",
    "last": "12:08 AM (after midnight)"
@@ -287,13 +287,13 @@ ok: true
   {
    "route": "33",
    "name": "33 — Guelph / North York",
-   "why": [
-    "Midday: every 120 min (every 49–63 min), not every 15 min or better",
-    "Evening: every 55 min (every 30–55 min), not every 15 min or better"
-   ],
    "figures": [
     "every 49–63 min",
     "every 30–55 min"
+   ],
+   "why": [
+    "Midday: every 120 min (every 49–63 min), not every 15 min or better",
+    "Evening: every 55 min (every 30–55 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "12:30 AM (after midnight)"
@@ -301,13 +301,13 @@ ok: true
   {
    "route": "36",
    "name": "36 — Brampton / North York Express",
-   "why": [
-    "Midday: every 120 min (every 60–120 min), not every 15 min or better",
-    "Evening: every 110 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 60–120 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 120 min (every 60–120 min), not every 15 min or better",
+    "Evening: every 110 min (Irregular), not every 15 min or better"
    ],
    "first": "5 AM",
    "last": "12:55 AM (after midnight)"
@@ -315,13 +315,13 @@ ok: true
   {
    "route": "40",
    "name": "40 — Hamilton / Richmond Hill",
-   "why": [
-    "Midday: every 25 min (every 25–35 min), not every 15 min or better",
-    "Evening: every 65 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 25–35 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 25 min (every 25–35 min), not every 15 min or better",
+    "Evening: every 65 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1:50 AM (after midnight)"
@@ -329,13 +329,13 @@ ok: true
   {
    "route": "41",
    "name": "41 — Hamilton / Pickering",
-   "why": [
-    "Midday: every 35 min (every 19–35 min), not every 15 min or better",
-    "Evening: every 80 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 19–35 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 35 min (every 19–35 min), not every 15 min or better",
+    "Evening: every 80 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "10:10 PM",
@@ -344,13 +344,13 @@ ok: true
   {
    "route": "47",
    "name": "47 — Hamilton / Hwy 407 Terminal",
-   "why": [
-    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1:10 AM (after midnight)"
@@ -358,13 +358,13 @@ ok: true
   {
    "route": "48",
    "name": "48 — Guelph / Hwy 407 Terminal",
-   "why": [
-    "Midday: every 127 min (every 65 min), not every 15 min or better",
-    "Evening: every 125 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 65 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 127 min (every 65 min), not every 15 min or better",
+    "Evening: every 125 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "12:45 AM (after midnight)"
@@ -372,13 +372,13 @@ ok: true
   {
    "route": "56",
    "name": "56 — Oshawa / Oakville",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 65 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 65 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "10:50 PM",
@@ -387,13 +387,13 @@ ok: true
   {
    "route": "61",
    "name": "61 — Richmond Hill",
-   "why": [
-    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
-    "Evening: every 86 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
-    "Irregular"
+    "every 58 min from 8:26 PM"
+   ],
+   "why": [
+    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
+    "Evening: every 86 min (every 58 min from 8:26 PM), not every 15 min or better"
    ],
    "first": "5 AM",
    "last": "1:40 AM (after midnight)"
@@ -401,13 +401,13 @@ ok: true
   {
    "route": "68",
    "name": "68 — Barrie / Newmarket",
-   "why": [
-    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
-    "Evening: every 120 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "Irregular"
+   ],
+   "why": [
+    "Midday: no regular frequency (Irregular), so it does not meet every 15 min",
+    "Evening: every 120 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 6 AM hour",
    "last": "10:55 PM",
@@ -416,13 +416,13 @@ ok: true
   {
    "route": "70",
    "name": "70 — Uxbridge / Mount Joy",
-   "why": [
-    "Midday: every 162 min (Irregular), not every 15 min or better",
-    "Evening: every 85 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
-    "Irregular"
+    "every 49 min until 9:35 PM"
+   ],
+   "why": [
+    "Midday: every 162 min (Irregular), not every 15 min or better",
+    "Evening: every 85 min (every 49 min until 9:35 PM), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "11:51 PM"
@@ -430,13 +430,13 @@ ok: true
   {
    "route": "88",
    "name": "88 — Peterborough / Oshawa",
-   "why": [
-    "Midday: every 131 min (every 131 min), not every 15 min or better",
-    "Evening: every 117 min (every 91–117 min), not every 15 min or better"
-   ],
    "figures": [
     "every 131 min",
     "every 91–117 min"
+   ],
+   "why": [
+    "Midday: every 131 min (every 131 min), not every 15 min or better",
+    "Evening: every 117 min (every 91–117 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1:04 AM (after midnight)"
@@ -444,13 +444,13 @@ ok: true
   {
    "route": "92",
    "name": "92 — Oshawa / Yorkdale",
-   "why": [
-    "Midday: every 65 min (every 60–65 min), not every 15 min or better",
-    "Evening: every 121 min (every 61 min), not every 15 min or better"
-   ],
    "figures": [
     "every 60–65 min",
     "every 61 min"
+   ],
+   "why": [
+    "Midday: every 65 min (every 60–65 min), not every 15 min or better",
+    "Evening: every 121 min (every 61 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "12:50 AM (after midnight)"
@@ -458,13 +458,13 @@ ok: true
   {
    "route": "94",
    "name": "94 — Pickering / Square One",
-   "why": [
-    "Midday: every 120 min (every 60–130 min), not every 15 min or better",
-    "Evening: every 63 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 60–130 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 120 min (every 60–130 min), not every 15 min or better",
+    "Evening: every 63 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "2:30 AM (after midnight)"
@@ -472,13 +472,13 @@ ok: true
   {
    "route": "96",
    "name": "96 — Oshawa / Finch Express",
-   "why": [
-    "Midday: every 122 min (every 122 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 122 min",
     "Irregular"
+   ],
+   "why": [
+    "Midday: every 122 min (every 122 min), not every 15 min or better",
+    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
    ],
    "first": "5 AM",
    "last": "9:05 PM",
@@ -487,13 +487,13 @@ ok: true
   {
    "route": "BR",
    "name": "BR — Barrie",
-   "why": [
-    "Midday: every 87 min (every 66 min, then every 61 min from 10:27 AM), not every 15 min or better",
-    "Evening: every 150 min (every 105–150 min), not every 15 min or better"
-   ],
    "figures": [
     "every 66 min, then every 61 min from 10:27 AM",
     "every 105–150 min"
+   ],
+   "why": [
+    "Midday: every 87 min (every 66 min, then every 61 min from 10:27 AM), not every 15 min or better",
+    "Evening: every 150 min (every 105–150 min), not every 15 min or better"
    ],
    "first": "during the 6 AM hour",
    "last": "10:24 PM",
@@ -502,13 +502,13 @@ ok: true
   {
    "route": "KI",
    "name": "KI — Kitchener",
-   "why": [
-    "Midday: every 30 min (every 20 min until 10:35 AM, then every 30–120 min), not every 15 min or better",
-    "Evening: every 60 min (every 30–60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 20 min until 10:35 AM, then every 30–120 min",
     "every 30–60 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 20 min until 10:35 AM, then every 30–120 min), not every 15 min or better",
+    "Evening: every 60 min (every 30–60 min), not every 15 min or better"
    ],
    "first": "5:50 AM",
    "last": "11:34 PM"
@@ -516,13 +516,13 @@ ok: true
   {
    "route": "LE",
    "name": "LE — Lakeshore East",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "5 AM",
    "last": "12:20 AM (after midnight)"
@@ -530,13 +530,13 @@ ok: true
   {
    "route": "LW",
    "name": "LW — Lakeshore West",
-   "why": [
-    "Midday: every 30 min (every 30–61 min), not every 15 min or better",
-    "Evening: every 30 min (every 30–61 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30–61 min",
     "every 30–61 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30–61 min), not every 15 min or better",
+    "Evening: every 30 min (every 30–61 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "11:47 PM"
@@ -544,13 +544,13 @@ ok: true
   {
    "route": "ST",
    "name": "ST — Stouffville",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
-    "some trips (5), but no regular frequency"
+    "some trips (6), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (6), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:03 AM",
    "last": "10:30 PM",

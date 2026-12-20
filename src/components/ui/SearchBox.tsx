@@ -21,7 +21,7 @@ export default function SearchBox({ value, onChange, placeholder, inputRef, auto
   chip?: { label: string; onClear: () => void };
 }) {
   return (
-    <label className={className ? `${SEARCH_PILL} ${className}` : SEARCH_PILL}>
+    <label data-focus-ring className={className ? `${SEARCH_PILL} ${className}` : SEARCH_PILL}>
       <Search className={SEARCH_ICON} />
       {chip && <Tag className="shrink-0 whitespace-nowrap">{chip.label}</Tag>}
       <input

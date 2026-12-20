@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { adherenceReport, delayBuildup, firstDepartures, lastStopDelay, MAX_STOP_DELAY_SEC, stopDelayStats, stopDepartureDelays, type RunDelays, type ScheduledStopTime } from '../stopDelay';
+import { adherenceByDayKind, adherenceReport, delayBuildup, firstDepartures, lastStopDelay, MAX_STOP_DELAY_SEC, stopDelayStats, stopDepartureDelays, type RunDelays, type ScheduledStopTime } from '../stopDelay';
+import { LIVE_BANDS } from '../rules/periods';
+import { bandForHour } from '../segmentDelay';
 import { LIVE_MIN_SAMPLE } from '../rules/live';
 import { buildShape } from '../shapeProjection';
 import type { Pattern } from '../segmentDelay';
@@ -47,6 +49,37 @@ describe('adherenceReport (B1)', () => {
     expect(r.byDate.map(d => [d.date, d.n])).toEqual([['2026-10-01', 4], ['2026-10-02', 8]]);
     expect(r.byDirection['0'].n).toBe(8);
     expect(r.byDirection['1'].n).toBe(4);
+  });
+});
+
+describe('adherenceByDayKind and the Live bands (the weekly report split)', () => {
+  it('keeps the whole day and all six periods, in order', () => {
+    expect(LIVE_BANDS).toEqual(['all', 'amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight']);
+    expect([7, 10, 16, 20, 23, 3].map(h => bandForHour(h))).toEqual(['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight']);
+  });
+
+  it('puts Monday counts under weekday, and Saturday and Sunday each under their own day (CIV-6367)', () => {
+    // 2026-10-05 is a Monday, 2026-10-03 a Saturday and 2026-10-04 a Sunday.
+    const runs = [run('2026-10-05', [6, 0, 0, 0]), run('2026-10-03', [0, 0, 0, 0]), run('2026-10-04', [-2, 0, 0, 0])];
+    const s = adherenceByDayKind(runs);
+    expect(s.all.overall).toMatchObject({ n: 12, late: 1, early: 1 });
+    expect(s.weekday.overall).toMatchObject({ n: 4, late: 1, early: 0 });
+    expect(s.saturday.overall).toMatchObject({ n: 4, late: 0, early: 0 });
+    expect(s.sunday.overall).toMatchObject({ n: 4, late: 0, early: 1 });
+  });
+
+  it('passes tripStartsOnly through, as the report headline uses it', () => {
+    const starts = (date: string, m: number): RunDelays => ({
+      date, directionId: 0, tripId: date,
+      stops: [
+        { stopId: 'A', t: 0, hour: 8, delaySec: m * 60, tripStart: true },
+        { stopId: 'B', t: 60, hour: 8, delaySec: 0 },
+      ],
+    });
+    const s = adherenceByDayKind([starts('2026-10-05', 6), starts('2026-10-03', 0)], { tripStartsOnly: true });
+    expect(s.all.overall).toMatchObject({ n: 2, late: 1 });
+    expect(s.weekday.overall).toMatchObject({ n: 1, late: 1 });
+    expect(s.saturday.overall).toMatchObject({ n: 1, late: 0 });
   });
 });
 

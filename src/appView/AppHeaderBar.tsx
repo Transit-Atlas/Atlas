@@ -1,13 +1,13 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { NavigateFunction } from 'react-router';
 import { Search, Info, History as HistoryIcon, ChevronDown } from 'lucide-react';
 import { LiveIcon } from '../apps/live/components/LiveIcon';
-import { MODE_EASE, ModeCrossFadeText } from '../components/ModeTransition';
+import { MODE_EASE, ModeCrossFadeText, steadyFolds } from '../components/ModeTransition';
 import ModeTab from '../components/ModeTab';
 import SearchClearButton from '../components/ui/SearchClearButton';
 import AtlasLogo from '../components/AtlasLogo';
 import { MAP_TOP_BAR_SLOT, TOP_BAR_PILL_SURFACE, TOP_BAR_ICON_BTN, FLOATING_CARD, SEARCH_BAR_WIDTH, SEARCH_BAR_MIN_WIDTH, TOP_BAR_KEEP_WIDTH, Z_HEADER, Z_MODAL_TOP, SEARCH_ICON, CARD_NOTE, TOP_BAR_DIVIDER } from '../styles';
-import { compareSearchMaxWidth } from '../mapOverlayLayout';
+import { COMPARE_TAB_NAMES_BELOW, compareSearchMaxWidth, compareSearchRoom, MAP_OVERLAY_VARS, publishMapOverlayVar, topBarExtra } from '../mapOverlayLayout';
 import { LIVE_MAP_TITLE } from '../../shared/liveWording';
 import { SEARCH_SHORT_PLACEHOLDER, HISTORY_BUTTON_ACTIVE_LABEL, HISTORY_BUTTON_LABEL, ABOUT_ATLAS, ATLAS_HOME_LABEL, ATLAS_HOME_PURPOSE, LIVE_TAB_LABEL, MORE_APPS_LABEL, COMPARE_LABEL, MORE_LABEL } from '../../shared/noticeCopy';
 import { type AppId } from '../../shared/appGate';
@@ -59,6 +59,8 @@ export interface AppHeaderBarProps {
   setAppLinksOpen: React.Dispatch<React.SetStateAction<boolean>>;
   moreMenuPortalRef: PortalRef;
   headerPortalRef: PortalRef;
+  /** Slot after the chips portal where the one shared Settings gear renders (HeaderControls portals it there). */
+  settingsPortalRef?: PortalRef;
   toggleInfo: () => void;
 }
 
@@ -68,10 +70,25 @@ export function AppHeaderBar({
   navigate, inResearch, searchBarRef, isPhone, phoneSearchCollapsed, compareActive, sidebarLeft, searchInputRef, query, setQuery,
   searchPlaceholder, searchBlurTimer, setSearchFocused, searchEnterRef, handleSearchClear, showLiveControl, liveAgencyCount,
   liveTabOn, liveHere, noteFor, showHistoryControl, historyExploreAgencyCount, historyHere, compareOn, showCompareControl,
-  viewTabsPortalRef, appLinksRef, appLinksOpen, setAppLinksOpen, moreMenuPortalRef, headerPortalRef, toggleInfo,
+  viewTabsPortalRef, appLinksRef, appLinksOpen, setAppLinksOpen, moreMenuPortalRef, headerPortalRef, settingsPortalRef, toggleInfo,
 }: AppHeaderBarProps) {
+  // CIV-5733: the one place every app's and mode's chips and tabs fold, so a page held by a closing view can't skip the fold.
+  const barRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => (barRef.current ? steadyFolds(barRef.current) : undefined), []);
+  // CIV-6286: the buttons wrap onto more rows in a narrow window; what sits under them on that side starts below the last one.
+  const rightRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = rightRef.current;
+    const bar = barRef.current;
+    if (!el || !bar || typeof ResizeObserver === 'undefined') return;
+    const measure = () => publishMapOverlayVar(MAP_OVERLAY_VARS.topBarExtra, topBarExtra(bar.getBoundingClientRect().bottom, el.getBoundingClientRect().bottom));
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => { observer.disconnect(); publishMapOverlayVar(MAP_OVERLAY_VARS.topBarExtra, null); };
+  }, []);
   return (
-      <div className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none`} data-map-overlay="top-bar">
+      <div ref={barRef} className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none ${compareActive ? COMPARE_TAB_NAMES_BELOW : ''}`} data-map-overlay="top-bar">
       <div ref={headerLeftRef} className={`flex items-center gap-2 pointer-events-auto flex-1 ${TOP_BAR_KEEP_WIDTH} ${phoneSearchExpanded ? '' : 'max-w-[calc(100%-3rem)] mr-2'} sm:max-w-none sm:mr-0`}>
         {/* The logo is "home": it clears every selection, mode and URL parameter, like a fresh visit to "/". */}
         <AtlasLogo
@@ -96,7 +113,7 @@ export function AppHeaderBar({
         {/* The outer box keeps the search slot's width, which the side cards measure; in Compare only the pill inside
             stops short of the divider, so the cards keep their width (CIV-844). */}
         {/* CIV-2001: Studio uses this same box for its page's routes (StudioSearch.tsx); the map's own search stays off there. */}
-        <div ref={searchBarRef} className={`${SEARCH_BAR_WIDTH} min-w-0 relative ${phoneSearchCollapsed ? 'hidden' : ''}`} style={isPhone ? undefined : { minWidth: SEARCH_BAR_MIN_WIDTH }}>
+        <div ref={searchBarRef} className={`${SEARCH_BAR_WIDTH} min-w-0 relative ${phoneSearchCollapsed ? 'hidden' : ''}`} style={isPhone ? undefined : compareActive ? compareSearchRoom(sidebarLeft, SEARCH_BAR_MIN_WIDTH) : { minWidth: SEARCH_BAR_MIN_WIDTH }}>
         <div data-focus-ring className={`relative w-full min-w-0 ${TOP_BAR_PILL_SURFACE} pl-1 pr-3 transition-[max-width] ${MODE_EASE}`} style={compareActive && !isPhone ? { maxWidth: compareSearchMaxWidth(sidebarLeft) } : { maxWidth: '100%' }}>
           <Search className={`absolute left-2 top-1/2 -translate-y-1/2 ${SEARCH_ICON} pointer-events-none`} />
           <input
@@ -208,7 +225,7 @@ export function AppHeaderBar({
         </div>}
       </div>
       {/* Portal target for Interval's right header (FilterChips + Now + FilterPanel) */}
-      <div className={`${phoneSearchExpanded ? 'hidden' : 'flex'} items-center gap-2 min-w-0 sm:flex-wrap sm:justify-end sm:self-start pointer-events-none [&>button]:pointer-events-auto`}>
+      <div ref={rightRef} className={`${phoneSearchExpanded ? 'hidden' : 'flex'} items-center gap-2 min-w-0 sm:flex-wrap sm:justify-end sm:self-start pointer-events-none [&>button]:pointer-events-auto`}>
         {/* CIV-449: on every phone width the search rests as a round button in the right group, just left of the
             filter button (Ryan, 2026-10-30), and opens into the box, which takes the whole bar while the other
             buttons step aside (#698). */}
@@ -225,6 +242,10 @@ export function AppHeaderBar({
         {/* This group and the portal slot are click-through; only their buttons and what Interval portals in take clicks,
             so the empty space and the invisible filters in Live don't cover Live's own buttons under this bar (#1467). */}
         <div ref={headerPortalRef} className="flex items-center gap-2 min-w-0 sm:flex-wrap sm:justify-end pointer-events-none" />
+        {/* The one Settings gear for the map and Studio alike: HeaderControls portals it here, after both chip rows,
+            so the same button stays put while the chips around it fold. The negative margin cancels the row gap
+            while it is folded away, as SettingsFold did inside the row. It takes clicks, which the group around it lets through. */}
+        <div ref={settingsPortalRef} className="flex items-center -ml-2 pointer-events-auto" />
         <button
           type="button"
           onClick={toggleInfo}

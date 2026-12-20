@@ -51,7 +51,7 @@ beforeEach(() => {
   for (const d of [repo, tools, join(dir, 'bin')]) mkdirSync(d);
   for (const name of ['run-checks.sh', 'run-heavy.sh']) {
     const p = join(tools, name);
-    writeFileSync(p, `#!/bin/bash\necho "$*" >> "${join(dir, 'ran.log')}"\ncase "$*" in *fail-me*) exit 1;; esac\nexit 0\n`);
+    writeFileSync(p, `#!/bin/bash\necho "$*" >> "${join(dir, 'ran.log')}"\ncase "$*" in *fail-me*) echo " FAIL  src/fail-me.test.ts > adds up"; echo "AssertionError: expected 3 to be 2"; exit 1;; esac\nexit 0\n`);
     chmodSync(p, 0o755);
   }
   // The stand-in gh: "run list" reports one finished run; "run download" runs the cloud half on the newest check/ tag
@@ -62,17 +62,26 @@ beforeEach(() => {
 set -e
 case "$1 $2" in
   "run list") echo "1 completed https://example.test/run/1" ;;
+  "api repos/{owner}/{repo}/actions/runs/1/jobs?per_page=100") [ "$NO_RESULT" = none ] || echo "77 failure Check the rest together" ;;
+  "api repos/{owner}/{repo}/actions/jobs/77/logs") echo "2026-12-16T19:00:00.1Z src/big.ts is 602 lines, limit 600"; echo "2026-12-16T19:00:00.2Z ##[error]Process completed with exit code 1." ;;
   "run download")
+    [ -z "$NO_RESULT" ] || exit 1
     out="\${@: -1}"
+    # A run picked up again: its tag is gone, its result is still there (CIV-6282).
+    [ ! -d "${join(dir, 'result')}" ] || [ -n "$(git -C "${origin}" tag --list 'check/*')" ] || { cp "${join(dir, 'result')}"/* "$out/"; exit 0; }
     tag="$(git -C "${origin}" for-each-ref --sort=-creatordate --format='%(refname:short)' 'refs/tags/check/*' | head -1)"
     work="$(mktemp -d)"
     git clone -q "${origin}" "$work/c" && cd "$work/c" && git checkout -q "$tag"
     git cat-file tag "$tag" | sed '1,/^$/d' > "$work/msg"
     MERGE_CHECK_HEAVY="${tools}/run-heavy.sh" MERGE_CHECK_RUNNER="${tools}/run-checks.sh" MERGE_CHECK_INSTALL=true MERGE_CHECK_AGENCY_DATA=true \\
       bash "${CLOUD}" "$work/msg" "$out/result.txt" > "${join(dir, 'cloud.log')}" 2>&1
+    rm -rf "${join(dir, 'result')}"; cp -R "$out" "${join(dir, 'result')}"
     # MOVE_BRANCH: a chat commits to that branch while the cloud runs (CIV-4856's first real run).
     [ -z "$MOVE_BRANCH" ] || { git -C "${repo}" commit-tree -p "$MOVE_BRANCH" -m later "$MOVE_BRANCH^{tree}" | xargs git -C "${repo}" update-ref "refs/heads/$MOVE_BRANCH"; }
     [ -z "$FAKE_TREE" ] || sed -i.bak "s/^tree .*/tree $FAKE_TREE/" "$out/result.txt"
+    # STRIP_FINAL: a cloud run from before CIV-5842 sends no merges. FAKE_FINAL: it names merges it didn't send.
+    [ -z "$STRIP_FINAL" ] || sed -i.bak '/^final /d' "$out/result.txt"
+    [ -z "$FAKE_FINAL" ] || sed -i.bak "s/^final .*/final $FAKE_FINAL/" "$out/result.txt"
     git -C "${origin}" tag -d "$tag" > /dev/null
     rm -rf "$work" ;;
   *) exit 1 ;;
@@ -113,6 +122,53 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
     expect(execFileSync('git', ['-C', origin, 'branch', '--list'], { encoding: 'utf8' }).trim()).toBe('* main');
   });
 
+  it('prints the lines that say why a branch failed, not only the check (CIV-6282)', () => {
+    branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
+    const r = merge({}, 'admin/bad', 'CIV-2', '--cloud');
+    expect(r.status, r.stdout + r.stderr).not.toBe(0);
+    expect(r.stderr).toContain('  FAIL  src/fail-me.test.ts > adds up\n  AssertionError: expected 3 to be 2\n');
+    expect(r.stdout + r.stderr).not.toContain('without a result');
+  });
+
+  it('names the failed job and its last lines when the run left no result (CIV-6282)', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    const r = merge({ NO_RESULT: 'jobs', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stderr).toContain('job "Check the rest together" ended as failure (https://example.test/run/1)');
+    expect(r.stderr).toContain('  src/big.ts is 602 lines, limit 600');
+    expect(r.stderr).not.toContain('without a result');
+  });
+
+  it('says "without a result" only when no job failed either (CIV-6282)', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    const r = merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stderr).toContain('The cloud run ended without a result (https://example.test/run/1)');
+  });
+
+  it('a merge that lost its result picks up the same run the next time (CIV-6282)', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    expect(merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
+    const r = merge({}, 'admin/good', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toContain('Picking up the cloud run already made for these commits');
+    expect(r.stdout).not.toContain('Pushed check/');
+    expect(r.stdout).toContain("Took the cloud's merges");
+  });
+
+  it('checks again when main or the branch moved, when the run is old, or when it failed a branch (CIV-6282)', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    const lose = () => expect(merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
+    lose();
+    write('docs/a.md', 'v2\n'); commit('main moves');
+    lose();
+    execFileSync('sleep', ['1.1']); // a tag's name ends in the second it was made
+    const old = merge({ MERGE_CLOUD_REUSE_MIN: '0' }, 'admin/good', 'CIV-1', '--cloud');
+    expect(old.stdout, old.stderr).toContain('Pushed check/civ-1-');
+    branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
+    for (let k = 0; k < 2; k++) expect(merge({}, 'admin/bad', 'CIV-2', '--cloud').stdout).toContain('Pushed check/civ-2-');
+  });
+
   it('merges the tip the cloud checked when the branch moves during the wait, and keeps the branch', () => {
     branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
     const tip = git('rev-parse', 'admin/good');
@@ -134,17 +190,68 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
     expect(git('branch', '--list', 'admin/good')).not.toBe('');
   });
 
-  it('stops with main unchanged when the cloud could not merge the batch', () => {
+  it('leaves a clashing branch out before anything is pushed and checks the rest (CIV-5842)', () => {
     branch('admin/one', 'docs/a.md', 'one\n');
     branch('admin/two', 'docs/a.md', 'two\n');
     writeFileSync(join(dir, 'batch.txt'), 'admin/one|CIV-1|\nadmin/two|CIV-2|\n');
     const head = git('rev-parse', 'HEAD');
     const r = merge({}, '--batch', join(dir, 'batch.txt'), '--cloud');
-    // The clash is found before anything is pushed: the local merge of the batch conflicts first.
-    expect(r.status, r.stdout + r.stderr).toBe(4);
-    expect(r.stderr).toContain('Merge conflict between admin/two and admin/one');
+    // The batch's trial merges (git merge-tree) find the clash; only admin/one goes to the cloud.
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stderr).toContain('CONFLICT: admin/two (CIV-2) clashes with admin/one in: docs/a.md');
+    expect(git('rev-parse', 'main^1')).toBe(head);
+    expect(git('log', '-1', '--format=%s')).toBe('Merge admin/one (CIV-1)');
+    expect(git('branch', '--list', 'admin/two')).not.toBe('');
+  });
+});
+
+describe("merge-ready.sh --cloud takes the cloud's merges (CIV-5842)", { timeout: 60_000 }, () => {
+  // A post-merge hook here logs every merge made on this "Mac"; the cloud's clone has no hooks.
+  const hooks = () => {
+    const h = join(dir, 'hooks');
+    mkdirSync(h);
+    writeFileSync(join(h, 'post-merge'), `#!/bin/sh\necho merged >> "${join(dir, 'local-merges.log')}"\n`);
+    chmodSync(join(h, 'post-merge'), 0o755);
+    git('config', 'core.hooksPath', h);
+  };
+  const localMerges = () => { try { return readFileSync(join(dir, 'local-merges.log'), 'utf8').trim().split('\n').length; } catch { return 0; } };
+
+  it('moves main to the merges the cloud made, with no merge or hook run here', () => {
+    hooks();
+    branch('admin/one', 'src/x.ts', 'export const x = 2;\n');
+    branch('admin/two', 'docs/a.md', 'v2\n');
+    writeFileSync(join(dir, 'batch.txt'), 'admin/one|CIV-1|x is 2\nadmin/two|CIV-2|\n');
+    const head = git('rev-parse', 'HEAD');
+    const tips = [git('rev-parse', 'admin/one'), git('rev-parse', 'admin/two')];
+    const r = merge({}, '--batch', join(dir, 'batch.txt'), '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toContain("Took the cloud's merges");
+    expect(localMerges()).toBe(0);
+    expect(git('rev-parse', 'main~1^2')).toBe(tips[0]);
+    expect(git('rev-parse', 'main^2')).toBe(tips[1]);
+    expect(git('rev-parse', 'main~2')).toBe(head);
+    expect(git('log', '-2', '--format=%s|%an')).toBe('Merge admin/two (CIV-2)|t\nMerge admin/one (CIV-1: x is 2)|t');
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
+    expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
+  });
+
+  it('merges here as before when the cloud sends no merges', () => {
+    hooks();
+    branch('admin/one', 'src/x.ts', 'export const x = 2;\n');
+    const r = merge({ STRIP_FINAL: '1' }, 'admin/one', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).not.toContain("Took the cloud's merges");
+    expect(localMerges()).toBe(1);
+    expect(git('log', '-1', '--format=%s')).toBe('Merge admin/one (CIV-1)');
+  });
+
+  it('leaves main alone when the cloud names merges that are not the ones it sent', () => {
+    branch('admin/one', 'src/x.ts', 'export const x = 2;\n');
+    const head = git('rev-parse', 'HEAD');
+    const r = merge({ FAKE_FINAL: head }, 'admin/one', 'CIV-1', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(8);
     expect(git('rev-parse', 'main')).toBe(head);
-    expect(execFileSync('git', ['-C', origin, 'tag', '--list'], { encoding: 'utf8' }).trim()).toBe('');
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
   });
 });
 
@@ -172,7 +279,11 @@ describe('merge-check-cloud.sh check groups (CIV-4856 speed-up)', { timeout: 60_
   });
 
   it('checks one group on the whole batch without bisecting', () => {
-    expect(cloud({ CHECK_ONLY: '1', CHECK_GROUPS: 'tests' })).toEqual(['fail the related tests']);
+    const [verdict, ...why] = cloud({ CHECK_ONLY: '1', CHECK_GROUPS: 'tests' });
+    expect(verdict).toBe('fail the related tests');
+    // CIV-6282: the lines that say why come with it.
+    expect(why).toContain('log - AssertionError: expected 3 to be 2');
+    expect(why.every(line => line.startsWith('log - '))).toBe(true);
   });
 
   it('passes a group the batch does not break', () => {
@@ -184,5 +295,40 @@ describe('merge-check-cloud.sh check groups (CIV-4856 speed-up)', { timeout: 60_
     const none = cloud({ CHECK_GROUPS: 'none' });
     expect(none.slice(0, 2)).toEqual(['pass 0', 'pass 1']);
     expect(none[2]).toMatch(/^tree [0-9a-f]{40}$/);
+  });
+});
+
+describe('worker-merge-check.sh reads the same result (CIV-6282)', { timeout: 60_000 }, () => {
+  const check = (extra: Record<string, string> = {}) => spawnSync('bash', [resolve('scripts/ops/worker-merge-check.sh'), 'CIV-2', 'admin/work'], {
+    cwd: repo, encoding: 'utf8',
+    env: { ...ENV, ...extra, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, MERGE_CLOUD_POLL_SEC: '0', GH_WAIT_SLEEP: 'true' },
+  });
+
+  it('a failed check: FAIL, its name and the lines that say why', () => {
+    branch('admin/work', 'src/fail-me.ts', 'export const y = 1;\n');
+    const r = check();
+    expect(r.status, r.stdout + r.stderr).toBe(1);
+    expect(r.stdout).toContain('FAIL: admin/work fails the related tests');
+    expect(r.stdout).toContain('AssertionError: expected 3 to be 2');
+  });
+
+  it("the merge right after a branch's own check picks up that run, with the merge's own message", () => {
+    branch('admin/work', 'src/x.ts', 'export const x = 2;\n');
+    expect(check().status).toBe(0);
+    const r = merge({}, 'admin/work', 'CIV-2', '--summary', 'x is 2', '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toContain('Picking up the cloud run already made for these commits');
+    expect(r.stdout).not.toContain('Pushed check/');
+    expect(git('log', '-1', '--format=%s')).toBe('Merge admin/work (CIV-2: x is 2)');
+  });
+
+  it('a failed job with no result: the job and its last lines; with no failed job: "without a result"', () => {
+    branch('admin/work', 'src/x.ts', 'export const x = 2;\n');
+    const failed = check({ NO_RESULT: 'jobs' });
+    expect(failed.status, failed.stdout + failed.stderr).toBe(5);
+    expect(failed.stderr).toContain('src/big.ts is 602 lines, limit 600');
+    expect(failed.stderr).not.toContain('without a result');
+    execFileSync('sleep', ['1.1']); // a tag's name ends in the second it was made
+    expect(check({ NO_RESULT: 'none' }).stderr).toContain('without a result');
   });
 });

@@ -16,11 +16,19 @@ export const MAP_KEY_FREQUENCY = 'Frequency';
 export const MAP_KEY_FREQUENCY_UNIT = '(min)';
 
 /**
- * CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): the map key entry beside the
- * faded line drawn where a route card row reads a number with start/stop words but the map has no colour for it.
- * Placeholder wording, for Editorial (CIV-4304).
+ * CIV-6107: the Live map's key heading. Its colours are Studio's Frequency view's colours (MAP_KEY_FREQUENCY,
+ * liveGapColour): the same tiers, now reading how far apart the vehicles really are, so the heading adds "now",
+ * as Studio's card rows say "apart now". Grey beside it is the not-measured line (NOT_MEASURED_LABEL).
  */
-export const MAP_KEY_PART_PERIOD = 'Runs part of this period';
+export const MAP_KEY_FREQUENCY_NOW = 'Frequency now';
+
+/**
+ * CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): the map key's step for the
+ * faded line, drawn where a route card row reads a number with start/stop words but the map has no colour for it.
+ * CIV-6336 (Ryan, 2026-12-16, of "Runs part of this period": "What is this"): plain words that don't need "period", short enough
+ * for the key's pill on a phone.
+ */
+export const MAP_KEY_PART_PERIOD = 'Part of the time';
 
 // K4 night-key (also the exported image's key)
 export const MAP_KEY_NIGHT = OVERNIGHT_TITLE;

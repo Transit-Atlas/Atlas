@@ -31,9 +31,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 44,
+      "featureCount": 32,
       "feedExpiry": "20270110",
-      "routeCount": 13,
+      "routeCount": 7,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -69,6 +69,5 @@
     "name": "Open Data License Agreement and Terms of Use",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "502f05a2cdc32067",
-  "listingEndedOn": "20261213"
+  "lastProcessConfigKey": "502f05a2cdc32067"
 }

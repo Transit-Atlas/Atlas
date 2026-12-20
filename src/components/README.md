@@ -4,7 +4,7 @@ Reuse these components before creating new panel markup or Tailwind class combin
 
 ## Surfaces and structure
 
-- `../styles.ts` contains structural tokens such as `SURFACE`, `FLOATING_CARD`, `PANEL_SHELL`, `PANEL_SIDEBAR`, `LIST_ROW`, `LIST_ROW_SPACED`, `PANEL_BODY`, and the shared z-index values.
+- `../styles.ts` contains structural tokens such as `SURFACE`, `FLOATING_CARD`, `PANEL_SHELL`, `SIDEBAR_CARD`, `LIST_ROW`, `LIST_ROW_SPACED`, `PANEL_BODY`, and the shared z-index values.
 - Use `FLOATING_CARD` for map overlays and standalone floating panels.
 - Use `PANEL_TITLE_BAR`, `PANEL_CARD_HEADER`, and `PANEL_BODY` for compact app panels that need a fixed header and scrolling content.
 

@@ -4,7 +4,7 @@
  * expired) and TTC sat on its last timetable for two months. A rejected source falls through to the next one.
  */
 import JSZip from 'jszip';
-import { zipCsvRows, zipEntry } from './zipRows.js';
+import { zipCsvRows, zipEntry, zipSizeProblem, type ZipSizeLimits } from './zipRows.js';
 
 /** True when the file has a data row after its header, read from the start of the entry only (stop_times is large). */
 async function hasDataRow(entry: JSZip.JSZipObject): Promise<boolean> {
@@ -29,10 +29,11 @@ async function hasDataRow(entry: JSZip.JSZipObject): Promise<boolean> {
 }
 
 /**
- * Why a downloaded source can't be used as a GTFS feed, or null when it can: not a zip, unreadable, no stop_times
- * rows, or no service dates (no calendar.txt or calendar_dates.txt rows). Expiry is judged separately.
+ * Why a downloaded source can't be used as a GTFS feed, or null when it can: not a zip, unreadable, too large
+ * once unzipped, no stop_times rows, or no service dates (no calendar.txt or calendar_dates.txt rows). Expiry is
+ * judged separately.
  */
-export async function feedZipProblem(buf: Buffer): Promise<string | null> {
+export async function feedZipProblem(buf: Buffer, limits: ZipSizeLimits = {}): Promise<string | null> {
   if (buf.length < 4 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
     return `not a zip file (got ${buf.length} bytes starting ${buf.subarray(0, 4).toString('hex')})`;
   }
@@ -42,6 +43,8 @@ export async function feedZipProblem(buf: Buffer): Promise<string | null> {
   } catch (error) {
     return `unreadable zip (${buf.length} bytes: ${error instanceof Error ? error.message : String(error)})`;
   }
+  const sizeProblem = zipSizeProblem(zip, limits);
+  if (sizeProblem) return sizeProblem;
   const stopTimes = zipEntry(zip, 'stop_times.txt');
   if (!stopTimes) return `no stop_times.txt (${buf.length}-byte zip with ${Object.keys(zip.files).length} files)`;
   if (!(await hasDataRow(stopTimes))) return 'stop_times.txt has no rows';

@@ -1,6 +1,9 @@
 {
   "slug": "springfield-il",
   "officialName": "SMTD",
+  "fullNames": [
+    "Sangamon Mass Transit District"
+  ],
   "displayArea": "Springfield, IL",
   "nameQualifier": "Springfield IL",
   "websiteUrl": "https://www.smtd.org",
@@ -45,8 +48,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -65,5 +67,6 @@
     "url": "https://www.smtd.org/gtfs",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "6f607800a152b412"
 }

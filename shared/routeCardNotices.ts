@@ -1,3 +1,4 @@
+import { temporaryScheduleUntil } from './feedAvailability';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
 import { formatPeriodHourLong, formatPeriodRangeLong, TIME_PERIODS, type PeriodKey } from './config';
@@ -5,7 +6,7 @@ import { ROUTE_DATA_QUALITY_WARNING } from './routeDataQuality';
 import { joinList } from './overflowText';
 import { ownDeparturesInPeriod } from './ownDepartures';
 import {
-  expiredFeedNotice, noServiceInPeriodText, listingEndedNotice, NO_ROUTE_SHAPE_NOTICE, periodServiceNotice,
+  expiredFeedNotice, temporaryScheduleNotice, noServiceInPeriodText, listingEndedNotice, noNumberRowLabel, NO_ROUTE_SHAPE_NOTICE, periodServiceNotice,
   ROUTE_DATA_QUALITY_WARNING_MESSAGE, selectedRouteFilterNotice, selectedRouteOutsideFilterNotice, stopRunsOnlyText,
   selectedRoutePartMeetsFilterNotice, unevenServiceNotice, variantsIncludedNotice, WEEKDAY_VARIATION_NOTICE,
 } from './noticeCopy';
@@ -46,6 +47,7 @@ export interface RouteCardNoticeInput {
     feedReviewStatus?: string | null;
     overrideNote?: string | null;
     manualFeedSource?: boolean;
+    timezone?: string | null;
   };
   /** The agency's override note when it applies to this route (N5). */
   routeOverrideNote?: string;
@@ -56,8 +58,8 @@ export interface RouteCardNoticeInput {
   listingEnded: boolean;
 }
 
-export type CardNoticeCode = 'N1' | 'N2' | 'N3' | 'N4' | 'N5' | 'N6' | 'N7' | 'N8' | 'N9' | 'N10' | 'N11' | 'N12' | 'N13' | 'N15' | 'N25' | 'N123';
-export interface CardNotice { code: CardNoticeCode; text: string; place: NoticePlace; /** CIV-1199 case 1: N12 opens the Route rating explainer (E9). */ learnMore?: true; /** CIV-2896: the full sentence its Learn more page opens with, when the card shows a short line. */ pageText?: string; /** N9: the hours it names, for the stop card's own words (CIV-1251). */ activeRange?: string; /** N9: the trips each way inside those hours (CIV-3421), when the data has the counts. */ trips?: number }
+export type CardNoticeCode = 'N1' | 'N2' | 'N3' | 'N4' | 'N5' | 'N6' | 'N7' | 'N8' | 'N9' | 'N10' | 'N11' | 'N12' | 'N13' | 'N15' | 'N25' | 'N123' | 'N148';
+export interface CardNotice { code: CardNoticeCode; text: string; place: NoticePlace; /** CIV-1199 case 1: N12 opens the Route rating explainer (E9). */ learnMore?: true; /** CIV-2896: the full sentence its Learn more page opens with, when the card shows a short line. */ pageText?: string; /** N9: the hours it names, for the stop card's own words (CIV-1251). */ activeRange?: string; /** N9: the trips each way inside those hours (CIV-3421), when the data has the counts. */ trips?: number; /** CIV-6220: N9's hours are the whole period, so the text is the card's no-number word and shows only on a card with no rows. */ wholePeriod?: true }
 /** N4 and N5 render through their own components (they carry the agency's own wording and Learn more), so they have no text here. */
 export interface CardFooterNotice { code: Exclude<CardNoticeCode, 'N8' | 'N9' | 'N10' | 'N11' | 'N12' | 'N13' | 'N15' | 'N123'>; text?: string; place: 3 }
 /** A note under one direction's heading: it has no rows in the period, or only its shared section meets the filter. */
@@ -89,6 +91,9 @@ function footerNotices(input: RouteCardNoticeInput): CardFooterNotice[] {
   const footer: CardFooterNotice[] = [];
   if (directions.length > 0 && directions.every(direction => direction.noRouteShape)) footer.push({ code: 'N7', text: NO_ROUTE_SHAPE_NOTICE, place: 3 });
   if (directions.some(direction => direction.routeDataQualityWarning === ROUTE_DATA_QUALITY_WARNING)) footer.push({ code: 'N6', text: ROUTE_DATA_QUALITY_WARNING_MESSAGE, place: 3 });
+  // N148 (CIV-6069): an ended timetable (N2) says more, so it wins.
+  const temporaryUntil = input.routeIsStale ? null : directions.map(direction => temporaryScheduleUntil(direction, input.agency)).find(until => until != null);
+  if (temporaryUntil) footer.push({ code: 'N148', text: temporaryScheduleNotice('route', temporaryUntil), place: 3 });
   // N25 (CIV-1055): most of the agency's routes stopped being listed; an ended timetable (N2) says more, so it wins.
   if (input.listingEndedDate) footer.push({ code: 'N25', text: listingEndedNotice(input.listingEndedDate, input.listingEnded), place: 3 });
   if (input.routeIsStale) {
@@ -179,11 +184,14 @@ export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices 
   const fillsPeriod = periodRange != null && rowChartRanges.map(([start, end]) => formatPeriodRangeLong(start, end)).join(', ') === periodRange;
   const refDirections = fillsPeriod ? refStopHourDirections(model.activeRangeDirections) : null;
   const chartRanges = refDirections ? tripRangesOf(refDirections) : rowChartRanges;
-  const periodRanges = chartRanges.length > 0 ? chartRanges : allDirectionRanges;
+  // CIV-6218: a direction filled in with its own trips and hours is on the card, so the route's hours read every direction, or the line
+  // contradicts it (OC Transpo 24 Saturday late: "2 trips from 11 PM–1 AM" beside "runs only from 11 PM–12 AM").
+  const filledIn = model.groups.some(group => group.filledIn);
+  const periodRanges = chartRanges.length > 0 && !filledIn ? chartRanges : allDirectionRanges;
   // CIV-4063: the trips are counted on the directions the hours came from. Hours named from every direction (the chart's
   // direction has none in the period) were counted on the chart's direction alone, found 0, and read "Runs only from 9–10 AM"
   // (Foothill 490 weekday midday, whose 9 AM trip runs the other way) instead of "1 trip from 9–10 AM".
-  const periodRangeDirections = chartRanges.length > 0 ? (refDirections ?? model.activeRangeDirections) : directions;
+  const periodRangeDirections = chartRanges.length > 0 && !filledIn ? (refDirections ?? model.activeRangeDirections) : directions;
   // #1277: a route the filter says doesn't run (no rows) can still have trips inside the period: TTC 110 Sunday AM, first
   // trip 7:52: its directions carry AM values, but the route reads as not running. It has trips there, so it never reads "no scheduled trips".
   const runsInPeriod = (hasPartialPeriodService || (selectedPeriod != null && model.doesNotRun)) && allDirectionRanges.length > 0;
@@ -368,6 +376,10 @@ export function routeCardNotices(input: RouteCardNoticeInput): RouteCardNotices 
       }
     }
   }
+
+  // CIV-6220 (#1885): "runs only from 11 PM–2 AM" on 11 PM–2 AM says the route runs at no other time (New York's M runs from 5 AM). The
+  // sentence stays for hours that are part of the period (Ryan, CIV-3421); for all of it, the card gives its word for no regular number.
+  if (periodNotice?.code === 'N9' && periodNotice.activeRange === periodRange) periodNotice = { ...periodNotice, text: noNumberRowLabel({ nightView: input.nightView }), wholePeriod: true };
 
   return {
     variants: input.variantShortNames?.length ? { code: 'N15', text: variantsIncludedNotice(input.variantShortNames.join(', ')), place: 1 } : null,

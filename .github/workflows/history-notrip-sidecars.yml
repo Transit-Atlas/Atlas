@@ -8,14 +8,14 @@ name: "History: add no-trips flags"
 #   gh workflow run history-notrip-sidecars.yml -f ref=main -f mode=write -f ticket=CIV-1850     (needs Ryan's go)
 #   gh workflow run history-notrip-sidecars.yml -f ref=main -f mode=write -f ticket=CIV-1862     (re-downloaded feeds; needs Ryan's go)
 #
-# A workflow not on the default branch cannot be dispatched, so pushing a tag dryrun/civ-1850-* starts a DRY RUN of
+# A workflow not on the default branch cannot be dispatched, so pushing a tag histdry/civ-1850-* starts a DRY RUN of
 # every CIV-1850 slug plus the build proof (History built at the tag and at its merge base with main must be
 # byte-identical while no sidecar holds the field). Never write mode.
 on:
   push:
     tags:
-      - 'dryrun/civ-1850-*'
-      - 'dryrun/civ-1862-*'
+      - 'histdry/civ-1850-*'
+      - 'histdry/civ-1862-*'
   workflow_dispatch:
     inputs:
       ref:
@@ -37,14 +37,19 @@ on:
           - dry-run
           - write
       ticket:
-        description: 'The approval ticket: CIV-1850 (archived zips) or CIV-1862 (re-downloaded feeds, per-route match). A civ-1862 tag uses CIV-1862.'
+        description: 'The approval ticket: CIV-1850 (archived zips) or CIV-1862 (re-downloaded feeds, per-route match). A histdry/civ-1862-* tag uses CIV-1862.'
         required: false
         default: ''
         type: string
 
 env:
-  # CIV-1862: dispatch with ticket CIV-1862, or a dryrun/civ-1862-* tag, picks the re-download path.
-  TICKET: ${{ inputs.ticket || (startsWith(github.ref_name, 'dryrun/civ-1862-') && 'CIV-1862') || 'CIV-1850' }}
+  # CIV-6037: the switches the release sets, so History reads routes as the map does.
+  ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+  ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+  ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+  ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
+  # CIV-1862: dispatch with ticket CIV-1862, or a histdry/civ-1862-* tag, picks the re-download path.
+  TICKET: ${{ inputs.ticket || (startsWith(github.ref_name, 'histdry/civ-1862-') && 'CIV-1862') || 'CIV-1850' }}
   TZ: America/Toronto
   OUT: tmp/history-notrip
   ATLAS_HISTORY_V2: '1'
@@ -60,12 +65,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - id: list
         env:
           SLUGS_INPUT: ${{ inputs.slugs }}
-          LIST_TICKET: ${{ inputs.ticket || (startsWith(github.ref_name, 'dryrun/civ-1862-') && 'CIV-1862') || 'CIV-1850' }}
+          LIST_TICKET: ${{ inputs.ticket || (startsWith(github.ref_name, 'histdry/civ-1862-') && 'CIV-1862') || 'CIV-1850' }}
         run: |
           if [ -n "$SLUGS_INPUT" ]; then
             for s in $SLUGS_INPUT; do [[ "$s" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad slug: $s"; exit 1; }; done
@@ -102,7 +107,7 @@ jobs:
           [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] || { echo "Missing the read-only R2 keys."; exit 1; }
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -128,11 +133,12 @@ jobs:
           # CIV-1862: read-only Mobility Database API token (public datasets), for periods the archive has no zip for.
           MDB_REFRESH_TOKEN: ${{ secrets.MDB_REFRESH_TOKEN }}
         run: scripts/history/history-notrip-civ1862-plan.sh "$SLUG" "$OUT"
+      # CIV-6236: a plan the write would refuse fails this dry run; the summary and the report still upload.
       - name: Upload plan with the add-only check (dry run, read-only)
         run: |
           set -o pipefail
           [ -d "$OUT/full-rebuild" ] || { echo "nothing planned"; exit 0; }
-          npx tsx pipeline/history-v2-upload.ts --slug "$SLUG" --dir "$OUT/full-rebuild" --replace-approved "$TICKET" 2>&1 | tee "$OUT/$SLUG-upload-plan.txt" || true
+          npx tsx pipeline/history-v2-upload.ts --slug "$SLUG" --dir "$OUT/full-rebuild" --replace-approved "$TICKET" 2>&1 | tee "$OUT/$SLUG-upload-plan.txt"
       - name: Summary
         if: always()
         run: cat "$OUT/$SLUG-summary.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
@@ -162,7 +168,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v7
@@ -200,10 +206,28 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+  # CIV-6173: stops a write that would cancel a run waiting for the data release queue. Outside the queue on purpose.
+  queue:
+    name: Nothing else is waiting
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'write'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+
   # Write. Only the tip of main, only with an approved ticket (CIV-1850 archived zips, or CIV-1862 re-downloaded feeds,
   # planned by the same script as its dry run), and only after Ryan's go-ahead.
   write:
-    needs: slugs
+    needs: [slugs, queue]
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'write'
     runs-on: ubuntu-latest
     concurrency:

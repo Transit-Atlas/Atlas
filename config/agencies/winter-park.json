@@ -39,7 +39,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 33,
-      "feedExpiry": "20281214",
+      "feedExpiry": "20281215",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -74,5 +74,41 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "ca43eededd447287"
+  "lastProcessConfigKey": "ca43eededd447287",
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/winter-park/20551230-c07d5e812e822ac5.zip",
+    "weekStart": "20261214",
+    "counts": {
+      "stops": 124,
+      "stopPoints": 126,
+      "routes": 11,
+      "lines": 11,
+      "stopsServed": {
+        "Weekday": 124,
+        "Saturday": 124,
+        "Sunday": 124
+      },
+      "departures": {
+        "Weekday": 133,
+        "Saturday": 133,
+        "Sunday": 133
+      }
+    },
+    "forCounts": {
+      "stops": 124,
+      "stopPoints": 126,
+      "routes": 11,
+      "lines": 11,
+      "stopsServed": {
+        "Weekday": 124,
+        "Saturday": 124,
+        "Sunday": 124
+      },
+      "departures": {
+        "Weekday": 133,
+        "Saturday": 133,
+        "Sunday": 133
+      }
+    }
+  }
 }

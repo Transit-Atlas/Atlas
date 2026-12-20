@@ -10,7 +10,7 @@
  *   page and the app share one React.
  * - A build fails if any module from the checkout got into the bundle.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
@@ -20,9 +20,15 @@ const EDITORIAL_DRAFTS_MODULE = 'virtual:research-drafts';
 const RESOLVED = `\0${EDITORIAL_DRAFTS_MODULE}`;
 const ATLAS_ROOT = resolve(import.meta.dirname, '..');
 
-/** The checkout's folder: ATLAS_EDITORIAL_DIR, else the usual place on this Mac. */
+/**
+ * The checkout's folder: ATLAS_EDITORIAL_DIR, else the usual place on this Mac, spelled as it really is on disk.
+ * CIV-5767 follow-up (2026-12-14): the default says "Atlas-Editorial" but the folder is "Atlas-editorial". The Mac's disk
+ * ignores case, so the drafts loaded, but the dev server's file watcher reports the real spelling, never matched a loaded
+ * module, and the drafts on 5182 stayed stale until a restart. realpathSync.native returns the on-disk spelling.
+ */
 export function editorialDir(env: NodeJS.ProcessEnv = process.env): string {
-  return resolve(env.ATLAS_EDITORIAL_DIR || EDITORIAL_DIR_DEFAULT);
+  const dir = resolve(env.ATLAS_EDITORIAL_DIR || EDITORIAL_DIR_DEFAULT);
+  return existsSync(dir) ? realpathSync.native(dir) : dir;
 }
 
 /** Where the draft stories sit in the checkout, or null when there is no checkout. */

@@ -813,7 +813,7 @@ describe('#1322: Overnight counts only service that runs through the night, by t
     expect(passes(r, route, day)).toBe(true);
   });
   it('LA Metro 105: night service on part of the route (the Vernon owl) runs Overnight, as on the Night Service page', async () => {
-    const r = await run('lacmta-105-weekday');
+    const r = await run('lacmta-105');
     expect(row(r, '105', 'Weekday').routeRunsByPeriod.overnight).toBe(true);
     expect(passes(r, '105', 'Weekday')).toBe(true);
   });
@@ -978,7 +978,7 @@ describe('review fixes: partial night only where night service misses the main s
     }
   });
   it('LA Metro 105: the Vernon owl stays a real part-of-route night service', async () => {
-    const r = await run('lacmta-105-weekday');
+    const r = await run('lacmta-105');
     const p = row(r, '105', 'Weekday');
     expect([p.stretchNight60, p.stretchNightPartial60]).toEqual([true, true]);
   });

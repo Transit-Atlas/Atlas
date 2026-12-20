@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DRAWN_ROUTE_LAYERS, queryDrawnRouteFeatures } from '../drawnRoutes';
+import { PART_PERIOD_ROUTES_LAYER } from '../routeStyle';
 
 /** Every other layer the map adds, and why it is not a drawn route line (CIV-989). A new layer fails until it is sorted. */
 const NOT_DRAWN_ROUTES: Record<string, string> = {
@@ -21,7 +22,7 @@ const NOT_DRAWN_ROUTES: Record<string, string> = {
 const MAP_DIR = resolve(__dirname, '..');
 const layerIds = () => {
   const files = [...readdirSync(MAP_DIR).filter(f => /\.tsx?$/.test(f)).map(f => join(MAP_DIR, f)), resolve(MAP_DIR, '../MapCanvas.tsx')];
-  return [...new Set(files.flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\bid: '([a-z0-9-]+)'/g)].map(m => m[1])))];
+  return [...new Set(files.flatMap(f => [...readFileSync(f, 'utf8').replace(/\bid: PART_PERIOD_ROUTES_LAYER\b/g, `id: '${PART_PERIOD_ROUTES_LAYER}'`).matchAll(/\bid: '([a-z0-9-]+)'/g)].map(m => m[1])))];
 };
 
 describe('drawn route layers (CIV-989)', () => {
@@ -33,7 +34,7 @@ describe('drawn route layers (CIV-989)', () => {
 
   it('counts a route drawn only by a segment layer, and skips hidden layers and zero-opacity lines (#1090)', () => {
     const feature = (layer: string, routeId: string, opacity = 1) => ({ layer: { id: layer, paint: { 'line-opacity': opacity } }, properties: { routeId } });
-    const rendered = [feature('routes-layer', 'a'), feature('frequency-qualifying-segments-layer', 'purple'), feature('overview-routes-layer', 'faded', 0)];
+    const rendered = [feature('routes-layer', 'a'), feature('frequency-qualifying-segments-layer', 'purple'), feature('overview-routes-layer', 'faded', 0), feature('part-period-routes-layer', 'part-of-the-time', 0.8)];
     const map = {
       getLayer: (id: string) => id !== 'night-service-routes-layer',
       getLayoutProperty: (id: string) => (id === 'frequent-service-routes-layer' ? 'none' : 'visible'),
@@ -44,6 +45,6 @@ describe('drawn route layers (CIV-989)', () => {
         return rendered.filter(f => opts.layers.includes(f.layer.id));
       },
     };
-    expect(queryDrawnRouteFeatures(map as any).map(f => f.properties.routeId)).toEqual(['a', 'purple']);
+    expect(queryDrawnRouteFeatures(map as any).map(f => f.properties.routeId)).toEqual(['a', 'purple', 'part-of-the-time']);
   });
 });

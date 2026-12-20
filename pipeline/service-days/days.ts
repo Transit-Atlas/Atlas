@@ -33,6 +33,19 @@ export const MIN_CYCLE_WEEKS_EACH = 2;
 export const PERIOD_LOOK_WEEKS = 4;
 /** #2093: the fewest weeks of the anchor's own calendar.txt rows that narrow a period's vote to them (anchorBlockWeeks). */
 export const MIN_BLOCK_WEEKS = 2;
+/**
+ * A day is thin (a holiday) when it has under this share of its busiest same-weekday trips nearby: the #742 holiday-week
+ * move (transit-calendar.ts) and the anchor-week holiday skip (CIV-5981, anchorWeek.ts) both read it.
+ */
+export const HOLIDAY_WEEK_TRIP_SHARE = 0.5;
+/**
+ * CIV-6050: the one switch for the week the live map reads (Ryan, 2026-12-15, "Show what's running that week"). 'running':
+ * the week running on the anchor, as it runs (runningWeekOf). 'usual': the voted week (pickServiceWeek), as before and as
+ * History always reads.
+ */
+export const MAP_WEEK: 'running' | 'usual' = 'running';
+/** Weeks looked at on each side of the week checked for holidays. */
+export const HOLIDAY_WEEK_WINDOW = 4;
 
 
 // Date math in UTC epoch days, so the result does not depend on the machine's time zone.
@@ -55,6 +68,14 @@ export function dayIndex(day: number): number {
  */
 export function serviceAnchor(runDateYmd: string = pipelineRunDateYmd()): string {
   return ymdOf(dayNumber(runDateYmd) + 1);
+}
+
+/**
+ * CIV-6050: the day the map's week is read from. The running week is the run's own day's, never one that hasn't started: from
+ * the day after, a Sunday run would read the week starting Monday. The usual week keeps serviceAnchor.
+ */
+export function mapAnchor(running: boolean = MAP_WEEK === 'running', runDateYmd: string = pipelineRunDateYmd()): string {
+  return running ? runDateYmd : serviceAnchor(runDateYmd);
 }
 
 /** A calendar.txt row as the readers keep it: its service, day range and weekday flags. */

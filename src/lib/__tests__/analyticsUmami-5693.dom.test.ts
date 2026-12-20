@@ -1,5 +1,5 @@
 // Run on a deployed hostname; jsdom defaults to localhost, which analytics skips.
-// @vitest-environment-options {"url": "https://transitatlas.fyi/"}
+// @vitest-environment-options {"url": "https://www.transitatlas.fyi/"}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('trackEvent sends to Umami (CIV-5693)', () => {

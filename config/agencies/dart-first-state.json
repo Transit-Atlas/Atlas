@@ -47,8 +47,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -65,5 +64,6 @@
     "url": "https://www.dartfirststate.com/RiderInfo/Routes/",
     "attribution": "none",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "a57865f68b2dd9e6"
 }

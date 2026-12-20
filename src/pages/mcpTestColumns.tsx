@@ -1,3 +1,4 @@
+import { searchFinds } from '../../shared/searchFold';
 import type { ReactNode } from 'react';
 import { figureColumn, mutedCell, nameColumn, type DataTableColumn } from '../components/ui/DataTable';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
@@ -63,10 +64,7 @@ export const questionTableRows = (rows: readonly TallyQuestionRow[]): QuestionTa
 export const recentQuestionRows = (rows: readonly TallyQuestionRow[], n: number): QuestionTableRow[] =>
   questionTableRows(rows).sort((a, b) => b.lastAsked.localeCompare(a.lastAsked)).slice(0, n);
 /** CIV-5772: the Questions page's search: a question's ID, its words or its area hold the text. */
-export const questionMatches = (r: TallyQuestionRow, text: string) => {
-  const q = text.trim().toLowerCase();
-  return !q || [r.id, r.text, r.area].some(x => x.toLowerCase().includes(q));
-};
+export const questionMatches = (r: TallyQuestionRow, text: string) => searchFinds(text, [r.id, r.text, r.area]);
 const QC = C.questions;
 const core = (key: string) => coreTestColumns<QuestionTableRow>().find(c => c.key === key)!;
 export const questionColumns: DataTableColumn<QuestionTableRow>[] = [

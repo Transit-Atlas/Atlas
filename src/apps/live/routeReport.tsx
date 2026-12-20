@@ -12,7 +12,7 @@ import { useLiveGaps } from '../../hooks/useLiveGaps';
 import { liveRouteTitleLabel } from '../../lib/liveReportData';
 import { RouteTitleName } from '../../components/RouteRowName';
 import DevHint from './components/DevHint';
-import { nameCase } from '../../../shared/format';
+import { tidyStopName } from '../../../shared/liveStopName';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { KpiRow } from './LiveDashboardView';
 import ArrowLink from '../../components/ui/ArrowLink';
@@ -36,7 +36,7 @@ const NAME_KEYS = new Set(['name', 'fromName', 'toName']);
 /** Big per-stop number tables that hold no names, left alone. */
 const NO_NAMES = new Set(['stopHours', 'segmentLines']);
 const niceDeep = (x: unknown, key = ''): unknown => {
-  if (typeof x === 'string') return NAME_KEYS.has(key) ? nameCase(x, 'liveStop') : x;
+  if (typeof x === 'string') return NAME_KEYS.has(key) ? tidyStopName(x) : x;
   if (Array.isArray(x)) return x.map(v => niceDeep(v, key));
   if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, NO_NAMES.has(k) ? v : niceDeep(v, k)]));
   return x;
@@ -98,7 +98,7 @@ export function DataUpTo({ dates, route = '', pill = false }: { dates: readonly 
   const text = `Data up to ${dateRange(last, last)}`;
   if (pill) {
     return (
-      <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} {...(f.stale ? { role: 'status', title: f.text } : {})}>
+      <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} cursor-default`} {...(f.stale ? { role: 'status', title: f.text } : {})}>
         <span className={MAP_BADGE_LABEL}>{text}</span>
       </div>
     );

@@ -43,6 +43,13 @@ if [ "$rc" != 0 ]; then
   fi
 fi
 
+# Step 1b (CIV-6058): what the merge's commit-msg hook would refuse (an MCP pin changed with no reason, by commit), which
+# the cloud's checking merges skip.
+if ! why="$(merge_refusal "$before" "$tip" "$(merge_message "$branch" "$civ" "" "" "$tip")")"; then
+  echo "FAIL: the merge of $branch into main $(git rev-parse --short "$before") would be refused:"; printf '%s\n' "$why"
+  exit 1
+fi
+
 # Step 2: the cloud run. The tag needs only main and the branch tip in its history; the cloud makes the real merge.
 commit="$(git commit-tree "$before^{tree}" -p "$before" -p "$tip" -m "As-merge check of $branch ($civ)")" || exit 2
 name="check/$(printf '%s' "$civ" | tr 'A-Z' 'a-z')-asmerge-$(git rev-parse --short=7 "$tip")-$(date +%s)"
@@ -50,14 +57,16 @@ trap 'git tag -d "$name" >/dev/null 2>&1' EXIT
 cloud_run_tag "$name" "base=$before"$'\n'"merge=$tip $branch $civ" "$commit" || exit $?
 
 # Step 3: the result (merge-check-cloud.sh: "pass 0", "fail 0 <check>", "stop <reason>", "tree <sha>").
-verdict=""
+verdict="" why=""
 while read -r kind a rest; do
   case "$kind" in
     pass) verdict="PASS: $branch ($(git rev-parse --short "$tip")) passes every merge check on main $(git rev-parse --short "$before")" ;;
     fail) verdict="FAIL: $branch fails $rest when merged into main $(git rev-parse --short "$before")" ;;
     stop) verdict="STOPPED: $a $rest" ;;
+    log) why="$why  $rest"$'\n' ;;
   esac
 done < "$CLOUD_RESULT"
 rm -rf "$(dirname "$CLOUD_RESULT")"
 echo "${verdict:-STOPPED: the run gave no verdict} ($CLOUD_URL)"
+printf '%s' "$why"
 case "$verdict" in PASS:*) exit 0 ;; FAIL:*) exit 1 ;; *) exit 5 ;; esac

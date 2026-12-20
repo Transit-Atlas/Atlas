@@ -1,0 +1,34 @@
+{
+  "slug": "transcollines",
+  "officialName": "Transcollines",
+  "displayArea": "Les Collines-de-l'Outaouais",
+  "websiteUrl": "https://transcollines.ca/",
+  "dataLicense": {
+    "url": "https://github.com/transcollines/GTFS/blob/master/LICENCE.MD",
+    "attribution": "required",
+    "name": "Transcollines open data licence",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Quebec",
+  "shows": "mac",
+  "center": [
+    45.5465,
+    -75.8232
+  ],
+  "bbox": [
+    45.4073,
+    -77.0765,
+    45.9196,
+    -75.6176
+  ],
+  "feedUrl": "https://github.com/transcollines/gtfs/raw/master/transcollines-qc-ca.zip",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-739/latest.zip",
+  "timezone": "America/Montreal",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  }
+}

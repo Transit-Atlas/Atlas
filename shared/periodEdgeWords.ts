@@ -7,8 +7,9 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, type PeriodKey } from './config';
 import { headwayPeriodShape } from './headwayText';
-import { clockTime } from './timeText';
-import { ON_PART_OF_ROUTE } from './noticeCopy';
+import { clockTime, timeRange } from './timeText';
+import { joinList } from './overflowText';
+import { ON_PART_OF_ROUTE, stopRunsOnlyText } from './noticeCopy';
 import { type PeriodEdge as SharedPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch, tailStretches } from './measuringStop';
 
@@ -132,30 +133,51 @@ export type PeriodEdge = SharedPeriodEdge & { partOfRoute?: boolean };
 /**
  * CIV-5882 (Ryan, 2026-12-15, picked 1: "1 and next", "it's not every 38 minutes"): a slow start whose slow part is exactly one wait
  * (one bus, then the steady service from `from`: Spokane 25 weekday AM peak, 6:00, 6:38, then every 15) reads the steady spacing
- * from when it starts, after the one earlier bus: "Starts at 6:00 AM, then every 15 min from 6:38 AM". The bus before `from` leaves `before` minutes earlier; where that bus is
+ * from when it starts, after the one earlier bus: "At 6 AM, then every 15 min from 6:38 AM". The bus before `from` leaves `before` minutes earlier; where that bus is
  * less than one more such wait after the part of the day starts, no second slow wait fits before it. A longer slow part
  * (several buses about every 11 before 7:12 AM, TransLink 99) keeps CIV-3135's "every 11 min, then every 6 from 7:12 AM".
  */
-export function oneSlowWait(edge: { from?: number; before?: number }): boolean {
-  if (edge.from == null || edge.before == null) return false;
+export function oneSlowWait(edge: { from?: number; before?: number; early?: readonly number[] }): boolean {
+  // CIV-6272: waits that differ (255 min, then 30) pass the time test below with two buses before `from`; the pipeline lists them.
+  if (edge.from == null || edge.before == null || edge.early) return false;
   const period = (Object.keys(PERIOD_MINUTES) as PeriodKey[]).find(k => edge.from! > PERIOD_MINUTES[k].start && edge.from! < PERIOD_MINUTES[k].end);
   return period != null && edge.from - edge.before - PERIOD_MINUTES[period].start < edge.before;
 }
 
+/**
+ * The earlier buses an edge's words name, in minutes after midnight: the one before a single slow wait (CIV-5882), or all of those
+ * the pipeline lists (`early`, CIV-6272: "At 9:05 AM and 1:20 PM, then every 15 min from 1:50 PM"). Null where the words name none.
+ * All, not two: "every 257 min, then every 17 from 2:10 PM" would be buses at 9:13, 9:33 and 9:53 AM (Staten Island S59).
+ * Past MAX_EARLY_BUSES_NAMED the words count them instead (earlyBusesText).
+ */
+export function earlyBusesNamed(edge: PeriodEdge): readonly number[] | null {
+  if (oneSlowWait(edge)) return [edge.from! - edge.before!];
+  return edge.from != null && edge.early?.length ? edge.early : null;
+}
+
+/** CIV-6272 (Ryan, 2026-12-16: "I think 3 should be the max we list like that though"): the most early buses named one by one. */
+const MAX_EARLY_BUSES_NAMED = 3;
+
+/** "At 9:05 AM and 1:20 PM", or past three the kept row's words with the first and last bus's own times: "5 trips from 9:04 AM–12:24 PM" (Beeline 20). */
+const earlyBusesText = (early: readonly number[]): string => (early.length > MAX_EARLY_BUSES_NAMED
+  ? stopRunsOnlyText(timeRange(early[0], early[early.length - 1]), early.length)
+  : `At ${joinList(early.map(t => clockTime(t)))}`);
+
 /** "every 30 min until 5:55 PM" / "every 9 min from 7:17 AM" for one edge. */
 export function periodEdgeText(edge: PeriodEdge): string {
-  const one = oneSlowWait(edge);
+  const early = earlyBusesNamed(edge);
   const shape = headwayPeriodShape({
     from: edge.from != null ? clockTime(edge.from) : undefined,
     until: edge.until != null ? clockTime(edge.until) : undefined,
     every: edge.every,
     then: edge.then,
     thenGap: edge.thenGap,
-    before: one ? undefined : edge.before,
+    before: early ? undefined : edge.before,
   });
   // CIV-5882 (Ryan: "But then it doesn't say there is a first trip before 6:38"): the one earlier bus is named, at the time it
-  // leaves (`before` minutes before `from`): "Starts at 6:00 AM, then every 15 min from 6:38 AM".
-  const text = one ? `Starts at ${clockTime(edge.from! - edge.before!)}, then ${shape}` : shape;
+  // leaves (`before` minutes before `from`): "At 6 AM, then every 15 min from 6:38 AM".
+  // Never "Starts at": the bus is the first one in this part of the day, not always the day's (Spokane 25 runs from 5:20 AM).
+  const text = early ? `${earlyBusesText(early)}, then ${shape}` : shape;
   return edge.partOfRoute ? `${text} ${ON_PART_OF_ROUTE}` : text;
 }
 

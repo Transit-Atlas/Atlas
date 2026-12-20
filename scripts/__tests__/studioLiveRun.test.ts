@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LIVE_MIN_HEALTHY_DAYS_PER_WEEK } from '../../shared/rules/live';
 import type { LiveV3 } from '../../shared/liveDashboard';
+import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import { STUDIO_LIVE_KEEP_RUNS, acceptStudioLiveBuild, goodDaysByWeek, nextStudioLivePointer, runsToPrune, studioLiveRunPrefix } from '../studioLiveRun';
 
 // CIV-2077: Studio's Live files rebuild daily in the cloud, with the two checks from docs/operations/LIVE_ANALYSIS.md.
@@ -65,7 +66,7 @@ describe('the cloud script (public repository)', () => {
   // only these counts; anything else (a slug, route, reason or error message) must go to the private log.
   const COUNTS = new Set(['++agenciesDone',
     // CIV-3866: the daily watch's totals (names only in the private log).
-    'staleCount', 'thinCount', 'collapsedCount', 'healthWritten', 'minutes()', 'fileCount', 'thin', 'failed', 'stale.length',
+    'staleCount', 'neverBuiltCount', 'thinCount', 'collapsedCount', 'healthWritten', 'minutes()', 'fileCount', 'thin', 'failed', 'stale.length',
     'Object.keys(built).length', 'Object.keys(pointer.agencies).length',
     // #1789 (CIV-2907): the partway-start totals; the per-agency lines go to the private log.
     'partwayTotal.runs', 'partwayTotal.starts', 'partway.size',
@@ -132,7 +133,7 @@ describe('the cloud script (public repository)', () => {
     const fn = watch.slice(watch.indexOf('export function watchReport'));
     const exprs = [...fn.matchAll(/\$\{([^}]*)\}/g)].map(m => m[1].trim());
     expect(exprs.length).toBeGreaterThan(4);
-    for (const e of exprs) expect(/^(r\.(stale|recording|thin|recorders|day|runUrl|namesKey)|collapsed|STUDIO_LIVE_STALE_DAYS|MATCH_BASELINE_DAYS)$/.test(e) || /^r\.namesKey \?/.test(e), e).toBe(true);
+    for (const e of exprs) expect(/^(r\.(stale|recording|thin|recorders|day|runUrl|namesKey)|collapsed|neverBuilt|STUDIO_LIVE_STALE_DAYS|MATCH_BASELINE_DAYS)$/.test(e) || /^r\.namesKey \?/.test(e), e).toBe(true);
     expect(src).toMatch(/Bucket: PRIVATE, Key: healthKey\(slug\)/);
     expect(src).toMatch(/if \(!dryRun\) for \(const \[slug, rows\] of healthBySlug\)/);
     expect(src).toMatch(/if \(!dryRun\) \{\n\s*writeFileSync\(join\(work, 'watch\.md'\)/);
@@ -143,18 +144,23 @@ describe('the cloud script (public repository)', () => {
     expect(src).toMatch(/startsWith\('studio-live\/runs\/'\)/);
   });
 
-  it('the workflow uploads no artifact, saves no cache, and schedules only behind STUDIO_LIVE_DAILY', () => {
+  it('the workflow uploads no artifact, saves no cache (CIV-6350: restores only the Live refresh archive), and schedules only behind STUDIO_LIVE_DAILY', () => {
     const wf = readFileSync(resolve(__dirname, '../../.github/workflows/studio-live-refresh.yml'), 'utf8');
-    expect(wf).not.toMatch(/upload-artifact|actions\/cache/);
-    expect(wf).toMatch(/github\.event_name != 'schedule' \|\| vars\.STUDIO_LIVE_DAILY == '1'/);
+    expect(wf).not.toMatch(/upload-artifact|actions\/cache\/save|actions\/cache@/);
+    // CIV-6350: it may restore only live-report-refresh.yml's archive cache (positions the public refresh already fetched).
+    expect([...wf.matchAll(/uses: actions\/cache\/restore@\S+\n\s+with:\n\s+path: (.+)/g)].map(m => m[1])).toEqual(['${{ runner.temp }}/live-data/archive']);
+    expect(wf).toContain("(github.event_name != 'schedule' && !inputs.scheduled) || vars.STUDIO_LIVE_DAILY == '1'");
     expect(wf).toMatch(/refs\/heads\/main/);
   });
 
   it('a backup schedule runs only when the day\'s refresh hasn\'t succeeded yet (CIV-2177)', () => {
     const wf = readFileSync(resolve(__dirname, '../../.github/workflows/studio-live-refresh.yml'), 'utf8');
-    expect([...wf.matchAll(/^\s+- cron: '([^']+)'/gm)].map(m => m[1])).toEqual(['47 11 * * *', '47 14 * * *', '47 19 * * *']);
+    // CIV-6370: the Cloudflare cron starts it at 11:50, 14:50 and 19:50 UTC as a scheduled run, after the Live report's :20.
+    expect(wf).not.toMatch(/^\s+- cron:/m);
+    expect(TIMED_JOBS.find(j => j.workflow === 'studio-live-refresh.yml')).toMatchObject({ minute: 50, hours: [11, 14, 19], inputs: { mode: 'publish', scheduled: 'true' } });
+    expect(wf).toContain('if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$SCHEDULED" != "true" ]; then');
     // #1807: a dry run runs the same job, so only a run titled as a publish counts.
-    expect(wf).toContain("scripts/ci/refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' 'Every agency built' || true");
+    expect(wf).toContain("scripts/ci/refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' \"Today's refresh is done\" || true");
     expect(wf).toContain("run-name: Studio Live refresh (${{ github.event_name == 'schedule' && 'publish' || inputs.mode }})");
     expect(wf).toMatch(/  studio-live:\n    needs: gate\n    if: needs\.gate\.outputs\.run == 'true' && /);
   });

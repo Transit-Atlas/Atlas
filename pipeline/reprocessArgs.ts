@@ -3,7 +3,7 @@
  * reprocess-derived-artifacts picks up, and the --include-*, --skip-slug and country-launch argument rules.
  */
 import { COUNTRY_LAUNCH_FLAG, isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
-import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
+import { agencyInPublicRelease, type ShowsEntry } from '../shared/agencyShows.js';
 
 export interface ReprocessCandidate extends ShowsEntry {
   pmtilesPending?: boolean;
@@ -22,7 +22,7 @@ export interface ReprocessCandidate extends ShowsEntry {
  */
 export function isReprocessTarget(agency: ReprocessCandidate, options: { includeHidden?: boolean; includeUnrefreshed?: boolean } = {}): boolean {
   return !agency.pmtilesPending
-    && (agencyShowsPublicly(agency) || options.includeHidden === true)
+    && (agencyInPublicRelease(agency) || options.includeHidden === true)
     && !agency.staged
     && (!!agency.lastFeedExpiry || !!agency.lastRefreshedAt || options.includeUnrefreshed === true);
 }

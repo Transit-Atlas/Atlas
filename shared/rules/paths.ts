@@ -129,10 +129,8 @@ export const ANALYTICS_PATH = '/internal/analytics';
 export const BUILD_STATS_PATH = '/internal/build-stats';
 /** CIV-5123: every study and dataset, from the Atlas-Internal and Atlas-Editorial indexes (dev server only). */
 export const INTERNAL_RESEARCH_PATH = '/internal/research';
-/** CIV-5327: every feature, where it shows today and where the plan puts it (dev server only). */
-/** CIV-5786: the old address of the Roadmap page (it was "Features"); it redirects to INTERNAL_ROADMAP_PATH. */
+/** CIV-6110: the deleted feature inventory page's addresses (Roadmap, and Features before it); both redirect to /internal. */
 export const INTERNAL_FEATURES_PATH = '/internal/features';
-/** CIV-5786 (Ryan picked 1: "rename to Roadmap, in its own Planning section"): the feature inventory and plan page. */
 export const INTERNAL_ROADMAP_PATH = '/internal/roadmap';
 
 /** The map's address parameter that opens an agency card (`/?operator=<slug>`); shareUrlState.ts re-exports it (CIV-1783). */
@@ -150,6 +148,9 @@ export const MCP_ORIGIN = 'https://mcp.transitatlas.fyi';
 export const MCP_WORKERS_DEV_ORIGIN = 'https://atlas-studio-mcp.rhanna-334.workers.dev';
 /** The read-only live-vehicles Worker's address (workers.dev). shared/liveCloud.ts re-exports it as LIVE_CLOUD_ORIGIN. */
 export const LIVE_READ_ORIGIN = 'https://atlas-live-read.rhanna-334.workers.dev';
+/** CIV-6007: the test copy of the site on Cloudflare (workers/atlas-site-test), and where it passes the map data through. */
+export const SITE_TEST_ORIGIN = 'https://atlas-site-test.rhanna-334.workers.dev';
+export const SITE_TEST_DATA_PATH = '/atlas-data';
 
 /** The public data bucket's origin, and the beta bucket's (the defaults when no env setting names another). */
 export const DEFAULT_R2_PUBLIC_URL = 'https://data.transitatlas.fyi';

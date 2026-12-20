@@ -5,11 +5,12 @@ import { useUrlPathname } from './hooks/useUrlPathname';
 import ModeUnavailableNote from './components/ModeUnavailableNote';
 import { MAP_STATUS_SLOT, TRANSITION_BASE, TRANSITION_SLOW, Z_MAP_OVERLAY, Z_PANEL } from './styles';
 import { R2_PUBLIC_URL, FEATURES, FEATURE_ROUTES, ATLAS_MODE } from '../shared/config';
-import { loadAgencyCatalog, withArtifactUrls } from './hooks/useAgencies';
+import { loadAgencyCatalog, withArtifactUrls, type AgenciesLoadState } from './hooks/useAgencies.ts';
 import { useGroupSqueezed } from './hooks/useGroupSqueezed';
 import { isAgencyVisibleInBrowser } from '../shared/agencyVisibility';
 import { withoutLongEnded } from '../shared/feedAvailability';
 import { LIVE_AGENCY_COUNT, LIVE_AGENCY_SLUGS } from '../shared/livePollingConfig';
+import { ELIGIBLE_SLUGS } from './apps/live/liveVehicles/constants';
 import { findSeoRoute } from '../shared/seo';
 import { PageTitle } from './components/ui/PageTitle';
 const Interval = React.lazy(() => import('./apps/Interval'));
@@ -27,7 +28,7 @@ const LiveVehicles = React.lazy(() => import('./apps/live/LiveVehicles'));
 const Studio = import.meta.env.DEV ? React.lazy(() => import('./apps/studio/Studio')) : () => null;
 import { COMPARE_PATH, isAppGated, isCompareGated, type AppId } from '../shared/appGate';
 import { DRAFT_MAP_VIEWS, draftMapPanel } from './apps/researchDrafts';
-import { studioPageOwnsMap } from '../shared/studioAgencies';
+import { parseStudioPath, studioPageOwnsMap } from '../shared/studioAgencies';
 import { getSavedStudioAgency } from './utils/studioAgency';
 import { useSidebarAnchor } from './hooks/useSidebarAnchor';
 const InfoPanel = React.lazy(() => import('./components/InfoPanel'));
@@ -38,9 +39,9 @@ import { historyAgencyToOpen, historyRouteSearchPlaceholder } from './utils/hist
 import { useHistoryRouteLink } from './hooks/useHistoryRouteLink';
 import { type HistoryView } from '../shared/historyYearMap';
 import { encodeHistoryView, historyDayPickerShown, historyDefaultView, historyEffectiveView, historyPeriodSetting, parseHistoryView } from './utils/historyViewUrl';
-import { NOW_PERIOD, useNowPeriod } from './utils/nowPeriod';
+import { NOW_PERIOD, nowPeriodOrAll, useNowDay, useNowPeriod } from './utils/nowPeriod';
 import type { TimePeriod } from './hooks/useIntervalStats';
-import { openingDay, saveDayPref } from './utils/openingDay';
+import { openingDay, openingDaySource, saveDayPref } from './utils/openingDay';
 import historyAgencyList from '../shared/data/history-agencies.json';
 import ErrorBoundary from './components/ErrorBoundary';
 import LiveOffNotice from './components/LiveOffNotice';
@@ -48,7 +49,7 @@ import ResearchInfo, { ResearchZoomInCard } from './components/ResearchInfo';
 import { FREQUENT_INFO_HEADING, frequentRuleText } from '../shared/researchRules';
 import { type DayType } from '../shared/dayTypes';
 import { syncUrlParams } from '../shared/syncUrlParams';
-import { APP_URL, FREQUENT_URL, MAP_URL, NIGHT_URL, currentSearch, linkUpdate, readLink, readUrlParam, urlParamUpdate } from '../shared/urlSchema';
+import { APP_URL, FREQUENT_URL, HISTORY_VIEW_URL, MAP_URL, NIGHT_URL, currentSearch, linkUpdate, readLink, readUrlParam, urlParamUpdate } from '../shared/urlSchema';
 import { AGENCY_CARD_PARAM, parseAgencyCardParam } from '../shared/shareUrlState';
 import AppUpdateBanner from './components/AppUpdateBanner';
 import { readSlowPromptAnswered, rememberSlowPromptAnswered, type SlowPromptChoice } from './components/SlowConnectionPrompt';
@@ -74,6 +75,7 @@ import { useAppSettings } from './appView/useAppSettings';
 import { useBustangView } from './appView/useBustangView';
 import { AppProviders } from './appView/AppProviders';
 import { AppHeaderBar } from './appView/AppHeaderBar';
+import type { SettingsSection } from './components/Interval/FilterPanel';
 import { MapRoutesProvider, type MapRoutes } from './context/MapRoutes';
 
 /** Re-exported: the many files that import Agency from App keep working. */
@@ -141,7 +143,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
       .map(withArtifactUrls),
     [catalogAgencies, onDemandData.index, onDemandData.geometries],
   );
-  const [agenciesLoadState, setAgenciesLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [agenciesLoadState, setAgenciesLoadState] = useState<AgenciesLoadState>('loading');
   // History-eligible agencies come from the small committed list build-history writes, so the History tab
   // doesn't wait on (or download) the multi-megabyte history-config.json.
   const historyAgencySlugs = useMemo<Set<string> | null>(
@@ -167,6 +169,10 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [pendingHistoryRoute, setPendingHistoryRoute] = useState<{ slug: string; routeShortName: string } | null>(null);
   const [headerPortalEl, setHeaderPortalEl] = useState<Element | null>(null);
   const headerPortalRef = useCallback((el: HTMLDivElement | null) => { setHeaderPortalEl(el); }, []);
+  // The shared bar's Settings slot and Studio's published Settings sections for the one gear (HeaderControls).
+  const [settingsPortalEl, setSettingsPortalEl] = useState<Element | null>(null);
+  const settingsPortalRef = useCallback((el: HTMLDivElement | null) => { setSettingsPortalEl(el); }, []);
+  const [studioSettingsSections, setStudioSettingsSections] = useState<readonly SettingsSection[]>([]);
   // Interval renders its Compare app tab here, beside History and Live.
   const [viewTabsPortalEl, setViewTabsPortalEl] = useState<Element | null>(null);
   const viewTabsPortalRef = useCallback((el: HTMLDivElement | null) => { setViewTabsPortalEl(el); }, []);
@@ -207,6 +213,10 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const handleHistoryRouteClick = useCallback((slug: string, routeShortName: string) => { setPendingHistoryRoute({ slug, routeShortName }); }, []);
   const handleAgencyCardClose = useCallback(() => setSelectedAgencySlug(null), []);
   const handlePendingHandled = useCallback(() => setPendingLiveRoute(null), []);
+  // CIV-6092: a stop picked on Live's vehicle card opens as a map stop click opens its stop (the main map's selection).
+  const [liveStopRequest, setLiveStopRequest] = useState<{ compositeId: string } | null>(null);
+  const handleLiveStopClick = useCallback((compositeId: string) => setLiveStopRequest({ compositeId }), []);
+  const handleLiveStopHandled = useCallback(() => setLiveStopRequest(null), []);
   const handleNightPendingHandled = useCallback(() => setPendingNightRoute(null), []);
   const [pendingBustangRoute, setPendingBustangRoute] = useState<{ slug: string; routeId: string } | null>(null);
   const handleBustangRouteClick = useCallback((slug: string, routeId: string) => { setPendingBustangRoute({ slug, routeId }); closeInfo(); }, [closeInfo]);
@@ -269,15 +279,20 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [liveMounted, setLiveMounted] = useState(false);
   const [intervalSelectionActive, setIntervalSelectionActive] = useState(false);
   const [compareActive, setCompareActive] = useState(false);
-  const [day, setDay] = useState<DayType>(() => {
-    let fromLink: DayType | undefined;
-    try { fromLink = readUrlParam(currentSearch(), MAP_URL.day); } catch {}
-    return openingDay(fromLink);
+  const [dayLink] = useState<DayType | null | undefined>(() => {
+    try { return readUrlParam(currentSearch(), MAP_URL.day); } catch { return undefined; }
   });
+  const [day, setDay] = useState<DayType>(() => openingDay(dayLink));
+  // The day is claimed when it came from the link or the saved day (CIV-1433: both stay), or once picked this
+  // visit; only the free clock fallback is unclaimed, so Interval can follow the shared Now clock's day with it.
+  const [dayHeld, setDayHeld] = useState(() => openingDaySource(dayLink) !== 'clock');
+  const setDayPicked = useCallback((d: DayType) => { setDayHeld(true); setDay(d); }, []);
 
   const [layers, setLayers] = useState<Record<string, GeoJSON.FeatureCollection>>({});
   const [viewportAgencySlugs, setViewportAgencySlugs] = useState<string[]>([]);
   const [centreAgencySlugs, setCentreAgencySlugs] = useState<string[]>([]);
+  // The shared Now clock's zone, reported by the map (Interval): History's Now reads it, never the viewer's clock.
+  const [historyNowTimezone, setHistoryNowTimezone] = useState<string | null>(null);
   // CIV-5794: the routes the map's filters keep, for Studio's pages (MapRoutes).
   const [mapRoutes, setMapRoutes] = useState<MapRoutes | null>(null);
   const [userMovedMap, setUserMovedMap] = useState(false);
@@ -294,10 +309,17 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [historyView, setHistoryView] = useState<HistoryView>(() => (
     window.location.pathname.startsWith(HISTORY_PATH) ? parseHistoryView(window.location.search) : historyDefaultView()
   ));
+  // History's day is claimed on the same terms as the map's (CIV-1433, one openingDay logic): a link hday or the
+  // saved day stays, a pick this visit claims it, and only the free fallback follows the shared Now clock below.
+  const [historyDayHeld, setHistoryDayHeld] = useState(() => {
+    if (!FEATURES.historyDayPicker) return true;
+    const fromLink = window.location.pathname.startsWith(HISTORY_PATH) ? readLink(window.location.search, HISTORY_VIEW_URL).day : null;
+    return openingDaySource(fromLink) !== 'clock';
+  });
 
   // CIV-1433: with the day picker on, a day the viewer picks in History is saved as their day, as the map saves it.
   const setHistoryViewSavingDay = useCallback((next: HistoryView) => {
-    if (FEATURES.historyDayPicker && next.day !== historyView.day) saveDayPref(next.day);
+    if (FEATURES.historyDayPicker && next.day !== historyView.day) { saveDayPref(next.day); setHistoryDayHeld(true); }
     setHistoryView(next);
   }, [historyView.day]);
   // CIV-1646: an open agency whose History data has no weekend values hides the Day chip and keeps History on Weekday.
@@ -307,13 +329,22 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const [historyFollowsNow, setHistoryFollowsNow] = useState(() => (
     !window.location.pathname.startsWith(HISTORY_PATH) || historyPeriodSetting(window.location.search) === NOW_PERIOD
   ));
-  const historyPeriod = useNowPeriod(historyFollowsNow ? NOW_PERIOD : historyView.period);
+  const historySetting = historyFollowsNow ? NOW_PERIOD : historyView.period;
+  const historyClockPeriod = useNowPeriod(historySetting, historyNowTimezone);
+  const historyPeriod = nowPeriodOrAll(historySetting, historyNowTimezone, historyClockPeriod);
+  // While History's Time is Now, its unclaimed day follows the same shared clock as its period (historyNowTimezone
+  // is Interval's viewTimezone), rolled raw so a followed day is never saved as the viewer's picked day.
+  const historyClockDay = useNowDay(historyFollowsNow && !historyDayHeld && FEATURES.historyDayPicker, historyNowTimezone);
+  useEffect(() => {
+    if (!historyFollowsNow || historyDayHeld || !historyNowTimezone) return;
+    setHistoryView(prev => (prev.day === historyClockDay ? prev : { ...prev, day: historyClockDay }));
+  }, [historyFollowsNow, historyDayHeld, historyNowTimezone, historyClockDay]);
   const historyViewShown = useMemo(() => historyEffectiveView({ ...historyView, period: historyPeriod }, historyDayShown), [historyView, historyPeriod, historyDayShown]);
   const setHistoryPeriod = useCallback((period: TimePeriod) => {
     setHistoryFollowsNow(false);
     setHistoryViewSavingDay({ ...historyView, period });
   }, [historyView, setHistoryViewSavingDay]);
-  const historyPeriodNow = useMemo(() => ({ active: historyFollowsNow, pick: () => setHistoryFollowsNow(true) }), [historyFollowsNow]);
+  const historyPeriodNow = useMemo(() => ({ active: historyFollowsNow, pick: () => setHistoryFollowsNow(true), disabled: agencies.length > 0 && !historyNowTimezone }), [historyFollowsNow, agencies.length, historyNowTimezone]);
   const historyViewControl = useMemo(() => ({ view: historyViewShown, setView: setHistoryViewSavingDay, dayShown: historyDayShown, setPeriod: setHistoryPeriod, periodNow: historyPeriodNow }), [historyViewShown, setHistoryViewSavingDay, historyDayShown, setHistoryPeriod, historyPeriodNow]);
   const handleUserMoveMap = useCallback(() => setUserMovedMap(true), []);
   const [frequentLink] = useState(() => readLink(currentSearch(), FREQUENT_URL));
@@ -388,7 +419,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const showLiveControl = FEATURES.live && !inStudio;
   // "Here" is the city at the map's centre right now: not every layer ever loaded, and not every agency whose wide area
   // touches the screen. Panning from a city with data to one without dims the tabs again, and back.
-  const liveHere = inLive || centreAgencySlugs.some(slug => LIVE_AGENCY_SLUGS.includes(slug));
+  const liveHere = inLive || centreAgencySlugs.some(slug => ELIGIBLE_SLUGS.has(slug));
   const liveAgencyCount = LIVE_AGENCY_COUNT;
   const showHistoryControl = historyOn && !inStudio;
   const historyHere = inHistory || (historyAgencySlugs != null && (
@@ -423,8 +454,14 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     : inHistory ? (historyOpenAgencyName ? historyRouteSearchPlaceholder(historyOpenAgencyName) : HISTORY_AGENCY_SEARCH_PLACEHOLDER)
     : inNight ? SEARCH_NIGHT_PLACEHOLDER
     : inBustang ? SEARCH_BUSTANG_PLACEHOLDER
-    : inStudio ? SEARCH_ROUTES_PLACEHOLDER
+    // CIV-6048: Studio's Live finds a vehicle by its number too (CIV-6001), so its box says what main Live's says.
+    : inStudio && parseStudioPath(pathname)?.page !== 'live' ? SEARCH_ROUTES_PLACEHOLDER
     : SEARCH_VEHICLES_PLACEHOLDER;
+
+  function endSearch() {
+    setQuery('');
+    setSearchFocused(false);
+  }
 
   function handleSearchClear() {
     setQuery('');
@@ -555,7 +592,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         showHistoryControl={showHistoryControl} historyExploreAgencyCount={historyExploreAgencyCount} historyHere={historyHere}
         compareOn={compareOn} showCompareControl={showCompareControl} viewTabsPortalRef={viewTabsPortalRef} appLinksRef={appLinksRef}
         appLinksOpen={appLinksOpen} setAppLinksOpen={setAppLinksOpen} moreMenuPortalRef={moreMenuPortalRef}
-        headerPortalRef={headerPortalRef} toggleInfo={toggleInfo}
+        headerPortalRef={headerPortalRef} settingsPortalRef={settingsPortalRef} toggleInfo={toggleInfo}
       />
       {!showSlowPrompt && <AppUpdateBanner />}
 
@@ -606,6 +643,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               onAgencyCardClose={handleAgencyCardClose}
               pendingLiveRoute={pendingLiveRoute}
               onPendingLiveRouteHandled={handlePendingHandled}
+              pendingStop={liveStopRequest}
+              onPendingStopHandled={handleLiveStopHandled}
               pendingNightRoute={pendingNightRoute}
               onPendingNightRouteHandled={handleNightPendingHandled}
               bustangView={inBustang}
@@ -619,10 +658,13 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               searchFocused={searchFocused}
               setSearchFocused={setSearchFocused}
               day={day}
-              setDay={setDay}
+              setDay={setDayPicked}
+              dayHeld={dayHeld}
+              setDayFromClock={setDay}
               onLayersChange={setLayers}
               onViewportAgencySlugsChange={setViewportAgencySlugs}
               onCentreAgencySlugsChange={setCentreAgencySlugs}
+              onNowTimezoneChange={setHistoryNowTimezone}
               onMapRoutesChange={setMapRoutes}
               onUserMoveMap={handleUserMoveMap}
               onMapDismiss={inHistory || inLive ? handleMapDismiss : undefined}
@@ -636,6 +678,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               // Studio puts its own chips and tabs in these slots (CIV-1828). CIV-5733: the map's chip row stays mounted under a
               // Studio page (folded away, `pageView`), so opening and closing a page folds the chips instead of popping them.
               headerPortalContainer={headerPortalEl}
+              settingsPortalContainer={settingsPortalEl}
+              studioSettingsSections={studioSettingsSections}
               viewTabsPortalContainer={inStudio ? null : viewTabsPortalEl}
               moreMenuPortalContainer={inStudio ? null : moreMenuPortalEl}
               onMoreMenuDone={closeAppLinks}
@@ -662,7 +706,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               // CIV-3216: Studio's cold open shows the map's own loading pill, not a card.
               <React.Suspense fallback={inStudio ? <ViewLoadingPill what={PAGE_NAMES.studio} /> : null}>
                 <MapRoutesProvider value={mapRoutes}>
-                  <Studio active={inStudio} agencyCatalog={agencies} centreSlugs={centreAgencySlugs} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} settings={studioSettings} searchBox={studioSearch} />
+                  <Studio active={inStudio} onInfoOpen={openInfo} agencyCatalog={agencies} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} onSettingsSections={setStudioSettingsSections} searchBox={studioSearch} />
                 </MapRoutesProvider>
               </React.Suspense>
             )}
@@ -673,7 +717,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
             )}
             {BustangConnections && inBustang && (
               <React.Suspense fallback={null}>
-                <BustangConnections active={inBustang} data={bustangData} day={day} setDay={setDay} within={bustangWithin} setWithin={setBustangWithin} onRouteSelect={handleBustangRouteClick} onBackToMap={() => setActiveApp('frequency')} selectionActive={intervalSelectionActive} />
+                <BustangConnections active={inBustang} data={bustangData} day={day} setDay={setDayPicked} within={bustangWithin} setWithin={setBustangWithin} onRouteSelect={handleBustangRouteClick} onBackToMap={() => setActiveApp('frequency')} selectionActive={intervalSelectionActive} />
               </React.Suspense>
             )}
             {inFrequentService && (
@@ -690,11 +734,13 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
                     active={liveShown}
                     onInfoOpen={openInfo}
                     query={deferredQuery}
+                    onSearchDone={endSearch}
                     layers={layers}
                     selectionActive={intervalSelectionActive}
                     routeRequest={liveRouteRequest}
                     dismissKey={mapDismissKey}
                     onAgencyClick={handleLiveAgencyClick}
+                    onStopClick={handleLiveStopClick}
                   />
                 </React.Suspense>
               </div>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { NOW_PERIOD, NOW_PERIOD_CHECK_MS, resolvePeriodSetting, useNowPeriod, type PeriodSetting } from '../nowPeriod';
+import { getNowDayForTimezone, NOW_PERIOD, NOW_PERIOD_CHECK_MS, resolvePeriodSetting, useNowDay, useNowPeriod, type PeriodSetting } from '../nowPeriod';
 import { HISTORY_VIEW_URL, MAP_URL, readUrlParam, urlParamUpdate } from '../../../shared/urlSchema';
 import { NOW_PERIOD_HINT, NOW_PERIOD_LABEL, nowPeriodChipLabel } from '../../../shared/noticeCopy';
 import { PERIOD_LABELS } from '../../../shared/rules/periods';
@@ -52,6 +52,9 @@ describe('the Time pickers\' Now (CIV-4422)', () => {
     expect(resolvePeriodSetting(NOW_PERIOD, 'America/Toronto', new Date('2026-12-08T05:30:00Z'))).toBe('late');
     expect(resolvePeriodSetting(NOW_PERIOD, 'America/Toronto', new Date('2026-12-08T07:30:00Z'))).toBe('overnight');
     expect(resolvePeriodSetting(NOW_PERIOD, 'America/Toronto', new Date('2026-12-08T11:30:00Z'))).toBe('amPeak');
+    // An unrecognized zone reads the viewer's clock instead of failing.
+    const at = new Date('2026-12-08T05:30:00Z');
+    expect(resolvePeriodSetting(NOW_PERIOD, 'Mars/Olympus', at)).toBe(resolvePeriodSetting(NOW_PERIOD, undefined, at));
     // And across midnight on the viewer's own clock.
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 7, 23, 59, 50));
@@ -59,6 +62,42 @@ describe('the Time pickers\' Now (CIV-4422)', () => {
     expect(result.current).toBe('late');
     act(() => { vi.advanceTimersByTime(NOW_PERIOD_CHECK_MS); });
     expect(result.current).toBe('late');
+  });
+
+  it('the Now day reads the agency clock, paired with the Now period', () => {
+    // Monday 8 AM in Auckland (NZDT, UTC+13) is Sunday 2 PM in Toronto (EST, UTC-5): the pair there is
+    // Sunday at Midday, never the viewer's Monday.
+    const at = new Date('2026-01-04T19:00:00Z');
+    expect(getNowDayForTimezone('Pacific/Auckland', at)).toBe('Weekday');
+    expect(getNowDayForTimezone('America/Toronto', at)).toBe('Sunday');
+    expect(resolvePeriodSetting(NOW_PERIOD, 'America/Toronto', at)).toBe('midday');
+  });
+
+  it('at 1 AM in Toronto the Now day is still the previous service day', () => {
+    expect(getNowDayForTimezone('America/Toronto', new Date('2026-11-14T06:00:00Z'))).toBe('Weekday');
+    expect(resolvePeriodSetting(NOW_PERIOD, 'America/Toronto', new Date('2026-11-14T06:00:00Z'))).toBe('late');
+    expect(getNowDayForTimezone('America/Toronto', new Date('2026-11-15T10:59:00Z'))).toBe('Saturday');
+    expect(getNowDayForTimezone('America/Toronto', new Date('2026-11-15T11:00:00Z'))).toBe('Sunday');
+  });
+
+  it('a followed Now day rolls at the 6 AM service-day change; an unfollowed one stays put', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-14T10:59:50Z')); // Saturday 5:59:50 AM in Toronto: still Friday's service
+    const followed = renderHook(() => useNowDay(true, 'America/Toronto'));
+    const held = renderHook(() => useNowDay(false, 'America/Toronto'));
+    expect(followed.result.current).toBe('Weekday');
+    act(() => { vi.advanceTimersByTime(NOW_PERIOD_CHECK_MS); });
+    expect(followed.result.current).toBe('Saturday');
+    expect(held.result.current).toBe('Weekday');
+  });
+
+  it('a followed Now day re-reads at once when the zone changes', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-04T19:00:00Z'));
+    const { result, rerender } = renderHook(({ tz }: { tz: string }) => useNowDay(true, tz), { initialProps: { tz: 'Pacific/Auckland' } });
+    expect(result.current).toBe('Weekday');
+    rerender({ tz: 'America/Toronto' });
+    expect(result.current).toBe('Sunday');
   });
 
   it('uses Editorial\'s words', () => {

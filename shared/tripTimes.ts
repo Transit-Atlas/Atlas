@@ -10,7 +10,8 @@
  */
 import { buildShape, projectOntoShape } from './shapeProjection.js';
 import { tripStopDelays, type ScheduledStopTime } from './stopDelay.js';
-import { serviceDayStartEpoch, gtfsTimeToSec } from './liveVehicleDelay.js';
+import { previousServiceDayStartEpoch, serviceDayStartEpoch, gtfsTimeToSec } from './liveVehicleDelay.js';
+import { tidyStopName } from './liveStopName.js';
 import type { Pattern, PositionSample } from './segmentDelay.js';
 
 /** History's vertex spacing for a pattern's shape (live-segment-delay.ts buildShape(…, 10)). */
@@ -23,8 +24,10 @@ export interface RouteTripTimes {
   route: string;
   /** Stop id → its name. */
   stops: Record<string, string>;
-  /** Shape id → the pattern: its shape's points ([lon, lat], decimated) and its stops along it ([stop id, metres]). */
-  patterns: Record<string, { dir: number; pts: [number, number][]; stops: [string, number][] }>;
+  /** Shape id → the pattern: its shape's points ([lon, lat], decimated) and its stops along it ([stop id, metres]).
+   *  `names`, where present, is this pattern's own timetable's names for stops whose name differs from `stops` above
+   *  (the newest timetable's): a pattern kept from an older timetable keeps that timetable's names. */
+  patterns: Record<string, { dir: number; pts: [number, number][]; stops: [string, number][]; names?: Record<string, string> }>;
   /** Trip id → its shape id and its stop departures ([stop id, seconds after the service day's start, timepoint 1/0]). */
   trips: Record<string, { p: string; t: [string, number, 0 | 1][] }>;
 }
@@ -88,6 +91,61 @@ export function buildRouteTripTimes(slug: string, gtfs: { routes: Row[]; trips: 
   return [...files.values()];
 }
 
+/**
+ * Several timetables' files for the same routes, oldest first, merged to one file per route. The newest timetable
+ * wins where folders clash (a trip id in two keeps the newest trip, and `stops` holds the newest names), but a trip
+ * only an older timetable has keeps that timetable's pattern and stop names: on the night a timetable changes, a
+ * vehicle still reporting its old trip id is measured against its own timetable, never the new stops under its id.
+ * A pattern the newer timetable repeats unchanged (same shape, stops and names) stays shared, so the file grows only
+ * where a pattern or a name actually changed (the older pattern under a `#n` key, and its differing names on it).
+ */
+export function mergeRouteTripTimes(folders: readonly (readonly RouteTripTimes[])[]): RouteTripTimes[] {
+  const merged = new Map<string, RouteTripTimes>();
+  // Route -> pattern key -> the stop names of the timetable that version of the pattern came from.
+  const origin = new Map<string, Map<string, Readonly<Record<string, string>>>>();
+  for (const folder of folders) for (const f of folder) {
+    const had = merged.get(f.route);
+    if (!had) {
+      merged.set(f.route, f);
+      origin.set(f.route, new Map(Object.keys(f.patterns).map(k => [k, f.stops])));
+      continue;
+    }
+    const origins = origin.get(f.route)!;
+    for (const [key, pat] of Object.entries(f.patterns)) {
+      const old = had.patterns[key];
+      if (!old) continue;
+      const sameNames = old.stops.every(([stopId]) => origins.get(key)?.[stopId] === f.stops[stopId]);
+      const samePattern = old.dir === pat.dir && JSON.stringify(old.pts) === JSON.stringify(pat.pts) && JSON.stringify(old.stops) === JSON.stringify(pat.stops);
+      if (sameNames && samePattern) continue;
+      // The older version keeps its own key; its trips follow it, and the newer pattern takes the plain key.
+      let renamed = `${key}#1`;
+      for (let n = 2; had.patterns[renamed] || f.patterns[renamed]; n++) renamed = `${key}#${n}`;
+      had.patterns[renamed] = old;
+      delete had.patterns[key];
+      for (const t of Object.values(had.trips)) if (t.p === key) t.p = renamed;
+      origins.set(renamed, origins.get(key) ?? had.stops);
+      origins.delete(key);
+    }
+    merged.set(f.route, { ...had, stops: { ...had.stops, ...f.stops }, patterns: { ...had.patterns, ...f.patterns }, trips: { ...had.trips, ...f.trips } });
+    for (const key of Object.keys(f.patterns)) origins.set(key, f.stops);
+  }
+  // Each kept older pattern carries only the names its timetable had that the file's (newest) stops no longer have.
+  for (const f of merged.values()) for (const [key, pat] of Object.entries(f.patterns)) {
+    const from = origin.get(f.route)?.get(key);
+    if (!from) continue;
+    const names: Record<string, string> = {};
+    for (const [stopId] of pat.stops) { const name = from[stopId]; if (name != null && name !== f.stops[stopId]) names[stopId] = name; }
+    if (Object.keys(names).length) pat.names = names;
+  }
+  return [...merged.values()];
+}
+
+/** A trip's stop names from its own timetable: the file's `stops` (the newest timetable), with its pattern's names over them where its timetable named a stop differently. */
+export function tripStopNames(file: RouteTripTimes, tripId: string): Record<string, string> {
+  const names = file.patterns[file.trips[tripId]?.p ?? '']?.names;
+  return names ? { ...file.stops, ...names } : file.stops;
+}
+
 const round6 = (x: number) => Math.round(x * 1e6) / 1e6;
 
 function patternOf(file: RouteTripTimes, shapeId: string): Pattern | null {
@@ -120,14 +178,38 @@ export function measureLateness(file: RouteTripTimes, tripId: string, samples: r
   const times: ScheduledStopTime[] = trip.t.map(([stopId, dep, tp]) => ({ stopId, dep, tp: tp === 1 }));
   const latest = Math.max(...samples.map(s => s.t));
   const today = serviceDayStartEpoch(latest, timeZone);
-  const best = [today, serviceDayStartEpoch(today - 3600, timeZone)]
+  const best = [today, previousServiceDayStartEpoch(today, timeZone)]
     .map(start => tripStopDelays(samples, pattern, times, start))
     .filter(rows => rows.length > 0)
     .sort((a, b) => Math.abs(a[a.length - 1].delaySec) - Math.abs(b[b.length - 1].delaySec))[0];
   if (!best) return null;
   const last = best[best.length - 1];
   return {
-    stopId: last.stopId, stopName: file.stops[last.stopId] ?? last.stopId, delaySec: Math.round(last.delaySec), leftAt: Math.round(last.t),
+    stopId: last.stopId, stopName: tripStopNames(file, tripId)[last.stopId] ?? last.stopId, delaySec: Math.round(last.delaySec), leftAt: Math.round(last.t),
     stops: best.map(r => ({ stopId: r.stopId, delaySec: Math.round(r.delaySec), leftAt: Math.round(r.t) })),
   };
+}
+
+/** A stop as the map's published stops file gives it (the shape local-api/stopNames.ts loads). */
+export interface MapStopPlace { name: string; lonLat: [number, number] | null }
+
+/**
+ * CIV-6091: a timetabled stop's name and place, without trusting a stop id across timetables.
+ * The name is the timetable's own name for the id. The map's name and place are used only when
+ * the two files agree on the id, meaning their names read alike once tidied the way the card
+ * reads stop names (tidyStopName): then the map's name is returned as Next stop reads it, with
+ * its place. Otherwise the place is null, never the map's place for a different stop that
+ * happens to carry the same id. A stop the timetable does not name (or names only by its id)
+ * gives no name, so the map's unverified name is never used alone.
+ */
+export function sameTimetableStopPlace(
+  stopId: string,
+  timetableStops: Readonly<Record<string, string>>,
+  mapPlaces: ReadonlyMap<string, MapStopPlace> | null | undefined,
+): { name: string | null; lonLat: [number, number] | null } {
+  const own = timetableStops[stopId];
+  const name = own && own !== stopId ? own : null;
+  const map = mapPlaces?.get(stopId);
+  if (name && map?.name && tidyStopName(name.trim()) === tidyStopName(map.name.trim())) return { name: map.name, lonLat: map.lonLat };
+  return { name, lonLat: null };
 }

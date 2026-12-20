@@ -15,6 +15,13 @@ describe('trip_time end dates with more than one agency', () => {
       { agency: 'Big Blue Bus', scheduleValidThrough: '2027-01-31' },
     ]);
   });
+  it("carries no older-file warning when the earliest end date is another agency's: the per-agency list is the disclosure", () => {
+    const h = tripHeader([
+      { label: 'LA Metro', scheduleEnds: '2027-06-27' },
+      { label: 'Big Blue Bus', scheduleEnds: '2027-01-31' },
+    ], read, 'Weekday');
+    expect(h).not.toHaveProperty('scheduleWarning');
+  });
   it('adds nothing for one agency (Spokane and every single-agency answer stay as they were)', () => {
     const h = tripHeader([{ label: 'Spokane Transit', scheduleEnds: '2027-01-17' }], { ...read, scheduleEnds: '2027-01-17' }, 'Weekday');
     expect(h).not.toHaveProperty('scheduleValidThroughByAgency');

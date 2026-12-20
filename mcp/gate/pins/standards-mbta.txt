@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 154,
  "pass": 32,
  "fail": 122,
@@ -280,13 +280,13 @@ ok: true
   {
    "route": "7",
    "name": "7 — City Point - Otis Street & Summer Street",
-   "why": [
-    "Midday: every 45 min (every 24 min until 10:49 AM, then every 35–45 min), not every 15 min or better",
-    "Evening: every 42 min (every 19 min until 8:01 PM, then every 36–42 min), not every 15 min or better"
-   ],
    "figures": [
     "every 24 min until 10:49 AM, then every 35–45 min",
     "every 19 min until 8:01 PM, then every 36–42 min"
+   ],
+   "why": [
+    "Midday: every 45 min (every 24 min until 10:49 AM, then every 35–45 min), not every 15 min or better",
+    "Evening: every 42 min (every 19 min until 8:01 PM, then every 36–42 min), not every 15 min or better"
    ],
    "first": "5:15 AM",
    "last": "10:26 PM",
@@ -295,13 +295,13 @@ ok: true
   {
    "route": "8",
    "name": "8 — Harbor Point - Kenmore Station",
-   "why": [
-    "Midday: every 46 min (every 46 min), not every 15 min or better",
-    "Evening: every 35 min (every 35 min), not every 15 min or better"
-   ],
    "figures": [
     "every 46 min",
     "every 35 min"
+   ],
+   "why": [
+    "Midday: every 46 min (every 46 min), not every 15 min or better",
+    "Evening: every 35 min (every 35 min), not every 15 min or better"
    ],
    "first": "5:10 AM",
    "last": "12:25 AM (after midnight)"
@@ -309,13 +309,13 @@ ok: true
   {
    "route": "10",
    "name": "10 — City Point - Arlington Station",
-   "why": [
-    "Midday: every 37 min (every 37 min), not every 15 min or better",
-    "Evening: every 31 min (every 31 min), not every 15 min or better"
-   ],
    "figures": [
     "every 37 min",
     "every 31 min"
+   ],
+   "why": [
+    "Midday: every 37 min (every 37 min), not every 15 min or better",
+    "Evening: every 31 min (every 31 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1:15 AM (after midnight)"
@@ -323,13 +323,13 @@ ok: true
   {
    "route": "11",
    "name": "11 — City Point - Chauncy Street & Summer Street",
-   "why": [
-    "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: every 61 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 40 min",
-    "Irregular"
+    "every 27 min until 9:59 PM"
+   ],
+   "why": [
+    "Midday: every 40 min (every 40 min), not every 15 min or better",
+    "Evening: every 61 min (every 27 min until 9:59 PM), not every 15 min or better"
    ],
    "first": "5:09 AM",
    "last": "1:15 AM (after midnight)"
@@ -337,13 +337,13 @@ ok: true
   {
    "route": "14",
    "name": "14 — Roslindale Square - Heath Street",
-   "why": [
-    "Midday: every 63 min (every 63 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 63 min",
-    "some trips (2), but no regular frequency"
+    "some trips (4), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 63 min (every 63 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:40 AM",
    "last": "7:10 PM",
@@ -352,12 +352,12 @@ ok: true
   {
    "route": "16",
    "name": "16 — Forest Hills Station - Andrew Station or Harbor Point",
-   "why": [
-    "Midday: every 30 min (every 14–30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 14–30 min",
     "every 15 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 14–30 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1:42 AM (after midnight)"
@@ -365,13 +365,13 @@ ok: true
   {
    "route": "17",
    "name": "17 — Fields Corner Station - Andrew Station",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 73 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 50 min until 9:47 PM"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 73 min (every 50 min until 9:47 PM), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "10:05 PM",
@@ -380,13 +380,13 @@ ok: true
   {
    "route": "18",
    "name": "18 — Ashmont Station - Andrew Station",
-   "why": [
-    "Midday: every 95 min (every 85–95 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (1), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 85–95 min",
     "some trips (1), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 95 min (every 85–95 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (1), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "6:55 AM",
    "last": "7:05 PM",
@@ -395,13 +395,13 @@ ok: true
   {
    "route": "19",
    "name": "19 — Fields Corner Station - Kenmore or Ruggles Station",
-   "why": [
-    "Midday: every 70 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "Irregular",
     "some trips (4), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 70 min (Irregular), not every 15 min or better",
+    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:50 AM",
    "last": "7:20 PM",
@@ -410,13 +410,13 @@ ok: true
   {
    "route": "21",
    "name": "21 — Ashmont Station - Forest Hills Station",
-   "why": [
-    "Midday: every 20 min (every 20 min), not every 15 min or better",
-    "Evening: every 20 min (every 20 min), not every 15 min or better"
-   ],
    "figures": [
     "every 20 min",
     "every 20 min"
+   ],
+   "why": [
+    "Midday: every 20 min (every 20 min), not every 15 min or better",
+    "Evening: every 20 min (every 20 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "12:39 AM (after midnight)"
@@ -424,13 +424,13 @@ ok: true
   {
    "route": "24",
    "name": "24 — Wakefield Avenue & Truman Parkway - Ashmont Station",
-   "why": [
-    "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: every 40 min (every 40 min), not every 15 min or better"
-   ],
    "figures": [
     "every 40 min",
     "every 40 min"
+   ],
+   "why": [
+    "Midday: every 40 min (every 40 min), not every 15 min or better",
+    "Evening: every 40 min (every 40 min), not every 15 min or better"
    ],
    "first": "5 AM",
    "last": "1:04 AM (after midnight)"
@@ -438,13 +438,13 @@ ok: true
   {
    "route": "26",
    "name": "26 — Ashmont Station - Norfolk Street Loop",
-   "why": [
-    "Midday: every 35 min (every 35 min), not every 15 min or better",
-    "Evening: every 32 min (every 32 min), not every 15 min or better"
-   ],
    "figures": [
     "every 35 min",
     "every 32 min"
+   ],
+   "why": [
+    "Midday: every 35 min (every 35 min), not every 15 min or better",
+    "Evening: every 32 min (every 32 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1:18 AM (after midnight)"
@@ -452,13 +452,13 @@ ok: true
   {
    "route": "29",
    "name": "29 — Mattapan Station - Jackson Square Station",
-   "why": [
-    "Midday: every 90 min (Irregular), not every 15 min or better",
-    "Evening: every 75 min (every 70 min), not every 15 min or better"
-   ],
    "figures": [
     "Irregular",
     "every 70 min"
+   ],
+   "why": [
+    "Midday: every 90 min (Irregular), not every 15 min or better",
+    "Evening: every 75 min (every 70 min), not every 15 min or better"
    ],
    "first": "6:20 AM",
    "last": "1 AM (after midnight)"
@@ -466,13 +466,13 @@ ok: true
   {
    "route": "30",
    "name": "30 — Mattapan Station - Forest Hills Station",
-   "why": [
-    "Midday: every 55 min (every 35–55 min), not every 15 min or better",
-    "Evening: every 42 min (every 42 min), not every 15 min or better"
-   ],
    "figures": [
     "every 35–55 min",
     "every 42 min"
+   ],
+   "why": [
+    "Midday: every 55 min (every 35–55 min), not every 15 min or better",
+    "Evening: every 42 min (every 42 min), not every 15 min or better"
    ],
    "first": "5:25 AM",
    "last": "12:35 AM (after midnight)"
@@ -480,13 +480,13 @@ ok: true
   {
    "route": "33",
    "name": "33 — River Street & Milton Street - Mattapan Station",
-   "why": [
-    "Midday: every 82 min (every 64 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 64 min",
-    "some trips (4), but no regular frequency"
+    "some trips (5), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 82 min (every 64 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:12 AM",
    "last": "7:50 PM",
@@ -495,13 +495,13 @@ ok: true
   {
    "route": "34",
    "name": "34 — Dedham Mall - Forest Hills Station",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 29 min (every 29 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 29 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 29 min (every 29 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1:35 AM (after midnight)"
@@ -509,13 +509,13 @@ ok: true
   {
    "route": "34E",
    "name": "34E — Walpole Center - Forest Hills Station",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 50 min (every 30–50 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30–50 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 50 min (every 30–50 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1 AM (after midnight)"
@@ -523,13 +523,13 @@ ok: true
   {
    "route": "35",
    "name": "35 — Dedham Mall or Stimson Street - Forest Hills Station",
-   "why": [
-    "Midday: every 40 min (every 35–40 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 35–40 min",
-    "Irregular"
+    "every 53 min until 9:24 PM"
+   ],
+   "why": [
+    "Midday: every 40 min (every 35–40 min), not every 15 min or better",
+    "Evening: every 53 min until 9:24 PM, then no regular service, not every 15 min or better"
    ],
    "first": "5:20 AM",
    "last": "9:13 PM",
@@ -538,13 +538,13 @@ ok: true
   {
    "route": "36",
    "name": "36 — Millennium Park or VA Hospital - Forest Hills Station",
-   "why": [
-    "Midday: every 68 min (every 41–135 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 41–135 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 68 min (every 41–135 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1:30 AM (after midnight)"
@@ -552,13 +552,13 @@ ok: true
   {
    "route": "37",
    "name": "37 — Baker Street & Vermont Street - Forest Hills Station",
-   "why": [
-    "Midday: every 43 min (every 43 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 43 min",
     "some trips (5), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 43 min (every 43 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:40 AM",
    "last": "7:36 PM",
@@ -567,13 +567,13 @@ ok: true
   {
    "route": "38",
    "name": "38 — Wren Street - Forest Hills Station",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: every 129 min (every 102–129 min), not every 15 min or better"
-   ],
    "figures": [
     "every 60 min",
     "every 102–129 min"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: every 129 min (every 102–129 min), not every 15 min or better"
    ],
    "first": "5:30 AM",
    "last": "11:20 PM"
@@ -581,13 +581,13 @@ ok: true
   {
    "route": "40",
    "name": "40 — Georgetowne - Forest Hills Station",
-   "why": [
-    "Midday: every 62 min (every 62 min), not every 15 min or better",
-    "Evening: every 103 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 62 min",
-    "Irregular"
+    "every 58 min until 9:43 PM"
+   ],
+   "why": [
+    "Midday: every 62 min (every 62 min), not every 15 min or better",
+    "Evening: every 103 min (every 58 min until 9:43 PM), not every 15 min or better"
    ],
    "first": "5:20 AM",
    "last": "9:35 PM",
@@ -596,13 +596,13 @@ ok: true
   {
    "route": "41",
    "name": "41 — Centre Street & Eliot Street - JFK/UMass Station",
-   "why": [
-    "Midday: every 49 min (every 49 min), not every 15 min or better",
-    "Evening: no regular frequency (Irregular), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 49 min",
-    "Irregular"
+    "every 43 min until 9:18 PM"
+   ],
+   "why": [
+    "Midday: every 49 min (every 49 min), not every 15 min or better",
+    "Evening: every 43 min until 9:18 PM, then no regular service, not every 15 min or better"
    ],
    "first": "5:05 AM",
    "last": "9:03 PM",
@@ -611,13 +611,13 @@ ok: true
   {
    "route": "42",
    "name": "42 — Forest Hills Station - Nubian Station",
-   "why": [
-    "Midday: every 23 min (every 23 min), not every 15 min or better",
-    "Evening: every 25 min (every 25 min), not every 15 min or better"
-   ],
    "figures": [
     "every 23 min",
     "every 25 min"
+   ],
+   "why": [
+    "Midday: every 23 min (every 23 min), not every 15 min or better",
+    "Evening: every 25 min (every 25 min), not every 15 min or better"
    ],
    "first": "5 AM",
    "last": "12:50 AM (after midnight)"
@@ -625,13 +625,13 @@ ok: true
   {
    "route": "43",
    "name": "43 — Ruggles Station - Park Street Station",
-   "why": [
-    "Midday: every 45 min (every 45 min), not every 15 min or better",
-    "Evening: every 45 min (every 45 min), not every 15 min or better"
-   ],
    "figures": [
     "every 45 min",
     "every 45 min"
+   ],
+   "why": [
+    "Midday: every 45 min (every 45 min), not every 15 min or better",
+    "Evening: every 45 min (every 45 min), not every 15 min or better"
    ],
    "first": "5 AM",
    "last": "12:45 AM (after midnight)"
@@ -639,13 +639,13 @@ ok: true
   {
    "route": "44",
    "name": "44 — Jackson Square Station - Ruggles Station",
-   "why": [
-    "Midday: every 29 min (every 29 min), not every 15 min or better",
-    "Evening: every 29 min (every 23–29 min), not every 15 min or better"
-   ],
    "figures": [
     "every 29 min",
     "every 23–29 min"
+   ],
+   "why": [
+    "Midday: every 29 min (every 29 min), not every 15 min or better",
+    "Evening: every 29 min (every 23–29 min), not every 15 min or better"
    ],
    "first": "5:08 AM",
    "last": "1:10 AM (after midnight)"
@@ -653,13 +653,13 @@ ok: true
   {
    "route": "45",
    "name": "45 — Franklin Park - Ruggles Station",
-   "why": [
-    "Midday: every 25 min (every 25 min), not every 15 min or better",
-    "Evening: every 30 min (every 21 min until 8:16 PM, then every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 25 min",
     "every 21 min until 8:16 PM, then every 30 min"
+   ],
+   "why": [
+    "Midday: every 25 min (every 25 min), not every 15 min or better",
+    "Evening: every 30 min (every 21 min until 8:16 PM, then every 30 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "1 AM (after midnight)"
@@ -667,13 +667,13 @@ ok: true
   {
    "route": "47",
    "name": "47 — Central Square, Cambridge - Broadway Station",
-   "why": [
-    "Midday: every 30 min (every 20 min until 10:55 AM, then every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 20 min until 10:55 AM, then every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 20 min until 10:55 AM, then every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "5:18 AM",
    "last": "1 AM (after midnight)"
@@ -681,13 +681,13 @@ ok: true
   {
    "route": "50",
    "name": "50 — Cleary Square - Forest Hills Station",
-   "why": [
-    "Midday: every 56 min (every 56 min), not every 15 min or better",
-    "Evening: every 60 min (every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 56 min",
     "every 60 min"
+   ],
+   "why": [
+    "Midday: every 56 min (every 56 min), not every 15 min or better",
+    "Evening: every 60 min (every 60 min), not every 15 min or better"
    ],
    "first": "6 AM",
    "last": "10:25 PM",
@@ -696,13 +696,13 @@ ok: true
   {
    "route": "51",
    "name": "51 — Reservoir Station - Forest Hills Station",
-   "why": [
-    "Midday: every 62 min (every 62 min), not every 15 min or better",
-    "Evening: every 86 min (Irregular), not every 15 min or better"
-   ],
    "figures": [
     "every 62 min",
-    "Irregular"
+    "every 59 min until 9:34 PM"
+   ],
+   "why": [
+    "Midday: every 62 min (every 62 min), not every 15 min or better",
+    "Evening: every 86 min (every 59 min until 9:34 PM), not every 15 min or better"
    ],
    "first": "5:55 AM",
    "last": "10 PM",
@@ -711,13 +711,13 @@ ok: true
   {
    "route": "52",
    "name": "52 — Dedham Mall - Watertown Yard",
-   "why": [
-    "Midday: every 52 min (every 52 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 52 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 52 min (every 52 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:25 AM",
    "last": "6:51 PM",
@@ -726,13 +726,13 @@ ok: true
   {
    "route": "55",
    "name": "55 — West Fenway - Arlington Station",
-   "why": [
-    "Midday: every 81 min (Irregular), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
-    "Irregular",
+    "every 45 min from 9:59 AM",
     "no service"
+   ],
+   "why": [
+    "Midday: every 81 min (every 45 min from 9:59 AM), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "9:50 AM",
    "last": "3:50 PM",
@@ -742,13 +742,13 @@ ok: true
   {
    "route": "59",
    "name": "59 — Needham Junction - Watertown Square",
-   "why": [
-    "Midday: every 50 min (every 50 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 50 min",
-    "some trips (4), but no regular frequency"
+    "some trips (5), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 50 min (every 50 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (5), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "6:05 AM",
    "last": "7:50 PM",
@@ -757,13 +757,13 @@ ok: true
   {
    "route": "60",
    "name": "60 — Chestnut Hill - Kenmore Station",
-   "why": [
-    "Midday: every 80 min (every 80 min), not every 15 min or better",
-    "Evening: every 60 min (every 34 min until 8:30 PM, then every 60 min), not every 15 min or better"
-   ],
    "figures": [
     "every 80 min",
     "every 34 min until 8:30 PM, then every 60 min"
+   ],
+   "why": [
+    "Midday: every 80 min (every 80 min), not every 15 min or better",
+    "Evening: every 60 min (every 34 min until 8:30 PM, then every 60 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "12:16 AM (after midnight)"
@@ -771,13 +771,13 @@ ok: true
   {
    "route": "61",
    "name": "61 — North Waltham - Waltham Center",
-   "why": [
-    "Midday: every 60 min (every 60 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 60 min",
     "some trips (4), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 60 min (every 60 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (4), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "5:55 AM",
    "last": "8:11 PM",
@@ -786,13 +786,13 @@ ok: true
   {
    "route": "62",
    "name": "62 — Bedford VA Hospital - Alewife Station",
-   "why": [
-    "Midday: every 63 min (every 58–63 min), not every 15 min or better",
-    "Evening: every 35 min (every 35 min), not every 15 min or better"
-   ],
    "figures": [
     "every 58–63 min",
     "every 35 min"
+   ],
+   "why": [
+    "Midday: every 63 min (every 58–63 min), not every 15 min or better",
+    "Evening: every 35 min (every 35 min), not every 15 min or better"
    ],
    "first": "5:10 AM",
    "last": "10:25 PM",
@@ -801,13 +801,13 @@ ok: true
   {
    "route": "64",
    "name": "64 — Oak Square - Kendall/MIT Station",
-   "why": [
-    "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
    "first": "5:05 AM",
    "last": "1:03 AM (after midnight)"
@@ -815,13 +815,13 @@ ok: true
   {
    "route": "65",
    "name": "65 — Brighton Center - Ruggles Station",
-   "why": [
-    "Midday: every 30 min (every 15 min until 9:50 AM, then every 30 min), not every 15 min or better",
-    "Evening: every 30 min (every 14 min until 7:45 PM, then every 30 min), not every 15 min or better"
-   ],
    "figures": [
     "every 15 min until 9:50 AM, then every 30 min",
     "every 14 min until 7:45 PM, then every 30 min"
+   ],
+   "why": [
+    "Midday: every 30 min (every 15 min until 9:50 AM, then every 30 min), not every 15 min or better",
+    "Evening: every 30 min (every 14 min until 7:45 PM, then every 30 min), not every 15 min or better"
    ],
    "first": "5 AM",
    "last": "1:05 AM (after midnight)"
@@ -829,13 +829,13 @@ ok: true
   {
    "route": "67",
    "name": "67 — Turkey Hill - Alewife Station",
-   "why": [
-    "Midday: every 50 min (every 50 min), not every 15 min or better",
-    "Evening: no regular frequency (some trips (7), but no regular frequency), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 50 min",
     "some trips (7), but no regular frequency"
+   ],
+   "why": [
+    "Midday: every 50 min (every 50 min), not every 15 min or better",
+    "Evening: no regular frequency (some trips (7), but no regular frequency), so it does not meet every 15 min"
    ],
    "first": "6 AM",
    "last": "8:20 PM",
@@ -844,13 +844,13 @@ ok: true
   {
    "route": "68",
    "name": "68 — Harvard Square - Kendall/MIT Station",
-   "why": [
-    "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: no regular frequency (no service), so it does not meet every 15 min"
-   ],
    "figures": [
     "every 40 min",
     "no service"
+   ],
+   "why": [
+    "Midday: every 40 min (every 40 min), not every 15 min or better",
+    "Evening: no regular frequency (no service), so it does not meet every 15 min"
    ],
    "first": "6:25 AM",
    "last": "6:15 PM",

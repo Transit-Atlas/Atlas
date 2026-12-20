@@ -13,7 +13,7 @@ ok: true
  "periodsPartlyInSpan": [
   "Late (11 PM–2 AM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 25,
  "pass": 4,
  "fail": 21,
@@ -101,14 +101,14 @@ ok: true
   {
    "route": "1",
    "name": "1 — Montreal St - St Lawrence College",
-   "why": [
-    "Last wait: 60 min from the last trip to start before 12 AM (11 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min",
     "every 30 min",
     "every 30 min"
+   ],
+   "why": [
+    "Last wait: 60 min from the last trip to start before 12 AM (11 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "first": "5:30 AM",
    "last": "11 PM",
@@ -117,17 +117,17 @@ ok: true
   {
    "route": "2",
    "name": "2 — Division St - Train Station",
-   "why": [
-    "AM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min from 6:56 AM). This period fails by the map's rule, not by its typical wait",
-    "Midday: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min). This period fails by the map's rule, not by its typical wait",
-    "PM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min). This period fails by the map's rule, not by its typical wait",
-    "Evening: every 57 min (every 57 min), not every 30 min or better"
-   ],
    "figures": [
     "every 30 min from 6:56 AM",
     "every 30 min",
     "every 30 min",
     "every 57 min"
+   ],
+   "why": [
+    "AM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min from 6:56 AM). This period fails by the map's rule, not by its typical wait",
+    "Midday: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min). This period fails by the map's rule, not by its typical wait",
+    "PM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min). This period fails by the map's rule, not by its typical wait",
+    "Evening: every 57 min (every 57 min), not every 30 min or better"
    ],
    "first": "4:42 AM",
    "last": "11:54 PM",
@@ -136,15 +136,15 @@ ok: true
   {
    "route": "4",
    "name": "4 — Downtown - Cataraqui Centre",
-   "why": [
-    "Evening: every 64 min (Irregular), not every 30 min or better",
-    "Last wait: 105 min from the last trip to start before 12 AM (10:15 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min",
     "every 30 min",
     "Irregular"
+   ],
+   "why": [
+    "Evening: every 64 min (Irregular), not every 30 min or better",
+    "Last wait: 105 min from the last trip to start before 12 AM (10:15 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "first": "6:15 AM",
    "last": "10:15 PM",
@@ -154,16 +154,16 @@ ok: true
   {
    "route": "6",
    "name": "6 — Cataraqui Centre - St Lawrence College",
-   "why": [
-    "AM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min from 6:45 AM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
-    "Evening: every 60 min (every 60 min), not every 30 min or better",
-    "Last wait: 60 min from the last trip to start before 12 AM (11 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
-   ],
    "figures": [
     "every 30 min from 6:45 AM",
     "every 30 min",
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "AM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min from 6:45 AM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
+    "Evening: every 60 min (every 60 min), not every 30 min or better",
+    "Last wait: 60 min from the last trip to start before 12 AM (11 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "first": "6:10 AM",
    "last": "11 PM",
@@ -173,15 +173,15 @@ ok: true
   {
    "route": "7",
    "name": "7 — Grant Timmins / Dalton - Cataraqui Centre",
-   "why": [
-    "AM peak: every 31 min (every 31 min), not every 30 min or better",
-    "Evening: every 59 min (every 30–45 min), not every 30 min or better"
-   ],
    "figures": [
     "every 31 min",
     "every 30 min",
     "every 30 min",
     "every 30–45 min"
+   ],
+   "why": [
+    "AM peak: every 31 min (every 31 min), not every 30 min or better",
+    "Evening: every 59 min (every 30–45 min), not every 30 min or better"
    ],
    "first": "5 AM",
    "last": "11:30 PM",
@@ -190,15 +190,15 @@ ok: true
   {
    "route": "10",
    "name": "10 — Amherstview - Cataraqui Centre",
-   "why": [
-    "Evening: every 60 min (every 60 min), not every 30 min or better",
-    "Last wait: 90 min from the last trip to start before 12 AM (10:30 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min",
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Evening: every 60 min (every 60 min), not every 30 min or better",
+    "Last wait: 90 min from the last trip to start before 12 AM (10:30 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "first": "5:30 AM",
    "last": "10:30 PM",
@@ -207,17 +207,17 @@ ok: true
   {
    "route": "11",
    "name": "11 — Cataraqui Centre - Train Station",
-   "why": [
-    "AM peak: every 70 min (every 62 min), not every 30 min or better",
-    "Midday: every 61 min (every 61 min), not every 30 min or better",
-    "PM peak: every 60 min (every 60 min), not every 30 min or better",
-    "Evening: every 110 min (Irregular), not every 30 min or better"
-   ],
    "figures": [
     "every 62 min",
     "every 61 min",
     "every 60 min",
-    "Irregular"
+    "every 60 min until 9:21 PM"
+   ],
+   "why": [
+    "AM peak: every 70 min (every 62 min), not every 30 min or better",
+    "Midday: every 61 min (every 61 min), not every 30 min or better",
+    "PM peak: every 60 min (every 60 min), not every 30 min or better",
+    "Evening: every 110 min (every 60 min until 9:21 PM), not every 30 min or better"
    ],
    "first": "6:45 AM",
    "last": "9:40 PM",
@@ -227,16 +227,16 @@ ok: true
   {
    "route": "12",
    "name": "12 — St. Lawrence College - CFB Kingston",
-   "why": [
-    "AM peak: every 31 min (every 31 min), not every 30 min or better",
-    "PM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
-    "Evening: no regular frequency (no service), so it does not meet every 30 min"
-   ],
    "figures": [
     "every 31 min",
     "every 30 min",
     "every 30 min",
     "no service"
+   ],
+   "why": [
+    "AM peak: every 31 min (every 31 min), not every 30 min or better",
+    "PM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
+    "Evening: no regular frequency (no service), so it does not meet every 30 min"
    ],
    "first": "6:25 AM",
    "last": "5:57 PM",
@@ -246,17 +246,17 @@ ok: true
   {
    "route": "13",
    "name": "13 — Cataraqui North - Waterloo",
-   "why": [
-    "AM peak: every 56 min (every 30 min, with one 56 min gap), not every 30 min or better",
-    "Midday: every 60 min (every 60 min), not every 30 min or better",
-    "PM peak: every 60 min (every 30 min, with one 60 min gap), not every 30 min or better",
-    "Evening: every 59 min (every 59 min), not every 30 min or better"
-   ],
    "figures": [
     "every 30 min, with one 56 min gap",
     "every 60 min",
     "every 30 min, with one 60 min gap",
     "every 59 min"
+   ],
+   "why": [
+    "AM peak: every 56 min (every 30 min, with one 56 min gap), not every 30 min or better",
+    "Midday: every 60 min (every 60 min), not every 30 min or better",
+    "PM peak: every 60 min (every 30 min, with one 60 min gap), not every 30 min or better",
+    "Evening: every 59 min (every 59 min), not every 30 min or better"
    ],
    "first": "6:07 AM",
    "last": "10:30 PM",
@@ -266,14 +266,14 @@ ok: true
   {
    "route": "14",
    "name": "14 — Cataraqui North - INVISTA Centre",
-   "why": [
-    "Evening: every 41 min (every 41 min), not every 30 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min",
     "every 30 min",
     "every 41 min"
+   ],
+   "why": [
+    "Evening: every 41 min (every 41 min), not every 30 min or better"
    ],
    "first": "5:10 AM",
    "last": "10:02 PM",
@@ -282,15 +282,15 @@ ok: true
   {
    "route": "15",
    "name": "15 — Centre 70 Park & Ride - Cataraqui Centre",
-   "why": [
-    "AM peak: every 53 min (every 31 min), not every 30 min or better",
-    "Evening: every 60 min (every 30 min until 8:58 PM, then every 60 min), not every 30 min or better"
-   ],
    "figures": [
     "every 31 min",
     "every 30 min",
     "every 30 min",
     "every 30 min until 8:58 PM, then every 60 min"
+   ],
+   "why": [
+    "AM peak: every 53 min (every 31 min), not every 30 min or better",
+    "Evening: every 60 min (every 30 min until 8:58 PM, then every 60 min), not every 30 min or better"
    ],
    "first": "6:25 AM",
    "last": "10:30 PM",
@@ -300,16 +300,16 @@ ok: true
   {
    "route": "16",
    "name": "16 — First Canada - St Lawrence College",
-   "why": [
-    "AM peak: every 33 min (every 33 min), not every 30 min or better",
-    "Evening: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min until 10:04 PM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
-    "Last wait: 105 min from the last trip to start before 12 AM (10:15 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
-   ],
    "figures": [
     "every 33 min",
     "every 30 min",
     "every 30 min",
-    "every 30 min until 10:04 PM"
+    "every 30 min until 10:24 PM"
+   ],
+   "why": [
+    "AM peak: every 33 min (every 33 min), not every 30 min or better",
+    "Evening: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min until 10:24 PM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
+    "Last wait: 105 min from the last trip to start before 12 AM (10:15 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "first": "5:47 AM",
    "last": "10:15 PM",
@@ -318,16 +318,16 @@ ok: true
   {
    "route": "19",
    "name": "19 — Woodhaven - Cataraqui Centre",
-   "why": [
-    "AM peak: no regular frequency (some trips (1), but no regular frequency), so it does not meet every 30 min",
-    "PM peak: no regular frequency (Irregular), so it does not meet every 30 min",
-    "Evening: every 60 min (every 60 min), not every 30 min or better"
-   ],
    "figures": [
     "some trips (1), but no regular frequency",
     "every 30 min",
     "Irregular",
     "every 60 min"
+   ],
+   "why": [
+    "AM peak: no regular frequency (some trips (1), but no regular frequency), so it does not meet every 30 min",
+    "PM peak: no regular frequency (Irregular), so it does not meet every 30 min",
+    "Evening: every 60 min (every 60 min), not every 30 min or better"
    ],
    "first": "8:20 AM",
    "last": "11:20 PM",
@@ -337,18 +337,18 @@ ok: true
   {
    "route": "19A",
    "name": "19A — Westbrook - Cataraqui Centre",
+   "figures": [
+    "Irregular",
+    "no service",
+    "Irregular",
+    "some trips (2), but no regular frequency"
+   ],
    "why": [
     "AM peak: every 72 min (Irregular), not every 30 min or better",
     "Midday: no regular frequency (no service), so it does not meet every 30 min",
     "PM peak: every 71 min (Irregular), not every 30 min or better",
     "Evening: no regular frequency (some trips (2), but no regular frequency), so it does not meet every 30 min",
     "Last wait: 232 min from the last trip to start before 12 AM (8:08 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
-   ],
-   "figures": [
-    "Irregular",
-    "no service",
-    "Irregular",
-    "some trips (2), but no regular frequency"
    ],
    "first": "6 AM",
    "last": "8:08 PM",
@@ -357,16 +357,16 @@ ok: true
   {
    "route": "22",
    "name": "22 — First Canada - Innovation/15",
-   "why": [
-    "AM peak: every 31 min (every 31 min), not every 30 min or better",
-    "Evening: every 103 min (Irregular), not every 30 min or better",
-    "Late (11 PM–2 AM), the part inside the span (11 PM to 12 AM), towards First Canada via MacCauley: every 36 min typical, longest wait 36 min over 2 trips, not every 30 min or better"
-   ],
    "figures": [
     "every 31 min",
     "every 30 min",
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9:37 PM"
+   ],
+   "why": [
+    "AM peak: every 31 min (every 31 min), not every 30 min or better",
+    "Evening: every 103 min (every 30 min until 9:37 PM), not every 30 min or better",
+    "Late (11 PM–2 AM), the part inside the span (11 PM to 12 AM), towards First Canada via MacCauley: every 36 min typical, longest wait 36 min over 2 trips, not every 30 min or better"
    ],
    "first": "5:52 AM",
    "last": "11:38 PM",
@@ -375,14 +375,14 @@ ok: true
   {
    "route": "31",
    "name": "31 — Providence Care Hospital - St Lawrence College",
-   "why": [
-    "Evening: every 60 min (every 60 min), not every 30 min or better"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min",
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "Evening: every 60 min (every 60 min), not every 30 min or better"
    ],
    "first": "6:30 AM",
    "last": "11:25 PM",
@@ -392,15 +392,15 @@ ok: true
   {
    "route": "32",
    "name": "32 — St. Lawrence College - Providence Care Hospital",
-   "why": [
-    "AM peak: every 31 min (every 31 min), not every 30 min or better",
-    "Evening: every 60 min (every 60 min), not every 30 min or better"
-   ],
    "figures": [
     "every 31 min",
     "every 30 min",
     "every 30 min",
     "every 60 min"
+   ],
+   "why": [
+    "AM peak: every 31 min (every 31 min), not every 30 min or better",
+    "Evening: every 60 min (every 60 min), not every 30 min or better"
    ],
    "first": "4:29 AM",
    "last": "11:10 PM",
@@ -409,14 +409,14 @@ ok: true
   {
    "route": "501",
    "name": "501 — Express - Cataraqui Centre - Downtown",
-   "why": [
-    "AM peak: every 24 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 24 min, then every 11 min from 6:43 AM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
-   ],
    "figures": [
     "every 24 min, then every 11 min from 6:43 AM",
     "every 15–30 min",
     "every 12–24 min",
     "every 30 min"
+   ],
+   "why": [
+    "AM peak: every 24 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 24 min, then every 11 min from 6:43 AM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
    ],
    "first": "5:30 AM",
    "last": "11:22 PM",
@@ -425,14 +425,14 @@ ok: true
   {
    "route": "702",
    "name": "702 — Express - Cataraqui Centre - King's Crossing",
-   "why": [
-    "AM peak: every 31 min (every 16–31 min), not every 30 min or better"
-   ],
    "figures": [
     "every 16–31 min",
     "every 15–30 min",
     "every 15–41 min",
     "every 15 min until 9:26 PM, then every 30 min"
+   ],
+   "why": [
+    "AM peak: every 31 min (every 16–31 min), not every 30 min or better"
    ],
    "first": "6:05 AM",
    "last": "11:40 PM",
@@ -442,16 +442,16 @@ ok: true
   {
    "route": "801",
    "name": "801 — Express - Montreal St Park & Ride - Downtown",
-   "why": [
-    "PM peak: every 39 min (every 20–39 min), not every 30 min or better",
-    "Evening: no regular frequency (some trips (3), but no regular frequency), so it does not meet every 30 min",
-    "Last wait: 225 min from the last trip to start before 12 AM (8:15 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
-   ],
    "figures": [
     "every 20 min",
     "every 30 min",
     "every 20–39 min",
-    "some trips (3), but no regular frequency"
+    "every 30 min until 8:22 PM"
+   ],
+   "why": [
+    "PM peak: every 39 min (every 20–39 min), not every 30 min or better",
+    "Evening: every 30 min until 8:22 PM, then no regular service, so it does not meet every 30 min for the whole part of the day",
+    "Last wait: 225 min from the last trip to start before 12 AM (8:15 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "first": "5:50 AM",
    "last": "8:15 PM",
@@ -460,15 +460,15 @@ ok: true
   {
    "route": "802",
    "name": "802 — Express - Downtown - Montreal St Park & Ride",
-   "why": [
-    "Evening: every 89 min (Irregular), not every 30 min or better",
-    "Last wait: 155 min from the last trip to start before 12 AM (9:25 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
-   ],
    "figures": [
     "every 30 min",
     "every 30 min",
     "every 20 min",
-    "Irregular"
+    "every 30 min until 9:31 PM"
+   ],
+   "why": [
+    "Evening: every 89 min (every 30 min until 9:31 PM), not every 30 min or better",
+    "Last wait: 155 min from the last trip to start before 12 AM (9:25 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "first": "6:05 AM",
    "last": "9:25 PM",

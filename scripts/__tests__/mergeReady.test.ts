@@ -24,9 +24,10 @@ const write = (file: string, text: string) => {
   writeFileSync(join(repo, file), text);
 };
 const commit = (msg: string) => { git('add', '-A'); git('commit', '-q', '-m', msg, '-m', 'Visible: no - a test change'); };
+let extraEnv: Record<string, string> = {};
 const merge = (...args: string[]) => spawnSync('bash', [SCRIPT, ...args], {
   // Own lock per test, so a real merge holding /tmp/atlas-merge-ready.lock doesn't make these runs refuse.
-  cwd: repo, env: { ...ENV, ATLAS_TOOLS_DIR: tools, MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md') }, encoding: 'utf8',
+  cwd: repo, env: { ...ENV, ...extraEnv, ATLAS_TOOLS_DIR: tools, MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md') }, encoding: 'utf8',
 });
 
 beforeEach(() => {
@@ -41,7 +42,9 @@ beforeEach(() => {
     // Each run also logs where main points (CIV-4404), and a command naming "move-main" moves main, as another chat might.
     writeFileSync(p, `#!/bin/bash\necho "$*" >> "${join(dir, 'ran.log')}"\ngit rev-parse main >> "${join(dir, 'main.log')}"\n`
       + `case "$*" in *move-main*) git update-ref refs/heads/main "$(git commit-tree -p main -m moved main^{tree})";; esac\n`
-      + `case "$*" in *fail-me*) exit 1;; esac\nexit 0\n`);
+      + `case "$*" in *fail-me*) exit 1;; esac\n`
+      // CIV-6361: a stand-in npm ci copies the lockfile's versions in when the test says it would work.
+      + `case "$*" in "npm ci"*) [ -n "\${NPM_CI_WORKS:-}" ] && node -e 'const fs=require("fs"),l=require("./package-lock.json");for(const [k,v] of Object.entries(l.packages)){if(!k)continue;fs.mkdirSync(k,{recursive:true});fs.writeFileSync(k+"/package.json",JSON.stringify({version:v.version}))}';; esac\nexit 0\n`);
     chmodSync(p, 0o755);
   }
   git('init', '-q', '-b', 'main');
@@ -51,7 +54,7 @@ beforeEach(() => {
   write('docs/a.md', 'v2\n');
   commit('two');
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => { extraEnv = {}; rmSync(dir, { recursive: true, force: true }); });
 
 // Each test runs real git merges and the script in a temp repo: past vitest's 5 s default on a busy Mac.
 describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
@@ -270,7 +273,8 @@ cat inputs/*.txt > gen.txt.new; if cmp -s gen.txt gen.txt.new; then rm gen.txt.n
     expect(merge('admin/x1', 'CIV-4').status).toBe(0);
     const r = merge('admin/x2', 'CIV-5');
     expect(r.status).not.toBe(0);
-    expect(r.stderr).toMatch(/Merge conflict in: src\/x\.ts/);
+    expect(r.status).toBe(4);
+    expect(r.stderr).toMatch(/CONFLICT: admin\/x2 \(CIV-5\) clashes with main in: src\/x\.ts/);
   });
 });
 
@@ -338,10 +342,10 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     commit(`${name} change`);
     git('switch', '-q', 'main');
   };
-  const batch = (lines: string[]) => {
+  const batch = (lines: string[], ...options: string[]) => {
     const f = join(dir, 'batch.txt');
     writeFileSync(f, ['# branch|CIV|summary|area|validated', ...lines, ''].join('\n'));
-    return merge('--batch', f);
+    return merge('--batch', f, ...options);
   };
   const typechecks = () => readFileSync(join(dir, 'ran.log'), 'utf8').split('\n').filter(l => l === 'npm run -s typecheck').length;
 
@@ -379,17 +383,40 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     expect(new Set(readFileSync(join(dir, 'main.log'), 'utf8').trim().split('\n'))).toEqual(new Set([head]));
   });
 
-  it('stops before any check on a conflict between two batch branches, and names the pair', () => {
+  it('leaves out every clashing branch in one pass, names who to send back, and merges the rest (CIV-5842)', () => {
     branchWith('admin/x1', 'src/x.ts', 'export const x = 10;\n');
     branchWith('admin/x2', 'src/x.ts', 'export const x = 20;\n');
+    branchWith('admin/ok', 'docs/ok.md', 'ok\n');
+    branchWith('admin/x3', 'src/x.ts', 'export const x = 30;\n');
     const head = git('rev-parse', 'HEAD');
-    const r = batch(['admin/x1|CIV-41', 'admin/x2|CIV-42']);
-    expect(r.status, r.stdout + r.stderr).toBe(4);
-    expect(r.stderr).toContain('Merge conflict between admin/x2 and admin/x1 in: src/x.ts');
-    expect(existsSync(join(dir, 'ran.log'))).toBe(false);
+    const r = batch(['admin/x1|CIV-41', 'admin/x2|CIV-42', 'admin/ok|CIV-43', 'admin/x3|CIV-44']);
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stdout).toContain('Left out for merge conflicts (2):');
+    expect(r.stderr).toContain('CONFLICT: admin/x2 (CIV-42) clashes with admin/x1 in: src/x.ts');
+    expect(r.stderr).toContain('CONFLICT: admin/x3 (CIV-44) clashes with admin/x1 in: src/x.ts');
+    expect(git('rev-parse', 'main~2')).toBe(head);
+    expect(git('log', '-2', '--format=%s', 'main')).toMatch(/^Merge admin\/ok \(CIV-43\)\nMerge admin\/x1 \(CIV-41\)$/);
+    expect(git('branch', '--list', 'admin/x2', 'admin/x3')).not.toBe('');
+    expect(git('branch', '--list', 'admin/x1', 'admin/ok')).toBe('');
+  });
+
+  it('leaves out only the branch whose MCP pins have no reason, naming the commit, and merges the rest (CIV-6058)', () => {
+    branchWith('admin/p1', 'docs/p1.md', 'one\n');
+    branchWith('admin/pins', 'mcp/gate/pins/a.txt', 'answer\n');
+    branchWith('admin/p2', 'docs/p2.md', 'two\n');
+    const sha = git('rev-parse', '--short', 'admin/pins');
+    const head = git('rev-parse', 'HEAD');
+    const lines = ['admin/p1|CIV-51', 'admin/pins|CIV-52', 'admin/p2|CIV-53'];
+    const preview = batch(lines, '--check-only');
+    expect(preview.stdout).toContain('The merge of admin/pins (CIV-52) would be refused');
+    expect(preview.stdout).toContain(`No reason given by: ${sha}`);
     expect(git('rev-parse', 'main')).toBe(head);
-    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
-    expect(git('branch', '--list', 'admin/x1')).not.toBe('');
+    const r = batch(lines);
+    expect(r.status, r.stdout + r.stderr).toBe(5);
+    expect(r.stderr).toMatch(new RegExp(`REFUSED: admin/pins \\(CIV-52\\).*${sha}`));
+    expect(git('log', '-2', '--format=%s', 'main')).toBe('Merge admin/p2 (CIV-53)\nMerge admin/p1 (CIV-51)');
+    expect(git('rev-parse', 'main~2')).toBe(head);
+    expect(git('branch', '--list', 'admin/pins')).not.toBe('');
   });
 
   describe('the review bundle follows main (2026-12-15)', () => {
@@ -439,4 +466,56 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     });
   });
 
+});
+
+// CIV-6361: the Mac's shared node_modules sat a Dependabot batch behind for three days (jsdom 31.0.1 for 31.3.0), so
+// tests failed only on the Mac. merge-ready checks the installed versions before merging and after main moves.
+describe('merge-ready keeps node_modules on the lockfile (CIV-6361)', { timeout: 60_000 }, () => {
+  const lock = (version: string) => JSON.stringify({ packages: { '': {}, 'node_modules/jsdom': { version } } });
+  const installed = (version: string) => write('node_modules/jsdom/package.json', JSON.stringify({ version }));
+  const ran = () => (existsSync(join(dir, 'ran.log')) ? readFileSync(join(dir, 'ran.log'), 'utf8') : '');
+  beforeEach(() => {
+    write('.gitignore', 'node_modules/\n');
+    write('package.json', JSON.stringify({ devDependencies: { jsdom: '^31.2.0' } }));
+    write('package-lock.json', lock('31.3.0'));
+    commit('packages');
+  });
+
+  it('merges without reinstalling when the installed versions match', () => {
+    installed('31.3.0');
+    git('switch', '-q', '-c', 'admin/clean');
+    write('src/x.ts', 'export const x = 2;\n');
+    commit('change x');
+    git('switch', '-q', 'main');
+    const r = merge('admin/clean', 'CIV-1');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(ran()).not.toMatch(/npm ci/);
+  });
+
+  it('stops before merging when a reinstall does not bring node_modules to the lockfile', () => {
+    installed('31.0.1');
+    git('switch', '-q', '-c', 'admin/clean');
+    write('src/x.ts', 'export const x = 2;\n');
+    commit('change x');
+    git('switch', '-q', 'main');
+    const before = git('rev-parse', 'main');
+    const r = merge('admin/clean', 'CIV-1');
+    expect(r.status).toBe(9);
+    expect(r.stderr).toMatch(/jsdom 31\.0\.1 \(lockfile 31\.3\.0\)/);
+    expect(ran()).toMatch(/^npm ci/m);
+    expect(git('rev-parse', 'main')).toBe(before);
+  });
+
+  it('reinstalls after main moves when a merged branch changed the lockfile', () => {
+    installed('31.3.0');
+    extraEnv = { NPM_CI_WORKS: '1' };
+    git('switch', '-q', '-c', 'admin/bump');
+    write('package-lock.json', lock('31.4.0'));
+    commit('bump jsdom');
+    git('switch', '-q', 'main');
+    const r = merge('admin/bump', 'CIV-1');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/main moved to [0-9a-f]{7}\.\nReinstalling node_modules/);
+    expect(JSON.parse(readFileSync(join(repo, 'node_modules/jsdom/package.json'), 'utf8')).version).toBe('31.4.0');
+  });
 });

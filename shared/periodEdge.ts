@@ -15,6 +15,12 @@ export interface PeriodEdge {
    * "every 32 min, then every 17 from 4:37 PM" and a plain "from" only ever means the first bus.
    */
   before?: number;
+  /**
+   * CIV-6272: a slow start's buses before `from`, in minutes after midnight, written only where there are two or more and the
+   * longest of their waits (`before`) would point at a bus that doesn't run (RFTA BRT: 9:05, 1:20, then every 15 from 1:50 PM
+   * read "At 9:35 AM").
+   */
+  early?: readonly number[];
 }
 
 /**
@@ -37,5 +43,6 @@ export function copyPeriodEdge(e: PeriodEdge): PeriodEdge {
     ...(e.then != null ? { then: e.then } : {}),
     ...(e.thenGap != null ? { thenGap: e.thenGap } : {}),
     ...(e.before != null ? { before: e.before } : {}),
+    ...(e.early != null ? { early: e.early } : {}),
   };
 }

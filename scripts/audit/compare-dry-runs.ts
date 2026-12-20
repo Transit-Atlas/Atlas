@@ -20,11 +20,13 @@
  *   and setting, each side drawn by its own code (overlayDiffs.ts).
  * - Trip counts: each route row's departures in the day, and each agency's trips file.
  * - Night values: each route row's night flags (all night, every 30, 60, 90).
- * - Stop figures: each stop's all-day figure, tier and period figures on each route row.
+ * - Stop figures: each stop's all-day figure, tier and period figures on each route row, and each stop card's figure
+ *   change (CIV-5703), grouped by its stops.
  * - Card rows (CIV-4009): every other field of a route row that changed (stretch roles and pieces, named rows, the measuring
  *   stop...), one line per row naming the fields, so a change to how the card builds its rows never reads as "0 changed".
  * - Stop cards (CIV-4743): each destination row a stop card builds in the browser, per route, day, stop and period, each side
- *   built by its own code (stopCardDiffs.ts), grouped by route, day, period and destination with the number of stops.
+ *   built by its own code (stopCardDiffs.ts), grouped by route, day, period and destination with the number of stops; a
+ *   group whose figure changed counts under stop figures instead (CIV-5703).
  * - Stop directions (CIV-4357): each stop's direction tag (Northbound...) in the stops-meta file, added, dropped or flipped.
  * - Stop edges (CIV-4437): each stop's per-row first / last / count entries in the stop-edges file, added, dropped or changed.
  * - Sizes: the route files' and the stop-edges files' bytes, raw and gzip, base against change, overall and the three agencies
@@ -371,7 +373,7 @@ export function compareSides(base: Side, change: Side, overlays?: { base: Overla
   const diffs: Diff[] = [];
   if (base.periodFigures && change.periodFigures) {
     for (const c of diffSummaries(base.periodFigures, change.periodFigures).changes) {
-      diffs.push({ kind: 'headways', slug: c.slug, where: `${c.route} ${c.day} ${c.direction}`, what: `${c.what}, ${c.period}`, base: show(c.before), change: show(c.after) });
+      diffs.push({ kind: 'headways', slug: c.slug, where: `${c.route} ${c.day} ${c.direction}`, what: `${c.what}, ${c.period}`, base: `${show(c.before)}${c.beforeWords ? ` (${c.beforeWords})` : ''}`, change: `${show(c.after)}${c.afterWords ? ` (${c.afterWords})` : ''}` });
     }
   } else notes.push('Headways: one side has no period-figures.json, so headways were not compared.');
   const both = [...change.agencies.keys()].filter(slug => base.agencies.has(slug)).sort();

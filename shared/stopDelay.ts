@@ -7,6 +7,7 @@
 import { delayStatus } from './liveDelayStatus.js';
 import { median, percentile, projectRun, stopPassages, SEGMENT_DEFAULTS, type Pattern, type PositionSample, type StopPassage } from './segmentDelay.js';
 import { DEFAULT_ON_TIME_WINDOW, LIVE_MIN_SAMPLE, type OnTimeWindow } from './rules/live.js';
+import { dayTypeOfDate, type DayType } from './rules/days.js';
 import { latenessCounter, latenessStep, type Steps } from './liveCutoffs.js';
 
 export interface RunStopDelay {
@@ -79,6 +80,12 @@ export interface AdherenceReport {
 }
 
 /**
+ * CIV-6202: when a departure was due (epoch seconds), which sets its part of the day: a trip due at 8:50 that leaves at 9:10 is a
+ * late AM peak trip, as trip time and service delivered count it.
+ */
+export const dueAt = (leftAt: number, delaySec: number): number => leftAt - delaySec;
+
+/**
  * B1: how well the route keeps to its timetable. `timepointsOnly` counts only the stops the timetable marks as timepoints:
  * between them the timetable's times are interpolated, so a car running a little fast is not really "early".
  */
@@ -107,6 +114,19 @@ export function adherenceReport(runs: readonly RunDelays[], options: { timepoint
     byDate: [...byDate].sort((a, b) => a[0].localeCompare(b[0])).map(([date, m]) => ({ date, ...tally(m, options.window) })),
     byDirection: Object.fromEntries([...byDir].sort((a, b) => a[0] - b[0]).map(([d, m]) => [String(d), tally(m, options.window)])),
   };
+}
+
+/**
+ * The same adherence over the whole set and split by the map's kinds of day (CIV-6367: Weekday, Saturday, Sunday, never
+ * one weekend), so a report's per-day figures come from this one tested split, never a filter copied into each caller.
+ * `options` pass through to adherenceReport unchanged.
+ */
+export function adherenceByDayKind(
+  runs: readonly RunDelays[],
+  options: { timepointsOnly?: boolean; tripStartsOnly?: boolean; window?: OnTimeWindow } = {},
+): { all: AdherenceReport; weekday: AdherenceReport; saturday: AdherenceReport; sunday: AdherenceReport } {
+  const of = (day: DayType) => adherenceReport(runs.filter(r => dayTypeOfDate(r.date) === day), options);
+  return { all: adherenceReport(runs, options), weekday: of('Weekday'), saturday: of('Saturday'), sunday: of('Sunday') };
 }
 
 /** Trip-start departures counted by lateness in half-minute steps, from the same departures adherenceReport's tripStartsOnly counts (CIV-1869). */

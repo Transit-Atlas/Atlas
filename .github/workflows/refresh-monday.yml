@@ -1,0 +1,44 @@
+name: "Feeds: start the Monday refresh"
+
+# CIV-6237: the only thing that starts the weekly refresh. Two timers call it: Cloudflare (workers/daily-deploy-cron, every
+# night at 06:05 UTC, on time) and GitHub's own Monday timer below, the backup, which GitHub has run 12 to 18 hours late.
+# .github/scripts/start-weekly-refresh.mjs starts refresh-feeds.yml once a week at most, on Mondays only, and otherwise says
+# why it didn't. A hand run is a dry run unless dry_run is unticked.
+
+on:
+  schedule:
+    # Mondays 06:00 UTC (~01:00 Toronto). public/data/feed-refresh.json is synced from this line.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only say what it would do; start nothing.'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One at a time, so the second call sees the refresh the first one started.
+concurrency:
+  group: refresh-monday
+  cancel-in-progress: false
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      actions: write # starts refresh-feeds.yml
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start this week's refresh unless it already ran
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_ARG: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
+        run: node .github/scripts/start-weekly-refresh.mjs $DRY_ARG | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

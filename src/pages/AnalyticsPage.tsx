@@ -1,16 +1,15 @@
 import { useEffect, useId } from 'react';
 import {
-  ANALYTICS_API_URL, ANALYTICS_COPY as C, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, pageViewsOverCounted, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
-  type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow,
+  ANALYTICS_API_URL, ANALYTICS_COPY as C, analyticsAsOfLine as asOfLine, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, pageViewsOverCounted, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
+  type AnalyticsResponse, type AnalyticsRow, type AnalyticsToday, type AnalyticsTotals, type AnalyticsWindow,
 } from '../../shared/analyticsReport';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import PageSection, { PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
-import FigureTile, { changeLine, FigureTiles } from '../components/ui/FigureTile';
+import FigureTile, { changeLine, FigureGrid } from '../components/ui/FigureTile';
 import { type DataTableColumn } from '../components/ui/DataTable';
 import LineChart from '../components/charts/LineChart';
 import RankedBars from '../components/charts/RankedBars';
-import SplitBar from '../components/charts/SplitBar';
 import TileMap, { type MapTile } from '../components/charts/TileMap';
 import ChartTableDetails from '../components/charts/ChartTableDetails';
 import { CHART_PANEL_PADDED as PANEL } from './pageStyles';
@@ -22,9 +21,7 @@ import { minutesText } from '../../shared/liveFormat';
 import { dateRange, isoDate, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { HOME_PATH } from '../../shared/rules/paths';
-import { useTrafficGroup } from '../components/ui/TrafficTabs';
-import { filterBreakdown } from '../../shared/analyticsFilters';
-import { BRANCH_STACK_COLORS, FALLBACK_GREY } from '../../shared/rules/colours';
+import { ANALYTICS_FILTER_MIN_CHANGES, filterRows, type AnalyticsFilterChoice } from '../../shared/analyticsFilters';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only, listed on /internal). Google Analytics figures read through the
@@ -35,11 +32,12 @@ import { BRANCH_STACK_COLORS, FALLBACK_GREY } from '../../shared/rules/colours';
  * top pages and sources as the Frequent Service story's ranked bars, and a note while a period still holds the page views
  * GA over-counted before PAGE_VIEWS_FIXED_ON. Then: "I don't like how Last 7 and Last 28 are basically two separate pages
  * on top of each other" and "Maybe last 14 and 28?", then "instead of a 7/14/28 day switcher ... what if we just showed all
- * that data without needing a switcher like intuitively" (every chart shows 28 days; each key figure adds its last-14-days
- * count), and "Should countries
+ * that data without needing a switcher like intuitively" (every chart shows 28 days), and "Should countries
  * be a basic lil map" (Free Child Fares' state and province tile map, with countries outside it listed beside). Then, asked
  * what's missing, "Yes to all": time per visit and returning visitors as key figures, what visitors did (Atlas's own
- * events), and top cities under the map.
+ * events), and top cities under the map. The key figures no longer repeat the period on every tile or add the shorter
+ * period's count beside the figure: the period is said once under Overview, and each tile keeps its figure and one line
+ * (the 7-day figures were never read, so there is no 7/14/28 choice to offer from what is already read).
  */
 
 const SECTIONS = [
@@ -73,6 +71,13 @@ function overCounted(w: AnalyticsWindow): boolean {
 
 const secondsText = (seconds: number) => minutesText(seconds / 60);
 
+/** The visit-length figure and its unit apart ("2.2", "min"), so the unit sits smaller beside the figure on one line. */
+function secondsParts(seconds: number): { value: string; unit?: string } {
+  const text = secondsText(seconds);
+  const at = text.lastIndexOf(' ');
+  return at > 0 ? { value: text.slice(0, at), unit: text.slice(at + 1) } : { value: text };
+}
+
 /** CIV-5781: the most common source (sources added up under one name, as in the Sources bars) and its share of visits. */
 function topSource(w: AnalyticsWindow): { name: string; share: string } | null {
   const top = renamedRows(w.sources, sourceName)[0];
@@ -80,30 +85,28 @@ function topSource(w: AnalyticsWindow): { name: string; share: string } | null {
 }
 const engagedShare = (w: AnalyticsWindow) => percentText(w.totals.visits > 0 ? w.engaged.now / w.totals.visits : 0);
 
-function Figures({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow }) {
+function Figures({ w, today }: { w: AnalyticsWindow; today?: AnalyticsToday }) {
   const counts: Array<keyof Omit<AnalyticsTotals, 'visitSeconds'>> = ['visitors', 'visits', 'pageViews'];
-  const short = (text: string) => (shorter ? C.shorter(shorter.days, text) : undefined);
-  const period = C.window(w.days);
-  const source = topSource(w), shorterSource = shorter && topSource(shorter);
+  const source = topSource(w);
+  const visitTime = secondsParts(w.totals.visitSeconds);
+  // The period is said once, under the heading; each tile keeps its figure and one line (its change, or its share).
   return (
     <>
-      <FigureTiles
-        bottomFour
-        top={counts.map(k => (
-          <FigureTile key={k} name={C.totals[k]} period={period} value={countText(w.totals[k])} shorter={short(countText(shorter?.totals[k] ?? 0))} note={changeLine(w.totals[k], w.previous[k], w.days)} />
-        ))}
-        bottom={<>
-          <FigureTile name={C.engaged} hint={C.engagedDefinition} period={period} value={engagedShare(w)} shorter={shorter && short(engagedShare(shorter))}
-            note={C.engagedCount(countText(w.engaged.now), countText(w.totals.visits))} />
-          <FigureTile name={C.totals.returning} period={period} value={countText(w.returning)} shorter={short(countText(shorter?.returning ?? 0))}
-            note={C.returningShare(percentText(w.totals.visitors > 0 ? w.returning / w.totals.visitors : 0))} />
-          <FigureTile name={C.topSource} period={period} value={source?.name ?? MISSING_VALUE}
-            shorter={shorter ? (shorterSource ? C.sourceShorter(shorter.days, shorterSource.name, shorterSource.share) : short(MISSING_VALUE)) : undefined}
-            note={source ? C.sourceShare(source.share) : MISSING_VALUE} />
-          <FigureTile name={C.totals.visitSeconds} period={period} value={secondsText(w.totals.visitSeconds)} shorter={short(secondsText(shorter?.totals.visitSeconds ?? 0))}
-            note={changeLine(w.totals.visitSeconds, w.previous.visitSeconds, w.days)} />
-        </>}
-      />
+      <FigureGrid tiles={[
+        ...counts.map(k => (
+          <FigureTile key={k} name={C.totals[k]} value={countText(w.totals[k])} note={changeLine(w.totals[k], w.previous[k])} />
+        )),
+        <FigureTile key="engaged" name={C.engaged} hint={C.engagedDefinition} value={engagedShare(w)}
+          note={C.engagedCount(countText(w.engaged.now), countText(w.totals.visits))} />,
+        <FigureTile key="returning" name={C.totals.returning} value={countText(w.returning)}
+          note={C.returningShare(percentText(w.totals.visitors > 0 ? w.returning / w.totals.visitors : 0))} />,
+        <FigureTile key="topSource" name={C.topSource} value={source?.name ?? MISSING_VALUE}
+          note={source ? C.sourceShare(source.share) : MISSING_VALUE} />,
+        <FigureTile key="visitTime" name={C.totals.visitSeconds} value={visitTime.value} unit={visitTime.unit}
+          note={changeLine(w.totals.visitSeconds, w.previous.visitSeconds)} />,
+        // CIV-6372: the eighth slot, today so far; the tiles before it stay on finished days. Absent from an older read.
+        ...(today ? [<FigureTile key="today" name={C.today} value={countText(today.visitors)} note={C.todayNote} />] : []),
+      ]} />
       <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.ownVisits}</p>
     </>
   );
@@ -127,28 +130,43 @@ function Bars({ heading, rows, nameHeader, valueHeader, nameOf = n => n }: { hea
   );
 }
 
+/** A filter's choices with their share of its changes; each stays whole when the line wraps (a choice can hold commas: "Bus, Ferry"). */
+function Choices({ of, choices }: { of: number; choices: readonly AnalyticsFilterChoice[] }) {
+  return (
+    <span className="flex flex-wrap gap-x-4 text-[var(--text-muted)]">
+      {choices.map(c => <span key={c.name} title={countText(c.value)}>{c.name} <span className="text-[var(--text-primary)]">{percentText(c.value / of)}</span></span>)}
+    </span>
+  );
+}
+
 /**
- * CIV-5784: which filters visitors changed and to what, under the actions chart. CIV-5808 (Ryan: "This isn't really much
- * better or more compact", picked 1): one stacked bar per filter, split by value, the exact numbers on hover, each filter's
- * default value left out; parts in the shared stacked palette, the rest grey.
+ * CIV-5784: which filters visitors changed and to what, under the actions chart. CIV-6119 (Ryan, of the stacked bars: "This is
+ * very messy too"): one plain bar per filter, most changed first, its top choices in words under it and the rest on opening.
  */
 function Filters({ w }: { w: AnalyticsWindow }) {
-  const filters = filterBreakdown(w.filters);
-  if (!filters.length) return null;
+  const { shown, few } = filterRows(w.filters);
+  if (!shown.length && !few.length) return null;
   return (
     <div className={`mt-4 ${PANEL}`}>
       <h3 className="mb-2 text-xs font-bold text-[var(--text-primary)]">{C.filters}</h3>
-      <dl className="divide-y divide-[var(--border-primary)]">
-        {filters.map(f => (
-          <div key={f.name} className="grid gap-x-4 gap-y-1 py-3 sm:grid-cols-[11rem_1fr]">
-            <dt className="text-xs text-[var(--text-primary)]">{f.name} <span className="text-[var(--text-muted)]">{countText(f.count)}</span></dt>
-            <dd>
-              <SplitBar titles className="" label={`${C.filters}: ${f.name}`}
-                segments={f.values.map((v, i) => ({ key: v.name, value: v.value, fill: v.other ? FALLBACK_GREY : BRANCH_STACK_COLORS[i % BRANCH_STACK_COLORS.length], sentence: `${v.name}: ${countText(v.value)}`, legend: v.name }))} />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {shown.length > 0 && (
+        <RankedBars label={C.filters} labelWidth={BAR_LABEL_WIDTH} max={shown[0].count}
+          bars={shown.map(f => ({
+            key: f.name, label: f.name, value: f.count, fill: 'var(--color-brand)', sentence: `${f.name}: ${countText(f.count)}`,
+            under: (
+              <>
+                <Choices of={f.count} choices={f.top} />
+                {f.rest.length > 0 && (
+                  <details>
+                    <summary className="w-fit cursor-pointer text-[var(--text-muted)]">{C.moreChoices(f.rest.length)}</summary>
+                    <Choices of={f.count} choices={f.rest} />
+                  </details>
+                )}
+              </>
+            ),
+          }))} />
+      )}
+      {few.length > 0 && <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.fewChanges(ANALYTICS_FILTER_MIN_CHANGES, few)}</p>}
     </div>
   );
 }
@@ -198,8 +216,9 @@ function Where({ w }: { w: AnalyticsWindow }) {
 function DailyCharts({ w }: { w: AnalyticsWindow }) {
   const points = w.daily.map((d, i) => {
     const iso = isoDate(d.date) ?? d.date;
-    return { x: i, y: d.visitors, label: dateRange(iso, iso), sentence: C.daySentence(countText(d.visitors)) };
+    return { x: i, y: d.visitors, label: dateRange(iso, iso), sentence: C.daySentence(countText(d.visitors), d.returning == null ? null : countText(d.returning)) };
   });
+  const stacked = points.map((p, i) => ({ ...p, sentence: C.dayStackSentence(countText(Math.max(0, p.y - (w.daily[i].returning ?? 0))), countText(w.daily[i].returning ?? 0)) }));
   const common = { yTitle: C.dailyAxis, yMin: 0, formatY: countText, height: 200, points, xTickLabels: (_p: unknown, i: number) => i % 7 === 0 };
   if (!w.daily.every(d => d.returning != null)) return <div className={`mt-4 ${PANEL}`}><LineChart label={C.dailyLabel(w.days)} {...common} /></div>;
   const returning = w.daily.map(d => d.returning ?? null);
@@ -211,18 +230,18 @@ function DailyCharts({ w }: { w: AnalyticsWindow }) {
       </div>
       <div className={PANEL}>
         <h3 className="mb-4 text-xs font-bold text-[var(--text-primary)]">{C.dailyOptionB}</h3>
-        <LineChart label={C.dailyStackLabel(w.days)} {...common} bars stack={{ name: C.totals.returning, restName: C.newVisitors, values: returning }} />
+        <LineChart label={C.dailyStackLabel(w.days)} {...common} points={stacked} bars stack={{ name: C.totals.returning, restName: C.newVisitors, values: returning }} />
       </div>
     </div>
   );
 }
 
-function Period({ w, shorter }: { w: AnalyticsWindow; shorter?: AnalyticsWindow }) {
+function Period({ w, today }: { w: AnalyticsWindow; today?: AnalyticsToday }) {
   const mapViews = w.pages.find(p => p.name === HOME_PATH)?.value;
   return (
     <>
-      <PageSection id={OVERVIEW.id} title={OVERVIEW.nav}>
-        <Figures w={w} shorter={shorter} />
+      <PageSection id={OVERVIEW.id} title={OVERVIEW.nav} intro={C.window(w.days)}>
+        <Figures w={w} today={today} />
       </PageSection>
       {w.daily.length > 1 && (
         <PageSection id={DAILY.id} title={DAILY.nav}>
@@ -258,22 +277,19 @@ export default function AnalyticsPage() {
   useEffect(() => { document.title = tabTitle(C.title); }, []);
   const windows = data?.available ? data.windows : [];
   const w = windows.find(x => x.days === ANALYTICS_MAIN_DAYS);
-  const shorter = windows.find(x => x.days < ANALYTICS_MAIN_DAYS);
-  // CIV-5774: the shared External / Internal switch; Google Analytics only ever holds External visits.
-  const { group, tabs } = useTrafficGroup();
-  const internal = group === 'internal';
+  // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens), said once.
+  const updatedLine = w && data?.available ? asOfLine(data.asOf, data.staleBecause) : undefined;
   return (
-    <DocsPageLayout contents={{ title: C.title, items: w && !internal ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [] }}>
+    <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [], updated: updatedLine }}>
       <PageTitle>{C.title}</PageTitle>
+      {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.intro(ANALYTICS_MAIN_DAYS)}</p>
-      <div className="mt-4">{tabs}</div>
-      {internal ? <p className={PAGE_LEAD}>{C.internalNone}</p>
-        : data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
+      {data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
         : !w ? <p className={PAGE_LEAD}>{!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable}</p>
           : (
             <>
               {overCounted(w) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}
-              <Period w={w} shorter={shorter} />
+              <Period w={w} today={data.available ? data.today : undefined} />
             </>
           )}
     </DocsPageLayout>

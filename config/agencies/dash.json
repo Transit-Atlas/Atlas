@@ -1,6 +1,9 @@
 {
   "slug": "dash",
   "officialName": "DASH",
+  "fullNames": [
+    "Alexandria Transit Company"
+  ],
   "displayArea": "Alexandria",
   "nameQualifier": "Alexandria",
   "websiteUrl": "https://www.dashbus.com/",
@@ -52,8 +55,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-15"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -65,5 +67,6 @@
   "lastRawArchiveKey": "20271114-2b77000675eea159",
   "lastFeedContentKey": "08343251950aeab8",
   "lastTimetableKey": "073638098bd5b4a7",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "6ac78ce0390c9ea3"
 }

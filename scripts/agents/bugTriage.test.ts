@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyDecision,
   CHAT_LABELS,
   DECISION_SCHEMA,
   SCOPE_CLASSES,
   ANSWER_TOOL,
+  UNSEEN_MATCH_WARNING,
   checkDecision,
   findSyncedItem,
   githubComment,
@@ -33,10 +35,17 @@ describe('checkDecision', () => {
     expect(checkDecision(base, seen(), 2200).title).toBe('TTC 501 shows every 10 at night');
   });
 
-  it('rejects a match on a Linear item no search returned', () => {
-    expect(() => checkDecision({ ...base, decision: 'match', match_linear: 'CIV-1' }, seen(['CIV-2']), 2200)).toThrow(
-      'match is not a searched Linear item',
-    );
+  it('files a match naming an item no search returned as new, with a warning', () => {
+    const d = checkDecision({ ...base, decision: 'match', match_linear: 'CIV-1', match_github: [1999] }, seen(['CIV-2'], [1999]), 2200);
+    expect(d.decision).toBe('new');
+    expect(d.match_linear).toBeNull();
+    expect(d.match_github).toEqual([]);
+    expect(d.warning).toBe(UNSEEN_MATCH_WARNING);
+    // A match with no Linear item at all downgrades the same way.
+    expect(checkDecision({ ...base, decision: 'match', match_linear: null }, seen(['CIV-2']), 2200).warning).toBe(UNSEEN_MATCH_WARNING);
+    // A searched match and a plain new item carry no warning.
+    expect(checkDecision({ ...base, decision: 'match', match_linear: 'CIV-2' }, seen(['CIV-2']), 2200).warning).toBeUndefined();
+    expect(checkDecision(base, seen(), 2200).warning).toBeUndefined();
   });
 
   it('keeps only earlier GitHub issues that a search returned, never the issue itself', () => {
@@ -47,6 +56,13 @@ describe('checkDecision', () => {
 
   it('drops match_linear on a new item', () => {
     expect(checkDecision({ ...base, match_linear: 'CIV-2' }, seen(['CIV-2']), 2200).match_linear).toBeNull();
+  });
+
+  it('drops every match target on a new item, searched or not', () => {
+    const d = checkDecision({ ...base, match_linear: 'CIV-2', match_github: [1999] }, seen(['CIV-2'], [1999]), 2200);
+    expect(d.decision).toBe('new');
+    expect(d.match_linear).toBeNull();
+    expect(d.match_github).toEqual([]);
   });
 
   it('refuses markup or JSON pieces that leaked into a text field (CIV-4060, CIV-4062)', () => {
@@ -135,5 +151,52 @@ describe('findSyncedItem', () => {
     const none = { issuesForUrl: async () => (tries++, []), searchIssues: async () => [], getIssue: async () => full('x') };
     expect(await findSyncedItem(none as never, gh, { tries: 3, sleep: noSleep })).toBeNull();
     expect(tries).toBe(3);
+  });
+});
+
+describe('applyDecision writes', () => {
+  const ghIssue = { ...issue, title: 'TTC 501 wrong', body: '', comments: [] };
+  const synced = { id: 'uuid-CIV-9', identifier: 'CIV-9', description: 'Synced body' };
+  const fakeLinear = (calls: string[]) => ({
+    getIssue: async (id: string) => {
+      calls.push(`getIssue:${id}`);
+      return { id: `uuid-${id}`, identifier: id, description: '' };
+    },
+    addComment: async (id: string) => {
+      calls.push(`comment:${id}`);
+    },
+    markDuplicate: async (id: string, canonicalId: string) => {
+      calls.push(`duplicate:${id}->${canonicalId}`);
+    },
+    updateIssue: async (id: string) => {
+      calls.push(`update:${id}`);
+    },
+    createIssue: async (input: { title: string }) => {
+      calls.push(`create:${input.title}`);
+      return { id: 'uuid-CIV-99', identifier: 'CIV-99', url: '' };
+    },
+  });
+
+  it('a steered match on an unsearched item writes only to this issue synced item, or files new', async () => {
+    // Stranger text steers the answer to name CIV-1234 (never searched) plus GitHub #1999 and itself.
+    const steered = { ...base, decision: 'match', match_linear: 'CIV-1234', match_github: [1999, 2200] } as Decision;
+    const d = checkDecision(steered, seen(['CIV-2'], [1999]), 2200);
+    expect(d.decision).toBe('new');
+
+    const withSynced: string[] = [];
+    expect(await applyDecision(fakeLinear(withSynced) as never, d, ghIssue, synced)).toBe('CIV-9');
+    expect(withSynced).toEqual(['update:uuid-CIV-9']);
+
+    const withoutSynced: string[] = [];
+    expect(await applyDecision(fakeLinear(withoutSynced) as never, d, ghIssue, null)).toBe('CIV-99');
+    expect(withoutSynced).toEqual(['create:TTC 501 shows every 10 at night']);
+  });
+
+  it('a searched match comments on the earlier item but only ever updates the synced item', async () => {
+    const d = checkDecision({ ...base, decision: 'match', match_linear: 'CIV-2', match_github: [1999] }, seen(['CIV-2'], [1999]), 2200);
+    const calls: string[] = [];
+    expect(await applyDecision(fakeLinear(calls) as never, d, ghIssue, synced)).toBe('CIV-2');
+    // No update, relabel or close of CIV-2: one comment there, and the synced item alone is marked duplicate.
+    expect(calls).toEqual(['getIssue:CIV-2', 'comment:uuid-CIV-2', 'duplicate:uuid-CIV-9->uuid-CIV-2', 'update:uuid-CIV-9']);
   });
 });

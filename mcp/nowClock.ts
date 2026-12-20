@@ -8,6 +8,7 @@ import { clockTime } from '../shared/timeText';
 import { dayTypeOfDow, type DayType } from '../shared/rules/days';
 import { periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
+import { localDate, localDow, localHour, localMinute } from '../shared/liveAgencyConfig.js';
 
 export interface NowInfo {
   day: DayType;
@@ -31,11 +32,21 @@ const env = () => (globalThis as { process?: { env?: Record<string, string | und
 /** The clock in milliseconds: ATLAS_MCP_NOW_AT (unix seconds) when set, else the real time. */
 export const nowMs = () => (env().ATLAS_MCP_NOW_AT ? Number(env().ATLAS_MCP_NOW_AT) * 1000 : Date.now());
 /**
- * Atlas-Internal#1603: today's date (YYYY-MM-DD, UTC) for schedule end-date wording ("ends tomorrow", the 7-day warning,
+ * Atlas-Internal#1603: today's date (YYYY-MM-DD) for schedule end-date wording ("ends tomorrow", the 7-day warning,
  * ended schedules): ATLAS_MCP_TODAY when set (the MCP gate sets its snapshot's rolledAt, so pins don't drift by day),
- * else the clock above.
+ * else the clock above. With a time zone it is that zone's date, as the site reads each agency's own local date
+ * (shared/feedAvailability agencyTodayYmd); with none it stays the UTC date, for answers naming no one agency.
  */
-export const todayIso = () => env().ATLAS_MCP_TODAY || new Date(nowMs()).toISOString().slice(0, 10);
+export const todayIso = (timeZone?: string | null, ms = nowMs()): string => {
+  const fixed = env().ATLAS_MCP_TODAY;
+  if (fixed) return fixed;
+  if (!timeZone) return new Date(ms).toISOString().slice(0, 10);
+  return localDate(ms, timeZone);
+};
+
+/** An agency's own today, from its catalog time zone, else the Live table's (the same fallback agencyNow reads). */
+export const agencyTodayIso = (slug?: string | null, timeZone?: string | null, ms?: number): string =>
+  todayIso(timeZone || (slug ? LIVE_AGENCY_TIMEZONES[slug] : null), ms);
 
 /** True when a period or time argument asks for "now". */
 export const isNow = (v: unknown) => typeof v === 'string' && /^\s*(now|right now|currently)\s*$/i.test(v);
@@ -53,8 +64,7 @@ import { serviceDayOf } from '../shared/serviceDay';
 export function agencyNow(a: { slug: string; name: string }, timeZone: string | null | undefined, ms = nowMs()): NowInfo {
   const tz = timeZone || LIVE_AGENCY_TIMEZONES[a.slug];
   if (!tz) throw new Error(`Atlas has no time zone for ${a.name}, so it can't tell what "now" is there. Ask for a part of the day instead.`);
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, weekday: 'short', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(ms)).map(p => [p.type, p.value]));
-  const hour = Number(parts.hour) % 24, minute = Number(parts.minute), dow = DOW.indexOf(parts.weekday);
+  const hour = localHour(ms, tz) % 24, minute = localMinute(ms, tz), dow = localDow(ms, tz);
   const { day, afterMidnight: early } = serviceDayOf(dow, hour);
   const period = periodKeyForHour(hour)!;
   const clock = clockTime(hour * 60 + minute);
@@ -64,7 +74,7 @@ export function agencyNow(a: { slug: string; name: string }, timeZone: string | 
     : { day: dayTypeOfDow(early ? dow : (dow + 1) % 7), period: PERIOD_KEYS[0] };
   return {
     day, period, minutes: (early ? hour + 24 : hour) * 60 + minute, timeZone: tz,
-    used: `${day}, ${periodWithHours(period)}: it's ${clock} ${parts.weekday} in ${tz}${early ? `, still the previous day's service` : ''}`,
+    used: `${day}, ${periodWithHours(period)}: it's ${clock} ${DOW[dow]} in ${tz}${early ? `, still the previous day's service` : ''}`,
     next: { ...next, label: `${next.day}, ${periodWithHours(next.period)}` },
     holidays: "Atlas reads the day of the week only, not holidays: on a public holiday the agency may run a Sunday or holiday schedule instead.",
     ...(early ? { newDay: dayTypeOfDow(dow) } : {}),

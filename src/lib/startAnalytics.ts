@@ -1,5 +1,5 @@
 import { isInternalTestSession } from '../../shared/internalTest';
-import { withoutMapPosition } from './mapPosition';
+import { analyticsAddress } from './analyticsAddress';
 import { loadUmami } from './umami';
 
 /** The longest an analytics script may take to load before the page carries on without waiting for it. */
@@ -22,11 +22,12 @@ function loaded(script: HTMLScriptElement): Promise<void> {
 export async function startAnalytics(): Promise<void> {
   const before = new Set(document.querySelectorAll('script'));
   // Collect page views only from deployed builds; local development should not pollute the production and beta analytics data.
-  if (import.meta.env.PROD && !isInternalTestSession()) {
-    const [{ inject }, { injectSpeedInsights }] = await Promise.all([import('@vercel/analytics'), import('@vercel/speed-insights')]);
-    // #1519: Vercel gets the address without the map's lat and lon.
-    inject({ beforeSend: event => ({ ...event, url: withoutMapPosition(event.url) }) });
-    injectSpeedInsights({ beforeSend: event => ({ ...event, url: withoutMapPosition(event.url) }) });
+  // CIV-6007: it works only on Vercel, so a Cloudflare build leaves it out. CIV-6053: no Speed Insights (the privacy policy
+  // says it isn't used; speedInsightsGone-6053 keeps it out).
+  if (import.meta.env.VITE_SITE_HOST !== 'cloudflare' && import.meta.env.PROD && !isInternalTestSession()) {
+    const { inject } = await import('@vercel/analytics');
+    // CIV-6328: it gets the cleaned address. It sends no previous page on this site.
+    inject({ beforeSend: event => ({ ...event, url: analyticsAddress(event.url) }) });
   }
   // CIV-2023: Umami for every visitor on the public site (its own checks), beside Google Analytics.
   loadUmami();

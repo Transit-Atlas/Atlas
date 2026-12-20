@@ -136,6 +136,7 @@ describe('shortenAgencyName', () => {
   //   B-Line  — Corpus Christi RTA (TX) / Butte Regional Transit (CA)
   //   Valley Transit       — Appleton / Fox Cities (WI) / Walla Walla (WA)
   //   River Valley Transit — Pennsylvania / Connecticut
+  //   SunTran — St. George (UT) / Ocala (FL), both the public name (CIV-5862); lists add the city
   // Multi-region single agencies (exo, BC Transit both legitimately operate
   // many service areas under one brand) are also expected, not collisions.
   const KNOWN_SHARED_ACRONYMS = new Set([
@@ -143,6 +144,7 @@ describe('shortenAgencyName', () => {
     'SMART', 'TCAT', 'CATA', 'SCT', 'SAM', 'RTC', 'exo', 'BC Transit',
     'Citibus', 'TAC', 'TUB',
     'VTA', 'PART', 'HART', 'B-Line', 'Valley Transit', 'River Valley Transit',
+    'SunTran',
   ]);
 
   // General regression guard: no two distinct real agencies in the live

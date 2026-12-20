@@ -1,11 +1,11 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MAP_PILL_HEIGHT } from '../styles';
+import { MAP_KEY_PILL, MAP_KEY_PILL_HEADING, MAP_PILL_HEIGHT } from '../styles';
 
 // CIV-4910 (Ryan: "i said to make this the same height as the othe rpills here so why is it not"): the map key's colour bar
 // and the bottom map pills (About Atlas, What's New, Feedback, the OpenStreetMap credit) take their height from one value;
-// since 2026-12-12 the whole key is one such pill (MapLegendCard pill), so its card matches too.
+// the whole key is one such pill (MapKeyPill).
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 function tsxFiles(dir: string): string[] {
@@ -21,19 +21,41 @@ describe('map key bar and bottom pills share one height (CIV-4910)', () => {
     expect(MAP_PILL_HEIGHT).toMatch(/^h-(\d+|\[\d+px\])( max-sm:h-\[\d+px\])?$/);
   });
 
-  it('the whole key is a map pill at MAP_PILL_HEIGHT, and its bar fills it with no typed height', () => {
-    // Ryan, again: "make this the same height as the othe rpills here": the key card itself, not only its bar.
-    const card = read('../components/ui/MapLegendCard.tsx');
-    const pill = card.split('\n').find(l => l.includes('data-legend-pill'));
-    expect(pill).toBeDefined();
-    expect(pill).toContain('${MAP_BADGE} ${MAP_PILL_HEIGHT}');
-    expect(pill).not.toMatch(/(?<![\w-])(max-sm:)?h-(\d|\[)/);
-    const src = read('../components/Interval/PersistentMapLegend.tsx');
-    expect(src).toMatch(/<MapLegendCard[\s\S]*?\bpill\b/);
-    const bar = src.split('\n').find(l => l.includes('grid h-full flex-none overflow-hidden rounded-full'));
-    expect(bar).toBeDefined();
-    expect(bar).not.toMatch(/(?<![\w-])(max-sm:)?h-(\d|\[)/);
-    expect(src).not.toMatch(/data-legend-bar[^>]*(?<![\w-])h-(\d|\[)/);
+  // Ryan, 2026-12-16, the third time: "i asked for not a pill in pill format here for the colour part specifically but for them
+  // to be the size of the pill". The browser check (scripts/ci/mapLegendLayout.ts) measures the same on screen.
+  it('the key is one pill at MAP_PILL_HEIGHT, and its colours fill it: no height, rim or rounded ends of their own', () => {
+    const src = read('../components/ui/MapKeyPill.tsx');
+    expect(src.split('\n').find(l => l.includes('data-legend-pill'))).toContain('${MAP_KEY_PILL} ${MAP_PILL_HEIGHT}');
+    const colours = src.split('\n').filter(l => /data-legend-(colours|step)|^const (STEP|STEP_BESIDE_FADED) =|^  3\d\d: \{ step:/.test(l));
+    expect(colours).toHaveLength(7);
+    for (const line of colours) expect(line).not.toMatch(/rounded|border|(?<![\w-])(h|py|pt|pb|my|mt|mb|m|p)-/);
+    // The pill clips the colours to its own ends, stretches them to its height, and has no padding or border to show round them.
+    const pill = MAP_KEY_PILL.split(' ');
+    expect(pill).toEqual(expect.arrayContaining(['items-stretch', 'overflow-hidden', 'rounded-full']));
+    expect(MAP_KEY_PILL).not.toMatch(/(?<![\w-])(p[xytrbl]?-|border|gap-|bg-)/);
+    expect(MAP_KEY_PILL_HEADING).toContain('border-r-0');
+    expect(MAP_KEY_PILL_HEADING).not.toMatch(/rounded-(r|full)/);
+  });
+
+  // Ryan, 2026-12-16: "and why would it not be integrated with the colour pill then".
+  it('the faded line is a step of the pill, with a card of its own only where a phone is too narrow for it', () => {
+    const src = read('../components/ui/MapKeyPill.tsx');
+    // Hidden in the pill up to a width, above the pill only up to the same width: always in exactly one place.
+    for (const [from, below] of [['22.5', '22.4375'], ['23.4375', '23.375']]) {
+      expect(src).toContain(`step: 'max-[${below}rem]:hidden', lastColour: 'max-[${below}rem]:!pr-[7px]', above: 'min-[${from}rem]:hidden'`);
+    }
+    expect(src).not.toMatch(/data-legend-faded className=[^\n]*(rounded|border)/);
+    const key = read('../components/Interval/PersistentMapLegend.tsx');
+    expect(key).toContain("aboveClassName={contextMetric || !faded ? '' : fadedLineAbove(faded)}");
+    expect(key).toContain('partPeriodLine(lightMode)');
+  });
+
+  it('every map draws that one pill: the main map, Live and Studio, and Night and Frequent Service', () => {
+    for (const key of ['PersistentMapLegend', 'ResearchLegend']) {
+      const src = read(`../components/Interval/${key}.tsx`);
+      expect(src).toContain('<MapKeyPill');
+      expect(src).not.toMatch(/data-legend-(pill|step)|\$\{MAP_BADGE\}/);
+    }
   });
 
   it('About Atlas, What\'s New, Feedback and the credit pill use MAP_PILL_HEIGHT and no typed height', () => {

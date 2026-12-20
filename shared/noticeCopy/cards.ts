@@ -100,8 +100,9 @@ export const REPORT_CATEGORY_QUESTION = {
   filter: 'What’s wrong with the map, filter or search?',
   live: 'What’s wrong with the Live vehicle information?',
 } as const;
-/** N144 report-details: the details box's label note and placeholder. */
-export const REPORT_DETAILS_REQUIRED = '(required if no reason is selected)';
+/** N144 report-details: the details box's label note, a short word that is true at that moment, and its placeholder. */
+export const REPORT_DETAILS_REQUIRED = 'Required';
+export const REPORT_DETAILS_OPTIONAL = 'Optional';
 export const REPORT_DETAILS_PLACEHOLDER = 'Describe what you saw and what you expected.';
 
 // ---- History ----
@@ -109,9 +110,9 @@ export const REPORT_DETAILS_PLACEHOLDER = 'Describe what you saw and what you ex
 /** Ryan's wording, 2026-11-12 (CIV-1127): about the length of the frequency box's sentence. */
 export const HISTORY_TRIP_TIME_NOTE = 'This compares one typical weekday trip, end to end, over the same stops and path.';
 
-// CIV-4851: the note on a History row whose figure was read the older way. Editorial writes the wording later; until then
-// the dev-only placeholder holds its place (empty on beta, preview and public, so nothing shows there).
-export const HISTORY_OLDER_READING_NOTE = devPlaceholder('CIV-4851: Editorial wording for a schedule read the older way');
+// CIV-4851, CIV-6036: the note on a History row whose figure was read the older way. A draft until Ryan OKs the words: the
+// dev server shows it as a placeholder, and nothing shows on beta, preview and public.
+export const HISTORY_OLDER_READING_NOTE = devPlaceholder('CIV-6036 draft: Read with an older method, so it can’t always be compared with other schedules.');
 
 // N56 history-order
 export const HISTORY_ROUTE_ORDER_NOTE = 'Biggest changes first';

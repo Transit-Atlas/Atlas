@@ -19,6 +19,7 @@
  * `--allow <slug>:<flag>` (or reviewed drops with `--allow-drop`). The report
  * is written to tmp/release-diff/<releaseId>.md and .json.
  */
+import { configNames } from './agencyIdentity.js';
 import fs from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import path from 'path';
@@ -39,6 +40,7 @@ import {
   applyOverrides,
   buildGateReport,
   cachedSummaryReader,
+  acceptRecordedCalendarSwitch,
   acceptRecordedNewPeriod,
   acceptRecordedSameSeason,
   acceptRecordedSameWeek,
@@ -209,6 +211,7 @@ function configField(slug: string, field: string, rev?: string): string | null {
   }
 }
 console.log(`Release diff gate: comparing ${includedSlugs.length} agencies in ${manifest.releaseId} with ${currentRelease?.releaseId ?? 'atlas/<slug>.json'}...`);
+const homeOf = (entry: Record<string, unknown> | undefined) => ({ center: entry?.center, names: configNames(entry ?? {}) });
 const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(slug => async () => ({
   slug,
   // A snapshot missing from the new release counts as empty output.
@@ -220,9 +223,9 @@ const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(s
     pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null,
   },
   // CIV-3282: another agency's stops under this slug are held (wrong-place).
-  home: { center: indexAgencies.find(a => a.slug === slug)?.center },
+  home: homeOf(indexAgencies.find(a => a.slug === slug)),
 })), 6);
-const gateFlags = acceptRecordedSameWeek(acceptRecordedNewPeriod(acceptRecordedSameSeason(await evaluateRun({
+const gateFlags = acceptRecordedSameWeek(acceptRecordedCalendarSwitch(acceptRecordedNewPeriod(acceptRecordedSameSeason(await evaluateRun({
   candidates,
   getLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, livePrefixes)),
   // Visible peers are the release's own agencies; hidden and staged agencies
@@ -234,6 +237,8 @@ const gateFlags = acceptRecordedSameWeek(acceptRecordedNewPeriod(acceptRecordedS
 }), indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown }>),
   // CIV-5219: a headway-shift the refresh let through as the agency's new schedule.
   indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; newPeriodMatch?: unknown }>),
+  // CIV-5547: one the refresh let through as the same file read for another week.
+  indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; calendarSwitchMatch?: unknown }>),
   // CIV-4814: a day-count drop the refresh answered by reading the live feed on the same week.
   indexAgencies as Array<{ slug: string; sameWeekDrop?: unknown }>,
   slug => candidates.find(c => c.slug === slug)?.next.counts ?? null);
@@ -261,6 +266,15 @@ try {
   await pruneOldReleases({ dryRun: process.argv.includes('--prune-dry-run') });
 } catch (err) {
   console.warn(`Release published, but pruning old releases failed: ${err instanceof Error ? err.message : err}`);
+}
+// Old rebuild folders, atlas/runs/<run id>/ (CIV-6066): listed, then deleted, after every release, within
+// the limits in runsPrune.ts. Imported here, not at the top: publish-built-release runs this file on an
+// older commit's tree, which may not have the module.
+try {
+  const [{ pruneOldRuns }, { DELETE_OLD_RUNS_AFTER_RELEASE }] = await Promise.all([import('./pruneRuns.js'), import('./runsPrune.js')]);
+  await pruneOldRuns({ dryRun: !DELETE_OLD_RUNS_AFTER_RELEASE || process.argv.includes('--prune-dry-run') });
+} catch (err) {
+  console.warn(`::warning::Release published, but old rebuild folders were not cleaned up: ${err instanceof Error ? err.message : err}`);
 }
 // Search index files no release names any more (CIV-1056): a dry run unless --prune-search, until
 // the first real delete has been reviewed. Runs after the release prune, so it keeps exactly what the

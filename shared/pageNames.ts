@@ -82,8 +82,6 @@ export const PAGE_NAMES = {
   mcpDocs: MCP_SHORT_NAME,
   /** CIV-5373: the footer's Product link to the MCP product page; the footer keeps short names (Studio, Live, MCP). */
   mcp: MCP_SHORT_NAME,
-  /** CIV-5786 (Ryan, 2026-12-14, picked 1): the internal feature inventory and plan, was "Features". */
-  roadmap: 'Roadmap',
 } as const;
 
 /** Map features' names, for card and help text that names them (CIV-4304): the same words as their buttons and tags. */
@@ -100,6 +98,16 @@ export const FOOTER_HEADINGS = {
   product: 'Products',
   /** Ryan: the column is "Atlas" and its link "About" (link names are one word). */
   atlas: 'Atlas',
+} as const;
+
+/**
+ * The internal home's section headings (/internal). CIV-5973 (Ryan, 2026-12-15, picked 1 twice, "1 and next"): Analytics
+ * and Build stats get their own "Stats" section.
+ */
+export const INTERNAL_HEADINGS = {
+  tools: 'Tools',
+  stats: 'Stats',
+  diagnostics: 'Diagnostics',
 } as const;
 
 /** Browser tab titles stay within this many characters (shared/rules/limits.ts). */

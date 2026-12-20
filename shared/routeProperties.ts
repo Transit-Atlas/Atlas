@@ -60,6 +60,10 @@ export interface RouteProperties {
   noRouteShape?: boolean;
   /** CIV-1006: riders must book ahead (pipeline/bookedRoutes.ts); the route reads as on-demand. */
   bookingRequired?: boolean;
+  /** CIV-6069: this day's trips are a holiday week's or a break's, not the route's ordinary ones (pipeline/temporaryService.ts). */
+  temporaryService?: boolean;
+  /** CIV-6069: the last day (YYYY-MM-DD) of that temporary schedule; always there with `temporaryService`. */
+  temporaryUntil?: string;
   headwayByHour?: HeadwayByHour;
   maxGapByHour?: HeadwayByHourMaxGap;
   /** CIV-1010: departures leaving in each clock hour, only hours with one or more (the last hour of the day included). */
@@ -88,6 +92,11 @@ export interface RouteProperties {
   routeVariant?: string | null;
   /** CIV-1456: the branch ID the trip headsign leads with (TTC 52A), set by processing; display only, never a grouping key. */
   branchCode?: string | null;
+  /**
+   * CIV-6260: the Shared stretch line and the hour chart's key name the buses they count. False on every row of an
+   * agency whose settings turn that off (sharedLineNamesBranches: false); absent otherwise.
+   */
+  branchLetter?: false;
   agencyName?: string;
   headsign?: string | null;
   busSubType?: 'brt' | 'express' | 'coach' | 'local';
@@ -124,6 +133,11 @@ export interface RouteProperties {
    * ("1 trip from 4–5 AM"). Sparse: only where such a trip serves the stop.
    */
   stopLoneDepartures?: Record<string, number[]>;
+  /**
+   * CIV-5410: of those, the minutes the row's own counts at the stop (stopOwnDepartures, stopPeriodEdges) already hold, so the
+   * stop card adds only the rest. Sparse; absent in older data, where every lone trip is added as before.
+   */
+  stopLoneInOwn?: Record<string, number[]>;
   /** #1667: per stop and period, where a pooled period failed the evenness test, the merged list's typical wait: the low end of the range whose top is stopPeriodHeadways (its longest gap). Sparse. */
   stopPeriodRangeLows?: Record<string, HeadwayByPeriod>;
   /** #2109: per stop and period, the pooled value of the departures that run to or past this row's destination (short turns before it out, undrawn patterns' trips in). Sparse: only where fewer than all the stop's departures go there. */
@@ -211,7 +225,8 @@ export interface RouteProperties {
   stretchPeriodRange?: Partial<Record<PeriodKey, [number, number] | null>>;
   /** #934: periods whose value is a late start or early end around steady service: the first or last departure (GTFS minutes) and the steady spacing. Card wording only. */
   /** #1276: stretch is the stretch the edge was read on ('main' or a tail index); rows whose stretchCovers include it carry the words. */
-  stretchPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge & { stretch?: 'main' | number }>>;
+  /** #1888: partOfRoute is stamped on a main-stretch edge that other trips run on past without serving its measuring stop. */
+  stretchPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge & { stretch?: 'main' | number; partOfRoute?: true }>>;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own late start or early end, read from its own departures like stretchPeriodEdge (CIV-1241, CIV-1411, #934). Card wording only, behind the branch-readings switch. */
   rowPeriodEdge?: Partial<Record<PeriodKey, PeriodEdge>>;
   /** CIV-5194 (#1605): the stop rowPeriodEdge is read at (the row's last stop), so an answer can name where a time is read. */
@@ -233,6 +248,8 @@ export interface RouteProperties {
   periodTopGaps?: Partial<Record<PeriodKey, PeriodTopGaps>>;
   /** Narrow D6: periods the main stretch runs through, steady but for one gap inside: the median gap and the longest. Card wording only. */
   stretchPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number }>>;
+  /** CIV-6261: the main stretch's only long wait, where it starts in the period and ends after it. Words only: no number rule reads it. */
+  stretchPeriodWaitAcross?: Partial<Record<PeriodKey, { every: number; gap: number }>>;
   /** CIV-5037: periods the main stretch runs through steady but for two long waits: the median gap and both waits, shorter first. Card words only; no number reads it. */
   stretchPeriodTwoGaps?: Partial<Record<PeriodKey, { every: number; gaps: [number, number] }>>;
   /** CIV-321 S4: display-only full-length line of the row's slot (a longer rated pattern serving every stop the row draws), with its stops and positions; read only by the beta section colours. */

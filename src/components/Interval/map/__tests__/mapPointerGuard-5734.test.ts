@@ -6,8 +6,19 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addMapPointerTest, refreshMapPointer } from '../mapPointer';
+
+// The hover tests run once per frame (mapPointer.ts), so the moves queue on a frame clock the test drives.
+let frames: Array<(time: number) => void> = [];
+const flushFrames = () => { const pending = frames; frames = []; pending.forEach(cb => cb(0)); };
+
+beforeEach(() => {
+  frames = [];
+  vi.stubGlobal('requestAnimationFrame', (cb: (time: number) => void) => { frames.push(cb); return frames.length; });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => { if (id >= 1 && id <= frames.length) frames[id - 1] = () => {}; });
+});
+afterEach(() => vi.unstubAllGlobals());
 
 function fakeMap() {
   const handlers: Record<string, ((e: { point: { x: number; y: number } }) => void)[]> = {};
@@ -32,11 +43,13 @@ describe('one hover cursor per map (CIV-5734)', () => {
     let overVehicle = false;
     addMapPointerTest(f.map, () => overVehicle);
     f.move(5, 5);
+    flushFrames();
     expect(f.canvas.style.cursor).toBe('pointer');
     overVehicle = false;
     refreshMapPointer(f.map); // the vehicle pick, a frame later: no vehicle
     expect(f.canvas.style.cursor).toBe('pointer');
     f.move(50, 5);
+    flushFrames();
     expect(f.canvas.style.cursor).toBe('');
     overVehicle = true;
     refreshMapPointer(f.map);
@@ -55,6 +68,35 @@ describe('one hover cursor per map (CIV-5734)', () => {
     expect(f.canvas.style.cursor).toBe('');
     b();
     expect(f.count('mousemove')).toBe(0);
+  });
+
+  it('many moves in one frame run the tests once, at the newest point', () => {
+    const f = fakeMap();
+    const seen: number[] = [];
+    addMapPointerTest(f.map, p => { seen.push(p.x); return p.x > 20; });
+    f.move(1, 1);
+    f.move(2, 1);
+    f.move(30, 1);
+    expect(seen).toEqual([]);
+    flushFrames();
+    expect(seen).toEqual([30]);
+    expect(f.canvas.style.cursor).toBe('pointer');
+    f.move(4, 1);
+    flushFrames();
+    expect(seen).toEqual([30, 4]);
+    expect(f.canvas.style.cursor).toBe('');
+  });
+
+  it('leaving the map cancels the queued pass instead of applying it stale', () => {
+    const f = fakeMap();
+    const seen: number[] = [];
+    addMapPointerTest(f.map, p => { seen.push(p.x); return true; });
+    f.move(30, 1);
+    f.out();
+    expect(f.canvas.style.cursor).toBe('');
+    flushFrames();
+    expect(seen).toEqual([]);
+    expect(f.canvas.style.cursor).toBe('');
   });
 });
 
