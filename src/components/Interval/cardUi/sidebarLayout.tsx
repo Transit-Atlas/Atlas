@@ -25,7 +25,8 @@ export function SectionHeaderEnd({ children }: { children: React.ReactNode }) {
 }
 
 export function SidebarCardSection({ label, lead, aside, end, first = false, children }: { label?: string; /** Before the label, on its line (Studio's Live status dot, as main Live's heading has it; CIV-6382). */ lead?: React.ReactNode; /** The card's first section: no line over it. */ first?: boolean; /** On the line under the label (Live's SectionNotes). */ aside?: React.ReactNode; /** At the right end of the label's line (Live's time of day, CIV-3159). */ end?: React.ReactNode; children: React.ReactNode }) {
-  const text = label && <CardSectionLabel className={aside || end || lead ? 'mb-0 whitespace-nowrap' : undefined}>{label}</CardSectionLabel>;
+  // With a lead the label is flush (no bottom margin of its own), so the dot centres on the word itself; the row keeps the margin.
+  const text = label && <CardSectionLabel flush={!!lead} className={aside || end ? 'mb-0 whitespace-nowrap' : lead ? 'whitespace-nowrap' : undefined}>{label}</CardSectionLabel>;
   const heading = label && lead ? <div className={`flex items-center gap-2 ${aside || end ? '' : 'mb-2'}`}>{lead}{text}</div> : text;
   return (
     <div className={first ? '' : 'mt-3 pt-3 border-t border-[var(--border-primary)]'}>
