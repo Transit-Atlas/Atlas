@@ -87,17 +87,17 @@ function localStamp(sec: number, timeZone: string) {
  * CIV-4002: a route's directions named as the Live map names them. The map reads the whole route file, every day's
  * shapes, so this reads the route's rows for every day type.
  */
-async function liveNames(a: Parameters<typeof data.routeList>[0], route: { name: string; shortName?: string | null }, stops: ReadonlyMap<string, { lat: number; lon: number }> | Promise<ReadonlyMap<string, { lat: number; lon: number }>>) {
+async function liveNames(a: Parameters<typeof data.routeList>[0], route: { name: string; shortName?: string | null }) {
   const short = route.shortName || route.name;
   // CIV-4019: a store with the route file (local) names directions from the shapes, as the map does; the split release
   // (hosted) has no shapes, so its rows carry the map's label, stamped when the release is built.
   const features = await data.currentStore().routeFeatures(a.slug);
   if (features) return liveDirectionNamesFromFeatures(features as unknown as GeoJSON.Feature[], short);
-  const [rows, stopsById] = await Promise.all([Promise.all(DAY_TYPES.map(async day => {
+  const rows = (await Promise.all(DAY_TYPES.map(async day => {
     const r = data.findRoute(await data.routeList(a, day), short);
     return r ? (await data.routeWithRows(a, day, r)).rows as unknown as NowRouteRow[] : [];
-  })).then(x => x.flat()), stops]);
-  return liveDirectionNamesFromRows(rows, stopsById, short);
+  }))).flat();
+  return liveDirectionNamesFromRows(rows);
 }
 
 /** The route's Live analysis (its line, timetable and trips), the file the Live card reads; null where Live has none. */
@@ -160,7 +160,7 @@ async function stopSchedule({ a, day, period, list, names, sides, routeNamesHere
     const rows = (await data.routeWithRows(a, day, s)).rows as unknown as NowRouteRow[];
     // Every stop on the rows is placed, even one the stop list lacks, so each direction keeps its whole pattern and its name.
     const placed = new Map(rows.flatMap(r => r.stopOrder ?? []).map(id => [id, stopsById.get(id) ?? { name: id, lat: 0, lon: 0 }]));
-    const dirNames = await liveNames(a, s, stopsById);
+    const dirNames = await liveNames(a, s);
     for (const d of nowDirections(rows, placed, period, dirNames)) {
       for (const p of d.patterns) for (const st of p) if (!at.has(`${name}|${st.stopId}`)) at.set(`${name}|${st.stopId}`, { towards: d.label, directionId: d.directionId, scheduledGapMin: null });
     }
@@ -448,7 +448,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const noExactName = noExactRouteNameNote(s, route, routeName(a, s.name, s.longName));
     const analysisRead = routeAnalysis(a.slug, s.shortName || s.name);
     const stopsRead = data.stopsOf(a).then(list => new Map(list.map(x => [x.id, x])));
-    const namesRead = liveNames(a, s, stopsRead);
+    const namesRead = liveNames(a, s);
     namesRead.catch(() => {});
     const routeIdsRead = period ? data.routeIdNames(a) : null;
     routeIdsRead?.catch(() => {});

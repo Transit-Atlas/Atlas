@@ -51,6 +51,22 @@ describe('layover vs running time', () => {
     expect(p.scheduledVehicles).toBe(6);
   });
 
+  it('counts the buses out at half past each clock hour, and leaves the period midpoint figure as it was', () => {
+    // Three blocks between 9 and 11 AM: at 9:30 two buses are out (the 9:00 bus has handed over to its
+    // 9:30 return, the 9:10 bus is still on its first leg), at 10:30 one (the third block's return).
+    const leg = (tripId: string, blockId: string, dir: string, from: string, to: string, start: number, end: number): TripRun =>
+      ({ tripId, routeId: 'R', directionId: dir, blockId, firstStop: from, lastStop: to, start, end });
+    const runs = [
+      leg('a', 'K1', '0', 'A', 'B', 9 * 60, 9 * 60 + 25), leg('b', 'K1', '1', 'B', 'A', 9 * 60 + 30, 9 * 60 + 55),
+      leg('c', 'K2', '0', 'A', 'B', 9 * 60 + 10, 9 * 60 + 35), leg('d', 'K2', '1', 'B', 'A', 9 * 60 + 40, 10 * 60 + 5),
+      leg('e', 'K3', '0', 'A', 'B', 10 * 60, 10 * 60 + 25), leg('f', 'K3', '1', 'B', 'A', 10 * 60 + 30, 10 * 60 + 55),
+    ];
+    const [p] = periodPatterns(runs, MIDDAY).patterns;
+    expect(p.scheduledByHour).toEqual({ 9: 2, 10: 1, 11: 0, 12: 0, 13: 0, 14: 0 });
+    // The period figure is still read at the period's midpoint (midday: noon), where this pattern has no bus out.
+    expect(p.scheduledVehicles).toBe(0);
+  });
+
   it('reports layover as not in the feed when there are no blocks', () => {
     const runs = pattern('R', ['A', 'M1', 'M2', 'B'], 2, 30, 25, 5, 'x').map(r => ({ ...r, blockId: null }));
     const [p] = periodPatterns(runs, MIDDAY).patterns;

@@ -372,7 +372,8 @@ async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{
     if (station) return { matched: station, at: seeds };
     const bays = bayGroupNamed(seeds, names, place);
     if (bays) return { matched: bays.name, at: bays.at, ...(names.length > bays.names.length ? { alsoNamed: cutList(names.filter(n => !bays.names.includes(n)), STOP_CHOICES_SHOWN).rows } : {}) };
-    return { matched: null, choices: cutList(names, STOP_CHOICES_SHOWN).rows, more: Math.max(0, names.length - STOP_CHOICES_SHOWN) };
+    const choiceCut = cutList(names, STOP_CHOICES_SHOWN);
+    return { matched: null, choices: choiceCut.rows, more: choiceCut.leftOut };
   }
   const name = names.length === 1 ? names[0] : exact[0];
   // #2326: other stops whose names also hold every word typed are listed, so the answer can name them or ask which is meant.

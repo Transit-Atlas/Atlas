@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import HintLabel from '../HintLabel';
 
 afterEach(cleanup);
@@ -45,6 +45,28 @@ describe('a dotted label shows its explanation (CIV-6074)', () => {
     expect(tip.className).toContain('whitespace-normal');
     expect(tip.className).toContain('break-words');
     expect(tip.className).toContain('max-w-[calc(100vw-2rem)]');
+  });
+  it('inside a clickable row a click opens the box here and never reaches the row, with the box at the right edge (copies item 8)', () => {
+    const row = vi.fn();
+    render(<div onClick={row}><table><tbody><tr><td><HintLabel hint="Why" align="right">12%</HintLabel></td></tr></tbody></table></div>);
+    fireEvent.click(screen.getByRole('button', { name: '12%' }));
+    expect(row).not.toHaveBeenCalled();
+    expect(isOpen()).toBe(true);
+    expect(screen.getByRole('tooltip').className).toContain('right-0');
+  });
+  it('wraps a figure with its own markup, not only plain text (copies item 8)', () => {
+    render(<HintLabel hint="Why">{'12%'} <span>late</span></HintLabel>);
+    fireEvent.focus(screen.getByRole('button', { name: /12%/ }));
+    expect(isOpen()).toBe(true);
+  });
+  it('the Live table and footnote explanations use HintLabel, not a browser title (copies item 8)', () => {
+    const read = (p: string) => readFileSync(join(SRC, p), 'utf8');
+    const sites = ['apps/live/LiveAgencyPage.tsx', 'apps/live/components/sections/WorstStopsSection.tsx', 'apps/live/components/sections/LateByHourSection.tsx', 'apps/live/components/FiguresCard.tsx'];
+    for (const p of sites) expect(read(p), p).toContain('<HintLabel');
+    expect(read(sites[0])).not.toContain('<span title={`${countText(r.lateN)} trips this week`}>');
+    expect(read(sites[1])).not.toContain('<span title={`${countText(s.n)} departures`}>');
+    expect(read(sites[2])).not.toContain('title={`${countText(c.late.n)} departures`}');
+    expect(read(sites[3])).not.toContain('title={title}');
   });
   it('no other file draws a dotted underline: HintLabel explains, MenuButton opens a menu', () => {
     const own = files(SRC).filter(p => /decoration-dotted|border-dotted|cursor-help/.test(readFileSync(p, 'utf8'))).map(p => relative(SRC, p)).sort();

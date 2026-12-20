@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1234 config exceptions across 414 agencies (229 with reason, link and date); 39 in code.
+1236 config exceptions across 414 agencies (231 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -25,6 +25,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
 | Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
+| Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
 | Stop ids from stop codes | `stopIdsFromCodes` | 1 | 1 | 0 | 0 | 0 |
 | Time zone corrected | `timezoneOverride` | 6 | 6 | 1 | 1 | 1 |
@@ -48,7 +49,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Origin read from its own trips | `originOwnTripRows` | 1 | 1 | 1 | 1 | 1 |
 | Stop card shows its own destination's wait | `stopValuesOwnDestination` | 1 | 1 | 1 | 1 | 1 |
 | Main stretch by visits | `mainStretchByVisits` | 1 | 1 | 1 | 1 | 0 |
-| Reference stop set | `refStopOverrides` | 3 | 3 | 3 | 3 | 2 |
+| Reference stop set | `refStopOverrides` | 4 | 4 | 4 | 4 | 3 |
 | Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
 | Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 2 | 2 | 2 | 2 | 2 |
@@ -1227,6 +1228,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | waco | tripId TL-1043, from 00:14:00, to | — | — | — |
 | winter-park | tripId TL-9585, from 11:15:00, to 23:15:00 | — | — | — |
 
+## Calendar row renamed (`calendarServiceRenames`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| tangipahoa-parish | from WD, to mtwtf | Every trip runs on service mtwtf, but the feed's only calendar row (Monday to Friday, Dec 1 2025 to Feb 1 2027) is listed as WD and serves no trips, so the fee… | CIV-6175 | 2026-12-20 |
+
 ## Stop position corrected (`stopCoordinateFixes`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1408,6 +1415,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | cape-cod | routeShortName id:2976, stopId 800576, directionId 0 | CIV-4428: the Sealine toward Hyannis was read at Community Health Center, 42 minutes down the line, so each period's first wait ran from the period start to a … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1381 | 2026-12-07 |
 | nyct-subway | routeShortName J, stopId J27S, directionId 1 | The J's AM skip-stop pattern runs past Chauncey St (J28S), the middle stop; read at Broadway Junction, which every J serves. | https://github.com/Transit-Atlas/Atlas-Internal/issues/750 | — |
 | sun-metro | routeShortName 02, stopId 4520, directionId 1 | Toward Downtown, 15 of the 02's 23 weekday trips go by Father Rahm Ave (486, the middle stop) and 8 by Seventh Ave, swapping three times a day; read at 509 St … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1888 | 2026-12-16 |
+| ttc | routeShortName 133, stopId 1379, directionId 0 | The version without Centenary Hospital, which runs the whole weekday AM peak, skips 11597, the middle stop; read at 1379, the stop before it, which every 133 s… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1873 | 2026-12-20 |
 
 ## Seconds-precision routes (`secondsRoutes`)
 

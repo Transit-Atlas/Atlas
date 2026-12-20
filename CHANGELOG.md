@@ -8,9 +8,16 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
+- **Live figures and footnotes explain themselves at once, on touch and keyboard too**: their counts waited a second as browser tooltips and never showed on touch; they now open instantly, like the tiles' explanations.
+- **Live report titles name a route as the map card does**: a route addressed by a feed id ("02") read as one bold piece and a letter route as its name alone; both now show the number or code bold and the name lighter.
+- **The Atlas MCP names a Live direction only from the map's own label**: with no label it says "Direction 1" or "Direction 2" instead of guessing from the route's end stops, which could name the opposite end.
+- **A History link with a year opens on that year**: a shared link such as MBTA 2011 jumped to the newest year a few seconds after it opened.
+- **"Back to agencies" works on a History link**: with History opened from a link to an agency, the button reopened that agency instead of the list.
+- **A shared History link keeps its year when it's the newest**: such a link used to leave the year out, so it opened on a later year once newer data arrived.
 - **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
 - **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
 - **"Combine shared stretches" no longer goes missing from Settings**: if the map's agencies changed while it checked for shared stretches, the switch stayed hidden for the whole visit.
+- **On a phone, a stop at another agency opens its card short**: after an expanded stop card, picking a stop with the same number at another agency opened full height, as if it were the same stop.
 - **Table text stays inside its own column**: on Live's routes table, "same as the schedule" ran into the Bunching figure next to it; long text now wraps within its column, and the trip-time and "Asked" columns are wide enough for their usual values.
 - **The privacy policy says what really counts visits**: it named Vercel Speed Insights, which was off, and said Google Analytics ran only on the public site; Speed Insights' leftover code is gone and the policy names the beta site too.
 - **Live splits its days like the map: Weekday, Saturday and Sunday**: Live's late figures and the MCP read Saturdays and Sundays apart instead of as one weekend, so Live and the map use the same days.
@@ -95,6 +102,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **TTC buses keep their direction and destination through the second half of their run**: the 47, 63 and 900 publish each run as two trips joined at a timing point, and the lookup Live reads listed only the first, so a bus past that stop lost both until its end.
 - **Area pages say when an agency runs more routes than stop there**: the mode table counted only routes in the area beside the agency page's whole count, with nothing saying so.
 - **The MCP gives a note shared by every on-demand zone once, at the top**: King County Metro Flex repeated the same holiday note on every zone.
+- **Studio's Fleet compares live buses with the schedule for the current hour**: it used the figure for the middle of the part of the day, so at 7 PM the comparison was with 9 PM.
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
 - **Studio's Fleet and Schedules open with the agency card's own top**: the same name, place, links and route count as Live and the main map, with each page's figures below; a mode with no live vehicles now reads "No data", the counts read "In service" and "Scheduled" with the Time choice naming the time, and picking a time of day no longer shows today's live vehicles beside it.
 - **Live's route card charts the trips made today, hour by hour**: its chart showed the schedule, which read as if it were live.
@@ -942,6 +950,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### MCP
 
+- **An MCP link's key goes in its private link or a header, never in the address's query**: a key left in a query string ends up in browser history and server logs, and no app was sending one.
 - **Atlas Studio's AI tools ask which agency, route or place is meant when a name could be several**: a route number with no agency names the agencies that run it (53 run a 29), and a guessed agency's figures could be another city's; "Is the 504 King a 10-minute route?" no longer comes back as a question when only the TTC runs one; GO's "Lakeshore West" answered for bus 18 instead of the train, "UP Express" is now named as its own agency at GO stops, and "Spokane Transit Center" pooled three sites kilometres apart into one list.
 - **The MCP says more of what it knows and why its counts differ**: how many routes meet a frequency, which routes run all night, each part of the day's hours in a route's history, what "similar" means and that on-demand zones are only the mapped ones; Vancouver had 3 routes in one count and 1 in the other, and Bainbridge's ferries read every 48 min by route and 50 by stop with no word why.
 - **Atlas Studio's AI tools no longer read a route or line as having no service when it runs**: New York's FX read no service in the PM peak beside its own 4:58 PM train, Kingston 2 showed a false break from 4:42 AM to 7:30 PM, and GO Transit read 0 routes overnight while route 21 has 12 trips; the West Coast Express read a break from 8:40 AM to 3:50 PM though it runs west in the morning and east in the afternoon; each direction's own breaks still come with its first and last trip.

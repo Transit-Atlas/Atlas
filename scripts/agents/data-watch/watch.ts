@@ -14,7 +14,7 @@
 import { hasLeakedMarkup } from '../lib/claude';
 import { lineChanges, type PageFail, type PageRead } from './pageText';
 import { emptyState, pageKey, type WatchState } from './state';
-import type { TargetKind, WatchTarget } from './targets';
+import type { WatchTarget } from './targets';
 
 /** Changed pages sent to Claude per run; the rest wait for next week. */
 export const MAX_CLASSIFY_PER_RUN = 40;
@@ -233,4 +233,3 @@ export function summaryLines(s: RunSummary): string[] {
   ];
 }
 
-export type { TargetKind };
