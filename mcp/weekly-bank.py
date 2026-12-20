@@ -26,6 +26,49 @@ TIMEOUT = 900
 DROP_POINTS = 5
 TREND_WEEKS = 4
 RAW_LIMIT = 20000
+# Every Claude call's tokens and cost, totalled under its serving model and written to $API_SPEND_FILE at the end
+# of the run (shared/apiSpend.ts): the workflow commits the lines to Atlas-Internal, and a failed write only warns.
+SPEND_CALLS = []
+
+
+def _add_spend(model_hint: str, ev: dict) -> None:
+    usage = ev.get('usage') or {}
+    models = list((ev.get('modelUsage') or {}).keys())
+    SPEND_CALLS.append({
+        'model': models[0] if models else model_hint,
+        'inputTokens': usage.get('input_tokens') or 0,
+        'outputTokens': usage.get('output_tokens') or 0,
+        'cacheReadTokens': usage.get('cache_read_input_tokens') or 0,
+        'cacheWriteTokens': usage.get('cache_creation_input_tokens') or 0,
+        'costUsd': ev.get('total_cost_usd') or 0,
+    })
+
+
+def write_spend() -> None:
+    """One line per serving model to $API_SPEND_FILE (overwritten, so a rerun or early stop stays complete)."""
+    path = os.environ.get('API_SPEND_FILE')
+    if not path or not SPEND_CALLS:
+        return
+    try:
+        by_model = {}
+        for call in SPEND_CALLS:
+            total = by_model.setdefault(call['model'], {k: 0 for k in ('inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'costUsd')})
+            for k in total:
+                total[k] += call[k]
+        run_id, server, repo = os.environ.get('GITHUB_RUN_ID'), os.environ.get('GITHUB_SERVER_URL'), os.environ.get('GITHUB_REPOSITORY')
+        run_url = f"{server}/{repo}/actions/runs/{run_id}" if run_id and server and repo else None
+        lines = []
+        for model, total in by_model.items():
+            lines.append(json.dumps({
+                'date': time.strftime('%Y-%m-%d', time.gmtime()), 'job': 'mcp-bank', 'model': model,
+                'inputTokens': total['inputTokens'], 'outputTokens': total['outputTokens'],
+                'cacheReadTokens': total['cacheReadTokens'], 'cacheWriteTokens': total['cacheWriteTokens'],
+                'costUsd': round(total['costUsd'], 6), 'runUrl': run_url,
+            }))
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text('\n'.join(lines) + '\n')
+    except OSError as e:
+        print(f"::warning::API spend was not recorded: {e}", flush=True)
 
 
 def bank() -> dict:
@@ -101,6 +144,7 @@ def ask(question: str, config: str, model: str, redact) -> dict:
                     calls[by_id[c['tool_use_id']]]['answer'] = redact(text[:RAW_LIMIT])
         if ev.get('type') == 'result':
             answer = ev.get('result')
+            _add_spend(model, ev)
     return {'calls': calls, 'answer': redact(answer or ''), 'error': redact(p.stderr[-800:]) if not answer else '', 'mcp': mcp}
 
 
@@ -129,7 +173,9 @@ def grade(q: dict, result: dict, model: str) -> dict:
     for _ in range(2):
         p = claude(prompt, ['--tools', '', '--model', model], False)
         try:
-            text = json.loads(p.stdout).get('result', '')
+            parsed = json.loads(p.stdout)
+            _add_spend(model, parsed)
+            text = parsed.get('result', '')
             verdict = json.loads(re.search(r'\{.*\}', text, re.S).group(0))
             return {'pass': bool(verdict['pass']), 'why': str(verdict.get('why', ''))}
         except (ValueError, AttributeError, KeyError, TypeError):
@@ -163,6 +209,7 @@ def run(args) -> int:
                 print(f"{i}/{len(ids)} {qid} {'pass' if verdict['pass'] else 'FAIL' if verdict['pass'] is False else 'ungraded'} ({row['secs']}s)", flush=True)
     finally:
         os.remove(config)
+        write_spend()  # the calls already made spent money even when the run stops here
     if rows and not any(r['calls'] for r in rows):
         print('::error::No question made an Atlas tool call, so no score is recorded (CIV-5714).', flush=True)
         return 3

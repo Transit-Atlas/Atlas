@@ -30,7 +30,11 @@ export const READ_CONCURRENCY = 8;
 export type HitKind = 'new_feed' | 'terms_change' | 'zone_map';
 export interface Verdict { kind: HitKind | 'none'; summary: string }
 
-export interface ClassifyResult { verdict: Verdict | null; costUsd: number; stopReason: string }
+export interface ClassifyResult {
+  verdict: Verdict | null;
+  costUsd: number;
+  stopReason: string;
+}
 
 export interface WatchDeps {
   readPage(url: string): Promise<PageRead | PageFail>;
