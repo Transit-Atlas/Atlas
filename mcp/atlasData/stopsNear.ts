@@ -22,6 +22,9 @@ import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalo
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
 import { store } from './state';
+import { cardRows } from './cardRows';
+import type { ShapeProperties } from '../../shared/cardTypes';
+import { rowReadStop } from '../../shared/measuringStop';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cutList } from '../listCut.js';
 import { matchedStopsOf } from '../matchedStops.js';
@@ -462,6 +465,19 @@ export async function stopCardGapsAt(agency: CatalogAgency, day: DayType, period
 export async function stopById(agency: CatalogAgency, stopId: string): Promise<McpStop | null> {
   const want = stopId.trim();
   return (await stopsOf(agency)).find(s => s.id === want) ?? null;
+}
+
+/**
+ * CIV-6221: whether a route's card times (the lines' "from 4:19 PM", a direction's last at its line stop, the hourly chart) are
+ * read at a stop whose times are all Atlas's own: the route's rows carry no mark per visit, so it is the read stop's, as the stop
+ * card reads it (stopTimesEstimated). The trips' own start times (a route's first and last) are at the trip's first stop, which a
+ * feed always times, so they are never marked.
+ */
+export async function routeReadAtEstimated(agency: CatalogAgency, rows: readonly ShapeProperties[]): Promise<boolean> {
+  const stops = new Set(cardRows(rows).map(p => rowReadStop(p as never)).filter((s): s is string => !!s));
+  if (!stops.size) return false;
+  const edgesFile = await store.stopEdges?.(agency.slug).catch(() => null);
+  return [...stops].some(id => stopTimesEstimated(edgesFile, id));
 }
 
 export async function stopFrequency(agency: CatalogAgency, place: string, day: DayType, routeName?: string | null, stopId?: string | null) {

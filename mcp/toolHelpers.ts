@@ -67,6 +67,9 @@ export const pageOf = (args: Args): { from: number; size: number } => ({
 });
 /** The shared list cut (listCut.ts, apart so atlasData can use it without a cycle), re-exported here with the other shared helpers. */
 export { cutList } from './listCut.js';
+/** CIV-6221: the stop card's explanation of a time Atlas worked out, as a note, when `estimated` says an answer gives one. */
+export const estimatedTimesField = (estimated: boolean): { estimatedTimesNote: string } | Record<string, never> =>
+  estimated ? { estimatedTimesNote: MCP_ANSWER_NOTES.estimatedTimes } : {};
 /**
  * Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered
  * for named. A route asked for by its own name (routeAskedByOwnName) carries no such note.
