@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
+- **Live report titles name a route as the map card does**: a route addressed by a feed id ("02") read as one bold piece and a letter route as its name alone; both now show the number or code bold and the name lighter.
 - **The Atlas MCP names a Live direction only from the map's own label**: with no label it says "Direction 1" or "Direction 2" instead of guessing from the route's end stops, which could name the opposite end.
 - **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
 - **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
