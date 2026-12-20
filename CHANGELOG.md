@@ -14,6 +14,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A History link with a year opens on that year**: a shared link such as MBTA 2011 jumped to the newest year a few seconds after it opened.
 - **"Back to agencies" works on a History link**: with History opened from a link to an agency, the button reopened that agency instead of the list.
 - **A shared History link keeps its year when it's the newest**: such a link used to leave the year out, so it opened on a later year once newer data arrived.
+- **Map labels show the normal arrow on hover**: route counts, the map credit and other labels that aren't buttons no longer show a text cursor, so they don't look like something to type in.
 - **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
 - **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
 - **"Combine shared stretches" no longer goes missing from Settings**: if the map's agencies changed while it checked for shared stretches, the switch stayed hidden for the whole visit.
