@@ -146,10 +146,12 @@ export { addYearsYmd } from '../shared/feedAvailability.js';
  * years and today + 2 years (today + 2 years alone without feed_info), so a
  * placeholder far-future end never stops an agency from showing as outdated.
  * The recorded value is the later of feed_info end and that capped end.
- * A placeholder calendar (ending more than 2 years after today) says nothing
- * about when service ends, so feed_info end wins outright when there is one
- * (#875: Simi Valley's 20230601 zip, feed_info 20250601 and a 20301231
- * calendar, read as current to 20270601).
+ * A placeholder calendar (ending more than 2 years after today) says nothing about when service ends,
+ * so a feed_info end still to come wins outright (#875, CIV-3115's "feed_info end that wins"). One already
+ * past does not: the calendars' trips still run, so the feed reads as no end date (the today + 2 years cap).
+ * CIV-5982 (accuracy first: the service the calendars actually run): before, the past feed_info end won
+ * too, so the rebuild refused Carson Circuit (calendar to 2032, feed_info 20261126) as ended while the
+ * daily check, reading the calendar, called it current.
  * The calendar's own last real service date (calendarOnlyEnd: calendar.txt and added
  * calendar_dates, without feed_info) can only lower the result, never raise it, so a
  * feed_info end claiming 20350201 cannot keep a calendar that ended 20250531 current
@@ -166,13 +168,23 @@ export function recordedFeedExpiry(feedExpiry: string | null, peekedExpiry: stri
 
 function laterOfFeedInfoAndCappedCalendar(feedExpiry: string | null, peekedExpiry: string | null, todayYmd: string): string | null {
   const today = todayYmd.replace(/-/g, '');
-  if (isYmd(feedExpiry) && isYmd(peekedExpiry) && peekedExpiry > addYearsYmd(today, PLACEHOLDER_EXPIRY_YEARS)) return feedExpiry;
+  if (isYmd(peekedExpiry) && peekedExpiry > addYearsYmd(today, PLACEHOLDER_EXPIRY_YEARS)) {
+    return isYmd(feedExpiry) && feedExpiry >= today ? feedExpiry : addYearsYmd(today, PLACEHOLDER_EXPIRY_YEARS);
+  }
   const limits = [addYearsYmd(today, PLACEHOLDER_EXPIRY_YEARS)];
   if (isYmd(feedExpiry)) limits.push(addYearsYmd(feedExpiry, PLACEHOLDER_EXPIRY_YEARS));
   const capped = isYmd(peekedExpiry) ? [peekedExpiry, ...limits].sort()[0] : null;
   const valid = [feedExpiry, capped].filter(isYmd);
   if (valid.length) return valid.sort().at(-1)!;
   return feedExpiry ?? peekedExpiry ?? null;
+}
+
+/**
+ * CIV-5982: the one end date read from a zip's own dates (peekFeedDates), for every expiry decision: the daily check, the
+ * refresh's expired skip and the rebuild's date refusal all read this, so they never disagree on whether a feed has ended.
+ */
+export function feedServiceEnd(dates: { feedInfoEnd: string | null; feedExpiry: string | null; calendarOnlyEnd?: string | null }, todayYmd: string): string | null {
+  return recordedFeedExpiry(dates.feedInfoEnd, dates.feedExpiry, todayYmd, dates.calendarOnlyEnd);
 }
 
 /**

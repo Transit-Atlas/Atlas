@@ -109,12 +109,29 @@ export const LIVE_ONLY_FILTERED_LAYERS = [
   'frequency-qualifying-segments-hit-layer',
 ] as const;
 
+/**
+ * History's year view (#1028 batch A), for every layer that draws today's lines: the open agency's lines that year
+ * (agencyMatch), and the clause keeping only that year's routes with no shape of their own (those draw on
+ * history-routes-layer), on that day's line. CIV-6395 (#1942): the tile lines and the local (non-tile) lines both read
+ * it, or an agency whose routes load locally drew all of today's lines over the past year.
+ */
+export function historyYearLines(historyOverlay: HistoryMapOverlay | null | undefined): { agencyMatch: any; yearClause: any } | null {
+  if (!historyOverlay?.slug || !historyOverlay.yearRoutes) return null;
+  const agencyMatch = ['in', ['get', 'agencySlug'], ['literal', historyOverlaySlugs(historyOverlay)]];
+  const names = onTodaysLines(historyOverlay.yearRoutes).map(r => r.routeShortName);
+  // That day's line only, by the map's own day clause (buildRouteTileFilter); without it every day's copy drew.
+  const yearClause = ['all', agencyMatch, ['==', ['get', 'day'], historyOverlay.day ?? 'Weekday'], ['in', historyTileKeyExpression(), ['literal', names]]];
+  return { agencyMatch, yearClause };
+}
+
 /** Per map, the layers applyLiveOnlyFilters has filtered, so leaving Live clears only those and never another filter. */
 const liveFilteredLayers = new WeakMap<object, Set<string>>();
 
-export function applyLiveOnlyFilters(map: Pick<maplibregl.Map, 'getLayer' | 'setFilter'>, liveRoutesOnly: boolean, onlyRoutes?: OnlyRoutes | null): void {
+export function applyLiveOnlyFilters(map: Pick<maplibregl.Map, 'getLayer' | 'setFilter'>, liveRoutesOnly: boolean, onlyRoutes?: OnlyRoutes | null, historyOverlay?: HistoryMapOverlay | null): void {
   const only = onlyRoutes ? onlyRoutesFilter(onlyRoutes) : null;
-  const filter = liveRoutesOnly ? (only ? ['all', liveRoutesFilter(), only] : liveRoutesFilter()) : only;
+  const year = historyYearLines(historyOverlay);
+  const parts = [liveRoutesOnly ? liveRoutesFilter() : null, only, year ? ['any', ['!', year.agencyMatch], year.yearClause] : null].filter(Boolean);
+  const filter = parts.length > 1 ? ['all', ...parts] : parts[0] ?? null;
   const filtered = liveFilteredLayers.get(map) ?? new Set<string>();
   for (const id of LIVE_ONLY_FILTERED_LAYERS) {
     if (!map.getLayer(id)) continue;
@@ -223,13 +240,9 @@ function buildRouteFilter({
   // History's year view (#1028 batch A): the open agency shows exactly that year's routes that have
   // no shape of their own (those draw on history-routes-layer), whatever today's filters say;
   // other agencies keep the regular filter.
-  const historyYearAgencyMatch: any = historyOverlay?.slug && historyOverlay.yearRoutes ? ['in', ['get', 'agencySlug'], ['literal', historyOverlaySlugs(historyOverlay)]] : null;
-  if (historyYearAgencyMatch) {
-    const names = onTodaysLines(historyOverlay!.yearRoutes!).map(r => r.routeShortName);
-    // That day's line only, by the map's own day clause (buildRouteTileFilter); without it every day's copy drew.
-    const yearClause = ['all', historyYearAgencyMatch, ['==', ['get', 'day'], historyOverlay!.day ?? 'Weekday'], ['in', historyTileKeyExpression(), ['literal', names]]];
-    routeFilter = ['any', concatFilters(routeFilter, ['!', historyYearAgencyMatch]) ?? true, yearClause];
-  }
+  const historyYear = historyYearLines(historyOverlay);
+  const historyYearAgencyMatch: any = historyYear?.agencyMatch ?? null;
+  if (historyYear) routeFilter = ['any', concatFilters(routeFilter, ['!', historyYear.agencyMatch]) ?? true, historyYear.yearClause];
 
   // Live draws only the routes with Live route data; vehicles of other routes still show as dots.
   if (liveRoutesOnly) routeFilter = concatFilters(routeFilter, liveRoutesFilter());
@@ -306,11 +319,13 @@ interface RouteLayerFilterInput {
   frequentServiceView: boolean;
   /** CIV-6107: the live gaps' draw-order ranks while Live is on, in the scheduled headway sort's place. */
   liveRankExpr?: unknown;
+  /** CIV-6395: History's year, which the local lines follow as the tile lines do. */
+  historyOverlay?: HistoryMapOverlay | null;
 }
 
 /** The route lines' filters and draw order, the part-period lines and the click targets. */
 function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
-  routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes,
+  routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes, historyOverlay,
 }: RouteLayerFilterInput) {
   if (has.hasOverviewRoutes) map.setFilter('overview-routes-layer', routeFilter as any);
   if (has.hasRoutes) map.setFilter('routes-layer', routeFilter as any);
@@ -323,7 +338,7 @@ function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
   }
   // Local (non-tile) routes: Live's route allowlist as a layer filter, so switching modes never
   // rebuilds the local route data.
-  applyLiveOnlyFilters(map, liveRoutesOnly, onlyRoutes);
+  applyLiveOnlyFilters(map, liveRoutesOnly, onlyRoutes, historyOverlay);
   const routeSortKey = liveRankExpr ?? buildRouteSortKeyExpression(headwayExpr);
   if (has.hasOverviewRoutes) map.setLayoutProperty('overview-routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasRoutes) map.setLayoutProperty('routes-layer', 'line-sort-key', routeSortKey as any);
@@ -675,7 +690,7 @@ export function useRouteStyling(
     }
     applyRouteLayerFilters(map, has, {
       routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
-      liveRankExpr: mainLive?.rank, onlyRoutes,
+      liveRankExpr: mainLive?.rank, onlyRoutes, historyOverlay,
     });
 
     if (has.hasOverviewRoutes || has.hasRoutes || has.hasLocalRoutes || has.hasFrequentRoutes) {
