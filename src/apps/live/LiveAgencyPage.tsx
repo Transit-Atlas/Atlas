@@ -24,6 +24,7 @@ import ErrorBoundary from '../../components/ErrorBoundary';
 import LiveReportShell from './LiveReportShell';
 import PageSection, { PageTable } from '../../components/ui/PageSection';
 import ScrollX from '../../components/ui/ScrollX';
+import HintLabel from '../../components/ui/HintLabel';
 import DataTable, { PAGE_FIGURE_COLUMN_REM, wideFigureColumn } from '../../components/ui/DataTable';
 import SortableDataTable from '../../components/ui/SortableDataTable';
 import LiveOffNotice from '../../components/LiveOffNotice';
@@ -133,7 +134,7 @@ function RoutesTable({ s }: { s: AgencySummary }) {
             rowKey={r => r.route}
             columns={[
               { key: 'route', header: ROUTE_COLUMN, rowHeader: true, width: FIRST_COL, className: 'font-normal whitespace-nowrap', cell: r => <AppLink to={liveDashboardPath(s.agency, r.route)} className="hover:underline"><RouteNameCell shortName={r.route} longName={r.longName} mode={r.mode} agencyName={s.agency} /></AppLink> },
-              { key: 'late', sortable: true, header: LATE_LABEL, width: FIGURE_COL, cell: r => <span title={`${countText(r.lateN)} trips this week`}>{percentOrDash(r.lateShare)}</span> },
+              { key: 'late', sortable: true, header: LATE_LABEL, width: FIGURE_COL, cell: r => <HintLabel hint={`${countText(r.lateN)} trips this week`} align="right">{percentOrDash(r.lateShare)}</HintLabel> },
               { key: 'lastWeek', header: LAST_WEEK_COLUMN, width: FIGURE_COL, narrowHide: true, className: 'text-[var(--text-muted)]', cell: r => percentOrDash(r.lateLastWeek) },
               wideFigureColumn({ key: 'runTime', sortable: true, header: TRIP_TIME_LABEL, cell: (r: (typeof group.routes)[number]) => (r.runTimeDiffMin != null ? runTimeDiffText(r.runTimeDiffMin, false) : r.runTimeOver == null ? MISSING_VALUE : runTimeShareText(r.runTimeOver)) }),
               { key: 'bunching', sortable: true, header: BUNCHING_LABEL, width: FIGURE_COL, cell: r => (r.bunchingShare != null && r.bunchedShare != null && r.gappedShare != null ? bunchPartsText(r.bunchingShare, r.bunchedShare, r.gappedShare) : percentOrDash(r.bunchingShare)) },

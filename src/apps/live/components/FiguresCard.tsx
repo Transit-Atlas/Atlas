@@ -1,6 +1,7 @@
 import { CARD_NOTICE } from '../../../styles';
 import type { ReactNode } from 'react';
 import Card from '../../../components/ui/Card';
+import HintLabel from '../../../components/ui/HintLabel';
 import { PanelSection, usePanelSections } from './panelSections';
 
 /**
@@ -43,9 +44,9 @@ export function FiguresCard({ label, title, action, end, children }: { label: st
   );
 }
 
-/** One footnote line under the table; `ruled` puts the thin rule above it (the first footnote). */
+/** One footnote line under the table; `ruled` puts the thin rule above it (the first footnote). `title` is the line's explanation, shown at once on hover, focus or tap (HintLabel), never as a browser title. */
 export function FigureFootnote({ ruled = false, title, children }: { ruled?: boolean; title?: string; children: ReactNode }) {
-  return <p className={`m-0 ${ruled ? RULED : 'mt-0.5'} ${FOOTNOTE}`} title={title}>{children}</p>;
+  return <p className={`m-0 ${ruled ? RULED : 'mt-0.5'} ${FOOTNOTE}`}>{title ? <HintLabel hint={title}>{children}</HintLabel> : children}</p>;
 }
 
 /** Footnote lines as a list; `tone="secondary"` for facts about the figures rather than how they are worked out. */
