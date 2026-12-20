@@ -13,6 +13,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The Atlas MCP names a Live direction only from the map's own label**: with no label it says "Direction 1" or "Direction 2" instead of guessing from the route's end stops, which could name the opposite end.
 - **A History link with a year opens on that year**: a shared link such as MBTA 2011 jumped to the newest year a few seconds after it opened.
 - **"Back to agencies" works on a History link**: with History opened from a link to an agency, the button reopened that agency instead of the list.
+- **A shared History link keeps its year when it's the newest**: such a link used to leave the year out, so it opened on a later year once newer data arrived.
 - **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
 - **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
 - **"Combine shared stretches" no longer goes missing from Settings**: if the map's agencies changed while it checked for shared stretches, the switch stayed hidden for the whole visit.
