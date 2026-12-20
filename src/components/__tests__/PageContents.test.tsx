@@ -223,7 +223,8 @@ describe('the page name in the side menu goes back to the top', () => {
     expect(link.getAttribute('href')).toBe('#');
     expect(link.getAttribute('aria-hidden')).toBeNull();
     expect(link.className).toMatch(/hover:underline/);
-    expect(link.className).toMatch(/cursor-pointer/);
+    // CIV-6397: the hand cursor comes from the shared a[href] rule (styles/index.css), not a class on the link.
+    expect(link.tagName).toBe('A');
   });
 
   it('scrolls smoothly to the top, drops the section from the address without a new history entry, clears the marked section and moves focus to the main heading', () => {

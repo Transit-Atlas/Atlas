@@ -20,12 +20,15 @@ describe('Studio builds config (CIV-1974)', () => {
     }
   });
 
-  // Spokane, 2026-12-17: a pinned after date (Wed 2026-11-18) ran other services than the week the pipeline read
-  // (2026-11-25), so its comparison stopped with exit 2. An unpublished comparison reads the pipeline's own week.
-  it("never pins the after date of a comparison not yet published (dryRunOnly): it reads the pipeline's own week", () => {
-    const unpublished = Object.entries(config.agencies).filter(([slug, b]) => !slug.startsWith('_') && b.dryRunOnly);
-    expect(unpublished.length).toBeGreaterThan(0);
-    for (const [slug, b] of unpublished) expect(b.after.date, `${slug} after`).toBeUndefined();
+  // #1871 (2026-12-20, accuracy rule): a comparison reads an ordinary week on each side, never the week that happens to be
+  // running. Spokane's unpinned after side read the December 21 school-break week (66 EWU: 24 weekday trips against 46).
+  // Since CIV-6050 a pinned date is read as its own week, so the 2026-12-17 refusal of a pinned 2026-11-18 no longer applies.
+  it('pins a date on both sides of every comparison', () => {
+    for (const [slug, b] of Object.entries(config.agencies)) {
+      if (slug.startsWith('_') || !b.before) continue;
+      expect(b.before.date, `${slug} before`).toMatch(/^\d{8}$/);
+      expect(b.after.date, `${slug} after`).toMatch(/^\d{8}$/);
+    }
   });
 
   it('passes a date to the comparison only when the side pins one', () => {

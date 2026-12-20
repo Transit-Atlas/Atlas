@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **A past year in History shows only that year's lines**: other agencies' current lines, such as LA Metro's over Big Blue Bus in 2013, no longer draw across an older year's map, since nothing shows what they ran then.
 - **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
+- **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
 - **A shared stretch no longer stops partway along the map's frequency filter**: Metro Transit's 54 ended short of downtown Saint Paul at every 15 on weekday evenings, because one long wait at the end of the evening was counted at some stops and not at others.
 - **The Settings button stays put when you leave Studio for the map**: it used to blink out and back because each screen drew its own copy; now one button stays while the chips around it fold.
 - **The map's Day reads the agency's day while Time is on Now**: it took your own day, so a viewer ahead of the agency saw the wrong day's service beside the agency's time of day, a page left open kept yesterday's day past 6 AM, and a first visit on a Saturday kept opening on Saturday service.
@@ -25,7 +26,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
-- **History shows only the chosen year's lines for every agency**: for some agencies, today's whole network was drawn over the past year.
 - **Live figures and footnotes explain themselves at once, on touch and keyboard too**: their counts waited a second as browser tooltips and never showed on touch; they now open instantly, like the tiles' explanations.
 - **Live report titles name a route as the map card does**: a route addressed by a feed id ("02") read as one bold piece and a letter route as its name alone; both now show the number or code bold and the name lighter.
 - **The Atlas MCP names a Live direction only from the map's own label**: with no label it says "Direction 1" or "Direction 2" instead of guessing from the route's end stops, which could name the opposite end.
@@ -33,6 +33,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **"Back to agencies" works on a History link**: with History opened from a link to an agency, the button reopened that agency instead of the list.
 - **A shared History link keeps its year when it's the newest**: such a link used to leave the year out, so it opened on a later year once newer data arrived.
 - **Map labels show the normal arrow on hover**: route counts, the map credit and other labels that aren't buttons no longer show a text cursor, so they don't look like something to type in.
+- **History shows only the chosen year's lines for every agency**: for some agencies, today's whole network was drawn over the past year.
 - **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
 - **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
 - **"Combine shared stretches" no longer goes missing from Settings**: if the map's agencies changed while it checked for shared stretches, the switch stayed hidden for the whole visit.
@@ -1038,6 +1039,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Data pipeline
 
+- **A schedule whose stated end date has passed but whose timetable keeps running no longer reads as ended**: Atlas reads it as having no end date, so the daily feed check and the rebuild agree (Carson Circuit).
 - **A new timetable starts on its day even when the agency refuses the download or still serves the old file**: Atlas keeps the copy from when it first saw it, where Springfield, Missouri's was lost and the old timetable stayed up.
 - **A new timetable file with no weekday trips no longer goes live when its own calendar says buses run on weekdays**: the check for a lost day was skipped once the old timetable had long ended, so an agency could read as having no weekday service.
 - **One oversized feed can no longer stall the weekly refresh**: downloads stop at a generous size limit and zips too large once unzipped are refused, so the agency keeps its live timetable and the report says why.

@@ -105,7 +105,7 @@ export function Testers() {
             </ScrollX></div>}
             {stopped.length > 0 && (
               <details className="mt-4">
-                <summary className="cursor-pointer text-sm font-bold text-[var(--text-muted)]">{T.notActive(stopped.length)}</summary>
+                <summary className="text-sm font-bold text-[var(--text-muted)]">{T.notActive(stopped.length)}</summary>
                 <div className="mt-2 -mx-2"><ScrollX>
                   <DataTable layout="page" alignTop rowHover columns={testerColumns} rows={stopped} rowKey={t => t.name} caption={T.notActive(stopped.length)} />
                 </ScrollX></div>
@@ -156,7 +156,7 @@ function AgencyCalls() {
     { key: 'link', header: AG.link, rowHeader: true, align: 'left', className: 'font-normal', cell: c => c.tester },
     { key: 'question', header: AG.question, align: 'left', cell: c => c.question ?? T.noQuestion },
     { key: 'tool', header: AG.tool, align: 'left', cell: c => <>{c.tool}{Number(c.ok) ? '' : ` (${T.failed})`}</> },
-    { key: 'answer', header: AG.answer, align: 'left', cell: c => <details><summary className="cursor-pointer text-xs">{answerPreview(c.result)}</summary><pre className={`${CODE} mt-2 max-h-80 whitespace-pre-wrap`}>{c.result}</pre></details> },
+    { key: 'answer', header: AG.answer, align: 'left', cell: c => <details><summary className="text-xs">{answerPreview(c.result)}</summary><pre className={`${CODE} mt-2 max-h-80 whitespace-pre-wrap`}>{c.result}</pre></details> },
   ];
   return (
     <>
