@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A shared stretch no longer stops partway along the map's frequency filter**: Metro Transit's 54 ended short of downtown Saint Paul at every 15 on weekday evenings, because one long wait at the end of the evening was counted at some stops and not at others.
+- **The Settings button stays put when you leave Studio for the map**: it used to blink out and back because each screen drew its own copy; now one button stays while the chips around it fold.
+- **The map's Day reads the agency's day while Time is on Now**: it took your own day, so a viewer ahead of the agency saw the wrong day's service beside the agency's time of day, a page left open kept yesterday's day past 6 AM, and a first visit on a Saturday kept opening on Saturday service.
+- **Opening a route in Live leaves the map where you left it when you can already see the route**: normal Live recentered on every route pick and Studio's Live never moved to an off-screen route; both now move only when the route is off screen, and closing a route never moves the map.
+- **A shared Live link keeps the map position it was shared with where a route's number and code differ**: Burlington route 1 jumped to a fitted view because the link's "1" and the map's own code read as two different routes.
+- **Live's map lines now show how far apart vehicles really are**: the colours that meant scheduled frequency in Live now read the live gaps, as in Studio Live; a route with no live reading stays grey, the key says so, and leaving Live brings the scheduled colours back.
+- **Studio's Schedules says when a route didn't change, and Fleet's search box works**: opening an unchanged route showed a blank card; it now says there were no changes between the two schedules, and typing in Fleet's top search box lists the agency's routes, a pick opening that route on Schedules.
+- **Studio Fleet no longer shows a weekday or outdated Scheduled count**: it leaves the figure out on Saturday and Sunday at any time of day, and a page left open moves on with the clock.
+- **The MCP no longer says "no service" where a trip leaves**: New York's FX read no service in the PM peak beside its own 4:58 PM train, because trips were counted partway along the route.
+- **A stop card leaves out a destination none of whose buses come there at that time of day**: it read "every 30 min until 12:10 AM", a time taken from another stop on the route.
+- **Live measures bunching on both sides of a long scheduled gap**: one gap of over 30 minutes used to throw away the steady service around it, which left some figures blank.
+- **A late trip in Live counts in the part of the day it was due**: one due at 8:50 AM that left at 9:10 counted against midday, so the AM peak read better than it was.
+- **Live's trip time stops when the vehicle reaches its last stop**: it counted the wait there too, so the 504 to Dundas West read about 7 minutes too long at midday.
+- **Atlas Studio passes on caveats its answers left unsaid**: a holiday rule comes from the zone's own data, a standing vehicle may be at a terminal or out of service, and "Queen 504" was answered as the 504 King without saying no route has that name, on every route answer. Guelph's "50U" is no longer wrongly called not a route name.
+- **Every Toronto route now has its live gaps and week figures in Studio**: the daily build analysed only 33 routes, so the others showed no "min apart now", gap colours or week figures; a route with too few vehicles out still shows no gap figure.
 
 ### Map and route behavior
 
