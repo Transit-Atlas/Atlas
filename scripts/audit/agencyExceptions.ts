@@ -32,6 +32,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   correctionNotices: 'Correction notice on cards',
   preprocess: 'Feed preprocessing fix',
   stopTimeFixes: 'Stop time corrected',
+  calendarServiceRenames: 'Calendar row renamed',
   stopCoordinateFixes: 'Stop position corrected',
   stopIdsFromCodes: 'Stop ids from stop codes',
   timezoneOverride: 'Time zone corrected',
