@@ -23,16 +23,15 @@ export function useHistoryYearUrl({ active, historyData, openAgency, openAgencyH
   // Slider stops: the years with a snapshot (yearsAvailable); the latest is the default stop.
   const availableYears = useMemo(() => (openAgencyHistory ? yearsAvailable(openAgencyHistory) : []), [openAgencyHistory]);
 
-  // CIV-6393 (#1940): the agency and years the year was last placed for. The effect also runs when the history index or
-  // the open agency's file object changes (its shapes arriving); the same agency's same years must keep the year placed,
-  // or a linked ?year= was replaced by the newest year a moment after it applied.
-  const placedForRef = useRef<{ slug: string; years: number[] } | null>(null);
+  // CIV-6393 (#1940): the agency the year was last placed for. The effect also runs when the history index or the open
+  // agency's file is read again (its shapes arriving, a new copy of the same years); for the same agency a year still on
+  // the slider stays, or a linked ?year= was replaced by the newest year a few seconds after it applied.
+  const placedForRef = useRef<string | null>(null);
   useEffect(() => {
     if (selectedSlug && availableYears.length > 0) {
       const placed = placedForRef.current;
-      if (placed && placed.slug === selectedSlug && placed.years === availableYears && pendingUrlYearRef.current === 0
-        && availableYears.includes(selectedYear)) return;
-      placedForRef.current = { slug: selectedSlug, years: availableYears };
+      if (placed === selectedSlug && pendingUrlYearRef.current === 0 && availableYears.includes(selectedYear)) return;
+      placedForRef.current = selectedSlug;
       const linkedYear = pendingUrlYearRef.current;
       pendingUrlYearRef.current = 0;
       setSelectedYear(availableYears.includes(linkedYear) ? linkedYear : availableYears[availableYears.length - 1]);

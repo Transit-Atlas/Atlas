@@ -25,6 +25,9 @@ describe('a linked History year stays (CIV-6393)', () => {
     expect(result.current.selectedYear).toBe(2011);
     rerender({ open: { slug: 'mbta', agency } });
     expect(result.current.selectedYear).toBe(2011);
+    // A few seconds later the agency's file is read again: a new object with the same years (the on-screen check's drop).
+    rerender({ open: { slug: 'mbta', agency: structuredClone(agency) } });
+    expect(result.current.selectedYear).toBe(2011);
   });
 
   it('a year picked later stays too, and no link opens on the newest year', () => {
