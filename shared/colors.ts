@@ -4,7 +4,7 @@ import { publicTierIndex } from './publicTierIndex';
 import { HEADWAY_TIERS, MAP_ZOOM_HEADWAY_STEPS, MAP_ZOOM_DEFAULT_MAX_HEADWAY, type HeadwayTier } from './config';
 import { NIGHT_GRADE_STRICTEST, NIGHT_GRADE_WIDEST, OVERNIGHT_NIGHT_GRADE, type NightServiceFrequency } from './nightService';
 import {
-  BRANCH_STACK_COLORS, COLOR_VISION_NIGHT_SERVICE_COLOR, COLOR_VISION_STATUS_COLORS, COLOR_VISION_TIER_COLOURS, FALLBACK_GREY,
+  BRANCH_STACK_COLORS, COLOR_VISION_NIGHT_SERVICE_COLOR, COLOR_VISION_STATUS_COLORS, COLOR_VISION_TIER_COLOURS, DARK_MAP_INFREQUENT, FALLBACK_GREY,
   NIGHT_SERVICE_COLOR, NIGHT_SERVICE_TIER_COLORS as NIGHT_SERVICE_TIER_COLORS_SOURCE, STATUS_COLORS, TEXT_ON_DARK, TEXT_ON_LIGHT,
   type StatusColor,
 } from './rules/colours';
@@ -18,12 +18,19 @@ export type ColorVisionMode = 'default' | 'friendly';
 /** The tiers in colour-vision-friendly mode: the same maxes and labels as HEADWAY_TIERS, in COLOR_VISION_TIER_COLOURS. */
 export const COLOR_VISION_HEADWAY_TIERS: HeadwayTier[] = HEADWAY_TIERS.map((t, i) => ({ ...t, color: COLOR_VISION_TIER_COLOURS[i] }));
 
-function palette(mode: ColorVisionMode): HeadwayTier[] {
-  return mode === 'friendly' ? COLOR_VISION_HEADWAY_TIERS : HEADWAY_TIERS;
+/** CIV-6343: the dark map's palettes, each the same tiers with the dark map's lighter Infrequent (DARK_MAP_INFREQUENT). */
+const DARK_MAP_TIERS: Record<ColorVisionMode, HeadwayTier[]> = {
+  default: HEADWAY_TIERS.map((t, i, all) => (i === all.length - 1 ? { ...t, color: DARK_MAP_INFREQUENT.default } : t)),
+  friendly: COLOR_VISION_HEADWAY_TIERS.map((t, i, all) => (i === all.length - 1 ? { ...t, color: DARK_MAP_INFREQUENT.friendly } : t)),
+};
+
+function palette(mode: ColorVisionMode, darkMap = false): HeadwayTier[] {
+  return darkMap ? DARK_MAP_TIERS[mode] : mode === 'friendly' ? COLOR_VISION_HEADWAY_TIERS : HEADWAY_TIERS;
 }
 
-export function getHeadwayTiers(mode: ColorVisionMode = 'default'): HeadwayTier[] {
-  return palette(mode);
+/** The tiers in the person's palette. `darkMap`: the dark map's lines and key, whose Infrequent is lighter (CIV-6343). */
+export function getHeadwayTiers(mode: ColorVisionMode = 'default', darkMap = false): HeadwayTier[] {
+  return palette(mode, darkMap);
 }
 
 function statusPalette(mode: ColorVisionMode) {
@@ -203,8 +210,8 @@ export function buildFocusedRouteLineOpacityExpression(routeMatch: unknown, head
 }
 
 /** The tier colour for one headway, for code that colours a route outside the map style (CIV-5080: moved from routeStyle). */
-export function localRouteHeadwayColor(headway: unknown, mode: ColorVisionMode): string {
+export function localRouteHeadwayColor(headway: unknown, mode: ColorVisionMode, darkMap = false): string {
   const value = typeof headway === 'number' && Number.isFinite(headway) ? headway : Infinity;
-  const tiers = getHeadwayTiers(mode);
+  const tiers = getHeadwayTiers(mode, darkMap);
   return tiers.find(tier => value <= tier.max)?.color ?? tiers[tiers.length - 1].color;
 }

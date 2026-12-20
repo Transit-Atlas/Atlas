@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, DATA_SOURCE_TITLE,
+  ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_ANY_TIME_CARD, ABOUT_BORDERS_CARD, ABOUT_COMPARE_CARD, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, DATA_SOURCE_TITLE,
   LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText, aboutHeadline, aboutIntro,
 } from '../../../shared/noticeCopy';
 import { PRODUCT_NAMES } from '../../../shared/pageNames';
@@ -50,7 +50,7 @@ const CARD_STRINGS: Record<string, string> = {
   // CIV-5753: both versions of the About hero, with and without Live.
   'aboutHeadline(true)': aboutHeadline(true), 'aboutHeadline(false)': aboutHeadline(false), 'aboutIntro(true)': aboutIntro(true), 'aboutIntro(false)': aboutIntro(false),
   dataSourceText: dataSourceText('100', 'Canada'),
-  ...Object.fromEntries(ABOUT_QUESTIONS.flatMap((q, i) => [[`ABOUT_QUESTIONS.${i}.title`, q.title], [`ABOUT_QUESTIONS.${i}.body`, q.body]])),
+  ...Object.fromEntries([ABOUT_BORDERS_CARD, ABOUT_COMPARE_CARD, ABOUT_ANY_TIME_CARD].flatMap((c, i) => [[`about big card ${i} title`, c.title], [`about big card ${i} body`, c.body]])),
   'PLANNERS_COPY.intro': PLANNERS_COPY.intro, 'PLANNERS_COPY.demo': PLANNERS_COPY.demo, 'RESEARCHERS_COPY.demo': RESEARCHERS_COPY.demo,
   'AI_ASSISTANT_COPY.intro': AI_ASSISTANT_COPY.intro, 'AI_ASSISTANT_COPY.access': AI_ASSISTANT_COPY.access,
   'LIVE_PRODUCT_COPY.intro': LIVE_PRODUCT_COPY.intro, 'LIVE_PRODUCT_COPY.demo': LIVE_PRODUCT_COPY.demo,
@@ -185,5 +185,14 @@ describe('marketing cards never compare the AI tool to a colleague (CIV-5811)', 
   it('catches what it is meant to catch', () => {
     expect(ASK_LIKE_A_PERSON.test('Ask the way you’d ask a colleague')).toBe(true);
     expect(ASK_LIKE_A_PERSON.test('Send a colleague the exact map you’re looking at.')).toBe(false);
+  });
+});
+
+// CIV-6351: Ryan picked the public hero line, word for word (2026-12-18): "Every agency's schedule, on one map." It shows where Live
+// is off (the public site); beta and dev, with Live on, keep his earlier line.
+describe('the public hero line is Ryan\'s pick (CIV-6351)', () => {
+  it('reads his words with Live off, and his earlier line with Live on', () => {
+    expect(aboutHeadline(false)).toBe('Every agency’s schedule, on one map.');
+    expect(aboutHeadline(true)).toBe('There’s the schedule. Then there’s what happens on the street.');
   });
 });

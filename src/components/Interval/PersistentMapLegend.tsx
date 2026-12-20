@@ -19,7 +19,8 @@ import type { ContextMetric } from '../../utils/contextLayer';
  * to make it a little shorter"): "Frequency (min)" sits left of the colours. CIV-4910: the key is one pill (MapKeyPill).
  */
 export function PersistentMapLegend({ contextMetric = null, live = false, lightMode = true }: { /** The population / income shading that is on, if any: its scale joins this card. */ contextMetric?: ContextMetric | null; /** CIV-6107: Live is on, so the colours read the live gaps (Frequency now) and grey says not measured. */ live?: boolean; /** The faded line's colour follows the theme (partPeriodLine). */ lightMode?: boolean } = {}) {
-  const tiers = useHeadwayTiers();
+  // CIV-6343: the dark map's key shows its lines' lighter Infrequent.
+  const tiers = useHeadwayTiers({ darkMap: !lightMode });
   // The faded line's step (CIV-4269, Ryan 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"), in the map
   // layer's own colour and opacity. In Live a line drawn that way has no live reading (CIV-6107), so it says so instead.
   const fadedLabel = live ? NOT_MEASURED_LABEL : FEATURES.partPeriodLines ? MAP_KEY_PART_PERIOD : null;

@@ -88,8 +88,9 @@ const CARD_PICTURES: Record<string, Card> = {
   agency: { view: { lat: 37.4135, lon: -121.8935, z: 12, ...DAY, h: 60 }, label: 'VTA · BART · AC Transit' },  // the three agencies this view draws
   // For Planners: Share What You Find. The link that opens this view.
   export: { view: { lat: 43.6700, lon: -79.4100, z: 12, ...DAY, h: 60 }, label: 'transitatlas.fyi/?lat=43.67&lon=-79.41…' },
-  // For Researchers: Compare Places on One Scale. Compare's two maps side by side, weekday against Sunday.
-  compare: { view: { lat: 43.6555, lon: -79.3925, z: 11.5, ...DAY, h: 60, cday: 'Sunday', cp: 'midday', ch: 60 }, path: '/apps/compare', label: 'Weekday · Sunday' },
+  // For Researchers: Compare Places on One Scale, and the home page's Side by side card (CIV-6351). Compare's two maps side by
+  // side, weekday midday against weekday overnight: weekday against Sunday drew two near-identical halves.
+  compare: { view: { lat: 43.6555, lon: -79.3925, z: 11.5, ...DAY, h: 60, cday: DAY.day, cp: 'overnight', ch: 60 }, path: '/apps/compare', label: DAY.day, halves: [PERIOD_LABELS.midday, PERIOD_LABELS.overnight] },
   // For Researchers: Maps You Can Cite. The citation line every exported map carries.
   cite: { view: { lat: 43.6700, lon: -79.4100, z: 12, ...DAY, h: 60 }, label: 'Schedules from TTC · transitatlas.fyi' },
   // CIV-4543, Atlas Studio MCP: Ask in Your Own Words. The example question's 504 along King St, on its Sunday midday map.

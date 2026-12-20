@@ -25,6 +25,11 @@ describe('Runs that write nothing get their own group and never replace a run th
   it('history-supersede: write in the data-release group, dry run keyed by ref and run id', () => {
     expect(jobGroupOf('history-supersede.yml')).toBe("${{ inputs.mode == 'write' && 'atlas-data-release' || format('history-supersede-dry-run-{0}-{1}', github.ref, github.run_id) }}");
   });
+  it('history-rebuild: each run\'s dry runs are keyed by ref, run id and agency; write stays in the data-release group (CIV-6183)', () => {
+    const yml = readFileSync('.github/workflows/history-rebuild.yml', 'utf8');
+    expect(yml).toContain('group: history-rebuild-dry-run-${{ github.ref }}-${{ github.run_id }}-${{ matrix.slug }}\n');
+    expect(yml).not.toMatch(/group: history-rebuild-dry-run-\$\{\{ matrix\.slug \}\}\n/);
+  });
   it('only a publish writes: the publish and mcp-live jobs need publish (or the schedule) on main', () => {
     const yml = readFileSync('.github/workflows/live-report-refresh.yml', 'utf8');
     expect(yml).toContain("if: github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')");

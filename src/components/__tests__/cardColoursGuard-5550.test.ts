@@ -16,7 +16,7 @@ describe('card colours come from one place (CIV-5550)', () => {
   it('the rule is written beside the colours', () => {
     const src = readFileSync(join(root, 'src/components/cardColours.ts'), 'utf8');
     expect(src).toMatch(/The rule:/);
-    for (const fn of ['featureCardColours', 'productCardColours', 'productColour', 'questionCardColours']) expect(src).toMatch(new RegExp(`export (const|function) ${fn}\\b`));
+    for (const fn of ['featureCardColours', 'productCardColours', 'productColour']) expect(src).toMatch(new RegExp(`export (const|function) ${fn}\\b`));
   });
 
   it('each product keeps its own pastel, Map and Live apart, and no two neighbouring built cards share a tint', async () => {

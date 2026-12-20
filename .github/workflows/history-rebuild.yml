@@ -141,9 +141,10 @@ jobs:
       max-parallel: 8
       matrix:
         slug: ${{ fromJSON(needs.plan.outputs.slugs) }}
-    # One agency's dry runs queue behind each other (as the single job did); different agencies run side by side.
+    # CIV-6183: each run's dry runs get groups of their own (ref, run id, agency). GitHub keeps one pending run per group, so a
+    # group per agency let a second dispatch for that agency replace a queued one unstarted. Write runs stay serialized below.
     concurrency:
-      group: history-rebuild-dry-run-${{ matrix.slug }}
+      group: history-rebuild-dry-run-${{ github.ref }}-${{ github.run_id }}-${{ matrix.slug }}
       cancel-in-progress: false
     permissions:
       contents: read

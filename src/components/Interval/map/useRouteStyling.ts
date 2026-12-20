@@ -279,12 +279,12 @@ function applyRouteSegmentsPaint(
  * reading, never the schedule's. Each direction has its own line here, so the measured one draws on top (`rank`): a direction
  * with no reading once painted its grey over the other's colour. The picked route takes one colour, its list dot's (`selected`).
  */
-function applyLiveContextPaint(map: maplibregl.Map, period: TimePeriod, colorMode: ColorVisionMode, selectedRoute: string | null, live?: { network: unknown; selected: unknown; rank: unknown }) {
+function applyLiveContextPaint(map: maplibregl.Map, period: TimePeriod, colorMode: ColorVisionMode, darkMap: boolean, selectedRoute: string | null, live?: { network: unknown; selected: unknown; rank: unknown }) {
   const liveColour = live && (selectedRoute ? ['case', routeKeyMatchExpression(selectedRoute), live.selected, live.network] : live.network);
   for (const id of LIVE_CONTEXT_LAYER_IDS) {
     if (!map.getLayer(id)) continue;
     map.setLayoutProperty(id, 'line-sort-key', live?.rank as any);
-    map.setPaintProperty(id, 'line-color', (liveColour ?? (id === LIVE_CONTEXT_LAYER_IDS[2] ? ['get', 'localHeadwayColor'] : buildEffectiveHeadwayColorExpression(period, colorMode))) as any);
+    map.setPaintProperty(id, 'line-color', (liveColour ?? (id === LIVE_CONTEXT_LAYER_IDS[2] ? ['get', 'localHeadwayColor'] : buildEffectiveHeadwayColorExpression(period, colorMode, darkMap))) as any);
     // CIV-3814: the shared fade, opacity and width (CIV-3837: selectedRouteFade, through liveContextPaint).
     const liveContext = liveContextPaint(selectedRoute);
     map.setPaintProperty(id, 'line-opacity', liveContext.opacity as any);
@@ -343,7 +343,7 @@ function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
 /** The route lines' colour: night service, frequent service, or headway tier; History's year view recolours its agency. */
 function buildLineColorExpr(
   nightServiceView: boolean, frequentServiceView: boolean, period: TimePeriod, colorMode: ColorVisionMode,
-  historyYearAgencyMatch: any, historyOverlay: HistoryMapOverlay | null,
+  historyYearAgencyMatch: any, historyOverlay: HistoryMapOverlay | null, darkMap = false,
 ): any {
   let lineColorExpr: any;
   if (nightServiceView) {
@@ -352,7 +352,8 @@ function buildLineColorExpr(
     // The frequent bands' own colours (with the colour-vision variant), as the overlay draws them.
     lineColorExpr = frequentServiceColorExpression(colorMode);
   } else {
-    lineColorExpr = buildEffectiveHeadwayColorExpression(period, colorMode);
+    // CIV-6343: the dark map's lighter Infrequent.
+    lineColorExpr = buildEffectiveHeadwayColorExpression(period, colorMode, darkMap);
   }
   // History's year view: the open agency's lines take that year's colours.
   if (historyYearAgencyMatch) {
@@ -666,7 +667,7 @@ export function useRouteStyling(
       selected: buildLiveGapColourExpression(liveColours.routes, NOT_MEASURED_LINE_COLOUR),
       rank: buildLiveGapRankExpression(liveColours.directions),
     } : undefined;
-    applyLiveContextPaint(map, period, colorMode, selectedRoute, liveLines);
+    applyLiveContextPaint(map, period, colorMode, !lightMode, selectedRoute, liveLines);
     // The map's own route lines follow only in main Live; Studio draws its page's lines over them.
     const mainLive = liveRoutesOnly ? liveLines : undefined;
     for (const id of ['route-segments-layer', 'selected-route-segments-layer']) {
@@ -678,7 +679,7 @@ export function useRouteStyling(
     });
 
     if (has.hasOverviewRoutes || has.hasRoutes || has.hasLocalRoutes || has.hasFrequentRoutes) {
-      const lineColorExpr = mainLive?.network ?? buildLineColorExpr(nightServiceView, frequentServiceView, period, colorMode, historyYearAgencyMatch, historyOverlay);
+      const lineColorExpr = mainLive?.network ?? buildLineColorExpr(nightServiceView, frequentServiceView, period, colorMode, historyYearAgencyMatch, historyOverlay, !lightMode);
       applyRouteColors(map, has, lineColorExpr, frequentServiceView, colorMode, mainLive);
       applyRoutePaint(map, has, {
         historyOverlay, focusAgencySlugs, focusRoutes, selectedRoute, hoveredSearchRoute, onDemandFocus, hoveredBranch,

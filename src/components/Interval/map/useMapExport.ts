@@ -198,6 +198,7 @@ export function useMapExport(
       view,
       viewTitle: state.exportTitle,
       colorMode: state.colorMode,
+      darkMap: !state.lightMode,
       maxHeadway: state.maxHeadway,
       day: state.day,
       period: state.period,

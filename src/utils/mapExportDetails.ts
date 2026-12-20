@@ -60,6 +60,8 @@ export interface MapExportState {
   /** View name as the app shows it, from MAP_EXPORT_TITLES, e.g. "Transit frequency". */
   viewTitle: string;
   colorMode: ColorVisionMode;
+  /** CIV-6343: the dark map, whose key takes its own Infrequent grey, as its lines do. */
+  darkMap?: boolean;
   maxHeadway: number;
   day: DayType;
   period: TimePeriod;
@@ -133,10 +135,10 @@ function filterLine(state: MapExportState): string | null {
 }
 
 /** Key candidates for the current view and colour mode, in display order. */
-export function keyCandidates(state: Pick<MapExportState, 'view' | 'colorMode' | 'frequentServiceFrequency' | 'nightServiceFrequency'>): MapExportKeyItem[] {
+export function keyCandidates(state: Pick<MapExportState, 'view' | 'colorMode' | 'darkMap' | 'frequentServiceFrequency' | 'nightServiceFrequency'>): MapExportKeyItem[] {
   switch (state.view) {
     case 'frequency':
-      return getHeadwayTiers(state.colorMode).map(tier => ({ color: tier.color, label: tier.label }));
+      return getHeadwayTiers(state.colorMode, state.darkMap).map(tier => ({ color: tier.color, label: tier.label }));
     case 'frequent-service':
       return state.frequentServiceFrequency === FREQUENT_GRADES[0]
         ? [{ color: getTierColor('15', state.colorMode), label: headwayTierLabel(FREQUENT_GRADES[0]) }]

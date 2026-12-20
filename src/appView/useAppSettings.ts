@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { syncUrlParams } from '../../shared/syncUrlParams';
-import { APP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../shared/urlSchema';
+import { APP_URL, currentSearch, readUrlParam, urlParamPresent, urlParamUpdate } from '../../shared/urlSchema';
+import { usePersistedFilterPref } from '../hooks/usePersistedFilterPref';
 
 /** The persisted general settings (theme, low-quality filter, legend, data saver) and the bundle Studio and Live read. */
 export function useAppSettings() {
@@ -25,8 +26,11 @@ export function useAppSettings() {
       return localStorage.getItem('atlas_pref_data_saver') === 'true';
     })()
   ));
+  // CIV-6194: a link's ?quality= lasts for this visit only, as the map's other link filters do (#891); it becomes the saved
+  // setting once the viewer changes it.
+  const [qualityFromLink] = useState(() => typeof window !== 'undefined' && urlParamPresent(new URLSearchParams(currentSearch()), APP_URL.hideLowQuality));
+  usePersistedFilterPref('atlas_pref_hide_low_quality', String(hideLowQuality), qualityFromLink);
   useEffect(() => {
-    localStorage.setItem('atlas_pref_hide_low_quality', String(hideLowQuality));
     syncUrlParams(urlParamUpdate(APP_URL.hideLowQuality, hideLowQuality));
   }, [hideLowQuality]);
 
