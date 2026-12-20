@@ -10,6 +10,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live splits its days like the map: Weekday, Saturday and Sunday**: Live's late figures and the MCP read Saturdays and Sundays apart instead of as one weekend, so Live and the map use the same days.
 - **Routes that run for only part of the chosen time now show on the map, as a plain grey line with its own step in the key, "Part of the time"**: a route like Chicago's 35, which runs until 12:10 AM on weekday Late, had no line at all.
 - **The dark map's streets are dimmer, and its place names stay as bright as before**: every route stands out more against the streets.
+- **The homepage leads with "Every agency’s schedule, on one map" and three big cards: routes across agency borders, Compare, and how often routes run at any time**: Compare was only in a menu, and nothing said one map shows every agency's routes together.
 - **Pages download the agency list once**: each part of a page that needed it fetched and read the same list again, so pages waited on repeats.
 - **Studio's Fleet and Schedules show the agency card's mode pills**: the pages opened with the card's top but none of its Subway, Streetcar or Express pills; picking one now keeps Fleet's map and Schedules' list to that mode.
 - **Cards no longer name an early bus that doesn't run**: where two buses come hours apart before the steady service, the card worked out one wrong time (9:35 AM at Aspen's Rubey Park), and now gives both, 9:05 AM and 1:20 PM.
