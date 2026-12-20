@@ -13,7 +13,7 @@ export function MapNote({ children, action }: { children: ReactNode; action?: { 
         {action && (
           <>
             {' '}
-            <button type="button" onClick={action.onClick} className={`pointer-events-auto cursor-pointer whitespace-nowrap font-semibold text-[var(--accent)] hover:underline ${HOVER_TRANSITION}`}>{action.label}</button>
+            <button type="button" onClick={action.onClick} className={`pointer-events-auto whitespace-nowrap font-semibold text-[var(--accent)] hover:underline ${HOVER_TRANSITION}`}>{action.label}</button>
           </>
         )}
       </p>

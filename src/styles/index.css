@@ -272,7 +272,13 @@ html.map-page .overflow-y-scroll {
   --strip-bunching-2: #a855f7;
 }
 
-button {
+/* CIV-6397: the shared cursor rules. Links, buttons, a details' summary and a label around a checkbox show the pointer here, so no
+   component sets it by hand; anything else clickable, and a label that must show the arrow, takes CURSOR_POINTER or CURSOR_ARROW
+   (src/styles.ts). Guard: pillCursor.test. */
+button,
+a[href],
+summary,
+label:has(> input:not(:disabled)) {
   cursor: pointer;
 }
 
