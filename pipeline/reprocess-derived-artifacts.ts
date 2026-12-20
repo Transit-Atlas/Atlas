@@ -56,6 +56,7 @@
 import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
 import { reprocessArchivePick } from './archivePick.js';
+import { invalidNewerArchiveReason } from './invalidArchiveRefusal.js';
 import { archiveLister } from './archiveListingPin.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
@@ -341,8 +342,9 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
       status: 'processed',
     };
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    const status = error instanceof Refusal ? 'refused' : 'failed';
+    const invalidNewer = invalidNewerArchiveReason(error, row.sourceKey, agency.lastRawArchiveKey);
+    const reason = invalidNewer ?? (error instanceof Error ? error.message : String(error));
+    const status = error instanceof Refusal || invalidNewer ? 'refused' : 'failed';
     console.error(`  ${status.toUpperCase()} ${agency.slug}: ${reason}`);
     return { ...row, status, reason };
   }
