@@ -370,10 +370,10 @@ export function buildServingStopMatchExpression(
  * CIV-4993: the filter headway is bound once with `let` instead of repeated in every tier's test, so MapLibre parses a
  * fifth of the expression when it is set on each route layer at start-up (same colours, much less main-thread work).
  */
-export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: ColorVisionMode): any {
+export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: ColorVisionMode, darkMap = false): any {
   const headway = ['var', 'colourHeadway'];
   const expression: any[] = ['case'];
-  const tiers = getHeadwayTiers(mode);
+  const tiers = getHeadwayTiers(mode, darkMap);
   for (const tier of tiers) {
     if (tier.max === Infinity) break;
     expression.push(['<=', headway, tier.max], tier.color);

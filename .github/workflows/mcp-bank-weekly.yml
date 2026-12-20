@@ -45,14 +45,14 @@ jobs:
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
           [ -n "$ATLAS_MCP_TESTS_LINK" ] && echo "::add-mask::$ATLAS_MCP_TESTS_LINK" || true
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.key.outputs.ok == 'true'
       # CIV-4572: the question bank lives in Atlas-Internal (mcp/QUESTIONS.md).
       - uses: ./.github/actions/atlas-internal
         if: steps.key.outputs.ok == 'true'
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.key.outputs.ok == 'true'
         with:
           node-version: '24'
@@ -69,7 +69,7 @@ jobs:
         run: python3 mcp/weekly-bank.py run --out "$RUNNER_TEMP/bank" --n "$QUESTIONS" --model "$MODEL"
       - name: Keep the full log
         if: ${{ !cancelled() && steps.key.outputs.ok == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: mcp-bank-${{ github.run_id }}
           path: |
