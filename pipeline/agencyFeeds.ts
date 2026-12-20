@@ -223,6 +223,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     stopIdsFromCodes: agency.stopIdsFromCodes,
     stopRenames: agency.stopRenames,
     stopTimeFixes: agency.stopTimeFixes,
+    calendarServiceRenames: agency.calendarServiceRenames,
     stopCoordinateFixes: agency.stopCoordinateFixes,
     headsignRenames: agency.headsignRenames,
     routeRenames: agency.routeRenames,
