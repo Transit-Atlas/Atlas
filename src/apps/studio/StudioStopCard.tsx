@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { StopCard, type NearbyConnection, type StopRoute } from '../../components/Interval/panels/StopCard';
-import { useStopCardData } from '../../components/Interval/sidebar/useStopCardData';
+import { StopCard } from '../../components/Interval/panels/StopCard';
+import { stopCardDataProps, useStopCardData } from '../../components/Interval/sidebar/useStopCardData';
 import { SidebarCardSection } from '../../components/Interval/cardUi/sidebarLayout';
 import { LIVE_CARD_TEXT } from '../../../shared/liveWording';
 import { splitRouteKey } from '../../../shared/routeKey';
@@ -30,9 +30,10 @@ export function StudioStopCard({ slug, stopId, geo, agencies, day, period, recor
 }) {
   const [stopAgencyFilter, setStopAgencyFilter] = useState<string | null>(null);
   const layers = geo ? { [slug]: geo } : {};
-  const { currentStop, stopRoutes, stopAgencies, filteredStopRoutes, nearbyConnections } = useStopCardData({
+  const data = useStopCardData({
     nonCorridorLayers: layers, selectedStop: `${slug}::${stopId}`, currentDay: day, period, agencies, stopAgencyFilter,
   });
+  const { currentStop } = data;
   if (!currentStop) return null;
   const openRoute = (rKey: string | null) => {
     if (!rKey) return;
@@ -51,17 +52,11 @@ export function StudioStopCard({ slug, stopId, geo, agencies, day, period, recor
       back={back}
       setSelectedStop={s => { if (s == null) back.onClick(); }}
       setSelectedRoute={openRoute}
-      stopAgencies={stopAgencies}
       stopAgencyFilter={stopAgencyFilter}
       setStopAgencyFilter={setStopAgencyFilter}
-      filteredStopRoutes={filteredStopRoutes as StopRoute[]}
-      stopRoutes={stopRoutes as StopRoute[]}
       period={period}
       day={day}
-      nearbyConnections={nearbyConnections as NearbyConnection[]}
-      liveStop={currentStop.agencySlug && currentStop.stopId
-        ? { slug: currentStop.agencySlug as string, stopId: currentStop.stopId as string, lat: currentStop.lat as number, lon: currentStop.lon as number }
-        : null}
+      {...stopCardDataProps(data)}
       extra={extra}
     />
   );
