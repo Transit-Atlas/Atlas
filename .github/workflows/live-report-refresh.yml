@@ -198,6 +198,8 @@ jobs:
       - name: Analyse every route
         env:
           LIVE_ANALYZE_JOBS: '3'
+          # CIV-5823: also keep each route's runs (with their vehicle) and unmatched runs, for the lasting trip record below.
+          LIVE_TRIP_RECORD: '1'
         run: bash scripts/live/live-analyze.sh all --days "$LIVE_DAYS"
 
       # Plain public downloads (no keys): every file published now, so each route keeps its trend weeks (CIV-5237) and the
@@ -216,6 +218,14 @@ jobs:
       - name: Build the report files
         run: npx tsx scripts/live/live-publish.ts ttc --previous "$LIVE_DATA/review/published"
 
+
+      # CIV-5823 (Ryan, 2026-12-16): the lasting trip record, from the analysis just done: one file per complete service date,
+      # built here with the read-only keys (scripts/live/live-trip-record.ts) for dates not in R2 yet. The trip-record job below
+      # writes them; this job never sees a write key. A failure here must not stop the report from publishing, so the step
+      # continues on error (scripts/ops/hidden-failures.json). Older dates: live-trip-record.yml (backfill).
+      - name: Build the trip record
+        continue-on-error: true
+        run: npx tsx scripts/live/live-trip-record.ts build --slug ttc --obs "$LIVE_DATA/out" --out "$LIVE_DATA/trips-out"
 
       - name: Write the summary
         if: always()
@@ -243,6 +253,16 @@ jobs:
             ${{ runner.temp }}/live-data/review/
           if-no-files-found: warn
           retention-days: 30
+
+      # The trip record's files for the trip-record job. TTC trips come from the TTC's open feeds; the files stay a week.
+      - name: Upload the trip record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: live-trip-record-${{ github.run_id }}
+          path: ${{ runner.temp }}/live-data/trips-out
+          if-no-files-found: ignore
+          retention-days: 7
 
   # ---------------------------------------------------------------------------------------
   # Publish. main only. Uploads exactly the files the build job made; the analysis never runs here.
@@ -337,3 +357,41 @@ jobs:
       - name: Build and upload the MCP's Live files
         run: npx tsx mcp/releaseLivePrivate.ts --days 15 --only ttc --work "$RUNNER_TEMP/mcp-live"
 
+  # ---------------------------------------------------------------------------------------
+  # The trip record's write (CIV-5823). main only, after the report publishes. Uploads exactly the files the build job made, never
+  # over an existing key, and only while LIVE_TRIP_RECORD_WRITES (shared/rules/live.ts) is true: until then it prints counts
+  # and sizes and writes nothing. The only job with the write keys beside publish; the analysis never runs here. Nothing waits
+  # for it, so a failure here leaves the report as published.
+  # ---------------------------------------------------------------------------------------
+  trip-record:
+    needs: [gate, build, publish]
+    if: always() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Download the trip record files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: live-trip-record-${{ github.run_id }}
+          path: ${{ runner.temp }}/trips
+
+      - name: Record the trips
+        run: npx tsx scripts/live/live-trip-record.ts upload --slug ttc --from "$RUNNER_TEMP/trips"
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
