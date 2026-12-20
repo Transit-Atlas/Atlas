@@ -25,7 +25,7 @@ export function bottomSheetBodyClass(expanded: boolean, collapsedHeight = BOTTOM
 
 /**
  * CIV-6212: what a card's sheet is about, for useBottomSheet: the route's key, else the open stop's key, which names its agency
- * and its stop ("ttc::123"). A stop with the same id at another agency is another subject, so its card opens short too.
+ * and its stop. A stop with the same id at another agency is another subject, so its card opens short too.
  */
 export function cardSheetSubject(routeKey: string | null, stopKey: string | null): string | null {
   return routeKey ?? stopKey;

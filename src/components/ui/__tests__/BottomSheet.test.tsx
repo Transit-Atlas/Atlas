@@ -44,13 +44,13 @@ describe('BottomSheet (#1028 item 23)', () => {
 
   // CIV-6212: an expanded stop card, then the same stop id at another agency: the new card opens short, as any new card does.
   it('a stop with the same id at another agency opens short', () => {
-    const { result, rerender } = renderHook(({ s }) => useBottomSheet(s), { initialProps: { s: cardSheetSubject(null, 'ttc::123') } });
+    const { result, rerender } = renderHook(({ s }) => useBottomSheet(s), { initialProps: { s: cardSheetSubject(null, 'a::123') } });
     act(() => { result.current.handle.onPointerDown({ clientY: 10, currentTarget: {}, pointerId: 1 } as never); });
     act(() => { result.current.handle.onPointerUp({ clientY: 10 } as never); });
     expect(result.current.expanded).toBe(true);
-    rerender({ s: cardSheetSubject(null, 'go::123') });
+    rerender({ s: cardSheetSubject(null, 'b::123') });
     expect(result.current.expanded).toBe(false);
-    expect(cardSheetSubject('ttc::504', 'ttc::123')).toBe('ttc::504');
+    expect(cardSheetSubject('a::504', 'a::123')).toBe('a::504');
   });
 
   it('the map\'s cards give the sheet the stop\'s agency and id, not the bare stop id', async () => {
