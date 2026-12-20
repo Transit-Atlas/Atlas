@@ -138,7 +138,8 @@ export function claudeChatName(folder: string): string | null {
  * repo, its worktrees, Atlas-Internal, Atlas-editorial or an Atlas chat folder) or when it used the Atlas MCP server.
  * Sessions with neither are left out and reported as unplaced instead of counted.
  */
-export const isAtlasMcpName = (name: string): boolean => name.startsWith('atlas-studio') || name.startsWith('mcp__atlas_studio');
+// Claude names the hosted server's tools mcp__atlas-studio__… (and the local copy mcp__atlas-studio-dev__…).
+export const isAtlasMcpName = (name: string): boolean => /^(?:mcp__)?atlas[-_]studio/.test(name);
 
 const hasSegments = (segments: readonly string[], wanted: readonly string[]): boolean =>
   segments.some((_, i) => wanted.every((w, j) => segments[i + j] === w));

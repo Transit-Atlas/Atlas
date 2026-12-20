@@ -68,6 +68,10 @@ describe('the shared Atlas placement rule', () => {
     expect(isAtlasMcpName('atlas-studio')).toBe(true);
     expect(isAtlasMcpName('atlas-studio-test')).toBe(true);
     expect(isAtlasMcpName('mcp__atlas_studio__find_route')).toBe(true);
+    // The name Claude's logs really give the hosted server's tools, and its local copy's.
+    expect(isAtlasMcpName('mcp__atlas-studio__route_frequency')).toBe(true);
+    expect(isAtlasMcpName('mcp__atlas-studio-dev__find_route')).toBe(true);
+    expect(isAtlasMcpName('mcp__claude_ai_Linear__get_issue')).toBe(false);
     expect(isAtlasMcpName('linear')).toBe(false);
     expect(atlasSessionCounts('/private/tmp', true)).toBe(true);
     expect(atlasSessionCounts('/private/tmp', false)).toBe(false);
@@ -97,6 +101,9 @@ describe('each tool’s placement evidence', () => {
   it('Claude: an MCP tool call, whatever the folder', () => {
     expect(claudeUsesAtlasMcp(claudeMcpLine())).toBe(true);
     expect(claudeUsesAtlasMcp(claudeLine('msg_a'))).toBe(false);
+    expect(claudeUsesAtlasMcp(JSON.stringify({ message: { content: [{ type: 'tool_use', name: 'mcp__atlas-studio__list_agencies' }] } }))).toBe(true);
+    // A typed message's content is text, not a list: it names no tool call, and must not stop the count (it did on this Mac's logs).
+    expect(claudeUsesAtlasMcp(JSON.stringify({ message: { content: 'look up mcp__atlas-studio__route_now' } }))).toBe(false);
   });
 });
 

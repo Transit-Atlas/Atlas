@@ -151,7 +151,9 @@ export function claudeUsesAtlasMcp(line: string): boolean {
   if (!line.includes('mcp__atlas')) return false;
   let d: { message?: { content?: Array<{ name?: unknown }> } };
   try { d = JSON.parse(line); } catch { return false; }
-  return (d.message?.content ?? []).some(c => typeof c.name === 'string' && isAtlasMcpName(c.name));
+  const content = d.message?.content;
+  // A user or plain-text message's content is a string; only an array holds tool calls.
+  return Array.isArray(content) && content.some(c => typeof c?.name === 'string' && isAtlasMcpName(c.name));
 }
 
 /** Muse's session index: each session log's workspace_root, read-only; empty when the index cannot be read. */
