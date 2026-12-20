@@ -2,8 +2,7 @@
   "note": "Copied code that exists today (2026-11-17), plus same-body functions and Live gap-rule copies (2026-11-30, CIV-3616). May only shrink: see scripts/audit/check-duplicates.mjs. Pairs measured again at a 6-line window (2026-12-13, CIV-5217).",
   "pairs": {
     "shared/liveScheduledHeadway.ts <> shared/liveScheduledHeadway.ts": 7,
-    "src/apps/Interval.tsx <> src/apps/intervalView/useMapFilters.ts": 6,
-    "src/apps/intervalView/SelectionCards.tsx <> src/components/Interval/AgencyCard.tsx": 6
+    "src/apps/Interval.tsx <> src/apps/intervalView/useMapFilters.ts": 6
   },
   "functions": {},
   "gapRule": {}
