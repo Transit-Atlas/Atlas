@@ -3,7 +3,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 // loadEnv first so shared/config sees staging R2_PUBLIC_URL
 import { LOADED_ENV_FILE } from './loadEnv.js';
-import { IMMUTABLE_CACHE_CONTROL, r2List, r2Put, r2PutFile, r2PublicUrl } from './r2';
+import { IMMUTABLE_CACHE_CONTROL, r2Get, r2List, r2Put, r2PutFile, r2PublicUrl } from './r2';
 import { parseRunPrefixArg, stagedAgencySlugs } from './runArtifacts.js';
 import { getAgencyArtifactUrls } from '../shared/config.js';
 import { runWithConcurrency } from './utils.js';
@@ -16,7 +16,10 @@ import { emptyAgencySections } from '../shared/agencySections.js';
 import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
 import { DAY_TYPES } from '../shared/rules/days.js';
 import { emptyAgencyStopEdges } from '../shared/stopEdges.js';
-import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
+import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js';
+import { agencyReuseEnabled } from '../shared/rules/flags.js';
+import { agencyReuseError, type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { planAgencyReuse, type AgencyReusePlan } from './agencyReusePlan.js';
 import { currentCodeVersion, RELEASE_STAMP_FIELD } from './releaseGuard.js';
 import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searchIndex.js';
 import { consumeDataRefreshMarker, dataRefreshGuardError, readDataRefreshMarker } from './dataRefreshMarker.js';
@@ -404,6 +407,9 @@ async function main() {
     // CIV-6370: what the real upload below would write, so a dry run can measure the R2 writes a release costs.
     const agencyFiles = fs.readdirSync(releaseAgencyDir).length;
     console.log(`Dry run R2 writes: ${agencyFiles} agency files + 2 tile archives + 1 manifest + up to ${search.files.length} search files (those not already in R2).`);
+    // Phase 2: what ATLAS_AGENCY_REUSE=1 would upload instead (reads only; measured whether the switch is on or not).
+    const reusePlan = await agencyReusePlanFor(releaseAgencyDir);
+    if (reusePlan) console.log(`Dry run with agency reuse: ${reusePlan.send.length} agency files to upload; ${Object.keys(reusePlan.reuse).length} agencies (${reusePlan.kept} files) taken from earlier releases.`);
     console.log(`Dry run complete: ${pmtilesPath}`);
     fs.copyFileSync(overviewRoutesPm, overviewPmtilesPath);
     fs.writeFileSync(
@@ -444,7 +450,15 @@ async function main() {
   // tile ranges loaded straight from the data domain (#840).
   await r2PutFile(releaseManifest.pmtilesKey, pmtilesPath, 'application/octet-stream', { cacheControl: IMMUTABLE_CACHE_CONTROL });
   await r2PutFile(releaseManifest.overviewPmtilesKey, overviewRoutesPm, 'application/octet-stream', { cacheControl: IMMUTABLE_CACHE_CONTROL });
-  const releaseFiles = fs.readdirSync(releaseAgencyDir).map(filename => ({
+  // CIV-6370 phase 2: with ATLAS_AGENCY_REUSE=1, agencies whose files match where the live release serves them (stamp left
+  // out) are not uploaded; the manifest names their holder. Off, or when the plan can't be made, every file is uploaded.
+  const reusePlan = agencyReuseEnabled(process.env.ATLAS_AGENCY_REUSE) ? await agencyReusePlanFor(releaseAgencyDir) : null;
+  if (reusePlan && Object.keys(reusePlan.reuse).length) {
+    (releaseManifest as typeof releaseManifest & { agencyReuse?: Record<string, string> }).agencyReuse = reusePlan.reuse;
+    console.log(`Agency reuse: uploading ${reusePlan.send.length} agency files; ${Object.keys(reusePlan.reuse).length} agencies (${reusePlan.kept} files) taken from earlier releases.`);
+  }
+  const sendNames = reusePlan && Object.keys(reusePlan.reuse).length ? reusePlan.send : fs.readdirSync(releaseAgencyDir);
+  const releaseFiles = sendNames.map(filename => ({
     filename,
     path: path.join(releaseAgencyDir, filename),
   }));
@@ -475,6 +489,29 @@ async function main() {
   console.log(`Cleaning up temporary files...`);
   fs.rmSync(tmpDir, { recursive: true, force: true });
   console.log('Build complete!');
+}
+
+/**
+ * CIV-6370 phase 2: the agency reuse plan for this build's agencies/ folder against the live pointer, or null (with a
+ * warning) when the pointer or the comparison can't be read, so the build uploads everything as before.
+ */
+async function agencyReusePlanFor(releaseAgencyDir: string): Promise<AgencyReusePlan | null> {
+  try {
+    const raw = await r2Get(RELEASE_POINTER_KEY);
+    const pointer = raw ? JSON.parse(raw) as Partial<AgencyFilePointer> : null;
+    if (!pointer?.releaseId || !pointer.agencyPrefix) { console.warn('Agency reuse: no live pointer to compare with; uploading every agency file.'); return null; }
+    const bad = agencyReuseError(pointer);
+    if (bad) { console.warn(`Agency reuse: the live pointer's ${bad} Uploading every agency file.`); return null; }
+    const built = new Map(fs.readdirSync(releaseAgencyDir).map(name => [name, () => fs.readFileSync(path.join(releaseAgencyDir, name), 'utf8')] as const));
+    return await planAgencyReuse(built, pointer as AgencyFilePointer, {
+      list: async prefix => (await r2List(`${prefix}/`)).map(key => key.slice(prefix.length + 1)).filter(name => !name.includes('/')),
+      get: r2Get,
+      runWithConcurrency,
+    });
+  } catch (err) {
+    console.warn(`Agency reuse: could not compare with the live release (${err instanceof Error ? err.message : err}); uploading every agency file.`);
+    return null;
+  }
 }
 
 if (process.argv[1] && (process.argv[1].endsWith('build-pmtiles.ts') || process.argv[1].endsWith('build-pmtiles.js'))) {

@@ -10,7 +10,8 @@
  * Every reader of a release's agency files takes the key from here, never from `agencyPrefix` directly, so a reused
  * agency is read where it lives.
  */
-import { releaseAgenciesPrefix } from './rules/paths';
+import { AGENCY_DAY_SUFFIXES } from './agencyDayFiles';
+import { releaseAgenciesPrefix, STRETCHES_SUFFIX } from './rules/paths';
 
 /** The pointer fields that say where an agency's files are. */
 export interface AgencyFilePointer {
@@ -55,4 +56,15 @@ export function agencyReuseError(value: { agencyReuse?: unknown } | null | undef
   if (!map || typeof map !== 'object' || Array.isArray(map)) return 'agencyReuse is not a slug -> release id map.';
   const bad = Object.entries(map as Record<string, unknown>).filter(([slug, id]) => !slug || typeof id !== 'string' || !RELEASE_ID.test(id));
   return bad.length ? `agencyReuse names no valid release for ${bad.map(([slug]) => slug || '(empty slug)').join(', ')}.` : null;
+}
+
+/** What can follow a slug in an agency file's name (before `.json`), other than nothing (the route file). */
+export const AGENCY_FILE_SUFFIXES: readonly string[] = ['-stops', '-corridors', '-sections', '-stop-edges', STRETCHES_SUFFIX, ...AGENCY_DAY_SUFFIXES];
+
+/** The agency an agencies/ folder file belongs to (`ttc-day-weekday.json` -> `ttc`), or null for a name that isn't `<slug><suffix>.json`. */
+export function agencySlugOfFile(name: string): string | null {
+  const m = /^(.+)\.json$/.exec(name);
+  if (!m) return null;
+  const suffix = AGENCY_FILE_SUFFIXES.filter(s => m[1].endsWith(s) && m[1].length > s.length).sort((a, b) => b.length - a.length)[0];
+  return suffix ? m[1].slice(0, -suffix.length) : m[1];
 }
