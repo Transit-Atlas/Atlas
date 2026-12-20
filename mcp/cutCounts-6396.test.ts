@@ -13,7 +13,7 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 import { matchedStopsOf } from './matchedStops';
 
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ geometry: unknown; properties: Record<string, unknown> }> };
-const lineFeatures = () => FIXTURE.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } }));
+const lineFeatures = () => FIXTURE.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } })) as never;
 const agency = (slug: string, name: string) => ({ slug, name, region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] });
 type Out = { matches: number; routesNamed?: string[]; routesNamedMore?: string; inRouteNames?: unknown[]; inRouteNamesMore?: string };
 
@@ -35,7 +35,7 @@ describe('list_agencies counts the route names it leaves out (CIV-6396)', () => 
 describe('list_agencies counts the agencies found in route names that it leaves out (CIV-6396)', () => {
   const slugs = 'abcdefghij'.split('');
   beforeAll(() => data.useStore({
-    ...memoryStore({ catalog: slugs.map(s => agency(s, `Agency ${s.toUpperCase()}`)), meta: Object.fromEntries(slugs.map(s => [s, { shortName: null, parentAgency: null }])), files: Object.fromEntries(slugs.map(s => [s, lineFeatures()])) }),
+    ...memoryStore({ catalog: slugs.map(s => agency(s, `Agency ${s.toUpperCase()}`)), meta: Object.fromEntries(slugs.map(s => [s, { shortName: null, parentAgency: null }])) as never, files: Object.fromEntries(slugs.map(s => [s, lineFeatures()])) as never }),
     rankAgencies: async () => slugs.map(s => ({ slug: s, name: `Agency ${s.toUpperCase()}` })) as never,
     routeNameText: async () => Object.fromEntries(slugs.map(s => [s, 'Zephyr Line\tZephyr Line'])),
   }));
