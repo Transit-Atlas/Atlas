@@ -517,5 +517,4 @@ workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
-pipeline/__tests__/historyPeriodReading-6037.test.ts
 scripts/__tests__/macSlept-5842.test.ts
