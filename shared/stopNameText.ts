@@ -1,3 +1,5 @@
+import { SAINT_WORDS } from './searchFold';
+
 /**
  * Stop and place names, normalised for matching a typed place against stop names (CIV-1864): the MCP's routes_near and
  * trip_time read the same rules. "Stn" is "station", punctuation is a space. "St", "Saint", "Sainte" and "Ste" all fold
@@ -6,7 +8,7 @@
  * it is never shown.
  */
 const foldAbbreviations = (s: string): string =>
-  s.replace(/\bstn\b/g, 'station').replace(/\b(?:sainte|ste|saint|st)\b\.?/g, 'street');
+  s.replace(/\bstn\b/g, 'station').replace(SAINT_WORDS, 'street');
 
 export function stopMatchText(s: string): string {
   // #1773: accents fold to their letters ("Aéroport Montréal" reads as "aeroport montreal"), as hyphens fold to spaces.
