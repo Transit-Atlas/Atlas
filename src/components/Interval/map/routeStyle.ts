@@ -1,11 +1,12 @@
 import * as maplibregl from 'maplibre-gl';
 import { getHeadwayTiers, getTierColor, buildDefaultRouteLineOpacityExpression, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
-import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tilePeriodServiceExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
+import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
 import { splitRouteKey } from '../../../../shared/routeKey';
+import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
 import { buildPartialMatchFilterExpression, type computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
-import { CONTEXT_LINE_COLOUR, FALLBACK_GREY } from '../../../../shared/rules/colours';
+import { CONTEXT_LINE_COLOUR, FALLBACK_GREY, PART_PERIOD_LINE_DARK } from '../../../../shared/rules/colours';
 import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
 import { LINE_TRIAL_EXTRA_WIDTH_PX, LINE_TRIAL_FULL_COLOUR_OPACITY, lineTrialFullColour, lineTrialThicker } from '../../../../shared/lineTrial';
 import type { LiveGapColourEntry } from '../../../utils/liveFrequencyColours';
@@ -170,36 +171,26 @@ export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway: 
  * their filter and their colours are untouched: this layer only adds lines the map would otherwise not draw.
  */
 export const PART_PERIOD_ROUTES_LAYER = 'part-period-routes-layer';
-export const PART_PERIOD_LINE_COLOUR = FALLBACK_GREY;
-export const PART_PERIOD_LINE_OPACITY = 0.5;
+/**
+ * The faded line by theme. Light: a faint grey. Dark (CIV-4910, Ryan, 2026-12-17, picked 1, "1 I suppose": dim the dark map's
+ * streets and keep a plain line): a light grey, near solid, that stands out from the dimmed streets (DARK_STREETS_BRIGHTNESS).
+ */
+export const PART_PERIOD_LINE = { light: { colour: FALLBACK_GREY, opacity: 0.5 }, dark: { colour: PART_PERIOD_LINE_DARK, opacity: 0.9 } } as const;
+export const partPeriodLine = (lightMode: boolean) => PART_PERIOD_LINE[lightMode ? 'light' : 'dark'];
+/** Live's lines with no live reading ("Not measured", CIV-6107), in the grey no palette covers. */
+export const NOT_MEASURED_LINE_COLOUR = FALLBACK_GREY;
 /** The zoom from which the map draws every route (the zoom gate's no-limit step): the faded lines show from there on. */
-const ALL_ROUTES_ZOOM = MAP_ZOOM_HEADWAY_STEPS.find(([, max]) => max >= NO_HEADWAY_LIMIT)![0];
-export const PART_PERIOD_LINE_OPACITY_BY_ZOOM = ['step', ['zoom'], 0, ALL_ROUTES_ZOOM, PART_PERIOD_LINE_OPACITY] as const;
-const NO_PART_PERIOD_LINES = ['==', ['get', 'agencySlug'], ''] as const;
-
-/** `expr` with every copy of `part` swapped for `withPart` (compared by value: both come from the same builder). */
-function swapClause(expr: unknown, part: unknown, withPart: unknown): unknown {
-  const key = JSON.stringify(part);
-  const walk = (e: unknown): unknown => {
-    if (!Array.isArray(e)) return e;
-    if (JSON.stringify(e) === key) return withPart;
-    return e.map(walk);
-  };
-  return walk(expr);
-}
+export const ALL_ROUTES_ZOOM = MAP_ZOOM_HEADWAY_STEPS.find(([, max]) => max >= NO_HEADWAY_LIMIT)![0];
+export const partPeriodOpacityByZoom = (lightMode: boolean) => ['step', ['zoom'], 0, ALL_ROUTES_ZOOM, partPeriodLine(lightMode).opacity] as const;
 
 /**
- * The faded layer's filter: the map's own route filter (search, agencies, day, hide settings), the line marked for the
- * period, and the main layers drawing nothing for it (its zoom-gate headway past every zoom's limit). With Frequency on
- * All the route filter's "runs in this period" test (tilePeriodServiceExpr) is lifted for these lines only: the card
- * reads a number for them, and that test, built from the map's own values, has none to read. Under a frequency grade
- * nothing is drawn: these lines have no number the grade could hold. Overnight and All day never mark a line.
+ * The route lines' click targets with the faded lines added, where the map draws those (CIV-4910): from the all-routes zoom, and
+ * not behind a picked route. Without them a faded line is on the map but opens no card.
  */
-export function partPeriodLineFilter(period: TimePeriod, routeFilter: unknown, maxHeadway: number): unknown {
-  if (period === 'all' || period === 'overnight' || maxHeadway !== Infinity) return NO_PART_PERIOD_LINES;
-  const marked = ['==', ['get', `ppl_${period}`], true];
-  const undrawn = ['>', tileDrawGateHeadwayExpr(period), NO_HEADWAY_LIMIT];
-  return concatFilters(swapClause(routeFilter, tilePeriodServiceExpr(period), ['literal', true]), marked, undrawn);
+export function withPartPeriodHits(hitFilter: unknown, period: TimePeriod, routeFilter: unknown, maxHeadway: number, routePicked: boolean): unknown {
+  if (routePicked) return hitFilter;
+  const drawn = concatFilters(partPeriodLineFilter(period, routeFilter, maxHeadway), ['step', ['zoom'], false, ALL_ROUTES_ZOOM, true]);
+  return ['any', hitFilter, drawn];
 }
 
 /** Live's context lines' opacity with no route picked; a picked route fades the others (liveContextPaint). */
@@ -379,10 +370,10 @@ export function buildServingStopMatchExpression(
  * CIV-4993: the filter headway is bound once with `let` instead of repeated in every tier's test, so MapLibre parses a
  * fifth of the expression when it is set on each route layer at start-up (same colours, much less main-thread work).
  */
-export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: ColorVisionMode): any {
+export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: ColorVisionMode, darkMap = false): any {
   const headway = ['var', 'colourHeadway'];
   const expression: any[] = ['case'];
-  const tiers = getHeadwayTiers(mode);
+  const tiers = getHeadwayTiers(mode, darkMap);
   for (const tier of tiers) {
     if (tier.max === Infinity) break;
     expression.push(['<=', headway, tier.max], tier.color);

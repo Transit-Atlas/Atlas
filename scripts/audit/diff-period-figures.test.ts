@@ -64,6 +64,18 @@ describe('diff-period-figures', () => {
     expect(report).toContain('Crossed any tier boundary (10, 15, 20, 30, 60): 2 routes (2 cells).');
   });
 
+  it('prints a headline with its part-period words, not the bare number (CIV-3921)', () => {
+    const plain = { routeId: 'r1', routeShortName: '5', day: 'Weekday', directionId: 1, headsign: 'West', tier: '10', headway: 30, headwayByPeriod: { evening: 30 }, stretchRole: 'main' };
+    const until = { ...plain, headway: 45, headwayByPeriod: { evening: 45 }, stretchPeriodEdge: { evening: { until: 1241, every: 45 } } };
+    const before = summarizeFeatures([{ properties: plain }]);
+    const after = summarizeFeatures([{ properties: until }]);
+    expect(Object.values(before)[0].words).toBeUndefined();
+    expect(Object.values(after)[0].words).toEqual({ evening: 'every 45 min until 8:41 PM' });
+    const { changes, report } = diffSummaries({ a: before }, { a: after });
+    expect(changes).toContainEqual(expect.objectContaining({ what: 'headline', period: 'evening', before: 30, after: 45, afterWords: 'every 45 min until 8:41 PM' }));
+    expect(report).toContain('45 (every 45 min until 8:41 PM)');
+  });
+
   it('lists a card edge that appears, with its time and spacing (CIV-1411)', () => {
     const rows = summarizeFeatures([{ properties: { routeId: 'r1', routeShortName: '5', day: 'Weekday', directionId: 1, headsign: 'West', stretchPeriodEdge: { amPeak: { from: 448.2, every: 4, stretch: 'main' } }, stretchMeta: { main: { edge: { amPeak: { from: 448.2, every: 4 } } }, tails: [] } } }]);
     expect(rows['r1 | Weekday | 1 | West']).toMatchObject({ edge: { amPeak: 'every 4 from 7:28 (main)' }, stretchEdges: { amPeak: 'main: every 4 from 7:28' } });

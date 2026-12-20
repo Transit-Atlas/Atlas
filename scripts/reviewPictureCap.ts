@@ -12,12 +12,20 @@ export const REVIEW_CAP_START = new Date('2026-12-09T00:00:00').getTime();
 const MORE_MARKER = /Ryan asked for more:\s*["“][^"”]{3,}["”]/;
 
 /** The page's HTML without its comments (the template's checklist lives in one). */
-function withoutComments(html: string): string {
-  return html.replace(/<!--[\s\S]*?-->/g, '');
+export function withoutHtmlComments(html: string): string {
+  let kept = '';
+  let at = 0;
+  for (;;) {
+    const start = html.indexOf('<!--', at);
+    const end = start < 0 ? -1 : html.indexOf('-->', start + 4);
+    if (end < 0) return kept + html.slice(at); // an unclosed comment stays as written
+    kept += html.slice(at, start);
+    at = end + 3;
+  }
 }
 
 export function reviewPictureCount(html: string): number {
-  const body = withoutComments(html);
+  const body = withoutHtmlComments(html);
   const tags = body.match(/<(img|video|picture)\b/gi)?.length ?? 0;
   const cssImages = body.match(/url\(\s*['"]?[^'")]+\.(png|jpe?g|gif|webp|svg)['"]?\s*\)/gi)?.length ?? 0;
   // A <picture> wraps an <img>: count the pair once.

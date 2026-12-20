@@ -243,7 +243,7 @@
   "kingcountymetro": {
     "South Lake Union Streetcar": ["98", "Stcr SLU"],
     "First Hill Streetcar": ["Stcr FHS"],
-    "Valley Shuttle": ["629", "SVT"]
+    "Valley Shuttle": ["629", "SVT"], "249": ["DART 249"]
   },
   "gcrta": {
     "HL": ["HealthLine"]

@@ -5,7 +5,7 @@ import { PersistentMapLegend } from '../PersistentMapLegend';
 import ResearchLegend from '../ResearchLegend';
 import { ON_DEMAND_PARTIAL_COVERAGE } from '../../../../shared/noticeCopy';
 
-// CIV-957: both keys draw the shared MapKey with their words from noticeCopy; the text is unchanged.
+// CIV-957: both keys draw the shared MapKeyPill with their words from noticeCopy.
 describe('map keys', () => {
   it('frequency key: heading, then one colour bar with each step named under it (CIV-3980)', () => {
     const { container } = render(<PersistentMapLegend />);
@@ -21,13 +21,13 @@ describe('map keys', () => {
 
   it('night key: one shade per grade up to the one selected (CIV-1329)', () => {
     const at = (nightFrequency: 30 | 60 | 90) => render(<ResearchLegend view="night" frequentFrequency={15} nightFrequency={nightFrequency} />).container;
-    expect(at(30).querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
-    expect(at(60).textContent).toBe('≤30 min≤60 min');
-    expect(at(90).querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+    expect(at(30).querySelectorAll('[data-legend-step]')).toHaveLength(1);
+    expect(at(60).textContent).toBe('Frequency (min)≤30≤60');
+    expect(at(90).querySelectorAll('[data-legend-step]')).toHaveLength(3);
   });
 
   it('frequent service key: a second step only in the 30 min view', () => {
-    expect(render(<ResearchLegend view="frequent" frequentFrequency={15} />).container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
-    expect(render(<ResearchLegend view="frequent" frequentFrequency={30} />).container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+    expect(render(<ResearchLegend view="frequent" frequentFrequency={15} />).container.querySelectorAll('[data-legend-step]')).toHaveLength(1);
+    expect(render(<ResearchLegend view="frequent" frequentFrequency={30} />).container.textContent).toBe('Frequency (min)≤1516–30');
   });
 });

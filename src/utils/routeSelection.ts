@@ -1,3 +1,8 @@
+import { splitRouteKey } from '../../shared/routeKey';
+
+/** A link's route with no card to show: whether another day has it, and when it's back if it's out for a break. */
+export interface MissingRoute { key: string; found: boolean; backOn?: string | null }
+
 interface RouteSelectionProperties {
   routeId?: string;
   routeShortName?: string | null;
@@ -54,4 +59,11 @@ export function routeOnAnyDay(selectedRoute: string, features: GeoJSON.Feature[]
   const separator = selectedRoute.indexOf('::');
   const routeId = separator < 0 ? '' : selectedRoute.slice(separator + 2);
   return !!routeId && features.some(f => (f.properties as RouteSelectionProperties | null)?.routeId === routeId);
+}
+
+/** The day a link's route runs again (YYYY-MM-DD), where the agency's file lists it as out for a break; null from that day on (CIV-6314). */
+export function routeBackOn(selectedRoute: string, stoppedRoutes: ReadonlyArray<{ routeId: string; backOn: string }> | undefined, today: string): string | null {
+  const { routeId } = splitRouteKey(selectedRoute);
+  const backOn = stoppedRoutes?.find(r => r.routeId === routeId)?.backOn;
+  return backOn && backOn > today ? backOn : null;
 }

@@ -88,7 +88,6 @@ export function createStopDeparturesToward(
   };
 }
 
-export type { StopPeriodEdge };
 
 function periodSpans(departures: readonly number[]): Partial<Record<PeriodKey, StopPeriodEdge>> {
   const out: Partial<Record<PeriodKey, StopPeriodEdge>> = {};

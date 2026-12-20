@@ -5,12 +5,15 @@ import { dedupeCrossDirectionHeadsigns } from './crossDirectionDedup';
 import { branchDisplayPeriodHeadway, buildRouteServiceSummary, metricValueForPeriod } from './routeFacts';
 import { hasStretchRoles, notThroughRowSaysWhen, stretchRowFeatures, tailNotThroughPeriod, variantOnlyRow } from './stretchCard';
 import { pooledMainStretch } from './routeCardTrunk';
-import { rowStretchValue } from './rowTrips';
+import { rowRuleWords, rowStretchValue, rowTrips } from './rowTrips';
 import { PUBLIC_TIER_MAXES } from './rules/frequency';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { directionPieceTreatments } from './branchReadings';
 import type { PeriodKey } from './config';
 import { firstMainStretch } from './routeReadingFields';
+import { directionStretch } from './measuringStop';
+import { departuresInPeriodClockHours } from './routeRuns';
+import { rowHasNoOwnTrips } from './ownDepartures';
 
 export interface RouteCardDirectionGroup {
   dirId: number;
@@ -230,4 +233,37 @@ function stretchRowsFor(directionFeatures: ShapeProperties[], period: TimePeriod
     rows = rows.map(d => (d.stretchRole === 'main' ? pooled.destinations[0] : d));
   }
   return { rows, notThrough: notThrough.length, pooledMain };
+}
+
+/**
+ * CIV-6218 (#1883): the direction's rows with trips in the period, for a card that would otherwise leave the direction out or say
+ * "No trips": the rows it has, else its stretches', else the pattern with the most trips. Empty where nothing runs. A row with no
+ * trips of its own in the period stays hidden (CIV-5144: Yakima 2 "to City Hall" at midday).
+ */
+export function runningRowsOf(group: RouteCardDirectionGroup, directions: readonly ShapeProperties[], period: TimePeriod): ShapeProperties[] {
+  if (period === 'all') return [];
+  const trips = (d: ShapeProperties) => departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour }], period);
+  const own = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && !!d.headsign?.trim() && trips(d) > 0 && !rowHasNoOwnTrips(d, period));
+  const listed = group.realTier.filter(d => own.includes(d));
+  if (listed.length > 0) return listed;
+  const stretches = stretchRowFeatures(own, period);
+  if (stretches.length > 0) return stretches;
+  if (own.length > 0) return [own.reduce((a, b) => (trips(b) > trips(a) ? b : a))];
+  // Every trip runs under another sign (OC Transpo 24 Saturday late: 2 trips to Blair, none to St-Laurent): the direction's main row, or its
+  // busiest branch where it has none (SEPTA 63 Sunday overnight), stands for them, and the card leaves its destination out. A short trip's
+  // row doesn't (Yakima 2 "to City Hall" counts the whole route's trips).
+  const other = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && trips(d) > 0 && d.stretchRole !== 'variant');
+  return other.sort((a, b) => Number(b.stretchRole === 'main') - Number(a.stretchRole === 'main') || trips(b) - trips(a)).slice(0, 1);
+}
+
+/**
+ * CIV-6218 (#1883): the direction's main row where its own trips have no figure in the period but its stretch reads one there, the figure the
+ * map draws (King County 62 northbound, weekday evening: every 15 until 9:34 PM, then every 30; it said "No trips"). Null where it reads none.
+ */
+export function stretchReadRowOf(group: RouteCardDirectionGroup, directions: readonly ShapeProperties[], period: TimePeriod): ShapeProperties | null {
+  if (period === 'all') return null;
+  const main = stretchRowFeatures(directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId)), period).find(d => d.stretchRole === 'main');
+  if (!main || directionStretch(main)?.period?.[period as PeriodKey] == null) return null;
+  const t = rowTrips(main, period, { stretch: true });
+  return t.value != null || rowRuleWords(t) != null ? main : null;
 }

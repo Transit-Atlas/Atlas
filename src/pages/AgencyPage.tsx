@@ -1,8 +1,9 @@
+import { usePageSlug } from '../hooks/usePageSlug';
+import { AGENCY_PATH_PREFIX } from '../../shared/rules/paths';
 import { useEffect } from 'react';
 import AppLink from '../components/ui/AppLink';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { countText } from '../../shared/numberText';
-import { useParams } from 'react-router';
 import {
   bandCounts,
   agencyDatesText,
@@ -52,9 +53,9 @@ import { scheduleEndedNoFiguresNotice, AGENCY_PAGE_NOT_FOUND_TITLE, IRREGULAR_PE
 import { periodShapeParts } from '../utils/headwayText';
 import { edgeHasTimes } from '../../shared/periodEdge';
 
-/** Read this page's numbers from the JSON the prerender embedded next to the app root. */
-function readEmbeddedData(slug: string | undefined): AgencyPageData | null {
-  const data = readEmbeddedJson<AgencyPageData>(AGENCY_DATA_SCRIPT_ID);
+/** Read this page's numbers from the JSON the prerender embedded next to the app root, here or in the page's own HTML (`from`). */
+function readEmbeddedData(slug: string | undefined, from?: Document): AgencyPageData | null {
+  const data = readEmbeddedJson<AgencyPageData>(AGENCY_DATA_SCRIPT_ID, from);
   // CIV-1277: matched on the page's own path, since a parent's page and a moved member's page differ from the agency's slug.
   return data && slug && data.path === parentAgencyPagePath(slug) ? data : null;
 }
@@ -152,8 +153,8 @@ const loadDevData = (slug: string | undefined) => import('./agencyPageDevData').
  * loads from the full summary file instead (dead code in production builds).
  */
 export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }) {
-  const params = useParams();
-  const { data, lookedUp } = useEmbeddedPageData(dataProp, params.slug, readEmbeddedData, loadDevData);
+  const slug = usePageSlug(AGENCY_PATH_PREFIX);
+  const { data, lookedUp } = useEmbeddedPageData(dataProp, slug, readEmbeddedData, loadDevData);
   const agency = data?.agency;
 
   useEffect(() => {
@@ -191,13 +192,14 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
           </div>
           <Intro data={data!} figuresHidden={figuresHidden} />
 
+          {/* CIV-6154: with no weekday routes the intro says so, and there is no weekday section to show. */}
           {figuresHidden ? (
             // CIV-4443 (Ryan picked 1): a schedule over 90 days ended shows no frequencies, only that it ended; the agency stays listed.
             <section className="mt-14" aria-labelledby="routes-heading">
               <SectionTitle id="routes-heading">{ROUTES_FREQUENCY_HEADING}</SectionTitle>
               <p className="mt-3 text-base leading-7 text-[var(--text-muted)]" data-testid="agency-schedule-ended">{scheduleEndedNoFiguresNotice(agency.name, shortDate(agency.validThrough) ?? undefined)}</p>
             </section>
-          ) : (
+          ) : agency.routes.length > 0 ? (
           <section className="mt-14" aria-labelledby="routes-heading">
             <SectionTitle id="routes-heading">{ROUTES_FREQUENCY_HEADING}</SectionTitle>
             <p className="mt-3 text-base font-bold">Weekday midday frequency, by route</p>
@@ -225,7 +227,7 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
               </div>
             ))}
           </section>
-          )}
+          ) : null}
 
           {'services' in data! && (
             // CIV-1277 (Ryan, 2026-11-02): a parent agency lists its members under "Services".

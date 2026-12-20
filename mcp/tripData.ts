@@ -26,6 +26,7 @@ import { serviceClock } from './atlasData/serviceSpan';
 import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlasData';
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
+import { cutList } from './toolHelpers.js';
 
 export { runningTimeSummary, runsRange };
 /** How near a stop on another agency must be to the matched stops to count as the same place: a short walk. */
@@ -134,7 +135,7 @@ export function towardsOfDeparture(headsign: string | null, route: string | null
 export function mostCommon(names: Iterable<string>, n = 4): string[] {
   const count = new Map<string, number>();
   for (const name of names) if (name) count.set(name, (count.get(name) ?? 0) + 1);
-  return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name).slice(0, n);
+  return cutList([...count.entries()].sort((a, b) => b[1] - a[1]), n, e => e[1]).rows.map(([name]) => name);
 }
 
 /** CIV-3571 (#2044): a route's first departure on a day type from the published timetable, or null (see firstDepartureOf), whether it may be the night before's tail (CIV-3629), and the day's first start after that tail (CIV-3935). */
@@ -365,10 +366,11 @@ export function withAgencyRoutes(base: Awaited<ReturnType<typeof tripTimesBy>>, 
   const byRoute = new Map(base.byRoute), routeIdsOf = new Map(base.routeIdsOf);
   for (const [name, ids] of added) { routeIdsOf.set(name, ids); byRoute.set(name, more.byRoute.get(name) ?? []); }
   const ends = [base.scheduleEnds, more.scheduleEnds].filter((x): x is string => !!x).sort();
+  const fromAll = [...new Set([...base.fromAll, ...more.fromAll])], toAll = [...new Set([...base.toAll, ...more.toAll])];
   return {
     ...base, byRoute, routeIdsOf,
-    fromAll: [...new Set([...base.fromAll, ...more.fromAll])], toAll: [...new Set([...base.toAll, ...more.toAll])],
-    from: [...new Set([...base.fromAll, ...more.fromAll])].slice(0, TRIP_STOPS_SHOWN), to: [...new Set([...base.toAll, ...more.toAll])].slice(0, TRIP_STOPS_SHOWN),
+    fromAll, toAll,
+    from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows,
     fromIds: new Set([...base.fromIds, ...more.fromIds]), toIds: new Set([...base.toIds, ...more.toIds]),
     scheduleEnds: ends[0] ?? null, noDirectTrip: !byRoute.size,
   };
@@ -434,7 +436,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   }
   const every = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)];
   const fromAll = every(from, matchedFrom), toAll = every(to, matchedTo);
-  return { from: fromAll.slice(0, TRIP_STOPS_SHOWN), to: toAll.slice(0, TRIP_STOPS_SHOWN), fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
+  return { from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows, fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
 }
 
 /**

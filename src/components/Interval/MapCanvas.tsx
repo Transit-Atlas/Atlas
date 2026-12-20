@@ -75,6 +75,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   setSelectedRoute,
   selectedStop,
   setSelectedStop,
+  vehicleCardStop = null,
   lightMode,
   setDisambiguationRoutes,
   onBoundsChange,
@@ -230,7 +231,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
   useBasemapLoading(mapRef, mapLoaded, lightMode, onBasemapLoadingChangeRef);
   const { pmtilesRoutesAvailable, localRouteData } = useRouteTileStatus(mapRef, mapLoaded, {
-    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, onTileLoadingChangeRef,
+    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode, onTileLoadingChangeRef,
   });
   const mapContextPanelRef = useMapContextPanel({
     mapContextAgencies, mapContextMeasured, onMapContextAgencyCountChange, onMapContextRouteCountChange,
@@ -327,9 +328,10 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   useSelectionFraming(mapRef, mapLoaded, {
     // CIV-5990: a Studio page's open route styles the map but never frames it (CIV-5737).
     agencies, layers, selectedAgencySlug, selectedRoute: pageView ? selectedRoute : mapSelectedRoute, selectedStop, initialOnDemandSlug,
-    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding,
+    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding, frameCard: liveCardRef,
     // A Live vehicle card frames its vehicle; the route it belongs to must not refit over that.
     vehicleCardOpen: !selectedRoute && !!liveOverlay?.vehicleCardId,
+    stopFromVehicleCard: vehicleCardStop,
     // CIV-6108: a link hand-off arrival keeps a positioned link's view in normal Live (Studio's pageView route never frames here).
     linkRouteKey: liveOverlay?.linkRouteKey ?? null,
   });
@@ -343,12 +345,13 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const focusAgencySlugsInView = useFocusAgencyInView(mapRef, mapLoaded, focusAgencySlugs, agencies);
   useRouteStyling(mapRef, mapLoaded, {
     agencies, layers, q, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
-    selectedStop, routesForStop, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
+    selectedStop, routesForStop, lightMode, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
     frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
     // CIV-6107: Live's gaps-now answers (main Live's, Studio's), so its lines take the live gaps' colours; off outside Live,
     // where the schedule's colours return at once.
     liveGaps: liveRoutesOnly || pageView ? liveOverlay?.gapsByAgency : undefined,
+    onlyRoutes: liveOverlay?.onlyRoutes ?? null,
   });
   // CIV-1567 (beta): entering History, the map keeps its old picture until it has redrawn for History's agencies.
   const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, true);

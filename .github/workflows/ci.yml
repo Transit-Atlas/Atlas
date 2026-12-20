@@ -110,8 +110,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # CIV-1776: no unused file or export (knip.json lists the entry points: the app, api, local-api, workers, scripts and
-      # pipeline; tests count as users). Pinned, run with npx so it adds no dependency.
+      # CIV-1776: no unused file or export (knip.ts lists the entry points: the app, api, local-api, workers, and the
+      # pipeline, scripts and mcp files something runs, CIV-6112; tests count as users). Pinned, run with npx so it adds no dependency.
       - name: Check for unused files and exports
         run: npm run check:unused
 

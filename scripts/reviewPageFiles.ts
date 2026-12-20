@@ -6,6 +6,7 @@
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { withoutHtmlComments } from './reviewPictureCap.js';
 
 function attr(tag: string, name: string): string | null {
   const m = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
@@ -18,7 +19,7 @@ function isLocal(href: string): boolean {
 
 /** Local stylesheet and image paths a page names, as written (query and hash dropped). */
 export function reviewPageLocalFiles(html: string): { stylesheets: string[]; images: string[] } {
-  const body = html.replace(/<!--[\s\S]*?-->/g, '');
+  const body = withoutHtmlComments(html);
   const clean = (href: string) => href.replace(/[?#].*$/, '');
   const stylesheets = (body.match(/<link\b[^>]*>/gi) ?? [])
     .filter(tag => /\bstylesheet\b/i.test(attr(tag, 'rel') ?? ''))

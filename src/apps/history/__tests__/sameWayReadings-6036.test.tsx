@@ -36,6 +36,14 @@ describe('History compares only readings made the same way (CIV-6036)', () => {
     expect(changeSummary(route(old, now), 'amPeak')).toBeNull();
   });
 
+  it('ends through a chosen year stop at that year, so a later change cannot order an earlier scrub', () => {
+    const r = route(snap(2010, 30, CURRENT), snap(2015, 15, CURRENT), snap(2024, 60, CURRENT));
+    expect(historyEnds(r, 'amPeak', 'Weekday', 2015)).toMatchObject({ firstMin: 30, lastMin: 15, comparable: true });
+    expect(historyEnds(r, 'amPeak', 'Weekday', 2014)).toBeNull();
+    // Without a year limit the ends are still the whole history (the route card's compare).
+    expect(historyEnds(r, 'amPeak')).toMatchObject({ firstMin: 30, lastMin: 60 });
+  });
+
   it('two readings made the same way still show their change', () => {
     for (const how of [CURRENT, OLDER, REREAD]) {
       const [old, now] = [snap(2015, 30, how), snap(2026, 8, how)];

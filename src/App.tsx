@@ -5,7 +5,7 @@ import { useUrlPathname } from './hooks/useUrlPathname';
 import ModeUnavailableNote from './components/ModeUnavailableNote';
 import { MAP_STATUS_SLOT, TRANSITION_BASE, TRANSITION_SLOW, Z_MAP_OVERLAY, Z_PANEL } from './styles';
 import { R2_PUBLIC_URL, FEATURES, FEATURE_ROUTES, ATLAS_MODE } from '../shared/config';
-import { loadAgencyCatalog, withArtifactUrls } from './hooks/useAgencies';
+import { loadAgencyCatalog, withArtifactUrls, type AgenciesLoadState } from './hooks/useAgencies.ts';
 import { useGroupSqueezed } from './hooks/useGroupSqueezed';
 import { isAgencyVisibleInBrowser } from '../shared/agencyVisibility';
 import { withoutLongEnded } from '../shared/feedAvailability';
@@ -143,7 +143,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
       .map(withArtifactUrls),
     [catalogAgencies, onDemandData.index, onDemandData.geometries],
   );
-  const [agenciesLoadState, setAgenciesLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [agenciesLoadState, setAgenciesLoadState] = useState<AgenciesLoadState>('loading');
   // History-eligible agencies come from the small committed list build-history writes, so the History tab
   // doesn't wait on (or download) the multi-megabyte history-config.json.
   const historyAgencySlugs = useMemo<Set<string> | null>(
@@ -213,6 +213,10 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
   const handleHistoryRouteClick = useCallback((slug: string, routeShortName: string) => { setPendingHistoryRoute({ slug, routeShortName }); }, []);
   const handleAgencyCardClose = useCallback(() => setSelectedAgencySlug(null), []);
   const handlePendingHandled = useCallback(() => setPendingLiveRoute(null), []);
+  // CIV-6092: a stop picked on Live's vehicle card opens as a map stop click opens its stop (the main map's selection).
+  const [liveStopRequest, setLiveStopRequest] = useState<{ compositeId: string } | null>(null);
+  const handleLiveStopClick = useCallback((compositeId: string) => setLiveStopRequest({ compositeId }), []);
+  const handleLiveStopHandled = useCallback(() => setLiveStopRequest(null), []);
   const handleNightPendingHandled = useCallback(() => setPendingNightRoute(null), []);
   const [pendingBustangRoute, setPendingBustangRoute] = useState<{ slug: string; routeId: string } | null>(null);
   const handleBustangRouteClick = useCallback((slug: string, routeId: string) => { setPendingBustangRoute({ slug, routeId }); closeInfo(); }, [closeInfo]);
@@ -639,6 +643,8 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
               onAgencyCardClose={handleAgencyCardClose}
               pendingLiveRoute={pendingLiveRoute}
               onPendingLiveRouteHandled={handlePendingHandled}
+              pendingStop={liveStopRequest}
+              onPendingStopHandled={handleLiveStopHandled}
               pendingNightRoute={pendingNightRoute}
               onPendingNightRouteHandled={handleNightPendingHandled}
               bustangView={inBustang}
@@ -693,14 +699,14 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
             {historyOn && (historyOpened || inHistory) && (
               // The shared loading panel, where History's panels open (#1028 item 20, CIV-1925).
               <React.Suspense fallback={inHistory ? <ViewLoadingPanel what="history" /> : null}>
-                <History active={inHistory} view={historyViewShown} agencyCatalog={agencies} initialAgencySlug={historyAgencyForView} inViewAgencySlugs={viewportAgencySlugs} onOpenAgencyChange={setHistoryOpenAgencyName} onOpenAgencyWeekendChange={setHistoryOpenAgencyWeekend} dismissKey={mapDismissKey} onPanelOpenChange={setHistoryPanelOpen} onInfoOpen={openInfo} query={deferredQuery} searchFocused={searchFocused} setQuery={setQuery} pendingRouteClick={pendingHistoryRoute} onPendingRouteHandled={handleHistoryPendingHandled} />
+                <History active={inHistory} lightMode={lightMode} view={historyViewShown} agencyCatalog={agencies} initialAgencySlug={historyAgencyForView} inViewAgencySlugs={viewportAgencySlugs} onOpenAgencyChange={setHistoryOpenAgencyName} onOpenAgencyWeekendChange={setHistoryOpenAgencyWeekend} dismissKey={mapDismissKey} onPanelOpenChange={setHistoryPanelOpen} onInfoOpen={openInfo} query={deferredQuery} searchFocused={searchFocused} setQuery={setQuery} pendingRouteClick={pendingHistoryRoute} onPendingRouteHandled={handleHistoryPendingHandled} />
               </React.Suspense>
             )}
             {studioOn && (inStudio || studioLeaving) && (
               // CIV-3216: Studio's cold open shows the map's own loading pill, not a card.
               <React.Suspense fallback={inStudio ? <ViewLoadingPill what={PAGE_NAMES.studio} /> : null}>
                 <MapRoutesProvider value={mapRoutes}>
-                  <Studio active={inStudio} onInfoOpen={openInfo} agencyCatalog={agencies} centreSlugs={centreAgencySlugs} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} onSettingsSections={setStudioSettingsSections} searchBox={studioSearch} />
+                  <Studio active={inStudio} onInfoOpen={openInfo} agencyCatalog={agencies} headerPortal={headerPortalEl} tabsPortal={viewTabsPortalEl} onSettingsSections={setStudioSettingsSections} searchBox={studioSearch} />
                 </MapRoutesProvider>
               </React.Suspense>
             )}
@@ -734,6 +740,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
                     routeRequest={liveRouteRequest}
                     dismissKey={mapDismissKey}
                     onAgencyClick={handleLiveAgencyClick}
+                    onStopClick={handleLiveStopClick}
                   />
                 </React.Suspense>
               </div>

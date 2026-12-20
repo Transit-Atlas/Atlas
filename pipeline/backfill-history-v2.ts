@@ -157,7 +157,8 @@ async function main(): Promise<void> {
       const anchor = published ? null : anchorMonth ? monthAnchor(Number(stem.slice(0, 4)), anchorMonth, dates.feedStart, dates.feedExpiry) : firstFullWeekAnchor(await readQualityRows(buf));
       if (!published && anchorMonth && !anchor) throw new Error(`--anchor-month ${anchorMonth}: the zip's dates (${dates.feedStart}-${dates.feedExpiry}) do not cover the first full week of that month in ${stem.slice(0, 4)}`);
       const pin = published ? pinnedReadFor(published) : null;
-      const overrides = pin ? pin.overrides : anchor ? { serviceAnchor: anchor } : {};
+      // CIV-6050: History compares years, so it reads the usual week, never the one running on the anchor.
+      const overrides = pin ? pin.overrides : { usualWeek: true, ...(anchor ? { serviceAnchor: anchor } : {}) };
       // CIV-1484: the same period's supplemental zips (same stem); a missing one fails this period.
       const supplemental = supplementalDirs.map(([url, dir]) => ({ url, buf: readFileSync(resolve(dir, zip)) }));
       const processed = supplemental.length > 0

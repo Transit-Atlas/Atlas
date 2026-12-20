@@ -32,6 +32,9 @@ export function useOpenAgency({ selectedSlug, historyData, membersOf, catalogByS
     Promise.all(members.map(m => Promise.all([loadHistoryAgencyV2<RouteSnapshot>(m), loadHistoryShapesV2(m)]))).then(loaded => {
       if (cancelled) return;
       const shapes = new Map(members.map((m, i) => [m, loaded[i][1].ok ? loaded[i][1].value : null] as const));
+      // Any member feed that failed to read fails the whole agency, as above: the error panel, never a
+      // parent agency silently missing the routes of the feed that could not be read.
+      if (loaded.some(([result]) => !result.ok)) { setOpenAgency({ slug, agency: null, shapes }); return; }
       const read = members.flatMap((m, i) => {
         const result = loaded[i][0];
         if (!result.ok) return [];

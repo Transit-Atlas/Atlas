@@ -16,7 +16,14 @@ const bucket = {
     return { body, size: FILE.length, httpEtag: '"e1"', writeHttpMetadata: (h: Headers) => h.set('Content-Type', 'application/octet-stream') };
   },
 };
-const env = { ASSETS: { fetch: async () => new Response('page') }, ATLAS_DATA: bucket } as unknown as Parameters<typeof worker.fetch>[1];
+// The built files the tests serve (Vercel's layout: the app shell at /app.html, no file at "/").
+const FILES: Record<string, string> = {
+  '/app.html': 'app', '/about/index.html': 'about', '/agencies/ttc/index.html': 'ttc', '/404.html': 'missing',
+  '/assets/index-AbCdEf12.js': 'js', '/robots.txt': 'robots',
+};
+const served: string[] = [];
+const assets = { fetch: async (r: Request) => { const p = new URL(r.url).pathname; served.push(p); return p in FILES ? new Response(FILES[p]) : new Response('no', { status: 404 }); } };
+const env = { ASSETS: assets, ATLAS_DATA: bucket } as unknown as Parameters<typeof worker.fetch>[1];
 const ask = (path: string, init?: RequestInit) => worker.fetch(new Request(`${SITE_TEST_ORIGIN}${path}`, init), env);
 const FILE_PATH = `${SITE_TEST_DATA_PATH}/atlas/a%20b.pmtiles`;
 
@@ -48,7 +55,51 @@ describe('the Cloudflare test copy (CIV-6007)', () => {
     expect(asked).toEqual([]);
   });
 
-  it('hands every other address to the static pages', async () => {
-    expect(await (await ask('/about')).text()).toBe('page');
+});
+
+describe('every other address is answered as Vercel answers it, from vercel.json (CIV-6008)', () => {
+  const BOT = { 'User-Agent': 'Mozilla/5.0 (compatible; Twitterbot/1.0)' };
+
+  it('serves pages through the rewrites, with and without the trailing slash, and the app at "/"', async () => {
+    for (const [path, body] of [['/about', 'about'], ['/about/', 'about'], ['/agencies/ttc', 'ttc'], ['/agencies/ttc/', 'ttc'], ['/', 'app'], ['/index.html', 'app'], ['/apps/frequency', 'app'], ['/robots.txt', 'robots']]) {
+      const res = await ask(path);
+      expect([path, res.status, await res.text()]).toEqual([path, 200, body]);
+    }
+  });
+
+  it('redirects with Vercel\'s statuses and keeps the query', async () => {
+    const res = await ask('/area/austin?x=1');
+    expect([res.status, res.headers.get('Location')]).toEqual([308, '/agencies/capmetro?x=1']);
+    const docs = await ask('/docs/');
+    expect([docs.status, docs.headers.get('Location')]).toEqual([301, '/about/docs']);
+  });
+
+  it('gives link-preview bots on a shared place the preview page, and everyone else the app', async () => {
+    const bot = await ask('/?lat=43.65&lng=-79.38&z=11', { headers: BOT });
+    expect([bot.status, bot.headers.get('Content-Type')]).toEqual([200, 'text/html; charset=utf-8']);
+    expect(await bot.text()).toMatch(/og:image/);
+    expect(await (await ask('/', { headers: BOT })).text()).toBe('app');
+    expect(await (await ask('/?lat=43.65&lng=-79.38')).text()).toBe('app');
+  });
+
+  it('answers the functions: the build version, and the location from Cloudflare\'s request data', async () => {
+    const version = await ask('/api/version');
+    expect(version.headers.get('Content-Type')).toBe('application/json');
+    const req = new Request(`${SITE_TEST_ORIGIN}/api/geo`);
+    Object.defineProperty(req, 'cf', { value: { latitude: '43.65', longitude: '-79.38', city: 'Toronto', country: 'CA' } });
+    const geo = await worker.fetch(req, env);
+    expect([geo.status, await geo.json()]).toEqual([200, { latitude: 43.65, longitude: -79.38, city: 'Toronto', approximate: true }]);
+    const region = await ask('/api/privacy-region', { headers: { 'cf-ipcountry': 'DE' } });
+    expect(region.status).toBe(200);
+  });
+
+  it("adds vercel.json's headers, the year-long cache only on hashed files, and 404s with the 404 page", async () => {
+    const js = await ask('/assets/index-AbCdEf12.js');
+    expect(js.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+    expect(js.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect((await ask('/about')).headers.get('Cache-Control') ?? '').not.toMatch(/immutable/);
+    const missing = await ask('/no/such/page');
+    expect([missing.status, await missing.text()]).toEqual([404, 'missing']);
+    expect(missing.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });
 });

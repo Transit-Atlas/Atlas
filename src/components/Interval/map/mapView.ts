@@ -45,7 +45,7 @@ export type MapViewMove =
  * so a lazily loaded mode (Studio) found a view "of its own", left the map on the Toronto default and drew its agency off
  * screen: about 8 in 20 cold loads of /studio/live/halifax.
  */
-let firstVisit: boolean = typeof window === 'undefined' ? false : !parseUrlView(new URLSearchParams(currentSearch())) && !getSavedView();
+let firstVisit: boolean = typeof window === 'undefined' ? false : !parseUrlView(currentSearch()) && !getSavedView();
 /**
  * Whether this visit opened with no view of its own (no view in the link, none saved), answered true at most once: the first
  * mode to open on it may frame its own start ('first-visit'); every mode opened after that leaves the map where it is.
@@ -63,6 +63,20 @@ export function takeFirstVisit(): boolean {
   const was = firstVisit;
   firstVisit = false;
   return was;
+}
+
+/**
+ * CIV-6324: the page address this visit opened on and where the map was last left, when the link carries no map position of its
+ * own; null when it carries one (that position is used) or nothing is saved (a first visit, above). Read once, as above: the
+ * map writes its own position into the link moments later.
+ */
+const openedLink: { pathname: string; search: string; lastView: { lat: number; lon: number } } | null = (() => {
+  if (typeof window === 'undefined' || parseUrlView(currentSearch())) return null;
+  const lastView = getSavedView();
+  return lastView ? { pathname: window.location.pathname, search: currentSearch(), lastView } : null;
+})();
+export function linkWithoutView(): typeof openedLink {
+  return openedLink;
 }
 
 /** Every map move in Atlas goes through here, with its reason. */

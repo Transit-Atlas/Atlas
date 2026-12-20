@@ -4,15 +4,16 @@ import { modeLabel } from '../../../shared/modes';
 import { vehiclesWord } from '../../../shared/modeVehicles';
 import { countText } from '../../../shared/numberText';
 import { capitalizeFirst } from '../../../shared/headwayText';
-import type { PeriodKey } from '../../../shared/config';
+import { SPARKLINE_HOURS, type PeriodKey } from '../../../shared/config';
 import { HOUR_TO_PERIOD, periodValuesByHour } from '../../../shared/sparklinePeriods';
-import { STUDIO_REDESIGN_TEXT, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, FLEET_MODE_TEXT } from '../../../shared/studioWording';
+import { STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, FLEET_MODE_TEXT } from '../../../shared/studioWording';
 import type { StudioVehiclesFile } from '../../../shared/studioVehicles';
 import DataTable, { mutedCell } from '../../components/ui/DataTable';
 import { CountSparkline } from '../../components/Interval/HeadwaySparkline';
+import { CardSectionLabel } from '../../components/Interval/cardUi';
 import { CARD_NOTE } from '../../styles';
 import { CHANGE_COLOR } from './fleetModel';
-import { modeScheduledByPeriod, type ModeCount } from './fleetModes';
+import { modeScheduledByHour, modeScheduledByPeriod, type ModeCount } from './fleetModes';
 import type { NetworkCount } from './useNetworkInService';
 import { FleetNowTable } from './Fleet';
 
@@ -35,8 +36,12 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   const shown = hovered ?? modes[0];
   const word = vehiclesWord([shown]);
   const counts = modeScheduledByPeriod(vehicles, shown);
+  // Each hour's own figure where the file has them (at half past the hour), else its time of day's figure, as before.
+  const hourly = modeScheduledByHour(vehicles, shown);
+  const fallbackByHour = periodValuesByHour(counts);
+  const chartByHour = Object.fromEntries(SPARKLINE_HOURS.map(h => [h, hourly[h] ?? fallbackByHour[h]]));
   const periodLine = (p: PeriodKey) => (counts[p] == null ? undefined : FLEET_MODE_TEXT.chartLine(modeLabel(shown), fleetPeriodCountText(p, counts[p]!, word)));
-  const hourTitle = (h: number) => periodLine(HOUR_TO_PERIOD[h] as PeriodKey);
+  const hourTitle = (h: number) => { const n = hourly[h]; return n != null ? FLEET_MODE_TEXT.chartLine(modeLabel(shown), fleetHourCountText(n, word, h)) : periodLine(HOUR_TO_PERIOD[h] as PeriodKey); };
   const byMode = runningNow?.byMode;
   const N = fleetNetworkText(modes);
   const R = STUDIO_REDESIGN_TEXT;
@@ -58,10 +63,12 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   };
   return (
     <>
-      <CountSparkline countByHour={periodValuesByHour(counts)} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={R.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
-      {/* No line until an hour is hovered: at rest it would only repeat the shown mode's Scheduled figure below. With no table
-          below, it names the mode the chart follows. */}
-      <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{(hoverHour != null ? hourTitle(hoverHour) : undefined) ?? (byMode || scheduled ? ' ' : modeLabel(shown))}</p>
+      {/* CIV-6205: with no table below (a picked time on a weekend), the chart's own title names the mode it follows and the day
+          it is for: the fleet file is the weekday schedule. */}
+      {!byMode && !scheduled && <CardSectionLabel>{FLEET_MODE_TEXT.chartTitle(modeLabel(shown))}</CardSectionLabel>}
+      <CountSparkline countByHour={chartByHour} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={R.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
+      {/* No line until an hour is hovered: at rest it would only repeat the shown mode's Scheduled figure below. */}
+      <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{(hoverHour != null ? hourTitle(hoverHour) : undefined) ?? '\u00a0'}</p>
       {!byMode && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={null} />}
       {/* CIV-6205: with neither figure (a picked time on a weekend) the table steps aside too, never a list of mode names alone. */}
       {(byMode || scheduled) && <div onMouseOver={over} onMouseLeave={() => setHovered(null)}>

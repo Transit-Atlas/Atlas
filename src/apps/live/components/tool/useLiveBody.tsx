@@ -5,8 +5,8 @@ import { liveRouteColours } from '../../../../utils/liveRouteColours';
 import { liveAgencyDayHour } from '../../../../../shared/liveScheduledHeadway';
 import { LOADING_LABEL, ALL_ROUTES_LABEL, LIVE_NOISE_CAPTION, LEARN_MORE_LABEL } from '../../../../../shared/noticeCopy';
 import RouteRowName from '../../../../components/RouteRowName';
-import { routeLabels } from '../../../../../shared/format';
-import { liveRouteNumber, type AgencySummary } from '../../../../../shared/liveAgency';
+import { routeLabels, vehicleModeWords } from '../../../../../shared/format';
+import { liveRouteMode, liveRouteNumber, type AgencySummary } from '../../../../../shared/liveAgency';
 import { DIVERSION_LINE, GAP_MEASURES, LIVE_DIVERSIONS, NOISE_RULE, liveRouteKey, nearNormalSpacingLateLine, weekDailyValues, weekForBand, type UncertainStart, type DashboardBand, type DashboardBandData, type LiveV3 } from '../../../../../shared/liveDashboard';
 import { useLiveDashboard } from '../../../../hooks/useLiveDashboard';
 import { datesUpToLastCounted, excludingDays, kpiTiles } from '../../../../utils/liveKpi';
@@ -14,7 +14,9 @@ import { agencyKpiTiles } from '../../../../utils/liveAgencyKpi';
 import { stretchLabel } from '../../../../../shared/stopLabel';
 import { TYPICAL_ADDED, GROWS_LABEL, excludingText, timeLostLine, STUDIO_LIVE_PENDING, onTimeWindowWords, lateCardNote, weekScopeText, OPEN_SERVICE_CHANGE_EVENT, LIVE_CARD_TEXT } from '../../../../../shared/liveWording';
 import { PERIOD_LABELS } from '../../../../../shared/config';
-import { measureLabel, routeMapModel, type MapMeasure, type MapSegment, type RouteMapModel } from '../routeMapModel';
+import { measureLabel, routeMapModel, type MapMeasure, type MapSegment, type MapStop, type RouteMapModel } from '../routeMapModel';
+import { tidyStopName } from '../../../../../shared/liveStopName';
+import { STUDIO_NO_DATA } from '../../../../../shared/studioWording';
 import { delayHeatPoints } from '../delayHeatModel';
 import { stopCardGroups, type CardGroup } from '../stopCardModel';
 import { MapCard } from '../MapCard';
@@ -144,8 +146,10 @@ function summaryWidgets(s: AgencySummary, band: DashboardBand, inStudio: boolean
 
 
 /** The figures for a route, in the one left panel: the week's figures in the same table as the network's, then the run time strip, late by hour and the worst stops. A picked stop or segment shows in the map popover only. */
-function routeWidgets({ v3, dir, band, route, inStudio, held, lateNote, agency }: {
+function routeWidgets({ v3, dir, band, route, inStudio, held, lateNote, agency, routeType }: {
   v3: LiveV3; dir: number; band: DashboardBand; route: string; inStudio: boolean;
+  /** CIV-5991: the route's GTFS route_type, for the vehicle word in the near-normal spacing line ("a bus", "a train"). */
+  routeType?: number;
   /** CIV-2021: a held route's line, read at the top of the week's figures (it says which of them are hidden). */
   held?: string | null;
   /** CIV-3478: the agency, to find the stored diversion behind a diversion-held line. */
@@ -160,7 +164,7 @@ function routeWidgets({ v3, dir, band, route, inStudio, held, lateNote, agency }
   const diversionKey = held === DIVERSION_LINE && LIVE_DIVERSIONS[liveRouteKey(agency, route)] ? liveRouteKey(agency, route) : null;
   const onHeldLearnMore = diversionKey ? () => window.dispatchEvent(new CustomEvent(OPEN_SERVICE_CHANGE_EVENT, { detail: diversionKey })) : undefined;
   // CIV-5991: spacing near normal yet many trips count as late: the shared line leads the week's figures (the MCP's route_reliability carries the same line for this band).
-  const spacingLine = nearNormalSpacingLateLine(v3, band);
+  const spacingLine = nearNormalSpacingLateLine(v3, band, vehicleModeWords(routeType));
   // CIV-5473: that line gives the typical gap itself (weekdays), so the table's Typical gap row (all seven days) steps aside: one spacing figure, said once.
   const tiles = spacingLine ? weekTiles.filter(k => k.key !== 'typicalGap') : weekTiles;
   const weekLeft = excludingDays(v3.weekly);
@@ -295,11 +299,20 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   // CIV-5470: the band shown, on the agency's day now (liveAgencyDayHour).
   const { day: dayNow, hour: hourNow } = liveAgencyDayHour(agency);
   const colours = useMemo(() => (chosen ? null : liveRouteColours(geo, routes, { band, hour: hourNow, day: dayNow }, colorMode)), [chosen, geo, routes, band, hourNow, dayNow, colorMode]);
-  const model: RouteMapModel = useMemo(() => chosen ? measured : {
+  // CIV-6092: a picked stop the route's figures don't hold (the 504's King St West stops while its recorded weeks follow the
+  // Queen St detour): drawn and picked from the agency's map, its card saying there is no data rather than never opening.
+  const mapOnlyStop = useMemo((): MapStop | null => {
+    // Never while the route's figures are still loading: they may hold it.
+    if (pick?.kind !== 'stop' || (route && !v3 && !noRouteData) || v3?.stops.some(x => x.stopId === pick.stopId)) return null;
+    const at = geo?.features.find(f => f.geometry.type === 'Point' && String(f.properties?.stopId) === pick.stopId);
+    return at?.geometry.type === 'Point' ? { stopId: pick.stopId, name: tidyStopName(String(at.properties?.stopName ?? '')), lonLat: at.geometry.coordinates as [number, number], value: null, step: null, n: 0 } : null;
+  }, [pick, route, v3, noRouteData, geo]);
+  const routeModel: RouteMapModel = useMemo(() => chosen ? measured : {
     ...measured,
     segments: measured.segments.map(x => ({ ...x, value: null, step: null, color: colours?.get(x.route ?? route ?? '') })),
     stops: measured.stops.map(x => ({ ...x, value: null, step: null })),
   }, [measured, chosen, colours, route]);
+  const model = useMemo(() => (mapOnlyStop ? { ...routeModel, stops: [...routeModel.stops, mapOnlyStop] } : routeModel), [routeModel, mapOnlyStop]);
   const heat = useMemo(() => {
     if (measure !== 'delayStarts') return null;
     if (v3 && route) return delayHeatPoints(new Map([[route, v3]]), band, { only: { route, directionId: shown }, uncertain: () => uncertain });
@@ -311,10 +324,11 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
     : pick?.kind === 'segment' ? (() => { const c = model.segments.find(x => x.fromStopId === pick.fromStopId && x.toStopId === pick.toStopId)?.coordinates; return c ? c[Math.floor(c.length / 2)] : null; })() : null;
   const picked = pick?.kind === 'stop' ? stops.get(pick.stopId) : undefined;
   // Memoised: a frame that hands the card to a context (Studio's page overlay) must not see a new one every render.
-  const card = useMemo(() => v3 && bandData
+  const card = useMemo(() => mapOnlyStop ? <MapCard title={mapOnlyStop.name} lines={[STUDIO_NO_DATA]} />
+    : v3 && bandData
     ? pick?.kind === 'segment' ? <MapCard title={stretchLabel(stops.get(pick.fromStopId)?.name ?? pick.fromStopId, stops.get(pick.toStopId)?.name ?? pick.toStopId)} lines={speedOn ? speedLines(route ? speedData.get(route) : undefined, band, shown, pick.fromStopId, pick.toStopId) : fallsBehind ? fallsBehindLines(route ? lossReports.get(route) : undefined, band, shown, pick.fromStopId, pick.toStopId) : [...(measure === 'delayStarts' ? keptLine(v3, band, shown, pick.toStopId, pick.fromStopId, uncertain) : []), ...segmentLines(bandData, shown, pick.fromStopId, pick.toStopId)]} />
       : picked ? <MapCard title={picked.name} groups={stopLines(v3, band, shown, picked, measure, uncertain)} /> : null
-    : null, [v3, bandData, pick, picked, stops, band, shown, measure, uncertain, fallsBehind, route, lossReports, speedOn, speedData]); // eslint-disable-line react-hooks/exhaustive-deps
+    : null, [mapOnlyStop, v3, bandData, pick, picked, stops, band, shown, measure, uncertain, fallsBehind, route, lossReports, speedOn, speedData]); // eslint-disable-line react-hooks/exhaustive-deps
   // CIV-2222 line B: an agency that publishes no on-time window says which limit Late uses (N133), with Learn more (E11).
   // CIV-5473: every agency's Late line says its limit; why (N133's no-published-window reason) is behind Learn more.
   const lateNote = useMemo(() => lateCardNote(onTimeWindowWords(agency)), [agency]);
@@ -336,7 +350,7 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
   // CIV-1821: the main map's way back from a route (CardBackLink: small and muted, not a big link over the map).
   const back: PanelWidget = { key: 'back', size: 'medium', node: <CardBackLink onClick={backToNetwork}>{agencyName}</CardBackLink> };
   const routeBody: PanelWidget[] | null = !route ? null
-    : v3 && ready ? [...(routeLossWidget ? [routeLossWidget] : []), ...(slowestWidget ? [slowestWidget] : []), ...routeWidgets({ v3, dir: shown, band, route: ready.route, inStudio, held: ready.held, lateNote, agency: ready.agency })]
+    : v3 && ready ? [...(routeLossWidget ? [routeLossWidget] : []), ...(slowestWidget ? [slowestWidget] : []), ...routeWidgets({ v3, dir: shown, band, route: ready.route, inStudio, held: ready.held, lateNote, agency: ready.agency, routeType: liveRouteMode(s, ready.route) })]
     : own.kind === 'loading' ? [{ key: 'loading', size: 'medium' as const, node: <LoadingWidget /> }] : [];
   const routePanel = routeBody && [back, ...routeBody];
 

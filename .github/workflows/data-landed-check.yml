@@ -12,8 +12,8 @@ on:
   workflow_run:
     workflows: ["Feeds: download new feeds", "Data: rebuild and publish", "Data: publish a pending release after the daily deploy"]
     types: [completed]
-  schedule:
-    - cron: '30 15 * * *'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
     inputs:
       wait_for_run:
@@ -36,11 +36,11 @@ jobs:
     timeout-minutes: 240
     steps:
       # CIV-5856: always main's code, whatever run triggered this, with no token left on disk.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm

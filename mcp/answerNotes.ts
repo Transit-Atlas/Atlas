@@ -16,7 +16,8 @@ import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { longDate } from '../shared/dateText';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
-import { dayPlural, type DayType } from '../shared/rules/days';
+import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
+import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
@@ -79,6 +80,9 @@ export const MCP_ANSWER_NOTES = {
   noDelivered: `delivered is null: Atlas has no delivered-trips figure for this route; say so and don't give one. Live leaves out trips of ${LIVE_SHORT_TRIP_MAX_STOPS} stops or fewer, or scheduled under ${LIVE_SHORT_TRIP_MIN_SEC / 60} minutes, as too short to judge, so a route whose trips are all that short has none.`,
   // CIV-5237 (Ryan, "1": "Add a small-sample note where weekday figures are thin").
   weekdays: `weekdays gives the same weeks over Monday to Friday only, so weekday figures aren't blended with weekends. A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures, trips or gaps is thin: say it rests on few, with its count.`,
+  // CIV-6367: the map's own days, Saturday and Sunday apart; a week holds one of each, so its figure is thin (fewDays).
+  saturdays: `saturdays gives the same weeks over ${dayPlural('Saturday')} only, and is never blended with ${dayPlural('Sunday')} or ${dayPlural('Weekday')}. A week holds one ${dayInSentence('Saturday')}, so its figure carries fewDays ("${LIVE_FEW_MEASUREMENTS}"): say it rests on few days, with the dates.`,
+  sundays: `sundays gives the same weeks over ${dayPlural('Sunday')} only, and is never blended with ${dayPlural('Saturday')} or ${dayPlural('Weekday')}. A week holds one ${dayInSentence('Sunday')}, so its figure carries fewDays ("${LIVE_FEW_MEASUREMENTS}"): say it rests on few days, with the dates.`,
   // CIV-5237 (Ryan, "1"): the scheduled gap beside the recorded one, where the file carries it.
   typicalGapMin: 'typicalGapMin is the typical (median) recorded gap behind the vehicle ahead, from the recordings. scheduledGapMin is the timetable\'s typical (median) gap at the same stop, over the same days and part of the day; where it is absent, Atlas gives no scheduled gap for that stop.',
 
@@ -92,6 +96,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5764: a route asked with no agency.
   routeNumberAgencies: (route: string, n: number) => n === 0 ? `No agency in Atlas runs a weekday route named "${route}".` : n === 1 ? `One agency in Atlas runs a weekday route named "${route}".` : `${n} agencies in Atlas run a weekday route named "${route}" (the biggest networks first).`,
   routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. If the conversation already named a city or agency, call find_route again with it.',
+  // #1889: one agency runs it, so there is nothing to ask.
+  routeNumberOne: 'Only this agency runs a route of this name, so answer for it without asking which is meant: call the other tools with the agency and route exactly as listed here, and name the agency in the answer. If the conversation named a different city or agency, call find_route again with it.',
   // CIV-4987 (#1542): a route's name given as the agency ("E Line") matches no agency's name at all.
   findRouteNoAgency: 'No agency has a name like this. If it is a route\'s name, call find_route again with the agency that runs it (its city works too) as agency and this name as route; if the agency isn\'t known, ask which city or agency is meant.',
 
@@ -115,7 +121,9 @@ export const MCP_ANSWER_NOTES = {
   sameName: (agency: string) => `Other ${agency} routes with the same name, often a night or express version on the same street. They serve this street too; combined_frequency between two stops counts them together.`,
 
   // routes_at_frequency
-  shownSlower: (minutes: number) => `Not counted as ${headwayOrBetter(minutes)}: the map's every-${minutes} filter keeps these routes, but their schedule reads "Irregular" or nothing that often. If you name them, give their schedule.`,
+  shownSlower: (minutes: number, onMap: number) => `Not counted as ${headwayOrBetter(minutes)}: the map's every-${minutes} filter keeps these routes, but their schedule reads "Irregular" or nothing that often. If you name them, give their schedule. rank_agencies and compare_agencies count them, as the map does, so they give this agency ${onMap} (routesMeetingOnMap).`,
+  // #1891: rank_agencies gave TransLink 3 routes at 5 minutes where routes_at_frequency listed 1, and neither said why.
+  countedAsMap: 'routesMeeting counts the routes Atlas\'s map keeps at this frequency. routes_at_frequency can list fewer as meeting: it puts a route whose schedule reads slower under shownSlowerThanAsked. If the two differ, say so and that this is why.',
   noneMeeting: (minutes: number) => `No route meets ${headwayOrBetter(minutes)} in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).`,
   someTripsOnly: (more: boolean) => `routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency${more ? ' (someTripsOnly names the first of them)' : ' (someTripsOnly names them)'}: give them, and never say these routes have no service.`,
   leftOutByRule: (minutes: number) => `These routes' typical wait is ${headwayOrBetter(minutes)}, but some of their waits in this part of the day run longer, so the map's every-${minutes} filter leaves them out. Name them when you answer.`,
@@ -171,6 +179,8 @@ export const MCP_ANSWER_NOTES = {
     ? `None of its routes has a frequency figure on ${day === 'Weekday' ? 'weekdays' : `${day}s`} in the ${periodWithHours}, so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then.`
     : `${n} of the ${base} routes running on ${day === 'Weekday' ? 'weekdays' : `${day}s`} in the ${periodWithHours}`,
   // CIV-5063: a limit over the cap was cut to it with the note last, after the rows, so answers missed it; it now comes before the ranking and names the number asked.
+  // Atlas-Internal#1897
+  rankPeers: "Similar means half to double the agency's own weekday routes, and the same kind of agency. Say so with the ranking.",
   rankShownLimit: (asked: number, max: number, compared: number) => `You asked for ${asked} agencies; the ranking shows ${max} at most, so it lists ${max} of the ${compared} compared. Say so. Each one's rank counts every agency compared, and tiedWith says how many others share it. Narrow it by country, region, kind or size to see others.`,
   // CIV-5869: the limit stops in the middle of a tie, so the last row shown reads as alone at its rank unless the rest are named.
   rankTiedAtCutoff: (rank: number, beyond: number, shown: number) => `The ranking stops at ${shown} agencies, in the middle of the tie at rank ${rank}: ${beyond} more ${beyond === 1 ? 'agency shares' : 'agencies share'} that rank, named in tiedAtCutoffAgencies past the rows shown. Name them when you name the last row shown; don't present that row as alone at its rank.`,
@@ -228,7 +238,7 @@ export const MCP_ANSWER_NOTES = {
   // Atlas-Internal#1838, #1823 (round b3): a list answer named a few of its rows as if they were all, and added one it lacked.
   giveEveryRow: (n: number, what: string) => `Give all ${n} ${what} listed here, not a few of them: a short list reads as the whole list. Name none that isn't listed. If you leave one out, name it and say why.`,
   // CIV-5967 (Ryan, 2026-12-15, picked 1; format: "Starts at X Then every X minutes from X to X").
-  scheduleFirst: "Answer how often it runs with each part of the day's schedule, in its own words and times: \"At\" names the one earlier bus in that part of the day, and only \"Starts at\" means the direction's first of the day. \"Shared stretch\" is where its branches run together; each branch's own line is in cardLines. A direction's times are read at its readAt stop, so they can differ from its first stop's (directionSpans). map is how Atlas's map colours and filters the route: give anything in it, its meaning and warning included, only when asked how the map shows the route or what it filters at, and never volunteer that a part of the day is graded or counted as some other figure. In map, waitMinutes is the typical wait the map uses.",
+  scheduleFirst: "Answer how often it runs with each part of the day's schedule, in its own words and times: \"At\" names the earlier bus or buses in that part of the day, and only \"Starts at\" means the direction's first of the day. \"Shared stretch\" is where its branches run together; each branch's own line is in cardLines. A direction's times are read at its readAt stop, so they can differ from its first stop's (directionSpans). map is how Atlas's map colours and filters the route: give anything in it, its meaning and warning included, only when asked how the map shows the route or what it filters at, and never volunteer that a part of the day is graded or counted as some other figure. In map, waitMinutes is the typical wait the map uses.",
   standardsFigures: (typical: string) => `figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is ${typical}, the one the standard is tested on.`,
   // CIV-5869: each count names its wait basis beside its headline, so a History count and today's count are not relayed as one measure (TTC AM peak: network_history's 84 of 172 for 2026 read against routes_at_frequency's 100 of 187 today).
   routesAtFrequencyFigure: (typical: string) => `Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is ${typical}, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.`,
@@ -288,6 +298,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5509 (#1711 E4): two filters no route can meet together.
   startsAfterEndsBefore: (startsAfter: string, endsBefore: string) => `starts_after ${startsAfter} and ends_before ${endsBefore} can't both hold: a route can't start after ${startsAfter} and also end before ${endsBefore}, which is earlier. Call again with a starts_after earlier than ends_before.`,
   afterMidnight: 'A last trip after midnight counts as that night, not as early.',
+  // Atlas-Internal#1895: 35 TTC night routes came back with no times and no word why.
+  runsAllNight: 'A route marked runsAllNight runs all night, so it has no first or last trip of the day: say it runs all night.',
   // CIV-5510 (Atlas-Internal#1712 F4): TTC 301 and the other all-night routes read "starts after 7 AM" with no first or last trip.
   startsAfterAllNight: 'The routes in allNightRoutes run all night: they have no first or last trip, so they are left out of routes and never "start after" a time. Say so beside the list.',
 
@@ -452,6 +464,8 @@ export const MCP_ANSWER_NOTES = {
   noPlaceZones: 'No stop name matches every part of that place, so these are all the zones. Try a station or a street name as the stops are named.',
   // CIV-4737 (M4): a place answer listed one zone and the assistant guessed at the agency's other zones' weekend service.
   otherZonesNotListed: (count: number) => `These are only the zones for that place. ${count === 1 ? '1 other zone is' : `${count} other zones are`} not listed here (otherZones): their hours aren\'t in this answer, so say nothing about their service; ask without a place for them.`,
+  // Atlas-Internal#1898
+  onDemandMappedOnly: 'Atlas lists only the zones it has mapped, so this agency may run on-demand service beyond these: say so with the list.',
   noZoneNear: (name: string | undefined, within: number) => `No on-demand zone of ${name} covers that place or comes within ${within} m. Ask without a place for all its zones.`,
 
   // speedTools.ts

@@ -11,6 +11,8 @@ export interface LiveVehiclesMapOverlay {
   focusedVehicle?: { id: string; lat: number; lon: number; ts: number } | null;
   // One-shot fly to a vehicle clicked in the list; ts re-triggers repeat clicks. Never zooms out below street level.
   vehicleFly?: { lat: number; lon: number; ts: number } | null;
+  /** One-shot fly to a stop opened from a vehicle card, framed as a vehicle fly is; the page asks only when the stop is off screen. */
+  stopFly?: { lat: number; lon: number; ts: number } | null;
   /** CIV-5301: the vehicle Follow keeps the map centred on (the open card's, while Follow is on); null when off. */
   followVehicle?: { agencySlug: string; id: string } | null;
   /** CIV-5301: the map was dragged while following: the page turns Follow off. */
@@ -40,6 +42,8 @@ export interface LiveVehiclesMapOverlay {
   /** CIV-6107: each agency's gaps-now answer, for the map lines' live colours: main Live while it is on, Studio's Live
    * while it shows Frequency now (its own lines draw over these). In main Live, absent means no reading yet: every line grey. */
   gapsByAgency?: Record<string, NetworkGapsNow>;
+  /** CIV-6094: the routes a picked mode pill leaves on the map's lines (Studio's Live); null for every route. Kept by identity. */
+  onlyRoutes?: { agencySlug: string; names: readonly string[] } | null;
 }
 
 interface ContextValue {

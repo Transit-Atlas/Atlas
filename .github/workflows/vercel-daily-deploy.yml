@@ -16,7 +16,14 @@
 # CIV-3490 (Ryan, 2026-11-30: "Should it not auto deploy at the same time as the pushes?", picked 1): the atlas-live-read
 # Worker (Studio's and the test site's Live reads) deploys in this run too, at the same commit, so it never needs a hand
 # redeploy. It runs even when the MCP deploy fails, and fails the run if it fails itself.
+#
+# CIV-5857 (Ryan, 2026-12-15, picked 1: at most every 6 hours, only when something new passed its checks): the same deploy
+# also runs between mornings, started by deploy-between-mornings.yml with `between` ticked. Those runs put the site, the MCP,
+# atlas-live-read and the cron Worker live at one commit. They publish no data (no on-demand beta release, no MCP files
+# rebuild, no pending data release) and replace the Live recorder only when its own files changed; the morning does the rest.
 name: "Site: daily deploy"
+# The titles are read by .github/scripts/between-deploys.mjs, publish-pending-release.yml and vercel-ignore-build.sh.
+run-name: "Site: ${{ inputs.check_only && 'recorder check only' || inputs.between && 'deploy between mornings' || 'daily deploy' }}"
 
 # CIV-3277: no `schedule:` here. GitHub ran this repo's crons 7-11 hours late, so the Cloudflare Worker
 # workers/daily-deploy-cron starts this workflow at 10:05 UTC through workflow_dispatch.
@@ -27,6 +34,10 @@ on:
     inputs:
       check_only:
         description: 'Only check the Live recorder (deploys nothing)'
+        type: boolean
+        default: false
+      between:
+        description: 'Set by deploy-between-mornings.yml: code only, no data publish'
         type: boolean
         default: false
 
@@ -95,13 +106,13 @@ jobs:
 
       # The hosted MCP, at the site's commit (CIV-3258). Code only: the Worker reads the published release itself.
       - name: Checkout the site's commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ steps.site.outputs.sha }}
           # Full history, so the recorder check below can see which commits it hasn't deployed (CIV-3658).
           fetch-depth: 0
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -111,24 +122,11 @@ jobs:
       # One check of the Cloudflare secrets for both Worker deploys below; the cleaned values go to the later steps' env.
       - name: Check the Cloudflare token
         id: cloudflare
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::The CLOUDFLARE_API_TOKEN secret is missing: the hosted MCP and atlas-live-read were not deployed."; exit 1; fi
-          # CIV-3165: a pasted secret can carry a newline or space, which wrangler refuses as a header value ("is an invalid
-          # header value"). Spaces and newlines at either end are dropped; anything left that isn't a letter, digit, _ or -
-          # (such as a second line) fails here with a plain message. Only lengths and counts are printed, never the value.
-          token=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
-          account=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')
-          removed=$(( ${#CLOUDFLARE_API_TOKEN} - ${#token} ))
-          if [ "$removed" -gt 0 ]; then echo "::warning::CLOUDFLARE_API_TOKEN had $removed space or newline character(s) at its ends; they were dropped. Re-save the secret without them."; fi
-          lines=$(printf '%s\n' "$token" | grep -c .)
-          other=$(printf '%s' "$token" | tr -d 'A-Za-z0-9_-' | wc -c | tr -d ' ')
-          if [ "$other" -gt 0 ]; then echo "::error::CLOUDFLARE_API_TOKEN is ${#token} characters on $lines line(s), with $other character(s) a token can't have: re-save the secret with only the token, on one line."; exit 1; fi
-          echo "::add-mask::$token"
-          echo "CLOUDFLARE_API_TOKEN=$token" >> "$GITHUB_ENV"
-          echo "CLOUDFLARE_ACCOUNT_ID=$account" >> "$GITHUB_ENV"
+        uses: ./.github/actions/cloudflare-token
+        with:
+          token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          missing-note: the hosted MCP and atlas-live-read were not deployed.
       - name: Type Check the MCP Worker
         if: ${{ !inputs.check_only }}
         run: npm run typecheck:mcp-worker
@@ -230,7 +228,8 @@ jobs:
         if: ${{ !cancelled() && !inputs.check_only && steps.cloudflare.outcome == 'success' }}
         run: npx tsc --noEmit -p tsconfig.workers.json
       - name: Deploy the Live recorder Worker
-        if: ${{ !cancelled() && steps.recorder_types.outcome == 'success' }}
+        # Between mornings the changed-files step below is enough: this one replaces the recorder every time.
+        if: ${{ !cancelled() && !inputs.between && steps.recorder_types.outcome == 'success' }}
         working-directory: workers/gtfs-rt-archiver
         run: npx --yes wrangler@4.164.0 deploy -c wrangler.recorder.toml
 
@@ -241,7 +240,7 @@ jobs:
       # script carries its live version; an unchanged release uploads nothing. A failure is reported and fails nothing else.
       - name: Publish the on-demand zones' beta release
         id: ondemand
-        if: ${{ !cancelled() && !inputs.check_only && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && !inputs.check_only && !inputs.between && steps.install.outcome == 'success' }}
         continue-on-error: true
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -337,19 +336,43 @@ jobs:
   # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in
   # the refresh runs' MCP files step), so inside the deploy job it hit that job's 45-minute limit three nights running and
   # was cancelled. Here it has its own limit, after the deploy, and a slow or failed rebuild never cancels the deploy.
+
+  # CIV-6010 (the move off Vercel, CIV-6004): the Cloudflare copy of the site, built and deployed at the site's commit beside
+  # Vercel and compared with the live site, in parallel with the MCP files. Test address only (workers.dev); a failure
+  # warns and never fails the daily deploy.
+  cloudflare-site:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    uses: ./.github/workflows/cloudflare-site-test.yml
+    with:
+      ref: ${{ needs.deploy.outputs.sha }}
+      report_only: true
+    secrets: inherit
+
+  # CIV-6011: the beta site's Cloudflare Worker (atlas-site-beta), built in beta mode at the site's commit, beside the
+  # atlas-beta Vercel project's Deploy Hook above. Never fails the run, as the beta hook doesn't.
+  cloudflare-beta:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    uses: ./.github/workflows/cloudflare-site-test.yml
+    with:
+      site: beta
+      ref: ${{ needs.deploy.outputs.sha }}
+      report_only: true
+    secrets: inherit
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.
-    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.mcpgate == 'success' }}
+    if: ${{ !cancelled() && !inputs.check_only && !inputs.between && needs.deploy.outputs.mcpgate == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
       - name: Checkout the site's commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.deploy.outputs.sha || github.sha }}
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'

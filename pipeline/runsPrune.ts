@@ -9,8 +9,8 @@ export const RUN_PREFIX = 'atlas/runs/';
 /** A release without a recorded sourcePrefix is taken to come from the newest run written up to this long before it. */
 export const RUN_SOURCE_WINDOW_MS = 12 * 60 * 60 * 1000;
 
-/** CIV-6066: false = each release lists the old run folders and deletes none. True only after Ryan's go for the first clean-up. */
-export const DELETE_OLD_RUNS_AFTER_RELEASE = false;
+/** CIV-6066: each release deletes the old run folders it lists (on since Ryan's go and the first clean-up, 2026-12-16). False = list only. */
+export const DELETE_OLD_RUNS_AFTER_RELEASE = true;
 /** A run that failed can be resumed from its folder, so the folder stays this long after its last write. */
 export const FAILED_RUN_KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 /** A clean-up that would delete more folders than this deletes none: a release normally leaves one to three. */

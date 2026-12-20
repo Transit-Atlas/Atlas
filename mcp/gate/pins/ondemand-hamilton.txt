@@ -3,8 +3,11 @@ ok: true
  "agency": "Hamilton Street Railway",
  "beta": "On-demand service is only available on Atlas beta.",
  "riderRulesNote": "Atlas has no rules on who may ride (ages, riding alone, eligibility): they are how-to-ride information, which Atlas leaves out. Asked, say Atlas has none, and give none from your own knowledge.",
+ "mappedOnlyNote": "Atlas lists only the zones it has mapped, so this agency may run on-demand service beyond these: say so with the list.",
  "source": "Atlas's published on-demand zones, the same the map draws, from each agency's own zone maps and pages.",
  "zoneCount": 3,
+ "hoursNote": "Holidays follow Sunday hours.",
+ "hoursNoteNote": "hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.",
  "zones": [
   {
    "zone": "Lower East Stoney Creek",
@@ -13,8 +16,6 @@ ok: true
     "Mon–Sat 4:30 AM–2 AM",
     "Sun 5:30 AM–1 AM"
    ],
-   "hoursNote": "Holidays follow Sunday hours.",
-   "hoursNoteNote": "hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.",
    "pickup": "Every trip starts or ends at this zone’s transfer points, shown on the map."
   },
   {
@@ -24,8 +25,6 @@ ok: true
     "Mon–Sat 4:30 AM–2 AM",
     "Sun 5:30 AM–1 AM"
    ],
-   "hoursNote": "Holidays follow Sunday hours.",
-   "hoursNoteNote": "hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.",
    "pickup": "Every trip starts or ends at this zone’s transfer point, shown on the map."
   },
   {
@@ -36,8 +35,6 @@ ok: true
     "Sat 4:30 AM–1 AM",
     "Sun 4:30 AM–12 AM"
    ],
-   "hoursNote": "Holidays follow Sunday hours.",
-   "hoursNoteNote": "hoursNote is the zone data's own note, not Atlas's reading of the hours: give it as that note. Atlas models no holidays for fixed routes, so never carry a holiday rule from this note to a fixed route.",
    "pickup": "Every trip starts or ends at this zone’s transfer points, shown on the map."
   }
  ],

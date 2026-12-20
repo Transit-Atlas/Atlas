@@ -6,9 +6,8 @@ name: "Agencies: weekly uncovered-feed list"
 # and no agency is added. With no ATLAS_INTERNAL_RECORDS_TOKEN it prints a warning and skips.
 
 on:
-  schedule:
-    # Mondays 11:00 UTC, an hour before the weekly change roll-up.
-    - cron: '0 11 * * 1'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
 
 permissions:
@@ -34,9 +33,9 @@ jobs:
           else
             echo "have=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.token.outputs.have == 'true'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.token.outputs.have == 'true'
         with:
           node-version: '24'
@@ -49,7 +48,7 @@ jobs:
       - name: List uncovered feeds
         if: steps.token.outputs.have == 'true'
         run: npx tsx pipeline/discover-gaps.ts --limit 100 --out "$RUNNER_TEMP/gap-candidates.json"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.token.outputs.have == 'true'
         with:
           repository: Transit-Atlas/Atlas-Internal

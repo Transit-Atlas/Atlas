@@ -12,7 +12,7 @@ import {
   type RouteSearchResult,
   type StopSearchResult,
 } from '../../utils/searchResults';
-import { TRANSITION_BASE, Z_PANEL, Z_DROPDOWN, sidebarFrameStyle, sidebarCardFrame } from '../../styles';
+import { TRANSITION_BASE, Z_PANEL, Z_DROPDOWN, compareCardPlace, sidebarFrameStyle, sidebarCardFrame } from '../../styles';
 import { compareSearchMaxWidth } from '../../mapOverlayLayout';
 import { DisambiguationPanel } from './panels/DisambiguationPanel';
 import { StopCard } from './panels/StopCard';
@@ -32,7 +32,7 @@ import { SIDEBAR_CARD_BODY } from './cardUi';
 import SlowConnectionPanel, { SlowConnectionBody, type SlowPromptChoice } from '../SlowConnectionPrompt';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useFadePresence } from '../../hooks/useFadePresence';
-import { bottomSheetFrameClass, BottomSheetGrip, BottomSheetHandle, bottomSheetBodyClass, useBottomSheet, BOTTOM_SHEET_FIT_CONTENT } from '../ui/BottomSheet';
+import { bottomSheetFrameClass, BottomSheetGrip, BottomSheetHandle, bottomSheetBodyClass, cardSheetSubject, useBottomSheet, BOTTOM_SHEET_FIT_CONTENT } from '../ui/BottomSheet';
 import { chooserRouteRow } from '../../utils/chooserRoutes';
 import { searchGroupHeadLabel } from '../../../shared/noticeCopy';
 import { useSuggestedRoutes } from './sidebar/useSuggestedRoutes';
@@ -444,7 +444,8 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   const matchSearchBarWidth = !!searchBarWidth && !isPhone;
   // CIV-4467: the Data saver card on its own takes the panel's full phone width, as search results do (a 44 is cramped for it).
   const phonePanelWidth = isPhone && !searchFocused ? 'max-sm:w-44' : '';
-  const sheetSubject = selectedRoute ?? (currentStop as { stopId?: string } | null)?.stopId ?? null;
+  // CIV-6212: the open stop's key (its agency and stop, as selectedStop holds it), not its bare stopId.
+  const sheetSubject = cardSheetSubject(selectedRoute, currentStop ? selectedStop : null);
   const { expanded: sheetExpanded, handle: sheetHandle } = useBottomSheet(sheetSubject);
 
   const { mounted: panelShouldRender, visible: panelVisible } = useFadePresence(hasContent);
@@ -468,6 +469,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     <>
     <div
       data-route-card-frame="true"
+      inert={!hasContent}
       className={sheetMode || promptSheet
         ? bottomSheetFrameClass(panelVisible)
         : sidebarCardFrame(panelVisible, { z: searchOverlayHidesPanel(searchFocused, query) ? Z_DROPDOWN : Z_PANEL, extra: phonePanelWidth })}
@@ -526,6 +528,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             filteredStopRoutes={filteredStopRoutes as StopRoute[]}
             stopRoutes={stopRoutes as StopRoute[]}
             period={period}
+            day={currentDay}
             nearbyConnections={nearbyConnections as NearbyConnection[]}
             liveStop={FEATURES.live && currentStop.agencySlug && currentStop.stopId
               ? { slug: currentStop.agencySlug as string, stopId: currentStop.stopId as string, lat: currentStop.lat as number, lon: currentStop.lon as number }
@@ -606,11 +609,11 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     </div>
     {showCardB && (
       <div
+        inert={!hasContent}
         className={sidebarCardFrame(panelVisible)}
         style={{
           ...sidebarFrameStyle(sidebarLeft, matchSearchBarWidth ? searchBarWidth : undefined),
-          top: `${compareTop}px`,
-          maxHeight: `calc(100vh - ${compareTop! + 64}px)`,
+          ...compareCardPlace(compareTop!),
           // Map B starts half a gap past the middle (the maps sit 4px apart).
           '--sidebar-left': `calc(50% + 2px + ${COMPARE_PANEL_LEFT}px)`,
         } as React.CSSProperties}

@@ -35,7 +35,7 @@ describe('MCP Analytics and Testing (CIV-5775)', () => {
 
   it('both pages use the shared Overview tiles, Analytics with Questions first and Calls on the second row', () => {
     for (const page of ['../McpAnalyticsPage.tsx', '../McpTestingPage.tsx']) expect(src(page)).toMatch(/<Overview include=/);
-    expect(src('../mcp/McpOverview.tsx')).toMatch(/import FigureTile, \{ changeLine, FigureTiles \} from '..\/..\/components\/ui\/FigureTile'/);
+    expect(src('../mcp/McpOverview.tsx')).toMatch(/import FigureTile, \{ changeLine, FigureGrid[^\n]*\} from '..\/..\/components\/ui\/FigureTile'/);
     expect(OVERVIEW_ORDER_ANALYTICS).toEqual({ top: ['questions', 'links', 'returning'], bottom: ['perQuestion', 'calls'] });
     expect(C.overview.totals.links).toBe('Links used');
   });

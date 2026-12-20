@@ -7,7 +7,8 @@ import { delayStatus } from '../../../shared/liveDelayStatus.js';
 import { delivered, deliveredByHourDirection, goodDayTotals, runTimeStat, trendWeekSplit, weekSplit, MIN_HEALTHY_DAYS } from '../../../shared/routeMetrics.js';
 import { regularPatterns } from '../../../shared/mainStretch.js';
 import { median } from '../../../shared/segmentStats.js';
-import { isWeekendDate } from '../../../shared/liveDashboard.js';
+import { LIVE_WEEK_DAY_KEY } from '../../../shared/liveDashboard.js';
+import { DAY_TYPES, dayTypeOfDate, type DayType } from '../../../shared/rules/days.js';
 import { periodTripsByDay } from '../../../shared/livePeriods.js';
 import { DAYS, EXCLUDE_HEADSIGN, LIVE, WINDOW } from './setup.js';
 import { directionLabels, patterns, stopsById, tripsPerShape } from './gtfs.js';
@@ -88,6 +89,15 @@ const dailyV3 = Object.fromEntries(reachedDates.map(date => {
   const hours = adherenceReport(runDelays.filter(r => r.date === date), { tripStartsOnly: true, window: WINDOW }).byHour;
   return [date, { healthy: !!h?.healthy, ...weekMetrics([date]), lateByHour: hours.map(x => ({ hour: x.hour, n: x.n, lateShare: r3(x.lateShare) })) }];
 }));
+/** The two weeks over one of the map's kinds of day only, for the whole day and each time of day (CIV-5237, CIV-6367). */
+const weekPairForDay = (day: DayType) => {
+  const of = (ds: readonly string[]) => ds.filter(d => dayTypeOfDate(d) === day);
+  const pair = (band: TimeBand | 'all') => ({
+    thisWeek: { dates: of(weeks.thisWeek), healthyDates: of(weeks.thisHealthy), ...weekMetrics(of(weeks.thisHealthy), band) },
+    lastWeek: { dates: of(weeks.lastWeek), healthyDates: of(weeks.lastHealthy), ...weekMetrics(of(weeks.lastHealthy), band) },
+  });
+  return { ...pair('all'), bands: Object.fromEntries(BANDS.filter((b): b is TimeBand => b !== 'all').map(band => [band, pair(band)])) };
+};
 const weeklyV3 = {
   minHealthyDays: MIN_HEALTHY_DAYS,
   health: healthV3.filter(h => reachedDates.includes(h.date)),
@@ -100,14 +110,8 @@ const weeklyV3 = {
     lastWeek: { dates: weeks.lastWeek, healthyDates: weeks.lastHealthy, ...weekMetrics(weeks.lastHealthy, band, true) },
   }])),
   // CIV-5237 (Ryan, "1"): the same two weeks over their weekdays only, so weekday figures aren't blended with weekends.
-  weekdays: (() => {
-    const wd = (ds: readonly string[]) => ds.filter(d => !isWeekendDate(d));
-    const pair = (band: TimeBand | 'all') => ({
-      thisWeek: { dates: wd(weeks.thisWeek), healthyDates: wd(weeks.thisHealthy), ...weekMetrics(wd(weeks.thisHealthy), band) },
-      lastWeek: { dates: wd(weeks.lastWeek), healthyDates: wd(weeks.lastHealthy), ...weekMetrics(wd(weeks.lastHealthy), band) },
-    });
-    return { ...pair('all'), bands: Object.fromEntries(BANDS.filter((b): b is TimeBand => b !== 'all').map(band => [band, pair(band)])) };
-  })(),
+  // CIV-6367 (Ryan: "Then we need to unify that dont we"): and over Saturdays only and Sundays only, the map's own days.
+  ...Object.fromEntries(DAY_TYPES.map(day => [LIVE_WEEK_DAY_KEY[day], weekPairForDay(day)])),
 };
 
 // CIV-5237 (Ryan, "1"): every week the window reaches, newest first, with its main figures for the whole day and each time

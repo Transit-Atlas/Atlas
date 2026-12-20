@@ -5,8 +5,8 @@ name: "Monitor: weekly deprecated MobilityDatabase feed check"
 # while mdb-3727 ran to 2027-04-09). Once a week this lists every configured MDB feed the catalog marks deprecated
 # and opens one issue per feed that has none yet (open or closed). Read-only on the data: no R2 keys, no config change.
 on:
-  schedule:
-    - cron: '0 14 * * 1'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
     inputs:
       dry_run:
@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm

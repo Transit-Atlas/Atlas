@@ -19,27 +19,12 @@ import { nameCase } from '../../shared/format';
 import { LIVE_MIN_ANALYSED_SHARE } from '../../shared/rules/live';
 import { mapStopIdOf } from '../../shared/liveStopIds';
 import { parseCsv } from '../../pipeline/parseGtfs';
+import { csvTextRows, parseCsvText } from '../../shared/csvText';
 import { loadLiveAgencyConfig } from './live-agency-config';
 
 /** CIV-4867: quote-aware CSV records, fields may be quoted with "" inside (one parser for the Live scripts). */
 export function csvRows(text: string): string[][] {
-  const rows: string[][] = [];
-  let field = '', row: string[] = [], quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      if (row.some(x => x !== '')) rows.push(row);
-      row = [];
-    } else field += c;
-  }
-  if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  return rows;
+  return csvTextRows(text);
 }
 
 /**
@@ -57,10 +42,7 @@ export function readCsvByLine(text: string, keep?: (row: Record<string, string>)
 
 /** Quote-aware CSV (stop and route names hold commas), as records keyed by the header. */
 export function readCsv(text: string): Record<string, string>[] {
-  const rows = csvRows(text);
-  const [head = [], ...body] = rows;
-  const keys = head.map(k => k.replace(/^﻿/, '').trim());
-  return body.map(r => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])));
+  return parseCsvText(text);
 }
 
 /** Builds and writes `<out>/<agency>-agency.json` from the route files in `out` (the timetable in `gtfs`). Returns the line the CLI prints. */

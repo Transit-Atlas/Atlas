@@ -16,7 +16,7 @@ import CardRouteList from '../../components/Interval/CardRouteList';
 import { usePageMapOverlay, type MapPick } from '../../context/PageMapOverlay';
 import { useStudioMapFrame } from '../../context/StudioMapFrame';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../../shared/config';
-import { periodChoices, timeChipContent, timeChipLabel } from '../../components/Interval/pickers';
+import { periodChoices, timeChipContent, timeChipLabel, timeChipValue } from '../../components/Interval/pickers';
 import { useStudioTimeSetting, type StudioTime } from './useStudioTime';
 import { PAGE_NAMES } from '../../../shared/pageNames';
 import { capitalizeFirst } from '../../../shared/headwayText';
@@ -24,7 +24,7 @@ import { dateRange, shortDate } from '../../../shared/dateText';
 import { dayInSentence, dayPlural } from '../../../shared/dayTypes';
 import { joinList } from '../../../shared/overflowText';
 import { pairedStudioFile, studioBeforeAfterDevUrl, studioSeason, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
-import { studioVehiclesDevUrl, type StudioVehiclesFile } from '../../../shared/studioVehicles';
+import { agencyScheduledByHour, studioVehiclesDevUrl, type StudioVehiclesFile } from '../../../shared/studioVehicles';
 import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, scheduledVehiclesNote } from '../../../shared/studioWording';
 import { useNetworkByHour } from './useNetworkByHour';
 import type { NetworkByHourBody } from '../../../shared/liveNetworkByHour';
@@ -42,7 +42,7 @@ import { hourChartMaxFreq } from '../../../shared/hourChartModel';
 import { SPARKLINE_HOURS } from '../../../shared/config';
 import type { HeadwayByHour } from '../../../shared/routeProperties';
 import { StudioRouteTable, periodCell, routeTitle } from './StudioRouteTable';
-import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, modesFor, impactGroups, rowChange, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
+import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, modesFor, impactGroups, rowChange, scheduledNowFigures, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { useDevFile } from './useDevFile';
 import { useAgencyNow } from './useAgencyNow';
@@ -184,7 +184,11 @@ export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, 
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
   const periodLine = (p: PeriodKey) => (counts[p] == null ? undefined : fleetPeriodCountText(p, counts[p]!, word));
   const rowSeries = hoveredRow ? rowCountsByHour?.[hoveredRow] : undefined;
-  const hourTitle = rowSeries?.hourTitle ?? ((h: number) => periodLine(HOUR_TO_PERIOD[h] as PeriodKey));
+  // Each hour's own figure where the file has them (at half past the hour), else its time of day's figure, as before.
+  const hourly = agencyScheduledByHour(vehicles);
+  const fallbackByHour = periodValuesByHour(counts);
+  const chartByHour = Object.fromEntries(SPARKLINE_HOURS.map(h => [h, hourly[h] ?? fallbackByHour[h]]));
+  const hourTitle = rowSeries?.hourTitle ?? ((h: number) => { const n = hourly[h]; return n != null ? fleetHourCountText(n, word, h) : periodLine(HOUR_TO_PERIOD[h] as PeriodKey); });
   // One figure only (scheduled, already said by the chart line): the table would repeat it, so it goes. With the table
   // showing its figures the line stays blank until a hover, for the same reason; the chart's period name likewise
   // shows only on hover, as the Time choice at the top already names the time.
@@ -194,7 +198,7 @@ export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, 
     <>
       {/* Ryan: "Sparkline doesnt have the hover function tho": the route card's hover (onPeriodChange makes it interactive), the
           hovered time of day's count read out under it, and a click picks that time of day in the top bar. */}
-      <CountSparkline countByHour={rowSeries?.byHour ?? periodValuesByHour(counts)} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={STUDIO_REDESIGN_TEXT.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
+      <CountSparkline countByHour={rowSeries?.byHour ?? chartByHour} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={STUDIO_REDESIGN_TEXT.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
       <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{line ?? '\u00a0'}</p>
       {showTable && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={scheduled} period={period} onRowHover={setHoveredRow} />}
       {/* CIV-2016: the scheduled figures are Atlas's, without the agency's spares (the MCP's buses_needed says the same). */}
@@ -226,9 +230,12 @@ function impactRow(file: StudioBeforeAfterFile, { change, periods }: ImpactRoute
  * one bar counting each kind of change; a part of the bar (or its legend) opens that kind's routes, a route opens its card.
  * CIV-3175: the groups cover the whole day (impactGroups), one list per impact, each row naming its times of day.
  */
-function SummaryChanges({ file, onPick }: { file: StudioBeforeAfterFile; onPick: (r: string) => void }) {
+function SummaryChanges({ file, onPick, only }: { file: StudioBeforeAfterFile; onPick: (r: string) => void; /** CIV-6087: the routes of the picked mode pill in the card's top, null for all. */ only: ReadonlySet<string> | null }) {
   const [open, setOpen] = useState<ImpactKey | null>(null);
-  const groups = useMemo(() => impactGroups(file), [file]);
+  const groups = useMemo(() => {
+    const all = impactGroups(file);
+    return only ? Object.fromEntries(IMPACT_KEYS.map(k => [k, all[k].filter(r => only.has(r.change.route))])) as typeof all : all;
+  }, [file, only]);
   const R = STUDIO_REDESIGN_TEXT;
   const colour: Record<ImpactKey, string> = { improved: CHANGE_COLOR.more, reduced: CHANGE_COLOR.less, added: 'var(--accent)', removed: CHANGE_COLOR.none };
   if (open) {
@@ -241,12 +248,13 @@ function SummaryChanges({ file, onPick }: { file: StudioBeforeAfterFile; onPick:
     );
   }
   const keys = IMPACT_KEYS.filter(k => groups[k].length > 0);
+  const unchangedCount = only ? file.unchanged.filter(r => only.has(r)).length : file.unchanged.length;
   return (
     <div className="px-4 pb-3">
       <SplitBar label={R.summaryLabel} onPick={k => setOpen(k as ImpactKey)} segments={keys.map(k => ({
         key: k, value: groups[k].length, fill: colour[k], sentence: R.summary[k](groups[k].length), legend: R.summary[k](groups[k].length),
       }))} />
-      {file.unchanged.length > 0 && <CardBodyText>{C.unchangedCount(file.unchanged.length)}</CardBodyText>}
+      {unchangedCount > 0 && <CardBodyText>{C.unchangedCount(unchangedCount)}</CardBodyText>}
       {/* CIV-4612 (Ryan picked 2: "Studio builds a real before-and-after for one agency on /studio/schedules"): every changed
           route listed under the bar, one list per kind of change with both schedules' figures (the MCP's schedule_changes
           reads the same file and pairing); the bar's parts still open one list on its own. */}
@@ -320,7 +328,7 @@ export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, o
   const menus: (StudioMenu | null)[] = [
     agencyMenu,
     // CIV-2001 (Ryan chose 1): no Route chip; the top bar's search box finds a route (StudioSearch.tsx).
-    periods.length ? { key: 'period', label: timeChipLabel(periodSetting === NOW_PERIOD, period), face: timeChipContent(periodSetting === NOW_PERIOD, period), value: periodSetting, options: periodChoices(periods, period), onPick: k => setPeriod(k as PeriodKey | typeof NOW_PERIOD), panelClassName: 'w-56' } : null,
+    periods.length ? { key: 'period', label: timeChipLabel(periodSetting === NOW_PERIOD, period), face: timeChipContent(periodSetting === NOW_PERIOD, period), picked: timeChipValue(periodSetting === NOW_PERIOD, period), value: periodSetting, options: periodChoices(periods, period), onPick: k => setPeriod(k as PeriodKey | typeof NOW_PERIOD), panelClassName: 'w-56' } : null,
   ];
   return (
     <>
@@ -348,6 +356,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   // on Fleet a route click leaves the network view as it is, and a route carried in from another page is dropped.
   const openRoute = view === 'schedules' ? route : null;
   const { agencies } = useAgencies();
+  // CIV-6087: the mode pill picked in the card's top (the routes of that mode, null for all): Fleet's map and Schedules' list keep to them.
+  const [modeRoutes, setModeRoutes] = useState<ReadonlySet<string> | null>(null);
   // CIV-6087: the whole of the agency card's top, as on Live and the main map (AgencyPageHeader).
   const agencyEntry = agencies.find(x => x.slug === slug) ?? null;
   // The agency's own "now", by the rules the MCP's clock reads: its service day and time of day, kept current (CIV-6205).
@@ -362,6 +372,11 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   const scheduledModes = isNow
     ? (nowFleet && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, nowPeriod) : null)
     : (weekdayToday && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, period) : null);
+  // While Time is Now, the current clock hour's own figure where the file has one (scheduledNowFigures), else the
+  // period figures above; a picked time of day keeps its period figure, as before.
+  const hourlyNow = isNow && vehicles && vehicles !== 'missing' ? scheduledNowFigures(vehicles, now ? { day: now.day, period: nowPeriod, clockHour: now.hour } : null, true) : null;
+  const scheduledShown = hourlyNow?.total ?? scheduledOne;
+  const scheduledModesShown = hourlyNow?.byMode ?? scheduledModes;
   // CIV-4421: an agency running more than one mode gets a row per mode, with no combined total (FleetModeTable.tsx).
   const splitModes = useMemo(() => (vehicles && vehicles !== 'missing' ? fleetModes(vehicles) : []), [vehicles]);
   // CIV-2939: every vehicle on the road now, the recorder's whole-network count; read only while Time is Now, so a
@@ -374,8 +389,9 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   // Fleet's map has no change story: the newer schedule's lines in one colour (its route list is Schedules').
   const lines = useMemo(() => {
     const all = studioMapLines(file, period, openRoute);
-    return view === 'schedules' ? all : all.filter(l => !l.dashed).map(l => ({ ...l, color: CHANGE_COLOR.same }));
-  }, [file, period, openRoute, view]);
+    const shown = modeRoutes ? all.filter(l => modeRoutes.has(l.route ?? '')) : all;
+    return view === 'schedules' ? shown : shown.filter(l => !l.dashed).map(l => ({ ...l, color: CHANGE_COLOR.same }));
+  }, [file, period, openRoute, view, modeRoutes]);
   useEffect(() => { if (view === 'fleet' && route) setRoute(null); }, [view, route, setRoute]);
   // The map's pick in a ref: a new callback each render would redraw the overlay every time.
   const setRouteRef = useRef(setRoute);
@@ -393,7 +409,7 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   // Studio's frame owns where the map is framed (CIV-1925).
   const { frameKey, framedMemory, holdFrame } = useStudioMapFrame();
   useEffect(() => {
-    setOverlay({ layer: { kind: 'lines', lines }, selected: null, onPick, highlightRoute: openRoute, frameKey, framedMemory, holdFrame, frameCard: cardRef });
+    setOverlay({ layer: { kind: 'lines', lines }, lineColours: null, selected: null, onPick, highlightRoute: openRoute, frameKey, framedMemory, holdFrame, frameCard: cardRef });
   }, [setOverlay, lines, onPick, openRoute, frameKey, framedMemory, holdFrame]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
 
@@ -435,13 +451,13 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
         // CIV-1922: Fleet opens on the fleet itself, the vehicles the whole agency needs at the time of day, under the
         // shared agency card's top as on Live and the main map; Fleet's own figures start below it.
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={agency} data-report-anchor="true">
-          {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} />}
+          {agencyEntry && <AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} onModeRoutes={setModeRoutes} />}
           {/* CIV-2003: PanelBody is the shared scroll area; an empty panel says so in the shared line, a lead line is card body text. */}
           <PanelBody className={vehicles === 'missing' ? undefined : 'px-4 pt-3 pb-3'}>
             {vehicles === 'missing' ? <PanelEmpty>{C.noData}</PanelEmpty>
               : vehicles ? (splitModes.length
-                ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduled={scheduledModes} />
-                : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduled={scheduledOne} rowCountsByHour={isNow ? rowCountsByHour(networkByHour, agencyModes) : undefined} />)
+                ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduled={scheduledModesShown} />
+                : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduled={scheduledShown} rowCountsByHour={isNow ? rowCountsByHour(networkByHour, agencyModes) : undefined} />)
               : null}
           </PanelBody>
         </StudioPanel>
@@ -453,14 +469,14 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
           <div className={MAP_APP_PAGE_COLUMN}>
             <PageTitle>{PAGE_NAMES.studioSchedules}</PageTitle>
             {/* As wide as the card is elsewhere, its text level with the page's. */}
-            {agencyEntry && <div data-report-anchor="true" className="mt-1 -mx-4 max-w-xs"><AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} /></div>}
+            {agencyEntry && <div data-report-anchor="true" className="mt-1 -mx-4 max-w-xs"><AgencyPageHeader agency={agencyEntry} day={now?.day ?? 'Weekday'} period={period} onModeRoutes={setModeRoutes} /></div>}
             <div className="mt-3">
               <CardBodyText>{intro}</CardBodyText>
               {seasonNote && <CardBodyText>{seasonNote}</CardBodyText>}
               {leftOut.map(n => <CardBodyText key={n}>{n}</CardBodyText>)}
             </div>
             <div className="mt-4 flex flex-col">
-              <SummaryChanges file={file} onPick={setRoute} />
+              <SummaryChanges file={file} onPick={setRoute} only={modeRoutes} />
             </div>
           </div>
         </section>

@@ -14,6 +14,7 @@
  * --archive-dir reads <slug>.zip for service dates; otherwise the registry's
  * lastFeedExpiry is used. Exits 1 when any agency would be blocked.
  */
+import { configNames } from './agencyIdentity.js';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import './loadEnv.js';
@@ -73,7 +74,7 @@ async function main(): Promise<void> {
       slug,
       next: await readLiveSummary(slug, get, [newPrefix]) ?? summarizeArtifact('{"features":[]}', null),
       service: { end: registry.get(slug)?.lastFeedExpiry ?? null },
-      home: { center: registry.get(slug)?.center },
+      home: { center: registry.get(slug)?.center, names: configNames((registry.get(slug) ?? {}) as Record<string, unknown>) },
     })), 6));
     if (release?.agencyPrefix) prefixes.splice(prefixes.indexOf('atlas'), 1);
   } else {
@@ -96,7 +97,7 @@ async function main(): Promise<void> {
       slug,
       next,
       service: dates ? { start: dates.feedStart, end: dates.feedExpiry } : { end: registry.get(slug)?.lastFeedExpiry ?? null },
-      home: { center: registry.get(slug)?.center },
+      home: { center: registry.get(slug)?.center, names: configNames((registry.get(slug) ?? {}) as Record<string, unknown>) },
     });
   }
 

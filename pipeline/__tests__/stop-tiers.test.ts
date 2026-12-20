@@ -1,9 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { processGtfsBuffer } from '../process-core';
 import { headwayToTierOn } from '../headway-utils';
+
+// Count the real processing runs, so the guard test below can fail if a fixture is processed twice.
+vi.mock('../process-core', async importOriginal => {
+  const actual = await importOriginal<typeof import('../process-core')>();
+  return { ...actual, processGtfsBuffer: vi.fn(actual.processGtfsBuffer) };
+});
 
 async function fixtureZip(name: string): Promise<Buffer> {
   const dir = resolve(__dirname, 'fixtures', name);
@@ -12,8 +18,21 @@ async function fixtureZip(name: string): Promise<Buffer> {
   return zip.generateAsync({ type: 'nodebuffer' });
 }
 
+// One fixture with one slug is processed once per file, however many tests ask it questions.
+// Each caller still parses the geojson fresh, so no test can affect another through the result.
+const processed = new Map<string, Promise<Awaited<ReturnType<typeof processGtfsBuffer>>>>();
+function processFixture(name: string, slug: string) {
+  const key = `${name}|${slug}`;
+  let result = processed.get(key);
+  if (!result) {
+    result = (async () => processGtfsBuffer(await fixtureZip(name), undefined, { slug }))();
+    processed.set(key, result);
+  }
+  return result;
+}
+
 async function line(name: string, slug: string, day: string, headsign: string): Promise<any> {
-  const result = await processGtfsBuffer(await fixtureZip(name), undefined, { slug });
+  const result = await processFixture(name, slug);
   return JSON.parse(result.geojson).features.map((f: any) => f.properties)
     .find((p: any) => p.stopId == null && p.day === day && p.headsign === headsign);
 }
@@ -32,6 +51,16 @@ function tierRuns(p: any): string[] {
 // route tier uses, so the map can colour the line section by section without showing a stop
 // better than its own gaps allow.
 describe('stopTiers', () => {
+  // Keep this test first in the block: it must be the first to touch the cta fixture, so the
+  // count covers only its two reads. Without processFixture each read processed the feed again.
+  it('two questions about one fixture process it once', async () => {
+    const south = await line('cta-j14-saturday', 'cta', 'Saturday', '103rd Street & Stony Island Garage Terminal');
+    const pooled = await line('cta-j14-saturday', 'cta', 'Saturday', 'Madison & Jefferson');
+    expect(south.headway).toBe(10);
+    expect(pooled.headway).toBe(10);
+    expect(vi.mocked(processGtfsBuffer)).toHaveBeenCalledTimes(1);
+  });
+
   it('cta J14 Saturday southbound: the route tier is the worst stop grade, 20, not the origin\'s 15', async () => {
     // The evening gap is 14 at the garage origin (15 by grace) but widens to 18 from the sixth
     // stop on, which grades 20: the line is every 20 by its own rule at 29 of 34 stops.

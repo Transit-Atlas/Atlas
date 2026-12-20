@@ -1,13 +1,15 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LiveRowLine } from '../../utils/liveFrequencyColours';
 import LiveRouteCardView from '../live/components/LiveRouteCardView';
 import { useLiveRouteCard } from '../live/liveVehicles/useLiveRouteCard';
+import { useLiveRouteSchedule } from '../live/liveVehicles/useLiveRouteSchedule';
 import { LiveVehicleCard } from '../live/liveVehicles/LiveVehicleCard';
 import { LiveVehicleList } from '../live/liveVehicles/LiveVehicleList';
+import { LiveDestinationRows } from '../live/liveVehicles/LiveDestinationRows';
 import { useSelectedRouteInfo } from '../live/liveVehicles/useSelectedRouteInfo';
 import { liveRouteDisplayName } from '../live/liveVehicles/useLiveRouteGroups';
 import { useVehicleCardReadings } from '../live/liveVehicles/useVehicleCardReadings';
-import { useVehicleListFit } from '../live/liveVehicles/useVehicleListFit';
+import { useVehicleList } from '../live/liveVehicles/useVehicleList';
 import { vehicleCardBack } from '../live/liveVehicles/vehicleCardBack';
 import RouteCardTitle from '../../components/RouteCardTitle';
 import { useColorMode } from '../../hooks/useColorMode';
@@ -15,18 +17,16 @@ import { useStudioInfo } from './studioInfo';
 import type { StudioBuses } from './useStudioLiveVehicles';
 import LiveRoutePerformance from '../live/components/LiveRoutePerformance';
 import { RouteCardRows } from '../../components/Interval/panels/RouteCardHeadway';
-import { CardDirectionRow, CardHelpNotice, SidebarCardList, type CardReportButtonHandle } from '../../components/Interval/cardUi';
+import { CardHelpNotice, SidebarCardList, type CardReportButtonHandle } from '../../components/Interval/cardUi';
 import { useAgencies } from '../../hooks/useAgencies';
-import { useLiveFeeds } from '../../hooks/useLiveFeeds';
 import { useAgencyGeo } from '../../hooks/useAgencyGeo';
 import { useLiveTripDirections } from '../../hooks/useLiveTripDirections';
 import { resolveLiveVehicles } from '../../utils/liveResolveVehicles';
 import { LIVE_SHARED_GAP_KEY, STUDIO_ROUTE_PANEL_PENDING, type LiveRowGap } from '../../../shared/liveWording';
 import { sameLiveRowGap } from '../../utils/liveRowValue';
-import { liveCardModelNow, liveCardRowKeys, liveNotRunningNow, liveScheduledRowsNow } from '../../../shared/liveScheduledHeadway';
-import { focusDirectionKey, groupVehiclesByDirection, rowlessGroupShown, mergeIntoCardRows, routeDirectionLabels, rowDirectionKey } from '../../../shared/liveGrouping';
+import { liveCardDirections, liveCardModelNow, liveCardRowKeys } from '../../../shared/liveScheduledHeadway';
+import { cardRowKey, directionSectionGroups, focusDirectionKey, groupsAfterCard, groupVehiclesByDirection, mergeIntoCardRows, routeDirectionLabels } from '../../../shared/liveGrouping';
 import { streetJoin } from '../../../shared/stopLabel';
-import { formatBranchLabel } from '../../../shared/format';
 import { liveRouteEmptyNotice } from '../../../shared/noticeCopy';
 import { agencyNameBySlug } from '../../../shared/agencyName';
 import { routeFeatureForShortName } from '../../../shared/routeKey';
@@ -54,8 +54,8 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   card?: { back: { to: string; onClick: () => void }; extra?: ReactNode; /** The panel's own header, shown only while the route card can't be built. */ header: ReactNode };
 }) {
   const { agencies } = useAgencies();
-  const { vehiclesBySlug, degradedBySlug, errorBySlug } = useLiveFeeds(true, [slug], slug);
-  const polled = useMemo(() => (vehiclesBySlug[slug] ?? []).filter(v => v.routeShortName === routeShortName), [vehiclesBySlug, slug, routeShortName]);
+  const { feed } = buses;
+  const polled = useMemo(() => feed.vehicles.filter(v => v.routeShortName === routeShortName), [feed.vehicles, routeShortName]);
   const geo = useAgencyGeo(slug);
   // CIV-3159 (same route, different gaps on the map and here): the vehicles read as the map's card reads them, one
   // resolver for both (resolveLiveVehicles), with the trips' own directions winning over the shape guess.
@@ -73,6 +73,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   const rowKeys = useMemo(() => liveCardRowKeys(model, routeShortName), [model, routeShortName]);
   const directionLabels = useMemo(() => (geo ? new Map([...routeDirectionLabels(geo.features, routeShortName)].map(([d, l]) => [d, streetJoin(l)])) : new Map<number, string>()), [geo, routeShortName]);
   const groups = useMemo(() => mergeIntoCardRows(groupVehiclesByDirection(vehicles, directionLabels), rowKeys), [directionLabels, rowKeys, vehicles]);
+  const inSections = useMemo(() => directionSectionGroups(groups, new Set(rowKeys.map(r => r.key)), directionLabels, liveCardDirections(model)), [groups, rowKeys, directionLabels, model]);
   // The open destination, its vehicles listed under its row; a new route closes it, a vehicle's card keeps it for the way back.
   const routeKey = `${slug}::${routeShortName}`;
   // The route's own panel shares it with the page, which keeps it in the link (CIV-6002); a row in the agency's list keeps its own.
@@ -84,9 +85,9 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   useEffect(() => { if (rowGone) setOpenRow(null); }, [rowGone, setOpenRow]);
   const toggleRow = (key: string) => setOpenRow(openRow === key ? null : key);
   const routeLayer = useCallback((s: string) => (s === slug ? geo ?? undefined : undefined), [slug, geo]);
-  const { allListed, vehicleListRef, shownVehicles, hiddenVehicles } = useVehicleListFit({ destination: openRow, vehiclesByDirection: groups, listVehicles: vehicles, selectedGroup: routeId, routeLayer, selectedRoute: routeKey, selectedDirection: openRow, fit: false });
+  const { allListed } = useVehicleList({ destination: openRow, vehiclesByDirection: groups, listVehicles: vehicles, selectedGroup: routeId, routeLayer, selectedRoute: routeKey, selectedDirection: openRow });
   const colorMode = useColorMode();
-  const vehicleList = <LiveVehicleList listRef={vehicleListRef} shownVehicles={shownVehicles} hiddenVehicles={hiddenVehicles} colorMode={colorMode} selectedRouteModeWord={modeWord} onVehicleClick={buses.openVehicle} />;
+  const vehicleList = <LiveVehicleList vehicles={allListed} colorMode={colorMode} selectedRouteModeWord={modeWord} onVehicleClick={buses.openVehicle} />;
   // The open vehicle, on this route's own panel only.
   const cardVehicle = card && buses.card ? vehicles.find(v => v.id === buses.card!.id) ?? null : null;
   const readings = useVehicleCardReadings(routeId, cardVehicle);
@@ -106,24 +107,18 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       return new Map(prev).set(directionId, g);
     });
   }, []);
-  const scheduledRowsFor = useCallback(
-    (directionId: number, label: string) => liveScheduledRowsNow(geo, agencies, slug, routeShortName, { directionId, label }),
-    [geo, agencies, slug, routeShortName],
-  );
-  // CIV-5765: the card's no-trips line, as main Live's card reads it.
-  const noTripsAt = useCallback((ms: number) => liveNotRunningNow(geo ?? undefined, slug, routeShortName, new Date(ms)), [geo, slug, routeShortName]);
+  const { scheduledRowsFor, noTripsAt } = useLiveRouteSchedule(routeId, routeLayer, agencies);
   const rowLive = (feature: ShapeProperties) => {
-    const key = rowDirectionKey(feature.headsign, routeShortName);
+    const key = cardRowKey(feature, routeShortName, k => rowKeys.some(r => r.key === k));
     const vs = key ? groups.get(key) : undefined;
     if (!key || !vs?.length) return null;
     const gap = [...gaps.values()].map(g => g.get(key)).find(t => t != null);
     return { key, subLabel: directionSummary(vs, modeWord), gap, onClick: () => toggleRow(key), below: openRow === key ? vehicleList : undefined };
   };
-  const feedDown = !!degradedBySlug[slug] || !!errorBySlug[slug];
   // CIV-6048 (#1750): once the feed has answered, a route with no vehicle out says so in main Live's words; "No live reading" only
   // while there is no answer, or with vehicles out whose gaps can't be read.
-  const emptyNote = vehicles.length === 0 && (vehiclesBySlug[slug] || errorBySlug[slug])
-    ? liveRouteEmptyNotice(agencyNameBySlug(agencies, slug), routeShortName, true, [], errorBySlug[slug] != null)
+  const emptyNote = vehicles.length === 0 && feed.answered
+    ? liveRouteEmptyNotice(agencyNameBySlug(agencies, slug), routeShortName, true, [], feed.error != null)
     : STUDIO_ROUTE_PANEL_PENDING.noReading;
   // CIV-5297: the route's card as main Live builds it (useLiveRouteCard), from this agency's route layer.
   const wantsCard = !!card;
@@ -135,7 +130,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       slug={slug}
       routeShortName={routeShortName}
       vehicles={vehicles}
-      feedDegraded={feedDown}
+      feedDegraded={feed.down}
       scheduledRowsFor={scheduledRowsFor}
       noTripsAt={noTripsAt}
       // With the card's rows to carry them, the reading only hands up each destination's gaps; while the route's shapes
@@ -147,7 +142,11 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       liveEnabled
     />
   );
-  const unclaimed = <Unclaimed groups={groups} rowKeys={new Set(rowKeys.map(r => r.key))} modeWord={modeWord} routeShortName={routeShortName} routeLongName={routeLongName} openRow={openRow} onToggle={toggleRow} vehicleList={vehicleList} />;
+  // #1108 (CIV-6304): a destination no row carries sits in its own direction's section, as on main Live; only one whose
+  // direction isn't known, or has no section now, is listed after the card.
+  const destinationRows = (list: readonly (readonly [string, LiveVehicle[]])[]) => <LiveDestinationRows groups={list} modeWord={modeWord} routeShortName={routeShortName} routeLongName={routeLongName} openRow={openRow} onToggle={toggleRow} vehicleList={vehicleList} />;
+  const directionExtra = (dirId: number) => destinationRows(inSections.get(dirId) ?? []);
+  const afterCard = (claimed: ReadonlySet<string>) => destinationRows(groupsAfterCard(groups, claimed, inSections));
   if (card && cardVehicle) {
     const agency = agencies.find(a => a.slug === slug);
     const back = vehicleCardBack(buses.card?.from ?? 'route', liveRouteDisplayName(routeShortName, selectedRouteLongName, cardVehicle.displayName), card.back.to);
@@ -169,6 +168,8 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
         cardDirectionsReady={trips.settled}
         colorMode={colorMode}
         backTo={back.label}
+        onStopClick={buses.onStopClick}
+        mapStops={geo}
         onBack={back.keepRoute ? buses.closeVehicle : card.back.onClick}
       />
     );
@@ -184,9 +185,9 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
         back={card.back}
         onClose={card.back.onClick}
         onInfoOpen={onInfoOpen}
-        extra={<>{reading}{unclaimed}{card.extra}</>}
+        extra={claimed => <>{reading}{afterCard(claimed)}{card.extra}</>}
         rowLive={rowLive}
-        sharedLive={dirId => gaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)}
+        sharedLive={dirId => gaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)} directionExtra={directionExtra}
       />
     );
   }
@@ -197,27 +198,9 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       {card?.header}
       {reading}
       {/* The map card's own list spacing around its direction headings. */}
-      <SidebarCardList><RouteCardRows model={model} reportRef={reportRef} rowLive={rowLive} sharedLive={dirId => gaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)} /></SidebarCardList>
-      {unclaimed}
+      <SidebarCardList><RouteCardRows model={model} reportRef={reportRef} rowLive={rowLive} sharedLive={dirId => gaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)} directionExtra={directionExtra} /></SidebarCardList>
+      {afterCard(new Set(rowKeys.map(r => r.key)))}
       {card?.extra}
     </>
   );
-}
-
-/**
- * CIV-3169 (#1937): the destinations none of the card's rows carries (overnight, before the card has rows for the hour), one
- * row each named by its destination, as main Live's card lists them (LiveVehicles' directionExtra). Vehicles with no
- * destination make no row: there is no placeholder ("No destination") row.
- */
-export function unclaimedGroups(groups: ReadonlyMap<string, LiveVehicle[]>, rowKeys: ReadonlySet<string>): [string, LiveVehicle[]][] {
-  return [...groups].filter(([k, vs]) => vs.length > 0 && rowlessGroupShown(k) && !rowKeys.has(k));
-}
-
-function Unclaimed({ groups, rowKeys, modeWord, routeShortName, routeLongName, openRow, onToggle, vehicleList }: { openRow: string | null; onToggle: (key: string) => void; vehicleList: ReactNode; groups: ReadonlyMap<string, LiveVehicle[]>; rowKeys: ReadonlySet<string>; modeWord: string; routeShortName: string; routeLongName: string }) {
-  return <>{unclaimedGroups(groups, rowKeys).map(([key, vs]) => (
-    <Fragment key={`live:${key}`}>
-      <CardDirectionRow labelWeight="regular" label={formatBranchLabel(key, routeShortName, routeLongName)} labelEnd={directionSummary(vs, modeWord)} onClick={() => onToggle(key)} chevron />
-      {openRow === key && vehicleList}
-    </Fragment>
-  ))}</>;
 }

@@ -1,6 +1,9 @@
 {
   "slug": "muscogee-county",
   "officialName": "METRA",
+  "fullNames": [
+    "METRA Transit System"
+  ],
   "displayArea": "Columbus",
   "labelPlace": "Columbus, GA",
   "websiteUrl": "https://www.columbusga.gov/metra",

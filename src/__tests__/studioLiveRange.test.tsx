@@ -11,13 +11,13 @@ import { liveLineText, type LiveRowGap } from '../../shared/liveWording';
 const GAP: LiveRowGap = { from: 10, longest: 13, median: 11 };
 const veh = (id: string) => ({ id, routeShortName: 'blue', agencySlug: 'yrt', directionId: 1 });
 vi.mock('../hooks/useAgencies', () => ({ useAgencies: () => ({ agencies: [] }) }));
-vi.mock('../hooks/useLiveFeeds', () => ({ useLiveFeeds: () => ({ vehiclesBySlug: { yrt: [veh('a'), veh('b'), veh('c')] }, degradedBySlug: {}, errorBySlug: {} }) }));
 vi.mock('../hooks/useAgencyGeo', () => ({ useAgencyGeo: () => ({ type: 'FeatureCollection', features: [] }) }));
 vi.mock('../hooks/useLiveTripDirections', () => ({ useLiveTripDirections: () => ({ byVehicle: null, settled: true }) }));
 vi.mock('../utils/liveResolveVehicles', () => ({ resolveLiveVehicles: (vs: unknown[]) => vs }));
 vi.mock('../../shared/liveScheduledHeadway', () => ({
   liveCardModelNow: () => ({ fixture: true }),
   liveCardRowKeys: () => [{ key: 'Finch' }],
+  liveCardDirections: () => new Set([0, 1]),
   liveScheduledRowsNow: () => null,
 }));
 vi.mock('../../shared/liveGrouping', async orig => ({
@@ -45,7 +45,8 @@ vi.mock('../components/Interval/panels/RouteCardHeadway', () => ({
 import RouteRightNow from '../apps/studio/RouteRightNow';
 import type { StudioBuses } from '../apps/studio/useStudioLiveVehicles';
 
-const noBuses: StudioBuses = { card: null, openVehicle: () => {}, closeVehicle: () => {}, following: false, toggleFollow: () => {}, setFocusIds: () => {}, openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus' };
+import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
+const noBuses: StudioBuses = { feed: { vehicles: [veh('a'), veh('b'), veh('c')] as unknown as LiveVehicle[], answered: true, down: false, error: null }, card: null, openVehicle: () => {}, closeVehicle: () => {}, following: false, toggleFollow: () => {}, setFocusIds: () => {}, openRow: null, setOpenRow: () => {}, pickVehicles: [], modeWordFor: () => 'Bus', vehicleNounFor: () => 'Bus' };
 
 describe("Studio Live's route rows show each destination's live range (CIV-3188)", () => {
   it('draws the range the live reading measured on the destination row', async () => {

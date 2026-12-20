@@ -16,6 +16,10 @@ name: "Data: test rebuild (dry run)"
 #   git tag -a dryrun/civ-1234 -m "base=$(git merge-base <branch> main)
 #   feed_base=$(git rev-parse <commit before the switch merged>)" <branch>
 #
+# An optional run_at=<ISO UTC> line (CIV-6050) builds both sides as of another day, such as the next weekly refresh:
+#   run_at=2026-12-21T06:00:00Z
+# Without one, both sides build as of now.
+#
 # Artifacts (kept as rebuild-release.yml keeps them; the route JSON for 2 days):
 #   rebuild-report-dry-run-<run id>-change / -base, rebuild-all-agency-json-<run id>-change / -base
 # A tag on main itself (no change against main) builds one side only, named -change.
@@ -52,7 +56,7 @@ jobs:
       tag_base: ${{ steps.refs.outputs.tag_base }}
       archive_listing: ${{ steps.listing.outputs.artifact }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -68,6 +72,7 @@ jobs:
           change="$(git rev-parse HEAD)"
           named=""
           feed_named=""
+          run_at_named=""
           # CIV-5047: a lookup that fails, or a base= line that doesn't resolve to a commit, stops the run. Both used to fall
           # back silently to the merge-base with GitHub's main (run 48670028766: base=8c36b75de in the tag, built from
           # 60c5d43a7, so another change's stop-card effect read as this one's). A short sha now resolves.
@@ -87,6 +92,18 @@ jobs:
             named="$(resolve base)" || exit 1
             # CIV-4307: feed_base=<sha> compares feedUrls with an older config, for a switch already merged into main.
             feed_named="$(resolve feed_base)" || exit 1
+            # CIV-6050: run_at=<ISO UTC> builds both sides as of that day; a line that isn't a real time stops the run.
+            run_at_of() {
+              local raw
+              raw="$(printf '%s\n' "$message" | sed -n 's/^run_at=[[:space:]]*\(.*[^[:space:]]\)[[:space:]]*$/\1/p' | head -1)"
+              if [ -z "$raw" ]; then
+                printf '%s\n' "$message" | grep -q '^run_at=' || return 0
+              fi
+              [[ "$raw" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z$ ]] && node -e 'const t = new Date(process.argv[1]); process.exit(!isNaN(t) && t.toISOString().slice(0, 10) === process.argv[1].slice(0, 10) ? 0 : 1)' "$raw" \
+                || { echo "::error::run_at=$raw in the tag message is not an ISO UTC time like 2026-12-21T06:00:00Z." >&2; return 1; }
+              echo "$raw"
+            }
+            run_at_named="$(run_at_of)" || exit 1
           fi
           if [ -n "$named" ]; then
             git merge-base --is-ancestor "$named" "$change" || { echo "::error::base=$named in the tag message is not an ancestor of the tagged commit"; exit 1; }
@@ -105,7 +122,7 @@ jobs:
           else
             feed_base="$base"
           fi
-          run_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          run_at="${run_at_named:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
           if [ "$change" = "$base" ]; then
             sides='["change"]'
             note="The tag is on main itself: one build, no base."
@@ -135,7 +152,7 @@ jobs:
 
       # CIV-5172 (Atlas-Internal#1604): one listing of the raw-zip archive for both sides, so a zip uploaded while the run is
       # going (Omaha, run 48888929976) can't reach one side and not the other. Each side still picks by its own code's rule.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -150,7 +167,7 @@ jobs:
         run: |
           npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json | tee -a "$GITHUB_STEP_SUMMARY"
           echo "artifact=archive-listing-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: archive-listing-${{ github.run_id }}
           path: tmp/archive-listing/archive-listing.json
@@ -198,13 +215,13 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.plan.outputs.change }}
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -214,25 +231,25 @@ jobs:
       # By name, one folder per artifact: a pattern would also pull in the feed-switch artifact, whose JSON reads as agencies.
       - name: Download the base side's report
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-report-dry-run-${{ github.run_id }}-base
           path: tmp/compare/base/report
       - name: Download the base side's agency JSON
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-all-agency-json-${{ github.run_id }}-base
           path: tmp/compare/base/agencies
       - name: Download the change side's report
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-report-dry-run-${{ github.run_id }}-change
           path: tmp/compare/change/report
       - name: Download the change side's agency JSON
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-all-agency-json-${{ github.run_id }}-change
           path: tmp/compare/change/agencies
@@ -267,7 +284,7 @@ jobs:
 
       - name: Upload the comparison
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dryrun-compare-${{ github.run_id }}
           path: |
@@ -286,7 +303,7 @@ jobs:
     steps:
       # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
       # run may have moved) is what checkout can always fetch.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false

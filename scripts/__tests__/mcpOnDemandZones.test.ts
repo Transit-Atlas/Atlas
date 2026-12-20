@@ -76,6 +76,29 @@ describe('on_demand_zones', () => {
     }
     expect((await call({ agency: 'Hamilton' })).zones[0]).not.toHaveProperty('lastDay');
   });
+  // CIV-6317: the card says no last day when a later zone takes over all of this one, and the answer agrees.
+  it('gives no last day when a later zone takes the whole zone over', async () => {
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, Record<string, unknown>> } }> };
+    const meta = index.services[0].area.zoneMetadata;
+    const geometry = Object.entries(files).find(([k]) => k.startsWith('v/v1/') && k !== 'v/v1/index.json')![1] as { features: Array<{ properties: { areaName: string } }> };
+    const pieces = geometry.features.filter(f => f.properties.areaName === 'East');
+    const later = pieces.map(f => ({ ...f, properties: { ...f.properties, areaName: 'East, later' } }));
+    meta.East.validUntil = '2099-01-22';
+    meta['East, later'] = { ...meta.East, validUntil: undefined, validFrom: '2099-01-23' };
+    try {
+      geometry.features.push(later[0]);
+      expect((await call({ agency: 'Hamilton' })).zones[0].lastDay).toBe('2099-01-22'); // one of its two pieces isn't covered
+      geometry.features.push(later[1]);
+      const zones = (await call({ agency: 'Hamilton' })).zones;
+      expect(zones[0].zone).toBe('East');
+      expect(zones[0]).not.toHaveProperty('lastDay');
+      expect(zones.map((z: { zone: string }) => z.zone)).not.toContain('East, later');
+    } finally {
+      geometry.features.splice(-2);
+      delete meta['East, later'];
+      delete meta.East.validUntil;
+    }
+  });
 
   it('lists every zone once, in the map card’s words, marked as beta', async () => {
     const r = await call({ agency: 'Hamilton' });
@@ -253,6 +276,31 @@ describe('on_demand_zones with many zones (#2247)', () => {
     expect(r).not.toHaveProperty('more');
   });
 
+  // A holiday note every zone carries was repeated on each one (King County Metro Flex, seen by the MCP chat): it is
+  // given once at the top. A note only some zones carry stays on those zones.
+  it('gives a note every zone carries once at the top, and leaves a note some zones carry on those zones', async () => {
+    const { groupedZones } = await import('../../mcp/onDemandTools');
+    const note = 'Holidays follow Sunday hours.';
+    const r = groupedZones([
+      { zone: 'A', serviceHours: ['Mon–Fri 6 AM–10 PM'], hoursNote: note },
+      { zone: 'B', serviceHours: ['Mon–Sat 6 AM–10 PM'], hoursNote: note },
+      { zone: 'C', serviceHours: ['Daily 6 AM–10 PM'], hoursNote: note },
+    ]);
+    expect(r.hoursNote).toBe(note);
+    expect(r.zones).toEqual([
+      { zone: 'A', serviceHours: ['Mon–Fri 6 AM–10 PM'] },
+      { zone: 'B', serviceHours: ['Mon–Sat 6 AM–10 PM'] },
+      { zone: 'C', serviceHours: ['Daily 6 AM–10 PM'] },
+    ]);
+    const some = groupedZones([
+      { zone: 'A', serviceHours: ['a'], hoursNote: note },
+      { zone: 'B', serviceHours: ['b'], hoursNote: note },
+      { zone: 'C', serviceHours: ['c'] },
+    ]);
+    expect(some).not.toHaveProperty('hoursNote');
+    expect(some.zones.map(z => ('hoursNote' in z ? z.hoursNote : undefined))).toEqual([note, note, undefined]);
+  });
+
   it('lists at most ON_DEMAND_ZONES_MAX entries and counts the zones left', async () => {
     const { groupedZones } = await import('../../mcp/onDemandTools');
     const { ON_DEMAND_ZONES_MAX } = await import('../../shared/rules/limits');
@@ -278,6 +326,33 @@ describe('on_demand_zones with many zones (#2247)', () => {
       const west = r.zones.find(z => z.zone === 'West')!;
       expect(west.noHours).toMatch(/Atlas has no hours for this zone/);
       expect(r.zones.find(z => z.zone === 'East')).not.toHaveProperty('noHours');
+    } finally {
+      vi.unstubAllGlobals();
+      files['v/v1/index.json'] = JSON.parse(saved[0]);
+      files['v/v1/agencies/hamilton.json'] = JSON.parse(saved[1]);
+    }
+  });
+
+  it('gives the note the whole service carries once at the top, not on every zone', async () => {
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, unknown> } }> };
+    const geo = files['v/v1/agencies/hamilton.json'] as { features: unknown[] };
+    const saved = [JSON.stringify(index), JSON.stringify(geo)];
+    geo.features.push({ type: 'Feature', properties: { areaName: 'West' }, geometry: { type: 'Polygon', coordinates: square(9) } });
+    (index.services[0].area as Record<string, unknown>).hoursNote = 'Holidays follow Sunday hours.';
+    vi.stubGlobal('fetch', async (url: string) => {
+      const key = url.replace('https://od.test/', '');
+      return key in files ? new Response(JSON.stringify(files[key])) : new Response('', { status: 404 });
+    });
+    try {
+      const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
+      useOnDemandBase('https://od.test', true);
+      const r = await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' }) as { hoursNote?: string; hoursNoteNote?: string; zones: Array<Record<string, unknown>> };
+      expect(r.hoursNote).toBe('Holidays follow Sunday hours.');
+      expect(r.zones).toHaveLength(2);
+      expect(r.zones.every(z => !('hoursNote' in z))).toBe(true);
+      // The note's own explainer moves to the top with it.
+      expect(r).toHaveProperty('hoursNoteNote');
+      expect(r.zones.every(z => !('hoursNoteNote' in z))).toBe(true);
     } finally {
       vi.unstubAllGlobals();
       files['v/v1/index.json'] = JSON.parse(saved[0]);

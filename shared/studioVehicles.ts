@@ -3,10 +3,11 @@
  * cloud rebuild (scripts/studio/studio-builds.ts, CIV-1974), uploaded to the private Live bucket under studio/files/ and read
  * from there by the dev server (STUDIO_VEHICLES_DEV_URL) and the MCP; never in a public deployment.
  */
-import { type PeriodKey } from './rules/periods';
+import { SPARKLINE_HOURS, periodKeyForHour, type PeriodKey } from './rules/periods';
 import { PUBLIC_TIER_MAXES, publicTierOf } from './rules/frequency';
 import type { DayType } from './rules/days';
 import { modeSortIndex } from './modes';
+import { totalDepartures } from './combinedService';
 
 /**
  * Studio's target headways (minutes): the map's public scale, the same for every group, rail included, never a copy of
@@ -66,6 +67,12 @@ export interface StudioVehicleGroup {
   modes?: number[];
   /** Buses on the group's patterns at the period's midpoint (the engine's "scheduled now"). */
   scheduled: number;
+  /**
+   * The same buses at half past each clock hour of this row's period (clock hour 0 to 23), counted the
+   * same way as `scheduled`. Only that period's hours are in it (an evening row has 19 to 22), so a day's
+   * hours are read across its period rows. Absent from files built before it: readers fall back to `scheduled`.
+   */
+  scheduledByHour?: Partial<Record<number, number>>;
   /** Buses the group's regular patterns need at the schedule's own frequency, rounded up once. */
   implied: number;
   /**
@@ -129,6 +136,26 @@ export function groupsVehiclesAt(groups: readonly StudioVehicleGroup[], minutes:
 /** The groups for a day and period: Weekday is `periods`; Saturday and Sunday are `days` (absent from files built before CIV-5234, so undefined: no figure, never an estimate). */
 export function studioGroups(vehicles: StudioVehiclesFile, day: StudioDay, period: PeriodKey): StudioVehicleGroup[] | undefined {
   return day === 'Weekday' ? vehicles.periods[period] : vehicles.days?.[day]?.[period];
+}
+
+/**
+ * The agency's scheduled vehicles at half past a clock hour (0 to 23) of a day type: the rows of the period
+ * that hour falls in, their hourly figures added up. Null where the file has no hourly figure for that hour
+ * (built before they were written, or a group without one), so a reader keeps the period figure instead of
+ * mixing the two counts.
+ */
+export function agencyScheduledAtHour(vehicles: StudioVehiclesFile, day: StudioDay, clockHour: number): number | null {
+  const hour = ((Math.floor(clockHour) % 24) + 24) % 24;
+  const period = periodKeyForHour(hour);
+  if (!period) return null;
+  const groups = studioGroups(vehicles, day, period);
+  if (!groups?.length || groups.some(g => g.scheduledByHour?.[hour] == null)) return null;
+  return totalDepartures(groups.map(g => g.scheduledByHour![hour]!));
+}
+
+/** The agency's scheduled vehicles at each hour of the chart's day (the shared sparkline hours), null where the file has no hourly figure for that hour. */
+export function agencyScheduledByHour(vehicles: StudioVehiclesFile, day: StudioDay = 'Weekday'): Record<number, number | null> {
+  return Object.fromEntries(SPARKLINE_HOURS.map(h => [h, agencyScheduledAtHour(vehicles, day, h % 24)]));
 }
 
 export interface StudioVehiclesFile {

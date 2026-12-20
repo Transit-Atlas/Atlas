@@ -30,6 +30,10 @@ describe('research charts drop empty categories by default', () => {
     expect(screen.getByText('P1')).toBeInTheDocument();
   });
 
+  it('a row\'s text underneath stays outside its button, so it can hold something to open (CIV-6119)', () => {
+    render(<RankedBars label="Under" max={2} bars={[{ key: 'a', label: 'A', value: 2, fill: 'red', sentence: 'A: 2', under: <details><summary>3 more choices</summary></details> }]} />);
+    expect(screen.getByText('3 more choices').closest('button')).toBeNull();
+  });
   it('SplitBar draws no empty part or legend item', () => {
     render(<SplitBar label="Split" segments={parts.map(p => ({ ...p, legend: p.label }))} />);
     expect(screen.queryByText('P1')).toBeNull();

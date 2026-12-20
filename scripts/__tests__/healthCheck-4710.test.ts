@@ -7,6 +7,7 @@ import {
   releasesWithoutRecord, reportBody, SPIKE_MIN_ERRORS, START_GRACE_MS, weeklyDueAt, type CredentialResult,
 } from '../ops/health-check';
 import { oneIssueAction } from '../ops/oneIssue';
+import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import { DAILY_DEPLOY_UTC } from '../../workers/daily-deploy-cron/src/index';
 
 // CIV-4710: the daily read-only health check (site errors + token expiries) and its one issue.
@@ -147,7 +148,7 @@ describe('the workflow (guard)', () => {
   const wf = readFileSync('.github/workflows/health-check.yml', 'utf8');
   const secrets = [...wf.matchAll(/secrets\.([A-Z0-9_]+)/g)].map(m => m[1]);
   it('runs daily, and a hand run defaults to a dry run', () => {
-    expect(wf).toMatch(/schedule:\s*\n\s*- cron:/);
+    expect(TIMED_JOBS.find(j => j.workflow === 'health-check.yml')).toMatchObject({ hours: [11], inputs: { dry_run: 'false' } }); // CIV-6370: started by the Cloudflare cron
     expect(wf).toMatch(/dry_run:[\s\S]*?default: true/);
     expect(wf).toContain("DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}");
     expect(wf).toContain('health-check.ts --dry-run');

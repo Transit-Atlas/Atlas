@@ -41,6 +41,7 @@ import { rescoreFeedQuality } from '../shared/feedQuality.js';
 import { applyOverrides, buildGateReport, formatGateSummary, gateRunId, unknownOverrideSlugs, writeGateReport, ALLOW_DROP_FLAG, type RegistryAgency } from './releaseDiff.js';
 import { gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, setGateRegistry } from './refresh/state.js';
 import type { AgencyEntry } from './refresh/types.js';
+import { keptCopyReport } from './refresh/heldFeedCopy.js';
 import { refreshAgency } from './refresh/refreshAgency.js';
 import { slugsToHold } from './refreshSafetyStop.js';
 
@@ -106,6 +107,7 @@ async function main() {
   let countryLaunchSkips = 0;
   const refused: string[] = [];
   const noUsableSource: string[] = [];
+  const keptCopies: string[] = [];
   const refreshStatuses: Record<string, RefreshAgencyStatus> = {};
   const allNightServiceRoutes: NightServiceRouteEntry[] = [];
   const refreshedNightServiceAgencySlugs = new Set<string>();
@@ -144,12 +146,15 @@ async function main() {
           return;
         }
       }
+      const heldStart = agency.heldFeedStart;
       const result = await refreshAgency(agency, manualBaseFareFor(fareOverrides, agency.slug, agency.fare), logger, allNightServiceRoutes);
       const summary = result.summary;
       if (result.processed) refreshedNightServiceAgencySlugs.add(agency.slug);
       if (result.stale) stale++;
       if (result.refused) refused.push(agency.slug);
       if (result.noUsableSource) noUsableSource.push(`${agency.slug}: ${result.noUsableSource}`);
+      // #2414: the source kind is this run's whenever some source was usable.
+      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(`${agency.slug}: timetable that started ${heldStart} (${summary})`);
       refreshStatuses[agency.slug] = result.processed ? 'processed' : result.stale ? 'stale' : result.refused ? 'refused' : 'unchanged';
       // CIV-533: a feed this run did not process (unchanged, stale, refused) keeps its measured rating,
       // re-scored for today's date; a processed feed already has this run's rating.
@@ -223,6 +228,11 @@ async function main() {
     if (process.env.GITHUB_STEP_SUMMARY) {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### No usable feed source (${lines.length})\n\nEvery source failed, was empty or invalid; each kept its last timetable.\n\n${lines.map(l => `- ${l}`).join('\n')}\n`);
     }
+  }
+
+  if (keptCopies.length > 0) {
+    for (const line of keptCopies) console.warn(`::warning title=Used the copy Atlas kept::${line}`);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, keptCopyReport(keptCopies));
   }
 
   await writeHiddenRoutes([...refreshedHiddenRoutes.entries()].map(([agencySlug, routes]) => ({ agencySlug, routes })), index.agencies);

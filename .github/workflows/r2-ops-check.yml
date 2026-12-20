@@ -1,0 +1,57 @@
+name: "Monitor: daily R2 operations check"
+
+# CIV-6370: once a day, read-only. Reads yesterday's R2 operations by bucket and billing class from Cloudflare's analytics
+# and compares each with the 14 days before. A day well past its normal range opens or updates one issue in
+# Transit-Atlas/Atlas-Internal ("R2 operations above normal") naming the bucket, the counts, the busiest hours and the jobs
+# that ran in them; it closes itself on a normal day. The hourly check-in reads that issue. Writes nothing to R2 or
+# Cloudflare, and prints no token. A hand run is a dry run unless dry_run is unticked; `day` checks an earlier day.
+
+on:
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print the report and what it would post; post nothing.'
+        required: false
+        type: boolean
+        default: true
+      day:
+        description: 'A day to check instead of yesterday (YYYY-MM-DD, UTC).'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: r2-ops-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check yesterday's R2 operations
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          DAY: ${{ inputs.day }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Reads this repo's run list to name the jobs that ran in the busy hours; actions: read above is all it gets.
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ -n "$DAY" ]; then args+=(--day "$DAY"); fi
+          npx tsx scripts/ops/r2-ops-check.ts "${args[@]}"

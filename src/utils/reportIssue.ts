@@ -1,4 +1,4 @@
-import { withoutMapPosition } from '../lib/analytics';
+import { withoutMapPosition } from '../lib/mapPosition';
 import { mailto } from '../../shared/contact';
 import { loadedReleaseId } from '../lib/dataRelease';
 const ATLAS_ISSUE_URL = 'https://github.com/Transit-Atlas/Atlas/issues/new';

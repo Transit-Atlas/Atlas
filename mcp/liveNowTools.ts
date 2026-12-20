@@ -9,7 +9,9 @@ import { routeName } from './routeName';
 import { clockMinutesBetween, clockTime } from '../shared/timeText';
 import { weekdayDate } from '../shared/dateText';
 import { serviceDayOf } from '../shared/serviceDay';
-import { DAY_TYPES } from '../shared/rules/days';
+import { agencyNow } from './nowClock';
+import { localParts } from '../shared/liveVehicleDelay';
+import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY, periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
 import { liveArchiveSlugsNow, liveHeldBack, recordingSlugsNow } from '../shared/liveAccess';
@@ -33,7 +35,7 @@ import { routeKeyForShortName } from '../shared/routeKey';
 import { routeDirectionOverrides } from '../shared/routeCardDirectionGroups';
 import { liveScheduledRows, notRunningLine, scheduledAtMinute } from '../shared/liveScheduledHeadway';
 import { liveDirectionName, liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../shared/liveGrouping';
-import { needPublicAgency, noExactRouteNameNote, type Args } from './toolHelpers';
+import { cutList, needPublicAgency, noExactRouteNameNote, type Args } from './toolHelpers';
 import { latestSnapshot } from '../shared/liveSource';
 import { liveRecorderFeed } from '../shared/liveRecorderFeeds';
 import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount';
@@ -70,9 +72,9 @@ const NOW_MEANING = {
 
 /** The agency's local clock: day of the week, hour and minutes after midnight. */
 function localClock(sec: number, timeZone: string) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(sec * 1000)).map(p => [p.type, p.value]));
-  const hour = Number(parts.hour) % 24, minute = Number(parts.minute);
-  return { dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday), hour, minutes: hour * 60 + minute, date: `${parts.year}-${parts.month}-${parts.day}` };
+  const p = localParts(sec, timeZone);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return { dow: new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(), hour: p.hour, minutes: p.hour * 60 + p.minute, date: `${p.year}-${pad(p.month)}-${pad(p.day)}` };
 }
 
 /** A reading's local day and time, from the shared date and time words (CIV-4001): "Thu, Dec 4, 5:40 PM". */
@@ -85,17 +87,17 @@ function localStamp(sec: number, timeZone: string) {
  * CIV-4002: a route's directions named as the Live map names them. The map reads the whole route file, every day's
  * shapes, so this reads the route's rows for every day type.
  */
-async function liveNames(a: Parameters<typeof data.routeList>[0], route: { name: string; shortName?: string | null }, stops: ReadonlyMap<string, { lat: number; lon: number }> | Promise<ReadonlyMap<string, { lat: number; lon: number }>>) {
+async function liveNames(a: Parameters<typeof data.routeList>[0], route: { name: string; shortName?: string | null }) {
   const short = route.shortName || route.name;
   // CIV-4019: a store with the route file (local) names directions from the shapes, as the map does; the split release
   // (hosted) has no shapes, so its rows carry the map's label, stamped when the release is built.
   const features = await data.currentStore().routeFeatures(a.slug);
   if (features) return liveDirectionNamesFromFeatures(features as unknown as GeoJSON.Feature[], short);
-  const [rows, stopsById] = await Promise.all([Promise.all(DAY_TYPES.map(async day => {
+  const rows = (await Promise.all(DAY_TYPES.map(async day => {
     const r = data.findRoute(await data.routeList(a, day), short);
     return r ? (await data.routeWithRows(a, day, r)).rows as unknown as NowRouteRow[] : [];
-  })).then(x => x.flat()), stops]);
-  return liveDirectionNamesFromRows(rows, stopsById, short);
+  }))).flat();
+  return liveDirectionNamesFromRows(rows);
 }
 
 /** The route's Live analysis (its line, timetable and trips), the file the Live card reads; null where Live has none. */
@@ -158,7 +160,7 @@ async function stopSchedule({ a, day, period, list, names, sides, routeNamesHere
     const rows = (await data.routeWithRows(a, day, s)).rows as unknown as NowRouteRow[];
     // Every stop on the rows is placed, even one the stop list lacks, so each direction keeps its whole pattern and its name.
     const placed = new Map(rows.flatMap(r => r.stopOrder ?? []).map(id => [id, stopsById.get(id) ?? { name: id, lat: 0, lon: 0 }]));
-    const dirNames = await liveNames(a, s, stopsById);
+    const dirNames = await liveNames(a, s);
     for (const d of nowDirections(rows, placed, period, dirNames)) {
       for (const p of d.patterns) for (const st of p) if (!at.has(`${name}|${st.stopId}`)) at.set(`${name}|${st.stopId}`, { towards: d.label, directionId: d.directionId, scheduledGapMin: null });
     }
@@ -213,7 +215,7 @@ function arrivalSides(
       stop: s.name,
       routes: [...byRoute.entries()].map(([r, times]) => {
         const info = at.get(`${r}|${s.id}`);
-        const next = times.slice(0, n);
+        const next = cutList(times, n, t => t).rows;
         return {
           route: r, ...(info ? { towards: info.towards } : {}),
           arrivals: next.map(t => ({ inMin: Math.max(0, clockMinutesBetween(now, t)), at: clockAt(t) })),
@@ -247,6 +249,16 @@ function scheduledLines(a: Parameters<typeof data.routeList>[0], s: { name: stri
 
 type NowResult = ReturnType<typeof routeNow>;
 type PlacedVehicle = NowResult['directions'][number]['lastPassedNow'][number];
+
+/** CIV-6247: whether a fresh reading has a vehicle of the route in it: then no answer says the route isn't running. */
+export const routeHasVehicleOut = (newest: { vehicles: ReadonlyArray<{ r: string }> } | undefined, routeIds: ReadonlySet<string>, stale: boolean): boolean =>
+  !stale && (newest?.vehicles ?? []).some(v => routeIds.has(v.r));
+
+/** A route's rows on another day type (the day whose service has begun, before 6 AM); none where it doesn't run then. */
+async function rowsOfDay(a: Parameters<typeof data.routeList>[0], day: DayType, name: string): Promise<object[]> {
+  const same = data.findRoute(await data.routeList(a, day), name);
+  return same ? (await data.routeWithRows(a, day, same)).rows as object[] : [];
+}
 
 /**
  * route_now: the vehicles listed under each direction, with the counts and the where-they-are lines.
@@ -341,7 +353,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // Station's streetcar platform is its seventh stop).
     const servesWanted = (x: { routeIds: string[] }) => !!wanted && x.routeIds.some(id => names.get(id)?.name === wanted.name);
     const sidesAll = [...m.at].sort((x, y) => Number(servesWanted(y)) - Number(servesWanted(x)));
-    const sides = sidesAll.slice(0, STOP_NOW_MAX_SIDES);
+    const sides = cutList(sidesAll, STOP_NOW_MAX_SIDES).rows;
     // Each route's direction at each side of the street, and the scheduled gap there now, from the route's own rows.
     const routeNamesHere = [...new Set(sides.flatMap(s => s.routeIds).map(id => names.get(id)?.name).filter((x): x is string => !!x))].filter(x => !wanted || x === wanted.name);
     // CIV-5278 (Atlas-Internal#1637): a route asked for that doesn't stop here says so, with the closest stops it does use,
@@ -436,7 +448,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const noExactName = noExactRouteNameNote(s, route, routeName(a, s.name, s.longName));
     const analysisRead = routeAnalysis(a.slug, s.shortName || s.name);
     const stopsRead = data.stopsOf(a).then(list => new Map(list.map(x => [x.id, x])));
-    const namesRead = liveNames(a, s, stopsRead);
+    const namesRead = liveNames(a, s);
     namesRead.catch(() => {});
     const routeIdsRead = period ? data.routeIdNames(a) : null;
     routeIdsRead?.catch(() => {});
@@ -476,7 +488,11 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // trip under way then, or none in this part of the day, says so in Live's own words.
     const minute = (serviceDayOf(clock.dow, clock.hour).afterMidnight ? MINUTES_PER_DAY : 0) + clock.minutes;
     const scheduledFor = scheduledLines(a, s, rows, day, period, minute);
-    const noTrips = period ? notRunningLine(rows as object[], period, minute) : null;
+    // CIV-6247: never with a vehicle of the route in this reading, whatever the timetable reads; and before 6 AM the new day's own
+    // first trips count (notRunningLine), from that day's rows.
+    const outNow = routeHasVehicleOut(newest, ids, r.stale);
+    const { newDay } = agencyNow(a, timeZone, now * 1000);
+    const noTrips = period && !outNow ? notRunningLine(rows as object[], period, minute, newDay ? await rowsOfDay(a, newDay, s.name) : []) : null;
     const notRunning = noTrips ? { scheduleNow: MCP_ANSWER_NOTES.routeNoTripsNow(noTrips) } : {};
 
     // The reading's day and time in the agency's time zone ("Mon, Nov 16, 6:01 PM"), so an answer never reads as today's when it isn't.

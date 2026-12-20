@@ -26,7 +26,7 @@
  * Env: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ARCHIVE_BUCKET_NAME (timetables), MCP_LIVE_BUCKET (the
  * private bucket the files go to), R2_BUCKET_NAME (the public bucket, only to refuse writing there).
  */
-import { spawnSync } from 'child_process';
+import { spawn } from 'child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { basename, join, resolve } from 'path';
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
@@ -35,10 +35,11 @@ import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
 import { healthKey, healthRows, lastServiceDay, matchRateCollapsed, matchSharesOf, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, type HealthRow } from '../studioLiveWatch';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
+import { localDate } from '../../shared/liveAgencyConfig';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../../pipeline/r2';
 import { analyseArchivedAgency, matchReportFile, LiveBuildFailed, LiveNotRecordedYet } from '../live/liveArchiveAnalysis';
-import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, failedBuiltBefore, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
+import { STUDIO_LIVE_POINTER, studioLiveRunPrefix, acceptStudioLiveBuild, cannotReachGoodDays, goodDaysCeiling, readTtcLaneResult, studioAnalysedEntry, type StudioAnalysed, failedBuiltBefore, failedStageWord, goodDaysByWeek, keptCountsLine, withoutSecrets, nextStudioLivePointer, runsToPrune, type StudioLivePointer } from '../studioLiveRun';
 import { liveRunOptions, liveStepRunner } from '../lib/liveStepRunner';
 import { SPEED_FILE_SUFFIX, isSpeedFileName, speedNetworkFile, speedNetworkFileName, type SpeedFile } from '../../shared/liveSpeed';
 import type { AgencySummary } from '../../shared/liveAgency';
@@ -91,16 +92,6 @@ function countPartway(stdout: string | null): void {
 
 const { run, lastError } = liveStepRunner({ work, log, onStdout: countPartway });
 
-/** Runs a shell script (live-analyze.sh) the same way, output in the private log only. */
-function runShell(script: string, args: string[]): boolean {
-  // LIVE_SPEED=1: each route's Speed file too (CIV-4070).
-  // CIV-6170: three routes at a time, as live-report-refresh.yml runs the same analysis (about 220 routes; one at a time took about 13 min for 33).
-  const r = spawnSync('bash', [script, ...args], { env: { ...process.env, LIVE_DATA: work, LIVE_SPEED: '1', LIVE_ANALYZE_JOBS: '3', NODE_OPTIONS: '--max-old-space-size=8192' }, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  appendFileSync(log, `\n$ ${script} ${args.join(' ')}\n${r.stdout ?? ''}${r.stderr ?? ''}exit ${r.status}\n`);
-  countPartway(r.stdout);
-  return r.status === 0;
-}
-
 /**
  * CIV-6170: the small whole-agency files, so no page or reader opens every route's own: the gaps file for each part of the day
  * (local-api/live-gaps-now.ts) and the network page's lines and figures (local-api/live-network.ts). One route is read at a time.
@@ -125,31 +116,6 @@ function networkFiles(slug: string, outDir: string, routes: ReadonlyMap<string, 
     write('lines', liveNetworkLinesFileName(slug), liveNetworkLines(slug, v3s)),
     ...LIVE_NETWORK_BANDS.map(band => write('figures', liveNetworkBandFileName(slug, band), liveNetworkFigures(slug, v3s, band))),
   ];
-}
-
-/**
- * The TTC's analysis (CIV-2186), with live-report-refresh.yml's steps: every route's positions (the snapshots hold the
- * whole network, so keeping every route costs the same download), the stored surface timetable for each service date,
- * every analysed route's analysis and the agency summary (live-analyze.sh lists the routes from the timetable and the
- * archive, CIV-5248; CIV-6170: no hand-kept list here either). The routes taken are the analysis files this run wrote,
- * as the summary reads them. The same shape as analyseArchivedAgency.
- */
-function analyseTtc(): { outDir: string; feedDirs: string[]; routes: Map<string, { file: string; v3?: LiveV3 }> } {
-  const outDir = join(work, 'out');
-  mkdirSync(outDir, { recursive: true });
-  // A rerun in this work folder must not collect a route a failed analysis left from an earlier run.
-  for (const f of readdirSync(outDir)) if (/^ttc-[A-Za-z0-9]+-segments\.json$/.test(f)) rmSync(join(outDir, f));
-  if (!run('scripts/live/live-fetch-archive.ts', ['--days', String(days), '--out', join(work, 'archive'), '--prune'])) throw new LiveBuildFailed('fetch');
-  if (!run('scripts/live/live-gtfs-for-window.ts', ['--days', String(days), '--feeds-dir', join(work, 'gtfs', 'candidates', 'surface-feeds'), '--surface', join(work, 'gtfs', 'candidates', 'surface'), '--archive', join(work, 'archive'), '--report', matchReportFile(work, 'ttc')])) throw new LiveBuildFailed(`timetables${lastError() ? ` (${lastError()})` : ''}`);
-  if (!runShell('scripts/live/live-analyze.sh', ['all', '--days', String(days)])) throw new LiveBuildFailed('analysis');
-  const out = new Map<string, { file: string; v3?: LiveV3 }>();
-  for (const f of readdirSync(outDir).filter(f => /^ttc-[A-Za-z0-9]+-segments\.json$/.test(f)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
-    const file = join(outDir, f);
-    out.set(f.slice('ttc-'.length, -'-segments.json'.length), { file, v3: (JSON.parse(readFileSync(file, 'utf8')) as { v3?: LiveV3 }).v3 });
-  }
-  const surfaceFeeds = join(work, 'gtfs', 'candidates', 'surface-feeds');
-  const feedDirs = existsSync(surfaceFeeds) ? readdirSync(surfaceFeeds).map(d => join(surfaceFeeds, d)).filter(d => existsSync(join(d, 'trips.txt'))).sort() : [];
-  return { outDir, feedDirs, routes: out };
 }
 
 /**
@@ -181,17 +147,18 @@ const speedCounts = { routes: 0, measured: 0 };
 // CIV-2910: why each agency was rebuilt or not goes to the private log, with the minutes it took (#1811: agency names
 // never reach the public log). The public log shows only how many agencies are done, so a slow run still shows progress.
 let agencyStart = Date.now(), agenciesDone = 0;
-const minutes = () => Math.round((Date.now() - agencyStart) / 60000);
+const minutes = (from = agencyStart) => Math.round((Date.now() - from) / 60000);
 const reasons = { push: (r: string) => appendFileSync(log, `\n${r} [${minutes()} min]\n`) };
 // #1810: only agencies recorded now; a paused one (Halifax, Montréal) has no new positions and keeps its last files.
 // CIV-4212: plus the agencies whose Live analysis shows on the Mac only (Spokane): built here into the private bucket like
 // the rest, read only by the Mac's readers (MAC_ONLY_ANALYSIS_SLUGS); their names stay in the private log as every agency's do.
-const building = [...LIVE_ARCHIVE_SLUGS.filter(isRecordingNow), ...MAC_ONLY_ANALYSIS_SLUGS];
-for (const slug of building.filter(s => !only || only.includes(s))) {
-  agencyStart = Date.now();
+const building = [...LIVE_ARCHIVE_SLUGS.filter(isRecordingNow), ...MAC_ONLY_ANALYSIS_SLUGS].filter(s => !only || only.includes(s));
+
+/** What one agency's analysis gave (or why it gave nothing): the files kept or rebuilt, and why, in the private log. */
+function finishAgency(slug: string, analysed: () => { outDir: string; feedDirs: string[]; routes: ReadonlyMap<string, { file: string; v3?: LiveV3 }> }): void {
   currentSlug = slug;
   try {
-    const a = slug === 'ttc' ? analyseTtc() : analyseArchivedAgency(slug, { work, days, run, lastError });
+    const a = analysed();
     const weeks = goodDaysByWeek([...a.routes.values()].map(r => r.v3));
     const had = !!previous?.agencies[slug];
     if (!a.routes.size || !acceptStudioLiveBuild(weeks, previous?.agencies[slug])) {
@@ -201,7 +168,7 @@ for (const slug of building.filter(s => !only || only.includes(s))) {
       else keptLastWeek++;
       if (a.routes.size) keptGoodDays.push(`${weeks.thisWeek}/${weeks.lastWeek}`);
       reasons.push(`${slug}: kept its last files: ${a.routes.size ? `too few good days (this week ${weeks.thisWeek}, last week ${weeks.lastWeek})` : 'no route analysed'}${had ? '' : ' (none before)'}`);
-      continue;
+      return;
     }
     reasons.push(`${slug}: rebuilt (${a.routes.size} routes; good days this week ${weeks.thisWeek}, last week ${weeks.lastWeek})`);
     const agencyFile = join(a.outDir, `${slug}-agency.json`);
@@ -227,7 +194,7 @@ for (const slug of building.filter(s => !only || only.includes(s))) {
       thin++;
       keptNotRecordedYet++;
       reasons.push(`${slug}: kept its last files: not enough recording yet${previous?.agencies[slug] ? '' : ' (none before)'}`);
-      continue;
+      return;
     }
     failed++;
     failedSlugs.push(slug);
@@ -240,6 +207,64 @@ for (const slug of building.filter(s => !only || only.includes(s))) {
   }
 }
 
+// CIV-6350: the TTC (three routes at a time) builds in its own process beside the other agencies (one at a time), so the
+// runner's four cores both work; it took 40 of the run's 109 minutes on its own. Its output goes to its own private log,
+// added to this one when it ends.
+const ttcLog = join(work, 'private-ttc.log'), ttcResult = join(work, 'ttc-result.json');
+const ttcStart = Date.now();
+const ttcLane = building.includes('ttc')
+  ? new Promise<void>(done => {
+    rmSync(ttcResult, { force: true });
+    const child = spawn(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), 'scripts/studio/studio-live-ttc.ts', '--days', String(days), '--work', work, '--log', ttcLog, '--result', ttcResult], { stdio: 'ignore' });
+    child.on('exit', () => done());
+    child.on('error', () => done());
+  })
+  : null;
+
+// CIV-6363: what each agency's full analysis gave, for the hosted MCP's Live build that runs next on this runner.
+const analysed: StudioAnalysed = {};
+for (const slug of building.filter(s => s !== 'ttc')) {
+  agencyStart = Date.now();
+  // CIV-6350: an agency whose newest week can't reach the good-days bar (its recordings count only from a recent date)
+  // keeps its last files whatever the analysis finds: fetch its days and timetables for the daily health row, analyse nothing.
+  // A config that can't be read fails in the fetch step below, as before.
+  let recordedFrom: string | null = null, ceiling: number | null = null;
+  try { const live = loadLiveAgencyConfig(slug); recordedFrom = live.recordedFrom; ceiling = goodDaysCeiling(recordedFrom, localDate(Date.now(), live.timeZone)); } catch { /* analysed as before */ }
+  if (cannotReachGoodDays(ceiling)) {
+    currentSlug = slug;
+    try { analyseArchivedAgency(slug, { work, days, run, lastError, analyse: false }); } catch { /* the health row goes without a match share */ }
+    thin++;
+    keptThisWeek++;
+    keptGoodDays.push(`<=${ceiling}/-`);
+    reasons.push(`${slug}: kept its last files: too few good days (at most ${ceiling} this week: its recordings count from ${recordedFrom}; not analysed)${previous?.agencies[slug] ? '' : ' (none before)'}`);
+    console.log(`  ${++agenciesDone} agencies done [${minutes()} min]`);
+    continue;
+  }
+  finishAgency(slug, () => {
+    const a = analyseArchivedAgency(slug, { work, days, run, lastError });
+    analysed[slug] = studioAnalysedEntry(a);
+    return a;
+  });
+}
+
+writeFileSync(join(work, 'analysed.json'), JSON.stringify(analysed));
+
+if (ttcLane) {
+  await ttcLane;
+  if (existsSync(ttcLog)) {
+    const text = readFileSync(ttcLog, 'utf8');
+    appendFileSync(log, `\n--- ttc (its own process, CIV-6350) ---\n${text}`);
+    currentSlug = 'ttc';
+    countPartway(text);
+  }
+  agencyStart = ttcStart;
+  finishAgency('ttc', () => {
+    const r = readTtcLaneResult(existsSync(ttcResult) ? readFileSync(ttcResult, 'utf8') : null);
+    if ('failed' in r) throw Object.assign(new LiveBuildFailed(r.failed), { stack: r.stack });
+    return { outDir: r.outDir, feedDirs: r.feedDirs, routes: new Map(r.routes.map(([route, file]) => [route, { file, v3: (JSON.parse(readFileSync(file, 'utf8')) as { v3?: LiveV3 }).v3 }])) };
+  });
+}
+
 const pointer = nextStudioLivePointer(previous, runId, new Date().toISOString(),
   Object.fromEntries(Object.entries(built).map(([slug, b]) => [slug, { files: b.files.map(f => basename(f)), thisWeekGoodDays: b.thisWeek, lastWeekGoodDays: b.lastWeek }])));
 const fileCount = Object.values(built).reduce((n, b) => n + b.files.length, 0);
@@ -248,10 +273,11 @@ console.log(`Studio Live: of those kept, ${keptNoRoutes} had no route analysed, 
 console.log(keptCountsLine(keptGoodDays, failedStages));
 console.log(`Studio Live: ${Object.keys(built).length} agencies rebuilt (${fileCount} files), ${thin} kept their last files (thin week or no routes), ${failed} could not be built (see the private log); ${Object.keys(pointer.agencies).length} agencies in the new pointer.`);
 
-// CIV-5681: a run that could not build every agency says so in a file the workflow reads (count only, #1811), so the day's
-// later scheduled runs try again instead of skipping as "already refreshed today" (TTC stale from Dec 13 while the 06:24 UTC
+// CIV-5681: a run that could not build every agency says so in files the workflow reads (counts only, #1811): how many failed
+// (CIV-6311: all of them), and how many of those built before, for which the day's later scheduled runs try again instead of skipping as "already refreshed today" (TTC stale from Dec 13 while the 06:24 UTC
 // run succeeded and the 08:46 one skipped).
-writeFileSync(join(work, 'not-built'), String(failedBuiltBefore(failedSlugs, previous)));
+writeFileSync(join(work, 'not-built'), String(failedSlugs.length));
+writeFileSync(join(work, 'retry-today'), String(failedBuiltBefore(failedSlugs, previous)));
 
 // #1811: agency names stay in the private log; the public log gets only the totals.
 for (const [slug, c] of [...partway].sort((a, b) => b[1].runs - a[1].runs)) appendFileSync(log, `\n#1789 ${slug}: ${c.runs} runs started partway, of ${c.starts} rated trip starts\n`);
@@ -287,16 +313,19 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
   const thinRecorders = thinRecorderDays(minutesBySlug, s => lastDays.get(s)!);
   const collapsedFeeds = matchRateCollapsed(healthBySlug, s => lastDays.get(s)!);
   appendFileSync(log, `\nwatch: stale ${staleBuilds.join(',') || 'none'}; thin ${thinRecorders.join(',') || 'none'}; match rate collapsed ${collapsedFeeds.join(',') || 'none'}; listing failed ${listFailed.join(',') || 'none'}\n`);
-  const staleCount = staleBuilds.length, thinCount = thinRecorders.length + listFailed.length, collapsedCount = collapsedFeeds.length;
+  // CIV-6311: one that has never built has no old build to go stale, so it failed for days with nobody told.
+  const neverBuilt = failedSlugs.filter(s => !previous?.agencies[s]);
+  const neverBuiltCount = neverBuilt.length, staleCount = staleBuilds.length, thinCount = thinRecorders.length + listFailed.length, collapsedCount = collapsedFeeds.length;
   const runUrl = process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY && process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
   const days = [...new Set(lastDays.values())].sort();
   const day = days.length > 1 ? `${days[0]} to ${days.at(-1)}` : days[0] ?? 'none';
   let namesKey: string | undefined;
-  if (!dryRun && (staleCount || thinCount || collapsedCount)) {
+  if (!dryRun && (staleCount || neverBuiltCount || thinCount || collapsedCount)) {
     const names = {
       runUrl,
       stale: staleBuilds.map(slug => ({ slug, builtAt: pointer.agencies[slug]?.builtAt })),
+      neverBuilt,
       thin: thinRecorders.map(slug => ({ slug, serviceDay: lastDays.get(slug), minutes: minutesBySlug.get(slug)?.get(lastDays.get(slug)!) ?? 0 })),
       collapsed: collapsedFeeds.map(slug => ({ slug, serviceDay: lastDays.get(slug), rows: healthBySlug.get(slug)?.slice(-8) })),
       listFailed,
@@ -315,12 +344,12 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
       healthWritten++;
     } catch (e) { appendFileSync(log, `\nwatch health ${slug}: ${(e as Error).stack ?? e}\n`); }
   }
-  const report = watchReport({ stale: staleCount, recording: recording.length, thin: thinCount, collapsed: collapsedCount, recorders: recorders.length, day, runUrl, namesKey });
+  const report = watchReport({ stale: staleCount, neverBuilt: neverBuiltCount, recording: recording.length, thin: thinCount, collapsed: collapsedCount, recorders: recorders.length, day, runUrl, namesKey });
   if (!dryRun) {
     writeFileSync(join(work, 'watch.md'), report.body);
     writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');
   }
-  console.log(`Watch: ${staleCount} stale builds, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files.`);
+  console.log(`Watch: ${staleCount} stale builds, ${neverBuiltCount} never built, ${thinCount} thin recorder days, ${collapsedCount} collapsed trip-match rates, ${healthWritten} health files.`);
 }
 
 if (dryRun) {

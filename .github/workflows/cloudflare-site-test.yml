@@ -1,32 +1,82 @@
 # CIV-6007: builds the public site from the commit it is run on and puts it at the Cloudflare test address
-# (workers/atlas-site-test, workers.dev only). By hand only. It touches no Vercel project, no DNS and no public address.
+# (workers/atlas-site-test, workers.dev only). It touches no Vercel project, no DNS and no public address.
+# CIV-6010: the daily deploy (vercel-daily-deploy.yml) also runs it, at the site's commit, so the Cloudflare copy follows
+# main every day beside Vercel; there a failure warns and never fails the deploy. A hand run still fails on any difference.
+# CIV-6011: with site: beta it builds the beta site instead (beta mode and beta's settings) for the atlas-site-beta Worker,
+# which serves beta.transitatlas.fyi once that address is switched to it.
 # Way back: delete the atlas-site-test Worker.
 name: "Site: Cloudflare test copy"
 
 on:
   workflow_dispatch:
+    inputs:
+      site:
+        description: 'Which copy: the public test copy (test) or the beta site (beta)'
+        type: choice
+        options: [test, beta]
+        default: test
+  workflow_call:
+    inputs:
+      site:
+        description: 'test (the public test copy) or beta (the beta site)'
+        type: string
+        default: test
+      ref:
+        description: 'The commit to build (the daily deploy passes the site''s commit)'
+        type: string
+        required: true
+      report_only:
+        description: 'Warn on a failed deploy or a difference instead of failing (the daily deploy)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-site-test
+  group: cloudflare-site-${{ inputs.site || 'test' }}
   cancel-in-progress: false
 
 env:
   # shared/rules/paths.ts SITE_TEST_ORIGIN and SITE_TEST_DATA_PATH (originsGuard keeps them equal).
   SITE_TEST_URL: https://atlas-site-test.rhanna-334.workers.dev
   SITE_TEST_DATA_URL: https://atlas-site-test.rhanna-334.workers.dev/atlas-data
+  # CIV-6011: the beta Worker's own workers.dev address, where it is checked whichever address serves beta.
+  SITE_BETA_WORKER_URL: https://atlas-site-beta.rhanna-334.workers.dev
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - name: The commit this builds
+        run: echo "SITE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      # CIV-6011: the beta site's settings are the atlas-beta Vercel project's build settings (Dec 18, 2026), and the public
+      # test copy's the atlas project's. Google Analytics counts beta (the privacy policy says so); the test copy never.
+      - name: Pick the copy
+        env:
+          SITE: ${{ inputs.site || 'test' }}
+          GA_ID: ${{ vars.GA_MEASUREMENT_ID }}
+        run: |
+          set -euo pipefail
+          if [ "$SITE" = beta ]; then
+            [ -n "$GA_ID" ] || { echo "::error::The GA_MEASUREMENT_ID repository variable is not set."; exit 1; }
+            {
+              echo "TARGET_URL=$SITE_BETA_WORKER_URL"; echo "WRANGLER_CONFIG=wrangler.beta.jsonc"
+              echo "VITE_ATLAS_MODE=beta"; echo "VITE_BETA_BUILD=true"; echo "VITE_HISTORY_ENABLED=true"
+              echo "VITE_CARD_CLICK_TO_FLAG_ENABLED=true"; echo "VITE_UNEVEN_BANNER_ENABLED=true"
+              echo "VITE_GA_MEASUREMENT_ID=$GA_ID"
+            } >> "$GITHUB_ENV"
+          else
+            { echo "TARGET_URL=$SITE_TEST_URL"; echo "WRANGLER_CONFIG=wrangler.jsonc"
+              echo "VITE_R2_PUBLIC_URL=$SITE_TEST_DATA_URL"; echo "VITE_PMTILES_PUBLIC_URL=$SITE_TEST_DATA_URL"; } >> "$GITHUB_ENV"
+          fi
+          echo "VITE_BRANCH_READINGS_ENABLED=true" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -34,30 +84,46 @@ jobs:
       - name: Type check the Worker
         run: npx tsc --noEmit -p tsconfig.workers.json
       # The Vercel build's command and public settings. No Google Analytics ID: test visits are never counted.
-      # VERCEL stays unset, so the app shell stays at dist/index.html and answers "/" itself (step 2 adds link previews).
+      # CIV-6008: VERCEL=1 builds Vercel's layout (the app shell at dist/app.html, scripts/vercel-root-shell.mjs), so
+      # vercel.json's rewrites answer "/" here too, link previews included.
       # GITHUB_ACTIONS is unset because vite.config.ts builds for /Atlas/ when it is there (CIV-5051).
-      - name: Build the public site
+      - name: Build the site
         env:
           VITE_SITE_HOST: cloudflare
         run: |
           set -euo pipefail
-          VITE_R2_PUBLIC_URL="$SITE_TEST_DATA_URL" VITE_PMTILES_PUBLIC_URL="$SITE_TEST_DATA_URL" VERCEL_GIT_COMMIT_SHA="$GITHUB_SHA" \
-            env -u GITHUB_ACTIONS npm run build:vercel
+          VERCEL_GIT_COMMIT_SHA="$SITE_SHA" VERCEL=1 env -u GITHUB_ACTIONS npm run build:vercel
           echo "Files in this build: $(find dist -type f | wc -l | tr -d ' ')"
           cp workers/atlas-site-test/_headers dist/_headers
       - name: Deploy to the test address
+        id: deploy
+        continue-on-error: ${{ inputs.report_only == true }}
         working-directory: workers/atlas-site-test
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4.164.0 deploy -c wrangler.jsonc
+        # /api/version answers this build's commit, as Vercel's does.
+        run: npx --yes wrangler@4.164.0 deploy -c "$WRANGLER_CONFIG" --var "VERCEL_GIT_COMMIT_SHA:$SITE_SHA"
       - name: Check the test address
+        id: check
+        if: steps.deploy.outcome == 'success'
+        continue-on-error: ${{ inputs.report_only == true }}
         run: |
           set -euo pipefail
           sleep 15
           # History isn't here: it is off on the public site (docs/FEATURE_FLAGS.md).
           for path in / /agencies/ttc /about /changelog /atlas-data/atlas/release.json; do
-            head=$(curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$SITE_TEST_URL$path")
+            head=$(curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$TARGET_URL$path")
             printf '%s' "$head" | grep -qi '^x-robots-tag: noindex' || { echo "::error::$path answers without noindex"; exit 1; }
             echo "$path: loads, noindex"
           done
+      # CIV-6008: every address vercel.json names answers here as vercel.json says (status, redirect, headers), against
+      # this build's files. The live site can't be read by a script (Vercel's bot checkpoint answers 429).
+      - name: Check every address against vercel.json
+        id: compare
+        if: steps.deploy.outcome == 'success'
+        continue-on-error: ${{ inputs.report_only == true }}
+        run: npx tsx scripts/ops/site-compare.ts --expect dist --test "$TARGET_URL"
+      - name: Say the Cloudflare copy is behind or differs (daily deploy; never fails it)
+        if: ${{ always() && inputs.report_only == true && (steps.deploy.outcome == 'failure' || steps.check.outcome == 'failure' || steps.compare.outcome == 'failure') }}
+        run: echo "::warning::The Cloudflare copy of the site failed to deploy or answers differently from the live site; see the steps above (CIV-6010)."

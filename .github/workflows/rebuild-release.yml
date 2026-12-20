@@ -238,12 +238,12 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.ref || 'main' }}
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -254,7 +254,7 @@ jobs:
       # from the same zips. Every later step gets ATLAS_ARCHIVE_LISTING; a listing that can't be read stops the run.
       - name: Use the pinned archive listing
         if: inputs.archive_listing
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: ${{ inputs.archive_listing }}
           path: tmp/archive-listing
@@ -262,6 +262,19 @@ jobs:
         if: inputs.archive_listing
         run: |
           test -s tmp/archive-listing/archive-listing.json || { echo "::error::The pinned archive listing is missing."; exit 1; }
+          echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
+
+      # CIV-6370: a run given no listing pins its own, once, so every step reads the archive from it instead of listing each
+      # agency's folder again (up to 80k ListObjects a day on rebuild days). Read-only keys; the listing is this run's only.
+      - name: Pin one archive listing for this run
+        if: ${{ !inputs.archive_listing }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
           echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
@@ -289,7 +302,7 @@ jobs:
       # differs from feed_base's (main by default; the tag pipeline passes the change's base) is downloaded from its
       # new URL and read from there, by the switch check below (hidden agencies included) and by the full reprocess.
       - name: Check out the base's agency configs (feed switches)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.feed_base || 'main' }}
           path: tmp/feed-base
@@ -461,11 +474,11 @@ jobs:
                       pass
               red = [x for x in flags if x.get('level') == 'red']
               yellow = [x for x in flags if x.get('level') == 'yellow']
-              lines += ['', f'### Release gate: {len(red)} red, {len(yellow)} yellow flags', '']
+              lines += ['', f'### Release gate flags: {len(red)} held, {len(yellow)} publishes, look at it', '']
               if red:
                   lines += ['| Agency | Flag | Detail | Allowed |', '|---|---|---|---|']
                   lines += [f"| {x['slug']} | {x['flag']} | {str(x.get('message', '')).replace('|', '/')} | {'yes' if x.get('allowed') else 'no'} |" for x in red]
-              lines += ['', 'Yellow flags and the full diff are in the uploaded release-diff report.']
+              lines += ['', 'Flags that publish but want a look, and the full diff, are in the uploaded release-diff report.']
           open(md, 'a').write('\n'.join(lines) + '\n')
           open(out, 'a').write(f'fatal={fatal}\n')
           PY
@@ -530,7 +543,7 @@ jobs:
 
       - name: Upload the reprocess report and release diff
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-report-dry-run-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: |
@@ -546,7 +559,7 @@ jobs:
 
       - name: Upload the feed switch results
         if: always() && hashFiles('tmp/feed-switch/feed-switches.json') != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-feed-switch-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: |
@@ -581,7 +594,7 @@ jobs:
       # dry run can show the new files and their sizes.
       - name: Upload the day files and the dry run's manifest
         if: always() && steps.summary.outputs.report == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-day-files-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: |
@@ -593,7 +606,7 @@ jobs:
 
       - name: Upload the requested agencies' JSON
         if: always() && inputs.agencies != '' && steps.agency-files.outputs.paths != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-agencies-dry-run-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: ${{ steps.agency-files.outputs.paths }}
@@ -636,7 +649,7 @@ jobs:
 
       - name: Upload every agency's route JSON
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-all-agency-json-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: |
@@ -720,7 +733,7 @@ jobs:
             echo "start_at=$START_AT needs resume_run_id: the earlier run's staged files and release manifest."; exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.ref || 'main' }}
 
@@ -737,7 +750,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -749,6 +762,18 @@ jobs:
         run: node pipeline/refreshSafetyStop.ts --warn-rebuild
 
       - run: npm ci
+
+      # CIV-6370: the publish run pins its own listing, once, so every step reads the archive from it instead of listing each
+      # agency's folder again (up to 80k ListObjects a day on rebuild days). Read-only keys; the listing is this run's only.
+      - name: Pin one archive listing for this run
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
+          echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
@@ -782,7 +807,7 @@ jobs:
 
       - name: Download the earlier run's saved stamps
         if: inputs.start_at != 'reprocess' && inputs.resume_run_id != ''
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-stamps-${{ inputs.resume_run_id }}
           path: tmp/rebuild-state
@@ -791,7 +816,7 @@ jobs:
 
       - name: Download the earlier run's release manifest
         if: inputs.start_at == 'history' || inputs.start_at == 'publish'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-manifest-${{ inputs.resume_run_id }}
           path: tmp/rebuild-manifest
@@ -919,7 +944,7 @@ jobs:
 
       - name: Upload the saved stamps
         if: always() && steps.stamps.outcome == 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-stamps-${{ github.run_id }}
           path: tmp/rebuild-state
@@ -946,7 +971,7 @@ jobs:
       - name: Open or update the reprocess metadata pull request
         id: reprocess-pr
         if: always() && steps.stamps.outcome == 'success'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "chore: reprocess feed expiry stamps"
@@ -1042,7 +1067,7 @@ jobs:
 
       - name: Upload the release manifest
         if: always() && steps.manifest.outcome == 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-manifest-${{ github.run_id }}
           path: tmp/rebuild-manifest
@@ -1217,7 +1242,7 @@ jobs:
       - name: Open agency pages pull request
         id: agency-pages-pr
         if: inputs.start_at != 'promote'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           add-paths: |
@@ -1255,7 +1280,7 @@ jobs:
 
       - name: Upload the reprocess report and release diff
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-report-publish-${{ github.run_id }}
           path: |

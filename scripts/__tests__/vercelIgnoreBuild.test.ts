@@ -23,7 +23,7 @@ describe('vercel-ignore-build.sh', { timeout: 30_000 }, () => {
   };
   const run = (prev: string, curr: string, ref?: string, extra: Record<string, string> = {}) => {
     const env: NodeJS.ProcessEnv = { ...process.env };
-    for (const k of ['VERCEL_GIT_COMMIT_REF', 'VERCEL_PROJECT_PRODUCTION_URL', 'VERCEL_GIT_COMMIT_MESSAGE', 'ATLAS_IGNORE_HOUR_UTC', 'ATLAS_DEPLOY_RUN_ACTIVE']) delete env[k];
+    for (const k of ['VERCEL_GIT_COMMIT_REF', 'VERCEL_PROJECT_PRODUCTION_URL', 'VERCEL_GIT_COMMIT_MESSAGE', 'ATLAS_IGNORE_HOUR_UTC', 'ATLAS_DEPLOY_RUN_ACTIVE', 'ATLAS_DEPLOY_RUNS_JSON', 'VERCEL_GIT_COMMIT_SHA']) delete env[k];
     if (ref !== undefined) env.VERCEL_GIT_COMMIT_REF = ref;
     Object.assign(env, extra);
     return spawnSync('bash', [script, prev, curr], { cwd: repo, encoding: 'utf8', env }).status;
@@ -105,6 +105,13 @@ describe('vercel-ignore-build.sh', { timeout: 30_000 }, () => {
       expect(beta({ ATLAS_IGNORE_HOUR_UTC: '15', ATLAS_DEPLOY_RUN_ACTIVE: '1' })).toBe(1);
       expect(beta({ ATLAS_IGNORE_HOUR_UTC: '15', VERCEL_GIT_COMMIT_MESSAGE: 'Fix [deploy]' })).toBe(1);
     }
+    // CIV-5857: during a deploy between mornings only its own commit builds; a later push waits. Other deploy runs as before.
+    const running = (title: string, sha: string) => JSON.stringify({ total_count: 1, workflow_runs: [{ display_title: title, head_sha: sha }] }, null, 2);
+    const during = (json: string) => run(prev, curr, 'main', { VERCEL_PROJECT_PRODUCTION_URL: 'transitatlas.fyi', ATLAS_IGNORE_HOUR_UTC: '17', VERCEL_GIT_COMMIT_SHA: curr, ATLAS_DEPLOY_RUNS_JSON: json });
+    expect(during(running('Site: deploy between mornings', curr))).toBe(1);
+    expect(during(running('Site: deploy between mornings', prev))).toBe(0);
+    expect(during(running('Site: daily deploy', prev))).toBe(1);
+    expect(during('{ "total_count": 0, "workflow_runs": [] }')).toBe(0);
     // An unknown project, and a run with no project URL, build as before.
     expect(run(prev, curr, 'main', { VERCEL_PROJECT_PRODUCTION_URL: 'other.example', ATLAS_IGNORE_HOUR_UTC: '15' })).toBe(1);
     expect(run(prev, curr, 'main', { ATLAS_IGNORE_HOUR_UTC: '15' })).toBe(1);

@@ -1,6 +1,9 @@
 {
   "slug": "tarta",
   "officialName": "TARTA",
+  "fullNames": [
+    "Toledo Area Regional Transportation Authority"
+  ],
   "displayArea": "Greater Toledo",
   "nameQualifier": "Toledo",
   "websiteUrl": "https://tarta.com",

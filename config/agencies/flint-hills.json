@@ -5,10 +5,10 @@
   "commonName": "Flint Hills ATA",
   "websiteUrl": "https://www.fhata.org/",
   "dataLicense": {
-    "url": "https://www.fhata.org/",
-    "attribution": "unread",
-    "name": "unknown",
-    "checkedOn": "2026-11-25"
+    "url": "https://www.fhata.org/terms-of-use",
+    "attribution": "none",
+    "name": "Flint Hills ATA Terms of Use (site terms)",
+    "checkedOn": "2026-12-16"
   },
   "region": "Kansas",
   "ntdId": "70053",

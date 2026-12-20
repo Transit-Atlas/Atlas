@@ -1,0 +1,66 @@
+name: "Site: deploy between mornings"
+
+# CIV-5857 (Ryan, 2026-12-15, picked 1): "At most every 6 hours, and only when something new has passed its checks."
+# The 5 AM deploy stays. workers/daily-deploy-cron asks here every hour from 16:05 to 04:05 UTC (11 AM to 11 PM Toronto in
+# winter), and .github/scripts/between-deploys.mjs decides. A hand run only says what it would do unless dry_run is unticked.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only say whether it would deploy; start nothing.'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-between-mornings
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    outputs:
+      go: ${{ steps.look.outputs.go }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Say whether something new can go live
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/between-deploys.mjs
+
+  # In the data release queue, so no refresh, data release or History write runs during the deploy. It joins only when the
+  # look above found the queue empty: GitHub keeps one waiting run, and joining would cancel it.
+  deploy:
+    needs: look
+    if: ${{ needs.look.outputs.go == 'true' && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency:
+      group: atlas-data-release
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write # starts vercel-daily-deploy.yml
+      checks: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Start the deploy and hold the queue until it ends
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/between-deploys.mjs --start

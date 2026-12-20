@@ -63,10 +63,10 @@ jobs:
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
       - name: Read the safety stop
@@ -86,7 +86,8 @@ jobs:
       actions: write
     runs-on: ubuntu-latest
     # Full runs take about 50-85 minutes.
-    timeout-minutes: 180
+    # CIV-6050: a holiday week processes about 340 agencies instead of about 75, so the run can pass its old 3 hours.
+    timeout-minutes: 300
     env:
       MODE: ${{ needs.safety-stop.outputs.mode }}
     steps:
@@ -103,12 +104,12 @@ jobs:
             *) echo "Unknown mode: $MODE"; exit 1 ;;
           esac
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -130,6 +131,14 @@ jobs:
 
       - name: Test
         run: npm run test
+
+      # CIV-6050 (as rebuild-release.yml, #1380): the date is read once, after the tests (which fake their own), so a late run that
+      # crosses midnight Toronto reads one day, and one week, for every agency (shared/runClock.ts).
+      - name: Fix the run date
+        run: |
+          run_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "ATLAS_RUN_AT=$run_at" >> "$GITHUB_ENV"
+          echo "Run date fixed at $run_at"
 
       - name: Refresh agency feeds
         run: |
@@ -259,7 +268,7 @@ jobs:
       # refused to let Actions open the pull request and METS never published); a failure here fails the run at the end.
       - name: Open or update refresh pull request
         id: refresh-pr
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         if: env.MODE == 'write'
         continue-on-error: true
         with:
@@ -470,7 +479,7 @@ jobs:
 
       - name: Save the pending release for the daily deploy
         if: ${{ failure() && env.MODE == 'write' && steps.publish.outputs.pending == 'true' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pending-release
           path: tmp/pending-release
@@ -519,7 +528,7 @@ jobs:
       - name: Open agency pages pull request
         id: agency-pages-pr
         if: env.MODE == 'write'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           add-paths: |
@@ -676,7 +685,7 @@ jobs:
 
       - name: Upload the refreshed files
         if: ${{ !cancelled() && env.MODE == 'write' && steps.refresh-pr.outcome == 'failure' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: refresh-metadata-${{ github.run_id }}
           path: ${{ runner.temp }}/refresh-metadata
@@ -693,7 +702,7 @@ jobs:
       # time anyone reviewed it. Kept 90 days, whatever the run's outcome.
       - name: Keep the release-gate report and agency outcomes
         if: ${{ always() && env.MODE == 'write' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: refresh-gate-report-${{ github.run_id }}
           path: |
@@ -722,7 +731,7 @@ jobs:
 
       - name: Upload the no-write results
         if: ${{ always() && env.MODE == 'no-write' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: refresh-no-write-${{ github.run_id }}
           path: ${{ runner.temp }}/no-write

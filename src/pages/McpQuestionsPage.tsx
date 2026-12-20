@@ -7,6 +7,7 @@ import {
   QUESTION_ALL_LINKS, QUESTION_DATE_DEFAULT, QUESTION_DATE_WINDOWS, inDateWindow, matchesLink, questionLinks, type QuestionDateWindow,
 } from '../../shared/mcpQuestionFilters';
 import { NO_SEARCH_MATCHES, SHOW_MORE_RESULTS_LABEL } from '../../shared/noticeCopy';
+import { searchFinds } from '../../shared/searchFold';
 import { tabTitle } from '../../shared/pageNames';
 import { MCP_QUESTIONS_PATH } from '../../shared/rules/paths';
 import McpPageLayout, { McpFiguresUpdatedLine, useMcpFiguresReadAt } from './McpPageLayout';
@@ -33,9 +34,8 @@ export default function McpQuestionsPage() {
   const [link, setLink] = useState(QUESTION_ALL_LINKS);
   useEffect(() => { document.title = tabTitle(C.contents.questions); }, []);
 
-  const q = search.trim().toLowerCase();
   const externalAll = external.data ?? [];
-  const externalRows = externalAll.filter(r => matchesLink(r, link) && inDateWindow(r.at, date) && (!q || (r.question ?? '').toLowerCase().includes(q)));
+  const externalRows = externalAll.filter(r => matchesLink(r, link) && inDateWindow(r.at, date) && searchFinds(search, [r.question]));
   const links = questionLinks(externalAll);
 
   return (
