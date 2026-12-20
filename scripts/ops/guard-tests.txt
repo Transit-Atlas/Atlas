@@ -456,6 +456,7 @@ src/lib/__tests__/analyticsEvents-5693.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
 src/lib/__tests__/liveFollowsHere-5998.test.ts
 src/lib/__tests__/loadFailures-5466.dom.test.ts
+src/lib/__tests__/locateCount-6334.test.ts
 src/lib/__tests__/releaseHoldsAgency-5958.test.ts
 src/lib/__tests__/speedInsightsGone-6053.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
