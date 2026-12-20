@@ -124,6 +124,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Area pages say when an agency runs more routes than stop there**: the mode table counted only routes in the area beside the agency page's whole count, with nothing saying so.
 - **The MCP gives a note shared by every on-demand zone once, at the top**: King County Metro Flex repeated the same holiday note on every zone.
 - **Studio's Fleet compares live buses with the schedule for the current hour**: it used the figure for the middle of the part of the day, so at 7 PM the comparison was with 9 PM.
+- **Build stats counts only sessions that worked on Atlas**: Codex, Gemini and Muse counted every session on this Mac, so their totals included work for other projects; sessions that cannot be placed are now left out and shown as one count.
 - **Live lateness and the hour chart are right on clock-change days, and MCP end dates read each agency's own date**: both read an hour or a day out when the clocks change or evening crosses UTC midnight.
 - **Studio's Fleet and Schedules open with the agency card's own top**: the same name, place, links and route count as Live and the main map, with each page's figures below; a mode with no live vehicles now reads "No data", the counts read "In service" and "Scheduled" with the Time choice naming the time, and picking a time of day no longer shows today's live vehicles beside it.
 - **Live's route card charts the trips made today, hour by hour**: its chart showed the schedule, which read as if it were live.

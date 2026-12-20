@@ -93,6 +93,8 @@ export default function BuildStatsPage() {
   // CIV-6070: the first counted day, read from the data, named once at the top of the page.
   const first = shownDays.length ? monthDay(shownDays[0]) ?? shownDays[0] : null;
   const allTokens = sumBy(data?.days ?? [], () => 'all').get('all') ?? NO_TOKENS;
+  // CIV-6115: tokens from sessions that couldn't be placed in Atlas, left out of every figure; one note says how many.
+  const unplacedTotal = (data?.unplaced ?? []).reduce((sum, u) => sum + tokenTotal(u.tokens), 0);
   const rereadShare = (t: TokenCounts) => percentText(tokenTotal(t) ? t.cacheRead / tokenTotal(t) : 0);
   // CIV-6102: when the figures were counted, in the side menu (under the title on narrow screens), said once: the
   // shared "Figures as of …" words, the over-a-day-old line while buildStatsStale says so, and plain words when no reading
@@ -130,6 +132,7 @@ export default function BuildStatsPage() {
                 {tokenTotal(allTokens) > 0 && (
                   <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.rereadNote(rereadShare(allTokens))}</p>
                 )}
+                {unplacedTotal > 0 && <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.unplacedNote(compactCountText(unplacedTotal))}</p>}
               </PageSection>
               <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label}>
                 {/* CIV-5971 (Ryan: "this could be a stacked bar sparkline or smth"): one bar per day stacked by tool; hovering a bar names each tool's tokens. */}
