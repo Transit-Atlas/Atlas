@@ -1,8 +1,8 @@
 /**
  * CIV-6432: the counts a pipeline dry run needed by hand for CIV-6075 (run 50666006800), worked out from each side's
  * agency JSON with the app's own rules, so every dry-run compare reports them itself:
- * - route-days whose all-day figure goes to or from Infrequent (the HEADWAY_TIERS grade past the last public maximum);
- * - route-days entering or leaving each frequency filter level the map offers (HEADWAY_TIERS, so 15, 30 and 60 too),
+ * - route-days whose all-day figure goes to or from Infrequent (the grade past the last public maximum);
+ * - route-days entering or leaving each frequency filter level the map offers (PUBLIC_TIER_MAXES, so 15, 30 and 60 too),
  *   read with All day picked (routePassesHeadwayFilter, exactly what the map draws);
  * - routes and agencies joining or leaving History, and routes moving between a figure, Limited and blank
  *   (buildV2Routes, the History build's own reading);
@@ -11,18 +11,19 @@
  * A route-day is one agency line (lineKeyOf) on one day type; it holds the lowest figure among its features, as the map
  * draws a route when any of its features passes.
  */
-import { HEADWAY_TIERS, PERIOD_KEYS } from '../../shared/config.js';
-import { routeFilterHeadway, routePassesHeadwayFilter } from '../../shared/routeHeadwayFilter.js';
+import { PERIOD_KEYS, PUBLIC_TIER_MAXES } from '../../shared/config.js';
+import { routePassesHeadwayFilter } from '../../shared/routeHeadwayFilter.js';
+import { filterHeadway } from '../../shared/routeReadingFields.js';
 import { lineKeyOf } from '../../pipeline/dropGuard.js';
 import { buildV2Routes } from '../../pipeline/historyV2.js';
 
 type Props = Record<string, unknown>;
 type Feature = { properties?: Props | null };
 
-/** The map's frequency filter levels (the picker's options, Infrequent's Infinity left out). */
-export const FILTER_LEVELS: number[] = HEADWAY_TIERS.map(t => t.max).filter(Number.isFinite);
+/** The map's frequency filter levels: the picker's options (HEADWAY_TIERS) bar Infrequent, which are the public maxes. */
+export const FILTER_LEVELS: readonly number[] = PUBLIC_TIER_MAXES;
 /** Above this all-day figure a route is drawn Infrequent. */
-export const INFREQUENT_ABOVE = Math.max(...FILTER_LEVELS);
+export const INFREQUENT_ABOVE = PUBLIC_TIER_MAXES[PUBLIC_TIER_MAXES.length - 1];
 
 export interface RouteDay { allDay: number | null; bestPart: number | null; passes: Record<number, boolean> }
 export type HistoryReading = 'figure' | 'limited' | 'blank';
@@ -54,8 +55,8 @@ export function sideCounts(slug: string, features: readonly Feature[]): SideCoun
     const passes: Record<number, boolean> = {};
     for (const max of FILTER_LEVELS) passes[max] = routePassesHeadwayFilter(props, 'all', day, max);
     routeDays.set(key, {
-      allDay: lowest(props.map(p => routeFilterHeadway(p, 'all'))),
-      bestPart: lowest(PERIOD_KEYS.map(k => lowest(props.map(p => routeFilterHeadway(p, k))))),
+      allDay: lowest(props.map(p => filterHeadway(p, 'all'))),
+      bestPart: lowest(PERIOD_KEYS.map(k => lowest(props.map(p => filterHeadway(p, k))))),
       passes,
     });
   }

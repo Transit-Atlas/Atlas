@@ -24,7 +24,7 @@ const side = (rows: Record<string, RouteDay>, history: Record<string, 'figure' |
 
 describe('CIV-6432: the dry-run compare counts infrequent flips, filter levels, History and all-day vs its parts', () => {
   it('reads the map\'s own levels and Infrequent grade, never retyped', () => {
-    expect(FILTER_LEVELS).toEqual(HEADWAY_TIERS.map(t => t.max).filter(Number.isFinite));
+    expect(FILTER_LEVELS).toEqual(HEADWAY_TIERS.flatMap(t => (t.max === Infinity ? [] : [t.max])));
     expect(FILTER_LEVELS).toEqual(expect.arrayContaining([15, 30, 60]));
     expect(INFREQUENT_ABOVE).toBe(Math.max(...PUBLIC_TIER_MAXES));
     const src = readFileSync(path.join(root, 'scripts/audit/routeDayCounts.ts'), 'utf8');
