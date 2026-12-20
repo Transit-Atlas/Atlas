@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { keyCandidates } from '../../../../utils/mapExportDetails';
+import { historyYearRoutes } from '../../../../../shared/historyYearMap';
 import { describe, expect, it } from 'vitest';
 import { DARK_MAP_INFREQUENT, TIER_COLOURS, COLOR_VISION_TIER_COLOURS } from '../../../../../shared/rules/colours';
 import { getHeadwayTiers, localRouteHeadwayColor } from '../../../../../shared/colors';
@@ -31,5 +33,20 @@ describe('the dark map\'s lighter Infrequent (CIV-6343)', () => {
     expect(styling).toMatch(/buildLineColorExpr\([^)]*, !lightMode\)/);
     expect(read('src/components/Interval/map/useRouteTileStatus.ts')).toContain('localRouteHeadwayColor(periodHeadway, colorMode, !lightMode)');
     expect(read('src/components/Interval/PersistentMapLegend.tsx')).toContain('useHeadwayTiers({ darkMap: !lightMode })');
+    // The export's key and History's year lines follow the same map (Manager's ask-check, 2026-12-20).
+    expect(read('src/components/Interval/map/useMapExport.ts')).toContain('darkMap: !state.lightMode,');
+    expect(read('src/apps/History.tsx').match(/darkMap: !lightMode/g)).toHaveLength(2);
+    expect(read('src/App.tsx')).toContain('<History active={inHistory} lightMode={lightMode}');
+  });
+  it('a dark map export\'s key and History\'s year lines use the dark map\'s Infrequent grey', () => {
+    for (const mode of ['default', 'friendly'] as const) {
+      const key = (darkMap: boolean) => keyCandidates({ view: 'frequency', colorMode: mode, darkMap, frequentServiceFrequency: 15, nightServiceFrequency: 60 } as never).map(k => k.color);
+      expect(key(true).at(-1)).toBe(DARK_MAP_INFREQUENT[mode]);
+      expect(key(false).at(-1)).toBe(getHeadwayTiers(mode).at(-1)!.color);
+      const agency = { routes: [{ routeShortName: '9', snapshots: [{ year: 2020, headways: {} }] }], coverageYears: [2020] };
+      const line = (darkMap: boolean) => historyYearRoutes(agency as never, 2020, mode, undefined, null, undefined, darkMap)[0]?.color;
+      expect(line(true)).toBe(DARK_MAP_INFREQUENT[mode]);
+      expect(line(false)).toBe(getHeadwayTiers(mode).at(-1)!.color);
+    }
   });
 });
