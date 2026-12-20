@@ -11,7 +11,7 @@ vi.mock('../../mcp/atlasData', () => {
     noAgencyMatching: async (q: string) => new Error(`No agency matching "${q}"`),
     placeStops: async (_a: unknown, place: string) => ({
       stops: [],
-      seeds: place === 'Inside' ? [{ name: 'Inside Stop', lat: 0.5, lon: 0.5 }] : place === 'Near' ? [{ name: 'Near Stop', lat: 0.5, lon: 1.002 }] : place === 'Far' ? [{ name: 'Far Stop', lat: 0.5, lon: 2 }] : place === 'Keswick' ? [{ name: 'Keswick Stop', lat: 0.5, lon: 0.1 }] : [],
+      seeds: place === 'Many' ? Array.from({ length: 10 }, (_, i) => ({ name: `Many Stop ${i + 1}`, lat: 0.5, lon: 0.5 })) : place === 'Inside' ? [{ name: 'Inside Stop', lat: 0.5, lon: 0.5 }] : place === 'Near' ? [{ name: 'Near Stop', lat: 0.5, lon: 1.002 }] : place === 'Far' ? [{ name: 'Far Stop', lat: 0.5, lon: 2 }] : place === 'Keswick' ? [{ name: 'Keswick Stop', lat: 0.5, lon: 0.1 }] : [],
       corner: null,
     }),
   };
@@ -46,6 +46,15 @@ describe('on_demand_zones', () => {
     useOnDemandBase('https://od.test', true);
     return onDemandHandlers.on_demand_zones(args) as Promise<Record<string, any>>;
   };
+
+  // CIV-6396: a place matching more stop names than are listed counts the rest; one that fits says nothing more.
+  it('counts the matched stop names past the eight listed', async () => {
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
+    const many = await call({ agency: 'Hamilton', place: 'Many' });
+    expect(many.matchedStops).toHaveLength(8);
+    expect(many.matchedStopsMore).toBe(MCP_ANSWER_NOTES.matchedStopsMore(2));
+    expect((await call({ agency: 'Hamilton', place: 'Inside' })).matchedStopsMore).toBeUndefined();
+  });
 
   // Atlas-Internal#1401 (CIV-4504): a zone with virtual stops keeps both lines a rider needs, how pickups work and where trips
   // may go (King County Metro Flex, Tukwila). A model once left both out; the tool must keep giving them.
