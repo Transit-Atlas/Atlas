@@ -38,7 +38,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: .github/actions
           persist-credentials: false
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Check the inputs
         env:
           PUBLISH: ${{ inputs.publish }}
@@ -74,7 +74,7 @@ jobs:
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -103,7 +103,7 @@ jobs:
 
       - name: Upload the dry-run History config
         if: ${{ inputs.dry_run && !inputs.publish }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: history-config-dry-run
           path: tmp/history-config.dry-run.json
@@ -151,7 +151,7 @@ jobs:
       # history-config.json (CIV-5884), so nobody commits it.
       - name: Upload the History agencies list
         if: ${{ inputs.publish && inputs.v2 }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: history-agencies
           path: shared/data/history-agencies.json
@@ -159,7 +159,7 @@ jobs:
       # The full build report (drops, year disagreements, mixed routes, shape gaps): the log prints counts only.
       - name: Upload the build report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: history-build-report
           path: tmp/history-build-report.json

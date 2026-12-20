@@ -189,7 +189,9 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   const parent = parentNamed(query, list);
   if (parent?.members.length === 1) return parent.members[0];
   if (parent && parent.members.length > 1) throw new AgencyChoiceError(`${parent.name} is split across several feeds here: ${parent.members.map(a => a.name).join('; ')}. Call again with one of them.`, parent.members);
-  const several = (hits: CatalogAgency[]) => new AgencyChoiceError(`"${query}" matches several agencies: ${cutList(hits, 6).rows.map(a => a.name).join('; ')}${hits.length > 6 ? '; …' : ''}. Call again with the full name.`, hits);
+  // CIV-6396: the names past the first six are counted, never dropped silently.
+  const severalNames = (hits: readonly CatalogAgency[]) => { const cut = cutList(hits, 6); return `${cut.rows.map(a => a.name).join('; ')}${cut.truncated ? `; ${andOthers(cut.leftOut, 'agency', 'agencies')}` : ''}`; };
+  const several = (hits: CatalogAgency[]) => new AgencyChoiceError(`"${query}" matches several agencies: ${severalNames(hits)}. Call again with the full name.`, hits);
   // #1869: a name, short name, id or bracketed name that two agencies answer to is asked about, never settled by one of
   // them ("RTC" is RTC Québec's id and "Regional Transportation Commission of Southern Nevada (RTC)").
   const bracketed = (a: CatalogAgency) => /\(([^()]+)\)\s*$/.exec(a.name)?.[1].trim().toLowerCase();
@@ -232,7 +234,7 @@ export async function findAgency(query: string, list?: CatalogAgency[]): Promise
   for (const tier of [(n: string) => withoutAccents(n).toLowerCase().startsWith(bare), (n: string) => hasWholeWords(withoutAccents(n), bare), (n: string) => hasWordsAt(withoutAccents(n), bare)]) {
     const hits = list.filter(a => [a.name, ...(meta.get(a.slug)?.fullNames ?? [])].some(tier));
     const heldHere = held.filter(h => heldNames(h, meta).some(tier));
-    if (hits.length && heldHere.length) throw new Error(`"${query}" matches several agencies: ${[...cutList(hits, 6).rows.map(a => a.name), ...heldHere.map(a => `${a.name} (Atlas can't serve it here: ${redistributionExclusion(a.slug)?.reason ?? ''} ${MAP_STILL_SHOWS})`)].join('; ')}. Call again with the full name.`);
+    if (hits.length && heldHere.length) throw new Error(`"${query}" matches several agencies: ${[severalNames(hits), ...heldHere.map(a => `${a.name} (Atlas can't serve it here: ${redistributionExclusion(a.slug)?.reason ?? ''} ${MAP_STILL_SHOWS})`)].join('; ')}. Call again with the full name.`);
     if (hits.length === 1) return hits[0];
     if (hits.length > 1) throw several(hits);
   }

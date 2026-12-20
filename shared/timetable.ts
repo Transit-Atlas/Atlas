@@ -51,6 +51,12 @@ export interface Timetable {
    */
   noPickup?: number[];
   /**
+   * CIV-6221: visits whose time the feed left blank and Atlas worked out between the trip's timed stops (agencies with the
+   * "interpolate-untimed-stops" preprocess step), as [trip, position in the trip] pairs. Nothing reads it yet: it is there so
+   * the stop card and the MCP can call these times Atlas's estimates. Missing on timetables built before it.
+   */
+  estimated?: number[];
+  /**
    * Atlas-Internal#1595 (CIV-5164): each trip's direction, the direction id its route's rows are grouped by (the feed's
    * direction_id, or the one processing gave a feed without it), one per entry of trips. A trip's headsign can name the
    * other direction's end (Kingston 2's 4:42 AM "B - Bus Terminal" runs the Division Street way) or carry words its rows'
@@ -83,6 +89,8 @@ export interface TimetableIndex {
   flagged?: FlaggedLeg[];
   /** #1654: the timetable's no-pickup visits (Timetable.noPickup). */
   noPickup?: number[];
+  /** CIV-6221: the timetable's estimated visits (Timetable.estimated). */
+  estimated?: number[];
   /** #1595: each trip's direction (Timetable.tripDirections), one per entry of trips. */
   tripDirections?: number[];
 }
@@ -164,7 +172,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
     }
   }
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections } : {}) },
     shards: out,
   };
 }
@@ -395,6 +403,9 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
   // #1654: the supplemental feed's no-pickup visits, on its trips' new numbers.
   const noPickup = [...(main.noPickup ?? []), ...(extra.noPickup ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
   if (noPickup.length) out.noPickup = noPickup;
+  // CIV-6221: the supplemental feed's estimated visits, on its trips' new numbers.
+  const estimated = [...(main.estimated ?? []), ...(extra.estimated ?? []).map((x, k) => (k % 2 === 0 ? x + tripBase : x))];
+  if (estimated.length) out.estimated = estimated;
   // #1595: each trip's direction, only where both feeds' timetables have them (a trip without one would shift the rest).
   if (main.tripDirections && extra.tripDirections) out.tripDirections = [...main.tripDirections, ...extra.tripDirections];
   else delete out.tripDirections;

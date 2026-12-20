@@ -38,7 +38,7 @@ const comet = {
 describe('stackedTimetables', () => {
   it('finds a reduced and a full weekday both running (The COMET, December 28 to 30)', () => {
     expect(stackedTimetables({ ...comet, weekDates: DEC_28 })).toEqual([{
-      dates: ['20261228', '20261229', '20261230'], timetables: [{ id: 'full', trips: 90 }, { id: 'reduced', trips: 60 }], trips: 150, lines: ['1', '15'],
+      dates: ['20261228', '20261229', '20261230'], timetables: [{ id: 'full', trips: 90, days: [0, 1, 2, 3, 4] }, { id: 'reduced', trips: 60, days: [0, 1, 2, 3, 4] }], trips: 150, lines: ['1', '15'],
     }]);
   });
 
@@ -54,6 +54,9 @@ describe('stackedTimetables', () => {
       trips: [...trips('weekday', '1', 134), ...trips('saturday', '1', 112)], routes,
     };
     expect(stackedTimetables({ ...hop, weekDates: JAN_4 }).map(s => [s.dates, s.trips])).toEqual([[['20270104', '20270105', '20270106'], 246]]);
+    // CIV-6366: the hold names them by the days they normally run, not by service_id ("66637.183319").
+    expect(stackedHold(null, { stackedTimetables: stackedTimetables({ ...hop, weekDates: JAN_4 }) } as unknown as ArtifactSummary, ['HOP'])!.message)
+      .toContain('(the Mon–Fri timetable with 134 trips and the Sat timetable with 112 trips)');
     // Nor are those days the line's ordinary service: read as it, the right week after them would look like a cut from 246 and be held.
     expect(ordinaryServiceByLine({ ...hop, weekDates: DEC_28, region: 'Colorado' })['1'].ordinary).toEqual([134, 112, 0]);
   });
@@ -91,10 +94,15 @@ describe('the stacked-timetables hold', () => {
   } as unknown as ArtifactSummary);
   const live = summary({ 'Weekday|midday|1': 20 });
 
+  it('names two timetables that run the same days by their ids (CIV-6366)', () => {
+    // The COMET's full and reduced weekdays both run Mon–Fri, so the days can't tell them apart.
+    expect(stackedHold(null, summary({}, true))!.message).toContain('(timetable full with 90 trips and timetable reduced with 60 trips)');
+  });
+
   it('holds when a line reads more frequent, or appears, and says so in words with the full name', () => {
     const hold = stackedHold(live, summary({ 'Weekday|midday|1': 2, 'Weekday|midday|15': 20 }, true), ['The COMET', 'COMET'])!;
     expect(hold.level).toBe('red');
-    expect(hold.message).toBe('the file from The COMET runs 2 timetables that normally replace each other (full with 90 trips and reduced with 60 trips) on December 28, 29 and 30, 2026, up to 150 trips a day in all, so service is counted twice. 2 lines would read wrong (1, every 20 to every 2 min; 15, not running live)');
+    expect(hold.message).toBe('the file from The COMET runs 2 timetables that normally replace each other (timetable full with 90 trips and timetable reduced with 60 trips) on December 28, 29 and 30, 2026, up to 150 trips a day in all, so service is counted twice. 2 lines would read wrong (1, every 20 to every 2 min; 15, not running live)');
   });
 
   it('only lists it when no figure moves, or nothing is live', () => {

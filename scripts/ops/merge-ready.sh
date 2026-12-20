@@ -11,6 +11,11 @@
 #   2. Flags what needs a second look (MANAGER.md §5, CIV-3783): files a branch deletes, files it puts back to an
 #      older version from main's history (a stale-file revert), and, with an area, files outside those paths.
 #      Any flag stops here with the list; rerun with --yes once you've read them.
+#      Then, for a branch that changes something visible, it wants a complete check record for each of its Linear items
+#      (CIV-6029, scripts/ops/ask-check-gate.ts): every one of Ryan's quotes met, every step done, and every difference
+#      accepted in his own words or on an open Linear item. --yes doesn't skip this. A branch that changes nothing
+#      visible passes when a commit says "Visible: no - <why>" and its words, tags and styles bear that out.#      A branch that builds one part of an umbrella item says so in a commit, "Part of: CIV-6368" (CIV-6388): the umbrella
+#      is then context and only the part's own items are checked. Exit 10.
 #   3. Merges each branch in order with --no-ff ("Merge <branch> (<CIV-ID>: <summary>)"). The commit-msg hook's pipeline
 #      gate wants a "Validated:" line: the validated field gives it; without it, a branch whose own commits carry one gets
 #      "Validated: n/a - merge of <branch>; its commits carry the validation". A conflict stops before any check and
@@ -36,7 +41,8 @@
 #      moved says so and ends with exit 9. Ten packages were left a Dependabot batch behind for three days without it.
 #   5. Deletes each merged branch (and a short-lived worktree holding it; chat homes stay and are named).
 #   6. Brings the review bundle (worktree `bundle`) up to main.
-#   7. Prints each merge SHA and the Linear line to post (Ready to Ship). Linear stays out of the script.
+#   7. Prints each merge SHA and the Linear line to post: Ready to Ship only for an item whose check is complete with
+#      nothing still open; otherwise what is still open. The script only reads Linear.
 # It never pushes main or any branch (--cloud pushes only its own check/ tag). --check-only stops after step 2.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -101,6 +107,20 @@ what=""; for i in "${!B[@]}"; do what+="${what:+, }${B[$i]} (${C[$i]})"; done
 echo "$what$([ "$check_only" = 1 ] && echo ', --check-only')" > "$MERGE_LOCK/what"
 # CIV-4404: merges are checked on a detached HEAD; a run stopped part-way goes back to main, which never moved.
 detached=0 cloud_tag="" REF=() cloud_wait=""
+# CIV-5842: each step's start (seconds in and clock time), printed in the report, so a slow batch names the step that
+# held it (b73's 2.5 hours turned out to be the Mac asleep, which a clock jump between two steps shows).
+STEP_NAMES=() STEP_AT=() STEP_CLOCK=()
+step() { STEP_NAMES+=("$1"); STEP_AT+=("$SECONDS"); STEP_CLOCK+=("$(date +%H:%M:%S)"); }
+step_times() {
+  local i out="" end n=${#STEP_NAMES[@]}
+  for ((i = 0; i < n; i++)); do
+    if ((i + 1 < n)); then end=${STEP_AT[$((i + 1))]}; else end=$SECONDS; fi
+    out+="${out:+, }${STEP_NAMES[$i]} $((end - STEP_AT[i]))s (${STEP_CLOCK[$i]})"
+  done
+  echo "Steps: $out."
+}
+RUN_START=$(date +%s)
+step "gates"
 cleanup() {
   [ "$detached" = 1 ] && { git merge --abort 2>/dev/null; git switch --quiet main 2>/dev/null; }
   [ -n "$cloud_tag" ] && git tag -d "$cloud_tag" >/dev/null 2>&1
@@ -124,6 +144,7 @@ done
 . "$here/merge-batch-lib.sh"
 msg_of() { merge_message "${B[$1]}" "${C[$1]}" "${S[$1]}" "${V[$1]}" "${REF[$1]:-${B[$1]}}"; }
 
+step "diffstat"
 # ---- Steps 1-2: each branch's diffstat and what needs a second look ---------------------------------
 flags=()
 for i in "${!B[@]}"; do
@@ -185,8 +206,24 @@ for i in "${!B[@]}"; do
   echo "The merge of ${B[$i]} (${C[$i]}) would be refused, so it will be left out:"
   sed 's/^/    /' <<<"${REFUSED[$i]}"
 done
+
+# CIV-6029: the check against what Ryan asked for. GATE[i] holds the branch's report lines for step 7.
+GATE=() unready=0
+tsx="$here/../../node_modules/.bin/tsx"
+for i in "${!B[@]}"; do
+  if GATE[$i]="$("$tsx" "$here/ask-check-gate.ts" "${B[$i]}" "${C[$i]}")"; then continue; fi
+  unready=1
+  echo "Not ready to merge: ${B[$i]} (${C[$i]})"
+  sed 's/^/  - /' <<<"${GATE[$i]:-the check could not run}"
+done
+if [ "$unready" = 1 ]; then
+  echo
+  echo "Stopped before merging: the list above is what is missing. --yes does not skip it."
+  exit 10
+fi
 [ "$check_only" = 1 ] && { echo "--check-only: stopping before the merge."; exit 0; }
 
+step "merge"
 # ---- Step 3: merge -------------------------------------------------------------------------------
 [ "$(git symbolic-ref --quiet --short HEAD)" = main ] || { echo "Run this from the checkout that has main checked out." >&2; exit 2; }
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
@@ -317,6 +354,7 @@ cloud_checks() {
   fi
 }
 
+step "clashes"
 # ---- Step 3b: every clash at once (CIV-5842) --------------------------------------------------------
 # The tips as tried are what gets checked and merged, even if a branch moves meanwhile (CIV-4856). A branch that clashes
 # is left out with its reason, and the rest go on in one run; the run ends with exit 5 naming who to send back.
@@ -326,7 +364,7 @@ dropped=()
 refused=()
 for i in "${!B[@]}"; do [ -n "${REFUSED[$i]:-}" ] && refused+=("$i"); done
 if [ ${#CLASH[@]} -gt 0 ] || [ ${#refused[@]} -gt 0 ]; then
-  keep_B=() keep_C=() keep_S=() keep_A=() keep_V=() keep_R=()
+  keep_B=() keep_C=() keep_S=() keep_A=() keep_V=() keep_R=() keep_G=()
   clashed=()
   for i in "${!B[@]}"; do
     h="$(holder_of "${B[$i]}")"
@@ -336,7 +374,7 @@ if [ ${#CLASH[@]} -gt 0 ] || [ ${#refused[@]} -gt 0 ]; then
     elif [ -n "${CLASH[$i]:-}" ]; then
       clashed+=("${B[$i]} (${C[$i]}) ${CLASH[$i]}. Send it back${h:+ to the chat in worktree $h} to be rebased on main.")
     else
-      keep_B+=("${B[$i]}"); keep_C+=("${C[$i]}"); keep_S+=("${S[$i]}"); keep_A+=("${A[$i]}"); keep_V+=("${V[$i]}"); keep_R+=("${REF[$i]}")
+      keep_B+=("${B[$i]}"); keep_C+=("${C[$i]}"); keep_S+=("${S[$i]}"); keep_A+=("${A[$i]}"); keep_V+=("${V[$i]}"); keep_R+=("${REF[$i]}"); keep_G+=("${GATE[$i]:-}")
     fi
   done
   if [ ${#clashed[@]} -gt 0 ]; then
@@ -350,11 +388,12 @@ if [ ${#CLASH[@]} -gt 0 ] || [ ${#refused[@]} -gt 0 ]; then
     for d in "${dropped[@]}"; do echo "$d" >&2; done
     exit 4
   fi
-  B=("${keep_B[@]}"); C=("${keep_C[@]}"); S=("${keep_S[@]}"); A=("${keep_A[@]}"); V=("${keep_V[@]}"); REF=("${keep_R[@]}")
+  B=("${keep_B[@]}"); C=("${keep_C[@]}"); S=("${keep_S[@]}"); A=("${keep_A[@]}"); V=("${keep_V[@]}"); REF=("${keep_R[@]}"); GATE=("${keep_G[@]}")
   n=${#B[@]}
   echo "Going on with the other ${n}."
 fi
 
+step "checks"
 # ---- Step 4: checks (on the Mac, or with --cloud in GitHub Actions) ------------------------------
 if [ "$cloud" = 1 ]; then
   cloud_checks || exit $?
@@ -387,6 +426,7 @@ else
   exit 7
 fi
 
+step "cleanup"
 # ---- Step 5: delete the branches -----------------------------------------------------------------
 # Chat homes are never removed (CIV-4362): every worktree named in the chat list (chats-linear.md, "worktree `name`"),
 # plus this built-in list in case the file is missing or a name is added there later than here. CIV-4568: and a worktree
@@ -436,6 +476,7 @@ for i in "${todo[@]}"; do
   fi
 done
 
+step "bundle"
 # ---- Step 6: the review bundle ---------------------------------------------------------------------
 bundle="$root/../Atlas-worktrees/bundle"
 [ -d "$bundle" ] || bundle="$root/../bundle"
@@ -465,7 +506,16 @@ echo
 echo "Done: merged into local main as $sha. Not pushed."
 # CIV-5842: where the time went, so a slow batch shows whether the Mac or the cloud held it up.
 echo "Time: ${SECONDS}s in all${cloud_wait:+, ${cloud_wait}s waiting on the cloud, $((SECONDS - cloud_wait))s on the Mac}."
-for i in "${todo[@]}"; do echo "Linear (${C[$i]}): Ready to Ship, merged ${SHA[$i]}."; done
+step_times
+# CIV-5842: a batch that spans a Mac sleep says so, so the wait isn't read as a hang.
+slept=$("$(dirname "${BASH_SOURCE[0]}")/mac-slept.sh" "$RUN_START")
+[ -n "$slept" ] && echo "The Mac slept ${slept} min during this run; that time is in the figures above."
+for i in "${todo[@]}"; do
+  while IFS='|' read -r item kind why; do
+    if [ "$kind" = ship ]; then echo "Linear ($item): Ready to Ship, merged ${SHA[$i]} ($why)."
+    else echo "Linear ($item): merged ${SHA[$i]}, still open: $why. Keep it In Progress and tell Ryan."; fi
+  done <<<"${GATE[$i]}"
+done
 for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
 if [ ${#bad[@]} -gt 0 ]; then
   for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; why_lines "$i"; done

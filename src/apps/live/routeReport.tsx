@@ -9,7 +9,7 @@ import {
 } from '../../../shared/liveDashboard';
 import { studioLivePath } from '../../hooks/useLiveDashboard';
 import { useLiveGaps } from '../../hooks/useLiveGaps';
-import { liveRouteTitleLabel } from '../../lib/liveReportData';
+import { liveReportRouteLabel } from '../../lib/liveReportData';
 import { RouteTitleName } from '../../components/RouteRowName';
 import DevHint from './components/DevHint';
 import { tidyStopName } from '../../../shared/liveStopName';
@@ -98,7 +98,7 @@ export function DataUpTo({ dates, route = '', pill = false }: { dates: readonly 
   const text = `Data up to ${dateRange(last, last)}`;
   if (pill) {
     return (
-      <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} cursor-default`} {...(f.stale ? { role: 'status', title: f.text } : {})}>
+      <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} {...(f.stale ? { role: 'status', title: f.text } : {})}>
         <span className={MAP_BADGE_LABEL}>{text}</span>
       </div>
     );
@@ -116,11 +116,12 @@ export function RouteDevHint({ v3, route }: { v3: LiveV3; route: string }) {
  * title, the subtitle, the link to the live map, the developer hint and the report's note.
  */
 export function RouteReportHeader({ toAgency, data, v3, agency, route, title }: { toAgency: ReactNode; data: Ready; v3: LiveV3; agency: string; route: string; title: string }) {
+  const routeLabel = liveReportRouteLabel(data, route);
   return (
     <>
       <div className="mb-2">{toAgency}</div>
       <div className="flex flex-col gap-1 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-4">
-        <div className="min-w-0"><PageTitle>{data.routeTitle ? <RouteTitleName label={liveRouteTitleLabel(data.routeTitle, route)} /> : title}</PageTitle></div>
+        <div className="min-w-0"><PageTitle>{routeLabel ? <RouteTitleName label={routeLabel} /> : title}</PageTitle></div>
         <p className="m-0 text-sm text-[var(--text-muted)] sm:col-span-2 sm:row-start-2">
           <RouteSubtitle v3={v3} agency={agency} route={route} />
         </p>

@@ -15,6 +15,7 @@ import { ON_DEMAND_NOT_MAPPED } from '../shared/onDemandCoverage';
 import * as data from './atlasData';
 import { cutList, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { matchedStopsOf } from './matchedStops.js';
 import { inputError } from '../shared/mcpInputError';
 
 // The beta bucket's release, beta-only services included and each answer marked as beta (manager, 2026-11-21, option 1:
@@ -90,6 +91,21 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
 }
 
 /**
+ * The hours note every entry carries, when more than one entry would otherwise repeat it: the answer gives it once at
+ * the top instead of on every zone. A note only some entries carry (or different notes) stays on those entries.
+ */
+function sharedHoursNote(entries: ReadonlyArray<Record<string, unknown>>) {
+  const first = entries[0];
+  const note = entries.length > 1 && first ? first.hoursNote : undefined;
+  return typeof note === 'string' && note !== '' && entries.every(e => e.hoursNote === note) ? note : undefined;
+}
+
+/** The entries with the shared note taken off, already given at the top; unchanged when there is none. */
+function withoutSharedNote(entries: ReadonlyArray<Record<string, unknown>>, note: string | undefined) {
+  return note ? entries.map(({ hoursNote: _hoursNote, hoursNoteNote: _hoursNoteNote, ...rest }) => rest) : entries;
+}
+
+/**
  * #2247 (CIV-4385): zones with the same service, hours and rules listed once with all their names (Edmonton's ~100 zones),
  * at most ON_DEMAND_ZONES_MAX entries; the rest are counted and asked for by place.
  */
@@ -104,8 +120,9 @@ export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
   const cut = cutList(entries, ON_DEMAND_ZONES_MAX);
   const named = (e: (typeof entries)[number]) => ('zones' in e ? (e.zones as string[]).length : 1);
   const left = entries.reduce((n, e) => n + named(e), 0) - cut.rows.reduce((n, e) => n + named(e), 0);
+  const note = sharedHoursNote(entries);
   return {
-    zoneCount: list.length, zones: cut.rows,
+    zoneCount: list.length, ...(note ? { hoursNote: note, ...holidayHoursNote(note) } : {}), zones: withoutSharedNote(cut.rows, note),
     ...(left ? { more: `${left} more zones not listed here; ask with a place to get the zones there.` } : {}),
   };
 }
@@ -253,10 +270,12 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     const nearCut = cutList(nearOnce, ON_DEMAND_ZONES_MAX, x => x.d);
     const shown = new Set(nearCut.rows.map(({ f }) => areaName(f)));
     const others = nearOnce.length ? [...new Set(zones.map(areaName))].filter(n => !shown.has(n)) : [];
+    const nearNote = sharedHoursNote(nearOnce.map(({ f }) => zoneText(service, areaName(f))));
     return {
-      ...base, place, matchedStops: cutList([...new Set(seeds.map(s => s.name))], 8).rows, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
+      ...base, place, ...matchedStopsOf(seeds), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
       ...(nearCut.truncated ? { more: `${nearCut.leftOut} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
-      zones: nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })),
+      ...(nearNote ? { hoursNote: nearNote, ...holidayHoursNote(nearNote) } : {}),
+      zones: withoutSharedNote(nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })), nearNote),
       ...(near.length ? {} : { note: MCP_ANSWER_NOTES.noZoneNear(name, within) }),
       ...otherZones(others),
     };

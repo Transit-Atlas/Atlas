@@ -28,6 +28,7 @@ import { CODE_REPO, getGithubIssue, githubIssueRefs, ISSUES_REPO, issuesToken, t
 import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from './lib/linear';
 import { arg } from '../lib/cliArg';
 import { runSummaryLines, writeSummary } from './lib/summary';
+import { recordSpend } from './lib/spend.js';
 
 // Spending caps for one run (one issue). With Sonnet 5.5 a run is a few cents.
 export const MODEL = SONNET_MODEL;
@@ -387,6 +388,7 @@ async function main(): Promise<void> {
 
   const tools = buildTools(linear, ghToken, notSelf, seen);
   const result = await askClaude({ client, mcpUrl, number, issue, byNumber, refs, synced, tools });
+  recordSpend('bug-triage', [result]);
 
   const lines = runSummaryLines('Bug triage', `#${number}`, result);
   let d: Decision;

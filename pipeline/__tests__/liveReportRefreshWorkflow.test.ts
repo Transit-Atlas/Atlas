@@ -32,7 +32,7 @@ describe('live report refresh workflow contract', () => {
     expect(mcpLiveJob).toMatch(/^\n  mcp-live:\n    needs: \[gate, publish\]\n/);
     for (const job of [buildJob, publishJob, mcpLiveJob]) {
       expect(job.match(/uses: actions\/checkout@/g)).toHaveLength(1);
-      expect(job).toMatch(/uses: actions\/checkout@v\d+\n\s+with:\n\s+persist-credentials: false/);
+      expect(job).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
     }
   });
 

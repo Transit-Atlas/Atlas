@@ -60,6 +60,8 @@ export interface GtfsStopTime {
     /** GTFS-Flex: zone / area id when stop_id is omitted. */
     location_id?: string;
     shape_dist_traveled?: string;
+    /** CIV-6221: not GTFS. The feed left this stop's time blank and Atlas worked it out between the trip's timed stops (interpolateUntimedStops). */
+    atlasEstimated?: true;
 }
 
 export interface GtfsCalendar {

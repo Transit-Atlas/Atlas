@@ -25,6 +25,7 @@ import { splitTrips, type TripSplit } from '../transforms/trip-splits.js';
 import { joinSplitTrips } from '../transforms/join-split-trips.js';
 import { fixSiskiyouRoute5PmTrip } from '../transforms/siskiyou-route5-pm-trip.js';
 import { fixStopTimes, type StopTimeFix } from '../transforms/stop-time-fixes.js';
+import { renameCalendarServices, type CalendarServiceRename } from '../transforms/calendar-service-renames.js';
 import { fixStopCoordinates, type StopCoordinateFix } from '../transforms/stop-coordinate-fixes.js';
 import { interpolateUntimedStops } from '../transforms/interpolate-untimed-stops.js';
 import { dropMnrExpressBusPairs } from '../transforms/mnr-bus-pairs.js';
@@ -77,6 +78,8 @@ export interface GtfsTransformOptions {
   stopRenames?: StopRename[];
   /** CIV-3544: the agency's hand-checked stop time fixes (transforms/stop-time-fixes.ts). */
   stopTimeFixes?: StopTimeFix[];
+  /** CIV-6175: the agency's hand-checked calendar row renames (transforms/calendar-service-renames.ts). */
+  calendarServiceRenames?: CalendarServiceRename[];
   /** CIV-3660: the agency's hand-checked stop position fixes (transforms/stop-coordinate-fixes.ts). */
   stopCoordinateFixes?: StopCoordinateFix[];
   /** CIV-3124: the agency's hand-checked trip headsign renames (transforms/headsign-renames.ts). */
@@ -146,6 +149,13 @@ export function normalizeGtfs(
   options: GtfsTransformOptions | undefined,
   onStatus?: (msg: string) => void,
 ): GtfsData {
+  if (options?.calendarServiceRenames?.length) {
+    // CIV-6175: first, so every step that reads which days a trip runs sees the renamed calendar row.
+    const result = renameCalendarServices(gtfs, options.calendarServiceRenames);
+    gtfs = result.gtfs;
+    onStatus?.(`Calendar renames: ${result.renamed} of ${options.calendarServiceRenames.length} applied (CIV-6175)`);
+    if (result.stale.length) onStatus?.(`Calendar renames: ${result.stale.length} no longer match the feed, left as published: ${result.stale.map(r => `${r.from} -> ${r.to}`).join(', ')}`);
+  }
   if (options?.tripSplits?.length) {
     // CIV-3549: first of all, so every later step (and every map keyed by trip_id) sees one trip per trip_id.
     const result = splitTrips(gtfs, options.tripSplits);

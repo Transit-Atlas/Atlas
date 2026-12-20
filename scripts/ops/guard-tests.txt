@@ -1,3 +1,7 @@
+# CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files as text or walks the repo, so
+# `vitest related` never finds it. Worker checks (run-checks.sh, the cloud worker check) and merge checks run all of them.
+# scripts/ops/guardTests.test.ts fails when a test that looks like a guard is missing here: add its path, sorted.
+local-api/__tests__/buildStatsApiSpend.test.ts
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files it doesn't import, walks the repo or
 # imports code by a built path, so `vitest related` never finds it. Worker checks (`vitest related` through run-checks.sh,
 # the cloud worker check) and merge checks run all of them. scripts/ops/guardTests.test.ts fails when a guard is missing
@@ -85,6 +89,7 @@ pipeline/__tests__/csvParseGuard-5850.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
+pipeline/__tests__/feedServiceEnd-5982.test.ts
 pipeline/__tests__/gateReportWords.test.ts
 pipeline/__tests__/heldAgencyAlerts-5460.test.ts
 pipeline/__tests__/heldStatus-5462.test.ts
@@ -92,8 +97,10 @@ pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyBackfillWeekendParity-5110.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
+pipeline/__tests__/historyKeepsAgency-6404.test.ts
 pipeline/__tests__/historyMapCheck-6037.test.ts
 pipeline/__tests__/historyPastPeriodKeepsStreetcars-5858.test.ts
+pipeline/__tests__/historyPeriodReading-6037.test.ts
 pipeline/__tests__/historyPeriodsMapReading-4881.test.ts
 pipeline/__tests__/historyRebuildNothing-5048.test.ts
 pipeline/__tests__/historyRebuildSupplemental-5040.test.ts
@@ -132,8 +139,10 @@ pipeline/__tests__/trainOnlyRules.test.ts
 pipeline/__tests__/upcomingNetwork.test.ts
 pipeline/__tests__/verifyHistoryWorkflow.test.ts
 pipeline/__tests__/wsfAnchorWeek-5563.test.ts
+scripts/__tests__/actionPins-5856.test.ts
 scripts/__tests__/agencyDerivedFiles-4914.test.ts
 scripts/__tests__/agencyLinkCheck.test.ts
+scripts/__tests__/apiSpendRecordAction-6105.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
@@ -187,8 +196,8 @@ scripts/__tests__/mcpBusesNeeded.test.ts
 scripts/__tests__/mcpCreditLinkUtm.test.ts
 scripts/__tests__/mcpDailyDeploy.test.ts
 scripts/__tests__/mcpFigureLabels.test.ts
-scripts/__tests__/mcpMeetingFromRoutes.test.ts
 scripts/__tests__/mcpLiveReuse-6363.test.ts
+scripts/__tests__/mcpMeetingFromRoutes.test.ts
 scripts/__tests__/mcpNoOwnEstimate-2217.test.ts
 scripts/__tests__/mcpNowClock.test.ts
 scripts/__tests__/mcpReleaseStudioFiles.test.ts
@@ -218,8 +227,8 @@ scripts/__tests__/repoFunctionTwins.test.ts
 scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts
 scripts/__tests__/routeNameGuard.test.ts
-scripts/__tests__/scheduledJobs-6370.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
+scripts/__tests__/scheduledJobs-6370.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts
 scripts/__tests__/scriptsBundle.test.ts
 scripts/__tests__/scriptsCopies-5349.test.ts
@@ -227,13 +236,13 @@ scripts/__tests__/sharedValueCopies.test.ts
 scripts/__tests__/siteCompare-6008.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
-scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
 scripts/__tests__/studioLiveSkip-5681.test.ts
-scripts/__tests__/studioLiveTtcAllRoutes-6170.test.ts
 scripts/__tests__/studioLiveSpeed-6350.test.ts
+scripts/__tests__/studioLiveTtcAllRoutes-6170.test.ts
+scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
@@ -241,6 +250,7 @@ scripts/__tests__/workerMergeCheck-5075.test.ts
 scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
+scripts/agents/feed-watch/feedWatch.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/build/build-agency-page-summaries.test.ts
@@ -249,6 +259,7 @@ scripts/records/changeRecordWorkflow.test.ts
 scripts/vercel-asset-cache.test.ts
 scripts/vercelignore-build-graph.test.ts
 shared/__tests__/addressReadsGuard.test.ts
+shared/__tests__/agencyClockOneSource-6162.test.ts
 shared/__tests__/agencyShows.test.ts
 shared/__tests__/aiExampleMap-5839.test.ts
 shared/__tests__/cloudOnlyReaders.test.ts
@@ -376,6 +387,7 @@ src/components/Interval/__tests__/rowNoticeRepeat.test.ts
 src/components/Interval/__tests__/searchHeadCounts.test.ts
 src/components/Interval/__tests__/settingsNoDividers.test.ts
 src/components/Interval/map/__tests__/corridorsPublic-1092.test.ts
+src/components/Interval/map/__tests__/darkMapInfrequent-6343.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
 src/components/Interval/map/__tests__/firstVisit-5748.test.ts
 src/components/Interval/map/__tests__/hoveredLineMatch-5564.test.ts
@@ -402,7 +414,9 @@ src/components/__tests__/whatsNewWidth-5477.test.ts
 src/components/charts/__tests__/chartLabelSize-5497.test.ts
 src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
+src/components/ui/__tests__/BottomSheet.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
+src/components/ui/__tests__/cursorOneSource-6397.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/figureCard-6071.test.ts
 src/components/ui/__tests__/hintLabel-6074.test.tsx
@@ -451,6 +465,7 @@ src/lib/__tests__/analyticsEvents-5693.test.ts
 src/lib/__tests__/errorReports.dom.test.tsx
 src/lib/__tests__/liveFollowsHere-5998.test.ts
 src/lib/__tests__/loadFailures-5466.dom.test.ts
+src/lib/__tests__/locateCount-6334.test.ts
 src/lib/__tests__/releaseHoldsAgency-5958.test.ts
 src/lib/__tests__/speedInsightsGone-6053.test.ts
 src/pages/__tests__/devAreaConfigs-5370.test.ts
@@ -512,4 +527,4 @@ workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
-pipeline/__tests__/historyPeriodReading-6037.test.ts
+scripts/__tests__/macSlept-5842.test.ts

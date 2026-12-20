@@ -38,6 +38,8 @@ const NO_ROUTE_DISPLAY = () => ({}) as RouteListDisplay;
 
 interface Props {
   active: boolean;
+  /** CIV-6343: false on the dark map, whose lines take its own colours. */
+  lightMode?: boolean;
   /** The agency to open on, when the user has shown which city they mean (historyAgencyToOpen). */
   initialAgencySlug?: string | null;
   /** Agencies in the map's view, listed first in the chooser. */
@@ -62,7 +64,7 @@ interface Props {
   onPanelOpenChange?: (open: boolean) => void;
 }
 
-export default function History({ active, view = HISTORY_VIEW_ALL, initialAgencySlug, inViewAgencySlugs, onInfoOpen, query, searchFocused, setQuery, pendingRouteClick, onPendingRouteHandled, agencyCatalog, onOpenAgencyChange, onOpenAgencyWeekendChange, dismissKey = 0, onPanelOpenChange }: Props) {
+export default function History({ active, view = HISTORY_VIEW_ALL, initialAgencySlug, inViewAgencySlugs, onInfoOpen, query, searchFocused, setQuery, pendingRouteClick, onPendingRouteHandled, agencyCatalog, onOpenAgencyChange, onOpenAgencyWeekendChange, dismissKey = 0, onPanelOpenChange, lightMode = true }: Props) {
   const { appliedInitialSlugRef, selectedSlug, setSelectedSlug, selectedRouteShortName, setSelectedRouteShortName, selectedYear, setSelectedYear, pendingUrlYearRef, regionFilter, setRegionFilter, routeQuery, setRouteQuery, activeFilter, setActiveFilter, openOnSlugRef, openInView } = useHistorySelection({ active, initialAgencySlug, inViewAgencySlugs });
   // Fades in and out with the map's sidebar card (200ms).
   const { mounted: shouldRender, visible } = useFadePresence(active);
@@ -88,7 +90,10 @@ export default function History({ active, view = HISTORY_VIEW_ALL, initialAgency
 
   useEffect(() => {
     const openOn = openOnSlugRef.current;
-    if (!active || selectedSlug || !openOn || appliedInitialSlugRef.current) return;
+    // CIV-6393: an agency already open (a link's ?agency=) uses up the opening agency too, so "Back to agencies" stays on
+    // the chooser instead of the agency in view opening again at once.
+    if (active && selectedSlug) { appliedInitialSlugRef.current = true; return; }
+    if (!active || !openOn || appliedInitialSlugRef.current) return;
     const entry = entryOf.get(openOn) ?? openOn;
     if (historyAgencies.some(a => a.slug === entry)) {
       setSelectedSlug(entry);
@@ -106,7 +111,7 @@ export default function History({ active, view = HISTORY_VIEW_ALL, initialAgency
   // Reset as History opens, during render, so a pick that opens it (a route clicked on the map) still counts as a pick.
   if (active && !wasOpenRef.current) pickedRef.current = false;
   wasOpenRef.current = active;
-  useHistoryMapOverlaySync({ pickedRef, active, openAgencyHistory, openAgencyShapes, selectedRouteShortName, setOverlay, selectedYear, view, membersOf });
+  useHistoryMapOverlaySync({ pickedRef, active, openAgencyHistory, openAgencyShapes, selectedRouteShortName, setOverlay, selectedYear, view, membersOf, darkMap: !lightMode });
 
   useEffect(() => { if (!active) setOverlay(null); }, [active, setOverlay]);
 
@@ -144,7 +149,7 @@ export default function History({ active, view = HISTORY_VIEW_ALL, initialAgency
   const { historyRegions, agenciesByRegion } = useHistoryChooserLists({ query, historyAgencies, catalogBySlug, regionFilter, setRegionFilter, historyData, openInView });
 
   const availableYears = useHistoryYearUrl({ active, historyData, openAgency, openAgencyHistory, selectedSlug, selectedRouteShortName, selectedYear, setSelectedYear, pendingUrlYearRef, regionFilter, routeQuery, activeFilter });
-  const historyCompareOn = useHistoryCompare({ active, pickedRef, openAgencyHistory, openAgencyShapes, selectedRouteShortName, selectedYear, setSelectedYear, availableYears, view, membersOf });
+  const historyCompareOn = useHistoryCompare({ active, pickedRef, openAgencyHistory, openAgencyShapes, selectedRouteShortName, selectedYear, setSelectedYear, availableYears, view, membersOf, darkMap: !lightMode });
 
 
   // #1812: read before the early return, so every render calls the same hooks.

@@ -8,13 +8,13 @@
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { lineKeyOf } from './dropGuard.js';
-import { calendarRowsAndChanges, dayNumber, runningServices, ymdOf } from './service-days/days.js';
+import { calendarRowsAndChanges, dayIndex, dayNumber, runningServices, ymdOf } from './service-days/days.js';
 
 /** Dates (YYYYMMDD) on which two or more timetables that replace each other all run, and what they add up to. */
 export interface StackedTimetables {
   dates: string[];
-  /** The service_ids and each one's trips, largest first. */
-  timetables: Array<{ id: string; trips: number }>;
+  /** The service_ids and each one's trips, largest first; `days`, the days of the week it normally runs (0 = Monday, CIV-6366). */
+  timetables: Array<{ id: string; trips: number; days?: number[] }>;
   /** Every trip the file runs on one of those dates, these timetables' and any other's; the most of any. */
   trips: number;
   /** The lines these timetables run, as the gate compares them. */
@@ -32,6 +32,8 @@ const MIN_TRIP_SHARE = 0.1;
 const MIN_DATES_APART = 3;
 /** At least this share of the smaller one's trips is on lines the larger runs too. */
 const MIN_SHARED_LINES = 0.5;
+/** CIV-6366: a day of the week a timetable normally runs is one it runs on at least this share of its most-run day's dates. */
+const NORMAL_DAY_SHARE = 0.5;
 
 /** The stacks on the read week's dates, one entry per set of timetables. A base service with an extra on top is none: the extra never runs alone. Pure. */
 export function stackedTimetables(input: {
@@ -65,7 +67,15 @@ export function stackedTimetables(input: {
   if (![...largeOn.values()].some(ids => ids.length > 1)) return [];
 
   const around: Array<Set<string>> = [];
-  for (let n = week[0] - LOOK_DAYS; n <= week[week.length - 1] + LOOK_DAYS; n++) around.push(new Set(runningOn(n)));
+  const firstAround = week[0] - LOOK_DAYS;
+  for (let n = firstAround; n <= week[week.length - 1] + LOOK_DAYS; n++) around.push(new Set(runningOn(n)));
+  /** The days of the week a timetable normally runs over the look-around dates (CIV-6366: the hold names it by them). */
+  const usualDays = (id: string): number[] => {
+    const byDay = [0, 0, 0, 0, 0, 0, 0];
+    around.forEach((on, i) => { if (on.has(id)) byDay[dayIndex(firstAround + i)]++; });
+    const most = Math.max(...byDay);
+    return byDay.flatMap((n, day) => (most > 0 && n >= most * NORMAL_DAY_SHARE ? [day] : []));
+  };
   const memo = new Map<string, boolean>();
   const replaceEachOther = (a: string, b: string): boolean => {
     const key = `${a}\t${b}`;
@@ -99,7 +109,7 @@ export function stackedTimetables(input: {
     }
     found.set(key, {
       dates: [ymdOf(n)],
-      timetables: stacked.map(id => ({ id, trips: trips(id) })).sort((a, b) => b.trips - a.trips || a.id.localeCompare(b.id)),
+      timetables: stacked.map(id => ({ id, trips: trips(id), days: usualDays(id) })).sort((a, b) => b.trips - a.trips || a.id.localeCompare(b.id)),
       trips: total,
       lines: [...new Set(stacked.flatMap(id => [...linesOf.get(id)!.keys()]))].sort(),
     });

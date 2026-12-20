@@ -266,13 +266,17 @@ export function parseHistoryUrlState(search: string | URLSearchParams): HistoryU
   };
 }
 
-/** URL params for History. `latestYear` is the default year, which is left out. */
-export function encodeHistoryUrlState(state: HistoryUrlState, latestYear: number): HistoryUrlParams {
+/**
+ * URL params for History. The year is always written, the newest one too (CIV-6394): the newest year moves when a new
+ * year of data arrives, so a link that left it out opened later on a different year, as a link without the map's day
+ * once did (#909).
+ */
+export function encodeHistoryUrlState(state: HistoryUrlState): HistoryUrlParams {
   const inAgency = state.agency != null;
   return {
     agency: state.agency,
     hroute: inAgency ? state.route : null,
-    year: inAgency && state.year > 0 && state.year !== latestYear ? String(state.year) : null,
+    year: inAgency && state.year > 0 ? String(state.year) : null,
     region: state.regions.length ? [...state.regions].sort().join(',') : null,
     rq: inAgency && state.routeQuery ? state.routeQuery : null,
     rmode: inAgency ? state.routeMode : null,

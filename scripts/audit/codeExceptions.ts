@@ -71,7 +71,6 @@ export const AGENCY_LIST_FILES: ReadonlySet<string> = new Set([
   "pipeline/build-pmtiles-incremental.ts",
   "pipeline/build-pmtiles.ts",
   "pipeline/discover-gaps.ts",
-  "pipeline/extract-go-stops.ts",
   "pipeline/find-mdb-feed.ts",
   "pipeline/gtfsArchivePath.ts",
   "pipeline/headway/windows.ts",

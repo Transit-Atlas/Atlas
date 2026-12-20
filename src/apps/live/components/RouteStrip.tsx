@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useId, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
-import { NO_READING_CSS } from '../../../styles';
+import { CURSOR_POINTER, NO_READING_CSS } from '../../../styles';
 import { useElementWidth } from '../../../hooks/useElementWidth';
 import DataTable from '../../../components/ui/DataTable';
 import { NARROW_PHONE_MEDIA_QUERY, useMediaQuery } from '../../../hooks/useMediaQuery';
@@ -240,14 +240,14 @@ export default function RouteStrip({ stops, modes = ['delay', 'bunching'], direc
                   // beside it gives way, so a long name slides back inside instead of running into the next column (CIV-910).
                   const gap = <span aria-hidden="true" style={{ flex: `0 1 ${Math.max(0, fromLeft ? bracketLeft : width - bracketRight)}px`, minWidth: 0 }} />;
                   const name = (
-                    <span className={`max-w-full text-xs font-bold text-[var(--text-primary)] ${fromLeft ? '' : 'text-right'} ${onSelectStretch ? 'pointer-events-auto cursor-pointer' : ''}`} style={{ flex: 'none' }} onPointerDown={pick}>
+                    <span className={`max-w-full text-xs font-bold text-[var(--text-primary)] ${fromLeft ? '' : 'text-right'} ${onSelectStretch ? `pointer-events-auto ${CURSOR_POINTER}` : ''}`} style={{ flex: 'none' }} onPointerDown={pick}>
                       {labels.includes(t.stretch.from) && labels.includes(t.stretch.to) ? t.stretch.label : `${t.stretch.label}: ${stretchLabel(stops[t.stretch.from].name, stops[t.stretch.to].name)}`}
                     </span>
                   );
                   return (
                     <>
                       <div
-                        className={`absolute ${onSelectStretch ? 'cursor-pointer' : 'pointer-events-none'}`}
+                        className={`absolute ${onSelectStretch ? CURSOR_POINTER : 'pointer-events-none'}`}
                         style={{ left: bracketLeft, width: bracketRight - bracketLeft, top: trackTop(k) + 4, height: MARK_H - 4 }}
                         onPointerDown={pick}
                       >

@@ -57,7 +57,7 @@ describe('every visit counter gets the cleaned address (CIV-6328)', () => {
 
   it('the address bar and a shared link keep the search', () => {
     expect(parseHistoryUrlState(window.location.search).routeQuery).toBe(TYPED);
-    expect(encodeHistoryUrlState(parseHistoryUrlState(window.location.search), 2026).rq).toBe(TYPED);
+    expect(encodeHistoryUrlState(parseHistoryUrlState(window.location.search)).rq).toBe(TYPED);
   });
 });
 
