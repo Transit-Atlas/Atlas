@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BOTTOM_SHEET_FIT_CONTENT, BOTTOM_SHEET_FRAME, BottomSheetHandle, bottomSheetBodyClass, bottomSheetFrameClass, useBottomSheet } from '../BottomSheet';
+import { BOTTOM_SHEET_FIT_CONTENT, BOTTOM_SHEET_FRAME, BottomSheetHandle, bottomSheetBodyClass, bottomSheetFrameClass, cardSheetSubject, useBottomSheet } from '../BottomSheet';
 
 function Sheet({ subject }: { subject: string }) {
   const { expanded, handle } = useBottomSheet(subject);
@@ -40,6 +40,24 @@ describe('BottomSheet (#1028 item 23)', () => {
     expect(result.current.expanded).toBe(true);
     rerender({ s: 'b' });
     expect(result.current.expanded).toBe(false);
+  });
+
+  // CIV-6212: an expanded stop card, then the same stop id at another agency: the new card opens short, as any new card does.
+  it('a stop with the same id at another agency opens short', () => {
+    const { result, rerender } = renderHook(({ s }) => useBottomSheet(s), { initialProps: { s: cardSheetSubject(null, 'ttc::123') } });
+    act(() => { result.current.handle.onPointerDown({ clientY: 10, currentTarget: {}, pointerId: 1 } as never); });
+    act(() => { result.current.handle.onPointerUp({ clientY: 10 } as never); });
+    expect(result.current.expanded).toBe(true);
+    rerender({ s: cardSheetSubject(null, 'go::123') });
+    expect(result.current.expanded).toBe(false);
+    expect(cardSheetSubject('ttc::504', 'ttc::123')).toBe('ttc::504');
+  });
+
+  it('the map\'s cards give the sheet the stop\'s agency and id, not the bare stop id', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/components/Interval/SidebarControls.tsx', 'utf8');
+    expect(src).toContain('useBottomSheet(sheetSubject)');
+    expect(src).toContain('const sheetSubject = cardSheetSubject(selectedRoute, currentStop ? selectedStop : null);');
   });
 
   it('a custom short height replaces the default', () => {
