@@ -7,6 +7,9 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
  * Inside a table cell or a footnote (copies item 8) the click stays here, so a clickable row does not navigate instead;
  * `align="right"` hangs the box from the figure's right edge, for a right-aligned figure column.
  */
+/** The least room a hint box keeps from the page's edge, in px (CIV-6399). */
+const HINT_EDGE_GAP = 8;
+
 export default function HintLabel({ hint, children, align = 'left' }: { hint: string; children: ReactNode; /** Which edge the box hangs from; right for a figure at a table's right side. */ align?: 'left' | 'right' }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -14,12 +17,26 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
   // it wraps on its own lines even inside a name set on one line (a tile's name is whitespace-nowrap, which it would inherit).
   const tip = useRef<HTMLSpanElement>(null);
   const [alignRight, setAlignRight] = useState(false);
+  // CIV-6399: whichever edge it hangs from, the box is then nudged back inside the page: a right-aligned hint at a phone's left
+  // side (the Live agency page's Late column at 390px) opened 42px past the left edge, its text cut off.
+  const [shift, setShift] = useState(0);
   useLayoutEffect(() => {
-    if (!open || !tip.current) { setAlignRight(false); return; }
+    if (!open || !tip.current) { setAlignRight(false); setShift(0); return; }
     const box = tip.current.parentElement?.closest('figure, section, main') ?? document.documentElement;
     const anchor = tip.current.parentElement!.getBoundingClientRect();
     setAlignRight(anchor.left + tip.current.offsetWidth > box.getBoundingClientRect().right);
   }, [open]);
+  useLayoutEffect(() => {
+    const el = tip.current;
+    const page = document.documentElement.clientWidth;
+    if (!open || !el || !page) return;
+    // Measured where it hangs on its own, without the last nudge.
+    const before = el.style.transform;
+    el.style.transform = '';
+    const { left, right } = el.getBoundingClientRect();
+    el.style.transform = before;
+    setShift(left < HINT_EDGE_GAP ? HINT_EDGE_GAP - left : right > page - HINT_EDGE_GAP ? Math.max(HINT_EDGE_GAP - left, page - HINT_EDGE_GAP - right) : 0);
+  }, [open, alignRight]);
   return (
     <span className="relative inline-block" onPointerEnter={e => { if (e.pointerType !== 'touch') setOpen(true); }} onPointerLeave={e => { if (e.pointerType !== 'touch') setOpen(false); }}>
       <button
@@ -34,7 +51,7 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
         {children}
       </button>
       {open && (
-        <span ref={tip} id={id} role="tooltip" className={`absolute ${align === 'right' || alignRight ? 'right-0' : 'left-0'} top-full z-20 mt-1 block w-56 max-w-[calc(100vw-2rem)] whitespace-normal break-words rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]`}>
+        <span ref={tip} id={id} role="tooltip" style={shift ? { transform: `translateX(${shift}px)` } : undefined} className={`absolute ${align === 'right' || alignRight ? 'right-0' : 'left-0'} top-full z-20 mt-1 block w-56 max-w-[calc(100vw-2rem)] whitespace-normal break-words rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]`}>
           {hint}
         </span>
       )}
