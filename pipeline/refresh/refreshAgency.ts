@@ -325,7 +325,7 @@ export async function refreshAgency(
   const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd: expiryToday });
   // The end this refresh records (#1304): an expired feed is refused here and keeps its live file.
   const serviceEnd = refreshedFeedExpiry({ feedExpiry, peekedExpiry, todayYmd: todayUtcIsoDate(), calendarExpiry: keptCalendarExpiry, calendarOnlyEnd });
-  const service: ServiceWindow = { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: weekdayServicesWithoutTrips(await readFeedTables(buf), expiryToday) };
+  const service: ServiceWindow = { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, feedInfoEnd: feedExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: weekdayServicesWithoutTrips(await readFeedTables(buf), expiryToday) };
   let agencyFlags = await evaluateRun({
     candidates: [{
       slug: agency.slug,

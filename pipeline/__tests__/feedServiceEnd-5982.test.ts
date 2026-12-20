@@ -3,6 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { feedServiceEnd, isFeedExpired, isPlaceholderFeedEnd, recordedFeedExpiry } from '../refreshMeta';
 import { feedDateRefusal } from '../archiveSelection';
+import { applyOverrides, evaluateAgency, type ArtifactSummary } from '../releaseDiff.js';
+
+const summary = (routes: number, hash: string): ArtifactSummary => ({ counts: { stops: 20, stopPoints: 20, routes, lines: routes }, modes: ['Bus'], contentHash: hash, routeSignatures: [], weekdayHeadways: {}, weekdayTiers: {}, weekdayDirectionHeadway: {}, centroid: null } as ArtifactSummary);
+const gate = (live: ArtifactSummary, next: ArtifactSummary, feedInfoEnd: string) =>
+  evaluateAgency({ slug: 'simi-valley', live, next, service: { end: '20281220', calendarEnd: '20301231', feedInfoEnd } }, [], today);
 
 // CIV-5982: the daily check and the rebuild read one end date from a zip; where feed_info and the calendars disagree,
 // the service the calendars' trips run wins (accuracy first).
@@ -39,5 +44,15 @@ describe('one feed end reading (CIV-5982)', () => {
     expect(src).not.toMatch(/isFeedExpired\(peekedExpiry,/);
     expect(src).not.toMatch(/shouldSkipAllExpiredFeeds\(\s*\[peekedExpiry,/);
     expect(recordedFeedExpiry('20261126', '20320103', today, '20320103')).toBe(feedServiceEnd({ feedInfoEnd: '20261126', feedExpiry: '20320103', calendarOnlyEnd: '20320103' }, today));
+  });
+
+  it('still holds a passed feed_info end under a placeholder calendar at the gate, so nothing publishes without a look', () => {
+    const live = summary(1, 'old'); const next = summary(3, 'new');
+    const held = gate(live, next, '20230601');
+    expect(held.some(f => f.flag === 'expired' && f.level === 'red')).toBe(true);
+    expect(applyOverrides(held, { allowDrop: false, allow: [] }).blocked).toContain('simi-valley');
+    // Output equal to live, or a feed_info end still to come, is no new reading to hold.
+    expect(gate(live, live, '20230601').some(f => f.level === 'red')).toBe(false);
+    expect(gate(live, next, '20270601').some(f => f.flag === 'expired')).toBe(false);
   });
 });
