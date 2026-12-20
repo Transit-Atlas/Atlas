@@ -12,6 +12,14 @@ type Viewport = ReturnType<typeof useViewport>;
 
 type Feeds = ReturnType<typeof useLiveFeeds>;
 
+/** Whether an agency's first poll has answered: with its vehicles, or with a failed poll. */
+export const feedAnswered = (slug: string, vehiclesBySlug: Feeds['vehiclesBySlug'], errorBySlug: Feeds['errorBySlug']): boolean =>
+  vehiclesBySlug[slug] != null || errorBySlug[slug] != null;
+
+/** CIV-6440: whether any of these agencies is still waiting for its first poll, so its routes aren't in the list yet. */
+export const anyFeedUnanswered = (slugs: readonly string[], vehiclesBySlug: Feeds['vehiclesBySlug'], errorBySlug: Feeds['errorBySlug']): boolean =>
+  slugs.some(slug => !feedAnswered(slug, vehiclesBySlug, errorBySlug));
+
 /**
  * CIV-2084: each of these agencies as last polled (its newest vehicle report, or a failed poll), handed to the map's status
  * pill, for Live and Studio's Live page alike (CIV-5999). An agency whose first poll hasn't answered yet is left out until it does.
@@ -19,7 +27,7 @@ type Feeds = ReturnType<typeof useLiveFeeds>;
 export function useStatusFeeds(active: boolean, agencies: Agency[], slugs: readonly string[], vehiclesBySlug: Feeds['vehiclesBySlug'], errorBySlug: Feeds['errorBySlug']) {
   const { setFeeds } = useLiveFeedsDown();
   const statusFeeds = useMemo<LiveAgencyFeed[] | null>(() => (!active ? null : slugs
-    .filter(slug => vehiclesBySlug[slug] != null || errorBySlug[slug] != null)
+    .filter(slug => feedAnswered(slug, vehiclesBySlug, errorBySlug))
     .map(slug => ({ slug, name: agencyNameBySlug(agencies, slug), newestSec: newestReportSec(vehiclesBySlug[slug] ?? []), failed: errorBySlug[slug] != null }))),
   [active, slugs, vehiclesBySlug, errorBySlug, agencies]);
   useEffect(() => { setFeeds(statusFeeds); }, [statusFeeds, setFeeds]);

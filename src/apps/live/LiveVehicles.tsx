@@ -34,7 +34,7 @@ import { useLiveStatusList } from './liveVehicles/useLiveStatusList';
 import { useLiveRouteCard } from './liveVehicles/useLiveRouteCard';
 import { useLiveMapOverlay } from './liveVehicles/useLiveMapOverlay';
 import { useLiveSelectionState } from './liveVehicles/useLiveSelectionState';
-import { useLiveFeedStatus } from './liveVehicles/useLiveFeedStatus';
+import { anyFeedUnanswered, useLiveFeedStatus } from './liveVehicles/useLiveFeedStatus';
 import { useLiveResolvedVehicles } from './liveVehicles/useLiveResolvedVehicles';
 import { useLiveMapActions } from './liveVehicles/useLiveMapActions';
 import { useLiveRouteList } from './liveVehicles/useLiveRouteList';
@@ -140,6 +140,9 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const foundVehicles = useVehiclesByNumber(allVehicles, query);
   const totalVehicles = allVehicles.length;
   const hasAnyError = errors.length > 0 && totalVehicles === 0;
+  // CIV-6440: an agency in view whose first poll hasn't answered has no routes in the list yet, so the list shows the shared
+  // loading state, never "No routes match your search." or nothing running, until every one has answered.
+  const routesLoading = isLoading || anyFeedUnanswered(visibleSlugs, vehiclesBySlug, errorBySlug);
   const { liveStatusFeeds, liveListOpen, liveListRef } = useLiveStatusList(active, hasAnyError, nextPollAt);
 
   const liveCard = useLiveRouteCard(selectedGroup, selectedRoute, routeLayer, agencies);
@@ -387,7 +390,9 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
               // Retrying in 12s"; the panel adds no second line saying the same.
               null
             ) : displayedRouteGroups.length === 0 && routeGroups.length === 0 ? (
-              query ? (
+              routesLoading ? (
+                <PanelEmpty kind="loading">{loadingText('live vehicles')}</PanelEmpty>
+              ) : query ? (
                 <PanelEmpty>{LIVE_NO_ROUTE_MATCHES}</PanelEmpty>
               ) : (
                 <LiveNothingActive monitoredRoutes={monitoredRoutes} onInfoOpen={onInfoOpen} />

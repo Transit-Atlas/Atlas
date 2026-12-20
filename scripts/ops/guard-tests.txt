@@ -361,6 +361,7 @@ src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts
 src/apps/live/components/__tests__/noReplacementBusesNotice.test.ts
 src/apps/live/liveVehicles/__tests__/openDestinationKeepsRest-1918.test.tsx
+src/apps/live/liveVehicles/__tests__/searchWhileLoading-6440.test.ts
 src/apps/studio/__tests__/agencyCardOnce-5554.test.ts
 src/apps/studio/__tests__/fleetNowPanel.test.tsx
 src/apps/studio/__tests__/liveVehiclesOnlyPanel.test.ts
