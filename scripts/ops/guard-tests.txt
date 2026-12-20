@@ -145,6 +145,7 @@ scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/botPrStub-6044.test.ts
+scripts/__tests__/changelogUnreleased-6341.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/ciSupersededRuns-6187.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
