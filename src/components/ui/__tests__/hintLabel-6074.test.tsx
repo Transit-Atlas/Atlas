@@ -36,6 +36,16 @@ describe('a dotted label shows its explanation (CIV-6074)', () => {
     fireEvent.click(button);
     expect(isOpen()).toBe(true);
   });
+  // CIV-6105 round 3: a tile's name is set on one line (whitespace-nowrap); its explanation wrapped nowhere and ran past
+  // its box. The box wraps its own text and never runs wider than the page.
+  it('wraps its explanation inside a box no wider than the page', () => {
+    render(<div className="whitespace-nowrap"><HintLabel hint="Why">Name</HintLabel></div>);
+    fireEvent.focus(screen.getByRole('button', { name: 'Name' }));
+    const tip = screen.getByRole('tooltip');
+    expect(tip.className).toContain('whitespace-normal');
+    expect(tip.className).toContain('break-words');
+    expect(tip.className).toContain('max-w-[calc(100vw-2rem)]');
+  });
   it('inside a clickable row a click opens the box here and never reaches the row, with the box at the right edge (copies item 8)', () => {
     const row = vi.fn();
     render(<div onClick={row}><table><tbody><tr><td><HintLabel hint="Why" align="right">12%</HintLabel></td></tr></tbody></table></div>);

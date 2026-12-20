@@ -65,6 +65,7 @@ jobs:
         env:
           QUESTIONS: ${{ inputs.questions || '38' }}
           MODEL: ${{ inputs.model || 'sonnet' }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend.jsonl
         run: python3 mcp/weekly-bank.py run --out "$RUNNER_TEMP/bank" --n "$QUESTIONS" --model "$MODEL"
       - name: Keep the full log
         if: ${{ !cancelled() && steps.key.outputs.ok == 'true' }}
@@ -75,6 +76,13 @@ jobs:
             ${{ runner.temp }}/bank/log.jsonl
             ${{ runner.temp }}/bank/summary.json
           retention-days: 90
+      - name: Record API spend
+        if: ${{ !cancelled() && steps.key.outputs.ok == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend.jsonl
       # The score history lives as comments on one tracking issue, so the run never writes to the repo. A drop (5 or more
       # points under the last 4 weeks' median, or any Core 12 fail) opens or comments one issue; a good week closes it.
       - name: Record the score and report a drop

@@ -1,6 +1,7 @@
 /**
  * CIV-6006: the Build stats page's scheduled job on this Mac. Nobody starts it: macOS (launchd) runs it every BUILD_STATS_EVERY_HOURS, at
- * login, and once on waking if a run was missed. The chat logs it counts exist only here, so it can't be a cloud job. Counts only.
+ * login, and once on waking if a run was missed. CIV-6105: at set clock times (BUILD_STATS_RUN_HOURS), not a 24-hour interval: the interval
+ * counts only time awake, so a Mac that sleeps most nights ran it 2 days late (Dec 18 to Dec 20). The chat logs it counts exist only here, so it can't be a cloud job. Counts only.
  *   npx tsx scripts/ops/save-build-stats.ts              counts the logs and saves ~/.atlas/build-stats.json
  *   npx tsx scripts/ops/save-build-stats.ts --install    sets up the job (run once, from the main checkout)
  *   npx tsx scripts/ops/save-build-stats.ts --uninstall  removes it
@@ -15,6 +16,9 @@ import { BUILD_STATS_EVERY_HOURS } from '../../shared/buildStats';
 
 export const JOB_LABEL = 'fyi.transitatlas.build-stats';
 
+/** The clock hours the job runs at, every BUILD_STATS_EVERY_HOURS from 3 AM; a slot missed asleep runs once on waking. */
+export const BUILD_STATS_RUN_HOURS: readonly number[] = Array.from({ length: Math.max(1, Math.floor(24 / BUILD_STATS_EVERY_HOURS)) }, (_, i) => (3 + i * BUILD_STATS_EVERY_HOURS) % 24);
+
 /** The job's launchd file: this checkout's own script, at the lowest priority, with Homebrew's node on its path. */
 export function jobPlist(repo: string, home: string): string {
   const text = (s: string) => `<string>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</string>`;
@@ -26,7 +30,7 @@ export function jobPlist(repo: string, home: string): string {
   <key>WorkingDirectory</key>${text(repo)}
   <key>EnvironmentVariables</key><dict><key>PATH</key>${text('/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin')}</dict>
   <key>RunAtLoad</key><true/>
-  <key>StartInterval</key><integer>${BUILD_STATS_EVERY_HOURS * 3600}</integer>
+  <key>StartCalendarInterval</key><array>${BUILD_STATS_RUN_HOURS.map(h => `<dict><key>Hour</key><integer>${h}</integer><key>Minute</key><integer>0</integer></dict>`).join('')}</array>
   <key>ProcessType</key><string>Background</string>
   <key>Nice</key><integer>15</integer>
   <key>LowPriorityIO</key><true/>
