@@ -9,9 +9,7 @@
     42.733,
     -84.556
   ],
-  "feedUrl": "http://developers.cata.org/gtfsdownload.ashx?data=base",
-  "feedApiKeyEnvVar": "CATA_LANSING_API_KEY",
-  "feedApiKeyParam": "key",
+  "feedUrl": "https://www.cata.org/GTFS/google_transit.zip",
   "lastFeedExpiry": "20261220",
   "lastFeedVersion": "26-06 (Aug24-Dec20)_20260917",
   "lastRefreshedAt": "2026-11-02",
