@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { evaluateAgency, type ArtifactSummary } from '../releaseDiff.js';
 import { lastOrdinaryWeek } from '../serviceWeekKey.js';
-import { keptOnUnusualWeek, rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
+import { endedLiveCopy, keptOnUnusualWeek, rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
 
 const um = { liveUnusual: 'break' as const, ends: ['20270102'], todayYmd: '20270104', sameFile: true };
 
@@ -71,5 +71,21 @@ describe('a rehearsed failed download', () => {
     expect([rehearsesFailedDownload('guelph'), rehearsesFailedDownload('um-transit'), rehearsesFailedDownload('stm')]).toEqual([true, true, false]);
     vi.stubEnv('ATLAS_NO_WRITE', '');
     expect(rehearsesFailedDownload('guelph')).toBe(false);
+  });
+});
+
+// CIV-6242: a download that fails on January 4 must not leave a holiday map up when its own file has ended (the
+// University of Michigan at 204 weekday trips instead of its usual 1,676): the archived file it was built from stands in.
+describe('a failed download on a holiday map', () => {
+  const copy = Buffer.from('zip');
+  const base = { lastRawArchiveKey: 'gtfs/archive/umich/raw-abc.zip', todayYmd: '20270104', getArchive: async () => copy };
+  it('reads the live map\'s own file where it has ended', async () => {
+    expect(await endedLiveCopy({ ...base, liveUnusual: 'holiday', expiryOf: async () => '20270102' })).toEqual({ buf: copy, expiry: '20270102', key: base.lastRawArchiveKey });
+  });
+  it('not where the map is an ordinary week, the file runs on, or the copy is missing', async () => {
+    expect(await endedLiveCopy({ ...base, liveUnusual: null, expiryOf: async () => '20270102' })).toBeNull();
+    expect(await endedLiveCopy({ ...base, liveUnusual: 'break', expiryOf: async () => '20270301' })).toBeNull();
+    expect(await endedLiveCopy({ ...base, liveUnusual: 'holiday', getArchive: async () => null, expiryOf: async () => '20270102' })).toBeNull();
+    expect(await endedLiveCopy({ ...base, liveUnusual: 'holiday', lastRawArchiveKey: null, expiryOf: async () => '20270102' })).toBeNull();
   });
 });

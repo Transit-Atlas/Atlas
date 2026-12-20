@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Agencies go back to their usual week after the holidays even when no new timetable comes**: one whose timetable ended during a holiday or break week kept that thin week on the map, labelled as ordinary service (University of Michigan: 204 weekday trips instead of about 1,676); it now shows its last usual week and says the timetable has ended.
 - **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
 - **A shared stretch no longer stops partway along the map's frequency filter**: Metro Transit's 54 ended short of downtown Saint Paul at every 15 on weekday evenings, because one long wait at the end of the evening was counted at some stops and not at others.
 - **The Settings button stays put when you leave Studio for the map**: it used to blink out and back because each screen drew its own copy; now one button stays while the chips around it fold.

@@ -1,7 +1,7 @@
 /** Refresh of one agency: fetch, gate, write artifacts and metadata (CIV-4131, split out of refresh.ts). */
 import { pipelineRunDateYmd } from '../pipelineTimeZone.js';
 import '../loadEnv.js';
-import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
+import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, r2GetArchiveBuffer, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
 import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
@@ -32,7 +32,7 @@ import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
-import { rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
+import { endedLiveCopy, rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
 import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
 import { newestArchivedRawKey, sameSeasonCheck } from './sameSeason.js';
@@ -73,7 +73,23 @@ export async function refreshAgency(
   let buf = picked.buf;
   let peekedExpiry = picked.peekedExpiry;
   let peekedVersion = picked.peekedVersion;
-  const selectedCandidate = picked.selectedCandidate;
+  let selectedCandidate = picked.selectedCandidate;
+  // CIV-6242: a failed download on a holiday or break map whose own file has ended reads that archived file instead.
+  if (!buf || !selectedCandidate) {
+    const copy = await endedLiveCopy({
+      liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
+      lastRawArchiveKey: agency.lastRawArchiveKey,
+      todayYmd: expiryToday,
+      getArchive: r2GetArchiveBuffer,
+      expiryOf: async b => (await peekFeedInfo(b)).feedExpiry ?? null,
+    });
+    if (copy) {
+      writeLog(`\n  [warn] download unavailable (${picked.firstCandidateError?.message ?? 'no usable source'}); its live holiday or break map's own file ended ${copy.expiry}, read from ${copy.key}\n`);
+      buf = copy.buf;
+      peekedExpiry = copy.expiry;
+      selectedCandidate = { kind: 'kept-copy', url: agency.feedUrl ?? copy.key };
+    }
+  }
   const firstCandidateError = picked.firstCandidateError;
 
   if (!buf || !selectedCandidate) {

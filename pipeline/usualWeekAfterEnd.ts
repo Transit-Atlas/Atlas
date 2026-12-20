@@ -42,3 +42,24 @@ export async function keptOnUnusualWeek(
   }
   return lines;
 }
+
+/**
+ * CIV-6242: a download that fails leaves the agency on its last map. Where that map is a holiday or break week and its
+ * own file (the copy the refresh archived when it built it) has ended, that copy stands in for the download, so the
+ * usual week is put back all the same (restoresUsualWeek). Null where the live map is an ordinary week, the copy can't be
+ * read, or it has not ended.
+ */
+export async function endedLiveCopy(opts: {
+  liveUnusual: 'holiday' | 'break' | null | undefined;
+  lastRawArchiveKey: string | null | undefined;
+  todayYmd: string;
+  getArchive: (key: string) => Promise<Buffer | null>;
+  expiryOf: (buf: Buffer) => Promise<string | null>;
+}): Promise<{ buf: Buffer; expiry: string; key: string } | null> {
+  if (!opts.liveUnusual || !opts.lastRawArchiveKey) return null;
+  const buf = await opts.getArchive(opts.lastRawArchiveKey).catch(() => null);
+  if (!buf) return null;
+  const expiry = await opts.expiryOf(buf).catch(() => null);
+  if (!expiry || !/^\d{8}$/.test(expiry) || expiry >= opts.todayYmd) return null;
+  return { buf, expiry, key: opts.lastRawArchiveKey };
+}

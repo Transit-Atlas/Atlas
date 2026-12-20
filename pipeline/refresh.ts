@@ -156,7 +156,7 @@ async function main() {
       if (result.refused) refused.push(agency.slug);
       if (result.noUsableSource) noUsableSource.push(`${agency.slug}: ${result.noUsableSource}`);
       // #2414: the source kind is this run's whenever some source was usable.
-      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(`${agency.slug}: timetable that started ${heldStart} (${summary})`);
+      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(heldStart ? `${agency.slug}: timetable that started ${heldStart} (${summary})` : `${agency.slug}: its ended file, read again for its usual week after a holiday or break week (CIV-6242; ${summary})`);
       if (!result.processed && (result.stale || result.refused)) kept.push({ slug: agency.slug, why: summary });
       refreshStatuses[agency.slug] = result.processed ? 'processed' : result.stale ? 'stale' : result.refused ? 'refused' : 'unchanged';
       // CIV-533: a feed this run did not process (unchanged, stale, refused) keeps its measured rating,
