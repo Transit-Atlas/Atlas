@@ -24,6 +24,7 @@ import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, r
 import { store } from './state';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cutList } from '../listCut.js';
+import { matchedStopsOf } from '../matchedStops.js';
 
 type StopRowBranch = ReturnType<typeof buildStopRoutes>[number]['branches'][number];
 /**
@@ -324,8 +325,6 @@ const withoutSide = (name: string) => name.replace(/\s+(north|south|east|west|n|
 
 /** How many different stop names a place may match before stopFrequency asks which one is meant. */
 const STOP_CHOICES_SHOWN = 8;
-/** CIV-6396: the stops a place matched, cut to eight, saying how many more there are (they are read too). */
-export const matchedStopsOf = (seeds: ReadonlyArray<{ name: string }>) => { const cut = cutList([...new Set(seeds.map(s => s.name))], 8); return { matchedStops: cut.rows, ...(cut.truncated ? { matchedStopsMore: MCP_ANSWER_NOTES.matchedStopsMore(cut.leftOut) } : {}) }; };
 /** CIV-6396: the other stops named alike, cut to STOP_CHOICES_SHOWN, with how many more there are when the cut leaves some out. */
 const alsoNamedOf = (names: readonly string[]) => { const cut = cutList(names, STOP_CHOICES_SHOWN); return { alsoNamed: cut.rows, ...(cut.truncated ? { alsoNamedMore: cut.leftOut } : {}) }; };
 

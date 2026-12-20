@@ -15,6 +15,7 @@ import { ON_DEMAND_NOT_MAPPED } from '../shared/onDemandCoverage';
 import * as data from './atlasData';
 import { cutList, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { matchedStopsOf } from './matchedStops.js';
 import { inputError } from '../shared/mcpInputError';
 
 // The beta bucket's release, beta-only services included and each answer marked as beta (manager, 2026-11-21, option 1:
@@ -271,7 +272,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     const others = nearOnce.length ? [...new Set(zones.map(areaName))].filter(n => !shown.has(n)) : [];
     const nearNote = sharedHoursNote(nearOnce.map(({ f }) => zoneText(service, areaName(f))));
     return {
-      ...base, place, ...data.matchedStopsOf(seeds), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
+      ...base, place, ...matchedStopsOf(seeds), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
       ...(nearCut.truncated ? { more: `${nearCut.leftOut} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
       ...(nearNote ? { hoursNote: nearNote, ...holidayHoursNote(nearNote) } : {}),
       zones: withoutSharedNote(nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })), nearNote),
