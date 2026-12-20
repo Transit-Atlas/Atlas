@@ -757,7 +757,7 @@
     "shared/routeCardMapStop.ts": 50,
     "shared/routeCardModel.ts": 445,
     "shared/routeCardNotices.ts": 395,
-    "shared/routeCardRoute.ts": 91,
+    "shared/routeCardRoute.ts": 89,
     "shared/routeCardRowHelpers.ts": 104,
     "shared/routeCardRowTypes.ts": 126,
     "shared/routeCardRowValue.ts": 306,

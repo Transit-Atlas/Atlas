@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
 - **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
+- **A route card opens sooner on big networks**: it copied every route of the agency before picking the one opened (all of Toronto, several times over), and now picks first, with the same card.
 - **A shared stretch no longer stops partway along the map's frequency filter**: Metro Transit's 54 ended short of downtown Saint Paul at every 15 on weekday evenings, because one long wait at the end of the evening was counted at some stops and not at others.
 - **The Settings button stays put when you leave Studio for the map**: it used to blink out and back because each screen drew its own copy; now one button stays while the chips around it fold.
 - **The map's Day reads the agency's day while Time is on Now**: it took your own day, so a viewer ahead of the agency saw the wrong day's service beside the agency's time of day, a page left open kept yesterday's day past 6 AM, and a first visit on a Saturday kept opening on Saturday service.
