@@ -17,7 +17,8 @@ import { useStudioTimeSetting, type StudioTime } from './useStudioTime';
 import { LIVE_BAND_KEYS, livePeriodChoices, useLiveBand, type LiveBandSetting } from '../live/components/liveBandNow';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import WidgetPanel from '../live/components/tool/WidgetPanel';
-import { useLiveBody } from '../live/components/tool/useLiveBody';
+import { studioScope, useLiveBody } from '../live/components/tool/useLiveBody';
+import { StudioStopCard } from './StudioStopCard';
 import { SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
 import { AgencyCard } from '../../components/Interval/AgencyCard';
 import { NO_LIST_FILTERS } from '../../components/Interval/agencyCard/agencyRoutes';
@@ -207,6 +208,8 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     </>
   ), [m.dataDates, m.dataRoute, shownMeasure, measureOptions]);
   const onPick = useMemo(() => (p: MapPick | null) => onMapPick.current(p), []);
+  // CIV-6285: a picked stop opens the main map's stop card in the panel, so the map shows no small card of its own for it.
+  const stopPick = pick?.kind === 'stop' ? pick.stopId : null;
   // Studio's frame owns where the map is framed (CIV-1925); Live only says when what it draws is still loading.
   const { frameKey, framedMemory, holdFrame } = useStudioMapFrame(m.frameKey !== (route ? `route-${route}` : 'network-all'));
   // CIV-6108: the opened route's drawn lines (the shown direction and its stops), for the shared on-screen check.
@@ -215,8 +218,8 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // CIV-6300: what the map's key explains. With no view picked each line takes its main-map frequency colour (CIV-2191); a measure has colours of its own.
   const lineColours = frequencyOn ? 'frequencyNow' : measure ? null : 'frequency';
   useEffect(() => {
-    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, lineColours, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
-  }, [setOverlay, mapModel, measure, lineColours, m.heat, pick, onPick, closeLists, m.anchor, m.card, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
+    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, lineColours, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: stopPick ? null : m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
+  }, [setOverlay, mapModel, measure, lineColours, m.heat, pick, onPick, closeLists, m.anchor, m.card, stopPick, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
 
   const directionMenu: StudioMenu | null = route && m.v3 && m.ids.length > 1
@@ -281,7 +284,20 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     <>
       <StudioChips container={headerPortal} menus={menus} />
       <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch live={live} agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={openNumber} frameStyle={frameStyle} />}>
-      {route && label ? (
+      {stopPick ? (
+        <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName}>
+          <PanelBody className="px-4 pt-4 pb-2">
+            <SidebarCardShell>
+              <StudioStopCard
+                slug={slug} stopId={stopPick} geo={geo} agencies={agencies} day={liveAgencyDayHour(slug).day} period={band}
+                recorded={m.stopGroups} recordedPeriod={studioScope(band)}
+                back={{ to: route && label ? label.text : agencyName, onClick: () => setPick(null) }}
+                onRoutePick={n => { setPick(null); openNumber(n); }}
+              />
+            </SidebarCardShell>
+          </PanelBody>
+        </StudioPanel>
+      ) : route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
