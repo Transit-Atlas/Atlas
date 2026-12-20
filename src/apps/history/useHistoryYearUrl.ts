@@ -38,8 +38,7 @@ export function useHistoryYearUrl({ active, historyData, openAgency, openAgencyH
   }, [selectedSlug, availableYears, historyData, openAgency, pendingUrlYearRef, setSelectedYear]);
 
   // Keep the URL in step so the page link reproduces this view. Waits for the data so the
-  // linked values (and the default year, the newest one) are known before anything is rewritten.
-  const latestYear = availableYears.length ? availableYears[availableYears.length - 1] : 0;
+  // linked values are known before anything is rewritten.
   const regionList = useMemo(() => [...regionFilter].sort(), [regionFilter]);
   useEffect(() => {
     if (!active || historyData === null) return;
@@ -50,7 +49,7 @@ export function useHistoryYearUrl({ active, historyData, openAgency, openAgencyH
       regions: regionList,
       routeQuery,
       routeMode: activeFilter,
-    }, latestYear));
-  }, [active, historyData, selectedSlug, selectedRouteShortName, selectedYear, latestYear, regionList, routeQuery, activeFilter, pendingUrlYearRef]);
+    }));
+  }, [active, historyData, selectedSlug, selectedRouteShortName, selectedYear, regionList, routeQuery, activeFilter, pendingUrlYearRef]);
   return availableYears;
 }
