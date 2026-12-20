@@ -1,6 +1,6 @@
 import type { HeadwayByHour, PeriodGapSpread, PeriodTopGaps, RouteDepartureSpan } from '../../shared/routeProperties.js';
 import { median } from '../../shared/segmentStats.js';
-import { PERIOD_MINUTES as PERIODS, SPARKLINE_HOURS, type HeadwayByHourMaxGap, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodRange, type PeriodKey } from '../../shared/config.js';
+import { MINUTES_PER_DAY, PERIOD_MINUTES as PERIODS, SPARKLINE_HOURS, type HeadwayByHourMaxGap, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodRange, type PeriodKey } from '../../shared/config.js';
 import { LONE_PAIR_MAX_MINUTES, MIN_SCHEDULE_DEPARTURES, RANGE_HOLE_MIN_EXTRA_MINUTES, RANGE_HOLE_MIN_GAPS, RANGE_HOLE_MIN_RATIO } from '../../shared/rules/frequency.js';
 import { adaptiveMedianHeadwayInWindow, clockMinute, departuresInWindow, forCrossMidnightWindow, medianHeadwayInWindow, oncePerClockMinute, withNextMorning } from './windows.js';
 import { isSteadyPeriodGaps, isSustainedHeadway, periodHeadwayInWindow } from './sustained.js';
@@ -54,10 +54,19 @@ export function computePeriodCoverageHeadways(departureTimes: number[], windows:
  */
 export function computePeriodMaxGaps(departureTimes: number[]): HeadwayByPeriodMaxGap {
   const result: HeadwayByPeriodMaxGap = {};
+  // CIV-6385: the day's times, once each, in order, for a period ending before or after midnight (forCrossMidnightWindow
+  // adds the next night only past midnight): two lists at most, each built once instead of once per period.
+  const lists = new Map<boolean, number[]>();
+  const timesFor = (end: number): number[] => {
+    const late = end > MINUTES_PER_DAY;
+    let list = lists.get(late);
+    if (!list) { list = oncePerClockMinute([...new Set(forCrossMidnightWindow(departureTimes, end))].sort((a, b) => a - b)); lists.set(late, list); }
+    return list;
+  };
   for (const [key, { start, end }] of Object.entries(PERIODS) as [PeriodKey, { start: number; end: number }][]) {
     // CIV-4876: the shared cleaning step (one departure per clock minute, as departuresInWindow). The Overnight
     // start-up rule stays out: a night gap ends when the first morning bus comes (accuracy first, 2026-12-09).
-    const times = oncePerClockMinute([...new Set(forCrossMidnightWindow(departureTimes, end))].sort((a, b) => a - b));
+    const times = timesFor(end);
     let maxGap: number | null = null;
     let gaps = 0;
     let onlyGapInside = false;
