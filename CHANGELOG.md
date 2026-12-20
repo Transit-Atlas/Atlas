@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The map no longer draws a route's line in a part of the day when none of its trips run then**: Spokane 6's early-morning "Downtown Spokane Only" trips drew a grey line over the every-30 route at midday, the same rule the route card already uses to hide that row.
 - **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
 - **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
 - **A shared stretch no longer stops partway along the map's frequency filter**: Metro Transit's 54 ended short of downtown Saint Paul at every 15 on weekday evenings, because one long wait at the end of the evening was counted at some stops and not at others.
