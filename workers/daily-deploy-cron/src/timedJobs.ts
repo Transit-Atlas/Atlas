@@ -35,6 +35,8 @@ export const TIMED_JOBS: readonly TimedJob[] = [
   // `scheduled`: the 14:xx and 19:xx runs are backups that skip once the day's refresh succeeded (CIV-2177), and Studio's
   // runs keep the STUDIO_LIVE_DAILY switch, as the schedule did. Studio runs after the Live report it reads.
   { workflow: 'studio-live-refresh.yml', inputs: { mode: 'publish', scheduled: 'true' }, minute: 50, hours: [11, 14, 19] },
+  // CIV-5823: the lasting trip record for the agencies the TTC's own refresh does not cover; writes only while LIVE_TRIP_RECORD_WRITES is on.
+  { workflow: 'live-trip-record.yml', inputs: { mode: 'write', scheduled: 'true' }, minute: 5, hours: [13] },
   { workflow: 'daily-feed-check.yml', inputs: REAL, minute: 5, hours: [14] },
   { workflow: 'data-landed-check.yml', minute: 35, hours: [15] },
   // Mondays
