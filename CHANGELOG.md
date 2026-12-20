@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **History no longer lists an agency Atlas has removed**: South Portland, folded into Portland's METRO as a duplicate, stayed in History as its own agency because its old readings were still saved.
+- **A route card opens sooner on big networks**: it copied every route of the agency before picking the one opened (all of Toronto, several times over), and now picks first, with the same card.
+- **A Live route card left open moves on with the clock**: its headways and part of the day used to stay on the period it was opened in while its "Right now" rows moved on, so at 6 AM it could pair morning rush rows with a late-night headway.
+- **Live report titles match the map's route cards everywhere**: Burlington's routes and YRT's Viva lines were titled differently on their Live reports than on the map, because the report guessed the number and name from its title text.
+- **History shows only the chosen year's lines for every agency**: for some agencies, today's whole network was drawn over the past year.
+- **A schedule whose stated end date has passed but whose timetable keeps running no longer reads as ended**: Atlas reads it as having no end date, so the daily feed check and the rebuild agree (Carson Circuit).
 
 ### Map and route behavior
 
