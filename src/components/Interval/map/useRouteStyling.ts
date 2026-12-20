@@ -10,7 +10,8 @@ import { tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr } from '../../../../s
 import { buildFocusCase, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
 import { selectedRouteFadeMatch, studioAgencyFocus } from './selectedRouteFadeMatch';
-import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedSharedStretchRoutes, type computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
+import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
+import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedSharedStretchRoutes } from '../../../../shared/frequencySegmentFilters';
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
 import type { OnDemandFocusTarget } from './onDemandFocus';
 import { FEATURES } from '../../../../shared/config';
