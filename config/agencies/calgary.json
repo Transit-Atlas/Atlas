@@ -27,7 +27,10 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-712/latest.zip",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Calgary, Alberta"
+    "Calgary, Alberta",
+    "Chestermere, Alberta",
+    "Tsuu T'ina Nation 145, Alberta",
+    "Airdrie, Alberta"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

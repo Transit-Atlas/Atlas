@@ -24,7 +24,16 @@
   "lastFeedVersion": "S1000532--",
   "lastRefreshedAt": "2026-12-11",
   "cities": [
-    "Ottawa, Ontario"
+    "Ottawa, Ontario",
+    "Gatineau, Quebec",
+    "Russell, Ontario",
+    "Nepean, Ontario",
+    "Orléans, Ontario",
+    "Kanata, Ontario",
+    "Ottawa South, Ontario",
+    "Gloucester, Ontario",
+    "Aylmer, Quebec",
+    "Hull, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

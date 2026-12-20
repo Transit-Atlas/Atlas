@@ -24,7 +24,12 @@
   "cities": [
     "Stanford, California",
     "Palo Alto, California",
-    "Fremont, California"
+    "Fremont, California",
+    "Menlo Park, California",
+    "Mountain View, California",
+    "Redwood City, California",
+    "Los Altos Hills, California",
+    "Union City, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

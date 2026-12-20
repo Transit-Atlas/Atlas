@@ -12,7 +12,11 @@
   "ntdId": "44929",
   "feedUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11865/CFL_FL_GTFS.zip",
   "cities": [
-    "Fort Lauderdale, Florida"
+    "Fort Lauderdale, Florida",
+    "Boulevard Gardens, Florida",
+    "Lauderhill, Florida",
+    "Franklin Park, Florida",
+    "Sunrise, Florida"
   ],
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",

@@ -67,7 +67,12 @@
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Brampton, Ontario",
-    "Mississauga, Ontario"
+    "Mississauga, Ontario",
+    "Caledon, Ontario",
+    "Toronto, Ontario",
+    "Vaughan, Ontario",
+    "Halton Hills, Ontario",
+    "Etobicoke, Ontario"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

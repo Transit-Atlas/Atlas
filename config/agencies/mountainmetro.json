@@ -15,7 +15,11 @@
   "lastRefreshedAt": "2026-10-14",
   "websiteUrl": "https://coloradosprings.gov/busroutes",
   "cities": [
-    "Colorado Springs, Colorado"
+    "Colorado Springs, Colorado",
+    "Security-Widefield, Colorado",
+    "Cimarron Hills, Colorado",
+    "Stratmoor, Colorado",
+    "Manitou Springs, Colorado"
   ],
   "timezone": "America/Denver",
   "lastRawArchiveKey": "20250927-1abb7aaac18b1cfe",

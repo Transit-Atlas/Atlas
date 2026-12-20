@@ -16,7 +16,12 @@
   "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Los Angeles, California",
-    "Santa Monica, California"
+    "Santa Monica, California",
+    "Culver City, California",
+    "Marina del Rey, California",
+    "Mid-City, California",
+    "Inglewood, California",
+    "Koreatown, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-37/latest.zip",
   "lastFeedCheckAt": "20261215",

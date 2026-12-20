@@ -41,7 +41,19 @@
   },
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Laval, Quebec"
+    "Laval, Quebec",
+    "Montréal, Quebec",
+    "Deux-Montagnes, Quebec",
+    "Chomedey, Quebec",
+    "Pierrefonds-Roxboro, Quebec",
+    "Montréal-Nord, Quebec",
+    "Rivière-des-Prairies–Pointe-aux-Trembles, Quebec",
+    "Terrebonne, Quebec",
+    "Saint-Louis-de-Terrebonne, Quebec",
+    "Ahuntsic-Cartierville, Quebec",
+    "Saint-Léonard, Quebec",
+    "Saint-Laurent, Quebec",
+    "Mercier–Hochelaga-Maisonneuve, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

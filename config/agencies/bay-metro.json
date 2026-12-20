@@ -22,7 +22,10 @@
   "lastFeedVersion": "20240313",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Bay City, Michigan"
+    "Bay City, Michigan",
+    "Essexville, Michigan",
+    "Auburn, Michigan",
+    "Pinconning, Michigan"
   ],
   "feedQuality": {
     "status": "review",

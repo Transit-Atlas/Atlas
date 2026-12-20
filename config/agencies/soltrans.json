@@ -22,7 +22,18 @@
   "lastFeedVersion": "20261201",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Vallejo, California"
+    "Vallejo, California",
+    "Benicia, California",
+    "El Cerrito, California",
+    "Fairfield, California",
+    "Concord, California",
+    "Dixon, California",
+    "San Francisco, California",
+    "Suisun City, California",
+    "Vacaville, California",
+    "Richmond, California",
+    "Davis, California",
+    "Chinatown, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -22,7 +22,8 @@
   "lastFeedVersion": "UTC: 24-Sep-2026 19:04",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Burlington, Iowa"
+    "Burlington, Iowa",
+    "West Burlington, Iowa"
   ],
   "feedQuality": {
     "status": "review",

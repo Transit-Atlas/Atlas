@@ -27,7 +27,9 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-725/latest.zip",
   "lastRefreshedAt": "2026-12-19",
   "cities": [
-    "Oakville, Ontario"
+    "Oakville, Ontario",
+    "Burlington, Ontario",
+    "Mississauga, Ontario"
   ],
   "lastFeedCheckAt": "20261219",
   "expiredFeedCheckCount": 0,

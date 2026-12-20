@@ -20,7 +20,11 @@
   "lastRefreshedAt": "2026-11-16",
   "websiteUrl": "http://www.ridetransfort.com/",
   "cities": [
-    "Fort Collins, Colorado"
+    "Fort Collins, Colorado",
+    "Loveland, Colorado",
+    "Boulder, Colorado",
+    "Longmont, Colorado",
+    "Berthoud, Colorado"
   ],
   "timezone": "America/Denver",
   "lastRawArchiveKey": "20270116-24f1fd8aa9638a88",

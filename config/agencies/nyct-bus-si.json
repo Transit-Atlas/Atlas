@@ -29,7 +29,21 @@
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Staten Island, New York",
-    "Manhattan, New York"
+    "Manhattan, New York",
+    "Brooklyn, New York",
+    "Bayonne, New Jersey",
+    "Elizabeth, New Jersey",
+    "Perth Amboy, New Jersey",
+    "Bensonhurst, New York",
+    "East Village, New York",
+    "Sunset Park, New York",
+    "Financial District, New York",
+    "New York City, New York",
+    "Borough Park, New York",
+    "Coney Island, New York",
+    "Chinatown, New York",
+    "Park Slope, New York",
+    "Union City, New Jersey"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

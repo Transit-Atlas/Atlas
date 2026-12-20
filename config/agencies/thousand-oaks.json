@@ -19,7 +19,9 @@
   "lastFeedVersion": "UTC: 11-Dec-2026 20:20",
   "lastRefreshedAt": "2026-12-11",
   "cities": [
-    "Thousand Oaks, California"
+    "Thousand Oaks, California",
+    "Casa Conejo, California",
+    "Camarillo, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

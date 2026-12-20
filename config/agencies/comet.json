@@ -21,7 +21,22 @@
   "lastFeedExpiry": "20270515",
   "lastFeedVersion": "2ad7f722-3f5d-4bb3-9bdd-4380a54ede06",
   "cities": [
-    "Columbia, South Carolina"
+    "Columbia, South Carolina",
+    "St. Andrews, South Carolina",
+    "Cayce, South Carolina",
+    "West Columbia, South Carolina",
+    "Dentsville, South Carolina",
+    "Forest Acres, South Carolina",
+    "Seven Oaks, South Carolina",
+    "Woodfield, South Carolina",
+    "Arthurtown, South Carolina",
+    "Capitol View, South Carolina",
+    "Springdale, South Carolina",
+    "Eastover, South Carolina",
+    "Irmo, South Carolina",
+    "Gadsden, South Carolina",
+    "Hopkins, South Carolina",
+    "Sumter, South Carolina"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

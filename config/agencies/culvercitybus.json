@@ -15,7 +15,12 @@
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Los Angeles, California",
-    "Culver City, California"
+    "Culver City, California",
+    "Marina del Rey, California",
+    "Ladera Heights, California",
+    "Mid-City, California",
+    "Inglewood, California",
+    "Santa Monica, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270221-6dec8cf06b43e6d3",

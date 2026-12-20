@@ -28,7 +28,10 @@
     "Jersey City, New Jersey",
     "Harrison, New Jersey",
     "Hoboken, New Jersey",
-    "Newark, New Jersey"
+    "Newark, New Jersey",
+    "East Village, New York",
+    "Financial District, New York",
+    "New York City, New York"
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270101-9846257d473d3c8b",

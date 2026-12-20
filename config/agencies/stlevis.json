@@ -27,7 +27,9 @@
   "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Lévis, Quebec",
-    "Saint-Lambert-de-Lauzon, Quebec"
+    "Saint-Lambert-de-Lauzon, Quebec",
+    "Québec, Quebec",
+    "Sainte-Foy, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

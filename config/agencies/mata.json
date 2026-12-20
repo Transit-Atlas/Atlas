@@ -14,7 +14,13 @@
   "ntdId": "40003",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Memphis, Tennessee"
+    "Memphis, Tennessee",
+    "Bartlett, Tennessee",
+    "Germantown, Tennessee",
+    "Lakeland, Tennessee",
+    "New South Memphis, Tennessee",
+    "Southaven, Mississippi",
+    "Cordova, Tennessee"
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270101-a2d8ae5019f10caa",

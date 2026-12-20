@@ -19,7 +19,9 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2460/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Fredericton, New Brunswick"
+    "Fredericton, New Brunswick",
+    "Devon 30, New Brunswick",
+    "Hanwell, New Brunswick"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

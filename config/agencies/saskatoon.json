@@ -33,7 +33,11 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "Saskatoon, Saskatchewan"
+    "Saskatoon, Saskatchewan",
+    "Confederation, Saskatchewan",
+    "Nutana Sector, Saskatchewan",
+    "University Heights, Saskatchewan",
+    "Lakewood, Saskatchewan"
   ],
   "timezone": "America/Regina",
   "lastRawArchiveKey": "20270102-efe9c9b4674be2e6",

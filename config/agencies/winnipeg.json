@@ -20,7 +20,10 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-717/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Winnipeg, Manitoba"
+    "Winnipeg, Manitoba",
+    "Macdonald, Manitoba",
+    "Rosser, Manitoba",
+    "Fort Garry South, Manitoba"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

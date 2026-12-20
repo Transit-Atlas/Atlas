@@ -18,7 +18,11 @@
   ],
   "feedUrl": "https://gtfs.remix.com/dcta_denton_tx_us.zip",
   "cities": [
-    "Denton, Texas"
+    "Denton, Texas",
+    "Lewisville, Texas",
+    "Carrollton, Texas",
+    "Fort Worth, Texas",
+    "North Richland Hills, Texas"
   ],
   "feedQuality": {
     "status": "healthy",

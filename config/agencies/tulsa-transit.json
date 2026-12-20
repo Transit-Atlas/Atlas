@@ -21,7 +21,10 @@
   "lastRefreshedAt": "2026-12-15",
   "websiteUrl": "https://www.metrolinkok.org/",
   "cities": [
-    "Tulsa, Oklahoma"
+    "Tulsa, Oklahoma",
+    "Sand Springs, Oklahoma",
+    "Jenks, Oklahoma",
+    "Broken Arrow, Oklahoma"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-235/latest.zip",
   "lastFeedCheckAt": "20261215",

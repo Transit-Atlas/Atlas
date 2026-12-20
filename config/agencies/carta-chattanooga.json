@@ -20,7 +20,9 @@
   "lastFeedExpiry": "20270509",
   "lastFeedVersion": "S1000125",
   "cities": [
-    "Chattanooga, Tennessee"
+    "Chattanooga, Tennessee",
+    "Rossville, Georgia",
+    "East Chattanooga, Tennessee"
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270509-c30f6a52f15c19bc",

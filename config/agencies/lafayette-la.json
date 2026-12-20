@@ -17,7 +17,8 @@
   ],
   "feedUrl": "https://lts.syncromatics.com/gtfs",
   "cities": [
-    "Lafayette, Louisiana"
+    "Lafayette, Louisiana",
+    "Carencro, Louisiana"
   ],
   "feedQuality": {
     "status": "healthy",

@@ -10,7 +10,8 @@
   "feedUrl": "https://northbay.tmix.se/gtfs/gtfs.zip",
   "websiteUrl": "https://northbay.ca/services-payments/north-bay-transit/",
   "cities": [
-    "North Bay, Ontario"
+    "North Bay, Ontario",
+    "Nipissing, Unorganized, North Part, Ontario"
   ],
   "feedQuality": {
     "status": "review",

@@ -22,7 +22,12 @@
   "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Albuquerque, New Mexico",
-    "South Valley, New Mexico"
+    "South Valley, New Mexico",
+    "Los Ranchos de Albuquerque, New Mexico",
+    "Kirtland AFB, New Mexico",
+    "North Valley, New Mexico",
+    "Pajarito Mesa, New Mexico",
+    "Rio Rancho, New Mexico"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

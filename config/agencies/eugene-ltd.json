@@ -26,7 +26,16 @@
   "websiteUrl": "http://www.ltd.org",
   "cities": [
     "Eugene, Oregon",
-    "Springfield, Oregon"
+    "Springfield, Oregon",
+    "River Road, Oregon",
+    "Cottage Grove, Oregon",
+    "Santa Clara, Oregon",
+    "Veneta, Oregon",
+    "Coburg, Oregon",
+    "Junction City, Oregon",
+    "Creswell, Oregon",
+    "Dexter, Oregon",
+    "Lowell, Oregon"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270130-da0e8b6d71cb3b2a",

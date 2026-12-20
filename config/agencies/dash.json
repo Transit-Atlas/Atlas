@@ -24,7 +24,10 @@
   "lastFeedVersion": "S1000245",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Alexandria, Virginia"
+    "Alexandria, Virginia",
+    "Lincolnia, Virginia",
+    "Arlington, Virginia",
+    "Washington, District of Columbia"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

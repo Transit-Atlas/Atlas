@@ -269,7 +269,15 @@
   },
   "lastRefreshedAt": "2026-12-14",
   "cities": [
-    "Toronto, Ontario"
+    "Toronto, Ontario",
+    "Markham, Ontario",
+    "Vaughan, Ontario",
+    "Mississauga, Ontario",
+    "Etobicoke, Ontario",
+    "Woburn, Ontario",
+    "Waterfront Communities-The Island, Ontario",
+    "Willowdale East, Ontario",
+    "Willowdale, Ontario"
   ],
   "timezone": "America/Toronto",
   "lastRawArchiveKey": "20261219-a2c8d495bf7b06fe",

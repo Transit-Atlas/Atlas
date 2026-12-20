@@ -23,7 +23,11 @@
   },
   "cities": [
     "Green Bay, Wisconsin",
-    "Ashwaubenon, Wisconsin"
+    "Ashwaubenon, Wisconsin",
+    "Allouez, Wisconsin",
+    "De Pere, Wisconsin",
+    "Bellevue, Wisconsin",
+    "Howard, Wisconsin"
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270504-d5d48c92ada10942",
