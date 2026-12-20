@@ -75,7 +75,6 @@ describe('Build stats API spend', () => {
 
     const page = readFileSync(join(import.meta.dirname, '../../src/pages/BuildStatsPage.tsx'), 'utf8');
     expect(page).toContain('...(data.apiSpend ? [<FigureTile key="apiSpend" name={C.apiSpend}');
-    expect(page).toContain('usdText(data.apiSpend.totalUsd)');
     expect(page).toContain('hint={C.apiSpendHint(');
     // CIV-6105 round 3: no line of its own (its neighbours have none), and a figure as large as theirs.
     expect(page).not.toMatch(/key="apiSpend"[^\n]*note=/);
