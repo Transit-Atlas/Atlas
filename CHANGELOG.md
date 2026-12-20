@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
+- **Map labels show the normal arrow on hover**: route counts, the map credit and other labels that aren't buttons no longer show a text cursor, so they don't look like something to type in.
 - **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
 - **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
 - **"Combine shared stretches" no longer goes missing from Settings**: if the map's agencies changed while it checked for shared stretches, the switch stayed hidden for the whole visit.

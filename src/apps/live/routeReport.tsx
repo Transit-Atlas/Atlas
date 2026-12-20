@@ -98,7 +98,7 @@ export function DataUpTo({ dates, route = '', pill = false }: { dates: readonly 
   const text = `Data up to ${dateRange(last, last)}`;
   if (pill) {
     return (
-      <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} cursor-default`} {...(f.stale ? { role: 'status', title: f.text } : {})}>
+      <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} {...(f.stale ? { role: 'status', title: f.text } : {})}>
         <span className={MAP_BADGE_LABEL}>{text}</span>
       </div>
     );
