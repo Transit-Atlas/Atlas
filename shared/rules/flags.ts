@@ -157,8 +157,8 @@ export const PART_PERIOD_LINES_ENABLED = true;
 // Its lines are the release's `<slug>-stretches.json`.
 export const CORRIDORS_ENABLED = true;
 // CIV-6334 (Ryan, 2026-12-16: "Should we track how many people use it", of "Go to my location"): count each press as allowed,
-// refused or failed. Off in every build until the privacy policy names the count.
-export const LOCATE_COUNT_ENABLED = false;
+// refused or failed. On in every build since the privacy policy names the count (Ryan, 2026-12-20, picked 1: "1 and next").
+export const LOCATE_COUNT_ENABLED = true;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
