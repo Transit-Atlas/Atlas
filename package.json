@@ -121,7 +121,7 @@
     "publish-on-demand:staging": "ATLAS_ENV=staging npx tsx pipeline/publish-on-demand.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1185.0",
+    "@aws-sdk/client-s3": "^3.1193.0",
     "@aws-sdk/lib-storage": "^3.1185.0",
     "@deck.gl/core": "^9.4.2",
     "@deck.gl/layers": "^9.4.2",
