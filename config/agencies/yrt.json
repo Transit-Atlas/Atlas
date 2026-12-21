@@ -23,7 +23,7 @@
     44.36,
     -79.15
   ],
-  "feedUrl": "https://files.mobilitydatabase.org/mdb-728/latest.zip",
+  "feedUrl": "https://tirs.yrt.ca/google/google_transit.zip",
   "internalNote": "CIV-3931 (2026-12-03): YRT's own www.yrt.ca/google/google_transit.zip returns 404, and yrt.ca now hands out GTFS only through a form (forms.yrt.ca/YRT-GTFS-Data, after the Open Data Licence), so there is no direct official URL. The Mobility Database copy (mdb-728) carries the same version (2026.11.01_November_20261006, to 2026-12-19).",
   "lastFeedExpiry": "20261219",
   "lastFeedVersion": "2026.11.01_November_20261006",
