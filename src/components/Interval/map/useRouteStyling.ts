@@ -22,7 +22,7 @@ import type { NetworkGapsNow } from '../../../../shared/liveGapsNow';
 
 import { historyTileKeyExpression, historyYearColorExpression, onTodaysLines } from '../../../../shared/historyYearMap';
 import { hoveredLineMatch } from './hoveredLineMatch';
-import { stopDotPaint } from './stopStyle';
+import { STOP_KEY_EXPR, stopDotPaint } from './stopStyle';
 
 /** The routes serving the selected stop, which the map keeps lit (MapCanvas passes it through). */
 export interface RoutesForStop {
@@ -613,9 +613,9 @@ export function applyStopVisibility(
       // CIV-2025: at regional zoom, hubs show whatever their mode (rail stops showed there because they were rail).
       const showHubs = stopZoomTier === 1;
 
-      const allSiblingStopIds = routesForStop?.siblingIdsByAgency
-        ? Object.values(routesForStop.siblingIdsByAgency).flatMap(set => Array.from(set))
-        : [];
+      // CIV-6694: agency and stop ID together, so another agency's stop with the same ID stays hidden.
+      const siblingStopKeys = Object.entries(routesForStop?.siblingIdsByAgency ?? {})
+        .flatMap(([slug, ids]) => Array.from(ids, id => `${slug}::${id}`));
 
       const baseVisibility = showAllDetailed
         ? ['all']
@@ -625,16 +625,8 @@ export function applyStopVisibility(
             ? ['==', ['get', 'isHub'], true]
             : ['==', ['get', 'stopId'], ''];
 
-      const filterExpr = (selectedStop && allSiblingStopIds.length > 0)
-        ? [
-            'any',
-            baseVisibility,
-            [
-              'all',
-              ['in', ['get', 'agencySlug'], ['literal', Object.keys(routesForStop?.siblingIdsByAgency || {})]],
-              ['in', ['get', 'stopId'], ['literal', allSiblingStopIds]]
-            ]
-          ]
+      const filterExpr = (selectedStop && siblingStopKeys.length > 0)
+        ? ['any', baseVisibility, ['in', STOP_KEY_EXPR, ['literal', siblingStopKeys]]]
         : baseVisibility;
 
       map.setFilter('stops-layer', ['all', filterExpr] as any);
