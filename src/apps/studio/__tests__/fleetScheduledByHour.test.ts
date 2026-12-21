@@ -66,8 +66,12 @@ describe('Fleet scheduled vehicles by hour', () => {
     expect(scheduledNowFigures(olderFile, now, true)).toEqual({ total: 179, byMode: [{ mode: 1, scheduled: 79 }, { mode: 3, scheduled: 100 }] });
   });
 
-  it('has no "now" figure on a Saturday or Sunday, as before', () => {
-    expect(scheduledNowFigures(file, { day: 'Saturday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: null, byMode: null });
+  // CIV-6391: the files carry Saturday and Sunday counts (CIV-5234), so a weekend's Now reads that day's own figures.
+  it('reads a Saturday or Sunday from that day\'s own counts, and none where the file has no such day', () => {
+    expect(scheduledNowFigures(file, { day: 'Saturday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: 40, byMode: [{ mode: 3, scheduled: 40 }] });
+    expect(scheduledNowFigures(file, { day: 'Saturday', period: 'midday', clockHour: 9 }, false)).toEqual({ total: 50, byMode: [{ mode: 3, scheduled: 50 }] });
+    expect(scheduledNowFigures(file, { day: 'Sunday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: null, byMode: null });
+    expect(scheduledNowFigures(olderFile, { day: 'Saturday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: null, byMode: null });
     expect(scheduledNowFigures(file, null, true)).toEqual({ total: null, byMode: null });
   });
 });

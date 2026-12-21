@@ -178,15 +178,15 @@ export interface ScheduledNowFigures { total: number | null; byMode: ModeCount[]
 /**
  * Fleet's scheduled figures while Time is Now (agency total, and split by mode): the current clock hour's hourly
  * figure where the file has one, else the period figure (including a file built before the hourly figures).
- * Weekday only, as before: on a Saturday or Sunday there is no "now" figure, so the row is left out rather than
- * shown with another day's count.
+ * CIV-6391: the agency's own service day's figures, Saturday and Sunday included; a file without that day's counts (built
+ * before CIV-5234) gives none, so the row is left out rather than shown with another day's count.
  */
 export function scheduledNowFigures(vehicles: StudioVehiclesFile, now: { day: StudioDay; period: PeriodKey; clockHour: number } | null, isNow: boolean): ScheduledNowFigures {
-  if (!now || now.day !== 'Weekday' || !(PERIOD_KEYS as readonly string[]).includes(now.period)) return { total: null, byMode: null };
+  if (!now || !(PERIOD_KEYS as readonly string[]).includes(now.period)) return { total: null, byMode: null };
   const hourly = isNow ? agencyScheduledAtHour(vehicles, now.day, now.clockHour) : null;
-  const hourlyByMode = isNow ? fleetByModeAtHour(vehicles, now.period, now.clockHour) : null;
+  const hourlyByMode = isNow ? fleetByModeAtHour(vehicles, now.period, now.clockHour, now.day) : null;
   return {
     total: hourly ?? agencyFleet(vehicles, now.period, now.day)?.scheduled ?? null,
-    byMode: hourlyByMode ?? fleetByMode(vehicles, now.period),
+    byMode: hourlyByMode ?? fleetByMode(vehicles, now.period, now.day),
   };
 }

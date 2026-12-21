@@ -27,7 +27,7 @@ import { FleetNowTable } from './Fleet';
  */
 export default function FleetModePanel({ vehicles, period, setPeriod, modes, scheduled, runningNow }: {
   vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[];
-  /** Each mode's vehicles the schedule runs at the shown time (null on a non-weekday service day, when the weekday file is not today's). */
+  /** Each mode's vehicles the schedule runs at the shown time (null where the file has no counts for the agency's service day). */
   scheduled: readonly ModeCount[] | null;
   runningNow: NetworkCount | null;
 }) {
@@ -75,7 +75,7 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
         <DataTable caption={fleetNetworkTitle(modes)} layout="fill" rows={rows} rowKey={r => r.key} rowMuted={r => quiet.has(r.key)} columns={[
           { key: 'label', header: MODE_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => r.label },
           ...(byMode ? [{ key: 'live', header: <span className="block text-right">{N.inServiceNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.live }] : []),
-          // No scheduled figure to show (a non-weekday service day): the column is left out, never shown blank.
+          // No scheduled figure to show (the file has no counts for this service day): the column is left out, never shown blank.
           ...(scheduled ? [{ key: 'sched', header: <span className="block text-right" title={scheduledAtText(period)}>{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
         ]} />
       </div>}

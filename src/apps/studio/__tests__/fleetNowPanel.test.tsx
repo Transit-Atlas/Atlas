@@ -42,11 +42,13 @@ describe('Fleet panel figures say each thing once', () => {
     expect(src).toMatch(/scheduledOne = isNow \? \(nowFleet\?\./);
   });
 
-  it('a picked time of day leaves the weekday scheduled figure out on a non-weekday service day, as Now does', () => {
+  // CIV-6391: the files carry Saturday and Sunday counts, so Now and a picked time of day both read the agency's own service day.
+  it('a picked time of day reads the same service day Now reads, weekends included', () => {
     const src = readFileSync('src/apps/studio/Fleet.tsx', 'utf8');
-    // The fleet file is Weekday only, so the picked branch (single mode and per mode) reads the same service day Now reads.
-    expect(src).toMatch(/const weekdayToday = now\?\.day === 'Weekday';/);
-    expect(src).toMatch(/scheduledOne = isNow \? \(nowFleet\?\.scheduled \?\? null\) : weekdayToday \? \(fleet\?\.scheduled \?\? null\) : null;/);
-    expect(src).toMatch(/: \(weekdayToday && vehicles && vehicles !== 'missing' \? fleetByMode\(vehicles, period\) : null\);/);
+    expect(src).toMatch(/const today = now\?\.day \?\? null;/);
+    expect(src).toMatch(/agencyFleet\(vehiclesReady, nowPeriod, today\)/);
+    expect(src).toMatch(/agencyFleet\(vehiclesReady, period, today\)/);
+    expect(src).toMatch(/fleetByMode\(vehiclesReady, period, today\)/);
+    expect(src).not.toMatch(/weekdayToday/);
   });
 });

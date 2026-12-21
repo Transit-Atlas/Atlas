@@ -363,15 +363,16 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   // The agency's own "now", by the rules the MCP's clock reads: its service day and time of day, kept current (CIV-6205).
   const now = useAgencyNow(slug, agencies.find(a => a.slug === slug)?.timezone);
   const nowPeriod = (now?.period ?? getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone)) as PeriodKey;
-  // The fleet file is Weekday only (scripts/studio/vehicles-needed.ts): on a Saturday or Sunday its counts are not today's, so
-  // the scheduled figure is left out rather than shown as today's, whether Now or a picked time of day. The chart above
-  // already draws the weekday file through the day, as it does while Time is Now on a weekend.
-  const weekdayToday = now?.day === 'Weekday';
-  const nowFleet = useMemo(() => (weekdayToday && vehicles && vehicles !== 'missing' && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehicles, nowPeriod) : null), [weekdayToday, vehicles, nowPeriod]);
-  const scheduledOne = isNow ? (nowFleet?.scheduled ?? null) : weekdayToday ? (fleet?.scheduled ?? null) : null;
-  const scheduledModes = isNow
-    ? (nowFleet && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, nowPeriod) : null)
-    : (weekdayToday && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, period) : null);
+  // CIV-6391: the scheduled figure is the agency's own service day's (Saturday and Sunday from the file's `days`), whether Now
+  // or a picked time of day; a file without that day's counts gives none, so the figure is left out, never another day's.
+  const today = now?.day ?? null;
+  const vehiclesReady = vehicles && vehicles !== 'missing' ? vehicles : null;
+  const nowFleet = useMemo(() => (today && vehiclesReady && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehiclesReady, nowPeriod, today) : null), [today, vehiclesReady, nowPeriod]);
+  const pickedFleet = useMemo(() => (today && vehiclesReady ? agencyFleet(vehiclesReady, period, today) : null), [today, vehiclesReady, period]);
+  const scheduledOne = isNow ? (nowFleet?.scheduled ?? null) : (pickedFleet?.scheduled ?? null);
+  const scheduledModes = !today || !vehiclesReady ? null
+    : isNow ? (nowFleet ? fleetByMode(vehiclesReady, nowPeriod, today) : null)
+    : fleetByMode(vehiclesReady, period, today);
   // While Time is Now, the current clock hour's own figure where the file has one (scheduledNowFigures), else the
   // period figures above; a picked time of day keeps its period figure, as before.
   const hourlyNow = isNow && vehicles && vehicles !== 'missing' ? scheduledNowFigures(vehicles, now ? { day: now.day, period: nowPeriod, clockHour: now.hour } : null, true) : null;
