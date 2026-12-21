@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
+import { buildServingStopMatchExpression } from '../routeStyle';
+
+// CIV-6692 (#2001): Ride On's Flash Orange and Flash Blue share one routeId and differ by routeBranch, which the tiles' route
+// key carries. The serving-route keys left it out, so a click on their stop dimmed them.
+const line = (properties: Record<string, unknown>): GeoJSON.Feature => ({
+  type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties,
+});
+const layers = {
+  rideon: { type: 'FeatureCollection', features: [
+    line({ agencySlug: 'rideon', routeId: 'F', routeBranch: 'Orange', stopHeadways: { s1: 15 } }),
+    line({ agencySlug: 'rideon', routeId: 'F', routeBranch: 'Blue', stopHeadways: { s2: 15 } }),
+    line({ agencySlug: 'rideon', routeId: '55', routeBranch: null, stopHeadways: { s1: 20 } }),
+  ] },
+} as Record<string, GeoJSON.FeatureCollection>;
+const serves = (stopIds: string[], properties: Record<string, unknown>) =>
+  featureFilter(buildServingStopMatchExpression(layers, { rideon: new Set(stopIds) }) as never, {} as never)
+    .filter({ zoom: 12 } as never, { properties: { agencySlug: 'rideon', ...properties } } as never);
+
+describe('the routes serving a clicked stop (CIV-6692)', () => {
+  it('match a route branch that serves it, and not the branch that does not', () => {
+    expect(serves(['s1'], { routeId: 'F', routeBranch: 'Orange' })).toBe(true);
+    expect(serves(['s1'], { routeId: 'F', routeBranch: 'Blue' })).toBe(false);
+    expect(serves(['s1', 's2'], { routeId: 'F', routeBranch: 'Blue' })).toBe(true);
+  });
+
+  it('still match a route without a branch', () => {
+    expect(serves(['s1'], { routeId: '55' })).toBe(true);
+    expect(serves(['s2'], { routeId: '55' })).toBe(false);
+  });
+});
