@@ -149,16 +149,21 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // CIV-6089: read on the agency panel too (not only for the Frequency view), so its route list shows each route's
   // live spacing from this same answer. With a route open the list is gone and its own line reads its card rows, but the
   // Frequency view still colours the other routes' lines behind it.
-  const networkGaps = useLiveGapsNow(slug, !route || frequencyOn);
+  const networkGaps = useLiveGapsNow(slug, true);
   // CIV-6107 (Ryan: real gaps in both pages): the lines under this page's own take the same colours main Live gives them, so a
   // route this page has no recorded line for now (every one of them overnight) still shows its live gap.
   const { setLineGaps } = live;
   // The open route's line shows one direction, so only that direction's gap colours what is under it.
+  // CIV-6439 (CIV-6048 parity): with a route open, the other routes' faint lines take their live gap colours in every view, as
+  // on main Live; in a measure view they were left grey.
   const lineGaps = useMemo(() => {
-    if (!frequencyOn) return null;
+    if (!frequencyOn && !route) return null;
     const all = networkGaps ?? { agency: slug, now: 0, routes: {} };
     const key = route ? findLiveRouteRow([...s.routes, ...s.held], route)?.route ?? route : null;
-    return key && all.routes[key] ? { ...all, routes: { ...all.routes, [key]: all.routes[key].filter(d => d.directionId === m.shown) } } : all;
+    if (!key || !all.routes[key]) return all;
+    // Outside Frequency the open route reads its own measure, so its line under the page's takes no gap colour.
+    if (!frequencyOn) { const { [key]: _open, ...others } = all.routes; return { ...all, routes: others }; }
+    return { ...all, routes: { ...all.routes, [key]: all.routes[key].filter(d => d.directionId === m.shown) } };
   }, [frequencyOn, networkGaps, slug, route, s.routes, s.held, m.shown]);
   useEffect(() => { setLineGaps(lineGaps); return () => setLineGaps(null); }, [setLineGaps, lineGaps]);
   const routeListGaps = useMemo(() => buildRouteListGaps(s.routes.map(row => ({ agency: slug, shortName: liveRouteNumber(row), keys: [row.route] })), () => networkGaps, buildRouteKey), [networkGaps, s.routes, slug]);

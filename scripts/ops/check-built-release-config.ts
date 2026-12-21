@@ -12,6 +12,8 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { releaseAgenciesPrefix, releasePrefixOf } from '../../shared/rules/paths';
 
 export interface BuiltStamp { feed?: string; runId?: string }
 
@@ -54,11 +56,14 @@ async function main(): Promise<void> {
   }
   const slugs = [...configs.keys()];
   const stamps = new Map<string, BuiltStamp | null>();
+  // CIV-6370: an agency the release's manifest takes from an earlier release (agencyReuse) is read there.
+  const manifest = await fetch(`${base}/${releasePrefixOf({ releaseId })}/manifest.json`).then(r => (r.ok ? r.json() as Promise<Partial<AgencyFilePointer>> : null)).catch(() => null);
+  const pointer: AgencyFilePointer = { releaseId, agencyPrefix: releaseAgenciesPrefix(releaseId), agencyReuse: manifest?.agencyReuse };
   const failures = new Map<string, string>();
   await Promise.all(Array.from({ length: 12 }, async (_, w) => {
     for (let i = w; i < slugs.length; i += 12) {
       try {
-        const res = await fetch(`${base}/atlas/releases/${releaseId}/agencies/${slugs[i]}.json`, { headers: { Range: 'bytes=0-1023' } });
+        const res = await fetch(`${base}/${agencyFileKey(pointer, slugs[i])}`, { headers: { Range: 'bytes=0-1023' } });
         if (res.ok || res.status === 206) stamps.set(slugs[i], builtStampOf(await res.text()));
         else failures.set(slugs[i], String(res.status));
       } catch (e) {

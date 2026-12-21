@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
-import { buildModeFilterClause, buildTileHeadwayFilterClause, tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr, tileLimitedServiceExpr, tilePeriodServiceExpr } from '../tileFilterExprs';
+import { buildModeFilterClause, buildTileHeadwayFilterClause, tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr, tileHasOwnTripsExpr, tileLimitedServiceExpr, tilePeriodServiceExpr } from '../tileFilterExprs';
 import { flattenPeriodHeadwayProps, NO_PERIOD_SERVICE_TILE_VALUE } from '../pmtilesProps';
 import { ON_DEMAND_MODE, VIRTUAL_LRT_MODE } from '../modes';
 import { NO_HEADWAY_LIMIT } from '../rules/limits';
@@ -199,7 +199,8 @@ describe('tilePeriodServiceExpr', () => {
 describe('buildTileHeadwayFilterClause', () => {
   it('uses the boolean period-service predicate for an unbounded period filter', () => {
     const clause = buildTileHeadwayFilterClause('late', Infinity);
-    expect(clause).toEqual(tilePeriodServiceExpr('late'));
+    // CIV-6315: with the line's own-trips test in front.
+    expect(clause).toEqual(['all', tileHasOwnTripsExpr('late'), tilePeriodServiceExpr('late')]);
     expect(() => compileFilter(clause)).not.toThrow();
   });
 
