@@ -91,18 +91,28 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
 }
 
 /**
- * The hours note every entry carries, when more than one entry would otherwise repeat it: the answer gives it once at
- * the top instead of on every zone. A note only some entries carry (or different notes) stays on those entries.
+ * CIV-6143: each zone note with the fields that go with it. One every entry carries alike, where more than one entry would
+ * otherwise repeat it, is given once at the top of the answer instead (CIV-6134: the hours note's explainer with it).
  */
-function sharedHoursNote(entries: ReadonlyArray<Record<string, unknown>>) {
+const ZONE_NOTES = [['hoursNote', 'hoursNoteNote'], ['lastDay', 'lastDayNote'], ['noHours']] as const;
+
+/** The notes every entry carries alike, as the top of the answer gives them; empty when none is shared. */
+function sharedZoneNotes(entries: ReadonlyArray<Record<string, unknown>>): Record<string, unknown> {
   const first = entries[0];
-  const note = entries.length > 1 && first ? first.hoursNote : undefined;
-  return typeof note === 'string' && note !== '' && entries.every(e => e.hoursNote === note) ? note : undefined;
+  if (entries.length < 2 || !first) return {};
+  const shared: Record<string, unknown> = {};
+  for (const keys of ZONE_NOTES) {
+    const lead = first[keys[0]];
+    if (lead == null || lead === '') continue;
+    if (entries.every(e => keys.every(k => JSON.stringify(e[k]) === JSON.stringify(first[k])))) for (const k of keys) if (first[k] !== undefined) shared[k] = first[k];
+  }
+  return shared;
 }
 
-/** The entries with the shared note taken off, already given at the top; unchanged when there is none. */
-function withoutSharedNote(entries: ReadonlyArray<Record<string, unknown>>, note: string | undefined) {
-  return note ? entries.map(({ hoursNote: _hoursNote, hoursNoteNote: _hoursNoteNote, ...rest }) => rest) : entries;
+/** The entries with the shared notes taken off, already given at the top; a note only some entries carry stays on them. */
+function withoutSharedNotes(entries: ReadonlyArray<Record<string, unknown>>, shared: Record<string, unknown>) {
+  const drop = new Set(Object.keys(shared));
+  return drop.size ? entries.map(e => Object.fromEntries(Object.entries(e).filter(([k]) => !drop.has(k)))) : entries;
 }
 
 /**
@@ -120,9 +130,9 @@ export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
   const cut = cutList(entries, ON_DEMAND_ZONES_MAX);
   const named = (e: (typeof entries)[number]) => ('zones' in e ? (e.zones as string[]).length : 1);
   const left = entries.reduce((n, e) => n + named(e), 0) - cut.rows.reduce((n, e) => n + named(e), 0);
-  const note = sharedHoursNote(entries);
+  const shared = sharedZoneNotes(entries);
   return {
-    zoneCount: list.length, ...(note ? { hoursNote: note, ...holidayHoursNote(note) } : {}), zones: withoutSharedNote(cut.rows, note),
+    zoneCount: list.length, ...shared, zones: withoutSharedNotes(cut.rows, shared),
     ...(left ? { more: `${left} more zones not listed here; ask with a place to get the zones there.` } : {}),
   };
 }
@@ -270,12 +280,12 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     const nearCut = cutList(nearOnce, ON_DEMAND_ZONES_MAX, x => x.d);
     const shown = new Set(nearCut.rows.map(({ f }) => areaName(f)));
     const others = nearOnce.length ? [...new Set(zones.map(areaName))].filter(n => !shown.has(n)) : [];
-    const nearNote = sharedHoursNote(nearOnce.map(({ f }) => zoneText(service, areaName(f))));
+    const nearShared = sharedZoneNotes(nearOnce.map(({ f }) => zoneText(service, areaName(f))));
     return {
       ...base, place, ...matchedStopsOf(seeds), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
       ...(nearCut.truncated ? { more: `${nearCut.leftOut} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
-      ...(nearNote ? { hoursNote: nearNote, ...holidayHoursNote(nearNote) } : {}),
-      zones: withoutSharedNote(nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })), nearNote),
+      ...nearShared,
+      zones: withoutSharedNotes(nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })), nearShared),
       ...(near.length ? {} : { note: MCP_ANSWER_NOTES.noZoneNear(name, within) }),
       ...otherZones(others),
     };
