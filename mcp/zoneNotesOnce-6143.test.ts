@@ -17,7 +17,7 @@ describe('on-demand zone notes, once where shared (CIV-6143)', () => {
     expect(out).toMatchObject({ hoursNote: holiday, hoursNoteNote: 'explainer', ...lastDay });
     for (const z of out.zones) for (const k of ['hoursNote', 'hoursNoteNote', 'lastDay', 'lastDayNote']) expect(z).not.toHaveProperty(k);
     expect(out.zones).toHaveLength(3);
-    expect(out.zones[0]).toMatchObject({ zone: 'A', pickup: 'Virtual stops.', tripRules: 'Anywhere in the area.' });
+    expect(out.zones[0]).toEqual({ zone: 'A', serviceHours: ['Mon–Fri A'] });
   });
 
   it('a note on some zones only stays on those zones, and none goes to the top', () => {
@@ -33,5 +33,15 @@ describe('on-demand zone notes, once where shared (CIV-6143)', () => {
     expect(out).not.toHaveProperty('hoursNote');
     expect(out.zones.map(z => z.hoursNote)).toEqual(['one', 'two']);
     expect(groupedZones([zone('A', { hoursNote: 'one' })]).zones[0]).toHaveProperty('hoursNote', 'one');
+  });
+
+  // Part 2: King County Metro's pickup and trip rules were on each of its 7 entries too.
+  it('a zone fact on every zone is given once at the top; one that differs stays on each zone', () => {
+    const out = groupedZones([zone('A'), zone('B', { tripRules: 'Hub only.' }), zone('C')]);
+    expect(out).toMatchObject({ service: 'Flex', pickup: 'Virtual stops.' });
+    expect(out).not.toHaveProperty('tripRules');
+    expect(out).not.toHaveProperty('serviceHours');
+    expect(out.zones.map(z => z.tripRules)).toEqual(['Anywhere in the area.', 'Hub only.', 'Anywhere in the area.']);
+    for (const z of out.zones) { expect(z).not.toHaveProperty('pickup'); expect(z).not.toHaveProperty('service'); expect(z).toHaveProperty('serviceHours'); }
   });
 });

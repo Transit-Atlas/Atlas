@@ -91,20 +91,25 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
 }
 
 /**
- * CIV-6143: each zone note with the fields that go with it. One every entry carries alike, where more than one entry would
- * otherwise repeat it, is given once at the top of the answer instead (CIV-6134: the hours note's explainer with it).
+ * CIV-6143: a zone fact or note every entry carries alike, where more than one entry would otherwise repeat it, is given
+ * once at the top of the answer instead (CIV-6134: the hours note's explainer with it). Part 2: facts too (King County's
+ * pickup and trip rules on 7 of 7 entries). A note's explainer goes with its note; the zone's own name and distance stay.
  */
-const ZONE_NOTES = [['hoursNote', 'hoursNoteNote'], ['lastDay', 'lastDayNote'], ['noHours']] as const;
+const ZONE_FIELD_SETS: ReadonlyArray<readonly string[]> = [['hoursNote', 'hoursNoteNote'], ['lastDay', 'lastDayNote']];
+const ZONE_OWN_FIELDS = new Set(['zone', 'zones', 'covers', 'metresAway']);
 
-/** The notes every entry carries alike, as the top of the answer gives them; empty when none is shared. */
+/** The facts and notes every entry carries alike, as the top of the answer gives them; empty when none is shared. */
 function sharedZoneNotes(entries: ReadonlyArray<Record<string, unknown>>): Record<string, unknown> {
   const first = entries[0];
   if (entries.length < 2 || !first) return {};
   const shared: Record<string, unknown> = {};
-  for (const keys of ZONE_NOTES) {
+  const setOf = (k: string) => ZONE_FIELD_SETS.find(set => set.includes(k)) ?? [k];
+  for (const k of Object.keys(first)) {
+    const keys = setOf(k);
+    if (ZONE_OWN_FIELDS.has(k) || k !== keys[0] && first[keys[0]] !== undefined) continue;
     const lead = first[keys[0]];
     if (lead == null || lead === '') continue;
-    if (entries.every(e => keys.every(k => JSON.stringify(e[k]) === JSON.stringify(first[k])))) for (const k of keys) if (first[k] !== undefined) shared[k] = first[k];
+    if (entries.every(e => keys.every(f => JSON.stringify(e[f]) === JSON.stringify(first[f])))) for (const f of keys) if (first[f] !== undefined) shared[f] = first[f];
   }
   return shared;
 }
