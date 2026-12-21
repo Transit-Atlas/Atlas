@@ -166,7 +166,8 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     return { ...all, routes: { ...all.routes, [key]: all.routes[key].filter(d => d.directionId === m.shown) } };
   }, [frequencyOn, networkGaps, slug, route, s.routes, s.held, m.shown]);
   useEffect(() => { setLineGaps(lineGaps); return () => setLineGaps(null); }, [setLineGaps, lineGaps]);
-  const routeListGaps = useMemo(() => buildRouteListGaps(s.routes.map(row => ({ agency: slug, shortName: liveRouteNumber(row), keys: [row.route] })), () => networkGaps, buildRouteKey), [networkGaps, s.routes, slug]);
+  // CIV-6471: a held route listed as running takes its gap dot too, as on main Live, whose list leaves no route out.
+  const routeListGaps = useMemo(() => buildRouteListGaps([...s.routes, ...s.held].map(row => ({ agency: slug, shortName: liveRouteNumber(row), keys: [row.route] })), () => networkGaps, buildRouteKey), [networkGaps, s.routes, s.held, slug]);
   // CIV-5794 (Ryan: "why without live on do i see less routes with the same filters than with live on"): the network map
   // draws only the routes the map's filters keep (Frequency, Day, Time; MapRoutes); an open route draws whole, and the
   // card's network figures stay whole-network.
