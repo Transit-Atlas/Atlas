@@ -717,8 +717,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #1750: with "now", the first and last trips and each route's now figure read one service day, the one now falls in
     // (4:42 AM Monday is Sunday's service); without it, Weekday.
     const now = isNow(when) ? await nowAt(a) : null;
-    // CIV-6644 (#1757, #1826): a part of the day asked gives each route's schedule in it here, so an answer about how often
-    // the routes near a place run needs no second list to join (the join dropped Denver's 43 and Bathurst and Bloor's 94, 300).
+    // CIV-6644 (#1757, #1826): a part of the day asked gives each route's schedule here, so no second list is joined.
     const asked = !now && p != null ? { key: needPeriod(p), day: data.parseDay(d) } : null;
     const res = now
       ? await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS, w => routeServiceSpan(a.slug, w, now.day), now.day)
@@ -734,11 +733,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const ownFiguresNote = MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureNear);
     // Atlas-Internal#1823, #1826 (round b3): answers named one or a few of the routes listed here, as if they were all.
     const everyRowNote = res.routes.length > 1 ? { everyRowNote: MCP_ANSWER_NOTES.giveEveryRow(res.routes.length, 'routes') } : {};
-    if (asked) {
-      const listed = new Map((await data.routeList(a, asked.day)).map(r => [r.name, r.figures[asked.key]?.shown]));
-      const routes = res.routes.map(r => ({ ...r, schedule: listed.has(r.route) ? data.scheduleInPeriod(listed.get(r.route)!, asked.key) : 'no service' }));
-      return { agency: a.name, place, day: asked.day, period: periodWithHours(asked.key), ...res, routes, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
-    }
+    const inPeriod = asked && new Map((await data.routeList(a, asked.day)).map(r => [r.name, r.figures[asked.key]?.shown]));
+    if (asked && inPeriod) return { agency: a.name, place, day: asked.day, period: periodWithHours(asked.key), ...res, routes: res.routes.map(r => ({ ...r, schedule: inPeriod.get(r.route) ? data.scheduleInPeriod(inPeriod.get(r.route)!, asked.key) : 'no service' })), ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
     if (!now) return { agency: a.name, place, ...res, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
     // when "now" (#1627): each route's service in the current part of the day, on that same service day.
     const today = new Map((await data.routeList(a, now.day)).map(r => [r.name, r.figures[now.period]?.shown ?? 'no service']));

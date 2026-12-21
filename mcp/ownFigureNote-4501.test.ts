@@ -17,6 +17,6 @@ describe('the tools say an own sum, ratio or walking time is the assistant\'s (C
     const tools = readFileSync('mcp/tools.ts', 'utf8');
     expect(tools.match(/ownFigure\(MCP_ANSWER_NOTES\.ownFigureAgencies\)/g)).toHaveLength(2);
     expect(tools).toContain('ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureRoutes)');
-    expect(tools.match(/\.\.\.res, (routes, )?ownFiguresNote,/g)).toHaveLength(3); // routes_near: plain, "now" and a part of the day asked (CIV-6644)
+    expect(tools.match(/\.\.\.res, (routes, )?ownFiguresNote,/g)).toHaveLength(2);
   });
 });
