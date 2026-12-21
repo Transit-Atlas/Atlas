@@ -34,7 +34,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 88,
+      "featureCount": 86,
       "feedExpiry": "20271130",
       "routeCount": 29,
       "problemShapes": 0,
@@ -42,7 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270604-cc01a8de6aac1f72",
   "lastFeedContentKey": "a49fecdebbc40ea5",
@@ -86,5 +86,41 @@
     "New Haven, Vermont",
     "Rochester, Vermont",
     "Rutland, Vermont"
-  ]
+  ],
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/tri-valley/20270604-cc01a8de6aac1f72.zip",
+    "weekStart": "20261214",
+    "counts": {
+      "stops": 350,
+      "stopPoints": 383,
+      "routes": 29,
+      "lines": 29,
+      "stopsServed": {
+        "Weekday": 133,
+        "Saturday": 164,
+        "Sunday": 46
+      },
+      "departures": {
+        "Weekday": 254,
+        "Saturday": 228,
+        "Sunday": 103
+      }
+    },
+    "forCounts": {
+      "stops": 350,
+      "stopPoints": 383,
+      "routes": 29,
+      "lines": 29,
+      "stopsServed": {
+        "Weekday": 133,
+        "Saturday": 164,
+        "Sunday": 46
+      },
+      "departures": {
+        "Weekday": 254,
+        "Saturday": 228,
+        "Sunday": 103
+      }
+    }
+  }
 }

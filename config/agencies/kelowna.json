@@ -36,7 +36,7 @@
   "expiredFeedCheckExpiry": "20270102",
   "feedQuality": {
     "status": "review",
-    "score": 96,
+    "score": 97,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
@@ -45,15 +45,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 143,
+      "featureCount": 145,
       "feedExpiry": "20270102",
-      "routeCount": 28,
+      "routeCount": 30,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
