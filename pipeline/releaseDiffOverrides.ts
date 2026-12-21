@@ -130,6 +130,11 @@ export function applyOverrides(flags: GateFlag[], overrides: GateOverrides): Gat
  */
 export const KEEP_LIVE_FLAGS: readonly GateFlagName[] = ['future-start'];
 
+/** CIV-6671: the start the publish gate reads: the recorded first calendar service date, else feed_info's period start. */
+export function publishServiceStart(serviceStart: string | null, feedStart: string | null): string | null {
+  return serviceStart ?? feedStart;
+}
+
 /** CIV-6671: of the blocked agencies, those whose every unallowed red flag is a KEEP_LIVE_FLAGS one, and the rest. */
 export function keepOnLive(result: GateResult): { keep: string[]; blocked: string[] } {
   const keep = result.blocked.filter(slug => result.flags.every(f => f.slug !== slug || f.level !== 'red' || f.allowed || KEEP_LIVE_FLAGS.includes(f.flag)));

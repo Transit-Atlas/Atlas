@@ -39,6 +39,7 @@ import { agencyTodayYmd } from '../shared/feedAvailability.js';
 import {
   applyOverrides,
   keepOnLive,
+  publishServiceStart,
   buildGateReport,
   cachedSummaryReader,
   acceptRecordedCalendarSwitch,
@@ -234,7 +235,8 @@ const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(s
   // A snapshot missing from the new release counts as empty output.
   next: await readLiveSummary(slug, getPublic, [agencyPrefixFor(manifest, slug)]) ?? summarizeArtifact('{"features":[]}', null),
   service: {
-    start: configField(slug, 'lastFeedStart'),
+    // CIV-6671: the first calendar service date, as the refresh's hold and gate read it; feed_info's start where none is recorded.
+    start: publishServiceStart(configField(slug, 'lastServiceStart'), configField(slug, 'lastFeedStart')),
     end: expiryBySlug.get(slug) ?? null,
     // CIV-6671: read at the live release's commit first. A refresh merges its configs before it publishes, so an earlier run
     // whose publish was refused leaves main ahead of the live data (exo, Dec 21: main 20270613, live 20270103).
