@@ -23,7 +23,7 @@
   ],
   "region": "Louisiana",
   "ntdId": "60032",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "New Orleans, Louisiana",
     "Jefferson, Louisiana",
@@ -36,7 +36,7 @@
     "Metairie, Louisiana",
     "Metairie Terrace, Louisiana"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270926",
@@ -67,7 +67,7 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270926",
-  "lastServiceWeek": "7ef109be6e2d739a",
+  "lastServiceWeek": "e311ebef1224b23f",
   "feedObtainedAt": "20260915",
   "lastFeedStart": "20260920",
   "lastTimetableKey": "5799ef7836db34df",
@@ -94,5 +94,8 @@
     "name": "DATA LICENSE AGREEMENT",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "29ce6fae2a2006d7"
+  "lastProcessConfigKey": "29ce6fae2a2006d7",
+  "lastRawArchiveKey": "20270926-8529e409ed5d5584",
+  "lastFeedContentKey": "a582e905485ec612",
+  "historyWaiting": "holiday"
 }

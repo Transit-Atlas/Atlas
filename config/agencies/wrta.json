@@ -16,10 +16,10 @@
     -71.802
   ],
   "feedUrl": "https://gtfs.wrta.cadavl.com/WRTA/GTFS/GTFS_WRTA.zip",
-  "lastFeedExpiry": "20270313",
+  "lastFeedExpiry": "20270321",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-432/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Worcester, Massachusetts",
     "Southbridge Town, Massachusetts",
@@ -29,10 +29,10 @@
     "Spencer, Massachusetts",
     "Brookfield, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270313",
+  "expiredFeedCheckExpiry": "20270321",
   "timezone": "America/New_York",
   "feedQuality": {
     "status": "review",
@@ -45,8 +45,8 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 126,
-      "feedExpiry": "20270313",
+      "featureCount": 129,
+      "feedExpiry": "20270321",
       "routeCount": 24,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -61,13 +61,14 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.wrta.cadavl.com/WRTA/GTFS/GTFS_WRTA.zip",
-  "lastPeekedExpiry": "20270313",
-  "lastServiceWeek": "3d06bba5e8d44438",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270313-b50443615e09ec84",
-  "lastFeedContentKey": "a969d8cfdedce725",
+  "lastPeekedExpiry": "20270321",
+  "lastServiceWeek": "3af48e9b80633a26",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261221",
+  "lastRawArchiveKey": "20270321-9f6500f81fde9f83",
+  "lastFeedContentKey": "13d7ba0847d1b70a",
   "lastTimetableKey": "7a83c609a39a688b",
   "timetableChangedAt": "20261130",
-  "lastProcessConfigKey": "42305fbfab1c9c27"
+  "lastProcessConfigKey": "42305fbfab1c9c27",
+  "historyWaiting": "holiday"
 }

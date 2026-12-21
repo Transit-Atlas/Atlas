@@ -11,7 +11,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2122/latest.zip",
   "lastFeedExpiry": "20270612",
   "lastFeedVersion": "1226 Fixed Rev 1",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Washington",
   "ntdId": "00018",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2122/latest.zip",
@@ -31,7 +31,7 @@
     "West Pasco, Washington",
     "Tri-Cities, Washington"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270612",
@@ -45,9 +45,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 108,
+      "featureCount": 101,
       "feedExpiry": "20270612",
-      "routeCount": 30,
+      "routeCount": 25,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -62,10 +62,11 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "099ac1be4e364d22",
+  "lastServiceWeek": "1b0b8740f3b9871b",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261213",
   "lastRawArchiveKey": "20270612-a3ccc820db72bac9",
   "lastProcessConfigKey": "44c675c9f329e74e",
-  "nextResumeDate": "20270306"
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

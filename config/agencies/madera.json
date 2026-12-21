@@ -19,7 +19,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-572/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -48,12 +48,12 @@
   "lastPeekedExpiry": "20270630",
   "lastFeedStart": "20261211",
   "lastFeedVersion": "UTC: 11-Dec-2026 23:06",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5bc047122d84e348",
+  "lastServiceWeek": "f5edee7ef7dd3197",
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "b1d7e5854e3216ad",
   "timetableChangedAt": "20261211",
@@ -70,5 +70,6 @@
     "Bass Lake, California",
     "Fairmead, California",
     "Clovis, California"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

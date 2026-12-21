@@ -34,7 +34,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2126/latest.zip",
   "gtfsFares": true,
   "fareUrl": "https://www.stm.info/en/info/fares",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Montréal, Quebec",
     "Pointe-Claire, Quebec",
@@ -73,7 +73,7 @@
     "Repentigny, Quebec",
     "Le Vieux-Longueuil, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270321",
@@ -88,9 +88,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 4,
-      "featureCount": 1118,
+      "featureCount": 1114,
       "feedExpiry": "20270321",
-      "routeCount": 207,
+      "routeCount": 206,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
@@ -106,12 +106,14 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "6a5d64e6305fcc67",
+  "lastServiceWeek": "59ad75eea6f07002",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261026",
   "lastTimetableKey": "17dc7b8e334776b4",
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270321-d2a0c3de7763c463",
   "lastFeedContentKey": "da9418182d5b4d7d",
-  "lastProcessConfigKey": "5a76416bd84e39af"
+  "lastProcessConfigKey": "5a76416bd84e39af",
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

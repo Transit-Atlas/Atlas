@@ -13,7 +13,7 @@
   "lastFeedVersion": null,
   "region": "Wisconsin",
   "ntdId": "50008",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Milwaukee, Wisconsin",
     "West Allis, Wisconsin",
@@ -39,7 +39,7 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270306-e60c49b30823e390",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
@@ -69,7 +69,7 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastServiceWeek": "fd746749871dc301",
+  "lastServiceWeek": "675a969bfb3345f4",
   "lastFeedStart": "20260823",
   "feedObtainedAt": "20261123",
   "lastFeedContentKey": "0382d9e11ba95460",
@@ -81,5 +81,6 @@
     "name": "Developer Terms",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "2f50a196eaa36d62"
+  "lastProcessConfigKey": "2f50a196eaa36d62",
+  "historyWaiting": "holiday"
 }

@@ -22,7 +22,7 @@
   "cities": [
     "Belleville, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -43,10 +43,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/Toronto",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -60,5 +61,8 @@
   "lastFeedContentKey": "e425c2d2829cb723",
   "lastTimetableKey": "66b95be925daee94",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "a2d895439413065e"
+  "lastProcessConfigKey": "a2d895439413065e",
+  "refusedFeedSha256": "ea2ccba7fbdb66da30e3a53e8c84b6a18675e24f0ec414db2606f54b2621de50",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "a4cb9cd099c03a1c"
 }

@@ -19,7 +19,7 @@
   "mdbFeedUrl": "https://s3.amazonaws.com/datatools-511ny/public/Westchester_County_Bee-Line_System.zip",
   "lastFeedExpiry": "20270604",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Yonkers, New York",
     "New Rochelle, New York",
@@ -85,7 +85,7 @@
     "East Harlem, New York"
   ],
   "timezone": "America/New_York",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270604",
@@ -107,8 +107,8 @@
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 3,
-      "featureCount": 250,
+      "routeHeadwayMismatches": 2,
+      "featureCount": 277,
       "feedExpiry": "20270604",
       "routeCount": 57,
       "problemShapes": 0,
@@ -118,7 +118,7 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastServiceWeek": "5f1bae1e519b6511",
+  "lastServiceWeek": "efb87ae3209cfff3",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261207",
   "lastRawArchiveKey": "20270604-9032e876e779fe19",
@@ -131,5 +131,6 @@
     "name": "Transit API Service Terms of Service",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "87b03b494f0ca235"
+  "lastProcessConfigKey": "87b03b494f0ca235",
+  "historyWaiting": "holiday"
 }

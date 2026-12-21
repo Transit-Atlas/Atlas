@@ -17,13 +17,13 @@
   "feedUrl": "https://data.trilliumtransit.com/gtfs/thousandoaks-ca-us/thousandoaks-ca-us.zip",
   "lastFeedExpiry": "20270612",
   "lastFeedVersion": "UTC: 11-Dec-2026 20:20",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Thousand Oaks, California",
     "Casa Conejo, California",
     "Camarillo, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270612",
@@ -55,11 +55,12 @@
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/thousandoaks-ca-us/thousandoaks-ca-us.zip",
   "lastPeekedExpiry": "20270612",
   "lastFeedStart": "20261211",
-  "lastServiceWeek": "be887f2fe3dc1454",
+  "lastServiceWeek": "3a26e81144e1bbfd",
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "87b8d086dd705e08",
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270612-4d07b13d013caca0",
   "lastFeedContentKey": "b72ba824c38c68dd",
-  "lastProcessConfigKey": "37ef29798e06470a"
+  "lastProcessConfigKey": "37ef29798e06470a",
+  "historyWaiting": "holiday"
 }

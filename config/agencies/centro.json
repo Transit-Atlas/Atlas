@@ -14,7 +14,7 @@
   "lastFeedExpiry": "20270228",
   "lastFeedVersion": "2026-09 Centro_20260813",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-534/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Syracuse, New York",
     "Utica, New York",
@@ -67,7 +67,7 @@
     "Virgil, New York",
     "Clay, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -82,9 +82,9 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 435,
+      "featureCount": 411,
       "feedExpiry": "20270228",
-      "routeCount": 81,
+      "routeCount": 73,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -100,7 +100,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "fbe059c7f2d30160",
+  "lastServiceWeek": "80db023725d5a4ad",
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20260907",
   "lastTimetableKey": "287bb37ae24d5ad7",
@@ -108,5 +108,6 @@
   "lastRawArchiveKey": "20270228-9e708576bb3d114e",
   "lastFeedContentKey": "399faed27db35dbd",
   "lastProcessConfigKey": "33476c8f69257daf",
-  "nextResumeDate": "20261230"
+  "nextResumeDate": "20261230",
+  "historyWaiting": "holiday"
 }

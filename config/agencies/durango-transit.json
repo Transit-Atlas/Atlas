@@ -13,8 +13,8 @@
   "region": "Colorado",
   "ntdId": "80206",
   "lastFeedVersion": "2026.11 Trolley-Loop-Fix",
-  "lastRefreshedAt": "2026-11-23",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20300131",
@@ -45,7 +45,7 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20300131",
-  "lastServiceWeek": "a809aed37676faf5",
+  "lastServiceWeek": "0cafdc609412f941",
   "feedObtainedAt": "20261123",
   "lastFeedStart": "20220303",
   "lastRawArchiveKey": "20300131-6e97adaef48e2a2c",
@@ -55,5 +55,6 @@
   "lastProcessConfigKey": "0702d95c6d23bf52",
   "cities": [
     "Durango, Colorado"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

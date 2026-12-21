@@ -27,7 +27,7 @@
     "Big Rapids, Michigan",
     "Northview, Michigan"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",
@@ -51,10 +51,11 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -69,5 +70,8 @@
   "lastRawArchiveKey": "20270108-a139c8cbb0ec5b77",
   "lastFeedContentKey": "4aeca072e3060354",
   "heldFeedStart": "20261221",
-  "lastProcessConfigKey": "44c8608efdd0cdab"
+  "lastProcessConfigKey": "44c8608efdd0cdab",
+  "refusedFeedSha256": "a5296ca3ab42a89716f292f2f4a364dc688f8c241da26970fc1cddfcc07f7469",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "6733bfbba8ab4e2c"
 }

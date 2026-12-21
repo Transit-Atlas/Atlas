@@ -19,14 +19,14 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-191/latest.zip",
   "lastFeedExpiry": "20270701",
   "lastFeedVersion": "UTC: 07-Dec-2026 18:31",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Sioux City, Iowa",
     "South Sioux City, Nebraska",
     "North Sioux City, South Dakota",
     "Sergeant Bluff, Iowa"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270701",
@@ -59,12 +59,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "be6aac20204afb2e",
+  "lastServiceWeek": "b7b51522efe332e1",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261207",
   "lastTimetableKey": "e73fdb881b6584c4",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270701-b1d4bda1a6dc39c4",
   "lastFeedContentKey": "cbaf1a39f8796df6",
-  "lastProcessConfigKey": "66bc1ea004f55573"
+  "lastProcessConfigKey": "66bc1ea004f55573",
+  "historyWaiting": "holiday"
 }

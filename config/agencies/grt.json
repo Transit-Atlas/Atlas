@@ -26,7 +26,7 @@
   ],
   "lastFeedExpiry": "20270425",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Kitchener, Ontario",
     "Cambridge, Ontario",
@@ -35,8 +35,8 @@
     "Wilmot, Ontario"
   ],
   "timezone": "America/Toronto",
-  "lastRawArchiveKey": "20270425-f60de504944d160d",
-  "lastFeedCheckAt": "20261215",
+  "lastRawArchiveKey": "20270425-c0c979e77f3880c9",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270425",
@@ -77,9 +77,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 293,
+      "featureCount": 257,
       "feedExpiry": "20270425",
-      "routeCount": 52,
+      "routeCount": 51,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -87,12 +87,12 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastServiceWeek": "917c9892eb254832",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261214",
-  "lastFeedContentKey": "c1977109f09f159d",
-  "lastTimetableKey": "89bdaeb0a615223c",
-  "timetableChangedAt": "20261214",
+  "lastServiceWeek": "7228cfca7b15e39f",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261221",
+  "lastFeedContentKey": "4a0b338e116c25c7",
+  "lastTimetableKey": "375e6c5320ecaadc",
+  "timetableChangedAt": "20261221",
   "dataLicense": {
     "url": "https://www.regionofwaterloo.ca/government-and-council/transparency-and-accountability/open-data/",
     "attribution": "optional",
@@ -117,5 +117,6 @@
     }
   },
   "lastProcessConfigKey": "259ef1d704bcbf78",
-  "nextResumeDate": "20270417"
+  "nextResumeDate": "20270107",
+  "historyWaiting": "holiday"
 }

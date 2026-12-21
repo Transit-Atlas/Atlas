@@ -10,8 +10,8 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48",
   "lastFeedExpiry": "20270103",
-  "lastFeedVersion": "202612140/20261213 21:00:00/20261214 04:00:00",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://www.bctransit.com/",
   "cities": [
     "Saanich, British Columbia",
@@ -36,7 +36,7 @@
     "Union Bay 4, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2571/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -51,7 +51,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 349,
+      "featureCount": 347,
       "feedExpiry": "20270103",
       "routeCount": 68,
       "problemShapes": 0,
@@ -69,18 +69,19 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48",
   "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "5357ef5924d97c48",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261212",
-  "lastRawArchiveKey": "20270103-8e747516ec4327ce",
-  "lastFeedContentKey": "37d8f23c013d9b53",
+  "lastServiceWeek": "b4bc941dbb06e521",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20270103-abe3c2ef2bbadc28",
+  "lastFeedContentKey": "493a7a3d89f09f69",
   "dataLicense": {
     "url": "https://www.bctransit.com/open-data/terms-of-use",
     "attribution": "required",
     "name": "BC Transit Open Data Terms of Use",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "d2a22b6ff853c53f",
-  "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "242f1fbb71b5444d"
+  "lastTimetableKey": "ad1d1aa2210215fb",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "242f1fbb71b5444d",
+  "historyWaiting": "holiday"
 }

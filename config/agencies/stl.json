@@ -25,7 +25,7 @@
   ],
   "feedUrl": "https://www.stlaval.ca/datas/opendata/GTF_STL.zip",
   "lastFeedExpiry": "20270319",
-  "lastFeedVersion": "20261214045028",
+  "lastFeedVersion": "20261220045740",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3190/latest.zip",
   "directionRoutePairs": {
     "suffixes": [
@@ -39,7 +39,7 @@
       ]
     ]
   },
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Laval, Quebec",
     "Montréal, Quebec",
@@ -55,7 +55,7 @@
     "Saint-Laurent, Quebec",
     "Mercier–Hochelaga-Maisonneuve, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270319",
@@ -71,7 +71,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 267,
+      "featureCount": 262,
       "feedExpiry": "20270319",
       "routeCount": 52,
       "problemShapes": 0,
@@ -90,12 +90,13 @@
   "lastFeedSourceUrl": "https://www.stlaval.ca/datas/opendata/GTF_STL.zip",
   "lastPeekedExpiry": "20270319",
   "lastFeedStart": "20261031",
-  "lastTimetableKey": "c923e63080e1e8dd",
-  "timetableChangedAt": "20261214",
-  "lastRawArchiveKey": "20270319-48dfaed593f660b3",
-  "lastFeedContentKey": "836b31029962b3e4",
-  "lastServiceWeek": "b3df8f8e49124032",
-  "feedObtainedAt": "20261214",
+  "lastTimetableKey": "3df5f086309b33b0",
+  "timetableChangedAt": "20261221",
+  "lastRawArchiveKey": "20270319-33247f222f448bf4",
+  "lastFeedContentKey": "494dd48de35a8aad",
+  "lastServiceWeek": "9ad3e92366fbe382",
+  "feedObtainedAt": "20261221",
   "lastProcessConfigKey": "d0074529484b9392",
-  "nextResumeDate": "20270109"
+  "nextResumeDate": "20270109",
+  "historyWaiting": "holiday"
 }

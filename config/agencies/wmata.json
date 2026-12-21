@@ -25,9 +25,9 @@
   ],
   "stopIdsFromCodes": true,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1846/latest.zip",
-  "lastFeedExpiry": "20270630",
-  "lastFeedVersion": "202612020139B_2612",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedExpiry": "20270703",
+  "lastFeedVersion": "202612171113B_2612",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://www.wmata.com",
   "dataLicense": {
     "url": "https://developer.wmata.com/license",
@@ -176,10 +176,10 @@
     "Dale City, Virginia",
     "Gaithersburg, Maryland"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270630",
+  "expiredFeedCheckExpiry": "20270703",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -189,8 +189,8 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 776,
-      "feedExpiry": "20270630",
+      "featureCount": 773,
+      "feedExpiry": "20270703",
       "routeCount": 128,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -208,19 +208,19 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-1846/latest.zip",
   "lastSupplementalFeeds": [
     {
-      "feedExpiry": "20270502",
+      "feedExpiry": "20270529",
       "feedVersion": null,
-      "rawArchiveKey": "20270502-6d76d3e384bf4a3d"
+      "rawArchiveKey": "20270529-36ae0bea147c5b81"
     }
   ],
-  "lastPeekedExpiry": "20270630",
-  "lastServiceWeek": "75ed11609aed1d3b",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261209",
-  "lastRawArchiveKey": "20270630-4fefb5a929bc0ab8",
-  "lastFeedContentKey": "d6c9cf2078343685",
-  "lastTimetableKey": "09d2c5554e0c9b64",
-  "timetableChangedAt": "20261211",
+  "lastPeekedExpiry": "20270703",
+  "lastServiceWeek": "448cc4290715c61b",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261217",
+  "lastRawArchiveKey": "20270703-4398e5e9db1610ff",
+  "lastFeedContentKey": "1ecadeafb96fa6b2",
+  "lastTimetableKey": "569d98fb3bb44a68",
+  "timetableChangedAt": "20261221",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -232,5 +232,6 @@
       "date": "2026-11-22"
     }
   },
-  "lastProcessConfigKey": "dbedd451cd48293b"
+  "lastProcessConfigKey": "dbedd451cd48293b",
+  "historyWaiting": "holiday"
 }

@@ -32,29 +32,31 @@
     }
   ],
   "lastFeedExpiry": "20270502",
-  "lastFeedVersion": "1/20261208 13:28:16/20261209 04:00:00",
+  "lastFeedVersion": "1/20261217 10:29:58/20261218 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-733/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Kingston, Ontario",
     "Loyalist, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271208",
+  "expiredFeedCheckExpiry": "20271217",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "review",
+    "score": 90,
+    "reasons": [
+      "1 minor schedule issue found while reading the feed."
+    ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 0,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 141,
+      "featureCount": 132,
       "feedExpiry": "20270502",
-      "routeCount": 26,
+      "routeCount": 25,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -69,14 +71,14 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://api.cityofkingston.ca/gtfs/gtfs.zip",
-  "lastPeekedExpiry": "20271208",
-  "lastServiceWeek": "287d7d083d3a418e",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261207",
-  "lastRawArchiveKey": "20271208-555a189408aeb2b5",
-  "lastFeedContentKey": "69ca986895bcf514",
-  "lastTimetableKey": "a5cb07427ec7094d",
-  "timetableChangedAt": "20261208",
+  "lastPeekedExpiry": "20271217",
+  "lastServiceWeek": "0f780e86c8e16e43",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261216",
+  "lastRawArchiveKey": "20271217-a678f14ffa8eedc8",
+  "lastFeedContentKey": "7d5f3d69e64704a4",
+  "lastTimetableKey": "a2a7605278af5b14",
+  "timetableChangedAt": "20261221",
   "shows": {
     "liveMap": "mac"
   },
@@ -87,5 +89,7 @@
       "date": "2026-12-05"
     }
   },
-  "lastProcessConfigKey": "56b963ebd3e4dc79"
+  "lastProcessConfigKey": "56b963ebd3e4dc79",
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

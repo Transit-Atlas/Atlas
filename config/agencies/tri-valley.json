@@ -19,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/trivalleytransit-vt-us/trivalleytransit-vt-us.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271130",
@@ -44,21 +44,21 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270604-cc01a8de6aac1f72",
-  "lastFeedContentKey": "a49fecdebbc40ea5",
+  "lastRawArchiveKey": "20271130-a38ab8b29afcc362",
+  "lastFeedContentKey": "77fe34b9949487ba",
   "lastFeedExpiry": "20271130",
   "lastPeekedExpiry": "20271130",
-  "lastFeedStart": "20261203",
-  "lastFeedVersion": "UTC: 03-Dec-2026 16:33",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedStart": "20261215",
+  "lastFeedVersion": "UTC: 15-Dec-2026 20:24",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "45a28cb5c357b120",
-  "feedObtainedAt": "20261214",
-  "lastTimetableKey": "6f402e62014ff153",
-  "timetableChangedAt": "20261214",
+  "lastServiceWeek": "f4d2578ee619fd54",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "029846633f5913a2",
+  "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "197d58d2b74eb0f9",
   "cities": [
     "Middlebury, Vermont",
@@ -87,40 +87,5 @@
     "Rochester, Vermont",
     "Rutland, Vermont"
   ],
-  "sameWeekDrop": {
-    "feed": "gtfs/archive/tri-valley/20270604-cc01a8de6aac1f72.zip",
-    "weekStart": "20261214",
-    "counts": {
-      "stops": 350,
-      "stopPoints": 383,
-      "routes": 29,
-      "lines": 29,
-      "stopsServed": {
-        "Weekday": 133,
-        "Saturday": 164,
-        "Sunday": 46
-      },
-      "departures": {
-        "Weekday": 254,
-        "Saturday": 228,
-        "Sunday": 103
-      }
-    },
-    "forCounts": {
-      "stops": 350,
-      "stopPoints": 383,
-      "routes": 29,
-      "lines": 29,
-      "stopsServed": {
-        "Weekday": 133,
-        "Saturday": 164,
-        "Sunday": 46
-      },
-      "departures": {
-        "Weekday": 254,
-        "Saturday": 228,
-        "Sunday": 103
-      }
-    }
-  }
+  "historyWaiting": "holiday"
 }

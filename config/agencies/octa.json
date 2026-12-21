@@ -19,7 +19,7 @@
   "lastFeedVersion": null,
   "region": "California",
   "ntdId": "90036",
-  "lastRefreshedAt": "2026-11-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Santa Ana, California",
     "Anaheim, California",
@@ -68,7 +68,7 @@
     "Bellflower, California",
     "Norwalk, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -99,10 +99,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "049848fdca899237",
+  "lastServiceWeek": "687f77e75fdbf562",
   "feedObtainedAt": "20261108",
   "lastFeedStart": "20261108",
   "lastTimetableKey": "1dd1c418a8377d7b",
   "timetableChangedAt": "20261108",
-  "lastProcessConfigKey": "387b07ecf79a58d5"
+  "lastProcessConfigKey": "387b07ecf79a58d5",
+  "lastRawArchiveKey": "20270213-818336f10e75bc1a",
+  "lastFeedContentKey": "710cf7073d5a6b1c",
+  "historyWaiting": "holiday"
 }

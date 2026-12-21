@@ -76,7 +76,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_busco.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -103,13 +103,13 @@
   },
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "20261012",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270102",
-  "lastServiceWeek": "94e0c23a74e52925",
+  "lastServiceWeek": "5ff29276798309de",
   "lastFeedStart": "20261012",
   "lastTimetableKey": "ff27b076975a95e1",
   "timetableChangedAt": "20261128",
@@ -124,5 +124,8 @@
       "date": "2026-12-08"
     }
   ],
-  "lastProcessConfigKey": "7a4eb5ad2500dd88"
+  "lastProcessConfigKey": "7a4eb5ad2500dd88",
+  "lastRawArchiveKey": "20270102-79c19bca2eb715c9",
+  "lastFeedContentKey": "3f0cb3bdf9c87a05",
+  "historyWaiting": "holiday"
 }

@@ -13,13 +13,13 @@
   "ntdId": "60099",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20260317",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "McAllen, Texas",
     "Edinburg, Texas",
     "Hidalgo, Texas"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -38,7 +38,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 36,
+      "featureCount": 38,
       "feedExpiry": "20261231",
       "routeCount": 14,
       "problemShapes": 0,
@@ -52,10 +52,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "2fd50bced93e2111",
+  "lastServiceWeek": "b3d34e69063d7a0e",
   "feedObtainedAt": "20260925",
   "lastFeedStart": "20250701",
   "lastTimetableKey": "a78af74347169150",
   "timetableChangedAt": "20260925",
-  "lastProcessConfigKey": "23f7613a49b06609"
+  "lastProcessConfigKey": "23f7613a49b06609",
+  "lastRawArchiveKey": "20261231-f874eae7c3572188",
+  "lastFeedContentKey": "d66f7a5a88689117",
+  "historyWaiting": "holiday"
 }

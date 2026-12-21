@@ -13,8 +13,8 @@
   "ntdId": "80289",
   "lastFeedExpiry": "20270418",
   "lastFeedVersion": "S1000168",
-  "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270418",
@@ -60,7 +60,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2278/latest.zip",
   "lastPeekedExpiry": "20270418",
-  "lastServiceWeek": "3f60418d85cd72ce",
+  "lastServiceWeek": "33f78b77cec48b2e",
   "feedObtainedAt": "20261124",
   "lastFeedStart": "20261123",
   "lastRawArchiveKey": "20270418-e9d974c42a8f1b8f",
@@ -81,5 +81,6 @@
     "Woody Creek, Colorado",
     "Catherine, Colorado",
     "Mulford, Colorado"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

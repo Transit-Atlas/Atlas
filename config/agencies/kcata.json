@@ -14,7 +14,7 @@
   "lastFeedVersion": "October 2026_20261014",
   "region": "Missouri",
   "ntdId": "70005",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Kansas City, Missouri",
     "Kansas City, Kansas",
@@ -32,7 +32,7 @@
     "Overland Park, Kansas",
     "Shawnee, Kansas"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -52,7 +52,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 200,
+      "featureCount": 201,
       "feedExpiry": "20270102",
       "routeCount": 30,
       "problemShapes": 0,
@@ -63,7 +63,7 @@
     "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270102",
-  "lastServiceWeek": "b012dea50dea6c51",
+  "lastServiceWeek": "be81ef0d055d6937",
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20261004",
   "lastTimetableKey": "ba0928b13f310fe0",
@@ -73,5 +73,8 @@
     "attribution": "none",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "591d483787904b35"
+  "lastProcessConfigKey": "591d483787904b35",
+  "lastRawArchiveKey": "20270102-4e6ccfba96c5c9aa",
+  "lastFeedContentKey": "ab39699b14e0ca50",
+  "historyWaiting": "holiday"
 }

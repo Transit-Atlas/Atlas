@@ -20,7 +20,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3115/latest.zip",
   "lastFeedExpiry": "20281211",
   "lastFeedVersion": "262-10/31/2026,265-11/19/2026,272-12/3/2026",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Brentwood, New York",
     "Hauppauge, New York",
@@ -142,7 +142,7 @@
     "Milford, Connecticut",
     "Stratford, Connecticut"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -156,7 +156,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 126,
-      "feedExpiry": "20281220",
+      "feedExpiry": "20281221",
       "routeCount": 23,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -173,14 +173,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://tracksctbus.org/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "01b3b55495923173",
-  "feedObtainedAt": "20261214",
+  "lastServiceWeek": "3daab07a0e3e616a",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20261030",
-  "lastRawArchiveKey": "unknown-5e1bd4e1988fea4f",
-  "lastFeedContentKey": "c97fa20f5f9767ee",
+  "lastRawArchiveKey": "unknown-c9e96b62a0d5a6d7",
+  "lastFeedContentKey": "03b961896113e0d1",
   "noFeedEnd": true,
-  "lastTimetableKey": "df574af9d732cd9a",
-  "timetableChangedAt": "20261208",
+  "lastTimetableKey": "5b18f127228893e7",
+  "timetableChangedAt": "20261221",
   "dataLicense": {
     "url": "https://www.suffolkcountyny.gov/Departments/Public-Works/Transportation/Terms-and-Conditions",
     "attribution": "none",
@@ -193,5 +193,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "b58745cc33fa01bc"
+  "lastProcessConfigKey": "b58745cc33fa01bc",
+  "historyWaiting": "holiday"
 }

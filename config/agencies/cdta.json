@@ -19,7 +19,7 @@
   "lastFeedExpiry": "20270220",
   "lastFeedVersion": "Major",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-538/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Albany, New York",
     "Troy, New York",
@@ -59,7 +59,7 @@
     "Lake George, New York",
     "West Albany, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270220",
@@ -74,9 +74,9 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 360,
+      "featureCount": 356,
       "feedExpiry": "20270220",
-      "routeCount": 64,
+      "routeCount": 63,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -92,7 +92,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c9073d4d06581a98",
+  "lastServiceWeek": "8cda03f1a55c66b2",
   "feedObtainedAt": "20261123",
   "lastFeedStart": "20261115",
   "lastRawArchiveKey": "20270220-7ba31d3de5a6b57b",
@@ -107,5 +107,7 @@
       "date": "2026-12-05"
     }
   },
-  "lastProcessConfigKey": "22e334a69ce71849"
+  "lastProcessConfigKey": "22e334a69ce71849",
+  "nextResumeDate": "20270123",
+  "historyWaiting": "holiday"
 }

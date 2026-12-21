@@ -14,7 +14,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 20226). Dry run: 1 routes, schedule to 20261230.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://seastreak.com/api/transit/google_transit.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261230",
@@ -35,8 +35,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20261230-3be1862869430642",
   "lastFeedContentKey": "3a7936fde64fa3f1",
@@ -44,12 +43,12 @@
   "lastPeekedExpiry": "20261230",
   "lastFeedStart": "20200920",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "cffd8bd783c351df",
+  "lastServiceWeek": "ec9d4ecd0121601e",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "6cadcd4f7e1a9c14",
   "timetableChangedAt": "20261208",
@@ -60,5 +59,7 @@
     "Middletown, New Jersey",
     "East Village, New York",
     "Financial District, New York"
-  ]
+  ],
+  "lastProcessConfigKey": "4d4dae62abc1cde3",
+  "historyWaiting": "holiday"
 }

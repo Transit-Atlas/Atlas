@@ -18,7 +18,7 @@
   "feedUrl": "https://data.trilliumtransit.com/gtfs/morongobasin-ca-us/morongobasin-ca-us.zip",
   "lastFeedExpiry": "20270601",
   "lastFeedVersion": "UTC: 07-Dec-2026 17:06",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Twentynine Palms, California",
     "Yucca Valley, California",
@@ -28,7 +28,7 @@
     "Palm Springs, California",
     "Cathedral City, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270601",
@@ -48,7 +48,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 21,
+      "featureCount": 19,
       "feedExpiry": "20270601",
       "routeCount": 8,
       "problemShapes": 1,
@@ -62,12 +62,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "6405d254d0bb5970",
+  "lastServiceWeek": "14f2e9b5aac8e1fd",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261207",
   "lastTimetableKey": "4573d8f06bccc225",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270601-a11951a442add3e2",
   "lastFeedContentKey": "41c2b47c3ee079db",
-  "lastProcessConfigKey": "9c63fe375555f163"
+  "lastProcessConfigKey": "9c63fe375555f163",
+  "historyWaiting": "holiday"
 }

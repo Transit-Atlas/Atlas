@@ -30,7 +30,7 @@
     "Duck Lake 7, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2555/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -53,10 +53,11 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/Vancouver",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -70,5 +71,8 @@
   "lastFeedContentKey": "26c2c534b5fa6799",
   "lastTimetableKey": "bc08706182bb1d86",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "c13de605183d13b3"
+  "lastProcessConfigKey": "c13de605183d13b3",
+  "refusedFeedSha256": "508efb53d1f07d2253403373fd5e4676aaf3fab659437b858511e27e21a33331",
+  "refusedSince": "20261220",
+  "refusedConfigKey": "cfcf63b7225a2808"
 }

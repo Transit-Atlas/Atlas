@@ -25,10 +25,10 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-1126/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271130",
+  "expiredFeedCheckExpiry": "20271016",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -41,7 +41,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 9,
-      "feedExpiry": "20271130",
+      "feedExpiry": "20271016",
       "routeCount": 1,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -50,21 +50,21 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20271130-84448ae56ca626b6",
-  "lastFeedContentKey": "44544b2ee5d1077f",
-  "lastFeedExpiry": "20271130",
-  "lastPeekedExpiry": "20271130",
-  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20271016-8f0082b6db453c82",
+  "lastFeedContentKey": "b2335b68fdcc3426",
+  "lastFeedExpiry": "20271016",
+  "lastPeekedExpiry": "20271016",
+  "lastFeedStart": "20261219",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "b90b596c8d23a760",
-  "feedObtainedAt": "20261214",
-  "lastTimetableKey": "6679c8c969a28c7f",
-  "timetableChangedAt": "20261214",
+  "lastServiceWeek": "0f04a6be449ecdba",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "1f0286b92fb09fd5",
+  "timetableChangedAt": "20261221",
   "exceptionNotes": {
     "dataLicense": {
       "reason": "Brightline’s site terms bar scraping scripts against gobrightline.com; Atlas never runs scripts against that site: its feed comes from the Mobility Database mirror (feedUrl), so the site terms aren’t engaged and it shows as-is everywhere.",
@@ -81,5 +81,6 @@
     "Orlando, Florida",
     "West Palm Beach, Florida",
     "Hollywood, Florida"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

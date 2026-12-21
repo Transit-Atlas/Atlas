@@ -18,7 +18,7 @@
   "ntdId": "50037",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261204",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Muskegon, Michigan",
     "Norton Shores, Michigan",
@@ -44,7 +44,7 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -56,7 +56,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://muskegon.connexionz.net/rtt/public/resource/gtfs.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "002994e7a1e6f3be",
+  "lastServiceWeek": "6ec96e70fc4e0fb8",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20260908",
   "lastRawArchiveKey": "20271231-0386cc004dabc418",
@@ -68,5 +68,6 @@
     "attribution": "none",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "af327dea5eccef9c"
+  "lastProcessConfigKey": "af327dea5eccef9c",
+  "historyWaiting": "holiday"
 }

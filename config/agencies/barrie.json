@@ -24,12 +24,12 @@
   "lastFeedExpiry": "20270424",
   "lastFeedVersion": "20261213",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Barrie, Ontario",
     "Springwater, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270424",
@@ -42,7 +42,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 47,
+      "featureCount": 45,
       "feedExpiry": "20270424",
       "routeCount": 14,
       "problemShapes": 0,
@@ -60,12 +60,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://www.myridebarrie.ca/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20270424",
-  "lastServiceWeek": "828c15fbadc969f0",
+  "lastServiceWeek": "9789b5fab690998e",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261213",
   "lastTimetableKey": "abfb40164ff85300",
   "timetableChangedAt": "20261214",
   "lastRawArchiveKey": "20270424-98e511d8b75e2a07",
   "lastFeedContentKey": "aeb7dbb8e4dc8f1b",
-  "lastProcessConfigKey": "da3831f522e11ac3"
+  "lastProcessConfigKey": "da3831f522e11ac3",
+  "historyWaiting": "holiday"
 }

@@ -17,10 +17,10 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=50",
   "lastFeedExpiry": "20271126",
-  "lastFeedVersion": "202612140/20261213 21:00:00/20261214 04:00:00",
+  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2470/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271126",
@@ -54,10 +54,10 @@
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=50",
   "lastPeekedExpiry": "20271126",
   "lastServiceWeek": "85d1857c36aaec02",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261212",
-  "lastRawArchiveKey": "20271126-ba98ddbd3db7c536",
-  "lastFeedContentKey": "ac6216e6c8400892",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20271126-11ad1f1ccea419ba",
+  "lastFeedContentKey": "8ff2961367178546",
   "lastTimetableKey": "5b1411e6aee63bdd",
   "timetableChangedAt": "20261123",
   "lastProcessConfigKey": "a53843c01f9fdbff",
@@ -66,5 +66,6 @@
     "Whistler, British Columbia",
     "Mount Currie, British Columbia",
     "Squamish-Lillooet C, British Columbia"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

@@ -27,7 +27,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-128/latest.zip",
   "lastFeedExpiry": "20270501",
   "lastFeedVersion": "20261214",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Salem, Oregon",
     "Keizer, Oregon",
@@ -54,7 +54,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270501-6b44cfe423e0d6dc",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -87,10 +87,11 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "e20dbc2900f853ea",
+  "lastServiceWeek": "5b06a7ffd57179a1",
   "feedObtainedAt": "20261214",
   "lastFeedContentKey": "6cc8c346aa00ec9b",
   "lastTimetableKey": "39360be704e9af9e",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "0747506bab5fb581"
+  "lastProcessConfigKey": "0747506bab5fb581",
+  "historyWaiting": "holiday"
 }

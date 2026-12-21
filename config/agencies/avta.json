@@ -12,7 +12,7 @@
   "lastFeedVersion": "20261104",
   "region": "California",
   "ntdId": "90121",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://www.avta.com",
   "cities": [
     "Lancaster, California",
@@ -35,7 +35,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20261231-f165b574ca7eb463",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -67,11 +67,12 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "25f60aca65ebadc5",
+  "lastServiceWeek": "edc51e0351061072",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261104",
   "lastFeedContentKey": "b28d61066394a873",
   "lastTimetableKey": "c525f1b43048d972",
   "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "90644b4ed5a9025f"
+  "lastProcessConfigKey": "90644b4ed5a9025f",
+  "historyWaiting": "holiday"
 }

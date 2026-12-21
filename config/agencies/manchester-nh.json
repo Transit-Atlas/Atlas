@@ -29,7 +29,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-3432/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280115",
@@ -60,14 +60,15 @@
   "lastPeekedExpiry": "20280115",
   "lastFeedStart": "20250601",
   "lastFeedVersion": "1",
-  "lastRefreshedAt": "2026-11-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "9c001f07275f1a4f",
+  "lastServiceWeek": "83ee35d7b051bf6e",
   "feedObtainedAt": "20261114",
   "lastTimetableKey": "2baa0530b26f9c1e",
   "timetableChangedAt": "20261114",
-  "lastProcessConfigKey": "d91d6db7379e0ace"
+  "lastProcessConfigKey": "d91d6db7379e0ace",
+  "historyWaiting": "holiday"
 }

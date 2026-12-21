@@ -19,7 +19,7 @@
   "lastFeedVersion": "Generated on 20261110",
   "region": "California",
   "ntdId": "90026",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "San Diego, California",
     "Chula Vista, California",
@@ -48,7 +48,7 @@
     "Mira Mesa, California",
     "Rancho Penasquitos, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -64,9 +64,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 503,
+      "featureCount": 497,
       "feedExpiry": "20270130",
-      "routeCount": 103,
+      "routeCount": 102,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
@@ -107,12 +107,14 @@
     }
   ],
   "lastPeekedExpiry": "20270130",
-  "lastServiceWeek": "36c28156b688fd9c",
+  "lastServiceWeek": "1750f1430fe0779e",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260906",
   "lastRawArchiveKey": "20270130-dec11d09769f01c3",
   "lastFeedContentKey": "614c4ebd1c9590fc",
   "lastTimetableKey": "2037581192df55b6",
   "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "5e900e9e8dcaa573"
+  "lastProcessConfigKey": "5e900e9e8dcaa573",
+  "nextResumeDate": "20261228",
+  "historyWaiting": "holiday"
 }
