@@ -19,6 +19,12 @@
 #                                   project using up the account's limit can't stop Atlas's checks (CIV-6288). Without a
 #                                   key, or when the app's call fails, it runs on the normal sign-in. The app can only
 #                                   read, so pushes, issues and tag deletes never come through here.
+#   gh_timed <command...>           runs a gh call, stopped after GH_CALL_SEC (120) seconds, so one that hangs (a dead
+#                                   connection after the Mac slept) fails and is asked again instead of holding the wait (CIV-6704).
+#   gh_pause <seconds>              sleeps between polls, and adds to GH_ASLEEP_SEC any time the clock jumped past it by a
+#                                   minute or more: the Mac was asleep (a sleep's own count stops while the Mac does).
+#   gh_asleep_note                  says how long that was in all, or nothing (CIV-6704: a run that ended while the lid was
+#                                   closed for 1h50m read as a wait that noticed it 1h40m late).
 # The key is one keychain item, GH_APP_ITEM (atlas-github-app): "<app id> <installation id> <the .pem file in base64>".
 # No value is ever printed or put on a command line.
 # GH_BIN (gh), GH_WAIT_SLEEP (sleep) and GH_WAIT_NOW (date +%s) can be swapped for tests.
@@ -51,12 +57,29 @@ gh_app_token() {
   printf '%s' "$token"
 }
 
+# perl watches the call because macOS has no `timeout`, and gh ignores a plain alarm signal.
+gh_timed() {
+  perl -e 'my $t = shift; my $p = fork; if (!$p) { exec @ARGV or exit 127 } $SIG{ALRM} = sub { kill 9, $p }; alarm $t; waitpid $p, 0; exit($? & 127 ? 124 : $? >> 8)' "${GH_CALL_SEC:-120}" "$@"
+}
+
+GH_ASLEEP_SEC=0
+gh_pause() {
+  local from over
+  from=$(gh_now)
+  ${GH_WAIT_SLEEP:-sleep} "$1"
+  over=$(( $(gh_now) - from - $1 ))
+  if [ "$over" -ge 60 ]; then GH_ASLEEP_SEC=$((GH_ASLEEP_SEC + over)); fi
+}
+gh_asleep_note() {
+  if [ "$GH_ASLEEP_SEC" -ge 60 ]; then echo "The Mac was asleep for $((GH_ASLEEP_SEC / 60)) min of this wait; the cloud run went on without it."; fi
+}
+
 gh_read() {
   local token out
   token=$(gh_app_token)
   # Held until it has worked, so a call that fails halfway leaves nothing in front of the second one's output.
-  if [ -n "$token" ] && out=$(GH_TOKEN="$token" "${GH_BIN:-gh}" "$@" 2>/dev/null); then printf '%s\n' "$out"; return 0; fi
-  "${GH_BIN:-gh}" "$@"
+  if [ -n "$token" ] && out=$(GH_TOKEN="$token" gh_timed "${GH_BIN:-gh}" "$@" 2>/dev/null); then printf '%s\n' "$out"; return 0; fi
+  gh_timed "${GH_BIN:-gh}" "$@"
 }
 
 gh_poll() {
@@ -64,7 +87,7 @@ gh_poll() {
   GH_WAIT_SLEPT=0
   out=$(gh_read "$@" 2>/dev/null); rc=$?
   if [ "$rc" -eq 0 ]; then printf '%s\n' "$out"; return 0; fi
-  read -r remaining reset <<<"$("${GH_BIN:-gh}" api rate_limit -q '"\(.resources.core.remaining) \(.resources.core.reset)"' 2>/dev/null)"
+  read -r remaining reset <<<"$(gh_timed "${GH_BIN:-gh}" api rate_limit -q '"\(.resources.core.remaining) \(.resources.core.reset)"' 2>/dev/null)"
   if [ "${remaining:-1}" = 0 ] && [ -n "${reset:-}" ]; then
     now=$(gh_now)
     pause=$(( reset - now + 5 ))
