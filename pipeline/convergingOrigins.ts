@@ -33,6 +33,7 @@ import { gtfsTimeToMinutes } from '../shared/connections.js';
 import { DEFAULT_CRITERIA } from './defaults.js';
 import { FROM_ROWS_PER_DAY_IN_WINDOW } from '../shared/rules/flags.js';
 import { OWN_ROW_MIN_DAY_TRIPS } from '../shared/rules/frequency.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /**
  * Both origins must run on the same calendar day the pipeline draws: on at least one of the
@@ -311,7 +312,7 @@ export function labelConvergingOrigins(gtfs: GtfsData, activeByDay: Map<DayName,
   const routeIds = new Set((gtfs.routes ?? []).map(r => r.route_id));
   const tripById = new Map((gtfs.trips ?? []).filter(t => routeIds.has(t.route_id)).map(t => [t.trip_id, t] as const));
   const seqs = new Map<string, Array<{ seq: number; stopId: string; time: number | null }>>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     if (!tripById.has(st.trip_id)) continue;
     let list = seqs.get(st.trip_id);
     if (!list) { list = []; seqs.set(st.trip_id, list); }

@@ -4,6 +4,7 @@
 import type { GtfsData } from '../types/gtfs.js';
 import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { routeGroupName } from './terminalReadings.js';
+import { readStopTimes } from './stopTimesView.js';
 
 type GtfsRoute = NonNullable<GtfsData['routes']>[number];
 
@@ -44,7 +45,7 @@ export function buildStopFeatures(args: {
     uniqueShortsByStop.set(stopId, shorts.size);
   }
 
-  const servedStopIds = new Set((gtfs.stopTimes ?? []).map(st => st.stop_id));
+  const servedStopIds = new Set(Array.from(readStopTimes(gtfs), st => st.stop_id));
   // CIV-1305: each stop's GTFS parent_station and that parent's name, so stop cards can keep a
   // station's platforms together. Left out for a stop with no parent and for a parent itself.
   const stopNameByIdForParents = new Map((gtfs.stops ?? []).map(s => [s.stop_id, s.stop_name]));

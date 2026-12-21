@@ -1,7 +1,8 @@
 // CIV-6510 (CIV-6497 step 1): the stop_times view reads exactly what the row objects hold.
 import { describe, expect, it } from 'vitest';
 import type { GtfsStopTime } from '../../types/gtfs.js';
-import { stopTimesOf, TripStopTimes } from '../stopTimesView.js';
+import { readFileSync } from 'node:fs';
+import { readStopTimes, stopTimesOf, TripStopTimes } from '../stopTimesView.js';
 import { t2m } from '../transit-utils.js';
 
 const row = (trip_id: string, stop_sequence: string, stop_id: string, time: string, extra: Partial<GtfsStopTime> = {}): GtfsStopTime =>
@@ -69,5 +70,22 @@ describe('TripStopTimes (CIV-6514)', () => {
   it('hands out a fresh list each time, so a caller sorting it changes nothing for the next', () => {
     map.get('A')!.sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
     expect(map.get('A')!.map(r => r.stop_sequence)).toEqual(['2', '1']);
+  });
+});
+
+// CIV-6512 (CIV-6497 step 3): readers loop through readStopTimes, so the store can change under them.
+describe('readStopTimes (CIV-6512)', () => {
+  it('yields every row in file order, and nothing for a feed without stop_times', () => {
+    const rows = [row('A', '1', 's1', '08:00'), row('B', '1', 's2', '09:00')];
+    expect([...readStopTimes({ stopTimes: rows })]).toEqual(rows);
+    expect([...readStopTimes({})]).toEqual([]);
+  });
+
+  const MOVED = ['transit-phase1', 'resultAssembly', 'convergingOrigins', 'directionSplitRoutes', 'feedCompare', 'historyShapes',
+    'nearDuplicateTrips', 'noTripPeriods', 'runningTime', 'shape-selection', 'stoppedRoutes', 'stopsMeta', 'stopFeatures', 'bookedRoutes'];
+  it.each(MOVED)('%s no longer loops over the stop_times array itself', file => {
+    const source = readFileSync(`pipeline/${file}.ts`, 'utf8');
+    expect(source).not.toMatch(/of (?:gtfs\.|feed\.)?stopTimes\b/);
+    expect(source).not.toMatch(/\(gtfs\.stopTimes \?\? \[\]\)\.map/);
   });
 });
