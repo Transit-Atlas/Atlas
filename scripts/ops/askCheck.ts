@@ -40,6 +40,12 @@ const ATTRIBUTED = /\bRyan\b|\b[Hh]is (?:exact )?words|\bQuote:/g;
 const NEAR = 160;
 /** What may sit between two of his quotes in a row: `"a" and "b"`, `"a" / "b"`, `"a". Then: "b"`, `"1", confirmed as "b"`. */
 const JOIN = /^[\s.,;:/*]*(?:(?:and|then|also|confirmed as)[\s.,;:/*]*)*$/i;
+/** CIV-6640: a sentence end. His name never reaches across one to a quote (CIV-6453: "...an answer from Ryan for item 2. The one chat line saying "x"..."). */
+const SENTENCE_END = /(?<!\b(?:St|Ste|Dr|Mt|Ave|Rd|Blvd|No|Jr|Sr|Mr|Ms|Mrs|vs|e\.g|i\.e))[.!?][)\]*]*\s+(?=[A-Z*\[(])/;
+/** CIV-6640: words that say a quote in the same sentence isn't his. */
+const NOT_HIS = /\b(?:claim(?:s|ed)?|chat line|not his|isn't his|no words of his|not Ryan's|isn't Ryan's)\b/i;
+/** A line's text with every quote blanked to the same length, so a quoted label's full stop or words never count. */
+const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(m.length));
 
 /**
  * Every quote attributed to Ryan in the text, in order, without repeats. A line can quote a label before it gets to him
@@ -48,13 +54,20 @@ const JOIN = /^[\s.,;:/*]*(?:(?:and|then|also|confirmed as)[\s.,;:/*]*)*$/i;
 export function ryanQuotes(text: string): string[] {
   const out: string[] = [];
   for (const line of text.split('\n')) {
+    const bare = unquoted(line);
     const quotes = [...line.matchAll(QUOTED)].map(q => ({ start: q.index, end: q.index + q[0].length, words: (q[1] ?? q[2]).replace(/\\(.)/g, '$1').trim() }));
     for (const lead of line.matchAll(ATTRIBUTED)) {
       const from = lead.index + lead[0].length;
       if (quotes.some(q => q.start < lead.index && q.end > lead.index)) continue; // his name inside a quote
+      // Only quotes in the lead's own sentence, and none in a sentence that says they aren't his.
+      const ends = bare.slice(from).search(SENTENCE_END);
+      const stop = ends < 0 ? line.length : from + ends + 1;
+      const begins = Math.max(0, ...[...bare.slice(0, lead.index).matchAll(new RegExp(SENTENCE_END.source, 'g'))].map(m => m.index + 1));
+      if (NOT_HIS.test(bare.slice(begins, stop))) continue;
+      // The first quote must sit in that sentence; JOIN may then carry on past it ("x". Then: "y").
       const after = quotes.filter(q => q.start >= from);
-      let at = after.findIndex(q => /:[\s*]*$/.test(line.slice(from - 1, q.start)));
-      if (at < 0) at = after.length && after[0].start - from <= NEAR ? 0 : after.length;
+      let at = after.findIndex(q => q.start < stop && /:[\s*]*$/.test(line.slice(from - 1, q.start)));
+      if (at < 0) at = after.length && after[0].start < stop && after[0].start - from <= NEAR ? 0 : after.length;
       for (let k = at; k < after.length && (k === at || JOIN.test(line.slice(after[k - 1].end, after[k].start))); k++) out.push(after[k].words);
     }
   }
