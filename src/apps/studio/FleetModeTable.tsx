@@ -7,7 +7,7 @@ import { capitalizeFirst } from '../../../shared/headwayText';
 import { SPARKLINE_HOURS, type PeriodKey } from '../../../shared/config';
 import { HOUR_TO_PERIOD, periodValuesByHour } from '../../../shared/sparklinePeriods';
 import { STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, FLEET_MODE_TEXT } from '../../../shared/studioWording';
-import type { StudioVehiclesFile } from '../../../shared/studioVehicles';
+import type { StudioDay, StudioVehiclesFile } from '../../../shared/studioVehicles';
 import DataTable, { mutedCell } from '../../components/ui/DataTable';
 import { CountSparkline } from '../../components/Interval/HeadwaySparkline';
 import { CardSectionLabel } from '../../components/Interval/cardUi';
@@ -25,7 +25,9 @@ import { FleetNowTable } from './Fleet';
  * A count recorded before the per-mode split keeps the old whole-network row above the table, so the panel still shows
  * what is on the road. The chart above follows one mode at a time: the first row's, or the hovered row's.
  */
-export default function FleetModePanel({ vehicles, period, setPeriod, modes, scheduled, scheduledHour = null, runningNow }: {
+export default function FleetModePanel({ vehicles, period, setPeriod, modes, scheduled, scheduledHour = null, day = 'Weekday', runningNow }: {
+  /** The day the chart reads (fleetChartDay, CIV-6391). */
+  day?: StudioDay;
   /** The clock hour `scheduled` is for, where it is that hour's own count (CIV-6391): the Scheduled header's hover names it. */
   scheduledHour?: number | null;
   vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[];
@@ -37,9 +39,9 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   const [hoverHour, setHoverHour] = useState<number | null>(null);
   const shown = hovered ?? modes[0];
   const word = vehiclesWord([shown]);
-  const counts = modeScheduledByPeriod(vehicles, shown);
+  const counts = modeScheduledByPeriod(vehicles, shown, day);
   // Each hour's own figure where the file has them (at half past the hour), else its time of day's figure, as before.
-  const hourly = modeScheduledByHour(vehicles, shown);
+  const hourly = modeScheduledByHour(vehicles, shown, day);
   const fallbackByHour = periodValuesByHour(counts);
   const chartByHour = Object.fromEntries(SPARKLINE_HOURS.map(h => [h, hourly[h] ?? fallbackByHour[h]]));
   const periodLine = (p: PeriodKey) => (counts[p] == null ? undefined : FLEET_MODE_TEXT.chartLine(modeLabel(shown), fleetPeriodCountText(p, counts[p]!, word)));
@@ -65,8 +67,8 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   };
   return (
     <>
-      {/* CIV-6205: with no table below (a picked time on a weekend), the chart's own title names the mode it follows and the day
-          it is for: the fleet file is the weekday schedule. */}
+      {/* CIV-6205: with no table below (a file without the service day's counts, CIV-6391), the chart's own title names the mode
+          it follows and the day it is for: the weekday schedule. */}
       {!byMode && !scheduled && <CardSectionLabel>{FLEET_MODE_TEXT.chartTitle(modeLabel(shown))}</CardSectionLabel>}
       <CountSparkline countByHour={chartByHour} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={R.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
       {/* No line until an hour is hovered: at rest it would only repeat the shown mode's Scheduled figure below. */}

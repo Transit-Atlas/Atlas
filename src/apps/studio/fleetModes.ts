@@ -55,18 +55,18 @@ export function fleetModes(vehicles: StudioVehiclesFile): number[] {
 }
 
 /** One mode's scheduled vehicles in each time of day (null where it runs none then), for the chart. */
-export function modeScheduledByPeriod(vehicles: StudioVehiclesFile, mode: number): Record<PeriodKey, number | null> {
+export function modeScheduledByPeriod(vehicles: StudioVehiclesFile, mode: number, day: StudioDay = 'Weekday'): Record<PeriodKey, number | null> {
   return Object.fromEntries(PERIOD_KEYS.map(p => {
-    const split = fleetByMode(vehicles, p);
+    const split = fleetByMode(vehicles, p, day);
     return [p, split?.find(m => m.mode === mode)?.scheduled ?? null];
   })) as Record<PeriodKey, number | null>;
 }
 
 /** One mode's scheduled vehicles at each hour of the chart's day (null where the file has no hourly figure for that hour), for the chart. */
-export function modeScheduledByHour(vehicles: StudioVehiclesFile, mode: number): Record<number, number | null> {
+export function modeScheduledByHour(vehicles: StudioVehiclesFile, mode: number, day: StudioDay = 'Weekday'): Record<number, number | null> {
   return Object.fromEntries(SPARKLINE_HOURS.map(h => {
     const period = periodKeyForHour(h);
-    const split = period ? fleetByModeAtHour(vehicles, period, h % 24) : null;
+    const split = period ? fleetByModeAtHour(vehicles, period, h % 24, day) : null;
     return [h, split?.find(m => m.mode === mode)?.scheduled ?? null];
   }));
 }

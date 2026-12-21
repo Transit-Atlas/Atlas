@@ -24,7 +24,7 @@ import { dateRange, shortDate } from '../../../shared/dateText';
 import { dayInSentence, dayPlural } from '../../../shared/dayTypes';
 import { joinList } from '../../../shared/overflowText';
 import { pairedStudioFile, studioBeforeAfterDevUrl, studioSeason, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
-import { agencyScheduledByHour, studioVehiclesDevUrl, type StudioVehiclesFile } from '../../../shared/studioVehicles';
+import { agencyScheduledByHour, fleetChartDay, studioVehiclesDevUrl, type StudioDay, type StudioVehiclesFile } from '../../../shared/studioVehicles';
 import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, scheduledVehiclesNote } from '../../../shared/studioWording';
 import { useNetworkByHour } from './useNetworkByHour';
 import type { NetworkByHourBody } from '../../../shared/liveNetworkByHour';
@@ -176,16 +176,16 @@ const rowPeriodLine = (row: { byHour: Record<number, number>; hourTitle: (h: num
   return h == null ? undefined : row.hourTitle(h);
 };
 
-export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, scheduled, scheduledHour = null, rowCountsByHour }: { scheduledHour?: number | null; vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; rowCountsByHour?: Partial<Record<string, { byHour: Record<number, number>; hourTitle: (h: number) => string | undefined }>> }) {
+export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, scheduled, scheduledHour = null, day = 'Weekday', rowCountsByHour }: { scheduledHour?: number | null; /** The day the chart and its line read (fleetChartDay, CIV-6391). */ day?: StudioDay; vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; rowCountsByHour?: Partial<Record<string, { byHour: Record<number, number>; hourTitle: (h: number) => string | undefined }>> }) {
   const word = vehiclesWord(modes);
   // The vehicles the schedule runs (as the MCP's scheduledNow), not those its own frequencies would need (implied).
-  const counts = Object.fromEntries(PERIOD_KEYS.map(p => [p, agencyFleet(vehicles, p)?.scheduled ?? null])) as Record<PeriodKey, number | null>;
+  const counts = Object.fromEntries(PERIOD_KEYS.map(p => [p, agencyFleet(vehicles, p, day)?.scheduled ?? null])) as Record<PeriodKey, number | null>;
   const [hoverHour, setHoverHour] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
   const periodLine = (p: PeriodKey) => (counts[p] == null ? undefined : fleetPeriodCountText(p, counts[p]!, word));
   const rowSeries = hoveredRow ? rowCountsByHour?.[hoveredRow] : undefined;
   // Each hour's own figure where the file has them (at half past the hour), else its time of day's figure, as before.
-  const hourly = agencyScheduledByHour(vehicles);
+  const hourly = agencyScheduledByHour(vehicles, day);
   const fallbackByHour = periodValuesByHour(counts);
   const chartByHour = Object.fromEntries(SPARKLINE_HOURS.map(h => [h, hourly[h] ?? fallbackByHour[h]]));
   const hourTitle = rowSeries?.hourTitle ?? ((h: number) => { const n = hourly[h]; return n != null ? fleetHourCountText(n, word, h) : periodLine(HOUR_TO_PERIOD[h] as PeriodKey); });
@@ -457,8 +457,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
           <PanelBody className={vehicles === 'missing' ? undefined : 'px-4 pt-3 pb-3'}>
             {vehicles === 'missing' ? <PanelEmpty>{C.noData}</PanelEmpty>
               : vehicles ? (splitModes.length
-                ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduled={scheduledModesShown} scheduledHour={hourlyNow?.byModeHour ?? null} />
-                : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduled={scheduledShown} scheduledHour={hourlyNow?.hour ?? null} rowCountsByHour={isNow ? rowCountsByHour(networkByHour, agencyModes) : undefined} />)
+                ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduled={scheduledModesShown} scheduledHour={hourlyNow?.byModeHour ?? null} day={fleetChartDay(vehicles, today)} />
+                : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduled={scheduledShown} scheduledHour={hourlyNow?.hour ?? null} day={fleetChartDay(vehicles, today)} rowCountsByHour={isNow ? rowCountsByHour(networkByHour, agencyModes) : undefined} />)
               : null}
           </PanelBody>
         </StudioPanel>
