@@ -22,6 +22,14 @@ describe('Fleet panel figures say each thing once', () => {
     expect(container.textContent).toContain('32 buses in the evening');
   });
 
+  // CIV-6532: a one-mode agency with no live figure (Kingston) shows only the line; at Now its figure is the hour's count.
+  it('one figure only at Now: the line gives the hour\'s own count, not the part of the day\'s', () => {
+    const hourly = { ...vehicles, periods: { evening: [{ ...vehicles.periods.evening![0], scheduledByHour: { 19: 30, 20: 28 } }] } } as unknown as StudioVehiclesFile;
+    const { container } = render(<FleetNowPanel vehicles={hourly} period="evening" setPeriod={() => {}} modes={[3]} runningNow={null} scheduled={30} scheduledHour={19} />);
+    expect(container.textContent).toContain('30 buses at 7 PM');
+    expect(container.textContent).not.toContain('32 buses in the evening');
+  });
+
   it('live figure too: the table carries both, the line stays blank at rest', () => {
     const { container } = panel({ onTrip: 40, noTrip: null });
     expect(screen.getAllByRole('rowheader').map(h => h.textContent)).toEqual(['In service', 'Scheduled']);

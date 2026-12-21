@@ -193,7 +193,10 @@ export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, 
   // showing its figures the line stays blank until a hover, for the same reason; the chart's period name likewise
   // shows only on hover, as the Time choice at the top already names the time.
   const showTable = runningNow?.onTrip != null || scheduled == null;
-  const line = hoverHour != null ? hourTitle(hoverHour) : rowSeries ? rowPeriodLine(rowSeries, period) : showTable ? undefined : periodLine(period);
+  // CIV-6532: at Now the one figure is the clock hour's own count (scheduledHour), so the line at rest gives that hour, as the
+  // table's Scheduled row does; elsewhere it gives the part of the day's.
+  const restLine = () => (scheduledHour != null ? hourTitle(scheduledHour) : periodLine(period));
+  const line = hoverHour != null ? hourTitle(hoverHour) : rowSeries ? rowPeriodLine(rowSeries, period) : showTable ? undefined : restLine();
   return (
     <>
       {/* Ryan: "Sparkline doesnt have the hover function tho": the route card's hover (onPeriodChange makes it interactive), the
