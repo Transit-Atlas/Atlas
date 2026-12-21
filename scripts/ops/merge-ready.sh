@@ -89,20 +89,13 @@ for i in "${!B[@]}"; do
 done
 
 # One run at a time, --check-only included: a second run while one is merging or testing could undo the wrong merge.
-# Same mkdir lock as _tools/run-checks.sh; a lock left by a run that died is cleared. A second run refuses, never waits.
+# A lock left by a run that died is cleared (merge-lock.sh). A second run refuses, never waits.
 MERGE_LOCK="${MERGE_READY_LOCK:-/tmp/atlas-merge-ready.lock}"
-got_lock=0
-if mkdir "$MERGE_LOCK" 2>/dev/null; then got_lock=1; else
-  holder="$(cat "$MERGE_LOCK/pid" 2>/dev/null)"
-  if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
-    rm -rf "$MERGE_LOCK"; mkdir "$MERGE_LOCK" 2>/dev/null && got_lock=1
-  fi
-fi
-if [ "$got_lock" != 1 ]; then
+. "$here/merge-lock.sh"
+if ! take_merge_lock "$MERGE_LOCK"; then
   echo "merge-ready.sh is already running for $(cat "$MERGE_LOCK/what" 2>/dev/null || echo 'another branch') (pid $(cat "$MERGE_LOCK/pid" 2>/dev/null || echo '?')). Wait for it to finish, then rerun." >&2
   exit 6
 fi
-echo $$ > "$MERGE_LOCK/pid"
 what=""; for i in "${!B[@]}"; do what+="${what:+, }${B[$i]} (${C[$i]})"; done
 echo "$what$([ "$check_only" = 1 ] && echo ', --check-only')" > "$MERGE_LOCK/what"
 # CIV-4404: merges are checked on a detached HEAD; a run stopped part-way goes back to main, which never moved.
