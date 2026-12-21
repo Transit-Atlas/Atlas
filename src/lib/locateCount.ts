@@ -1,8 +1,8 @@
 /**
  * CIV-6334 (Ryan, 2026-12-16: "Should we track how many people use it", of the map's "Go to my location" button): one
  * event per press, saying only what the browser did. Never a position, city or distance: the event carries its name and
- * nothing else (guard locateCount-6334). Internal sessions are left out by trackEvent itself. Off until the privacy
- * policy names the count (FEATURES.locateCount).
+ * nothing else (guard locateCount-6334). Internal sessions are left out by trackEvent itself. On since the privacy policy
+ * names the count (FEATURES.locateCount; Ryan, 2026-12-20).
  */
 import { FEATURES } from '../../shared/rules/flags';
 import { trackEvent } from './analytics';
