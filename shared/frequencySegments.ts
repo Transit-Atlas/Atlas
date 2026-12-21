@@ -728,11 +728,5 @@ export function computeFrequencySegmentOverlay(
   return { segments, partialMatches, sharedStretchRoutes };
 }
 
-// CIV-4261: the map-filter helpers (selected route, partial matches, card-irregular lines) live in frequencySegmentFilters.ts.
-export {
-  selectedSharedStretchRoutes,
-  buildPartialMatchFilterExpression,
-  broadenFilterForPartialMatches,
-  cardIrregularFeatures,
-  cardIrregularRouteKeys,
-} from './frequencySegmentFilters';
+// CIV-4261: the map-filter helpers (selected route, partial matches, card-irregular lines) live in frequencySegmentFilters.ts,
+// imported from there (CIV-6438: re-exporting them here put the route card's own model in a loop with the map's segments).
