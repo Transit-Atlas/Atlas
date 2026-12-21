@@ -1,7 +1,7 @@
 // CIV-6510 (CIV-6497 step 1): the stop_times view reads exactly what the row objects hold.
 import { describe, expect, it } from 'vitest';
 import type { GtfsStopTime } from '../../types/gtfs.js';
-import { stopTimesOf } from '../stopTimesView.js';
+import { stopTimesOf, TripStopTimes } from '../stopTimesView.js';
 import { t2m } from '../transit-utils.js';
 
 const row = (trip_id: string, stop_sequence: string, stop_id: string, time: string, extra: Partial<GtfsStopTime> = {}): GtfsStopTime =>
@@ -45,5 +45,29 @@ describe('stopTimesOf (CIV-6510)', () => {
     expect(stopTimesOf(gtfs)).not.toBe(v);
     expect(stopTimesOf(gtfs).length).toBe(1);
     expect(stopTimesOf({}).length).toBe(0);
+  });
+});
+
+// CIV-6514 (CIV-6497 step 5): the trip map read through the view holds what the hand-built map of row lists held.
+describe('TripStopTimes (CIV-6514)', () => {
+  const rows = [row('B', '1', 's1', '08:00'), row('A', '2', 's2', '09:05'), row('B', '2', 's2', '08:05'), row('A', '1', 's1', '09:00')];
+  const built = new Map<string, GtfsStopTime[]>();
+  for (const r of rows) built.set(r.trip_id, [...(built.get(r.trip_id) ?? []), r]);
+  const map = new TripStopTimes(stopTimesOf({ stopTimes: rows }));
+
+  it('gives each trip its own rows in file order, trips in first-seen order', () => {
+    expect([...map]).toEqual([...built]);
+    expect([...map.keys()]).toEqual(['B', 'A']);
+    expect(map.get('A')![0]).toBe(rows[1]);
+    expect(map.size).toBe(2);
+  });
+  it('knows a trip with no rows', () => {
+    expect(map.get('Z')).toBeUndefined();
+    expect(map.has('Z')).toBe(false);
+    expect(map.has('A')).toBe(true);
+  });
+  it('hands out a fresh list each time, so a caller sorting it changes nothing for the next', () => {
+    map.get('A')!.sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
+    expect(map.get('A')!.map(r => r.stop_sequence)).toEqual(['2', '1']);
   });
 });

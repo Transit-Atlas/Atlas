@@ -32,6 +32,13 @@ export interface StopTimesView {
   estimated(i: number): boolean;
   /** The row indices of one trip, in file order (empty when the trip has none). */
   rowsOfTrip(tripId: string): readonly number[];
+  /** Every trip with rows, in the order each first appears. */
+  tripIds(): IterableIterator<string>;
+  /**
+   * One row as an object, for readers not yet moved to the view. Today it is the feed's own row; once the store is
+   * columns (CIV-6517) it is built on each call, so hold it only as long as the read needs it.
+   */
+  row(i: number): GtfsStopTime;
 }
 
 const NO_ROWS: readonly number[] = Object.freeze([]);
@@ -51,6 +58,11 @@ class RowBackedStopTimes implements StopTimesView {
   field(i: number, name: StopTimeOptionalField): string | undefined { return this.rows[i][name]; }
   estimated(i: number): boolean { return this.rows[i].atlasEstimated === true; }
   rowsOfTrip(tripId: string): readonly number[] {
+    return this.tripGroups().get(tripId) ?? NO_ROWS;
+  }
+  tripIds(): IterableIterator<string> { return this.tripGroups().keys(); }
+  row(i: number): GtfsStopTime { return this.rows[i]; }
+  private tripGroups(): Map<string, number[]> {
     if (!this.byTrip) {
       const byTrip = new Map<string, number[]>();
       for (let i = 0; i < this.rows.length; i++) {
@@ -61,7 +73,29 @@ class RowBackedStopTimes implements StopTimesView {
       }
       this.byTrip = byTrip;
     }
-    return this.byTrip.get(tripId) ?? NO_ROWS;
+    return this.byTrip;
+  }
+}
+
+/**
+ * CIV-6514: each trip's stop_times rows, read through the view: a map from trip id to its rows in file order, with trips
+ * in the order they first appear (what the hand-built maps held). Nothing is kept per trip; each get() builds the list
+ * from the view's row indices, so it stays small once the view's store is columns.
+ */
+export class TripStopTimes implements ReadonlyMap<string, GtfsStopTime[]> {
+  constructor(private readonly view: StopTimesView) {}
+  get size(): number { let n = 0; for (const _ of this.view.tripIds()) n++; return n; }
+  has(tripId: string): boolean { return this.view.rowsOfTrip(tripId).length > 0; }
+  get(tripId: string): GtfsStopTime[] | undefined {
+    const rows = this.view.rowsOfTrip(tripId);
+    return rows.length ? rows.map(i => this.view.row(i)) : undefined;
+  }
+  *keys(): MapIterator<string> { yield* this.view.tripIds(); }
+  *values(): MapIterator<GtfsStopTime[]> { for (const id of this.view.tripIds()) yield this.get(id)!; }
+  *entries(): MapIterator<[string, GtfsStopTime[]]> { for (const id of this.view.tripIds()) yield [id, this.get(id)!]; }
+  [Symbol.iterator](): MapIterator<[string, GtfsStopTime[]]> { return this.entries(); }
+  forEach(fn: (rows: GtfsStopTime[], tripId: string, map: ReadonlyMap<string, GtfsStopTime[]>) => void): void {
+    for (const [id, rows] of this.entries()) fn(rows, id, this);
   }
 }
 
