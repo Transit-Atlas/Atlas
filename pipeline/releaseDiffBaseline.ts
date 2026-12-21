@@ -2,7 +2,8 @@
 import { carriedServiceOf, withCarriedService } from './carriedService.js';
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
 import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
-import { agencyPrefixFor, agencyReuseError, type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { agencyPrefixFor, type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { agencyReuseError } from './releaseGuard.js';
 
 /** Cache a summary reader so each live artifact is fetched and parsed once per run. */
 export function cachedSummaryReader(read: (slug: string) => Promise<ArtifactSummary | null>): (slug: string) => Promise<ArtifactSummary | null> {

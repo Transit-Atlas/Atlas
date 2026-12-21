@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { agencyFileKey, agencyHolder, agencyPrefixFor, agencyReuseError, agencyReuseHolders, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { agencyFileKey, agencyHolder, agencyPrefixFor, agencyReuseHolders, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { agencyReuseError } from '../releaseGuard';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../shared/artifactSchema';
 import { dataReleaseAgencyDayUrl, dataReleaseAgencyUrl, type DataRelease } from '../../src/lib/dataRelease';
 import { releasePublishError, type ReleaseManifest } from '../releaseGuard';

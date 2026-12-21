@@ -21,8 +21,6 @@ export interface AgencyFilePointer {
   agencyReuse?: Readonly<Record<string, string>>;
 }
 
-const RELEASE_ID = /^release-[a-z0-9]+$/;
-
 /** The release whose agencies/ folder holds `slug`'s files. */
 export function agencyHolder(pointer: AgencyFilePointer, slug: string): string {
   const holder = pointer.agencyReuse?.[slug];
@@ -47,15 +45,6 @@ export function agencyFileKey(pointer: AgencyFilePointer, slug: string, suffix =
 export function agencyReuseHolders(pointer: Partial<AgencyFilePointer> | null | undefined): string[] {
   const own = pointer?.releaseId;
   return [...new Set(Object.values(pointer?.agencyReuse ?? {}))].filter(id => id !== own).sort();
-}
-
-/** Why a pointer's agencyReuse can't be followed, or null. Each holder must be an earlier-looking release id. */
-export function agencyReuseError(value: { agencyReuse?: unknown } | null | undefined): string | null {
-  const map = value?.agencyReuse;
-  if (map === undefined) return null;
-  if (!map || typeof map !== 'object' || Array.isArray(map)) return 'agencyReuse is not a slug -> release id map.';
-  const bad = Object.entries(map as Record<string, unknown>).filter(([slug, id]) => !slug || typeof id !== 'string' || !RELEASE_ID.test(id));
-  return bad.length ? `agencyReuse names no valid release for ${bad.map(([slug]) => slug || '(empty slug)').join(', ')}.` : null;
 }
 
 /** What can follow a slug in an agency file's name (before `.json`), other than nothing (the route file). */
