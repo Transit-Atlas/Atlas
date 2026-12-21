@@ -49,16 +49,17 @@ describe('stop_frequency names the explanation by the time given (CIV-6221)', ()
 });
 
 describe('route_frequency (CIV-6221)', () => {
-  const lines = [{ cardLines: [{ lines: [{ value: 'every 16 min until 2 PM' }] }] }];
+  const lines = [{ period: 'midday' as const, cardLines: [{ lines: [{ value: 'every 16 min until 2 PM' }] }] }];
+  const est = (ofLine: readonly number[] | false, spans: readonly number[] = [], all = false) => ({ all, spans, ofLine: () => ofLine });
   it('shows the note only where a time in a card line, or a last at the line stop, is one named as worked out', () => {
-    expect(estimatedLinesShown([14 * 60], lines, [])).toBe(true);
-    expect(estimatedLinesShown([14 * 60 + 5], lines, [])).toBe(false);
-    expect(estimatedLinesShown([], lines, [])).toBe(false);
-    expect(estimatedLinesShown(false, lines, [])).toBe(false);
-    expect(estimatedLinesShown([14 * 60], [], [{ lastAtLineStop: { time: '2 PM' } }])).toBe(true);
-    expect(estimatedLinesShown([14 * 60], [], [{ lastAtLineStop: { time: '3 PM' } }])).toBe(false);
-    expect(estimatedLinesShown(true, lines, [])).toBe(true);
-    expect(estimatedLinesShown(true, [{ cardLines: [{ lines: [{ value: 'every 16 min' }] }] }], [])).toBe(false);
+    expect(estimatedLinesShown(est([14 * 60]), lines, [])).toBe(true);
+    expect(estimatedLinesShown(est([14 * 60 + 5]), lines, [])).toBe(false);
+    expect(estimatedLinesShown(est([]), lines, [])).toBe(false);
+    expect(estimatedLinesShown(est(false), lines, [])).toBe(false);
+    expect(estimatedLinesShown(est(false, [14 * 60]), [], [{ lastAtLineStop: { time: '2 PM' } }])).toBe(true);
+    expect(estimatedLinesShown(est(false, [14 * 60]), [], [{ lastAtLineStop: { time: '3 PM' } }])).toBe(false);
+    expect(estimatedLinesShown(est(false, [], true), lines, [])).toBe(true);
+    expect(estimatedLinesShown(est(false, [], true), [{ period: 'midday', cardLines: [{ lines: [{ value: 'every 16 min' }] }] }], [])).toBe(false);
   });
   it('the tool adds the explanation when a row\'s span at its measuring stop names a time as worked out, and not otherwise', async () => {
     for (const [est, expected] of [[[14 * 60], true], [undefined, false]] as const) {

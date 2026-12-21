@@ -2,7 +2,8 @@
  * Helpers the MCP's tool handlers share (CIV-1864): reading an agency, a period or a time window from the arguments,
  * map links, and the notes answers carry.
  */
-import { hasEstimatedClockTime, timeRange, type EstimatedClockTimes } from '../shared/timeText';
+import { hasEstimatedClockTime, timeRange } from '../shared/timeText';
+import type { RouteEstimates } from '../shared/routeEstimatedMinutes';
 import * as data from './atlasData';
 import { agencyNow, agencyTodayIso, isNow, todayIso, type NowInfo } from './nowClock';
 import type { PeriodKey } from '../shared/config';
@@ -70,16 +71,15 @@ export { cutList } from './listCut.js';
 /** CIV-6221: the stop card's explanation of a time Atlas worked out, as a note, when `estimated` says an answer gives one. */
 /**
  * CIV-6221: whether route_frequency gives a clock time Atlas worked out: in a card line's words, or a direction's last departure at
- * its line stop. `which` is what the route's rows name (data.routeEstimatedTimes).
+ * its line stop. `est` is what the route's rows name (data.routeEstimatedTimes), read per line by the edge that wrote its words.
  */
 export function estimatedLinesShown(
-  which: EstimatedClockTimes,
-  periods: ReadonlyArray<unknown>,
+  est: RouteEstimates,
+  periods: ReadonlyArray<{ period: PeriodKey; cardLines?: Array<{ lines: Array<{ value: string }> }> }>,
   directionSpans: ReadonlyArray<{ lastAtLineStop?: { time: string } }>,
 ): boolean {
-  if (which === false || (Array.isArray(which) && which.length === 0)) return false;
-  const lines = (periods as Array<{ cardLines?: Array<{ lines: Array<{ value: string }> }> }>).flatMap(p => p.cardLines ?? []).flatMap(d => d.lines);
-  return lines.some(l => hasEstimatedClockTime(l.value, which)) || directionSpans.some(d => !!d.lastAtLineStop && hasEstimatedClockTime(d.lastAtLineStop.time, which));
+  const lineHit = periods.some(p => (p.cardLines ?? []).flatMap(d => d.lines).some(l => hasEstimatedClockTime(l.value, est.all || est.ofLine(p.period, l.value))));
+  return lineHit || directionSpans.some(d => !!d.lastAtLineStop && hasEstimatedClockTime(d.lastAtLineStop.time, est.all || est.spans));
 }
 
 export const estimatedTimesField = (estimated: boolean): { estimatedTimesNote: string } | Record<string, never> =>

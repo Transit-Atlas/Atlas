@@ -23,10 +23,10 @@ import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
 import { store } from './state';
 import { cardRows } from './cardRows';
-import { hasEstimatedClockTime, type EstimatedClockTimes } from '../../shared/timeText';
+import { hasEstimatedClockTime } from '../../shared/timeText';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { rowReadStop } from '../../shared/measuringStop';
-import { routeEstimatedMinutes } from '../../shared/routeEstimatedMinutes';
+import { estimatedMinutesOfCardText, routeSpanEstimatedMinutes, type RouteEstimates } from '../../shared/routeEstimatedMinutes';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cutList } from '../listCut.js';
 import { matchedStopsOf } from '../matchedStops.js';
@@ -471,16 +471,19 @@ export async function stopById(agency: CatalogAgency, stopId: string): Promise<M
 
 /**
  * CIV-6221: which of a route's card times (the lines' "from 4:19 PM", a direction's last at its line stop) Atlas worked out: the
- * minutes the rows' own edges and measuring-stop spans name (PeriodEdge.est, RouteDepartureSpan.est). True where every time at
+ * minutes the edge that wrote each line's words names (estimatedMinutesOfCardText) and the measuring-stop spans (RouteDepartureSpan.est). All where every time at
  * a stop the rows are read at was (stopTimesEstimated, the fallback for files built before the per-time flags). The trips' own
  * start times (a route's first and last) are at the trip's first stop, which a feed always times, so they are never marked.
  */
-export async function routeEstimatedTimes(agency: CatalogAgency, rows: readonly ShapeProperties[]): Promise<EstimatedClockTimes> {
+export async function routeEstimatedTimes(agency: CatalogAgency, rows: readonly ShapeProperties[]): Promise<RouteEstimates> {
   const cards = cardRows(rows);
-  const minutes = routeEstimatedMinutes(cards);
   const stops = new Set(cards.map(p => rowReadStop(p as never)).filter((s): s is string => !!s));
   const edgesFile = stops.size ? await store.stopEdges?.(agency.slug).catch(() => null) : null;
-  return [...stops].some(id => stopTimesEstimated(edgesFile, id)) || minutes;
+  return {
+    all: [...stops].some(id => stopTimesEstimated(edgesFile, id)),
+    spans: routeSpanEstimatedMinutes(cards),
+    ofLine: (period, text) => estimatedMinutesOfCardText(cards, period, text) ?? false,
+  };
 }
 
 export async function stopFrequency(agency: CatalogAgency, place: string, day: DayType, routeName?: string | null, stopId?: string | null) {

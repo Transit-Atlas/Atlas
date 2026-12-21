@@ -10,7 +10,10 @@ import type { StopBranch } from '../panels/StopCard';
 import { buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
 import { routeLabels } from '../../../../shared/format';
 import { ESTIMATED_TIME_HINT } from '../../../../shared/noticeCopy';
-import { routeEstimatedMinutes } from '../../../../shared/routeEstimatedMinutes';
+import { estimatedMinutesOfCardText } from '../../../../shared/routeEstimatedMinutes';
+import { RouteCardRows } from '../panels/RouteCardHeadway';
+import { buildRouteCardModel } from '../../../../shared/routeCardRows';
+import { liveCardEstimatedOf } from '../../../../shared/liveScheduledHeadway';
 
 // CIV-6221 (Ryan, 2026-12-20, picked 1): every stop time Atlas worked out reads "about 12:25 PM" with the shared hint, on the
 // route card as on the stop card; a time the feed gave stays as it is. Fixture: a real row with the Lynx route 26 weekday midday
@@ -66,8 +69,9 @@ describe('stop card and route card both mark worked-out times (CIV-6221 guard)',
     renderCard([row({ from: 745, until: 484 + 60 * 12, every: 29, est: [745] })]);
     expect(marked()).toEqual(['about 12:25 PM']);
   });
-  it('the route card and the MCP read one set of worked-out minutes', () => {
-    expect(routeEstimatedMinutes([row({ from: 745, every: 36, est: [745, 681] })]).sort()).toEqual([681, 745]);
+  it('the route card and the MCP ask one function, which reads the edge that wrote the words', () => {
+    expect(estimatedMinutesOfCardText([row({ from: 745, every: 36, est: [745, 681] })], 'midday', 'every 36 min from 12:25 PM')).toEqual([745, 681]);
+    expect(estimatedMinutesOfCardText([row({ from: 745, every: 36, est: [745] })], 'midday', 'every 20 min from 12:25 PM')).toBeUndefined();
   });
   it('both cards draw their clock words through markEstimatedTimes', () => {
     const src = (f: string) => readFileSync(join(__dirname, f), 'utf8');
@@ -75,6 +79,38 @@ describe('stop card and route card both mark worked-out times (CIV-6221 guard)',
     expect(src('../cardUi/estimatedTimes.tsx')).toContain('markEstimatedTimes');
     expect(src('../RouteDirectionRow.tsx')).toContain('estimatedTimes={estimatedTimes}');
     expect(src('../panels/StopRouteGroup.tsx')).toContain('estimatedTimes=');
-    expect(src('../panels/RouteCardHeadway.tsx')).toContain('estimatedTimes={estimatedTimes}');
+    expect(src('../panels/RouteCardHeadway.tsx')).toContain('estimatedTimes={estimatedOf?.(');
+  });
+});
+
+describe('only the edge that wrote the words marks them (CIV-6221)', () => {
+  const same = { from: 745, every: 36 };
+  it('two rows with the same minutes, only one flagged: only that row reads "about"', () => {
+    const a = { ...row({ ...same, est: [745] }), directionId: 1, headsign: 'A' } as unknown as ShapeProperties;
+    const b = { ...row({ ...same }), directionId: 1, headsign: 'B' } as unknown as ShapeProperties;
+    // The words are equal, so a time flagged on one edge and not the other is not marked: a false "about" is the worse mistake.
+    expect(estimatedMinutesOfCardText([a, b], 'midday', 'every 36 min from 12:25 PM')).toBeUndefined();
+    expect(estimatedMinutesOfCardText([a], 'midday', 'every 36 min from 12:25 PM')).toEqual([745]);
+    expect(estimatedMinutesOfCardText([b], 'midday', 'every 36 min from 12:25 PM')).toBeUndefined();
+  });
+  it('a time flagged for one edge is not marked in another edge\'s words', () => {
+    const rows = [row({ from: 745, every: 36, est: [745] }), { ...row({ from: 745, every: 20 }), directionId: 0 } as unknown as ShapeProperties];
+    expect(estimatedMinutesOfCardText(rows, 'midday', 'every 20 min from 12:25 PM')).toBeUndefined();
+    expect(estimatedMinutesOfCardText(rows, 'midday', 'every 36 min from 12:25 PM')).toEqual([745]);
+  });
+  it('Studio Live rows mark the flagged time, the same function as the map card', () => {
+    const r = row({ from: 745, every: 36, est: [745] });
+    const model = buildRouteCardModel({ directions: [r], routeShortName: '99', routeLongName: null, directionGroups: buildDirectionGroups({ directions: [r] }, 'midday'), agencyFeatures: [], period: 'midday', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
+    const estimatedOf = (t: string) => estimatedMinutesOfCardText([r], 'midday', t);
+    render(<RouteCardRows model={model} reportRef={{ current: null }} estimatedOf={estimatedOf} />);
+    expect(marked()).toEqual(['about 12:25 PM']);
+    cleanup();
+    render(<RouteCardRows model={model} reportRef={{ current: null }} />);
+    expect(marked()).toEqual([]);
+    expect(typeof liveCardEstimatedOf(undefined, 'ttc', '99')).toBe('function');
+    expect(liveCardEstimatedOf(undefined, 'ttc', '99')('every 36 min from 12:25 PM')).toBeUndefined();
+  });
+  it('the Studio Live page hands RouteCardRows the same estimate', () => {
+    expect(readFileSync(join(__dirname, '../../../apps/studio/RouteRightNow.tsx'), 'utf8')).toContain('estimatedOf={estimatedOf}');
   });
 });

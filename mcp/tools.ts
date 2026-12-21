@@ -447,12 +447,12 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null));
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await routeServiceSpan(a.slug, found, dayType)), tripStarts = allNight ? null : await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
     // The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
-    const periods = await Promise.all(PERIOD_KEYS.map(async p => {
+    const linesByPeriod: Array<{ period: PeriodKey; cardLines: Array<{ lines: Array<{ value: string }> }> }> = []; const periods = await Promise.all(PERIOD_KEYS.map(async p => {
       // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
       // CIV-5171 (#1602): read with the card's direction context, so a meaning quotes the card's own labels, never "Direction 1".
       const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst, cardContext, tripStarts) : data.periodFigure(r, p, null, cardContext, tripStarts);
       // CIV-4734: the route card's own direction and branch lines beside the grade (cardLinesNote says which measure is which).
-      const { cardLines, schedule } = cardPeriodFor(r, p, cardContext, stopName);
+      const { cardLines, schedule } = cardPeriodFor(r, p, cardContext, stopName); linesByPeriod.push({ period: p, cardLines });
       // CIV-4789: where branches share a stretch, its stops, its combined frequency and each branch's own, with no stop asked for.
       const branchShared = await branchSharedFor(r, p, branchSource, cardContext);
       // CIV-5287: a grade slower than every direction's first card line, with nothing else saying why, names the line it comes from.
@@ -470,7 +470,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       branchSharedNote: MCP_ANSWER_NOTES.branchShared,
       cardLinesNote: MCP_ANSWER_NOTES.cardLines,
       // CIV-6221: the note only where a clock time in the card lines, or a direction's last at its line stop, is one Atlas worked out.
-      ...estimatedTimesField(!allNight && estimatedLinesShown(await data.routeEstimatedTimes(a, r.rows), periods, directionSpans)),
+      ...estimatedTimesField(!allNight && estimatedLinesShown(await data.routeEstimatedTimes(a, r.rows), linesByPeriod, directionSpans)),
       ...(directionSpans.length ? { directionSpans, directionSpansNote: MCP_ANSWER_NOTES.directionSpans } : {}),
       runsAllNight: allNight,
       // CIV-4985: breaks read from the rows now, not the release's prebuilt summary, so a fix to them ships with the MCP.
