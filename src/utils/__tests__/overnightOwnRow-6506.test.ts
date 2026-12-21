@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildStopRoutes, stopRoutePeriodBits } from '../../../shared/stopRoutes';
-import { tripsByHourWords } from '../../../shared/keptRowWords';
+import { keptRowWords, tripsByHourWords } from '../../../shared/keptRowWords';
+import type { ShapeProperties } from '../../../shared/cardTypes';
 
 const fixture = JSON.parse(readFileSync(resolve(__dirname, 'fixtures/ttc-320-11902-weekday.json'), 'utf8'));
 const build = (period: 'overnight' | 'late') => buildStopRoutes({
@@ -35,5 +36,9 @@ describe('overnight rows for a destination with its own buses at the stop (CIV-6
   });
   it('gives the whole period where the stop has fewer trips than the hours hold (exo Sud-Ouest T-25 at 78093, weekday: 1 trip, at 5:46 AM)', () => {
     expect(plain(tripsByHourWords({ 26: 1, 5: 1 }, 'overnight', 'Irregular', 1))).toBe('1 trip from 2–6 AM');
+  });
+  it('reads the hours from the stop\'s own lone-trip minutes where they are all its trips (T-25 at 78093, weekday: 5:46 AM)', () => {
+    const feature = { departuresByHour: { 24: 2, 25: 2, 26: 1 }, departuresInDay: 30 } as unknown as ShapeProperties;
+    expect(plain(keptRowWords(feature, 'overnight', 'Irregular', undefined, [346, 1559], 1, [346]))).toBe('1 trip from 5–6 AM');
   });
 });

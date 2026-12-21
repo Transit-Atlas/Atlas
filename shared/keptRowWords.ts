@@ -78,6 +78,10 @@ export function keptRowWords(feature: ShapeProperties, period: TimePeriod, noNum
   // CIV-5410: without the stop's own edges, its own trip count (stopOwnDepartures) still counts, with its lone trips.
   // `countedLone` (stopLoneInOwn): the lone trips both of the stop's own counts already hold, never added twice.
   const lone = (loneMinutes ?? []).filter(mins => !countedLone.includes(mins) && isHourInPeriod(Math.floor(mins / 60), period)).length;
+  // CIV-6506: where every one of the stop's own trips in the period is a lone trip there, their minutes are the stop's own times, so
+  // the hours come from them (exo Sud-Ouest T-25 at 78093, weekday overnight: its 1 trip, 5:46 AM, reads "from 5–6 AM").
+  const loneHere = (loneMinutes ?? []).filter(mins => isHourInPeriod(Math.floor(mins / 60), period));
+  if (!atStop && ownTripsAtStop != null && loneHere.length > 0 && loneHere.length === ownTripsAtStop + lone) return tripsByHourWords(withLoneTrips({}, loneHere), period, noNumberWord);
   if (!atStop) return tripsByHourWords(withLoneTrips(byHourAtMapStop(feature), loneMinutes), period, noNumberWord, ownTripsAtStop != null ? ownTripsAtStop + lone : undefined);
   const bounds = TIME_PERIODS.find(p => p.key === period);
   if (period === 'all' || !bounds) return noNumberWord;
