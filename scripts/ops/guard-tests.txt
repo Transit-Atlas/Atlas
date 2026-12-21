@@ -304,6 +304,7 @@ shared/__tests__/oneLiveAgencyList.test.ts
 shared/__tests__/oneLongWait.test.ts
 shared/__tests__/pageViewsNote-5807.test.ts
 shared/__tests__/recorderFetchLimiterGuard.test.ts
+shared/__tests__/routeListGaps-6304.test.ts
 shared/__tests__/routePathsGuard.test.ts
 shared/__tests__/searchFold.test.ts
 shared/__tests__/sharedCalls-5342.test.ts

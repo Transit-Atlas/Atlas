@@ -26,6 +26,26 @@ export function slowerDirectionGap(directions: readonly DirectionGapNow[] | null
   }
   return slower;
 }
+/**
+ * CIV-6304 step 1: the route list's live spacing, one builder for Live and Studio's Live. Each listed route names its
+ * agency, its short name (the list's key) and the keys its gaps may sit under in the agency's answer, tried in order;
+ * the first with a reading gives the slower direction's gap. A route with no reading is absent and keeps its count.
+ */
+export function routeListGaps(
+  rows: Iterable<{ agency: string; shortName: string; keys: readonly (string | null | undefined)[] }>,
+  gapsOf: (agency: string) => NetworkGapsNow | null | undefined,
+  keyOf: (agency: string, shortName: string) => string,
+): Map<string, LiveRowGap> {
+  const out = new Map<string, LiveRowGap>();
+  for (const row of rows) {
+    const gaps = gapsOf(row.agency);
+    if (!gaps) continue;
+    const dirs = row.keys.map(k => (k ? gaps.routes[k] : undefined)).find(d => d != null);
+    const gap = slowerDirectionGap(dirs);
+    if (gap) out.set(keyOf(row.agency, row.shortName), gap);
+  }
+  return out;
+}
 /** The answer: each route (as the agency summary keys it) with its directions; a route with no analysis or vehicles is absent. */
 export interface NetworkGapsNow { agency: string; now: number; routes: Record<string, DirectionGapNow[]> }
 
