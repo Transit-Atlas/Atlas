@@ -9,7 +9,7 @@ import StudioPanel from '../../components/ui/WidePanel';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { MapNote } from '../../components/ui/MapNote';
 import { STUDIO_MAP_MEASURES, type MapMeasure } from '../live/components/routeMapModel';
-import { liveFrequencySegments, networkFrequencySegments, type LiveRowLine } from '../../utils/liveFrequencyColours';
+import { liveFrequencySegments, networkFrequencySegments, openRouteDirectionGap, type LiveRowLine } from '../../utils/liveFrequencyColours';
 import { useLiveGapsNow } from '../../hooks/useLiveGapsNow';
 import { MAP_KEY_FREQUENCY } from '../../../shared/noticeCopy/mapKeys';
 import { useColorMode } from '../../hooks/useColorMode';
@@ -35,7 +35,7 @@ import { DataUpTo } from '../live/routeReport';
 import { routeLabels } from '../../../shared/format';
 import type { DashboardBand } from '../../../shared/liveDashboard';
 import { DIRECTION_LABEL } from '../../../shared/liveWording';
-import { routeListGaps as buildRouteListGaps, slowerDirectionGap } from '../../../shared/liveGapsNow';
+import { routeListGaps as buildRouteListGaps } from '../../../shared/liveGapsNow';
 import { buildRouteKey } from '../../../shared/routeKey';
 import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import { useStudioInfo } from './studioInfo';
@@ -180,7 +180,7 @@ function Ready({ mapLayers, live, slug, agencyName, s, route, setRoute, band, ba
     if (!frequencyOn) return kept;
     // The open route's stretches no card row covers take its shown direction's whole-line gap, else its slower direction's,
     // the one main Live colours the open route's line by (CIV-6048: Spokane's 4 was grey here and yellow on Live).
-    const directionGap = openKey ? lineGaps?.routes[openKey]?.[0]?.gap ?? slowerDirectionGap(networkGaps?.routes[openKey]) : null;
+    const directionGap = openKey ? openRouteDirectionGap(lineGaps?.routes[openKey], networkGaps?.routes[openKey]) : null;
     // CIV-5990 (Ryan: "the rest of the routes do not fade when i click one"): an open route with no live reading draws in
     // Live's not-measured grey at full strength, as main Live draws its picked route, so it stands out over the faded others.
     if (route) return { ...kept, segments: liveFrequencySegments(kept.segments, shownRows, colorMode, directionGap).map(seg => (seg.color ? seg : { ...seg, color: NOT_MEASURED_LINE_COLOUR })) };

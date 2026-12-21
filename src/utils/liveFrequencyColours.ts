@@ -120,3 +120,11 @@ export function withOpenRouteGaps(
   for (const k of keys) routes[k] = dirs;
   return { ...gapsByAgency, [slug]: { ...agency, routes } };
 }
+
+/**
+ * The open route's whole-line gap, for the stretches no card row covers: the shown direction's own gap, else the slower
+ * direction's, the one main Live colours the open route's line by (CIV-6048: Spokane's 4 was grey on Studio, yellow on Live).
+ */
+export function openRouteDirectionGap(shownDirection: NetworkGapsNow['routes'][string] | undefined, all: NetworkGapsNow['routes'][string] | undefined): LiveRowGap | null {
+  return shownDirection?.[0]?.gap ?? slowerDirectionGap(all);
+}
