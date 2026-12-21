@@ -1,7 +1,7 @@
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { PERIOD_MINUTES } from '../../shared/rules/periods';
 import { cardGroupLines } from '../../shared/routeCardRows';
-import { stopIdsEveryBranchServes } from '../../shared/routeCardTrunk';
+import { sharedRunEveryBranchServes, stopIdsEveryBranchServes } from '../../shared/routeCardTrunk';
 import { mainStretch } from '../../shared/routeReadingFields';
 import { feedPlaceName } from '../../shared/nameCase';
 import { cardModelFor, type CardDirectionContext } from './cardLines';
@@ -58,7 +58,8 @@ export async function branchSharedFor(r: Pick<RouteRows, 'rows'>, period: TimePe
     // own first and last stop (CIV-6491); the stops every branch serves only where the release has no ends. A line with
     // neither (Sound Transit 1 Line: one row southbound) says where it is read and how many stops it has, never no word.
     const main = cardShared ? features.map(f => mainStretch(f)).find(m => m != null) ?? null : null;
-    const ids = features.length >= 2 ? stopIdsEveryBranchServes(features) : [];
+    // CIV-6680: only a run every branch serves in a row, so branches that split and rejoin are not named as one stretch.
+    const ids = features.length >= 2 ? sharedRunEveryBranchServes(features) : [];
     const ends = main?.first && main.last ? [main.first, main.last] : ids.length ? [ids[0], ids[ids.length - 1]] : [];
     const from = ends.length ? src.nameOf(ends[0]) : null, to = ends.length ? src.nameOf(ends[1]) : null;
     if (!from || !to || from === to) {

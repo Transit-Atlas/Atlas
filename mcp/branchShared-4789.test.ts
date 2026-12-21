@@ -10,7 +10,7 @@ import type { ShapeProperties } from '../shared/cardTypes';
 import { PERIOD_KEYS } from '../shared/config';
 import { PERIOD_MINUTES } from '../shared/rules/periods';
 import { cardGroupLines } from '../shared/routeCardRows';
-import { stopIdsEveryBranchServes } from '../shared/routeCardTrunk';
+import { sharedRunEveryBranchServes } from '../shared/routeCardTrunk';
 import { branchSharedFor, type BranchSharedSource } from './atlasData/branchShared';
 import { cardModelFor } from './atlasData/cardLines';
 import { combinedReading } from './tripData';
@@ -33,7 +33,7 @@ describe('route_frequency gives each branch and the shared stretch with no stop 
       const model = cardModelFor({ rows }, period);
       // CIV-6665: a Shared stretch line with no ends in the data gives readAt instead (shareStretchEnds-6665.test.ts).
       const got = (await branchSharedFor({ rows }, period, source)).filter(s => s.from);
-      const expected = (model?.groups ?? []).filter(g => g.rows.length >= 2).map(g => stopIdsEveryBranchServes(g.rows.map(r => r.feature)));
+      const expected = (model?.groups ?? []).filter(g => g.rows.length >= 2).map(g => sharedRunEveryBranchServes(g.rows.map(r => r.feature)));
       expect(got.length).toBeLessThanOrEqual(expected.length);
       got.forEach(s => { expect(expected.some(ids => s.from === `stop ${ids[0]}` && s.to === `stop ${ids[ids.length - 1]}`)).toBe(true); checked++; });
     }
