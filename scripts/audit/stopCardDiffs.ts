@@ -9,6 +9,9 @@
  * number of stops and one example stop, so a change that moves thousands of stops stays readable. CIV-5703: a figure
  * change counts under stop figures (what its rows say); only a words-only change counts under stop cards.
  *
+ * CIV-6400: a route the card lists with no destination rows (trips here, no number: "Irregular") is a row too, keyed under
+ * ROUTE_LIST_ROW, with its stop point's routePeriodBits passed as the app passes them.
+ *
  * It reads one route at a time at a stop (the card shows every route at the stop and its sibling stops), which is what a
  * change to a row's own reading moves; a change to how routes interact on one card is not covered.
  */
@@ -18,7 +21,7 @@ import type { TimePeriod } from '../../shared/cardTypes.js';
 import { DAY_TYPES } from '../../shared/rules/days.js';
 import { PERIOD_KEYS } from '../../shared/rules/periods.js';
 import type { AgencyStopEdges, attachStopEdges } from '../../shared/stopEdges.js';
-import type { buildStopRoutes, stopRowHeadway } from '../../shared/stopRoutes.js';
+import type { buildStopRoutes, stopRoutePeriodBits, stopRowHeadway } from '../../shared/stopRoutes.js';
 import type { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize.js';
 
 /** One checkout's stop-card code. */
@@ -28,6 +31,12 @@ export interface StopCardCode {
   normalize: typeof normalizeRouteFilterFeatures;
   /** Absent in a checkout from before CIV-4437: rows are then read without stop-edges entries. */
   attachEdges?: typeof attachStopEdges;
+  /**
+   * CIV-6400: each route's periods at the stop, from its stop point, as the app's card reads them (useStopCardData), so a
+   * route with trips here but no number is listed in the card's route list ("Irregular"). Absent in a checkout from before
+   * CIV-5730: that side then lists no such rows.
+   */
+  periodBits?: typeof stopRoutePeriodBits;
 }
 
 /** What compare-dry-runs reports per change (its Diff, without importing it back). */
@@ -36,8 +45,15 @@ export interface StopCardDiff { kind: 'stop cards' | 'stop figures'; slug: strin
 /** Every period a stop card can be read for (the time menu's periods; "now" resolves to one of them). */
 export const STOP_CARD_PERIODS: readonly TimePeriod[] = PERIOD_KEYS;
 
-type Props = { routeId?: string; routeShortName?: string | null; routeLongName?: string | null; day?: string | null; stopOrder?: string[] };
+type Props = { routeId?: string; routeShortName?: string | null; routeLongName?: string | null; day?: string | null; stopOrder?: string[]; stopId?: string | number | null };
 type Feature = GeoJSON.Feature & { properties: Props };
+
+/**
+ * CIV-6400: the destination a route-list row is keyed under. A route with trips at the stop in the period but no number has
+ * no destination rows; the card lists it once, by route, with the route card's words ("Irregular"). Without it the compare
+ * read such a route as "no row" (ABQ Ride 11 Saturday 6–9 AM at stop 1587), which looked like the card dropping the route.
+ */
+export const ROUTE_LIST_ROW = '(route list)';
 
 /** A row as the card shows it: its figure and its words. */
 export interface StopCardRow { figure: number | null; words: string }
@@ -54,6 +70,14 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
   code.normalize(all);
   const out = new Map<string, Map<string, StopCardRow>>();
   const byRoute = new Map<string, Feature[]>();
+  // CIV-6400: each stop's point (routeIds, routePeriodBits), for the route list's no-number rows.
+  const points = new Map<string, Feature[]>();
+  for (const f of all) {
+    if (f.geometry?.type === 'Point' && f.properties.stopId != null) {
+      const id = String(f.properties.stopId);
+      (points.get(id) ?? points.set(id, []).get(id)!).push(f);
+    }
+  }
   for (const f of all) {
     const id = f.properties.routeId;
     if (!id || !f.properties.day || !(DAY_TYPES as readonly string[]).includes(f.properties.day)) continue;
@@ -68,9 +92,15 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
       for (const stop of stops) {
         const withEdges = code.attachEdges && edges ? code.attachEdges(dayFeatures, edges, [stop]) : dayFeatures;
         const layer = { type: 'FeatureCollection', features: withEdges } as GeoJSON.FeatureCollection;
+        const stopPoints = points.get(stop);
+        const bits = code.periodBits && stopPoints ? { routePeriodBitsByAgency: { [slug]: code.periodBits(stopPoints.map(p => p.properties)) } } : {};
         for (const period of STOP_CARD_PERIODS) {
-          const routes = code.build({ siblingIdsByAgency: { [slug]: new Set([stop]) }, routesByAgency: { [slug]: new Set([routeId]) }, layers: { [slug]: layer }, day, period });
+          const routes = code.build({ siblingIdsByAgency: { [slug]: new Set([stop]) }, routesByAgency: { [slug]: new Set([routeId]) }, ...bits, layers: { [slug]: layer }, day, period });
           for (const r of routes) {
+            if (r.noNumber) {
+              const key = `${r.shortName || routeId}|${day}|${period}|${ROUTE_LIST_ROW}`;
+              (out.get(key) ?? out.set(key, new Map()).get(key)!).set(stop, { figure: null, words: r.noNumber.text });
+            }
             const seen = new Map<string, number>();
             for (const b of r.branches) {
               const head = b.headsign ?? '(no destination)';
@@ -122,9 +152,9 @@ export function diffStopCards(slug: string, base: ReadonlyMap<string, ReadonlyMa
 /** A checkout's stop-card code: this one's, or (base side) the one under --base-src. */
 export async function loadStopCardCode(srcDir?: string): Promise<StopCardCode> {
   const at = (file: string) => pathToFileURL(srcDir ? resolve(srcDir, file) : resolve(import.meta.dirname, '../..', file)).href;
-  const cards = await import(at('shared/stopRoutes.ts')) as { buildStopRoutes: StopCardCode['build']; stopRowHeadway: StopCardCode['rowHeadway'] };
+  const cards = await import(at('shared/stopRoutes.ts')) as { buildStopRoutes: StopCardCode['build']; stopRowHeadway: StopCardCode['rowHeadway']; stopRoutePeriodBits?: StopCardCode['periodBits'] };
   // CIV-5643: a base checkout from before the move has it in routeHeadwayFilter.
   const filter = await import(at('shared/routeFilterNormalize.ts')).catch(() => import(at('shared/routeHeadwayFilter.ts'))) as { normalizeRouteFilterFeatures: StopCardCode['normalize'] };
   const edges = await import(at('shared/stopEdges.ts')).catch(() => null) as { attachStopEdges?: StopCardCode['attachEdges'] } | null;
-  return { build: cards.buildStopRoutes, rowHeadway: cards.stopRowHeadway, normalize: filter.normalizeRouteFilterFeatures, attachEdges: edges?.attachStopEdges };
+  return { build: cards.buildStopRoutes, rowHeadway: cards.stopRowHeadway, normalize: filter.normalizeRouteFilterFeatures, attachEdges: edges?.attachStopEdges, periodBits: cards.stopRoutePeriodBits };
 }

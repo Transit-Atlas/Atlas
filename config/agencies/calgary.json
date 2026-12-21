@@ -84,5 +84,18 @@
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270314-a9f5752221b1999b",
   "lastFeedContentKey": "0682693f6553ba72",
-  "lastProcessConfigKey": "ab382b625c2049ba"
+  "lastProcessConfigKey": "ab382b625c2049ba",
+  "directionLabels": {
+    "720": {
+      "0": "Northbound",
+      "1": "Southbound"
+    }
+  },
+  "exceptionNotes": {
+    "directionLabels": {
+      "reason": "Calgary 720's own headsigns are North and South; the shape-made labels read Westbound/Eastbound (CIV-5438, Strategy 2026-12-16).",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1943",
+      "date": "2026-12-20"
+    }
+  }
 }

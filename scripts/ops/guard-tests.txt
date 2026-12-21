@@ -89,6 +89,7 @@ pipeline/__tests__/csvParseGuard-5850.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
+pipeline/__tests__/feedServiceEnd-5982.test.ts
 pipeline/__tests__/gateReportWords.test.ts
 pipeline/__tests__/heldAgencyAlerts-5460.test.ts
 pipeline/__tests__/heldStatus-5462.test.ts
@@ -96,6 +97,7 @@ pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
 pipeline/__tests__/historyBackfillWeekendParity-5110.test.ts
 pipeline/__tests__/historyCurrentGrade-1515.test.ts
+pipeline/__tests__/historyKeepsAgency-6404.test.ts
 pipeline/__tests__/historyMapCheck-6037.test.ts
 pipeline/__tests__/historyPastPeriodKeepsStreetcars-5858.test.ts
 pipeline/__tests__/historyPeriodReading-6037.test.ts
@@ -145,6 +147,8 @@ scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/botPrStub-6044.test.ts
+scripts/__tests__/changelogMerge-6419.test.ts
+scripts/__tests__/changelogUnreleased-6341.test.ts
 scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/ciSupersededRuns-6187.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
@@ -221,6 +225,7 @@ scripts/__tests__/r2OpsCheck-6370.test.ts
 scripts/__tests__/readingParity.test.ts
 scripts/__tests__/rebuildResumeCheck.test.ts
 scripts/__tests__/rebuildWorkflowFailures.test.ts
+scripts/__tests__/refreshWeekState-6348.test.ts
 scripts/__tests__/repoFunctionTwins.test.ts
 scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts
@@ -414,6 +419,7 @@ src/components/charts/__tests__/sparkColumns-5976.test.tsx
 src/components/charts/__tests__/sparkTileCardBars-5771.test.tsx
 src/components/ui/__tests__/BottomSheet.test.tsx
 src/components/ui/__tests__/cardNoteSentences-5795.test.ts
+src/components/ui/__tests__/cursorOneSource-6397.test.ts
 src/components/ui/__tests__/docsPageOverrides.test.ts
 src/components/ui/__tests__/figureCard-6071.test.ts
 src/components/ui/__tests__/hintLabel-6074.test.tsx
