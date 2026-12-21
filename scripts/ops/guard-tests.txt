@@ -122,6 +122,7 @@ pipeline/__tests__/pipelineCopies-5344.test.ts
 pipeline/__tests__/pipelineCopies-5345.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
 pipeline/__tests__/pooled-headline-guard-1534.test.ts
+pipeline/__tests__/processStages-6459.test.ts
 pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
 pipeline/__tests__/rebuildKeepsNoTrip-5184.test.ts
