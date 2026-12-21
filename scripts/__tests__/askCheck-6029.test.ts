@@ -110,6 +110,13 @@ describe('what counts as visible', () => {
     for (const line of ['  return <Card x={1} />;', '  {open && <Panel>', '  const el = (<div className="x">'])
       expect(shownChanges(diff('src/a.tsx', `+${line}`)), line).not.toEqual([]);
   });
+  // CIV-6521: CIV-6370 was stopped because a file path built in a template (`${prefix(a, b)}/${slug}.json`) read as words.
+  it('reads the ${...} parts of a template literal as code, and still sees its own words', () => {
+    for (const line of ['  return `${agencyPrefixFor(pointer, slug)}/${slug}${suffix}.json`;', "  const k = `${p.replace(/\\/$/, '')}/${name(slug, part)}`;"])
+      expect(shownChanges(diff('shared/a.ts', `+${line}`)), line).toEqual([]);
+    for (const line of ['  const t = `${n} routes run every ${x} min`;', '  return `No service on ${day}`;'])
+      expect(shownChanges(diff('src/a.ts', `+${line}`)), line).not.toEqual([]);
+  });
   it('knows which files can change a figure', () => {
     expect(['pipeline/a.ts', 'config/a.json', 'shared/rules/a.ts', 'shared/__tests__/a.test.ts', 'src/a.tsx', 'scripts/a.ts'].filter(canMoveFigures)).toEqual(['pipeline/a.ts', 'config/a.json', 'shared/rules/a.ts']);
   });

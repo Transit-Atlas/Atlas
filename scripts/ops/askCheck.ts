@@ -183,6 +183,20 @@ export function canShow(path: string): boolean {
   return /^(src|public|shared)\//.test(path) || path === 'index.html';
 }
 
+/** A template literal's own text, with each ${...} expression (nested braces included) left out. */
+function templateText(t: string): string {
+  let out = '';
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === '$' && t[i + 1] === '{') {
+      let depth = 1;
+      for (i += 2; i < t.length && depth; i++) depth += t[i] === '{' ? 1 : t[i] === '}' ? -1 : 0;
+      i--;
+      out += ' ';
+    } else out += t[i];
+  }
+  return out;
+}
+
 /** The words, tags, classes and styles on one line of code: what a person could see change. */
 export function shownParts(line: string, path: string): string[] {
   const code = line.trim();
@@ -190,7 +204,8 @@ export function shownParts(line: string, path: string): string[] {
   if (/\.(css|html|svg|json|txt|webmanifest)$/.test(path)) return code ? [code] : [];
   const parts: string[] = [];
   for (const m of code.matchAll(/"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`([^`]*)`/g)) {
-    const s = m[1] ?? m[2] ?? m[3] ?? '';
+    // CIV-6521: a template's ${...} parts are code (a path built from names reads as words otherwise).
+    const s = m[1] ?? m[2] ?? (m[3] !== undefined ? templateText(m[3]) : '');
     if (/[A-Za-z]\S*\s+\S/.test(s)) parts.push(s.trim());
   }
   if (/\.tsx$/.test(path)) {
