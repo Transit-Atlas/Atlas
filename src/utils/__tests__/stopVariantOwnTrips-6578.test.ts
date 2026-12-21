@@ -17,7 +17,7 @@ function rowsAt(features: any[], slug: string, stopId: string, period: 'midday' 
     day: 'Weekday',
     period,
   });
-  return Object.fromEntries(routes.flatMap(r => r.branches.map(b => [b.headsign, { every: stopRowHeadway(b, period), words: b.tripsText }])));
+  return Object.fromEntries(routes.flatMap(r => r.branches.map(b => [b.headsign, { every: stopRowHeadway(b, period), trips: b.tripsText }])));
 }
 
 const stripOwnCounts = (features: any[]) => features.map((f: any) => {
@@ -31,8 +31,9 @@ describe('a variant destination whose own buses are the only ones at the stop ge
   it('SEPTA 98 at 246, midday: Norristown Transit Center is listed with its own 12 buses there, beside Blue Bell', () => {
     const rows = rowsAt(load('septa-98-246-weekday'), 'septa', '246', 'midday');
     expect(Object.keys(rows).sort()).toEqual(['Blue Bell', 'Norristown Transit Center']);
+    // 3 or more buses there read as a number (CIV-4832 B: "with a number only when 3 or more buses come there"): "every 30 min".
     expect(rows['Norristown Transit Center'].every).toBe(30);
-    expect(rows['Norristown Transit Center'].words).toMatch(/^12 trips from 9\sAM\u2060–\u20603\sPM$/);
+    expect(rows['Norristown Transit Center'].trips).toMatch(/^12 trips from 9\sAM\u2060–\u20603\sPM$/);
   });
 
   it('without its own buses counted at the stop, the variant stays off the card as before', () => {
