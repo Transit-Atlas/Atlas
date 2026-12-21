@@ -92,7 +92,7 @@ async function handler(req: Request): Promise<Response> {
     const calcMs = performance.now() - calcAt;
     const body = JSON.stringify({ agency: slug, now, routes } satisfies NetworkGapsNow);
     cache.set(slug, { at: Date.now(), body });
-    return json(body, 200, 'public, max-age=0, s-maxage=30', gapsTiming({ snapshots: snapshots.length, snapshotsMs, filesMs, calcMs }));
+    return json(body, 200, 'public, max-age=0, s-maxage=30', gapsTiming({ snapshots: snapshots.snapshots.length, snapshotsMs, filesMs, calcMs }));
   } catch {
     return json({ error: 'archive unavailable' }, 503);
   }
