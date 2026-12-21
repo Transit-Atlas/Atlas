@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP names a shared stretch only where every branch runs it**: the Expo Line's eastbound stretch read Waterfront to Braid, though King George trains leave the line at Columbia; it now reads Waterfront to Columbia.
 - **One agency's broken new timetable no longer stops a data rebuild**: a rebuild that met a newly saved timetable failing its checks counted the agency as failed and stopped; it now keeps that agency's current map data and lists why, as it does for other refused feeds (TTC, December 18-20).
 - **The privacy policy says the "Go to my location" button is counted**: each press is counted as allowed, refused or failed, never with a position, so Atlas can see whether the button is used and how often it fails.
 - **History no longer lists an agency Atlas has removed**: South Portland, folded into Portland's METRO as a duplicate, stayed in History as its own agency because its old readings were still saved.

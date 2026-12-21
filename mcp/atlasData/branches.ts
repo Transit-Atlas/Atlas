@@ -12,7 +12,7 @@ import { branchPlaceName, branchRepeatsRouteName } from '../../shared/format';
 import { directionHourly, tailStretches } from '../../shared/measuringStop';
 import { hourlyHeadways, mainStretch } from '../../shared/routeReadingFields';
 import { totalDepartures } from '../../shared/combinedService';
-import { sharedStopIdsForBranches } from '../../shared/routeCardTrunk';
+import { stopIdsEveryBranchServes } from '../../shared/routeCardTrunk';
 import { directionStopsInOrder, nowDirections, type NowRouteRow } from '../../shared/liveNow';
 import { NO_TRIPS_IN_HOUR, someTripsText } from './figures';
 import { directionLabelsOf } from './catalog';
@@ -267,7 +267,7 @@ export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?
   const sharedStretchOf = (row: ShapeProperties, own: string | null) => {
     const patterns = throughPatterns(row, own);
     if (patterns.length < 2 || !nameOf) return null;
-    const ids = sharedStopIdsForBranches(patterns.map(p => p.row));
+    const ids = stopIdsEveryBranchServes(patterns.map(p => p.row));
     const from = ids.length ? nameOf(ids[0]) : null, to = ids.length ? nameOf(ids[ids.length - 1]) : null;
     return from && to && from !== to ? { between: `${from} and ${to}`, patterns } : null;
   };
