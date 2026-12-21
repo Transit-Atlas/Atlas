@@ -81,6 +81,8 @@ export interface LiveProps extends StudioTime {
   /** The planner's cut-offs and their setter, kept by the Studio frame (the shared gear shows their section). */
   cutoffs?: SetCutoffs;
   setCutoffs?: (next: SetCutoffs) => void;
+  /** The main map's loaded agency layers: the stop card's nearby routes read every agency near the stop, as main Live's does. */
+  mapLayers?: Record<string, GeoJSON.FeatureCollection>;
 }
 
 export default function Live({ vehiclesOnly, frameTo, cutoffs, setCutoffs, ...props }: LiveProps) {
@@ -92,7 +94,7 @@ export default function Live({ vehiclesOnly, frameTo, cutoffs, setCutoffs, ...pr
   return <LiveWithFigures {...props} live={live} cutoffs={cutoffs ?? {}} setCutoffs={setCutoffs ?? (() => {})} />;
 }
 
-function LiveWithFigures({ live, slug, route, setRoute, state, agencyMenu, headerPortal, frameStyle, time, setTime, showTime, cutoffs, setCutoffs }: Omit<LiveProps, 'vehiclesOnly' | 'frameTo'> & { live: StudioLiveVehicles; cutoffs: SetCutoffs; setCutoffs: (next: SetCutoffs) => void }) {
+function LiveWithFigures({ mapLayers, live, slug, route, setRoute, state, agencyMenu, headerPortal, frameStyle, time, setTime, showTime, cutoffs, setCutoffs }: Omit<LiveProps, 'vehiclesOnly' | 'frameTo'> & { live: StudioLiveVehicles; cutoffs: SetCutoffs; setCutoffs: (next: SetCutoffs) => void }) {
   const agencyName = useLiveAgencyName(slug);
   const { agencies } = useAgencies();
   // CIV-4422: Time opens on Now, which follows the clock (CIV-5478: the real period, Late and Overnight too, liveBandNow); picking a band holds it.
@@ -109,7 +111,7 @@ function LiveWithFigures({ live, slug, route, setRoute, state, agencyMenu, heade
       </>
     );
   }
-  return <Ready live={live} slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} bandSetting={bandSetting} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} cutoffs={cutoffs} setCutoffs={setCutoffs} />;
+  return <Ready live={live} slug={slug} agencyName={agencyName} s={state.data.summary} route={route} setRoute={setRoute} band={band} bandSetting={bandSetting} setBand={setBand} agencyMenu={agencyMenu} headerPortal={headerPortal} frameStyle={frameStyle} cutoffs={cutoffs} setCutoffs={setCutoffs} mapLayers={mapLayers} />;
 }
 
 /** CIV-5476: Studio's Frequency view (Studio only; not a Live measure, so the map's measures and steps don't change). */
@@ -117,7 +119,7 @@ const FREQUENCY_VIEW = 'frequency';
 type StudioView = MapMeasure | typeof FREQUENCY_VIEW;
 type ViewOptions = ReadonlyArray<readonly [StudioView, string]>;
 
-function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, setBand, agencyMenu, headerPortal, frameStyle, cutoffs, setCutoffs }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo' | 'time' | 'setTime' | 'showTime'> & { cutoffs: SetCutoffs; setCutoffs: (next: SetCutoffs) => void;
+function Ready({ mapLayers, live, slug, agencyName, s, route, setRoute, band, bandSetting, setBand, agencyMenu, headerPortal, frameStyle, cutoffs, setCutoffs }: Omit<LiveProps, 'route' | 'state' | 'vehiclesOnly' | 'frameTo' | 'time' | 'setTime' | 'showTime'> & { cutoffs: SetCutoffs; setCutoffs: (next: SetCutoffs) => void;
   live: StudioLiveVehicles; agencyName: string; s: Parameters<typeof useLiveBody>[0]['s']; route: string | null; band: DashboardBand; bandSetting: LiveBandSetting; setBand: (b: LiveBandSetting) => void;
 }) {
   // CIV-5476 (Ryan picked 1): a Frequency view, the lines coloured by the real gaps between vehicles on the main map's tiers,
@@ -217,6 +219,18 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   const onPick = useMemo(() => (p: MapPick | null) => onMapPick.current(p), []);
   // CIV-6285: a picked stop opens the main map's stop card in the panel, so the map shows no small card of its own for it.
   const stopPick = pick?.kind === 'stop' ? pick.stopId : null;
+  // CIV-6048: a stop picked on the map frames the map on it as main Live's stop pick does; a stop opened from a vehicle's card
+  // keeps its own rule (openVehicleStop: only off screen). `flownStop` holds the stop already handled either way.
+  const flownStop = useRef<string | null>(null);
+  useEffect(() => {
+    if (!stopPick) { flownStop.current = null; return; }
+    if (flownStop.current === stopPick) return;
+    flownStop.current = stopPick;
+    const stop = m.model.stops.find(s => s.stopId === stopPick);
+    const geoStop = geo?.features.find(f => f.geometry.type === 'Point' && f.properties?.stopId === stopPick);
+    const lonLat = stop?.lonLat ?? (geoStop && geoStop.geometry.type === 'Point' ? (geoStop.geometry.coordinates as [number, number]) : null);
+    if (lonLat) live.buses.flyToStop?.(lonLat);
+  }, [stopPick, m.model.stops, geo, live.buses]);
   // Studio's frame owns where the map is framed (CIV-1925); Live only says when what it draws is still loading.
   const { frameKey, framedMemory, holdFrame } = useStudioMapFrame(m.frameKey !== (route ? `route-${route}` : 'network-all'));
   // CIV-6108: the opened route's drawn lines (the shown direction and its stops), for the shared on-screen check.
@@ -269,6 +283,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     const stop = m.model.stops.find(s => s.stopId === stopId);
     const analysisStop = stop ? undefined : m.v3?.stops.find(s => s.stopId === stopId);
     if (analysisStop && m.ids.includes(analysisStop.directionId)) setDir(analysisStop.directionId);
+    flownStop.current = stopId;
     onPick({ kind: 'stop', stopId });
     const geoStop = geo?.features.find(f => f.geometry.type === 'Point' && f.properties?.stopId === stopId);
     const geoPoint = geoStop && geoStop.geometry.type === 'Point' ? geoStop.geometry : null;
@@ -296,7 +311,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
               <StudioStopCard
-                slug={slug} stopId={stopPick} geo={geo} agencies={agencies} day={liveAgencyDayHour(slug).day} period={band}
+                slug={slug} stopId={stopPick} geo={geo} mapLayers={mapLayers} agencies={agencies} day={liveAgencyDayHour(slug).day} period={band}
                 recorded={m.stopGroups} recordedPeriod={studioScope(band)}
                 back={{ to: route && label ? label.text : agencyName, onClick: () => setPick(null) }}
                 onRoutePick={n => { setPick(null); openNumber(n); }}

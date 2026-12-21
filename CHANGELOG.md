@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Studio's Live no longer says Spokane has no Live data**: until its agency list loaded (or when it could not), the menu offered only the cities Live's map lists by default, leaving out Spokane, which Live shows on this build.
+- **A stop picked on Studio's Live map frames the map on it, and its card lists nearby routes, as on Live**: the map stayed put, and nearby routes of other agencies were missing.
 - **Studio's Live agency card shows one notice line, not a stack**: an expired feed, a temporary schedule and the review or correction notes sat one under another; it now shows the first that applies.
 - **Live's Settings button opens again**: Live's own gear sat under the top bar, so clicks never reached it; Live now uses the top bar's gear, as Studio does.
 - **On Live, the route you open is coloured by the gaps its own card shows**: it could draw grey while its card read "23 min apart now" (Spokane's City Line), where Studio drew it in colour.

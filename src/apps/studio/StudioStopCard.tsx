@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StopCard } from '../../components/Interval/panels/StopCard';
 import { stopCardDataProps, useStopCardData } from '../../components/Interval/sidebar/useStopCardData';
 import { SidebarCardSection } from '../../components/Interval/cardUi/sidebarLayout';
@@ -13,10 +13,12 @@ import type { CardGroup } from '../live/components/stopCardModel';
  * the main map's own stop card (StopCard, from the same data hook) in Studio's panel, its routes and how often they run,
  * with the stop's recorded figures as a section under it. A route row opens that route on the page.
  */
-export function StudioStopCard({ slug, stopId, geo, agencies, day, period, recorded, recordedPeriod, back, onRoutePick }: {
+export function StudioStopCard({ slug, stopId, geo, mapLayers, agencies, day, period, recorded, recordedPeriod, back, onRoutePick }: {
   slug: string;
   stopId: string;
   geo: GeoJSON.FeatureCollection | undefined;
+  /** The map's loaded layers: the nearby routes read every agency near the stop (CIV-6048), this agency's own file standing in for its entry. */
+  mapLayers?: Record<string, GeoJSON.FeatureCollection>;
   agencies: Agency[];
   day: DayType;
   period: TimePeriod;
@@ -29,7 +31,7 @@ export function StudioStopCard({ slug, stopId, geo, agencies, day, period, recor
   onRoutePick: (routeShortName: string) => void;
 }) {
   const [stopAgencyFilter, setStopAgencyFilter] = useState<string | null>(null);
-  const layers = geo ? { [slug]: geo } : {};
+  const layers = useMemo(() => ({ ...mapLayers, ...(geo ? { [slug]: geo } : {}) }), [mapLayers, geo, slug]);
   const data = useStopCardData({
     nonCorridorLayers: layers, selectedStop: `${slug}::${stopId}`, currentDay: day, period, agencies, stopAgencyFilter,
   });

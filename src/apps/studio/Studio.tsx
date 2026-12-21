@@ -21,7 +21,8 @@ import { useSidebarFrame } from '../../context/SidebarFrame';
 import { PAGE_NAMES, tabTitle } from '../../../shared/pageNames';
 import { STUDIO_MANIFEST_DEV_URL, STUDIO_PAGES, parseStudioPath, studioAgencyFrom, studioAgencyListFrom, studioAddressFor, studioPageFor, studioPath, studioQueryAfterLegacy, type StudioLocation, type StudioPageKey } from '../../../shared/studioAgencies';
 import { agencyFrameBounds } from '../../hooks/useAgencyData';
-import { LIVE_AGENCY_BBOXES, LIVE_AGENCY_COUNT, LIVE_AGENCY_SLUGS } from '../../../shared/livePollingConfig';
+import { LIVE_AGENCY_BBOXES, LIVE_AGENCY_COUNT } from '../../../shared/livePollingConfig';
+import { ELIGIBLE_SLUGS } from '../live/liveVehicles/constants';
 import { LIVE_STUDIO_AGENCIES_URL, liveStudioMenu, liveStudioVehiclesOnly, type LiveStudioCoverage } from '../../../shared/liveStudioAgencies';
 import { STUDIO_PAGE_NAMES } from '../../../shared/studioWording';
 import Fleet from './Fleet';
@@ -66,9 +67,11 @@ export interface StudioProps {
   active?: boolean;
   /** The top bar's search box, App's (CIV-2001). */
   searchBox?: StudioSearchState;
+  /** The main map's loaded agency layers, for the stop card's nearby routes (as main Live's stop card reads them). */
+  layers?: Record<string, GeoJSON.FeatureCollection>;
 }
 
-export default function Studio({ agencyCatalog, headerPortal, tabsPortal, onSettingsSections, active = true, searchBox, onInfoOpen }: StudioProps) {
+export default function Studio({ agencyCatalog, headerPortal, tabsPortal, onSettingsSections, active = true, searchBox, onInfoOpen, layers }: StudioProps) {
   // The address is the frame's (CIV-1924): /studio, /studio/<page>/<agency>/<route>. Pages never read or write it.
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -87,13 +90,14 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, onSett
   const fleetList = useDevFile<{ agencies: string[] }>(STUDIO_MANIFEST_DEV_URL);
   // The Live cities that have recorded figures (the recordings' own list), for the no-data note's "Live has:" rows (CIV-2054).
   const liveData = useDevFile<{ agencies: string[]; coverage?: LiveStudioCoverage }>(LIVE_STUDIO_AGENCIES_URL);
-  // #1922: Live's menu and default offer only those cities once their list is in (9 were offered, 4 with figures); the
-  // recorded agencies stand in only where that list can't be read.
+  // #1922: Live's menu and default offer only those cities once their list is in (9 were offered, 4 with figures); until then,
+  // or where it can't be read, the Live map's own list stands in, the build's local-only cities too (Spokane: CIV-6048, it said
+  // "No Live data" for Spokane while the slow dev list loaded).
   // CIV-3188 (b) (CIV-3173, Ryan picked 1: "Studio lists all 5 with live buses only"): the menu adds the cities the Live map
   // shows vehicles for that have no weekly figures yet; their page shows live vehicles only.
   const liveRead = liveData && liveData !== 'missing' && liveData.agencies.length ? liveData : null;
   const vehiclesOnly = useMemo(() => (liveRead ? liveStudioVehiclesOnly(liveRead.agencies, liveRead.coverage) : []), [liveRead]);
-  const liveList = useMemo(() => ({ agencies: liveRead ? liveStudioMenu(liveRead.agencies, liveRead.coverage) : [...LIVE_AGENCY_SLUGS] }), [liveRead]);
+  const liveList = useMemo(() => ({ agencies: liveRead ? liveStudioMenu(liveRead.agencies, liveRead.coverage) : [...ELIGIBLE_SLUGS] }), [liveRead]);
   // One reading and one default for both pages (CIV-1898): the same list rule, the same default agency.
   const listOf = studioAgencyListFrom;
   // The address's page, or the first page that has the address's agency (studioPageFor); null until the lists load.
@@ -296,7 +300,7 @@ export default function Studio({ agencyCatalog, headerPortal, tabsPortal, onSett
             <Fleet key={v.slug} view="schedules" slug={v.slug} agency={v.agency} route={v.route} setRoute={setRoute} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} />
           )}
           {!v.noData && v.page === 'live' && v.slug && (
-            <Live key={v.slug} slug={v.slug} vehiclesOnly={vehiclesOnly.includes(v.slug)} frameTo={v.noDataFrame} route={v.route} setRoute={setRoute} state={liveState} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} cutoffs={cutoffs} setCutoffs={setCutoffs} />
+            <Live key={v.slug} slug={v.slug} vehiclesOnly={vehiclesOnly.includes(v.slug)} frameTo={v.noDataFrame} route={v.route} setRoute={setRoute} state={liveState} agencyMenu={agencyMenu} headerPortal={chips} frameStyle={frameStyle} time={time} setTime={setTime} showTime={showTime} cutoffs={cutoffs} setCutoffs={setCutoffs} mapLayers={layers} />
           )}
         </div>
         )}</ModeFoldSlot>
