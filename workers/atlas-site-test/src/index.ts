@@ -1,4 +1,4 @@
-import { API_PATH, SITE_TEST_DATA_PATH, apiPath } from '../../../shared/rules/paths';
+import { API_PATH, APEX_SITE_URL, SITE_TEST_DATA_PATH, SITE_URL, apiPath } from '../../../shared/rules/paths';
 import vercelJson from '../../../vercel.json';
 import { runApi } from './api';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
@@ -9,11 +9,25 @@ import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercel
  * CIV-6008: every other request is answered as Vercel answers it, from vercel.json itself (vercelRules.ts): its headers,
  * then the first matching redirect, then a real file, then the first matching rewrite (a page, a function in api/ through
  * api.ts, or another address fetched and passed on), else the 404 page.
+ * CIV-6012: the same Worker serves the live site as atlas-site-live (wrangler.live.jsonc, SITE_ROLE "live"). There only
+ * the public address (SITE_URL) goes without noindex, so its own workers.dev address stays out of search, and the bare
+ * address (APEX_SITE_URL) answers a 308 to the same path on SITE_URL, as Vercel's domain setting does today.
  */
-interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket }
+interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string }
 const config = vercelJson as VercelConfig;
 
 const NOINDEX = { 'X-Robots-Tag': 'noindex, nofollow' };
+const LIVE_HOST = new URL(SITE_URL).host;
+const APEX_HOST = new URL(APEX_SITE_URL).host;
+
+/** CIV-6012: a request the live Worker answers as the public site, with no noindex. */
+export const isLiveAddress = (env: Pick<Env, 'SITE_ROLE'>, url: URL): boolean => env.SITE_ROLE === 'live' && url.host === LIVE_HOST;
+
+/** CIV-6012: the live Worker sends the bare address to the public one, path and query kept. */
+export function apexRedirect(env: Pick<Env, 'SITE_ROLE'>, url: URL): Response | null {
+  if (env.SITE_ROLE !== 'live' || url.host !== APEX_HOST) return null;
+  return new Response(null, { status: 308, headers: { Location: `${SITE_URL}${url.pathname}${url.search}` } });
+}
 const plain = (status: number, text: string, headers: Record<string, string> = {}) =>
   new Response(text, { status, headers: { ...NOINDEX, 'Cache-Control': 'no-store', ...headers } });
 
@@ -62,18 +76,21 @@ async function dataFile(request: Request, bucket: R2Bucket, key: string): Promis
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const apex = apexRedirect(env, url);
+    if (apex) return apex;
+    const { pathname } = url;
     const prefix = `${SITE_TEST_DATA_PATH}/`;
     if (pathname.startsWith(prefix)) return dataFile(request, env.ATLAS_DATA, decodeURIComponent(pathname.slice(prefix.length)));
-    return withHeaders(await site(request, env), request);
+    return withHeaders(await site(request, env), request, isLiveAddress(env, url));
   },
 };
 
-/** vercel.json's headers for this address, added to (and replacing) the answer's own, and the test copy's noindex. */
-function withHeaders(response: Response, request: Request): Response {
+/** vercel.json's headers for this address, added to (and replacing) the answer's own, and noindex except on the live address. */
+function withHeaders(response: Response, request: Request, live = false): Response {
   const out = new Response(response.body, response);
   for (const [k, v] of headersFor(config, request, new URL(request.url))) out.headers.set(k, v);
-  for (const [k, v] of Object.entries(NOINDEX)) out.headers.set(k, v);
+  if (!live) for (const [k, v] of Object.entries(NOINDEX)) out.headers.set(k, v);
   return out;
 }
 
