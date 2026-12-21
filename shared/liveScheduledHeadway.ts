@@ -77,17 +77,26 @@ function rowShape(fc: GeoJSON.FeatureCollection, p: ShapeProperties): GeoJSON.Fe
     ?? fc.features.find(f => (['routeId', 'day', 'directionId', 'headsign', 'routeVariant', 'stretchIndex'] as const).every(k => same(k, f.properties)));
 }
 
-export function liveScheduledRows(
+/**
+ * What Live passes to read a route's card (CIV-5213: one list for both readers). directionLabel is the direction's name as
+ * Live shows it ("Westbound"): it picks the card's direction first (#1664).
+ */
+type LiveCardArgs = [
   fc: GeoJSON.FeatureCollection,
   routeKey: string,
   day: DayType,
   period: TimePeriod,
   directionId: number | null,
-  overrides: RouteDirectionOverrides = {},
-  /** The direction's name as Live shows it ("Westbound"): it picks the card's direction first (#1664). */
-  directionLabel: string | null = null,
-): LiveScheduledRow[] {
-  const model = liveCardModel(fc, routeKey, day, period, overrides);
+  overrides?: RouteDirectionOverrides,
+  directionLabel?: string | null,
+];
+
+function readLiveCard([fc, routeKey, day, period, directionId, overrides = {}, directionLabel = null]: LiveCardArgs) {
+  return { fc, directionId, directionLabel, model: liveCardModel(fc, routeKey, day, period, overrides) };
+}
+
+export function liveScheduledRows(...args: LiveCardArgs): LiveScheduledRow[] {
+  const { fc, directionId, directionLabel, model } = readLiveCard(args);
   if (!model) return [];
   const gi = cardGroupIndex(model, directionId, directionLabel);
   const group = model.groups[gi];
@@ -113,17 +122,8 @@ export function liveScheduledRows(
  * number is its Shared stretch / Combined row when the card shows one, else its most frequent row. With a direction
  * picked, that direction's; else the most frequent direction's. Null when the card shows no number.
  */
-export function liveScheduledHeadway(
-  fc: GeoJSON.FeatureCollection,
-  routeKey: string,
-  day: DayType,
-  period: TimePeriod,
-  directionId: number | null,
-  overrides: RouteDirectionOverrides = {},
-  /** The direction's name as Live shows it: picks the card's direction first (#1664). */
-  directionLabel: string | null = null,
-): number | null {
-  const model = liveCardModel(fc, routeKey, day, period, overrides);
+export function liveScheduledHeadway(...args: LiveCardArgs): number | null {
+  const { directionId, directionLabel, model } = readLiveCard(args);
   if (!model) return null;
   const picked = directionId != null || directionLabel ? cardGroupIndex(model, directionId, directionLabel) : -1;
   let best: number | null = null;
