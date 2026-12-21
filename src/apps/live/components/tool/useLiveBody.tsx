@@ -220,6 +220,8 @@ export interface LiveBodyModel {
   heat: ReturnType<typeof delayHeatPoints> | null;
   anchor: [number, number] | null;
   card: ReactNode;
+  /** The picked stop's recorded figures (CIV-6285); null with no stop picked or no figures for it. */
+  stopGroups: CardGroup[] | null;
   /** The sidebar: a route's widgets (with the way back first), or null with no route picked. */
   routePanel: PanelWidget[] | null;
   /** The same without the way back, for a frame with its own (the main map's card header). */
@@ -323,6 +325,8 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
     ? model.stops.find(x => x.stopId === pick.stopId)?.lonLat ?? null
     : pick?.kind === 'segment' ? (() => { const c = model.segments.find(x => x.fromStopId === pick.fromStopId && x.toStopId === pick.toStopId)?.coordinates; return c ? c[Math.floor(c.length / 2)] : null; })() : null;
   const picked = pick?.kind === 'stop' ? stops.get(pick.stopId) : undefined;
+  // CIV-6285: the picked stop's recorded figures, for Studio's panel (the main map's stop card, these under it).
+  const stopGroups = useMemo(() => (v3 && bandData && picked ? stopLines(v3, band, shown, picked, measure, uncertain) : null), [v3, bandData, picked, band, shown, measure, uncertain]); // eslint-disable-line react-hooks/exhaustive-deps
   // Memoised: a frame that hands the card to a context (Studio's page overlay) must not see a new one every render.
   const card = useMemo(() => mapOnlyStop ? <MapCard title={mapOnlyStop.name} lines={[STUDIO_NO_DATA]} />
     : v3 && bandData
@@ -375,7 +379,7 @@ export function useLiveBody({ agency, agencyName, s, route, setRoute, dir, setDi
     if (!route && p.kind === 'segment' && p.route) setRoute(p.route); else setPick(p);
   };
   return {
-    routes, held, ready, v3, ids, shown, model, heat, anchor, card, routePanel, routeBody, networkLossWidget, summary, overview, routeOptions,
+    routes, held, ready, v3, ids, shown, model, heat, anchor, card, stopGroups, routePanel, routeBody, networkLossWidget, summary, overview, routeOptions,
     networkDates: [...new Set([...networkV3.values()].flatMap(b => b.window.dates))].sort(),
     dataDates, dataRoute: v3 ? ready?.route ?? '' : '',
     note: showNote ? ready!.note : undefined,

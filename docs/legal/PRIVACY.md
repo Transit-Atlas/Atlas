@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated December 19, 2026.
+Last updated December 20, 2026.
 
 Atlas is a free public transit map and analysis service operated by Civic Minds. You do not need an account or need to provide personal information to browse the map.
 
@@ -40,7 +40,7 @@ Our hosting provider may set a short-lived security cookie to check that a visit
 
 ## Location {#location}
 
-If you use the “Go to my location” button, your browser may provide precise coordinates after you grant permission. Atlas uses those coordinates to centre the map and does not intentionally store them as an Atlas profile. Your position isn’t sent to our visit counters.
+If you use the “Go to my location” button, your browser may provide precise coordinates after you grant permission. Atlas uses those coordinates to centre the map and does not intentionally store them as an Atlas profile. Your position isn’t sent to our visit counters. Our visit counters do count each press of the button and whether your browser gave a position, was refused permission or couldn’t find one, but never your position, city or distance. Umami counts it for every visitor to the public site; Google Analytics counts it only where it loads, which follows the consent rules above.
 
 If browser geolocation is unavailable or cannot determine a position, Atlas may request approximate city-level coordinates derived from hosting-provider request headers. This fallback is less precise than browser geolocation and is used only to centre the map.
 

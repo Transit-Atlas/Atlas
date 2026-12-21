@@ -30,5 +30,48 @@
       "issue": "CIV-5862",
       "date": "2026-12-15"
     }
-  }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://github.com/transcollines/gtfs/raw/master/transcollines-qc-ca.zip",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20270228",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 15,
+      "feedExpiry": "20270228",
+      "routeCount": 7,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20270228-ea55c01580463f3e",
+  "lastFeedContentKey": "35a2832a3644a9c5",
+  "lastProcessConfigKey": "abccfb1374067ce3",
+  "lastFeedExpiry": "20270228",
+  "lastPeekedExpiry": "20270228",
+  "lastFeedStart": "20260817",
+  "lastFeedVersion": "2026-12-17T17:01:50.642Z",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "nextResumeDate": "20270109",
+  "lastServiceWeek": "34a029a9e8ddb93f",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "8d2da8909c174060",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
 }

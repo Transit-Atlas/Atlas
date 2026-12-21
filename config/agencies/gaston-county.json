@@ -17,6 +17,7 @@
   ],
   "feedUrl": "https://gtfs.transitportal.org/CurrentGTFS/Gaston%20County_71/Gaston.zip",
   "cities": [
+    "Dallas, North Carolina",
     "Gastonia, North Carolina"
   ],
   "feedQuality": {
@@ -29,24 +30,23 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 1,
-      "feedExpiry": "20301001",
+      "feedExpiry": "20301031",
       "routeCount": 1,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedExpiry": "20301001",
-  "noFeedEnd": true,
+  "lastFeedExpiry": "20301031",
   "noFeedEndFor": "20301001",
   "lastFeedVersion": "1",
-  "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20301031",
+  "expiredFeedCheckExpiry": "20301231",
   "timezone": "US/Eastern",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,18 +54,14 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.transitportal.org/CurrentGTFS/Gaston%20County_71/Gaston.zip",
-  "lastPeekedExpiry": "20301031",
-  "lastServiceWeek": "a80cb0b9b440f04a",
-  "feedObtainedAt": "20251009",
-  "lastFeedStart": "20231001",
-  "lastTimetableKey": "b2ac84cafe348865",
-  "timetableChangedAt": "20251009",
-  "exceptionNotes": {
-    "noFeedEnd": {
-      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
-      "issue": "CIV-3115",
-      "date": "2026-12-11"
-    }
-  },
-  "lastProcessConfigKey": "3109a2bd431a2f6f"
+  "lastPeekedExpiry": "20301231",
+  "lastServiceWeek": "94dcc7b0030de6c1",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20211105",
+  "lastTimetableKey": "3a6e427683eacce6",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "3109a2bd431a2f6f",
+  "lastRawArchiveKey": "20301031-0972ca667bb03b6b",
+  "lastFeedContentKey": "302721bec046df60",
+  "historyWaiting": "holiday"
 }

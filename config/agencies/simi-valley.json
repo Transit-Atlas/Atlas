@@ -21,10 +21,12 @@
   "lastRefreshedAt": "2026-08-10",
   "cities": [
     "Simi Valley, California",
+    "Los Angeles, California",
+    "Moorpark, California",
     "Canoga Park, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-40/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301231",
@@ -34,5 +36,6 @@
   "lastPeekedExpiry": "20301231",
   "refusedFeedSha256": "de9acc2868c1345f000a4cbc71ffe7e0fc8228fbcdae0e9a42817268f2265dfa",
   "feedRefreshStatus": "held, expired",
-  "refusedSince": "20261214"
+  "refusedSince": "20261214",
+  "refusedConfigKey": "ab383d62b12be749"
 }

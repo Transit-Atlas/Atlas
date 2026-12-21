@@ -27,10 +27,12 @@ describe('the location press count (CIV-6334)', () => {
     expect(Object.values(LOCATE_EVENTS).sort()).toEqual(['location_allowed', 'location_failed', 'location_refused']);
     for (const name of Object.values(LOCATE_EVENTS)) expect(ANALYTICS_EVENTS).toContain(name);
   });
-  it('sends nothing while the switch is off, and the switch is off until the privacy policy names the count', () => {
+  it('sends nothing while the switch is off; it is on, as the privacy policy names the count', async () => {
     trackLocate('allowed', false);
     expect(trackEvent).not.toHaveBeenCalled();
-    expect(FEATURES.locateCount).toBe(false);
+    expect(FEATURES.locateCount).toBe(true);
+    const policy = readFileSync(join(import.meta.dirname, '../../../docs/legal/PRIVACY.md'), 'utf8');
+    expect(policy).toContain('Our visit counters do count each press of the button');
   });
   it('the button passes only a result word: no coordinates, city or distance reach the count', () => {
     const src = (p: string) => readFileSync(join(import.meta.dirname, p), 'utf8');

@@ -15,7 +15,7 @@
     "FTB",
     "GRK"
   ],
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "region": "North Carolina",
   "ntdId": "40147",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2245/latest.zip",
@@ -26,9 +26,10 @@
     -78.6438
   ],
   "cities": [
+    "Raleigh, North Carolina",
     "West Raleigh, North Carolina"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -47,7 +48,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 15,
+      "featureCount": 7,
       "feedExpiry": "20271231",
       "routeCount": 7,
       "problemShapes": 0,
@@ -55,25 +56,25 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c969b9c4f2847581",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270113-8dac42b1ce1faaad",
-  "lastFeedContentKey": "c8712b22b8df75e2",
+  "lastServiceWeek": "c190ea3c2234c56a",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastRawArchiveKey": "20270120-c936ca563103de80",
+  "lastFeedContentKey": "343b4cbba012358a",
   "dataLicense": {
     "url": "https://gotriangle.org/developer-resources/",
     "attribution": "required",
     "name": "CC BY 3.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "28848833ae74bb42",
-  "timetableChangedAt": "20261214",
+  "lastTimetableKey": "65131950a8561f10",
+  "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "446360b169c1a19f",
   "nextResumeDate": "20270106",
   "noFeedEndRolling": true,
@@ -84,5 +85,8 @@
       "issue": "CIV-3115",
       "date": "2026-12-15"
     }
-  }
+  },
+  "temporaryService": true,
+  "temporaryUntil": "2027-01-10",
+  "historyWaiting": "holiday"
 }

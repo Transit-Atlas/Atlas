@@ -13,11 +13,21 @@
   "lastFeedVersion": "",
   "region": "California",
   "ntdId": "90087",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Santa Maria, California"
+    "Santa Maria, California",
+    "Orcutt, California",
+    "Guadalupe, California",
+    "Lompoc, California",
+    "Buellton, California",
+    "Los Alamos, California",
+    "Santa Ynez, California",
+    "San Luis Obispo, California",
+    "Solvang, California",
+    "Vandenberg AFB, California",
+    "Vandenberg Village, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280104",
@@ -26,36 +36,37 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2272/latest.zip",
   "feedQuality": {
     "status": "review",
-    "score": 95,
+    "score": 90,
     "reasons": [
-      "1 route has stops whose frequency differs from the overall route schedule."
+      "2 route have stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 1,
+      "routeHeadwayMismatches": 2,
       "featureCount": 46,
       "feedExpiry": "20280104",
       "routeCount": 20,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 1,
+      "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20280104",
-  "lastServiceWeek": "2a8ff9512668be59",
-  "feedObtainedAt": "20261214",
+  "lastServiceWeek": "d18cbc321e2b14f4",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20240527",
-  "lastRawArchiveKey": "unknown-6f1d9ff8f7abdb98",
-  "lastFeedContentKey": "29a11b512e4754c6",
-  "lastTimetableKey": "272124322cf748d0",
-  "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "666ee6feab263ff8"
+  "lastRawArchiveKey": "unknown-73c477670b693f5c",
+  "lastFeedContentKey": "ca323dd9c1054eb0",
+  "lastTimetableKey": "df0a47bca176f18b",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "666ee6feab263ff8",
+  "historyWaiting": "holiday"
 }

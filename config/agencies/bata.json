@@ -13,11 +13,19 @@
   "feedUrl": "https://batabustracker.com/gtfs",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": "9/7/2026",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Traverse City, Michigan"
+    "Traverse City, Michigan",
+    "Greilickville, Michigan",
+    "Interlochen, Michigan",
+    "Suttons Bay, Michigan",
+    "Kingsley, Michigan",
+    "Chums Corner, Michigan",
+    "Glen Arbor, Michigan",
+    "Grawn, Michigan",
+    "Maple City, Michigan"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -33,14 +41,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 43,
-      "feedExpiry": "20281215",
+      "feedExpiry": "20281221",
       "routeCount": 13,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -50,10 +58,10 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://batabustracker.com/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "c67e41b2419237c2",
+  "lastServiceWeek": "1f0cc65c212db2df",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20260906",
-  "lastRawArchiveKey": "unknown-d44e1a5f55bce334",
+  "lastRawArchiveKey": "unknown-f4c08a4f2c937424",
   "lastFeedContentKey": "520b940def95755c",
   "noFeedEnd": true,
   "lastTimetableKey": "83f895cf6957aa99",
@@ -65,5 +73,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "cbaf8aff96d1142d"
+  "lastProcessConfigKey": "cbaf8aff96d1142d",
+  "historyWaiting": "holiday"
 }

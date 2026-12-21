@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REVIEW_CAP_START, REVIEW_PICTURE_CAP, reviewPageProblem, reviewPictureCount, reviewPictureProblem, withoutHtmlComments } from '../reviewPictureCap';
+import { REVIEW_CAP_START, REVIEW_LIVE_PREVIEW_ORIGIN, REVIEW_PICTURE_CAP, reviewPageProblem, reviewPictureCount, reviewPictureProblem, withoutHtmlComments } from '../reviewPictureCap';
 
 const img = (n: number) => Array.from({ length: n }, (_, i) => `<img src="shot-${i}.png" alt="">`).join('\n');
 
@@ -11,6 +11,9 @@ describe('review page picture cap (CIV-4965)', () => {
 
   it('fails a third picture', () => {
     expect(reviewPictureProblem(`<main>${img(3)}</main>`)).toMatch(/3 pictures/);
+    // CIV-5104 (CIV-6027 recheck): the message points to the live preview on 5182, Ryan's one local server.
+    expect(REVIEW_LIVE_PREVIEW_ORIGIN).toBe('http://127.0.0.1:5182');
+    expect(reviewPictureProblem(`<main>${img(3)}</main>`)).toContain(`live preview on 5182 instead (${REVIEW_LIVE_PREVIEW_ORIGIN}/`);
   });
 
   it('counts videos and CSS images, and a <picture> with its <img> once', () => {

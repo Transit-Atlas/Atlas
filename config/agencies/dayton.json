@@ -21,9 +21,26 @@
   "lastRefreshedAt": "2026-11-16",
   "cities": [
     "Dayton, Ohio",
-    "Kettering, Ohio"
+    "Kettering, Ohio",
+    "Trotwood, Ohio",
+    "Riverside, Ohio",
+    "Huber Heights, Ohio",
+    "Vandalia, Ohio",
+    "Shiloh, Ohio",
+    "Centerville, Ohio",
+    "Moraine, Ohio",
+    "Miamisburg, Ohio",
+    "West Carrollton, Ohio",
+    "Oakwood, Ohio",
+    "Englewood, Ohio",
+    "Clayton, Ohio",
+    "Fort McKinley, Ohio",
+    "Beavercreek, Ohio",
+    "Drexel, Ohio",
+    "Fairborn, Ohio",
+    "Union, Ohio"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -47,7 +64,8 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-403/latest.zip",

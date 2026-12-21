@@ -15,9 +15,27 @@
   "ntdId": "90206",
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "Santa Maria, California"
+    "El Paso de Robles (Paso Robles), California",
+    "Atascadero, California",
+    "Pismo Beach, California",
+    "Morro Bay, California",
+    "Arroyo Grande, California",
+    "Cambria, California",
+    "San Luis Obispo, California",
+    "Grover Beach, California",
+    "Los Osos, California",
+    "Oceano, California",
+    "Cayucos, California",
+    "Nipomo, California",
+    "California Polytechnic State University, California",
+    "Santa Margarita, California",
+    "Santa Maria, California",
+    "Templeton, California",
+    "San Simeon, California",
+    "Garden Farms, California",
+    "San Miguel, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,9 +59,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -55,5 +74,8 @@
   "lastFeedContentKey": "889f64284c7da4f3",
   "lastTimetableKey": "346e14bd21cc4054",
   "timetableChangedAt": "20261130",
-  "lastProcessConfigKey": "cf079c683c050566"
+  "lastProcessConfigKey": "cf079c683c050566",
+  "refusedFeedSha256": "38da3d88eb37676998bc9f99fc4b10e02edaecd95d1e03cb2d2f8383739453ec",
+  "refusedSince": "20261220",
+  "refusedConfigKey": "34b3818b470b4251"
 }

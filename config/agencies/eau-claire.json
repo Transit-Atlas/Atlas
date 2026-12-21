@@ -18,7 +18,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.ect.cadavl.com/ECT/GTFS/GTFS_ECT.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -39,22 +39,27 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20261231-4f3f119d31b0fe1d",
-  "lastFeedContentKey": "ac99d984c11b078e",
+  "lastRawArchiveKey": "20261231-1555a50c2dc9d353",
+  "lastFeedContentKey": "8d936c702318b493",
   "lastFeedExpiry": "20261231",
   "lastPeekedExpiry": "20261231",
-  "lastFeedStart": "20261214",
+  "lastFeedStart": "20261221",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ab6933a197b7f939",
-  "feedObtainedAt": "20261214",
-  "lastTimetableKey": "c22faf3a1281544e",
-  "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "1eeecf1bc52e6b1f"
+  "lastServiceWeek": "d7cb5c260e2d316d",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "41fe3b8edf34f648",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "1eeecf1bc52e6b1f",
+  "cities": [
+    "Eau Claire, Wisconsin",
+    "Altoona, Wisconsin"
+  ],
+  "historyWaiting": "holiday"
 }

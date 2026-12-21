@@ -31,5 +31,47 @@
       "issue": "CIV-5757",
       "date": "2026-12-14"
     }
-  }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/omitsju/google_transit.zip",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20270613",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 41,
+      "feedExpiry": "20270613",
+      "routeCount": 14,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20270613-c71be0ea5ca746ff",
+  "lastFeedContentKey": "254f5a7330eee80a",
+  "lastProcessConfigKey": "2a7a51dd162d6df4",
+  "lastFeedExpiry": "20270613",
+  "lastPeekedExpiry": "20270613",
+  "lastFeedStart": "20261113",
+  "lastFeedVersion": null,
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "f8920e49286f474c",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "a6043a8a5df070ae",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
 }

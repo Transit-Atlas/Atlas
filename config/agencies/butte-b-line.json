@@ -19,14 +19,16 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-90208/latest.zip",
-  "lastFeedCheckAt": "20261218",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "degraded",
+    "score": 65,
+    "reasons": [
+      "The schedule dates in this feed have passed."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
@@ -41,7 +43,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-15",
-    "scoredAt": "2026-12-18"
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20261219-7bebd95b8246634f",
   "lastFeedExpiry": "20261219",
@@ -49,12 +51,30 @@
   "lastFeedStart": "20260903",
   "lastFeedVersion": "Fall 2026 2nd Edition",
   "lastRefreshedAt": "2026-11-30",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held, expired",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "54101c4805d89026",
   "feedObtainedAt": "20261127",
   "lastProcessConfigKey": "1f8e1d5e7a54040d",
-  "heldFeedStart": "20261220"
+  "heldFeedStart": "20261220",
+  "cities": [
+    "Chico, California",
+    "Oroville, California",
+    "Paradise, California",
+    "Gridley, California",
+    "South Oroville, California",
+    "Magalia, California",
+    "Oroville East, California",
+    "Palermo, California",
+    "Biggs, California",
+    "Durham, California",
+    "Kelly Ridge, California",
+    "Thermalito, California",
+    "Yuba City, California"
+  ],
+  "refusedFeedSha256": "4974a5671a6782fd1b3d0e10dc212545bb7aaec5396b288cb3869fdb6debae50",
+  "refusedSince": "20261220",
+  "refusedConfigKey": "22668e215221c4ac"
 }

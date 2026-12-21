@@ -7,7 +7,7 @@
  *   atlas-live/{slug}/{YYYY-MM-DD}/{unix-seconds}.json
  *
  * Skips writing if the feed is too small to contain active trips (< 5 KB).
- * R2 lifecycle rules enforce the 60-day retention window (CIV-1906).
+ * R2 lifecycle rules enforce the retention window, LIVE_RAW_KEPT_DAYS in shared/rules/live.ts (CIV-1906, CIV-5823).
  */
 
 import { createFetchLimiter, fetchFeed, type FetchLimiter } from './fetchFeed';

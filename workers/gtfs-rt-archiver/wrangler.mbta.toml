@@ -1,5 +1,5 @@
 # Boston MBTA (CIV-1930, chosen by Ryan 2026-11-19): Green, Silver and Mattapan lines and buses 23, 57, 66 and 111. Vehicle positions, archive-only (not a Live agency).
-# Writes to atlas-live like every other archiver (CIV-1906: one Live bucket, kept 60 days), under positions/mbta/.
+# Writes to atlas-live like every other archiver (CIV-1906: one Live bucket, kept LIVE_RAW_KEPT_DAYS), under positions/mbta/.
 # Every minute. Data: MassDOT Developers License Agreement (credit MassDOT as the provider).
 name = "atlas-gtfs-rt-archiver-mbta"
 main = "src/index.ts"

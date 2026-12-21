@@ -20,7 +20,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-422/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -41,7 +41,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270301-68d6c5b8d403ccdc",
   "lastFeedContentKey": "c7e5a7f2bc0c581a",
@@ -58,5 +59,14 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "1b47f8b518dbecb2",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "06885d4994f1c456"
+  "lastProcessConfigKey": "06885d4994f1c456",
+  "cities": [
+    "Brockton, Massachusetts",
+    "Randolph Town, Massachusetts",
+    "Milton, Massachusetts",
+    "Boston, Massachusetts",
+    "Abington, Massachusetts",
+    "Dorchester, Massachusetts",
+    "Quincy, Massachusetts"
+  ]
 }

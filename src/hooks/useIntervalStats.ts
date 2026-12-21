@@ -7,7 +7,7 @@ import { buildRouteTileFilter } from '../../shared/routeTileFilter';
 import { collectStopHubSiblings, stopHubCandidates } from '../utils/stopHub';
 import { isLimitedService } from '../../shared/irregularRoutes';
 import { buildRouteKey } from '../../shared/routeKey';
-import { cardIrregularFeatures } from '../../shared/frequencySegments';
+import { cardIrregularFeatures } from '../../shared/frequencySegmentFilters';
 import { type DayType } from '../../shared/rules/days';
 
 export type { DayType };

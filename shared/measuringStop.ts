@@ -1,3 +1,4 @@
+import type { ShapeProperties } from './cardTypes';
 /**
  * CIV-3513 (Ryan, 2026-11-30, picked 1: "Build CIV-3513 that way: one shared source for the measuring stop, plus a guard
  * test"): the one place that picks the stop a route's figures are measured at. The pipeline chooses each stretch's
@@ -97,4 +98,25 @@ export function rowCardPeriodEdge(
   // CIV-5405 (Ryan's 1): no trips at the measuring stop in the period, so its time is read where most of the row's trips pass
   // (rowSubstituteEdge), as the stop card reads it; the last stop's edge only where there is none.
   return (opts.substitute ? p.rowSubstituteEdge?.[period] : undefined) ?? p.rowPeriodEdge?.[period];
+}
+
+/**
+ * CIV-3615's stack bar, read through the accessor (CIV-3616 guard): a direction's trips in one hour at its main stretch,
+ * from the first branch whose stretch carries an hourly count (stretchMeta.main.departuresByHour); 0 when none does.
+ */
+/** CIV-5368: the direction's main stretch data (the first branch that has it), as mainStretchTripsInHour reads it. */
+export function mainStretchData(branches: readonly ShapeProperties[]) {
+  return directionStretch(branches.find(branch => directionStretch(branch)?.departuresByHour));
+}
+
+export function mainStretchTripsInHour(branches: readonly ShapeProperties[], hour: number): number {
+  return mainStretchData(branches)?.departuresByHour?.[hour] ?? 0;
+}
+
+/**
+ * CIV-3777 (#2175): the row with its main stretch swapped for `main` (a named direction's main stretch), so the hour chart can
+ * read a named row at the main stretch's stop as the card read it before the split. Unchanged without `main` or stretch data.
+ */
+export function withMainStretch(d: ShapeProperties, main: MainStretch | undefined): ShapeProperties {
+  return main && d.stretchMeta ? { ...d, stretchMeta: { ...d.stretchMeta, main } } : d;
 }

@@ -11,7 +11,24 @@
   "feedUrl": "https://fact.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://factbus.com/",
   "cities": [
-    "Uniontown, Pennsylvania"
+    "Uniontown, Pennsylvania",
+    "Connellsville, Pennsylvania",
+    "Brownsville, Pennsylvania",
+    "Pittsburgh, Pennsylvania",
+    "East Uniontown, Pennsylvania",
+    "Hiller, Pennsylvania",
+    "Masontown, Pennsylvania",
+    "Oliver, Pennsylvania",
+    "Chalkhill, Pennsylvania",
+    "Dunbar, Pennsylvania",
+    "Hopwood, Pennsylvania",
+    "Leith-Hatfield, Pennsylvania",
+    "New Salem, Pennsylvania",
+    "Republic, Pennsylvania",
+    "South Connellsville, Pennsylvania",
+    "South Uniontown, Pennsylvania",
+    "Star Junction, Pennsylvania",
+    "West Brownsville, Pennsylvania"
   ],
   "feedQuality": {
     "status": "review",
@@ -32,12 +49,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedExpiry": "20270131",
   "lastFeedVersion": "20260720",
-  "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -49,10 +66,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "02b54cda9e7acf63",
+  "lastServiceWeek": "5f0c135b0fd878d2",
   "feedObtainedAt": "20260720",
   "lastFeedStart": "20260721",
   "lastTimetableKey": "7078401cac28f157",
   "timetableChangedAt": "20260720",
-  "lastProcessConfigKey": "6f7ab1df580c853e"
+  "lastProcessConfigKey": "6f7ab1df580c853e",
+  "lastRawArchiveKey": "20270131-198e0b64cbd028a2",
+  "lastFeedContentKey": "2085469ffb056234",
+  "historyWaiting": "holiday"
 }

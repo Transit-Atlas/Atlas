@@ -6,7 +6,7 @@
  * An agency on the cloud recorder (RECORDER_SLUGS) is read from its v2 snapshots, slot by slot from the clock
  * (shared/liveSlots.ts, no LIST), as route_now reads them (mcp/liveNowData.ts withV2). The v1 archive is read
  * only for the part of the day before the first v2 snapshot, so a day the recorder started on, and every day before it,
- * still reads in full until v1's files expire (60 days). Any other agency reads v1 as before. Every snapshot comes back
+ * still reads in full until v1's files expire (LIVE_RAW_KEPT_DAYS). Any other agency reads v1 as before. Every snapshot comes back
  * in the v1 shape, so the analysis after it is unchanged.
  */
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, livePaceSec } from './rules/live.js';

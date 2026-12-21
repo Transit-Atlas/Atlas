@@ -1,7 +1,7 @@
 import type { HoveredBranch, ShapeProperties, TimePeriod } from './cardTypes';
 import { type RouteCardRowValue } from './routeCardRowValue';
 import { type RouteContract } from './stretchCard';
-import { type RouteCardDirectionGroup } from './routeCardDirectionGroups';
+import type { RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { type NightServiceFrequency } from './nightService';
 
 /**

@@ -24,6 +24,8 @@ export interface LinearComment { body: string; createdAt: string; issue: { ident
 
 /** The key from the keychain, or null where there is none (another Mac, a test). Its value is never printed. */
 export function keychainKey(): string | null {
+  // CIV-5841: the hourly cloud check passes its own key (GitHub secret LINEAR_API_KEY_DECISION_CHECK) in the environment.
+  if (process.env.DECISION_CHECK_LINEAR_KEY) return process.env.DECISION_CHECK_LINEAR_KEY;
   try { return execFileSync('security', ['find-generic-password', '-s', KEYCHAIN_SERVICE, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
 }
 

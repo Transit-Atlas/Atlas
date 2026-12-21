@@ -21,11 +21,20 @@
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-743/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "Vaudreuil-Dorion, Quebec",
+    "Notre-Dame-de-l'Île-Perrot, Quebec",
+    "Saint-Lazare, Quebec",
+    "Pincourt, Quebec",
+    "L'Île-Perrot, Quebec",
+    "Rigaud, Quebec",
+    "Hudson, Quebec",
+    "Sainte-Anne-de-Bellevue, Quebec",
+    "Vaudreuil-sur-le-Lac, Quebec",
     "Pierrefonds, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270613",
@@ -53,21 +62,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270613",
-  "lastServiceWeek": "fc6eb734a36a91be",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261201",
-  "lastRawArchiveKey": "20270613-0dc40e31cc044141",
-  "lastFeedContentKey": "65e83eeed40dc7d7",
+  "lastServiceWeek": "dfe24dbad812b985",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261207",
+  "lastRawArchiveKey": "20270613-062b6cf6a19225d3",
+  "lastFeedContentKey": "9d75fc9bd3b05b5d",
   "dataLicense": {
     "url": "https://exo.quebec/fr/a-propos/donnees-ouvertes",
     "attribution": "required",
     "name": "CC BY",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "48d3ac3626524979",
-  "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "217edd701a6eaf84"
+  "lastTimetableKey": "7174ce94030c9dc9",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "217edd701a6eaf84",
+  "historyWaiting": "holiday"
 }

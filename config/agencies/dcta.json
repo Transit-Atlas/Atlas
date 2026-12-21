@@ -20,7 +20,9 @@
   "cities": [
     "Denton, Texas",
     "Lewisville, Texas",
-    "Highland Village, Texas"
+    "Carrollton, Texas",
+    "Fort Worth, Texas",
+    "North Richland Hills, Texas"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -32,42 +34,44 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 32,
-      "feedExpiry": "20270110",
+      "feedExpiry": "20270307",
       "routeCount": 7,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedExpiry": "20270110",
-  "lastFeedVersion": "Updated: Nov 30, 2026, 2:24 PM",
-  "lastRefreshedAt": "2026-12-15",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedExpiry": "20270307",
+  "lastFeedVersion": "Updated: Dec 17, 2026, 1:48 PM",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270110",
+  "expiredFeedCheckExpiry": "20270307",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.remix.com/dcta_denton_tx_us.zip",
-  "lastPeekedExpiry": "20270110",
+  "lastPeekedExpiry": "20270307",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4bcc14847b61fbec",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261101",
-  "lastRawArchiveKey": "20270110-280199aaea00c138",
-  "lastFeedContentKey": "bcf63363c273d067",
-  "lastTimetableKey": "0de7da5406b4a90f",
-  "timetableChangedAt": "20261116",
+  "lastServiceWeek": "c3083c573b8ef954",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261214",
+  "lastRawArchiveKey": "20270307-502a2ed655b5fa82",
+  "lastFeedContentKey": "ae4b5adfa07a5dd2",
+  "lastTimetableKey": "c1e2f26bd6b16db4",
+  "timetableChangedAt": "20261221",
   "dataLicense": {
     "url": "https://www.dcta.net/sites/default/files/documents/Open%20Data%20License%20Agreement%20and%20Terms%20of%20Use.pdf",
     "attribution": "none",
     "name": "Open Data License Agreement and Terms of Use",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "502f05a2cdc32067"
+  "lastProcessConfigKey": "502f05a2cdc32067",
+  "nextResumeDate": "20270111",
+  "historyWaiting": "holiday"
 }

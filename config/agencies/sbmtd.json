@@ -13,11 +13,19 @@
   "lastFeedVersion": "S1000264",
   "region": "California",
   "ntdId": "90020",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Santa Barbara, California"
+    "Santa Barbara, California",
+    "Goleta, California",
+    "Eastern Goleta Valley, California",
+    "Carpinteria, California",
+    "Montecito, California",
+    "Toro Canyon, California",
+    "University of California-Santa Barbara, California",
+    "Isla Vista, California",
+    "Summerland, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -30,15 +38,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 136,
+      "featureCount": 108,
       "feedExpiry": "20270228",
-      "routeCount": 35,
+      "routeCount": 19,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Los_Angeles",
   "lastOpenStopNames": true,
@@ -49,7 +57,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "adec8841a4bea8b4",
+  "lastServiceWeek": "94b4a7959d78f9dd",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261130",
   "lastTimetableKey": "26fb60e54586cf30",
@@ -69,5 +77,8 @@
     "checkedOn": "2026-12-09"
   },
   "lastProcessConfigKey": "c89f4ffd3354da86",
-  "nextResumeDate": "20270103"
+  "nextResumeDate": "20270103",
+  "temporaryService": true,
+  "temporaryUntil": "2027-01-05",
+  "historyWaiting": "holiday"
 }

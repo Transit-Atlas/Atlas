@@ -17,7 +17,7 @@
   "feedUrl": "http://pride.kitsaptransit.com/gtfs/google_transit.zip",
   "lastFeedExpiry": "20270313",
   "lastFeedVersion": "S1000070",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://www.kitsaptransit.com",
   "dataLicense": {
     "url": "http://www.kitsaptransit.com/privacy-policy#developer",
@@ -26,12 +26,36 @@
     "checkedOn": "2026-11-21"
   },
   "cities": [
+    "Bremerton, Washington",
+    "Silverdale, Washington",
+    "Bainbridge Island, Washington",
+    "Port Orchard, Washington",
+    "Poulsbo, Washington",
+    "Manchester, Washington",
+    "Parkwood, Washington",
+    "Suquamish, Washington",
+    "East Port Orchard, Washington",
+    "Navy Yard City, Washington",
+    "Southworth, Washington",
+    "Kingston, Washington",
+    "Chico, Washington",
+    "Enetai, Washington",
+    "Tracyton, Washington",
+    "Indianola, Washington",
+    "Kitsap Lake, Washington",
+    "Bangor Base, Washington",
+    "Bethel, Washington",
+    "Burley, Washington",
+    "Erlands Point, Washington",
+    "Lofall, Washington",
+    "Seabeck, Washington",
     "Seattle, Washington",
     "Burien, Washington",
-    "Shoreline, Washington"
+    "Shoreline, Washington",
+    "Tacoma, Washington"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1304/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270313",
@@ -53,7 +77,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -62,12 +86,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://pride.kitsaptransit.com/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20270313",
-  "lastServiceWeek": "035d2548ca554d38",
+  "lastServiceWeek": "1cb58f6245622c50",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261206",
   "lastTimetableKey": "b33977e078599375",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270313-4e683a579be46a07",
   "lastFeedContentKey": "833977e964ddc0c2",
-  "lastProcessConfigKey": "c1bb8467fed1768a"
+  "lastProcessConfigKey": "c1bb8467fed1768a",
+  "historyWaiting": "holiday"
 }

@@ -28,5 +28,52 @@
       "issue": "CIV-5862",
       "date": "2026-12-15"
     }
-  }
+  },
+  "cities": [
+    "Sherbrooke, Quebec"
+  ],
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://saguenay.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20270103",
+  "feedQuality": {
+    "status": "review",
+    "score": 90,
+    "reasons": [
+      "1 minor schedule issue found while reading the feed."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 1,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 173,
+      "feedExpiry": "20270103",
+      "routeCount": 61,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20270103-dc18123e9066bc6d",
+  "lastFeedContentKey": "5412a46a70838390",
+  "lastProcessConfigKey": "b6912661fbb26069",
+  "lastFeedExpiry": "20270103",
+  "lastPeekedExpiry": "20270103",
+  "lastFeedStart": "20261220",
+  "lastFeedVersion": "202612210/20261220 22:10:00/20261221 00:00:00",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "b7017443a5919845",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "d2ea11506e0b85a1",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
 }

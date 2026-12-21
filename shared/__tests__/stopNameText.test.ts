@@ -9,6 +9,16 @@ describe('stop name matching text (CIV-1864)', () => {
     expect(stopMatchText('YUL Aéroport Montréal-Trudeau')).toBe('yul aeroport montreal trudeau');
     expect(stopMatchText('Station Lionel-Groulx')).toBe('station lionel groulx');
   });
+  it('folds Saint, Sainte and Ste to the same token as St, and keeps St meaning Street as street', () => {
+    expect(stopMatchText('Station Crémazie Sud (St-Denis / Crémazie)')).toBe('station cremazie sud street denis cremazie');
+    expect(stopMatchText('Saint-Denis')).toBe(stopMatchText('St-Denis'));
+    expect(stopMatchText('Sainte-Catherine')).toBe(stopMatchText('Ste-Catherine'));
+    expect(stopMatchText('King Street')).toBe('king street');
+    expect(stopMatchText('Saint Cloud')).toBe('street cloud');
+    expect(placeParts('Saint-Denis and Crémazie')).toEqual(['street denis', 'cremazie']);
+    expect(placeParts('St-Denis and Crémazie')).toEqual(placeParts('Saint-Denis and Crémazie'));
+    expect(placeParts('Ste-Catherine and Saint-Laurent')).toEqual(['street catherine', 'street laurent']);
+  });
   it('splits a corner into its streets', () => {
     expect(placeParts('Bathurst and Bloor')).toEqual(['bathurst', 'bloor']);
     expect(placeParts('King St & Spadina')).toEqual(['king street', 'spadina']);

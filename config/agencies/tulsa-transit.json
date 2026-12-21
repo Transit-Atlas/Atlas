@@ -18,14 +18,16 @@
   "ntdId": "60018",
   "lastFeedExpiry": "20270410",
   "lastFeedVersion": "20261207",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://www.metrolinkok.org/",
   "cities": [
     "Tulsa, Oklahoma",
+    "Sand Springs, Oklahoma",
+    "Jenks, Oklahoma",
     "Broken Arrow, Oklahoma"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-235/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270410",
@@ -41,7 +43,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 4,
       "routeHeadwayMismatches": 0,
-      "featureCount": 72,
+      "featureCount": 74,
       "feedExpiry": "20270410",
       "routeCount": 18,
       "problemShapes": 0,
@@ -49,7 +51,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270410",
   "lastFeedStart": "20261207",
@@ -57,7 +59,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ed41d9ac18b25f1e",
+  "lastServiceWeek": "8fa979ae5e08a754",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "f5ab549b1d35efb8",
   "timetableChangedAt": "20261208",
@@ -68,5 +70,6 @@
     "attribution": "none",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "3848a47587e1a699"
+  "lastProcessConfigKey": "3848a47587e1a699",
+  "historyWaiting": "holiday"
 }

@@ -19,13 +19,21 @@
   "feedUrl": "https://s3.amazonaws.com/datatools-511ny/public/Hudson_Link.zip",
   "lastFeedExpiry": "20270628",
   "lastFeedVersion": "S1000138",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Greenburgh, New York",
     "White Plains, New York",
+    "Tarrytown, New York",
+    "Nyack, New York",
+    "Airmont, New York",
+    "Nanuet, New York",
+    "West Nyack, New York",
+    "Monsey, New York",
+    "Spring Valley, New York",
+    "Suffern, New York",
+    "Greenburgh, New York",
     "Paterson, New Jersey"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270628",
@@ -51,12 +59,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://s3.amazonaws.com/datatools-511ny/public/Hudson_Link.zip",
   "lastPeekedExpiry": "20270628",
-  "lastServiceWeek": "5df4cc23fac097d5",
+  "lastServiceWeek": "c332df580859b559",
   "feedObtainedAt": "20260622",
   "lastFeedStart": "20260601",
   "lastTimetableKey": "9b467404a5752fa3",
@@ -79,5 +87,8 @@
     "credit": "powered by 511NY",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "9f5a574fb7e08109"
+  "lastProcessConfigKey": "9f5a574fb7e08109",
+  "lastRawArchiveKey": "20270628-eeb77cd6d2291669",
+  "lastFeedContentKey": "4f7282480003c3d1",
+  "historyWaiting": "holiday"
 }

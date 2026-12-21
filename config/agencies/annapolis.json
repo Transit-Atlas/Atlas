@@ -33,9 +33,12 @@
     -76.48
   ],
   "cities": [
+    "Annapolis, Maryland",
+    "Parole, Maryland",
+    "Annapolis Neck, Maryland",
     "Bowie, Maryland"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20290115",
@@ -63,7 +66,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20290115",
   "lastFeedStart": "20260917",

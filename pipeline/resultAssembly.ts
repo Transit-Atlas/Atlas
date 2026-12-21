@@ -4,6 +4,7 @@
  * the simplified lines, the running times, the feed quality and the ProcessResult. Moved out of process-core.ts with
  * no change to any value or to the order of operations.
  */
+import type { GtfsData } from '../types/gtfs.js';
 import { closeOriginRows } from './originRows.js';
 import { annotateShortTurnVariants } from './shape-selection.js';
 import { stampWorstDirectionHeadways, stampRouteIrregularDirection } from './worst-direction.js';
@@ -119,6 +120,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
   if (bookedRouteCount > 0) onStatus?.(`Booking required: ${bookedRouteCount} route(s)`);
 
   const tripsLookup = buildTripsLookup(gtfs, stopTimesByTripId);
+  const estimatedStops = estimatedStopCounts(gtfs);
 
   return {
     geojson: JSON.stringify({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features: mainFeatures, runningTimes: runningTimesJson(runningTimes), ...(runningTimePatterns.size ? { runningTimePatterns: runningTimePatternsJson(runningTimePatterns) } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.length ? { anchorWeekRoutes } : {}), ...(ordinaryService ? { ordinaryService } : {}), ...(stopped.length ? { stoppedRoutes: stopped } : {}), ...(stacked.length ? { stackedTimetables: stacked } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(gtfs.letterBranchMerges?.length ? { letterBranches: gtfs.letterBranchMerges } : {}) }),
@@ -128,6 +130,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     stopsMetaJson: JSON.stringify(stopsMeta),
     // Read on processing's own week, so an expired feed's timetable is read on the week its map shows.
     timetableJson: JSON.stringify(buildTimetable(gtfs, { referenceDate: refDate, byDay: activeServiceIdsByCalendarDay }, watchedSpeedLegs(gtfs, options?.slug))),
+    ...(estimatedStops ? { estimatedStops } : {}),
     featureCount: mainFeatures.length,
     center,
     timezone,
@@ -146,4 +149,19 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     ...(directionSplit.merged.length > 0 ? { directionSplits: directionSplitsOf(directionSplit.merged) } : {}),
     noTripPeriodsByRoute,
   };
+}
+
+/** CIV-6221: each stop with a time Atlas worked out (interpolateUntimedStops), as [estimated stop times, all its stop times]; null when none. */
+export function estimatedStopCounts(gtfs: Pick<GtfsData, 'stopTimes'>): Record<string, [number, number]> | null {
+  const estimatedAt = new Set<string>();
+  for (const st of gtfs.stopTimes ?? []) if (st.atlasEstimated) estimatedAt.add(st.stop_id);
+  if (estimatedAt.size === 0) return null;
+  const out: Record<string, [number, number]> = {};
+  for (const st of gtfs.stopTimes) {
+    if (!estimatedAt.has(st.stop_id)) continue;
+    const c = (out[st.stop_id] ??= [0, 0]);
+    if (st.atlasEstimated) c[0]++;
+    c[1]++;
+  }
+  return out;
 }

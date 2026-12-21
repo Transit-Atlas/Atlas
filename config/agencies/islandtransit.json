@@ -21,11 +21,24 @@
   "lastFeedVersion": "UTC: 29-Sep-2026 22:45",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Marysville, Washington",
+    "Oak Harbor, Washington",
+    "Camano, Washington",
+    "Stanwood, Washington",
+    "Coupeville, Washington",
+    "Freeland, Washington",
+    "Whidbey Island Station, Washington",
+    "Langley, Washington",
+    "Clinton, Washington",
     "Everett, Washington",
+    "Anacortes, Washington",
+    "Conway, Washington",
+    "Lake Ketchum, Washington",
+    "Mount Vernon, Washington",
+    "Northwest Stanwood, Washington",
+    "Marysville, Washington",
     "Bellingham, Washington"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
@@ -55,7 +68,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270401",
   "lastServiceWeek": "d9c4a9cea0298518",

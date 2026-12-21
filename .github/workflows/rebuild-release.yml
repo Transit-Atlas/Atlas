@@ -462,7 +462,9 @@ jobs:
                       lines += ['', f'### {title}: {len(sel)}', '', '| Agency | Reason |', '|---|---|']
                       lines += [f"| {r['slug']} | {str(r.get('reason', '')).replace('|', '/')} |" for r in sel]
               if t.get('failed', 0) > 0:
-                  fatal = f"{t['failed']} agencies failed"
+                  # CIV-6432: name them (CIV-6386's "1 agencies failed" didn't say TTC).
+                  names = ', '.join(r['slug'] for r in rows if r.get('status') == 'failed')
+                  fatal = f"{t['failed']} agencies failed: {names}"
               elif os.environ.get('REPROCESS_EXIT', '0') not in ('', '0') and t.get('refused', 0) == 0:
                   # It exited non-zero with nothing refused or failed: not a normal refusal.
                   fatal = 'the reprocess exited with an error although no agency was refused or failed'
@@ -901,7 +903,8 @@ jobs:
                           lines += ['', f'### {title}: {len(sel)}', '', '| Agency | Reason |', '|---|---|']
                           lines += [f"| {r['slug']} | {str(r.get('reason', '')).replace('|', '/')} |" for r in sel]
                   if failed > 0:
-                      fatal = f'{failed} agencies failed'
+                      names = ', '.join(r['slug'] for r in rows if r.get('status') == 'failed')
+                      fatal = f'{failed} agencies failed: {names}'
                   elif os.environ.get('REPROCESS_EXIT', '0') not in ('', '0') and refused == 0:
                       # It exited 1 with nothing refused or failed: something after the report went wrong
                       # (for example bumping the public data version), so it is not a normal refusal.

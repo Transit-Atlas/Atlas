@@ -26,6 +26,12 @@ export interface AgencyStopEdges {
   version: 1;
   /** stop id -> row key -> period -> edge. */
   edges: Record<string, Record<string, StopEdgesByPeriod>>;
+  /**
+   * CIV-6221: stops whose feed left some times blank that Atlas worked out between the trip's timed stops: stop id ->
+   * [estimated stop times, all its stop times] in the schedule. Nothing reads it yet: it is there so the stop card can call
+   * those times Atlas's estimates. Missing where no time was worked out, and on files built before it.
+   */
+  estimated?: Record<string, [estimated: number, all: number]>;
 }
 
 type Props = Record<string, unknown>;

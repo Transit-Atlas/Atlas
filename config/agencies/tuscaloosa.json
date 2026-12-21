@@ -19,7 +19,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/tuscaloosatransit/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -40,23 +40,23 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270113-ecdbd24aa5ce21df",
-  "lastFeedContentKey": "1d28d713e12654c5",
+  "lastRawArchiveKey": "20270120-0eb59df39b9f6e5a",
+  "lastFeedContentKey": "bd075eaa639fd6c4",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261213",
+  "lastFeedStart": "20261220",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "9c3b347962c1e54a",
-  "feedObtainedAt": "20261214",
-  "lastTimetableKey": "04608e5c688800db",
-  "timetableChangedAt": "20261211",
+  "lastServiceWeek": "97f3c1f139b22a34",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "a157d0cac678ca11",
+  "timetableChangedAt": "20261221",
   "noFeedEndRolling": true,
   "noFeedEnd": true,
   "exceptionNotes": {
@@ -66,5 +66,10 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "7f2733b00e50d88e"
+  "lastProcessConfigKey": "7f2733b00e50d88e",
+  "cities": [
+    "Tuscaloosa, Alabama",
+    "Holt, Alabama"
+  ],
+  "historyWaiting": "holiday"
 }

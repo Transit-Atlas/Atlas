@@ -21,14 +21,18 @@
   "lastRefreshedAt": "20260811",
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20220101-b96535fe37ea9e54",
-  "lastFeedCheckAt": "20261215",
-  "expiredFeedCheckCount": 15,
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 16,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20220101",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20220101)",
-  "feedRefreshErrorAt": "20261215",
-  "feedRefreshRetryCount": 13,
+  "feedRefreshErrorAt": "20261221",
+  "feedRefreshRetryCount": 14,
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/taft-ca-us/taft-ca-us.zip"
+  "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/taft-ca-us/taft-ca-us.zip",
+  "cities": [
+    "Taft, California",
+    "Maricopa, California"
+  ]
 }

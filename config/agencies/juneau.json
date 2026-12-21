@@ -11,7 +11,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-294/latest.zip",
   "lastFeedExpiry": "20270430",
   "lastFeedVersion": "UTC: 02-Dec-2026 22:07",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Alaska",
   "ntdId": "00391",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-294/latest.zip",
@@ -21,7 +21,7 @@
     58.41,
     -134.38
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
@@ -45,7 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,7 +54,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-294/latest.zip",
   "lastPeekedExpiry": "20270430",
-  "lastServiceWeek": "da870396f9de1b64",
+  "lastServiceWeek": "07350be9dcaa5356",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261202",
   "lastRawArchiveKey": "20270425-4262e903208e9143",
@@ -67,5 +67,9 @@
     "checkedOn": "2026-12-09"
   },
   "lastProcessConfigKey": "b10fd1969d1e8505",
-  "nextResumeDate": "20270111"
+  "nextResumeDate": "20270111",
+  "cities": [
+    "Juneau, Alaska"
+  ],
+  "historyWaiting": "holiday"
 }

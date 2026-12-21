@@ -13,7 +13,7 @@
   "region": "California",
   "ntdId": "90041",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270227",
@@ -37,7 +37,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -51,5 +52,28 @@
   "lastFeedStart": "20260920",
   "lastTimetableKey": "f31b90ef39de95cf",
   "timetableChangedAt": "20260916",
-  "lastProcessConfigKey": "12c95cf935c13b90"
+  "lastProcessConfigKey": "12c95cf935c13b90",
+  "cities": [
+    "Montebello, California",
+    "Los Angeles, California",
+    "Pico Rivera, California",
+    "Whittier, California",
+    "East Los Angeles, California",
+    "Commerce, California",
+    "Monterey Park, California",
+    "Alhambra, California",
+    "Rosemead, California",
+    "South Whittier, California",
+    "La Mirada, California",
+    "San Gabriel, California",
+    "South San Gabriel, California",
+    "Bell Gardens, California",
+    "West Whittier-Los Nietos, California",
+    "Santa Fe Springs, California",
+    "San Marino, California",
+    "South Gate, California",
+    "Boyle Heights, California",
+    "Downey, California",
+    "Buena Park, California"
+  ]
 }

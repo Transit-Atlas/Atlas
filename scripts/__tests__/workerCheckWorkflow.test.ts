@@ -36,7 +36,9 @@ function runStepWith(message: string, script: string): { written: string; output
   return { written: readFileSync(join(dir, 'out', 'exit-code.txt'), 'utf8').trim(), output: readFileSync(join(dir, 'out', 'output.txt'), 'utf8') };
 }
 
-describe('worker-check-tag.yml', () => {
+// CIV-6540: every test runs the step's bash script one to three times as real processes. On a loaded Mac each run can take
+// seconds, so vitest's 5 s default failed them now and then; the budget is for the processes, not for slow code.
+describe('worker-check-tag.yml', { timeout: 30_000 }, () => {
   it('fails a vitest related run that finds no test file', () => {
     const r = runStep('tool=vitest\narg=related\narg=src/a.ts\narg=--run\n', 'No affected test files found, exiting with code 0');
     expect(r.written).toBe('1');

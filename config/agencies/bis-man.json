@@ -11,7 +11,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/tld-6095/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "region": "North Dakota",
   "ntdId": "80019",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-6095/latest.zip",
@@ -22,9 +22,10 @@
     -100.72
   ],
   "cities": [
-    "Bismarck, North Dakota"
+    "Bismarck, North Dakota",
+    "Mandan, North Dakota"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -51,17 +52,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "8d1488151c5eac18",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270113-ac9e9f611ab7c53c",
-  "lastFeedContentKey": "e2f9a4b3c841ee95",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20270119-0c6122de77fc2266",
+  "lastFeedContentKey": "893993617022acf0",
   "lastTimetableKey": "56d33110e63ac858",
   "timetableChangedAt": "20261123",
   "noFeedEndRolling": true,
@@ -73,5 +74,6 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "aefa198cad00c455"
+  "lastProcessConfigKey": "aefa198cad00c455",
+  "historyWaiting": "holiday"
 }

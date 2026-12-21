@@ -126,6 +126,8 @@ export interface ProcessResult {
   stopsMetaJson: string; // JSON: StopsMetaFile — per-stop facts (routes, direction) for external consumers
   /** CIV-3205: JSON Timetable (shared/timetable.ts), the trips between stops the MCP's trip_time and combined_frequency read. Not read by the map. */
   timetableJson: string;
+  /** CIV-6221: stops where Atlas worked out some of the times the feed left blank: stop id -> [estimated stop times, all its stop times]. */
+  estimatedStops?: Record<string, [estimated: number, all: number]>;
   featureCount: number;
   center: [number, number] | null;
   timezone: string | null;     // agency_timezone from agency.txt (IANA name, e.g. "America/Toronto"), or null if absent

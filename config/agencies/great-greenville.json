@@ -30,5 +30,47 @@
       "issue": "CIV-5862",
       "date": "2026-12-15"
     }
-  }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://s3.amazonaws.com/etatransit.gtfs/great.etaspot.net/gtfs.zip",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20271219",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 14,
+      "feedExpiry": "20271219",
+      "routeCount": 6,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20271219-56a011129f5a009d",
+  "lastFeedContentKey": "16b7ad271f43f4dd",
+  "lastProcessConfigKey": "991caa59a2384109",
+  "lastFeedExpiry": "20271219",
+  "lastPeekedExpiry": "20271219",
+  "lastFeedStart": "20240101",
+  "lastFeedVersion": "93",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "5b97a8cf41796ad5",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "ed64ea2cbcfbede2",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
 }

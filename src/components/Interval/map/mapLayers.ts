@@ -8,6 +8,8 @@ import { ON_DEMAND_FOCUSED_PROP } from './onDemandFocus';
 import { stopDotPaint } from './stopStyle';
 import { MAP_HALO, ON_DEMAND_AREA_COLOR, ROUTE_LINE_PLACEHOLDER } from '../../../../shared/rules/colours';
 import { ROUTE_DETAIL_MIN_ZOOM } from './routeStyle';
+import { dashedWhere } from './lineDash';
+import { HISTORY_APPROXIMATE_PROP } from '../../../../shared/historyYearMap';
 
 /** Every route click target's paint: an invisible line at the shared hit width (the colour is never seen). */
 /** A click target's paint: invisible, the route lines' hit width (CIV-1092's shared stretches use it too). */
@@ -471,6 +473,8 @@ function addSharedHoverLayer(map: maplibregl.Map) {
 
 /** History's year routes that carry their own shape (the rest are today's route lines, #1028 batch A). */
 function addHistoryLayers(map: maplibregl.Map) {
+  // CIV-6429: a year drawn as straight stop-to-stop lines (no published shape) is dashed, with no notice (Ryan picked 1).
+  const dash = dashedWhere(['==', ['get', HISTORY_APPROXIMATE_PROP], true]);
   // History scrubber routes layer (AI-198) - multiple historical routes
   map.addSource('history-routes', {
     type: 'geojson',
@@ -484,10 +488,11 @@ function addHistoryLayers(map: maplibregl.Map) {
       'line-color': ['get', 'color'],
       // The regular route lines' widths; History's focus paint (useRouteStyling) overrides while a route is open.
       ...lineWidthPaint(ROUTE_LINE_WIDTH_BY_ZOOM),
-      'line-opacity': 1
+      'line-opacity': 1,
+      ...dash.paint,
     },
     layout: {
-      'line-cap': 'round',
+      'line-cap': dash.cap,
       'line-join': 'round'
     }
   });

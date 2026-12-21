@@ -21,6 +21,13 @@ describe('stop names match whole words first (CIV-5278)', () => {
   });
 });
 
+describe('a spelled-out Saint finds a stop the feed abbreviates (STM)', () => {
+  const stops = [{ name: 'Station Crémazie Sud (St-Denis / Crémazie)' }, { name: 'Station Crémazie' }];
+  it('"Saint-Denis and Crémazie" finds the St-Denis platforms', () => {
+    expect(names(stopsNamed(stops, placeParts('Saint-Denis and Crémazie')))).toEqual(['Station Crémazie Sud (St-Denis / Crémazie)']);
+  });
+});
+
 describe('a stop typed without its side reads every side (CIV-5278)', () => {
   data.useStore(memoryStore({
     catalog: [{ slug: 'ttc', name: 'Toronto Transit Commission', region: 'Ontario' }],

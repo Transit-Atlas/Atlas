@@ -41,3 +41,16 @@ export function searchFinds(typed: string, texts: readonly (string | null | unde
   const q = searchFold(typed);
   return q !== '' && texts.some(t => t != null && searchFold(t).includes(q));
 }
+
+/**
+ * CIV-6427 (Ryan picked "1": typing "Saint-Denis" also finds "St-Denis"): the whole words Saint, Sainte, Ste and St, as one
+ * spelling is written for another. Every search that folds them reads this one pattern: the map's search (saintFold) and
+ * the MCP's stop names (stopNameText). "St" can also mean Street, so a Saint search may list a "Denis St" too (as asked).
+ */
+export const SAINT_WORDS = /\b(?:sainte|saint|ste|st)\b\.?/g;
+
+/** A folded text with Saint, Sainte, Ste and St as one word, "st", for matching only; never shown. */
+export const saintFold = (folded: string): string => folded.replace(SAINT_WORDS, 'st');
+
+/** Whether a word is one of the Saint spellings. */
+export const isSaintWord = (word: string): boolean => /^(?:sainte|saint|ste|st)$/.test(word);

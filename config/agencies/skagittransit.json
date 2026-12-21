@@ -20,13 +20,23 @@
   "lastFeedVersion": "2026 09 07 Fixed Route V8",
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "Bellingham, Washington",
+    "Mount Vernon, Washington",
+    "Burlington, Washington",
+    "Anacortes, Washington",
+    "Sedro-Woolley, Washington",
+    "La Conner, Washington",
+    "Concrete, Washington",
     "Everett, Washington",
+    "Clear Lake, Washington",
+    "Bellingham, Washington",
+    "Hamilton, Washington",
+    "Alger, Washington",
+    "Lyman, Washington",
     "Marysville, Washington"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270103-f68978a62260a2e4",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -49,7 +59,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270103",
   "feedRefreshStatus": "current",

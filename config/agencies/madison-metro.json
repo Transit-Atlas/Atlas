@@ -13,17 +13,24 @@
   "ntdId": "50005",
   "lastFeedExpiry": "20270306",
   "lastFeedVersion": "S074_202612081558",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Madison, Wisconsin"
+    "Madison, Wisconsin",
+    "Fitchburg, Wisconsin",
+    "Middleton, Wisconsin",
+    "Sun Prairie, Wisconsin",
+    "Monona, Wisconsin",
+    "Shorewood Hills, Wisconsin",
+    "Verona, Wisconsin",
+    "Maple Bluff, Wisconsin"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
   "feedQuality": {
     "status": "review",
-    "score": 97,
+    "score": 95,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
@@ -32,15 +39,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 186,
+      "featureCount": 139,
       "feedExpiry": "20270306",
-      "routeCount": 29,
+      "routeCount": 22,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "US/Central",
   "lastFeedSourceKind": "configured",
@@ -50,7 +57,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "2d85a8f78fb46600",
+  "lastServiceWeek": "179607c7a3770723",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261206",
   "lastTimetableKey": "d65dcd921daae538",
@@ -65,5 +72,6 @@
     "checkedOn": "2026-12-09"
   },
   "lastProcessConfigKey": "ba6c9fd45c5f7ff3",
-  "nextResumeDate": "20270119"
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

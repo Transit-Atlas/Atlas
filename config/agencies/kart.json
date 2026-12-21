@@ -12,11 +12,21 @@
   "ntdId": "90200",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261109",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Hanford, California"
+    "Hanford, California",
+    "Lemoore, California",
+    "Lemoore Station, California",
+    "Home Garden, California",
+    "Avenal, California",
+    "Armona, California",
+    "Laton, California",
+    "Corcoran, California",
+    "Hardwick, California",
+    "Visalia, California",
+    "Tulare, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -29,7 +39,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 32,
+      "featureCount": 34,
       "feedExpiry": "20271231",
       "routeCount": 18,
       "problemShapes": 0,
@@ -37,7 +47,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -47,12 +57,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "19bd28b41a5c8db8",
+  "lastServiceWeek": "985e81c32deded9f",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261108",
   "lastRawArchiveKey": "20271231-c248cfc9d216230c",
   "lastFeedContentKey": "68088fe344129923",
   "lastTimetableKey": "11bb123c816a687d",
   "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "dcdcb7e1cc008762"
+  "lastProcessConfigKey": "dcdcb7e1cc008762",
+  "historyWaiting": "holiday"
 }

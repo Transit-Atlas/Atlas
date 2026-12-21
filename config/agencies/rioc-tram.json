@@ -19,12 +19,12 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-3364/latest.zip",
   "lastFeedExpiry": "20270201",
   "lastFeedVersion": "UTC: 22-Jul-2026 20:17",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Astoria, New York",
-    "Manhattan, New York"
+    "Manhattan, New York",
+    "Astoria, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -56,17 +56,20 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270201",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "94e3d7cf583ffb0c",
+  "lastServiceWeek": "119b26b7dc9bc80a",
   "feedObtainedAt": "20260722",
   "lastFeedStart": "20260722",
   "lastTimetableKey": "3b07713cd941abe7",
   "timetableChangedAt": "20260722",
-  "lastProcessConfigKey": "a57d1c6795858059"
+  "lastProcessConfigKey": "a57d1c6795858059",
+  "lastRawArchiveKey": "20270201-7c892c5cb82bf11d",
+  "lastFeedContentKey": "9406735deaf2d372",
+  "historyWaiting": "holiday"
 }

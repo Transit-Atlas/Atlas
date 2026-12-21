@@ -108,7 +108,7 @@
   ],
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2298/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -131,7 +131,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270501-32718f0db864c64b",
   "lastFeedContentKey": "e595c1b3bbe67ffa",
@@ -148,5 +149,12 @@
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "695881756f55d71c",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "ddefa6b45d5d22e5"
+  "lastProcessConfigKey": "ddefa6b45d5d22e5",
+  "cities": [
+    "Lewiston, Idaho",
+    "Clarkston, Washington",
+    "West Clarkston-Highland, Washington",
+    "Asotin, Washington",
+    "Clarkston Heights-Vineland, Washington"
+  ]
 }

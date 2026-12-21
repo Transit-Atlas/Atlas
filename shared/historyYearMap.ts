@@ -204,6 +204,9 @@ export function historyTileKeyExpression(): unknown {
     ['case', ['==', ['var', 'short'], ''], ['to-string', ['coalesce', ['get', 'routeId'], '']], ['var', 'short']]];
 }
 
+/** CIV-6429: the History line property marking a line drawn straight from stop to stop (dashed on the map). */
+export const HISTORY_APPROXIMATE_PROP = 'approximate';
+
 /** A MapLibre colour for an agency's tile lines: each year route's colour by its History key. */
 export function historyYearColorExpression(routes: readonly HistoryYearRoute[], fallback: unknown): unknown {
   const tiled = onTodaysLines(routes);

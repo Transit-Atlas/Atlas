@@ -15,12 +15,11 @@
   "lastRefreshedAt": "2026-11-16",
   "cities": [
     "Carson, California",
-    "Compton, California",
-    "Gardena, California"
+    "Compton, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20261126-f26b0e1a77ad4deb",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20320103",
@@ -46,7 +45,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-11-27",
-    "scoredAt": "2026-12-15"
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -60,5 +59,13 @@
   "lastFeedStart": "20231127",
   "lastFeedContentKey": "834706c8db322ee7",
   "lastTimetableKey": "8ec0b537acc37bdf",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-21"
+    }
+  }
 }

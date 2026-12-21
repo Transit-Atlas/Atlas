@@ -6,6 +6,9 @@
  */
 export const REVIEW_PICTURE_CAP = 2;
 
+/** CIV-5104: Ryan's one local server (the 5182 dev server), where several states are shown live instead of in pictures. */
+export const REVIEW_LIVE_PREVIEW_ORIGIN = 'http://127.0.0.1:5182';
+
 /** Pages last changed before the cap began (2026-12-09) are left as they were sent. */
 export const REVIEW_CAP_START = new Date('2026-12-09T00:00:00').getTime();
 
@@ -41,7 +44,7 @@ export function reviewPictureProblem(html: string): string | null {
   const count = reviewPictureCount(html);
   if (count <= REVIEW_PICTURE_CAP) return null;
   if (MORE_MARKER.test(html)) return null;
-  return `${count} pictures; the cap is ${REVIEW_PICTURE_CAP} (today and the deciding picture). More need Ryan's own ask on the page: Ryan asked for more: "<his words>"`;
+  return `${count} pictures; the cap is ${REVIEW_PICTURE_CAP} (today and the deciding picture). Where several states matter, link the live preview on 5182 instead (${REVIEW_LIVE_PREVIEW_ORIGIN}/<the page, with the state in its address>) and put the other options in words. More pictures need Ryan's own ask on the page: Ryan asked for more: "<his words>"`;
 }
 
 /**

@@ -7,11 +7,11 @@ import { branchStackColor } from './colors';
 import { branchDisplayHourHeadway } from './routeFacts';
 import { mainStretchHour, medianHeadway, sharedReadingInHour, shouldShowTrunkSummary, sparklineSourceDirections, trunkSparklineByHour, worstDirectionByHour } from './routeCardTrunk';
 import { HOUR_TO_PERIOD } from './sparklinePeriods';
-import { mainStretchTripsInHour } from './routeReading';
+import { mainStretchTripsInHour } from './measuringStop';
 import type { PeriodEdge } from './periodEdge';
 import { readCardAtMapStop } from './routeCardMapStop';
 import { directionStretch, type MainStretch } from './measuringStop';
-import { withMainStretch } from './routeReading';
+import { withMainStretch } from './measuringStop';
 import { minutesPerTrip } from './hourWait';
 
 /**

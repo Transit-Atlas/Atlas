@@ -17,11 +17,33 @@ export function localLiveUrl(url: string): string | null {
   return `${apiPath('live-')}${u.pathname.slice(`${LIVE_READ_PATH}/`.length)}${u.search}`;
 }
 
+function readOnce(url: string): Promise<Response> {
+  return fetch(url).then(res => {
+    const local = res.status === 404 && import.meta.env.DEV ? localLiveUrl(url) : null;
+    return local ? fetch(local) : res;
+  });
+}
+
+/**
+ * CIV-6408: reads of the same address asked in the same moment, shared. Opening a route asked for its recent half hour
+ * and its trips today twice at once (two readers, or React's development checks running each effect twice, as Studio
+ * always runs), so the cloud reader answered each twice. A read asked again before the page moves on to its next task
+ * gets a copy of the same answer; any later read asks again, so nothing is kept, goes stale or waits on a read that hangs.
+ */
+const waiting = new Map<string, { read: Promise<Response>; via: typeof fetch }>();
+
+/** Each reader's own copy, so one reading the body never empties another's (a test's stand-in without clone is handed on). */
+const copyOf = (res: Response): Response => (typeof res.clone === 'function' ? res.clone() : res);
+
 /** Fetch a Live read; in a dev build, a cloud 404 (an agency the public reader never serves) is asked of the local API. */
-export async function liveRead(url: string): Promise<Response> {
-  const res = await fetch(url);
-  const local = res.status === 404 && import.meta.env.DEV ? localLiveUrl(url) : null;
-  return local ? fetch(local) : res;
+export function liveRead(url: string): Promise<Response> {
+  const had = waiting.get(url);
+  // Only a read made through the same fetch is shared (a test that stands in its own fetch never gets another test's read).
+  if (had && had.via === fetch) return had.read.then(copyOf);
+  const entry = { read: readOnce(url), via: fetch };
+  waiting.set(url, entry);
+  setTimeout(() => { if (waiting.get(url) === entry) waiting.delete(url); }, 0);
+  return entry.read.then(copyOf);
 }
 
 export async function liveCloudFetch(what: LiveCloudRead, params: Record<string, string>): Promise<Response> {

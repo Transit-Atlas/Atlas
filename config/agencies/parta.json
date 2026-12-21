@@ -15,10 +15,10 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 50021). Dry run: 15 routes, schedule to 20280822.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/parta/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20280822",
+  "expiredFeedCheckExpiry": "20270120",
   "feedQuality": {
     "status": "review",
     "score": 80,
@@ -38,7 +38,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-15",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270113-22f1c25157964b59",
   "lastFeedContentKey": "c650938efb45a289",
@@ -47,7 +48,7 @@
   "lastFeedStart": "20261213",
   "lastFeedVersion": "20260917",
   "lastRefreshedAt": "2026-12-15",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -55,5 +56,19 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "eb27bb8650ec4b33",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "61ff5977964cc807"
+  "lastProcessConfigKey": "61ff5977964cc807",
+  "cities": [
+    "Kent, Ohio",
+    "Ravenna, Ohio",
+    "Stow, Ohio",
+    "Windham, Ohio",
+    "Garrettsville, Ohio",
+    "Akron, Ohio",
+    "Hiram, Ohio",
+    "Brady Lake, Ohio",
+    "Youngstown, Ohio"
+  ],
+  "refusedFeedSha256": "e53d7dbdbf93d3aaada303b89ca6813ed4d9b982157eb9ab7b2a7eb7a56950af",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "356a7cbedfd7afbd"
 }

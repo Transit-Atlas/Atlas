@@ -21,7 +21,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.remix.com/island_transit_us.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -34,7 +34,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 39,
+      "featureCount": 42,
       "feedExpiry": "20271231",
       "routeCount": 11,
       "problemShapes": 0,
@@ -42,7 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20271231-c9a0de88c005dfa9",
   "lastFeedContentKey": "acacd17594ab9554",
@@ -50,14 +50,18 @@
   "lastPeekedExpiry": "20271231",
   "lastFeedStart": "20251022",
   "lastFeedVersion": "Updated: Nov 3, 2026, 9:05 PM",
-  "lastRefreshedAt": "2026-11-27",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "51808e94edaa8fd1",
+  "lastServiceWeek": "0fd14fba8788d0d7",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "31a23e8faed52cd4",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "17bd344a49455d8e"
+  "lastProcessConfigKey": "17bd344a49455d8e",
+  "cities": [
+    "Galveston, Texas"
+  ],
+  "historyWaiting": "holiday"
 }

@@ -18,7 +18,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2894/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,23 +41,23 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270112-3ec1d525e05a2b92",
-  "lastFeedContentKey": "a8544f51e04f7da8",
+  "lastRawArchiveKey": "20270119-d268f6f793fd9c67",
+  "lastFeedContentKey": "db78865b92a0a5e0",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261212",
+  "lastFeedStart": "20261219",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "d47eb7318f2ff7db",
-  "feedObtainedAt": "20261214",
-  "lastTimetableKey": "1ad8ebd562ce396f",
-  "timetableChangedAt": "20261127",
+  "lastServiceWeek": "c749b6299e653943",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "a95e855fbdb7b31e",
+  "timetableChangedAt": "20261221",
   "noFeedEndRolling": true,
   "noFeedEnd": true,
   "exceptionNotes": {
@@ -67,5 +67,11 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "24e0ef6768ce6bcd"
+  "lastProcessConfigKey": "24e0ef6768ce6bcd",
+  "cities": [
+    "Clovis, California",
+    "Fresno, California",
+    "Tarpey Village, California"
+  ],
+  "historyWaiting": "holiday"
 }

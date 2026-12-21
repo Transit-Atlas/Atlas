@@ -38,7 +38,8 @@ export function interpolateUntimedStops(gtfs: GtfsData): { gtfs: GtfsData; fille
       ...gtfs,
       stopTimes: gtfs.stopTimes.map(st => {
         const time = filledTimes.get(st);
-        return time ? { ...st, arrival_time: time, departure_time: time } : st;
+        // CIV-6221: marked, so the published files can say which times Atlas worked out.
+        return time ? { ...st, arrival_time: time, departure_time: time, atlasEstimated: true as const } : st;
       }),
     },
     filled: filledTimes.size,

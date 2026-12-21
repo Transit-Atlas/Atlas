@@ -26,20 +26,23 @@
   "parentAgency": "mta-new-york",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "20261009",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "The Bronx, New York",
+    "Manhattan, New York",
+    "Mount Vernon, New York",
     "Parkchester, New York",
     "Fordham, New York",
     "Mott Haven, New York",
-    "The Bronx, New York",
     "Wakefield, New York",
     "Kings Bridge, New York",
     "Washington Heights, New York",
     "Harlem, New York",
     "Yonkers, New York",
-    "Morningside Heights, New York"
+    "Morningside Heights, New York",
+    "Bayside, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -61,7 +64,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-528/latest.zip",
@@ -70,9 +73,12 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c89c314c4beee52a",
+  "lastServiceWeek": "c66f86847c621e22",
   "lastFeedStart": "20261012",
   "lastTimetableKey": "070587c5fb7ec34f",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "9b9454a4c393bcb2"
+  "lastProcessConfigKey": "9b9454a4c393bcb2",
+  "lastRawArchiveKey": "20270102-9f6091fe3d8e6c66",
+  "lastFeedContentKey": "853eab68acb9295a",
+  "historyWaiting": "holiday"
 }

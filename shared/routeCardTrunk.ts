@@ -13,7 +13,7 @@ import { totalDepartures } from './combinedService';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
 import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
-import { mainStretchData, mainStretchTripsInHour } from './routeReading';
+import { mainStretchData, mainStretchTripsInHour } from './measuringStop';
 import { directionHourly, directionStretch } from './measuringStop';
 import { minutesPerTrip } from './hourWait';
 

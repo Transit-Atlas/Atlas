@@ -32,12 +32,16 @@
   ],
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "S1000295",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://nrtransit.ca/",
   "cities": [
     "St. Catharines, Ontario",
     "Niagara Falls, Ontario",
     "Welland, Ontario",
+    "Thorold, Ontario",
+    "Fort Erie, Ontario",
+    "Port Colborne, Ontario",
+    "Niagara-on-the-Lake, Ontario",
     "Buffalo, New York"
   ],
   "timezone": "America/New_York",
@@ -50,17 +54,17 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 456,
+      "featureCount": 399,
       "feedExpiry": "20270102",
-      "routeCount": 99,
+      "routeCount": 98,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -71,7 +75,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://68.71.24.110/gtfs/GTFSExport.zip",
   "lastPeekedExpiry": "20270102",
-  "lastServiceWeek": "16b827c5a932985c",
+  "lastServiceWeek": "9803be68b936261a",
   "feedObtainedAt": "20261129",
   "lastFeedStart": "20261129",
   "dataLicense": {
@@ -85,5 +89,7 @@
   "timetableChangedAt": "20261129",
   "lastRawArchiveKey": "20270102-b1e128dafd93cb4f",
   "lastFeedContentKey": "12593cdf27a3409c",
-  "lastProcessConfigKey": "1c287c94e11e5e8e"
+  "lastProcessConfigKey": "1c287c94e11e5e8e",
+  "nextResumeDate": "20270102",
+  "historyWaiting": "holiday"
 }

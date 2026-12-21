@@ -4,7 +4,7 @@ import { historyOverlaySlugs, useSideHistoryOverlay } from '../../../context/His
 import { isDrawableLineCoordinates, lineCoordinates, type LonLat } from '../../../../shared/routeGeometry';
 import { fitTargetForPoints } from '../../../utils/routeFitTarget';
 import { selectionFramePadding } from './routeFraming';
-import { historyFeatureKey } from '../../../../shared/historyYearMap';
+import { HISTORY_APPROXIMATE_PROP, historyFeatureKey } from '../../../../shared/historyYearMap';
 import { moveMapView, takeFirstVisit } from './mapView';
 
 /**
@@ -54,7 +54,8 @@ export function useHistoryLayer(
       .map(r => ({
         type: 'Feature' as const,
         geometry: { type: 'LineString' as const, coordinates: r.coordinates! },
-        properties: { color: r.color, routeShortName: r.routeShortName },
+        // CIV-6429: a line drawn from the stop order, not a published shape, is dashed (mapLayers).
+        properties: { color: r.color, routeShortName: r.routeShortName, ...(r.approximate ? { [HISTORY_APPROXIMATE_PROP]: true } : {}) },
       }));
     source.setData({ type: 'FeatureCollection', features });
   }, [historyOverlay, mapLoaded, mapRef]);

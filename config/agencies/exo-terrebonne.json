@@ -27,19 +27,25 @@
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-754/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Terrebonne, Quebec",
+    "Mascouche, Quebec",
+    "Bois-des-Filion, Quebec",
+    "Montréal, Quebec",
+    "Sainte-Thérèse, Quebec",
+    "Laval, Quebec",
+    "Lorraine, Quebec",
+    "Blainville, Quebec",
     "Saint-Louis-de-Terrebonne, Quebec",
     "Repentigny, Quebec",
-    "Laval, Quebec",
     "Ahuntsic-Cartierville, Quebec",
     "Montréal-Nord, Quebec",
     "Rivière-des-Prairies–Pointe-aux-Trembles, Quebec",
     "Saint-Léonard, Quebec",
     "Mercier–Hochelaga-Maisonneuve, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270613",
@@ -67,15 +73,16 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270613",
-  "lastServiceWeek": "9593657de2b7442d",
+  "lastServiceWeek": "69c1370d634c3acb",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261203",
   "lastTimetableKey": "4d7979a1a76762cc",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270613-49f4f80209e4e9bd",
   "lastFeedContentKey": "e9b33d5d2432344d",
-  "lastProcessConfigKey": "5c5eca04207eb1b9"
+  "lastProcessConfigKey": "5c5eca04207eb1b9",
+  "historyWaiting": "holiday"
 }

@@ -31,5 +31,47 @@
       "issue": "CIV-5758",
       "date": "2026-12-14"
     }
-  }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://part.rideralerts.com/InfoPoint/gtfs-zip.ashx",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20261231",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 16,
+      "feedExpiry": "20261231",
+      "routeCount": 5,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20261231-6470305deaf431b0",
+  "lastFeedContentKey": "0a19a62ad4ccde3e",
+  "lastProcessConfigKey": "2ca272fb1158b823",
+  "lastFeedExpiry": "20261231",
+  "lastPeekedExpiry": "20261231",
+  "lastFeedStart": "20261125",
+  "lastFeedVersion": "20261124",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "79c7dbd52d3ee013",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "f25201b36c7016de",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
 }

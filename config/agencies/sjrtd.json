@@ -22,13 +22,25 @@
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Stockton, California",
-    "Lodi, California",
-    "Manteca, California",
+    "August, California",
+    "Country Club, California",
+    "Kennedy, California",
     "Tracy, California",
+    "Garden Acres, California",
+    "French Camp, California",
+    "Lodi, California",
+    "Lathrop, California",
+    "Manteca, California",
+    "Ripon, California",
+    "Sacramento, California",
+    "Lincoln Village, California",
+    "Taft Mosswood, California",
+    "Dublin, California",
+    "Escalon, California",
     "Modesto, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-886/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270123",
@@ -53,7 +65,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

@@ -20,6 +20,8 @@
   "largeMetro": true,
   "agencies": [
     "exo",
+    "exo-chambly",
+    "exo-lassomption",
     "exo-laurentides",
     "exo-lrrs",
     "exo-presquile",

@@ -21,15 +21,28 @@
   "ntdId": "40038",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://goecat.com/",
   "cities": [
     "Pensacola, Florida",
+    "Brent, Florida",
+    "West Pensacola, Florida",
+    "Ferry Pass, Florida",
+    "Ensley, Florida",
+    "Bellview, Florida",
+    "Warrington, Florida",
+    "Goulding, Florida",
+    "Myrtle Grove, Florida",
+    "Gulf Breeze, Florida",
+    "Pensacola Station, Florida",
+    "Gonzalez, Florida",
+    "Century, Florida",
+    "Molino, Florida",
     "East Pensacola Heights, Florida"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270113-e6d9d1ea833ad57a",
-  "lastFeedCheckAt": "20261215",
+  "lastRawArchiveKey": "20270120-a3b4f8092b646e2a",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -48,7 +61,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 83,
+      "featureCount": 79,
       "feedExpiry": "20271231",
       "routeCount": 22,
       "problemShapes": 0,
@@ -56,13 +69,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedContentKey": "98b7a0709d3b4e8d",
+  "lastFeedContentKey": "a451d91731ad9969",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261213",
-  "lastServiceWeek": "0acccc2a9a56355b",
-  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261220",
+  "lastServiceWeek": "d102528862fc81b5",
+  "feedObtainedAt": "20261221",
   "lastTimetableKey": "baa0c404e1e9de18",
   "timetableChangedAt": "20261212",
   "noFeedEndRolling": true,
@@ -74,5 +87,6 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "c0333ae7db18df22"
+  "lastProcessConfigKey": "c0333ae7db18df22",
+  "historyWaiting": "holiday"
 }

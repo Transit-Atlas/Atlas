@@ -9,9 +9,9 @@
     -96.7354
   ],
   "feedUrl": "https://s3.amazonaws.com/etatransit.gtfs/siouxareametro.etaspot.net/gtfs.zip",
-  "lastFeedExpiry": "20271214",
-  "lastFeedVersion": "110",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedExpiry": "20271219",
+  "lastFeedVersion": "114",
+  "lastRefreshedAt": "2026-12-21",
   "region": "South Dakota",
   "ntdId": "80002",
   "mdbFeedUrl": "https://s3.amazonaws.com/etatransit.gtfs/siouxareametro.etaspot.net/gtfs.zip",
@@ -25,11 +25,11 @@
     "Sioux Falls, South Dakota"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20271214-7d598b24ba72144a",
-  "lastFeedCheckAt": "20261215",
+  "lastRawArchiveKey": "20271219-459a0fb54a9fb032",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271214",
+  "expiredFeedCheckExpiry": "20271219",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -40,14 +40,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 24,
-      "feedExpiry": "20271214",
+      "feedExpiry": "20271219",
       "routeCount": 9,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -55,12 +55,13 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://s3.amazonaws.com/etatransit.gtfs/siouxareametro.etaspot.net/gtfs.zip",
-  "lastPeekedExpiry": "20271214",
-  "lastServiceWeek": "407c66816e99d5a1",
-  "feedObtainedAt": "20261214",
+  "lastPeekedExpiry": "20271219",
+  "lastServiceWeek": "4b5e35a847208bad",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20240916",
-  "lastFeedContentKey": "170e00cecc66179a",
-  "lastTimetableKey": "5ee47c6bb0ceda29",
-  "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "0faf80571360d080"
+  "lastFeedContentKey": "543ff9efb3ed8819",
+  "lastTimetableKey": "49cbca4065685cd2",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "0faf80571360d080",
+  "historyWaiting": "holiday"
 }

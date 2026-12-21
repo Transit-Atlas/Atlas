@@ -23,6 +23,10 @@
 # shellcheck source=gh-wait.sh
 . "$(dirname "${BASH_SOURCE[0]}")/gh-wait.sh"
 
+# CIV-6419: every merge made through here (merge-ready, the as-merge check, the cloud merge runner) merges CHANGELOG.md's
+# [Unreleased] with the list driver, never git's union driver.
+bash "$(dirname "${BASH_SOURCE[0]}")/changelog-merge-setup.sh" 2>/dev/null || echo "changelog-merge-setup.sh failed: CHANGELOG.md merges as plain text" >&2
+
 # cloud_run_tag <tag> <message> <commit>: pushes an annotated check/ tag at <commit>, waits silently for
 # merge-check-tag.yml (the one cloud run of the list below, CIV-4856) and downloads its result file. Shared by
 # merge-ready.sh --cloud and worker-merge-check.sh (CIV-5075), so a worker's check is the merge's check. Sets CLOUD_URL

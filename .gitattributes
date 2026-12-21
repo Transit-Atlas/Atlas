@@ -1,5 +1,6 @@
-# Keep both sides of concurrent [Unreleased] entries instead of conflicting.
-CHANGELOG.md merge=union
+# CIV-6419: [Unreleased] merges as a list (scripts/ops/changelog-merge.mjs): main's entries plus the branch's own new
+# ones. The union driver kept every line either side had, so older branches brought back entries the sort had removed.
+CHANGELOG.md merge=atlas-changelog
 # CIV-5121: the guard-test list is one test per line; branches adding lines at once keep both instead of conflicting.
 # Order doesn't matter (guardTests.test.ts checks only that each line is a real test, listed once).
 scripts/ops/guard-tests.txt merge=union

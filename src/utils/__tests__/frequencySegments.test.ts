@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   findQualifyingStopRanges,
   computeFrequencySegmentOverlay,
+} from '../../../shared/frequencySegments';
+import {
   buildPartialMatchFilterExpression,
   broadenFilterForPartialMatches,
   selectedSharedStretchRoutes,
-} from '../../../shared/frequencySegments';
+} from '../../../shared/frequencySegmentFilters';
 import { routePartMeetsFilter } from '../../../shared/routeCardTrunk';
 import { selectedRoutePartMeetsFilterNotice } from '../../../shared/noticeCopy';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';

@@ -30,5 +30,49 @@
       "issue": "CIV-5759",
       "date": "2026-12-14"
     }
-  }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://www.cecilcountymd.gov/DocumentCenter/View/5246/Cecil-County-MD---GTFS",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20271231",
+  "feedQuality": {
+    "status": "review",
+    "score": 90,
+    "reasons": [
+      "1 minor schedule issue found while reading the feed."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 1,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 15,
+      "feedExpiry": "20271231",
+      "routeCount": 3,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20271231-e1acc00d21aeecba",
+  "lastFeedContentKey": "d487612df8c11037",
+  "lastProcessConfigKey": "9b6f5859faa6473e",
+  "lastFeedExpiry": "20271231",
+  "lastPeekedExpiry": "20271231",
+  "lastFeedStart": "20261117",
+  "lastFeedVersion": "20260917",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "9316e13005c5c5d6",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "f3e0132ffcaf8907",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
 }

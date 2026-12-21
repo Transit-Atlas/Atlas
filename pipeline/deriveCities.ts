@@ -91,6 +91,7 @@ export function rankCitiesInBoundaries(
   stops: ReadonlyArray<{ lat: number; lon: number }>,
   boundaries: readonly CityBoundary[],
   limit = 10,
+  minShare = CITY_MIN_STOP_SHARE,
 ): string[] {
   // The shared point-in-polygon test (shared/areaBoundaries), with each boundary's box for a quick reject.
   const areas = boundaries.map(b => {
@@ -109,7 +110,7 @@ export function rankCitiesInBoundaries(
     counts.set(hit.name, (counts.get(hit.name) ?? 0) + 1);
   }
   return [...counts.entries()]
-    .filter(([, n]) => n / inside >= CITY_MIN_STOP_SHARE)
+    .filter(([, n]) => n / inside >= minShare)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, limit)
     .map(([name]) => name);
@@ -127,8 +128,12 @@ export function citiesForAgency(
   current: readonly string[] = [],
 ): { cities: string[]; source: 'boundaries' | 'nearest' | 'kept' | 'none' } {
   const inBoundaries = rankCitiesInBoundaries(stops, boundaries);
-  if (inBoundaries.length) return { cities: inBoundaries, source: 'boundaries' };
-  const nearest = deriveCitiesFromStops([...stops]);
+  // CIV-6403: the ranking sets only the lead and the order. Search reads the whole list, so every other place the stops
+  // serve follows it: any boundary holding a stop (under the 5% floor too: Shoreline for King County Metro) and every
+  // nearest-gazetteer place, which names neighbourhoods a boundary folds into its city (Etobicoke and Woburn in Toronto).
+  const nearest = deriveCitiesFromStops([...stops], Infinity);
+  const served = [...rankCitiesInBoundaries(stops, boundaries, Infinity, 0), ...nearest];
+  if (inBoundaries.length) return { cities: [...new Set([...inBoundaries, ...served])], source: 'boundaries' };
   if (nearest.length) return { cities: nearest, source: 'nearest' };
   return current.length ? { cities: [...current], source: 'kept' } : { cities: [], source: 'none' };
 }

@@ -19,7 +19,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-3727/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270409",
@@ -40,7 +40,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270409-93558e6c785325f7",
   "lastFeedContentKey": "f0f16c44a1b1f813",
@@ -57,5 +58,19 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "7c30158d9f685db5",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "7fdba574c3ad6e35"
+  "lastProcessConfigKey": "7fdba574c3ad6e35",
+  "cities": [
+    "Truckee, California",
+    "Incline Village, Nevada",
+    "Sunnyside-Tahoe City, California",
+    "Kings Beach, California",
+    "Tahoe Vista, California",
+    "Tahoma, California",
+    "Carnelian Bay, California",
+    "Dollar Point, California",
+    "Cedar Flat, California",
+    "Crystal Bay, Nevada",
+    "Carson City, Nevada",
+    "Reno, Nevada"
+  ]
 }
