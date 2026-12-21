@@ -118,6 +118,7 @@
     "Refresh agency feeds": { "hides": 1, "why": "`read` returns an error at the end of its input even when it worked." },
     "File publisher emails for feeds the gate held": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Feed watch (explain dropped routes)": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Fill missing agency city lists": { "hides": 1, "why": "It must not stop the data release. An agency it misses keeps no city list until the next refresh, and the run page shows a warning." },
     "Regenerate the agency index and catalogs": { "hides": 1, "why": "The run page shows a warning, and the pull request's own checks fail on an old index." },
     "Regenerate the agency exceptions doc": { "hides": 1, "why": "The run page shows a warning, and the pull request's own checks fail on an old doc." },
     "Move the refreshed files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },

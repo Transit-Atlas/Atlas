@@ -237,6 +237,12 @@ jobs:
       # The refresh changes config/agencies (and the uncommitted public/data/index.json). Regenerate the
       # index and catalogs from config so the steps below read the refreshed registry; only config goes
       # into the pull request (CIV-2975). A failed build must not lose the refreshed metadata itself.
+      # CIV-6414: a new agency had no city list until a chat ran backfill-cities by hand (search and the list read it).
+      # Its stops are on R2 once the refresh wrote them, so fill every missing list here; existing lists are left alone.
+      - name: Fill missing agency city lists
+        if: env.MODE == 'write'
+        run: npx tsx scripts/feeds/backfill-cities.ts --write --missing || echo "::warning::city lists not filled; agencies without one keep none until the next refresh"
+
       - name: Regenerate the agency index and catalogs
         run: npm run build:agency-data || echo "::warning::index/catalog rebuild failed; the refresh PR may fail check:agency-index"
 
