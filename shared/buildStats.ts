@@ -252,7 +252,6 @@ export const BUILD_STATS_COPY = {
    * worked on Atlas; the rest is left out as unplaced.
    */
   toolWhere: { Claude: `in its Atlas folders, or when it used the ${MCP_PRODUCT_NAME} server`, Codex: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Gemini: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Muse: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server` } satisfies Record<BuildStatsTool, string>,
-  unplacedNote: (figure: string) => `${figure} tokens left out because their session could not be placed.`,
   columns: { chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
   unavailable: 'No figures are saved on this Mac yet. They’re counted through the day.',
 } as const;
