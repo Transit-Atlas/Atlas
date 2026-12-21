@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endStopListIsOwn } from '../rowHeadline.js';
+import { endStopListIsOwn, wholeHeadsignList } from '../rowHeadline.js';
 
 // CIV-6483: a time-limited row counts its whole day from the headsign's end-stop list. The list is the row's own when
 // no other feature shares the headsign (every pattern of it is absorbed into this row); CIV-1069 keeps rejecting it
@@ -26,5 +26,18 @@ describe('end-stop list of a time-limited row (CIV-6483)', () => {
     expect(endStopListIsOwn(4, 4, true)).toBe(true);
     expect(endStopListIsOwn(3, undefined, true)).toBe(true);
     expect(endStopListIsOwn(0, 3, true)).toBe(false);
+  });
+});
+
+describe('whole headsign list of a lone time-limited row (CIV-6483)', () => {
+  const branch = Array.from({ length: 20 }, (_, i) => i * 10);
+  const headsign = Array.from({ length: 23 }, (_, i) => i * 10);
+  it('reads every trip of the headsign at the end stop where the branch pool dropped some (SEPTA 115 to Airport: 20 of 23)', () => {
+    expect(wholeHeadsignList(branch, headsign, true)).toHaveLength(23);
+  });
+  it('keeps the branch list for any other row, and when the headsign list is not longer', () => {
+    expect(wholeHeadsignList(branch, headsign, false)).toBe(branch);
+    expect(wholeHeadsignList(headsign, branch, true)).toBe(headsign);
+    expect(wholeHeadsignList(undefined, undefined, true)).toBeUndefined();
   });
 });
