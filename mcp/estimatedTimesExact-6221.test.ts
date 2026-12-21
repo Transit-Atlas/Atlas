@@ -23,7 +23,7 @@ async function setup(est?: number[], estimated?: AgencyStopEdges['estimated']) {
   const row = feats.filter(f => f.properties.routeId)[0].properties;
   row.rowMeasuringStopEdge = { midday: { until: 14 * 60, every: 16, ...(est ? { est } : {}) } };
   (row.stretchMeta ??= { main: {}, tails: [] }).main.refStop = '2013';
-  const base = memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: feats } });
+  const base = memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: feats as unknown as Parameters<typeof memoryStore>[0]['files'][string] } });
   data.useStore({ ...base, async stopEdges() { return { version: 1, edges: {}, ...(estimated ? { estimated } : {}) }; } });
   return (await import('./tools')).handlers;
 }
@@ -62,7 +62,7 @@ describe('route_frequency (CIV-6221)', () => {
   });
   it('the tool adds the explanation when a row\'s span at its measuring stop names a time as worked out, and not otherwise', async () => {
     for (const [est, expected] of [[[14 * 60], true], [undefined, false]] as const) {
-      const handlers = await setup(est);
+      const handlers = await setup(est ? [...est] : undefined);
       const r = await handlers.route_frequency({ agency: 'FX', route: '29', day: 'Weekday' }) as Record<string, any>;
       expect('estimatedTimesNote' in r).toBe(expected);
     }
