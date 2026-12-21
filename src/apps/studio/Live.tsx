@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { MEASURE_LABEL } from '../../../shared/noticeCopy';
+import { LIVE_TAB_LABEL, MEASURE_LABEL } from '../../../shared/noticeCopy';
 import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
@@ -17,7 +17,8 @@ import { useStudioTimeSetting, type StudioTime } from './useStudioTime';
 import { LIVE_BAND_KEYS, livePeriodChoices, useLiveBand, type LiveBandSetting } from '../live/components/liveBandNow';
 import { NOW_PERIOD } from '../../utils/nowPeriod';
 import WidgetPanel from '../live/components/tool/WidgetPanel';
-import { useLiveBody } from '../live/components/tool/useLiveBody';
+import { studioScope, useLiveBody } from '../live/components/tool/useLiveBody';
+import { StudioStopCard } from './StudioStopCard';
 import { SidebarCardHeader, SidebarCardHeaderBlock, SidebarCardShell } from '../../components/Interval/cardUi';
 import { AgencyCard } from '../../components/Interval/AgencyCard';
 import { NO_LIST_FILTERS } from '../../components/Interval/agencyCard/agencyRoutes';
@@ -32,8 +33,8 @@ import type { LiveAgencyState } from '../live/LiveAgencyPage';
 import { DataUpTo } from '../live/routeReport';
 import { routeLabels } from '../../../shared/format';
 import type { DashboardBand } from '../../../shared/liveDashboard';
-import { DIRECTION_LABEL, type LiveRowGap } from '../../../shared/liveWording';
-import { slowerDirectionGap } from '../../../shared/liveGapsNow';
+import { DIRECTION_LABEL } from '../../../shared/liveWording';
+import { routeListGaps as buildRouteListGaps } from '../../../shared/liveGapsNow';
 import { buildRouteKey } from '../../../shared/routeKey';
 import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import { useStudioInfo } from './studioInfo';
@@ -148,27 +149,25 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // CIV-6089: read on the agency panel too (not only for the Frequency view), so its route list shows each route's
   // live spacing from this same answer. With a route open the list is gone and its own line reads its card rows, but the
   // Frequency view still colours the other routes' lines behind it.
-  const networkGaps = useLiveGapsNow(slug, !route || frequencyOn);
+  const networkGaps = useLiveGapsNow(slug, true);
   // CIV-6107 (Ryan: real gaps in both pages): the lines under this page's own take the same colours main Live gives them, so a
   // route this page has no recorded line for now (every one of them overnight) still shows its live gap.
   const { setLineGaps } = live;
   // The open route's line shows one direction, so only that direction's gap colours what is under it.
+  // CIV-6439 (CIV-6048 parity): with a route open, the other routes' faint lines take their live gap colours in every view, as
+  // on main Live; in a measure view they were left grey.
   const lineGaps = useMemo(() => {
-    if (!frequencyOn) return null;
+    if (!frequencyOn && !route) return null;
     const all = networkGaps ?? { agency: slug, now: 0, routes: {} };
     const key = route ? findLiveRouteRow([...s.routes, ...s.held], route)?.route ?? route : null;
-    return key && all.routes[key] ? { ...all, routes: { ...all.routes, [key]: all.routes[key].filter(d => d.directionId === m.shown) } } : all;
+    if (!key || !all.routes[key]) return all;
+    // Outside Frequency the open route reads its own measure, so its line under the page's takes no gap colour.
+    if (!frequencyOn) { const { [key]: _open, ...others } = all.routes; return { ...all, routes: others }; }
+    return { ...all, routes: { ...all.routes, [key]: all.routes[key].filter(d => d.directionId === m.shown) } };
   }, [frequencyOn, networkGaps, slug, route, s.routes, s.held, m.shown]);
   useEffect(() => { setLineGaps(lineGaps); return () => setLineGaps(null); }, [setLineGaps, lineGaps]);
-  const routeListGaps = useMemo(() => {
-    const out = new Map<string, LiveRowGap>();
-    if (!networkGaps) return out;
-    for (const row of s.routes) {
-      const gap = slowerDirectionGap(networkGaps.routes[row.route]);
-      if (gap) out.set(buildRouteKey(slug, liveRouteNumber(row)), gap);
-    }
-    return out;
-  }, [networkGaps, s.routes, slug]);
+  // CIV-6471: a held route listed as running takes its gap dot too, as on main Live, whose list leaves no route out.
+  const routeListGaps = useMemo(() => buildRouteListGaps([...s.routes, ...s.held].map(row => ({ agency: slug, shortName: liveRouteNumber(row), keys: [row.route] })), () => networkGaps, buildRouteKey), [networkGaps, s.routes, s.held, slug]);
   // CIV-5794 (Ryan: "why without live on do i see less routes with the same filters than with live on"): the network map
   // draws only the routes the map's filters keep (Frequency, Day, Time; MapRoutes); an open route draws whole, and the
   // card's network figures stay whole-network.
@@ -207,6 +206,8 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     </>
   ), [m.dataDates, m.dataRoute, shownMeasure, measureOptions]);
   const onPick = useMemo(() => (p: MapPick | null) => onMapPick.current(p), []);
+  // CIV-6285: a picked stop opens the main map's stop card in the panel, so the map shows no small card of its own for it.
+  const stopPick = pick?.kind === 'stop' ? pick.stopId : null;
   // Studio's frame owns where the map is framed (CIV-1925); Live only says when what it draws is still loading.
   const { frameKey, framedMemory, holdFrame } = useStudioMapFrame(m.frameKey !== (route ? `route-${route}` : 'network-all'));
   // CIV-6108: the opened route's drawn lines (the shown direction and its stops), for the shared on-screen check.
@@ -215,8 +216,8 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
   // CIV-6300: what the map's key explains. With no view picked each line takes its main-map frequency colour (CIV-2191); a measure has colours of its own.
   const lineColours = frequencyOn ? 'frequencyNow' : measure ? null : 'frequency';
   useEffect(() => {
-    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, lineColours, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
-  }, [setOverlay, mapModel, measure, lineColours, m.heat, pick, onPick, closeLists, m.anchor, m.card, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
+    setOverlay({ layer: { kind: 'segments', model: mapModel, measure: measure ?? 'late', heat: m.heat }, lineColours, selected: pick, onPick, closeOpen: closeLists, anchor: m.anchor, card: stopPick ? null : m.card, frameKey, framedMemory, holdFrame, frameCard: cardRef, statusPill, openRouteLines, vehicleCardOpen });
+  }, [setOverlay, mapModel, measure, lineColours, m.heat, pick, onPick, closeLists, m.anchor, m.card, stopPick, frameKey, framedMemory, holdFrame, cardRef, statusPill, openRouteLines, vehicleCardOpen]);
   useEffect(() => () => setOverlay(null), [setOverlay]);
 
   const directionMenu: StudioMenu | null = route && m.v3 && m.ids.length > 1
@@ -281,7 +282,20 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     <>
       <StudioChips container={headerPortal} menus={menus} />
       <StudioLivePanel live={live} frameStyle={frameStyle} search={<StudioRouteSearch live={live} agencySlug={slug} agencyName={agencyName} routes={searchRoutes} onPick={openNumber} frameStyle={frameStyle} />}>
-      {route && label ? (
+      {stopPick ? (
+        <StudioPanel ref={cardRef} style={frameStyle} aria-label={agencyName}>
+          <PanelBody className="px-4 pt-4 pb-2">
+            <SidebarCardShell>
+              <StudioStopCard
+                slug={slug} stopId={stopPick} geo={geo} agencies={agencies} day={liveAgencyDayHour(slug).day} period={band}
+                recorded={m.stopGroups} recordedPeriod={studioScope(band)}
+                back={{ to: route && label ? label.text : agencyName, onClick: () => setPick(null) }}
+                onRoutePick={n => { setPick(null); openNumber(n); }}
+              />
+            </SidebarCardShell>
+          </PanelBody>
+        </StudioPanel>
+      ) : route && label ? (
         <StudioPanel ref={cardRef} style={frameStyle} aria-label={label.text}>
           <PanelBody className="px-4 pt-4 pb-2">
             <SidebarCardShell>
@@ -290,8 +304,10 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
                 {/* CIV-5297: THE Live route card, as main Live draws it, with Studio's week figures in its section slot; this
                     panel's own header only while the card can't be built. */}
                 <RouteRightNow buses={{ ...buses, onStopClick: openVehicleStop }} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
-                  back: { to: agencyName, onClick: m.backToNetwork },
-                  header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
+                  // CIV-6422 (CIV-6048, Ryan picked 1): the card's top as on main Live, "← Back to Live" with the agency line under it
+                  // (RouteCardTitle names the agency whenever the back link doesn't).
+                  back: { to: LIVE_TAB_LABEL, onClick: m.backToNetwork },
+                  header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: LIVE_TAB_LABEL, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
                   extra: <>
                     <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
                     <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />

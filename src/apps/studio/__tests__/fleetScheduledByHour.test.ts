@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scheduledNowFigures } from '../fleetModel';
-import { fleetByModeAtHour, modeScheduledByHour } from '../fleetModes';
-import { agencyScheduledAtHour, agencyScheduledByHour, type StudioVehiclesFile } from '../../../../shared/studioVehicles';
+import { fleetByModeAtHour, modeScheduledByHour, modeScheduledByPeriod } from '../fleetModes';
+import { agencyScheduledAtHour, agencyScheduledByHour, fleetChartDay, type StudioVehiclesFile } from '../../../../shared/studioVehicles';
 import { SPARKLINE_HOURS } from '../../../../shared/config';
 
 // Hourly scheduled figures (buses at half past each clock hour, per row's period): Fleet reads the current
@@ -60,14 +60,27 @@ describe('Fleet scheduled vehicles by hour', () => {
 
   it('uses the current hour while Time is Now, and the period figure otherwise, exactly as before', () => {
     const now = { day: 'Weekday' as const, period: 'midday' as const, clockHour: 9 };
-    expect(scheduledNowFigures(file, now, true)).toEqual({ total: 160, byMode: [{ mode: 1, scheduled: 70 }, { mode: 3, scheduled: 90 }] });
+    expect(scheduledNowFigures(file, now, true)).toEqual({ hour: 9, byModeHour: 9, total: 160, byMode: [{ mode: 1, scheduled: 70 }, { mode: 3, scheduled: 90 }] });
     expect(scheduledNowFigures(file, now, false)).toEqual({ total: 179, byMode: [{ mode: 1, scheduled: 79 }, { mode: 3, scheduled: 100 }] });
     // An older file has no hourly figures: Now keeps the period figure too.
     expect(scheduledNowFigures(olderFile, now, true)).toEqual({ total: 179, byMode: [{ mode: 1, scheduled: 79 }, { mode: 3, scheduled: 100 }] });
   });
 
-  it('has no "now" figure on a Saturday or Sunday, as before', () => {
-    expect(scheduledNowFigures(file, { day: 'Saturday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: null, byMode: null });
+  // CIV-6391: the files carry Saturday and Sunday counts (CIV-5234), so a weekend's Now reads that day's own figures.
+  it('reads a Saturday or Sunday from that day\'s own counts, and none where the file has no such day', () => {
+    expect(scheduledNowFigures(file, { day: 'Saturday', period: 'midday', clockHour: 9 }, true)).toEqual({ hour: 9, byModeHour: 9, total: 40, byMode: [{ mode: 3, scheduled: 40 }] });
+    expect(scheduledNowFigures(file, { day: 'Saturday', period: 'midday', clockHour: 9 }, false)).toEqual({ total: 50, byMode: [{ mode: 3, scheduled: 50 }] });
+    expect(scheduledNowFigures(file, { day: 'Sunday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: null, byMode: null });
+    expect(scheduledNowFigures(olderFile, { day: 'Saturday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: null, byMode: null });
     expect(scheduledNowFigures(file, null, true)).toEqual({ total: null, byMode: null });
+  });
+  // CIV-6391: the chart and its line read the same service day as the table, and Weekday only for a file without that day.
+  it('the chart reads the service day where the file has it, else Weekday', () => {
+    expect(fleetChartDay(file, 'Saturday')).toBe('Saturday');
+    expect(fleetChartDay(file, 'Sunday')).toBe('Weekday');
+    expect(fleetChartDay(olderFile, 'Saturday')).toBe('Weekday');
+    expect(modeScheduledByPeriod(file, 3, 'Saturday').midday).toBe(50);
+    expect(modeScheduledByHour(file, 3, 'Saturday')[9]).toBe(40);
+    expect(agencyScheduledByHour(file, 'Saturday')[9]).toBe(40);
   });
 });

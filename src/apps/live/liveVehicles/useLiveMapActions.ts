@@ -3,7 +3,7 @@ import type { Agency } from '../../../App';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
 import { liveRouteKeyNow } from './liveRouteKeyNow';
-import type { VehicleCardFrom } from './vehicleCardBack';
+import { vehicleCardOpening, type VehicleCardFrom } from './vehicleCardBack';
 import { useAgencyGeoFetch } from './useLiveCardEffects';
 import type { FocusArea, FocusedVehicle, RouteLayerFn, SetState, VehicleFly } from './types';
 
@@ -42,12 +42,12 @@ export function useLiveMapActions({ selectedRoute, selectedRouteRef, vehiclesByS
   const openVehicleCard = useCallback((vehicle: LiveVehicle) => {
     const key = buildRouteKey(vehicle.agencySlug, vehicle.routeShortName);
     setVehiclePick(null);
-    const from: VehicleCardFrom = key === selectedRouteRef.current ? 'route' : 'map';
-    if (key !== selectedRouteRef.current) setSelectedRoute(key);
-    setVehicleCard({ routeKey: key, id: vehicle.id, from });
+    const open = vehicleCardOpening(vehicle, key === selectedRouteRef.current);
+    if (open.from === 'map') setSelectedRoute(key);
+    setVehicleCard({ routeKey: key, id: vehicle.id, from: open.from });
     // Framed beside the card (or above the phone sheet) like a vehicle picked from the list.
-    setVehicleFly({ lat: vehicle.lat, lon: vehicle.lon, ts: Date.now() });
-    setFocusedVehicle({ id: vehicle.id, lat: vehicle.lat, lon: vehicle.lon, ts: Date.now() });
+    setVehicleFly(open.fly);
+    setFocusedVehicle(open.focus);
   }, [selectedRouteRef, setFocusedVehicle, setSelectedRoute, setVehicleCard, setVehicleFly, setVehiclePick]);
 
   // Clear overlay when deactivating or unmounting. The camera requests go too, or re-entering Live replays the

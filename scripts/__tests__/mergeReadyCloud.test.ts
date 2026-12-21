@@ -156,15 +156,25 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
     expect(r.stdout).toContain("Took the cloud's merges");
   });
 
-  it('checks again when main or the branch moved, when the run is old, or when it failed a branch (CIV-6282)', () => {
+  // CIV-6540: split so no test runs more than two merges; five in one test ran past its time limit on a loaded machine.
+  const loseResult = () => expect(merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
+
+  it('checks again when main moved since the last check (CIV-6282)', () => {
     branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
-    const lose = () => expect(merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
-    lose();
+    loseResult();
     write('docs/a.md', 'v2\n'); commit('main moves');
-    lose();
+    loseResult();
+  });
+
+  it('checks again when the last run is old (CIV-6282)', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    loseResult();
     execFileSync('sleep', ['1.1']); // a tag's name ends in the second it was made
     const old = merge({ MERGE_CLOUD_REUSE_MIN: '0' }, 'admin/good', 'CIV-1', '--cloud');
     expect(old.stdout, old.stderr).toContain('Pushed check/civ-1-');
+  });
+
+  it('checks again when the last run failed the branch (CIV-6282)', () => {
     branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
     for (let k = 0; k < 2; k++) expect(merge({}, 'admin/bad', 'CIV-2', '--cloud').stdout).toContain('Pushed check/civ-2-');
   });

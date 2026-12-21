@@ -14,7 +14,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-3187/latest.zip",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "S1000206",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Illinois",
   "ntdId": "50059",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3187/latest.zip",
@@ -25,9 +25,13 @@
     -89.59
   ],
   "cities": [
-    "Springfield, Illinois"
+    "Springfield, Illinois",
+    "Southern View, Illinois",
+    "Grandview, Illinois",
+    "Jerome, Illinois",
+    "Leland Grove, Illinois"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -48,7 +52,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -58,7 +62,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "f8846d5cc7561b9f",
+  "lastServiceWeek": "77655fe8d302a8e8",
   "feedObtainedAt": "20260818",
   "lastFeedStart": "20260824",
   "lastTimetableKey": "0078d5c0ce8b6c3e",
@@ -68,5 +72,8 @@
     "attribution": "none",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "6f607800a152b412"
+  "lastProcessConfigKey": "6f607800a152b412",
+  "lastRawArchiveKey": "20270102-78c2aeff36d0a189",
+  "lastFeedContentKey": "77227191c9234d94",
+  "historyWaiting": "holiday"
 }

@@ -26,16 +26,17 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3143/latest.zip",
   "lastFeedExpiry": "20270228",
   "lastFeedVersion": "2026-12-07",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Chinatown, California",
-    "Oakland, California",
     "Alameda, California",
+    "San Francisco, California",
+    "Oakland, California",
     "Vallejo, California",
+    "Richmond, California",
     "South San Francisco, California",
-    "Richmond, California"
+    "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -58,7 +59,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -68,12 +69,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "6832373b66e98e22",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261102",
-  "lastRawArchiveKey": "20270228-25e437d3f3c287b3",
-  "lastFeedContentKey": "fa6eed38979140ae",
-  "lastTimetableKey": "00889195f977ac24",
-  "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "5a2815eb8c53f062"
+  "lastServiceWeek": "7cf99da3ddced2e4",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261201",
+  "lastRawArchiveKey": "20270228-7fe3624a137ab759",
+  "lastFeedContentKey": "7874aac2fd4a9bfc",
+  "lastTimetableKey": "d7efea5619a529d9",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "5a2815eb8c53f062",
+  "historyWaiting": "holiday"
 }

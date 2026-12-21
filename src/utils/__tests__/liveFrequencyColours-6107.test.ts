@@ -109,7 +109,7 @@ describe('both pages, one path (CIV-6107 guard)', () => {
     expect(read('src/hooks/useLiveGapsNow.ts')).toContain('for (const agency of slugs) void readGapsNow(agency)');
     // The route list's dot reads that same single answer (its slower direction), so dot and line cannot differ.
     expect(vehicles).toContain('gaps={routeListGaps}');
-    expect(vehicles).toContain('slowerDirectionGap((geoId');
+    expect(vehicles).toContain('keys: [geoKey ? splitRouteKey(geoKey).routeId : null, g.routeShortName]');
     expect(read('src/apps/live/liveVehicles/RouteGroupList.tsx')).toContain('gaps?: ReadonlyMap<string, LiveRowGap>');
     expect(read('src/components/Interval/MapCanvas.tsx')).toContain('liveRoutesOnly || pageView ? liveOverlay?.gapsByAgency : undefined');
   });

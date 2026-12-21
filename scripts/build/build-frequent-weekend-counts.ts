@@ -20,6 +20,7 @@ import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.js';
 import { FREQUENT_GRADES } from '../../shared/frequentService';
 import { editorialDir } from '../editorialDrafts';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.js';
 
 const BASE = DEFAULT_R2_PUBLIC_URL;
 // CIV-5082: the story is a draft in Atlas-Editorial, so its data file is written there.
@@ -49,7 +50,7 @@ async function main() {
   const index = JSON.parse(readFileSync(path.join(here, '../../public/data/index.json'), 'utf8'));
   const entries: Array<ShowsEntry & { slug: string }> =
     Array.isArray(index) ? index : (index.agencies ?? Object.values(index));
-  const release = await (await fetch(`${BASE}/atlas/release.json`)).json() as { releaseId: string; agencyPrefix: string };
+  const release = await (await fetch(`${BASE}/atlas/release.json`)).json() as AgencyFilePointer;
   console.log(`Release ${release.releaseId}`);
 
   const cities = [];
@@ -60,7 +61,7 @@ async function main() {
     for (const slug of agencies) {
       const entry = entries.find(e => e.slug === slug);
       if (!entry || !agencyShowsPublicly(entry)) throw new Error(`${slug} is not on the public map`);
-      const res = await fetch(`${BASE}/${release.agencyPrefix.replace(/\/$/, '')}/${slug}.json`);
+      const res = await fetch(`${BASE}/${agencyFileKey(release, slug)}`);
       if (!res.ok) throw new Error(`${slug}: HTTP ${res.status}`);
       const data = await res.json() as GeoJSON.FeatureCollection;
       normalizeRouteFilterFeatures(data.features as Array<{ properties: Record<string, unknown> }>);
