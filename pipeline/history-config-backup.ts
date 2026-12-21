@@ -15,7 +15,7 @@
  * plan from the key names alone. Nothing on any default path calls this.
  */
 import {
-  HISTORY_CONFIG_KEY, backupKeyFor, describePlan, isEntryPoint, manifestKeyFor, planBackup, stampOf, writeBackup, startHistoryRun, type HistoryRunOptions, backupDepsFor, logPlanWithoutRemote,
+  HISTORY_CONFIG_KEY, backupKeyFor, describePlan, exitOneOnFailure, runAsHistoryCli, manifestKeyFor, planBackup, stampOf, writeBackup, startHistoryRun, type HistoryRunOptions, backupDepsFor, logPlanWithoutRemote,
 } from './historyPublishLib.js';
 
 export type BackupRunOptions = HistoryRunOptions;
@@ -48,20 +48,12 @@ export async function runBackup(opts: BackupRunOptions): Promise<number> {
     log('Re-run with --write (and ATLAS_HISTORY_V2=1) to write the backup.');
     return planned.plan.backupKeyState === 'exists' || planned.plan.manifestKeyState === 'exists' ? 1 : 0;
   }
-  try {
+  return exitOneOnFailure('BACKUP', log, async () => {
     const manifest = await writeBackup(deps, planned);
     log(`Backup verified (${manifest.sizeBytes} bytes, sha256 ${manifest.sha256}). Manifest written to ${planned.plan.manifestKey}.`);
     log(`Restore with: ATLAS_HISTORY_V2=1 npm run history:restore -- --from ${stamp} --write`);
     return 0;
-  } catch (err) {
-    log(`BACKUP FAILED: ${err instanceof Error ? err.message : String(err)}`);
-    return 1;
-  }
+  });
 }
 
-if (isEntryPoint(import.meta.url)) {
-  (async () => {
-    await import('./loadEnv.js'); // .env.local, same as the other pipeline CLIs (key-free in a worktree)
-    process.exitCode = await runBackup({ argv: process.argv.slice(2), env: process.env });
-  })().catch(err => { console.error(err instanceof Error ? err.message : err); process.exit(1); });
-}
+runAsHistoryCli(import.meta.url, runBackup);

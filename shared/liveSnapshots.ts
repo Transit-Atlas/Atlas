@@ -63,8 +63,7 @@ export function mapDirectionPairing(vehicles: readonly { tripId: string; directi
  * The analysis's direction for trips its timetable doesn't list, from the map's direction for each vehicle
  * (which comes from today's route shapes), through mapDirectionPairing.
  */
-export function liveTripDirections(vehicles: readonly { tripId: string; directionId: number | null }[], tripDirections: Record<string, string[]> | undefined): Map<number, Set<string>> {
-  const dirOf = analysisTripDirections(tripDirections);
+export function liveTripDirections(vehicles: readonly { tripId: string; directionId: number | null }[], tripDirections: Record<string, string[]> | undefined, dirOf: ReadonlyMap<string, number> = analysisTripDirections(tripDirections)): Map<number, Set<string>> {
   const pair = mapDirectionPairing(vehicles, dirOf);
   const out = new Map<number, Set<string>>();
   for (const v of vehicles) {

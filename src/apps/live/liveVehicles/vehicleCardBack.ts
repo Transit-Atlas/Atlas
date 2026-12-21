@@ -11,3 +11,16 @@ export type VehicleCardFrom = 'route' | 'map';
 export function vehicleCardBack(from: VehicleCardFrom, routeName: string, home: string = LIVE_TAB_LABEL): { label: string; keepRoute: boolean } {
   return from === 'route' && routeName.trim() ? { label: routeName, keepRoute: true } : { label: home, keepRoute: false };
 }
+
+/**
+ * CIV-6304 step 4: opening a vehicle's card, one rule for Live and Studio's Live. A card opened while its own route's card
+ * is open comes from the route; any other comes from the map. Either way the map frames the vehicle beside the card (the fly)
+ * and rings it (the focus), both stamped with the same time.
+ */
+export function vehicleCardOpening(v: { id: string; lat: number; lon: number }, onOpenRoute: boolean, ts: number = Date.now()) {
+  return {
+    from: (onOpenRoute ? 'route' : 'map') as VehicleCardFrom,
+    fly: { lat: v.lat, lon: v.lon, ts },
+    focus: { id: v.id, lat: v.lat, lon: v.lon, ts },
+  };
+}

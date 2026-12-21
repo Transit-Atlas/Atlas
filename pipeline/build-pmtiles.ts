@@ -3,7 +3,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 // loadEnv first so shared/config sees staging R2_PUBLIC_URL
 import { LOADED_ENV_FILE } from './loadEnv.js';
-import { IMMUTABLE_CACHE_CONTROL, r2List, r2Put, r2PutFile, r2PublicUrl } from './r2';
+import { IMMUTABLE_CACHE_CONTROL, r2Get, r2List, r2Put, r2PutFile, r2PublicUrl } from './r2';
 import { parseRunPrefixArg, stagedAgencySlugs } from './runArtifacts.js';
 import { getAgencyArtifactUrls } from '../shared/config.js';
 import { runWithConcurrency } from './utils.js';
@@ -16,8 +16,11 @@ import { emptyAgencySections } from '../shared/agencySections.js';
 import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, splitAgencyDays } from '../shared/agencyDayFiles.js';
 import { DAY_TYPES } from '../shared/rules/days.js';
 import { emptyAgencyStopEdges } from '../shared/stopEdges.js';
-import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
-import { currentCodeVersion, RELEASE_STAMP_FIELD } from './releaseGuard.js';
+import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js';
+import { agencyReuseEnabled } from '../shared/rules/flags.js';
+import { type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { planAgencyReuse, type AgencyReusePlan } from './agencyReusePlan.js';
+import { agencyReuseError, currentCodeVersion, RELEASE_STAMP_FIELD } from './releaseGuard.js';
 import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searchIndex.js';
 import { consumeDataRefreshMarker, dataRefreshGuardError, readDataRefreshMarker } from './dataRefreshMarker.js';
 import { assertKnownFlags } from './cliFlags.js';
@@ -91,10 +94,8 @@ function fetchJson(url: string, retries = 5, missingOk = false): Promise<Feature
   return fetchJsonWithRetry<FeatureCollection>(url, { retries, missingOk, delayMs: retryAfterOrDoubling });
 }
 
-async function main() {
-  assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--allow-stale-data': 'flag', '--only-slug': 'value', '--source-prefix': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
-  const dryRun = process.argv.includes('--dry-run');
-  const allowStaleData = process.argv.includes('--allow-stale-data');
+/** CIV-6457: the refresh-to-PMTiles guard: a real build needs a fresh refresh unless --allow-stale-data says otherwise. */
+function checkRefreshHandoff(dryRun: boolean, allowStaleData: boolean): void {
   if (!dryRun && !allowStaleData) {
     const guardError = dataRefreshGuardError(readDataRefreshMarker());
     if (guardError) {
@@ -104,15 +105,10 @@ async function main() {
   } else if (allowStaleData) {
     console.warn('WARNING: --allow-stale-data bypasses the refresh-to-PMTiles guard.');
   }
-  const localPreviewDir = process.env.ATLAS_LOCAL_PREVIEW_DIR
-    ? path.resolve(process.env.ATLAS_LOCAL_PREVIEW_DIR)
-    : null;
-  if (dryRun) {
-    console.log('Dry run: building PMTiles locally without uploading to R2.');
-  }
-  // One ID stamps the tiles and every agency snapshot of this build, so
-  // publish-data-release can prove they were built together.
-  const releaseId = `${dryRun ? 'local' : 'release'}-${Date.now().toString(36)}`;
+}
+
+/** CIV-6457: the agencies this build reads (every one, or the --only-slug sample of a dry run). */
+function selectAgencies(dryRun: boolean): { onlySlugs: string[]; agencies: any[] } {
   console.log(`Loading agency index from public/data/index.json...`);
   const index = JSON.parse(fs.readFileSync('public/data/index.json', 'utf-8')) as { agencies: any[] };
   // Local sample builds: `--dry-run --only-slug ttc --only-slug yrt` builds tiles for just those
@@ -125,21 +121,187 @@ async function main() {
     : index.agencies || [];
   
   console.log(`Found ${agencies.length} agencies to process.`);
-  // CIV-522: a rebuild's agency files sit under its run prefix until the release is public. Those
-  // agencies are read from there, and a staged file that cannot be read fails the build: falling
-  // back to the top-level copy would ship the last release's data under this release's stamp.
-  const sourcePrefix = parseRunPrefixArg(process.argv.slice(2), '--source-prefix');
-  const staged = sourcePrefix
-    ? stagedAgencySlugs(await r2List(`${sourcePrefix}/`), sourcePrefix, agencies.map(agency => agency.slug))
-    : new Set<string>();
-  if (sourcePrefix) console.log(`Reading ${staged.size} agencies from ${sourcePrefix}/; the others from their published files.`);
+  return { onlySlugs, agencies };
+}
 
+/** CIV-6457: the build folder and its empty release-agencies folder. */
+function prepareBuildDirs(): { tmpDir: string; releaseAgencyDir: string } {
   const tmpDir = path.resolve('tmp/geojson-build');
   fs.mkdirSync(tmpDir, { recursive: true });
   const releaseAgencyDir = path.join(tmpDir, 'release-agencies');
   fs.rmSync(releaseAgencyDir, { recursive: true, force: true });
   fs.mkdirSync(releaseAgencyDir, { recursive: true });
+  return { tmpDir, releaseAgencyDir };
+}
 
+interface AgencyReadContext {
+  staged: Set<string>;
+  sourcePrefix: string | null | undefined;
+  localPreviewDir: string | null;
+  releaseId: string;
+  releaseAgencyDir: string;
+  routesByAgency: Feature[][];
+  stopsByAgency: Feature[][];
+  failedRouteFetches: string[];
+}
+
+/** CIV-6457: one agency's files: copied into the release (stamped) and its route and stop features kept in its own slot. */
+async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyReadContext): Promise<void> {
+  const { staged, sourcePrefix, localPreviewDir, releaseId, releaseAgencyDir, routesByAgency, stopsByAgency, failedRouteFetches } = ctx;
+  const slug = agency.slug;
+  // Some valid feeds do not publish feed_end_date, so refresh records an empty
+  // lastFeedExpiry even though it has published the agency artifacts. Use the
+  // refresh marker as the second signal instead of treating an empty expiry as
+  // proof that there is nothing to include.
+  if (!isBuiltIntoTiles(agency)) {
+    console.log(`Skipping ${slug}: not production-visible or has no published refresh marker.`);
+    return;
+  }
+  const arts = getAgencyArtifactUrls(slug);
+  const isStaged = staged.has(slug);
+  const stagedUrl = (suffix: string) => r2PublicUrl(`${sourcePrefix}/${slug}${suffix}.json`);
+  const url = isStaged ? stagedUrl('') : agency.url || arts.url;
+  const stopsUrl = isStaged ? stagedUrl('-stops') : agency.stopsUrl || arts.stopsUrl;
+  const corridorsUrl = isStaged ? stagedUrl('-corridors') : agency.corridorsUrl || arts.corridorsUrl;
+  const sectionsUrl = isStaged ? stagedUrl('-sections') : arts.sectionsUrl;
+  const stopEdgesUrl = isStaged ? stagedUrl('-stop-edges') : arts.stopEdgesUrl;
+  const stretchesUrl = isStaged ? stagedUrl(STRETCHES_SUFFIX) : arts.stretchesUrl;
+  const missingStaged = (fileUrl: string) => { if (isStaged) failedRouteFetches.push(`${slug}: ${fileUrl} (staged)`); };
+  console.log(`Processing agency: ${slug}...`);
+
+  // 1. Routes
+  if (url) {
+    const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}.json`) : null;
+    const data = localPath && fs.existsSync(localPath)
+      ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as FeatureCollection
+      : await fetchJson(url, 5);
+    if (data && data.features) {
+      assertRouteArtifactSchema(data, `${slug}.json`);
+      (data as unknown as Record<string, unknown>)[RELEASE_STAMP_FIELD] = releaseId;
+      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}.json`), JSON.stringify(data));
+      // CIV-5061: the same file split by day type, so the home page's first view reads one day (agencyDayFiles.ts).
+      const split = splitAgencyDays(data as unknown as Parameters<typeof splitAgencyDays>[0]);
+      fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, 'shared')), JSON.stringify(split.shared));
+      for (const day of DAY_TYPES) fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, day)), JSON.stringify(split.days[day]));
+      routesByAgency[agencyIndex].push(...prepareAgencyRouteFeaturesForTiles(data.features, slug));
+    } else if (!data) {
+      if (isStaged) {
+        missingStaged(url);
+      } else if (agency.pmtilesPending) {
+        console.warn(`  Skipping ${slug}: marked "pmtilesPending" (no route data published yet — excluded from fail-closed check, not from the map once it is).`);
+      } else {
+        failedRouteFetches.push(`${slug}: ${url}`);
+      }
+    }
+  }
+
+  // 2. Stops
+  if (stopsUrl) {
+    const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-stops.json`) : null;
+    const data = localPath && fs.existsSync(localPath)
+      ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as FeatureCollection
+      : await fetchJson(stopsUrl);
+    if (data) {
+      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stops.json`), JSON.stringify(data));
+      let stopFeatures: any[] = [];
+      if (data.features) {
+        // Old GeoJSON format
+        stopFeatures = data.features;
+      } else if (typeof data === 'object') {
+        // New compact index format: Record<stopId, {name, lat, lon}>
+        stopFeatures = Object.entries(data).map(([stopId, s]: [string, any]) => ({
+          type: 'Feature',
+          properties: { stopId, name: s.name || '', agencySlug: slug },
+          geometry: { type: 'Point', coordinates: [parseFloat(s.lon), parseFloat(s.lat)] }
+        }));
+      }
+      stopFeatures.forEach(f => {
+        f.properties = f.properties || {};
+        f.properties.agencySlug = slug;
+        if (Array.isArray(f.properties.routes)) {
+          f.properties.routes = f.properties.routes.join(',');
+        }
+        stopsByAgency[agencyIndex].push(f);
+      });
+    } else {
+      missingStaged(stopsUrl);
+    }
+  }
+
+  // 3. Corridors: published with the release for the agency JSON, but no longer drawn from tiles
+  // (nothing reads a corridors tile layer), so they are not collected for the tile build.
+  if (corridorsUrl) {
+    const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-corridors.json`) : null;
+    const data = localPath && fs.existsSync(localPath)
+      ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as FeatureCollection
+      : await fetchJson(corridorsUrl);
+    if (data && data.features) {
+      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-corridors.json`), JSON.stringify(data));
+    } else {
+      missingStaged(corridorsUrl);
+    }
+  }
+
+  // 4. Sections (CIV-321): the beta section colours' fields, kept out of the route file. An agency
+  // not processed since then has none, and gets an empty one; stamped like the route file so publish
+  // can check it.
+  {
+    const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-sections.json`) : null;
+    const data = localPath && fs.existsSync(localPath)
+      ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as Record<string, unknown>
+      : await fetchJson(sectionsUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
+    if (data && data.sections) {
+      data[RELEASE_STAMP_FIELD] = releaseId;
+      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-sections.json`), JSON.stringify(data));
+    } else if (!data) {
+      missingStaged(sectionsUrl);
+      // No sections file published yet: the release still carries an empty one (#1192).
+      if (!isStaged) {
+        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-sections.json`), JSON.stringify({ ...emptyAgencySections(), [RELEASE_STAMP_FIELD]: releaseId }));
+      }
+    }
+  }
+
+  // 5. Stop edges (CIV-4437): each row's per-stop first / last / count, fetched when a stop card opens. Stamped like the
+  // sections file; an agency not processed since then gets an empty one, so the app and the MCP never request a file the
+  // release lacks (the readers use the rows' own times).
+  {
+    const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-stop-edges.json`) : null;
+    const data = localPath && fs.existsSync(localPath)
+      ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as Record<string, unknown>
+      : await fetchJson(stopEdgesUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
+    if (data && data.edges) {
+      data[RELEASE_STAMP_FIELD] = releaseId;
+      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stop-edges.json`), JSON.stringify(data));
+    } else if (!data) {
+      missingStaged(stopEdgesUrl);
+      if (!isStaged) {
+        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stop-edges.json`), JSON.stringify({ ...emptyAgencyStopEdges(), [RELEASE_STAMP_FIELD]: releaseId }));
+      }
+    }
+  }
+
+  // 6. Stretches (CIV-1092): the "Combine shared stretches" lines of every day type, stamped like the stop edges. An agency
+  // not processed since then gets an empty collection, so the app never requests a file the release lacks.
+  {
+    const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}${STRETCHES_SUFFIX}.json`) : null;
+    const data = localPath && fs.existsSync(localPath)
+      ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as Record<string, unknown>
+      : await fetchJson(stretchesUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
+    if (data && data.features) {
+      data[RELEASE_STAMP_FIELD] = releaseId;
+      fs.writeFileSync(path.join(releaseAgencyDir, `${slug}${STRETCHES_SUFFIX}.json`), JSON.stringify(data));
+    } else if (!data) {
+      missingStaged(stretchesUrl);
+      if (!isStaged) {
+        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}${STRETCHES_SUFFIX}.json`), JSON.stringify({ type: 'FeatureCollection', features: [], [RELEASE_STAMP_FIELD]: releaseId }));
+      }
+    }
+  }
+}
+
+/** CIV-6457: every agency's files read (six at a time), merged in the agency list's order, and the stops grouped. */
+async function collectAgencyFeatures(agencies: any[], read: Omit<AgencyReadContext, 'routesByAgency' | 'stopsByAgency' | 'failedRouteFetches'>): Promise<{ allRoutes: Feature[]; allStops: Feature[] }> {
   const allRoutes: Feature[] = [];
   const allStops: Feature[] = [];
   // CIV-5690: each agency's features are kept in its own slot and merged in the agency list's order after the
@@ -149,158 +311,7 @@ async function main() {
   const stopsByAgency: Feature[][] = agencies.map(() => []);
   const failedRouteFetches: string[] = [];
 
-  const downloadTasks = agencies.map((agency, agencyIndex) => async () => {
-    const slug = agency.slug;
-    // Some valid feeds do not publish feed_end_date, so refresh records an empty
-    // lastFeedExpiry even though it has published the agency artifacts. Use the
-    // refresh marker as the second signal instead of treating an empty expiry as
-    // proof that there is nothing to include.
-    if (!isBuiltIntoTiles(agency)) {
-      console.log(`Skipping ${slug}: not production-visible or has no published refresh marker.`);
-      return;
-    }
-    const arts = getAgencyArtifactUrls(slug);
-    const isStaged = staged.has(slug);
-    const stagedUrl = (suffix: string) => r2PublicUrl(`${sourcePrefix}/${slug}${suffix}.json`);
-    const url = isStaged ? stagedUrl('') : agency.url || arts.url;
-    const stopsUrl = isStaged ? stagedUrl('-stops') : agency.stopsUrl || arts.stopsUrl;
-    const corridorsUrl = isStaged ? stagedUrl('-corridors') : agency.corridorsUrl || arts.corridorsUrl;
-    const sectionsUrl = isStaged ? stagedUrl('-sections') : arts.sectionsUrl;
-    const stopEdgesUrl = isStaged ? stagedUrl('-stop-edges') : arts.stopEdgesUrl;
-    const stretchesUrl = isStaged ? stagedUrl(STRETCHES_SUFFIX) : arts.stretchesUrl;
-    const missingStaged = (fileUrl: string) => { if (isStaged) failedRouteFetches.push(`${slug}: ${fileUrl} (staged)`); };
-    console.log(`Processing agency: ${slug}...`);
-
-    // 1. Routes
-    if (url) {
-      const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}.json`) : null;
-      const data = localPath && fs.existsSync(localPath)
-        ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as FeatureCollection
-        : await fetchJson(url, 5);
-      if (data && data.features) {
-        assertRouteArtifactSchema(data, `${slug}.json`);
-        (data as unknown as Record<string, unknown>)[RELEASE_STAMP_FIELD] = releaseId;
-        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}.json`), JSON.stringify(data));
-        // CIV-5061: the same file split by day type, so the home page's first view reads one day (agencyDayFiles.ts).
-        const split = splitAgencyDays(data as unknown as Parameters<typeof splitAgencyDays>[0]);
-        fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, 'shared')), JSON.stringify(split.shared));
-        for (const day of DAY_TYPES) fs.writeFileSync(path.join(releaseAgencyDir, agencyDayFileName(slug, day)), JSON.stringify(split.days[day]));
-        routesByAgency[agencyIndex].push(...prepareAgencyRouteFeaturesForTiles(data.features, slug));
-      } else if (!data) {
-        if (isStaged) {
-          missingStaged(url);
-        } else if (agency.pmtilesPending) {
-          console.warn(`  Skipping ${slug}: marked "pmtilesPending" (no route data published yet — excluded from fail-closed check, not from the map once it is).`);
-        } else {
-          failedRouteFetches.push(`${slug}: ${url}`);
-        }
-      }
-    }
-
-    // 2. Stops
-    if (stopsUrl) {
-      const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-stops.json`) : null;
-      const data = localPath && fs.existsSync(localPath)
-        ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as FeatureCollection
-        : await fetchJson(stopsUrl);
-      if (data) {
-        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stops.json`), JSON.stringify(data));
-        let stopFeatures: any[] = [];
-        if (data.features) {
-          // Old GeoJSON format
-          stopFeatures = data.features;
-        } else if (typeof data === 'object') {
-          // New compact index format: Record<stopId, {name, lat, lon}>
-          stopFeatures = Object.entries(data).map(([stopId, s]: [string, any]) => ({
-            type: 'Feature',
-            properties: { stopId, name: s.name || '', agencySlug: slug },
-            geometry: { type: 'Point', coordinates: [parseFloat(s.lon), parseFloat(s.lat)] }
-          }));
-        }
-        stopFeatures.forEach(f => {
-          f.properties = f.properties || {};
-          f.properties.agencySlug = slug;
-          if (Array.isArray(f.properties.routes)) {
-            f.properties.routes = f.properties.routes.join(',');
-          }
-          stopsByAgency[agencyIndex].push(f);
-        });
-      } else {
-        missingStaged(stopsUrl);
-      }
-    }
-
-    // 3. Corridors: published with the release for the agency JSON, but no longer drawn from tiles
-    // (nothing reads a corridors tile layer), so they are not collected for the tile build.
-    if (corridorsUrl) {
-      const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-corridors.json`) : null;
-      const data = localPath && fs.existsSync(localPath)
-        ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as FeatureCollection
-        : await fetchJson(corridorsUrl);
-      if (data && data.features) {
-        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-corridors.json`), JSON.stringify(data));
-      } else {
-        missingStaged(corridorsUrl);
-      }
-    }
-
-    // 4. Sections (CIV-321): the beta section colours' fields, kept out of the route file. An agency
-    // not processed since then has none, and gets an empty one; stamped like the route file so publish
-    // can check it.
-    {
-      const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-sections.json`) : null;
-      const data = localPath && fs.existsSync(localPath)
-        ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as Record<string, unknown>
-        : await fetchJson(sectionsUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
-      if (data && data.sections) {
-        data[RELEASE_STAMP_FIELD] = releaseId;
-        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-sections.json`), JSON.stringify(data));
-      } else if (!data) {
-        missingStaged(sectionsUrl);
-        // No sections file published yet: the release still carries an empty one (#1192).
-        if (!isStaged) {
-          fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-sections.json`), JSON.stringify({ ...emptyAgencySections(), [RELEASE_STAMP_FIELD]: releaseId }));
-        }
-      }
-    }
-
-    // 5. Stop edges (CIV-4437): each row's per-stop first / last / count, fetched when a stop card opens. Stamped like the
-    // sections file; an agency not processed since then gets an empty one, so the app and the MCP never request a file the
-    // release lacks (the readers use the rows' own times).
-    {
-      const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}-stop-edges.json`) : null;
-      const data = localPath && fs.existsSync(localPath)
-        ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as Record<string, unknown>
-        : await fetchJson(stopEdgesUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
-      if (data && data.edges) {
-        data[RELEASE_STAMP_FIELD] = releaseId;
-        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stop-edges.json`), JSON.stringify(data));
-      } else if (!data) {
-        missingStaged(stopEdgesUrl);
-        if (!isStaged) {
-          fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stop-edges.json`), JSON.stringify({ ...emptyAgencyStopEdges(), [RELEASE_STAMP_FIELD]: releaseId }));
-        }
-      }
-    }
-
-    // 6. Stretches (CIV-1092): the "Combine shared stretches" lines of every day type, stamped like the stop edges. An agency
-    // not processed since then gets an empty collection, so the app never requests a file the release lacks.
-    {
-      const localPath = localPreviewDir ? path.join(localPreviewDir, slug, `${slug}${STRETCHES_SUFFIX}.json`) : null;
-      const data = localPath && fs.existsSync(localPath)
-        ? JSON.parse(fs.readFileSync(localPath, 'utf8')) as Record<string, unknown>
-        : await fetchJson(stretchesUrl, 5, !isStaged) as unknown as Record<string, unknown> | null;
-      if (data && data.features) {
-        data[RELEASE_STAMP_FIELD] = releaseId;
-        fs.writeFileSync(path.join(releaseAgencyDir, `${slug}${STRETCHES_SUFFIX}.json`), JSON.stringify(data));
-      } else if (!data) {
-        missingStaged(stretchesUrl);
-        if (!isStaged) {
-          fs.writeFileSync(path.join(releaseAgencyDir, `${slug}${STRETCHES_SUFFIX}.json`), JSON.stringify({ type: 'FeatureCollection', features: [], [RELEASE_STAMP_FIELD]: releaseId }));
-        }
-      }
-    }
-  });
+  const downloadTasks = agencies.map((agency, agencyIndex) => () => readAgencyFiles(agency, agencyIndex, { ...read, routesByAgency, stopsByAgency, failedRouteFetches }));
 
   // R2 can return 429s when all agency artifacts are fetched at once. Keep
   // this deliberately below the verification command's concurrency and fail
@@ -327,7 +338,11 @@ async function main() {
     const groups = runStopClustering(allStops);
     console.log(`Stop groups: ${groups} for ${allStops.length} stops.`);
   }
+  return { allRoutes, allStops };
+}
 
+/** CIV-6457: the merged layers written, built with tippecanoe and joined into atlas.pmtiles, plus the overview archive. */
+async function buildTileArchives(tmpDir: string, allRoutes: Feature[], allStops: Feature[], releaseId: string): Promise<{ pmtilesPath: string; overviewRoutesPm: string; overviewPmtilesPath: string }> {
   // No per-feature minimum zoom (#1250): the one written here as a property was never read by
   // tippecanoe, and the zoomed-out map hides slower routes with the runtime zoom rule
   // (MAP_ZOOM_HEADWAY_STEPS), which follows the chosen period and the filter's own number.
@@ -374,7 +389,11 @@ async function main() {
   console.log(`atlas.pmtiles size: ${(size/1024/1024).toFixed(1)} MB`);
   const overviewSize = fs.statSync(overviewRoutesPm).size;
   console.log(`atlas-overview.pmtiles size: ${(overviewSize/1024/1024).toFixed(1)} MB`);
+  return { pmtilesPath, overviewRoutesPm, overviewPmtilesPath };
+}
 
+/** CIV-6457: the full-coverage check on the local archive (a --only-slug sample skips it). */
+function verifyLocalCoverage(onlySlugs: string[], pmtilesPath: string, releaseAgencyDir: string): void {
   // Verify the complete archive locally before uploading it. The same check
   // over R2 requires tens of thousands of range requests and can fail because
   // of transient object-store/network errors, even when the archive is sound.
@@ -387,38 +406,45 @@ async function main() {
   } else {
     console.log('Sample build: skipping the full-coverage check.');
   }
+}
 
-  // Route and stop names for every agency, so search finds agencies the map has not loaded (CIV-1048).
-  const releasePrefix = `atlas/releases/${releaseId}`;
-  const search = planSearchIndex(readReleaseAgencies(releaseAgencyDir), releasePrefix);
-  console.log(`Search index: ${search.stats.routes} routes, ${search.stats.splits} stop splits in ${search.stats.pages} pages.`);
+type SearchPlan = ReturnType<typeof planSearchIndex>;
 
-  if (dryRun) {
-    const searchDir = path.resolve('tmp/search-index');
-    fs.rmSync(searchDir, { recursive: true, force: true });
-    for (const f of search.files) {
-      fs.mkdirSync(path.dirname(path.join(searchDir, f.key)), { recursive: true });
-      fs.writeFileSync(path.join(searchDir, f.key), f.body);
-    }
-    console.log(`Dry run search index: ${searchDir}`);
-    console.log(`Dry run complete: ${pmtilesPath}`);
-    fs.copyFileSync(overviewRoutesPm, overviewPmtilesPath);
-    fs.writeFileSync(
-      path.resolve('tmp/atlas-preview-manifest.json'),
-      JSON.stringify({
-        releaseId,
-        routeArtifactSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION,
-        tileRulesVersion: TILE_RULES_VERSION,
-        pmtilesKey: 'atlas.pmtiles',
-        overviewPmtilesKey: 'atlas-overview.pmtiles',
-        agencyPrefix: 'atlas/preview-agencies',
-        agencyDayFiles: AGENCY_DAY_FILES_VERSION,
-        generatedAt: new Date().toISOString(),
-      }, null, 2),
-    );
-    console.log(`Dry run overview complete: ${overviewPmtilesPath}`);
-    return;
+/** CIV-6457: a dry run leaves the search index, the overview archive and a preview manifest in tmp/. */
+async function writeDryRunRelease(search: SearchPlan, releaseId: string, pmtilesPath: string, overviewRoutesPm: string, overviewPmtilesPath: string, releaseAgencyDir: string): Promise<void> {
+  const searchDir = path.resolve('tmp/search-index');
+  fs.rmSync(searchDir, { recursive: true, force: true });
+  for (const f of search.files) {
+    fs.mkdirSync(path.dirname(path.join(searchDir, f.key)), { recursive: true });
+    fs.writeFileSync(path.join(searchDir, f.key), f.body);
   }
+  console.log(`Dry run search index: ${searchDir}`);
+  // CIV-6370: what the real upload would write, so a dry run can measure the R2 writes a release costs.
+  const agencyFiles = fs.readdirSync(releaseAgencyDir).length;
+  console.log(`Dry run R2 writes: ${agencyFiles} agency files + 2 tile archives + 1 manifest + up to ${search.files.length} search files (those not already in R2).`);
+  // Phase 2: what ATLAS_AGENCY_REUSE=1 would upload instead (reads only; measured whether the switch is on or not).
+  const reusePlan = await agencyReusePlanFor(releaseAgencyDir);
+  if (reusePlan) console.log(`Dry run with agency reuse: ${reusePlan.send.length} agency files to upload; ${Object.keys(reusePlan.reuse).length} agencies (${reusePlan.kept} files) taken from earlier releases.`);
+  console.log(`Dry run complete: ${pmtilesPath}`);
+  fs.copyFileSync(overviewRoutesPm, overviewPmtilesPath);
+  fs.writeFileSync(
+    path.resolve('tmp/atlas-preview-manifest.json'),
+    JSON.stringify({
+      releaseId,
+      routeArtifactSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION,
+      tileRulesVersion: TILE_RULES_VERSION,
+      pmtilesKey: 'atlas.pmtiles',
+      overviewPmtilesKey: 'atlas-overview.pmtiles',
+      agencyPrefix: 'atlas/preview-agencies',
+      agencyDayFiles: AGENCY_DAY_FILES_VERSION,
+      generatedAt: new Date().toISOString(),
+    }, null, 2),
+  );
+  console.log(`Dry run overview complete: ${overviewPmtilesPath}`);
+}
+
+/** CIV-6457: the immutable release uploaded (archives, agency files, search index, manifest); the pointer is not moved. */
+async function uploadRelease(search: SearchPlan, releaseId: string, releasePrefix: string, sourcePrefix: string | null | undefined, pmtilesPath: string, overviewRoutesPm: string, releaseAgencyDir: string): Promise<void> {
 
   const agencyPrefix = `${releasePrefix}/agencies`;
   const releaseManifest = {
@@ -441,7 +467,15 @@ async function main() {
   // tile ranges loaded straight from the data domain (#840).
   await r2PutFile(releaseManifest.pmtilesKey, pmtilesPath, 'application/octet-stream', { cacheControl: IMMUTABLE_CACHE_CONTROL });
   await r2PutFile(releaseManifest.overviewPmtilesKey, overviewRoutesPm, 'application/octet-stream', { cacheControl: IMMUTABLE_CACHE_CONTROL });
-  const releaseFiles = fs.readdirSync(releaseAgencyDir).map(filename => ({
+  // CIV-6370 phase 2: with ATLAS_AGENCY_REUSE=1, agencies whose files match where the live release serves them (stamp left
+  // out) are not uploaded; the manifest names their holder. Off, or when the plan can't be made, every file is uploaded.
+  const reusePlan = agencyReuseEnabled(process.env.ATLAS_AGENCY_REUSE) ? await agencyReusePlanFor(releaseAgencyDir) : null;
+  if (reusePlan && Object.keys(reusePlan.reuse).length) {
+    (releaseManifest as typeof releaseManifest & { agencyReuse?: Record<string, string> }).agencyReuse = reusePlan.reuse;
+    console.log(`Agency reuse: uploading ${reusePlan.send.length} agency files; ${Object.keys(reusePlan.reuse).length} agencies (${reusePlan.kept} files) taken from earlier releases.`);
+  }
+  const sendNames = reusePlan && Object.keys(reusePlan.reuse).length ? reusePlan.send : fs.readdirSync(releaseAgencyDir);
+  const releaseFiles = sendNames.map(filename => ({
     filename,
     path: path.join(releaseAgencyDir, filename),
   }));
@@ -467,11 +501,75 @@ async function main() {
   );
   consumeDataRefreshMarker();
   console.log(`Immutable release uploaded: ${releaseId}. Run coverage verification, then publish the pointer.`);
+}
+
+async function main() {
+  assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--allow-stale-data': 'flag', '--only-slug': 'value', '--source-prefix': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
+  const dryRun = process.argv.includes('--dry-run');
+  const allowStaleData = process.argv.includes('--allow-stale-data');
+  checkRefreshHandoff(dryRun, allowStaleData);
+  const localPreviewDir = process.env.ATLAS_LOCAL_PREVIEW_DIR
+    ? path.resolve(process.env.ATLAS_LOCAL_PREVIEW_DIR)
+    : null;
+  if (dryRun) {
+    console.log('Dry run: building PMTiles locally without uploading to R2.');
+  }
+  // One ID stamps the tiles and every agency snapshot of this build, so
+  // publish-data-release can prove they were built together.
+  const releaseId = `${dryRun ? 'local' : 'release'}-${Date.now().toString(36)}`;
+  const { onlySlugs, agencies } = selectAgencies(dryRun);
+  // CIV-522: a rebuild's agency files sit under its run prefix until the release is public. Those
+  // agencies are read from there, and a staged file that cannot be read fails the build: falling
+  // back to the top-level copy would ship the last release's data under this release's stamp.
+  const sourcePrefix = parseRunPrefixArg(process.argv.slice(2), '--source-prefix');
+  const staged = sourcePrefix
+    ? stagedAgencySlugs(await r2List(`${sourcePrefix}/`), sourcePrefix, agencies.map(agency => agency.slug))
+    : new Set<string>();
+  if (sourcePrefix) console.log(`Reading ${staged.size} agencies from ${sourcePrefix}/; the others from their published files.`);
+
+  const { tmpDir, releaseAgencyDir } = prepareBuildDirs();
+  const { allRoutes, allStops } = await collectAgencyFeatures(agencies, { staged, sourcePrefix, localPreviewDir, releaseId, releaseAgencyDir });
+  const { pmtilesPath, overviewRoutesPm, overviewPmtilesPath } = await buildTileArchives(tmpDir, allRoutes, allStops, releaseId);
+  verifyLocalCoverage(onlySlugs, pmtilesPath, releaseAgencyDir);
+
+  // Route and stop names for every agency, so search finds agencies the map has not loaded (CIV-1048).
+  const releasePrefix = `atlas/releases/${releaseId}`;
+  const search = planSearchIndex(readReleaseAgencies(releaseAgencyDir), releasePrefix);
+  console.log(`Search index: ${search.stats.routes} routes, ${search.stats.splits} stop splits in ${search.stats.pages} pages.`);
+
+  if (dryRun) {
+    await writeDryRunRelease(search, releaseId, pmtilesPath, overviewRoutesPm, overviewPmtilesPath, releaseAgencyDir);
+    return;
+  }
+  await uploadRelease(search, releaseId, releasePrefix, sourcePrefix, pmtilesPath, overviewRoutesPm, releaseAgencyDir);
 
   // Cleanup
   console.log(`Cleaning up temporary files...`);
   fs.rmSync(tmpDir, { recursive: true, force: true });
   console.log('Build complete!');
+}
+
+/**
+ * CIV-6370 phase 2: the agency reuse plan for this build's agencies/ folder against the live pointer, or null (with a
+ * warning) when the pointer or the comparison can't be read, so the build uploads everything as before.
+ */
+async function agencyReusePlanFor(releaseAgencyDir: string): Promise<AgencyReusePlan | null> {
+  try {
+    const raw = await r2Get(RELEASE_POINTER_KEY);
+    const pointer = raw ? JSON.parse(raw) as Partial<AgencyFilePointer> : null;
+    if (!pointer?.releaseId || !pointer.agencyPrefix) { console.warn('Agency reuse: no live pointer to compare with; uploading every agency file.'); return null; }
+    const bad = agencyReuseError(pointer);
+    if (bad) { console.warn(`Agency reuse: the live pointer's ${bad} Uploading every agency file.`); return null; }
+    const built = new Map(fs.readdirSync(releaseAgencyDir).map(name => [name, () => fs.readFileSync(path.join(releaseAgencyDir, name), 'utf8')] as const));
+    return await planAgencyReuse(built, pointer as AgencyFilePointer, {
+      list: async prefix => (await r2List(`${prefix}/`)).map(key => key.slice(prefix.length + 1)).filter(name => !name.includes('/')),
+      get: r2Get,
+      runWithConcurrency,
+    });
+  } catch (err) {
+    console.warn(`Agency reuse: could not compare with the live release (${err instanceof Error ? err.message : err}); uploading every agency file.`);
+    return null;
+  }
 }
 
 if (process.argv[1] && (process.argv[1].endsWith('build-pmtiles.ts') || process.argv[1].endsWith('build-pmtiles.js'))) {

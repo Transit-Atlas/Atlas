@@ -81,6 +81,22 @@ describe('CIV-3866 Studio Live watch', () => {
     expect(r.body).not.toMatch(/halifax|yrt|spokane/i);
   });
 
+  // CIV-6490: the issue is in the private Atlas-Internal repo, so it names each agency behind a count (#1554 needed a trace).
+  it('names each agency behind the counts in the issue body when given its names', () => {
+    const r = watchReport({ stale: 1, neverBuilt: 1, recording: 11, thin: 2, collapsed: 1, recorders: 9, day: '2026-12-10', namesKey: 'studio-live/watch/2026-12-11.json', names: {
+      stale: [{ slug: 'yrt', builtAt: '2026-12-08T09:50:00Z' }], neverBuilt: ['grt'],
+      thin: [{ slug: 'spokane', serviceDay: '2026-12-10', minutes: 401 }], listFailed: ['halifax'], collapsed: [{ slug: 'ttc', serviceDay: '2026-12-10' }],
+    } });
+    expect(r.body).toContain('- yrt: build 2+ days old (built 2026-12-08)');
+    expect(r.body).toContain('- grt: failed to build, and never built before');
+    expect(r.body).toContain('- spokane: thin recorder day 2026-12-10 (401 minutes recorded)');
+    expect(r.body).toContain('- halifax: recordings not readable');
+    expect(r.body).toContain('- ttc: trip-match rate fell under half its 7-day level on 2026-12-10');
+    expect(r.body).toContain('Details are in studio-live/watch/2026-12-11.json');
+    const clear = watchReport({ stale: 0, recording: 11, thin: 0, recorders: 9, day: '2026-12-10', names: { stale: [], neverBuilt: [], thin: [], collapsed: [], listFailed: [] } });
+    expect(clear.body).toContain('All clear.');
+  });
+
   // CIV-5463
   it('builds one health row per service day: minutes (0 when none) and the match share (null when unknown), oldest first', () => {
     const rows = healthRows(new Map([['2026-12-10', 1400], ['2026-12-08', 900]]), new Map([['2026-12-10', 0.97], ['2026-12-09', 0.95]]), '2026-12-10');

@@ -16,7 +16,7 @@ import { useLiveStatusList } from '../live/liveVehicles/useLiveStatusList';
 import { useFollowVehicle } from '../live/liveVehicles/useFollowVehicle';
 import { useLiveMapOverlay } from '../live/liveVehicles/useLiveMapOverlay';
 import { useSelectedRouteInfo } from '../live/liveVehicles/useSelectedRouteInfo';
-import type { VehicleCardFrom } from '../live/liveVehicles/vehicleCardBack';
+import { vehicleCardOpening, type VehicleCardFrom } from '../live/liveVehicles/vehicleCardBack';
 import type { FocusedVehicle, VehicleFly } from '../live/liveVehicles/types';
 
 const NO_VEHICLES: LiveVehicle[] = [];
@@ -110,9 +110,10 @@ export function useStudioLiveVehicles(slug: string, route: string | null, setRou
     const here = now.shortName === v.routeShortName;
     setVehiclePick(null);
     if (!here) now.setRoute(findLiveRouteRow(now.rows, v.routeShortName)?.route ?? v.routeShortName);
-    setOpened({ slug: now.slug, routeShortName: v.routeShortName, id: v.id, from: here ? 'route' : 'map' });
-    setVehicleFly({ lat: v.lat, lon: v.lon, ts: Date.now() });
-    setFocusedVehicle({ id: v.id, lat: v.lat, lon: v.lon, ts: Date.now() });
+    const open = vehicleCardOpening(v, here);
+    setOpened({ slug: now.slug, routeShortName: v.routeShortName, id: v.id, from: open.from });
+    setVehicleFly(open.fly);
+    setFocusedVehicle(open.focus);
   }, []);
   // The open destination belongs to its route: another route, or none, closes it; a vehicle's card keeps it for the way back.
   const [openedRow, setRow] = useState<{ route: string; key: string } | null>(null);

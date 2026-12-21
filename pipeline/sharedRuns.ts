@@ -67,17 +67,24 @@ function withMinimum(
     && runLengthKm(aStops, from, to, stopsById) >= minimum.minKm);
 }
 
-/** Qualifying shared runs of `a` against `b`, after the minimum-length guard. `aStops` are the real stop ids of `a` (for distance) when `a` holds station keys. */
-export function qualifyingSharedRuns(
-  a: readonly string[],
-  b: readonly string[],
-  stopsById: ReadonlyMap<string, { lat: number; lon: number }>,
-  aStops: readonly string[] = a,
-  /** The size minimum for pooling: 5 stops / 1 km. ATLAS_PIECES_BY_TRIPS does not move it (it decides piece boundaries, not whose departures a stop merges). */
-  minimum: PieceMinimum = LEGACY_PIECE_MINIMUM,
-): Array<[number, number]> {
-  return withMinimum(alignedSharedRuns(a, b), a, aStops, stopsById, minimum);
+/**
+ * A shared-runs finder with the minimum-length guard after it. `aStops` are the real stop ids of `a` (for
+ * distance) when `a` holds station keys. `minimum` is 5 stops / 1 km by default, and ATLAS_PIECES_BY_TRIPS does not
+ * move it: it decides piece boundaries, not whose departures a stop merges, and CIV-850's express guard is a guard,
+ * not a piece boundary.
+ */
+function guardedRuns(runsOf: (a: readonly string[], b: readonly string[]) => Array<[number, number]>) {
+  return (
+    a: readonly string[],
+    b: readonly string[],
+    stopsById: ReadonlyMap<string, { lat: number; lon: number }>,
+    aStops: readonly string[] = a,
+    minimum: PieceMinimum = LEGACY_PIECE_MINIMUM,
+  ): Array<[number, number]> => withMinimum(runsOf(a, b), a, aStops, stopsById, minimum);
 }
+
+/** Qualifying shared runs of `a` against `b`, after the minimum-length guard (the size minimum for pooling). */
+export const qualifyingSharedRuns = guardedRuns(alignedSharedRuns);
 
 /**
  * CIV-850: qualifying runs of `a` that serve every stop of `b` between their ends, in order: each
@@ -86,13 +93,4 @@ export function qualifyingSharedRuns(
  * needs the order; here it breaks at every skipped stop, so a rush-hour express never reads the
  * local's frequency (only runs of PIECE_PARAMS.minStops consecutive common stops remain).
  */
-export function contiguousSharedRuns(
-  a: readonly string[],
-  b: readonly string[],
-  stopsById: ReadonlyMap<string, { lat: number; lon: number }>,
-  aStops: readonly string[] = a,
-  /** CIV-850's express guard keeps 5 stops / 1 km under B4: it is a guard, not a piece boundary. */
-  minimum: PieceMinimum = LEGACY_PIECE_MINIMUM,
-): Array<[number, number]> {
-  return withMinimum(sharedRuns(a, b, (bi, prevB) => bi === prevB + 1), a, aStops, stopsById, minimum);
-}
+export const contiguousSharedRuns = guardedRuns((a, b) => sharedRuns(a, b, (bi, prevB) => bi === prevB + 1));

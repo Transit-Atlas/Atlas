@@ -37,6 +37,7 @@ import {
   stopIdsByTrip,
   type ShapeShareReportRow,
 } from '../../pipeline/shapeShareCheck.js';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.js';
 
 type Obj = Record<string, any>;
 const argv = process.argv.slice(2);
@@ -78,7 +79,9 @@ async function main() {
   const pointer = await getJson(`${R2_PUBLIC_URL}/atlas/release.json`);
   const releaseId = one('--release') ?? pointer?.releaseId;
   if (!releaseId) throw new Error('No release id: pass --release or check atlas/release.json');
-  const prefix = releaseAgenciesPrefix(releaseId);
+  // CIV-6370: the release's manifest says which earlier release holds a reused agency.
+  const manifest = pointer?.releaseId === releaseId ? pointer : await getJson(`${R2_PUBLIC_URL}/atlas/releases/${releaseId}/manifest.json`);
+  const holder: AgencyFilePointer = { releaseId, agencyPrefix: releaseAgenciesPrefix(releaseId), agencyReuse: manifest?.agencyReuse };
   const generatedAt: string = pointer?.releaseId === releaseId ? pointer.generatedAt : new Date().toISOString();
   const anchor = serviceAnchor(generatedAt.slice(0, 10).replace(/-/g, ''));
 
@@ -91,7 +94,7 @@ async function main() {
   let checked = 0;
 
   for (const agency of agencies) {
-    const geo = await getJson(`${R2_PUBLIC_URL}/${prefix}/${agency.slug}.json`);
+    const geo = await getJson(`${R2_PUBLIC_URL}/${agencyFileKey(holder, agency.slug)}`);
     if (!geo?.features) continue;
     const rows = (geo.features as Obj[]).map(f => f.properties as Obj)
       .filter(p => p && !p.isCorridor && Array.isArray(p.stopOrder) && p.stopOrder.length > 1

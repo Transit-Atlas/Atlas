@@ -19,6 +19,7 @@ import { metresBetween, lonLatPoint } from '../../shared/geoDistance';
 import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY } from '../../shared/rules/paths';
 import { DAY_BIT, VISIT_FIELDS, splitTimetable, tripsBetween, type Timetable } from '../../shared/timetable';
 import { placeOfStop, stretchReading } from '../../pipeline/combinedStretches';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
 const base = (process.env.VITE_R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '');
 const get = async <T>(key: string): Promise<T> => { const r = await fetch(`${base}/${key}`); if (!r.ok) throw new Error(`${key}: ${r.status}`); return r.json() as Promise<T>; };
@@ -43,11 +44,11 @@ function skippers(t: Timetable, s: CombinedStretch, bit: number): number {
 }
 
 const [out, ...slugs] = process.argv.slice(2);
-const release = await get<{ agencyPrefix: string }>(RELEASE_POINTER_KEY);
+const release = await get<AgencyFilePointer>(RELEASE_POINTER_KEY);
 const report: Record<string, unknown> = {};
 for (const slug of slugs) {
   const t = await get<Timetable>(`atlas/${slug}-timetable.json`);
-  const lines = await get<{ features: RouteLineFeature[] }>(`${release.agencyPrefix.replace(/\/$/, '')}/${slug}.json`);
+  const lines = await get<{ features: RouteLineFeature[] }>(agencyFileKey(release, slug));
   const placeOf = placeOfStop(t);
   const perDay: Record<string, unknown> = {};
   for (const day of DAY_TYPES) {

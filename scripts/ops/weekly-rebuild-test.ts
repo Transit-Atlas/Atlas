@@ -13,6 +13,7 @@ import { RELEASE_POINTER_KEY, releaseAgenciesPrefix } from '../../shared/rules/p
 import { compareSides, readSide, type GateReport } from '../audit/compare-dry-runs';
 import { summarizeFeatures, type Summary } from '../audit/diff-period-figures';
 import { endedBefore, readResult, resultLine, weekSection, withWeek } from './weeklyRebuildTest';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
 const arg = (name: string) => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [changeDir, work, reportFile] = ['change', 'work', 'report'].map(name => {
@@ -25,7 +26,7 @@ const change = readSide(changeDir);
 const outcomes = (change.report as GateReport | null)?.agencies;
 if (!outcomes?.length || !change.agencies.size) throw new Error('The dry run left no report or no agency files, so there is nothing to compare.');
 
-const { releaseId } = JSON.parse(await r2Get(RELEASE_POINTER_KEY) ?? '{}') as { releaseId?: string };
+const { releaseId, agencyReuse } = JSON.parse(await r2Get(RELEASE_POINTER_KEY) ?? '{}') as Partial<AgencyFilePointer>;
 if (!releaseId) throw new Error(`${RELEASE_POINTER_KEY} names no release.`);
 const liveDir = join(work, 'live');
 mkdirSync(join(liveDir, 'agencies'), { recursive: true });
@@ -34,7 +35,7 @@ const slugs = [...change.agencies.keys()].sort();
 const missing: string[] = [];
 for (let i = 0; i < slugs.length; i += 8) {
   await Promise.all(slugs.slice(i, i + 8).map(async slug => {
-    const text = await r2Get(`${releaseAgenciesPrefix(releaseId)}/${slug}.json`);
+    const text = await r2Get(agencyFileKey({ releaseId, agencyPrefix: releaseAgenciesPrefix(releaseId), agencyReuse }, slug));
     if (!text) { missing.push(slug); return; }
     figures[slug] = summarizeFeatures((JSON.parse(text) as { features?: Parameters<typeof summarizeFeatures>[0] }).features ?? []);
     writeFileSync(join(liveDir, 'agencies', `${slug}.json`), text);

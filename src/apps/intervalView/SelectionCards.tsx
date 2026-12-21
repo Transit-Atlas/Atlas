@@ -1,10 +1,9 @@
 import React from 'react';
 import SelectionLoadPanel, { SelectionNoticePanel } from '../../components/Interval/SelectionLoadPanel';
-import type { TimePeriod, DayType } from '../../hooks/useIntervalStats';
 import { useNearbyRoutes } from '../../hooks/useNearbyRoutes';
 import { NearbyRoutesPanel } from '../../components/Interval/NearbyRoutesPanel';
 import { MapErrorsPanel } from '../../components/Interval/MapErrorsPill';
-import { AgencyCard } from '../../components/Interval/AgencyCard';
+import { AgencyCard, type AgencyCardFilters } from '../../components/Interval/AgencyCard';
 import type { Agency } from '../../App';
 import { searchOverlayHidesPanel } from '../../../shared/format';
 import { onDemandSelectionZoneId } from '../../utils/onDemandSelection';
@@ -18,12 +17,6 @@ export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day,
   showSelectionUi: boolean;
   agencies: Agency[];
   layers: Record<string, GeoJSON.FeatureCollection>;
-  day: DayType;
-  period: TimePeriod;
-  maxHeadway: number;
-  selectedModes: Set<number>;
-  hideSpan: boolean;
-  hideLimitedService: boolean;
   sidebarLeft: IntervalProps['sidebarLeft'];
   searchBarWidth: IntervalProps['searchBarWidth'];
   onInfoOpen: IntervalProps['onInfoOpen'];
@@ -58,7 +51,7 @@ export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day,
   isLoading: boolean;
   openNearYouRoute: (key: string | null) => void;
   userLocation: { lat: number; lon: number } | null;
-}) {
+} & AgencyCardFilters) {
   // CIV-2083: props a component gets the same way in two places, passed once.
   // The agency card's, in its on-demand and agency views.
   const agencyCardProps = { layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService, sidebarLeft, searchBarWidth, onInfoOpen, onClose: closeAgencyCard };

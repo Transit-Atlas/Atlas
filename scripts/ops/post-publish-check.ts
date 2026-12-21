@@ -24,6 +24,7 @@ import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema.js';
 import { GATE_DAYS, summarizeArtifact, type ArtifactSummary } from '../../pipeline/releaseDiff.js';
 import { RELEASE_STAMP_FIELD } from '../../pipeline/releaseGuard.js';
 import { arg } from '../lib/cliArg.js';
+import { agencyFileKey, agencyHolder, type AgencyFilePointer } from '../../shared/agencyReuse.js';
 
 const DEFAULT_SLUGS = ['cdta', 'mbta', 'mnr', 'stm', 'pvta', 'blacksburg', 'ttc', 'edmonton', 'calgary', 'septa', 'halifax', 'grt'];
 
@@ -89,15 +90,21 @@ for (const key of ['pmtilesKey', 'overviewPmtilesKey'] as const) {
 
 // 2. Sample agencies: served from the new release, not blank, same as pre-flight.
 const agencyPrefix = typeof release?.agencyPrefix === 'string' ? release.agencyPrefix.replace(/\/$/, '') : null;
+// CIV-6370: each agency where the release holds it (its agencyReuse), stamped by that holder.
+const pointer: AgencyFilePointer | null = agencyPrefix && releaseId
+  ? { releaseId, agencyPrefix, agencyReuse: release?.agencyReuse as AgencyFilePointer['agencyReuse'] }
+  : null;
 for (const slug of slugs.length ? slugs : DEFAULT_SLUGS) {
   const check = `agency ${slug}`;
-  if (!agencyPrefix || !releaseId) { record(check, 'FAIL', 'no release to read from'); continue; }
-  const live = await get(`${agencyPrefix}/${slug}.json`);
-  if (!live.text) { record(check, 'FAIL', `${agencyPrefix}/${slug}.json HTTP ${live.status}`); continue; }
+  if (!pointer) { record(check, 'FAIL', 'no release to read from'); continue; }
+  const key = agencyFileKey(pointer, slug);
+  const live = await get(key);
+  if (!live.text) { record(check, 'FAIL', `${key} HTTP ${live.status}`); continue; }
   let parsed: Record<string, unknown>;
   try { parsed = JSON.parse(live.text) as Record<string, unknown>; } catch { record(check, 'FAIL', 'not JSON'); continue; }
   const problems: string[] = [];
-  if (parsed[RELEASE_STAMP_FIELD] != null && parsed[RELEASE_STAMP_FIELD] !== releaseId) problems.push(`stamped ${String(parsed[RELEASE_STAMP_FIELD])}`);
+  const holder = agencyHolder(pointer, slug);
+  if (parsed[RELEASE_STAMP_FIELD] != null && parsed[RELEASE_STAMP_FIELD] !== holder) problems.push(`stamped ${String(parsed[RELEASE_STAMP_FIELD])}`);
   if (parsed.atlasSchemaVersion !== ROUTE_ARTIFACT_SCHEMA_VERSION) problems.push(`schema ${String(parsed.atlasSchemaVersion)}`);
   const liveSummary = summarizeArtifact(live.text, null);
   if (liveSummary.counts.routes === 0) problems.push('blank: no route lines');

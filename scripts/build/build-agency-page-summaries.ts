@@ -42,6 +42,7 @@ import { writeAgencyIndexAndCatalogs } from '../agencyIndexGeneration';
 import { fetchReleaseJson, getReleaseAgency, pruneReleaseCache, useCache } from './agencyPageRelease';
 import { agencyPageSummary } from './agencyPageSummary';
 import { identityFor, type CatalogAgency } from './agencyPageIdentity';
+import { type AgencyFilePointer } from '../../shared/agencyReuse';
 
 const OUT = 'shared/data/agency-pages.json';
 // Slugs with a page, small enough for the map bundle (the agency card links only to real pages).
@@ -122,7 +123,7 @@ async function main() {
     return;
   }
 
-  const release = await fetchReleaseJson<{ releaseId: string; generatedAt: string; agencyPrefix: string }>(`${base}/atlas/release.json?t=${Date.now()}`);
+  const release = await fetchReleaseJson<AgencyFilePointer & { generatedAt: string }>(`${base}/atlas/release.json?t=${Date.now()}`);
   pruneReleaseCache(release.releaseId);
   const prevBySlug = new Map((previous?.agencies ?? []).map(a => [a.slug, a]));
   const keep = new Map(only.size && previous ? previous.agencies.map(a => [a.slug, a]) : []);

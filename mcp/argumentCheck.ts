@@ -95,6 +95,7 @@ export const ARGUMENT_CONFLICTS: ReadonlyArray<{ tools?: readonly string[]; when
   { tools: ['list_agencies'], when: a => given(a.near) && ['query', 'region', 'country', 'include_parts'].some(k => given(a[k])), note: a => MCP_ANSWER_NOTES.conflictIgnored(['query', 'region', 'country', 'include_parts'].filter(k => given(a[k])), 'near lists the agencies near that place') },
   { tools: ['frequent_coverage'], when: a => given(a.city) && given(a.country), note: () => MCP_ANSWER_NOTES.conflictIgnored(['country'], 'a city is read with its own country') },
   { tools: ['on_demand_zones'], when: a => given(a.metres) && !given(a.place), note: () => MCP_ANSWER_NOTES.conflictIgnored(['metres'], 'metres counts only from a place') },
+  { tools: ['routes_near'], when: a => isNow(a.when) && (given(a.period) || given(a.day)), note: a => MCP_ANSWER_NOTES.conflictIgnored(['period', 'day'].filter(k => given(a[k])), 'when "now" reads the part of the day now falls in') },
   { tools: ['schedule_changes'], when: a => given(a.route) && (given(a.limit) || given(a.offset)), note: a => MCP_ANSWER_NOTES.conflictIgnored(['limit', 'offset'].filter(k => given(a[k])), 'one route is answered whole') },
 ];
 

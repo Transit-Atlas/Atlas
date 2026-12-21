@@ -2,6 +2,7 @@ import { BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL, R2_PUBLIC_URL } from '../../
 import { RELEASE_HISTORY_KEY, parseReleaseHistory, type ReleaseHistoryEntry } from '../../shared/releaseHistory';
 import { takeEarlyRelease } from './earlyData';
 import { isCompatibleReleasePointer } from '../../shared/artifactSchema';
+import { agencyFileKey, agencyHolder, agencyPrefixFor } from '../../shared/agencyReuse';
 import { AGENCY_DAY_FILES_VERSION, agencyDayFileName, type AgencyDayPart } from '../../shared/agencyDayFiles';
 
 export interface DataRelease {
@@ -14,6 +15,8 @@ export interface DataRelease {
   generatedAt?: string;
   /** CIV-5061: set when every agency's route file is also split by day (shared/agencyDayFiles.ts). */
   agencyDayFiles?: number;
+  /** CIV-6370: slug -> the earlier release holding that agency's files (shared/agencyReuse.ts); absent: all in this one. */
+  agencyReuse?: Record<string, string>;
 }
 
 /**
@@ -148,13 +151,23 @@ export function dataReleasePmtilesUrl(
   return null;
 }
 
+/**
+ * One of an agency's files in a release: `suffix` is what follows the slug in the file name ('' for the route file,
+ * '-sections', '-stop-edges' and so on). CIV-6370: read from the release that holds the agency (the pointer's
+ * agencyReuse), versioned by that release's id so browsers keep one copy across releases that share it.
+ */
 export function dataReleaseAgencyUrl(
   release: DataRelease,
   slug: string,
   previewOnly = false,
+  suffix = '',
 ): string {
   const baseUrl = previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL;
-  return dataReleaseAssetUrl(release, `${release.agencyPrefix.replace(/\/$/, '')}/${slug}.json`, baseUrl);
+  return agencyAssetUrl(release, slug, agencyFileKey(release, slug, suffix), baseUrl);
+}
+
+function agencyAssetUrl(release: DataRelease, slug: string, key: string, baseUrl: string): string {
+  return dataReleaseAssetUrl({ ...release, releaseId: agencyHolder(release, slug) }, key, baseUrl);
 }
 
 /** CIV-5061: whether this release has its agencies' route files split by day in the layout this app reads. */
@@ -164,5 +177,5 @@ export const releaseHasAgencyDayFiles = (release: DataRelease | null | undefined
 /** One of an agency's day files (or its shared file) in a release that has them. */
 export function dataReleaseAgencyDayUrl(release: DataRelease, slug: string, part: AgencyDayPart, previewOnly = false): string {
   const baseUrl = previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL;
-  return dataReleaseAssetUrl(release, `${release.agencyPrefix.replace(/\/$/, '')}/${agencyDayFileName(slug, part)}`, baseUrl);
+  return agencyAssetUrl(release, slug, `${agencyPrefixFor(release, slug)}/${agencyDayFileName(slug, part)}`, baseUrl);
 }

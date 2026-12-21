@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 // the stops tile from run to run (CIV-5544 dry run 49273599082: +4 geometry bytes, same features). Each agency now
 // fills its own slot and the slots are merged in the agency index's order after the downloads.
 const source = readFileSync(new URL('../build-pmtiles.ts', import.meta.url), 'utf8');
-const tasks = source.slice(source.indexOf('const downloadTasks'), source.indexOf('await runWithConcurrency(downloadTasks'));
+// CIV-6457: each download task's body is readAgencyFiles.
+const tasks = source.slice(source.indexOf('async function readAgencyFiles'), source.indexOf('async function collectAgencyFeatures'));
 
 describe('PMTiles features merge in agency order, not download order (CIV-5690)', () => {
   it('download tasks never push onto the merged route or stop lists', () => {

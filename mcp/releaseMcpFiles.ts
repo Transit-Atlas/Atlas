@@ -33,6 +33,7 @@ import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
 import { WORKER_HEALTH_PATH, releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
+import { agencyFileKey, type AgencyFilePointer } from '../shared/agencyReuse.js';
 import { cutList } from './listCut.js';
 
 assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--timetable-prefix': 'value', '--live-release': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
@@ -54,16 +55,16 @@ const manifestPath = resolve('tmp/atlas-release-manifest.json');
 // CIV-4852 (Ryan, 2026-12-09, picked 1): --live-release names the release the public pointer (atlas/release.json) serves now,
 // read from the public address with a cache-bust as publish-data-release reads it, instead of a local build's manifest. It
 // writes only that release's mcp/ folder: no pointer, tiles or GeoJSON.
-async function livePointer(): Promise<{ releaseId: string; agencyPrefix: string }> {
+async function livePointer(): Promise<AgencyFilePointer> {
   const res = await fetch(`${r2PublicUrl('atlas/release.json')}?v=${Date.now().toString(36)}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Could not read atlas/release.json: HTTP ${res.status}.`);
   const live = await res.json() as Partial<ReleaseManifest>;
   if (!live.releaseId || !/^release-[a-z0-9]+$/.test(live.releaseId)) throw new Error('atlas/release.json has no valid releaseId.');
   const agencyPrefix = releaseAgenciesPrefix((live as ReleaseManifest).releaseId);
   if (live.agencyPrefix !== agencyPrefix) throw new Error(`atlas/release.json's agencyPrefix is not ${agencyPrefix}.`);
-  return { releaseId: live.releaseId, agencyPrefix };
+  return { releaseId: live.releaseId, agencyPrefix, agencyReuse: live.agencyReuse };
 }
-const release = liveRelease ? await livePointer() : existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) as { releaseId: string; agencyPrefix: string } : null;
+const release = liveRelease ? await livePointer() : existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) as AgencyFilePointer : null;
 if (!release && !dryRun) throw new Error('No tmp/atlas-release-manifest.json: run build-pmtiles first (or use --dry-run).');
 const releaseId = release?.releaseId ?? `dry-run-${process.env.GITHUB_RUN_ID ?? 'local'}`;
 
@@ -108,7 +109,7 @@ if (dataDir) {
   }
 } else {
   await runWithConcurrency(catalog.map(slug => async () => {
-    const body = await r2Get(`${release!.agencyPrefix}/${slug}.json`);
+    const body = await r2Get(agencyFileKey(release!, slug)); // CIV-6370: where the release holds it
     if (body == null) { missing.push(slug); return; }
     writeFileSync(join(routes, `${slug}.json`), body);
     // CIV-3205: the timetable this run staged (--timetable-prefix, the run prefix), else the published one; none is fine.
@@ -116,7 +117,7 @@ if (dataDir) {
     if (tt != null) { writeFileSync(join(routes, `${slug}-timetable.json`), tt); timetables++; }
     // CIV-5390: the stop-edges file the app reads beside the agency file; without it stop_frequency read each row's trips
     // at its measuring stop (YRT 85 at Rutherford GO Platform 5, Evening: "5 trips" where 2 leave).
-    const edges = await r2Get(`${release!.agencyPrefix}/${slug}-stop-edges.json`);
+    const edges = await r2Get(agencyFileKey(release!, slug, '-stop-edges'));
     if (edges != null) { writeFileSync(join(routes, `${slug}-stop-edges.json`), edges); stopEdgeFiles++; }
   }), 6);
 }

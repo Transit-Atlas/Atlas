@@ -23,7 +23,8 @@ import { peekFeedDates } from './feedDates.js';
 import { isBuiltIntoTiles, type TileInclusionAgency } from './pmtilesCoverage.js';
 import { runWithConcurrency } from './utils.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
-import { RELEASE_POINTER_KEY, releaseAgenciesPrefix } from '../shared/rules/paths.js';
+import { RELEASE_POINTER_KEY, releaseAgenciesPrefix, releasePrefixOf } from '../shared/rules/paths.js';
+import { agencyPrefixFor, type AgencyFilePointer } from '../shared/agencyReuse.js';
 import {
   applyOverrides,
   buildGateReport,
@@ -59,8 +60,9 @@ async function main(): Promise<void> {
   if (errors.length) throw new Error(errors.join('\n'));
 
   const get = publicBucketGetter(R2_PUBLIC_URL);
-  const release = JSON.parse((await get(RELEASE_POINTER_KEY)) ?? 'null') as { releaseId?: string; agencyPrefix?: string } | null;
-  const prefixes = [...(release?.agencyPrefix ? [release.agencyPrefix.replace(/\/$/, '')] : []), 'atlas'];
+  const release = JSON.parse((await get(RELEASE_POINTER_KEY)) ?? 'null') as AgencyFilePointer | null;
+  // CIV-6370: each agency from the release folder that holds it.
+  let livePrefixes = (slug: string) => [...(release?.agencyPrefix ? [agencyPrefixFor(release, slug)] : []), 'atlas'];
   const registry = new Map(index.agencies.map(a => [a.slug, a]));
   const keep = (slug: string) => onlySlugs.length === 0 || onlySlugs.includes(slug);
   let slugs: string[];
@@ -68,15 +70,17 @@ async function main(): Promise<void> {
   if (newRelease) {
     // Same comparison as publish-data-release: release snapshots on both sides.
     const newPrefix = releaseAgenciesPrefix(newRelease);
+    const newManifest = JSON.parse((await get(`${releasePrefixOf({ releaseId: newRelease })}/manifest.json`)) ?? 'null') as AgencyFilePointer | null;
+    const newPointer: AgencyFilePointer = { releaseId: newRelease, agencyPrefix: newPrefix, agencyReuse: newManifest?.agencyReuse };
     console.log(`Comparing ${newPrefix} with ${R2_PUBLIC_URL} (${release?.releaseId ?? 'no public release'}).`);
     slugs = index.agencies.filter(a => isBuiltIntoTiles(a as TileInclusionAgency)).map(a => a.slug).filter(keep).sort();
     candidates.push(...await runWithConcurrency(slugs.map(slug => async () => ({
       slug,
-      next: await readLiveSummary(slug, get, [newPrefix]) ?? summarizeArtifact('{"features":[]}', null),
+      next: await readLiveSummary(slug, get, [agencyPrefixFor(newPointer, slug)]) ?? summarizeArtifact('{"features":[]}', null),
       service: { end: registry.get(slug)?.lastFeedExpiry ?? null },
       home: { center: registry.get(slug)?.center, names: configNames((registry.get(slug) ?? {}) as Record<string, unknown>) },
     })), 6));
-    if (release?.agencyPrefix) prefixes.splice(prefixes.indexOf('atlas'), 1);
+    if (release?.agencyPrefix) livePrefixes = slug => [agencyPrefixFor(release, slug)];
   } else {
     console.log(`Comparing ${resolve(newDir)} with ${R2_PUBLIC_URL} (${release?.releaseId ?? 'no public release'}, then atlas/<slug>.json).`);
     slugs = readdirSync(resolve(newDir))
@@ -103,7 +107,7 @@ async function main(): Promise<void> {
 
   const flags = await evaluateRun({
     candidates,
-    getLive: cachedSummaryReader(slug => readLiveSummary(slug, get, prefixes)),
+    getLive: cachedSummaryReader(slug => readLiveSummary(slug, get, livePrefixes(slug))),
     // Like publish: visible peers are the release itself, hidden/staged ones only warn.
     registry: newRelease ? index.agencies.filter(a => !agencyShowsPublicly(a as ShowsEntry)) : index.agencies,
     getHiddenLive: cachedSummaryReader(slug => readLiveSummary(slug, get, ['atlas'])),

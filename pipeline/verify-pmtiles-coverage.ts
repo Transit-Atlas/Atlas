@@ -24,6 +24,7 @@ import { runWithConcurrency } from './utils.js';
 import { getZxyWithRetry, type ZxyRetryOptions } from './pmtilesRead.js';
 import { livePmtilesUrl } from './livePmtiles.js';
 import { agencyTodayYmd, earliestFeedExpiry, type SupplementalFeedExpiryEntry } from '../shared/feedAvailability.js';
+import { agencyFileKey } from '../shared/agencyReuse.js';
 
 interface Agency extends TileInclusionAgency, SupplementalFeedExpiryEntry {
   slug: string;
@@ -83,7 +84,7 @@ async function main() {
 
   const localManifestPath = 'tmp/atlas-release-manifest.json';
   const localManifest = fs.existsSync(localManifestPath)
-    ? JSON.parse(fs.readFileSync(localManifestPath, 'utf8')) as { pmtilesKey?: string; agencyPrefix?: string }
+    ? JSON.parse(fs.readFileSync(localManifestPath, 'utf8')) as { pmtilesKey?: string; agencyPrefix?: string; releaseId?: string; agencyReuse?: Record<string, string> }
     : null;
   const pmtilesUrl = process.env.PMTILES_URL
     ?? (localManifest?.pmtilesKey ? `${R2_PUBLIC_URL}/${localManifest.pmtilesKey}` : await livePmtilesUrl());
@@ -200,7 +201,7 @@ async function main() {
       return fs.existsSync(localPath) ? JSON.parse(fs.readFileSync(localPath, 'utf8')) : null;
     }
     const url = !process.env.PMTILES_URL && !localPmtilesPath && localManifest?.agencyPrefix
-      ? `${R2_PUBLIC_URL}/${localManifest.agencyPrefix}/${slug}.json`
+      ? `${R2_PUBLIC_URL}/${agencyFileKey({ releaseId: localManifest.releaseId ?? '', agencyPrefix: localManifest.agencyPrefix, agencyReuse: localManifest.agencyReuse }, slug)}`
       : getAgencyArtifactUrls(slug).url;
     const res = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     return res.ok ? res.json() : null;

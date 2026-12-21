@@ -33,7 +33,7 @@ import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectC
 import { LIVE_ARCHIVE_SLUGS, isRecordingNow, MAC_ONLY_ANALYSIS_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
-import { healthKey, healthRows, lastServiceDay, matchRateCollapsed, matchSharesOf, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, type HealthRow } from '../studioLiveWatch';
+import { healthKey, healthRows, lastServiceDay, matchRateCollapsed, matchSharesOf, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, type WatchNames, type HealthRow } from '../studioLiveWatch';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { localDate } from '../../shared/liveAgencyConfig';
 import type { LiveV3 } from '../../shared/liveDashboard';
@@ -285,8 +285,8 @@ const partwayTotal = [...partway.values()].reduce((t, c) => ({ runs: t.runs + c.
 if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway, of ${partwayTotal.starts} rated trip starts, in ${partway.size} agencies (per agency in the private log)`);
 
 // CIV-3866: the daily watch (scripts/studioLiveWatch.ts), publish runs only: the workflow opens or updates one GitHub issue
-// from watch.md when watch-problem is 1. Counts only in public (#1811); the names go to the private log and (CIV-5064) to
-// watchNamesKey in the private bucket, which the issue names. Each recorder is judged on its last full service day.
+// from watch.md when watch-problem is 1. Counts only in public (#1811): the names go to the private log, (CIV-5064) to
+// watchNamesKey in the private bucket, and (CIV-6490) to the issue itself, which is in the private Atlas-Internal repo. Each recorder is judged on its last full service day.
 // CIV-5463: plus a daily health row per recorder feed (healthKey, private bucket) and the feeds whose trip-match rate fell
 // under half its 7-day level. A dry run computes all of it and writes nothing to R2 or the watch files.
 {
@@ -321,6 +321,13 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
   const days = [...new Set(lastDays.values())].sort();
   const day = days.length > 1 ? `${days[0]} to ${days.at(-1)}` : days[0] ?? 'none';
   let namesKey: string | undefined;
+  const watchNames: WatchNames = {
+    stale: staleBuilds.map(slug => ({ slug, builtAt: pointer.agencies[slug]?.builtAt })),
+    neverBuilt,
+    thin: thinRecorders.map(slug => ({ slug, serviceDay: lastDays.get(slug), minutes: minutesBySlug.get(slug)?.get(lastDays.get(slug)!) ?? 0 })),
+    collapsed: collapsedFeeds.map(slug => ({ slug, serviceDay: lastDays.get(slug) })),
+    listFailed,
+  };
   if (!dryRun && (staleCount || neverBuiltCount || thinCount || collapsedCount)) {
     const names = {
       runUrl,
@@ -344,7 +351,7 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
       healthWritten++;
     } catch (e) { appendFileSync(log, `\nwatch health ${slug}: ${(e as Error).stack ?? e}\n`); }
   }
-  const report = watchReport({ stale: staleCount, neverBuilt: neverBuiltCount, recording: recording.length, thin: thinCount, collapsed: collapsedCount, recorders: recorders.length, day, runUrl, namesKey });
+  const report = watchReport({ stale: staleCount, neverBuilt: neverBuiltCount, recording: recording.length, thin: thinCount, collapsed: collapsedCount, recorders: recorders.length, day, runUrl, namesKey, names: watchNames });
   if (!dryRun) {
     writeFileSync(join(work, 'watch.md'), report.body);
     writeFileSync(join(work, 'watch-problem'), report.problem ? '1' : '0');

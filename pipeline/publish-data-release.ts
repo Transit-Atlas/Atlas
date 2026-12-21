@@ -72,6 +72,7 @@ import {
 import { assertKnownFlags } from './cliFlags.js';
 import { pinnedFeedExpiry, type ExpiredFeedPin } from './archiveSelection.js';
 import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js';
+import { agencyFileKey, agencyHolder, agencyPrefixFor } from '../shared/agencyReuse.js';
 import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
 
 assertKnownFlags(process.argv.slice(2), { '--allow-drop': 'flag', '--prune-dry-run': 'flag', '--prune-search': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
@@ -119,18 +120,23 @@ function sampleAgencySlugs(): string[] {
 }
 
 const agencyStamps: Record<string, unknown> = {};
+// CIV-6370: an agency the manifest takes from an earlier release is read there and carries that release's stamp.
+const agencyStampHolders: Record<string, string> = {};
 for (const slug of sampleAgencySlugs()) {
-  const snapshot = await fetchJson(`${manifest.agencyPrefix}/${slug}.json`);
-  agencyStamps[slug] = snapshot ? snapshot[RELEASE_STAMP_FIELD] : 'missing';
+  const holder = agencyHolder(manifest, slug);
+  const sample = async (suffix: string, optional: boolean) => {
+    const file = await fetchJson(agencyFileKey(manifest, slug, suffix));
+    if (!file && optional) return;
+    agencyStamps[`${slug}${suffix}`] = file ? file[RELEASE_STAMP_FIELD] : 'missing';
+    if (holder !== manifest.releaseId) agencyStampHolders[`${slug}${suffix}`] = holder;
+  };
+  await sample('', false);
   // CIV-321: the beta sections file is optional, but one copied into the release must be this release's.
-  const sections = await fetchJson(`${manifest.agencyPrefix}/${slug}-sections.json`);
-  if (sections) agencyStamps[`${slug}-sections`] = sections[RELEASE_STAMP_FIELD];
+  await sample('-sections', true);
   // CIV-4437: the per-stop edges file, likewise this release's when copied in.
-  const stopEdges = await fetchJson(`${manifest.agencyPrefix}/${slug}-stop-edges.json`);
-  if (stopEdges) agencyStamps[`${slug}-stop-edges`] = stopEdges[RELEASE_STAMP_FIELD];
+  await sample('-stop-edges', true);
   // CIV-1092: the stretch lines, likewise.
-  const stretches = await fetchJson(`${manifest.agencyPrefix}/${slug}${STRETCHES_SUFFIX}.json`);
-  if (stretches) agencyStamps[`${slug}${STRETCHES_SUFFIX}`] = stretches[RELEASE_STAMP_FIELD];
+  await sample(STRETCHES_SUFFIX, true);
 }
 
 const error = releasePublishError({
@@ -140,6 +146,7 @@ const error = releasePublishError({
   pmtilesName: await pmtilesName(manifest.pmtilesKey),
   overviewPmtilesName: await pmtilesName(manifest.overviewPmtilesKey),
   agencyStamps,
+  agencyStampHolders,
   codeVersion: currentCodeVersion(),
 });
 if (error) throw new Error(`Refusing to publish data release: ${error}`);
@@ -162,7 +169,7 @@ if (liveCodeError) throw new Error(`Refusing to publish data release: ${liveCode
 // agency that wasn't refreshed still has its older file copied into the release.
 const publicSlugs = publicCatalogSlugs(indexAgencies);
 const presentSlugs = new Set((await runWithConcurrency(
-  publicSlugs.map(slug => async () => (await releaseFileExists(`${base}/${manifest.agencyPrefix.replace(/\/$/, '')}/${slug}.json?${bust}`)) ? slug : null),
+  publicSlugs.map(slug => async () => (await releaseFileExists(`${base}/${agencyFileKey(manifest, slug, '')}?${bust}`)) ? slug : null),
   6,
 )).filter((slug): slug is string => slug !== null));
 const missingPublic = publicAgenciesMissingFromRelease(indexAgencies, slug => presentSlugs.has(slug));
@@ -174,7 +181,7 @@ console.log(`All ${publicSlugs.length} public agencies have a route file in ${ma
 // CIV-5881: and its stretch lines (CIV-1092), every public agency, not only the 4 sampled for stamps above: the map's
 // "Combine shared stretches" reads `<slug>-stretches.json` from the release for every agency in view.
 const stretchSlugs = new Set((await runWithConcurrency(
-  publicSlugs.map(slug => async () => (await releaseFileExists(`${base}/${manifest.agencyPrefix.replace(/\/$/, '')}/${slug}${STRETCHES_SUFFIX}.json?${bust}`)) ? slug : null),
+  publicSlugs.map(slug => async () => (await releaseFileExists(`${base}/${agencyFileKey(manifest, slug, STRETCHES_SUFFIX)}?${bust}`)) ? slug : null),
   6,
 )).filter((slug): slug is string => slug !== null));
 const missingStretches = publicAgenciesMissingFromRelease(indexAgencies, slug => stretchSlugs.has(slug));
@@ -187,8 +194,8 @@ console.log(`All ${publicSlugs.length} public agencies have a stretches file in 
 // Release diff gate: every agency in the new release against the public one.
 const currentRelease = await fetchJson(RELEASE_POINTER_KEY) as Partial<ReleaseManifest> | null;
 const getPublic = publicBucketGetter(base);
-const newPrefix = manifest.agencyPrefix.replace(/\/$/, '');
-const livePrefixes = currentRelease?.agencyPrefix ? [currentRelease.agencyPrefix.replace(/\/$/, '')] : ['atlas'];
+// CIV-6370: each agency from the release folder that holds it, on both sides.
+const livePrefixes = (slug: string) => (currentRelease?.agencyPrefix && currentRelease.releaseId ? [agencyPrefixFor(currentRelease as ReleaseManifest, slug)] : ['atlas']);
 const expiryBySlug = new Map(indexAgencies.map(a => [String(a.slug), (a.lastFeedExpiry as string | undefined) ?? null]));
 // An expiredFeedPin covering the exact feed the agency was built from keeps its expiry yellow, as in the reprocess gate (CIV-3090, #1889).
 const pinnedExpiryBySlug = new Map(indexAgencies.map(a => [String(a.slug), pinnedFeedExpiry(a.expiredFeedPin as ExpiredFeedPin | undefined, {
@@ -215,7 +222,7 @@ const homeOf = (entry: Record<string, unknown> | undefined) => ({ center: entry?
 const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(slug => async () => ({
   slug,
   // A snapshot missing from the new release counts as empty output.
-  next: await readLiveSummary(slug, getPublic, [newPrefix]) ?? summarizeArtifact('{"features":[]}', null),
+  next: await readLiveSummary(slug, getPublic, [agencyPrefixFor(manifest, slug)]) ?? summarizeArtifact('{"features":[]}', null),
   service: {
     start: configField(slug, 'lastFeedStart'),
     end: expiryBySlug.get(slug) ?? null,
@@ -227,7 +234,7 @@ const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(s
 })), 6);
 const gateFlags = acceptRecordedSameWeek(acceptRecordedCalendarSwitch(acceptRecordedNewPeriod(acceptRecordedSameSeason(await evaluateRun({
   candidates,
-  getLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, livePrefixes)),
+  getLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, livePrefixes(slug))),
   // Visible peers are the release's own agencies; hidden and staged agencies
   // (read from atlas/<slug>.json) are peers whose matches only warn.
   registry: (indexAgencies as unknown as Array<ShowsEntry & { slug: string }>).filter(a => !agencyShowsPublicly(a)),

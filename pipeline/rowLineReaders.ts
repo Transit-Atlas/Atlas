@@ -24,6 +24,8 @@ type SharedPools = ReturnType<typeof createSharedPools>;
 type StopMapChoice = ReturnType<typeof chooseStopMap>;
 type RowStopValues = ReturnType<typeof computeRowStopValues>;
 type Weekday = { name: DayName; tripIds: Set<string> };
+/** The drawn stops' every-gap grades (CIV-152), filled by setPublishedStopTiers and read by the pieces that grade on them. */
+type PublishedTiers = { current: Record<string, string> | null };
 
 export interface RowLineContext {
   feature: GeoJsonFeature;
@@ -70,24 +72,39 @@ export interface RowLineContext {
   SIBLING_TERMINAL_MIN_STOPS: number;
 }
 
-/**
- * The row's line readers. The drawn stops' every-gap grades (CIV-152) live here behind setPublishedStopTiers, which
- * the stop data publish calls, so the memoised terminalReadsSibling and settleTierOnStops read the value it set.
- */
-export function makeRowLineReaders(ctx: RowLineContext) {
-  const {
-    feature, shortName, dirId, day, poolKey, featureHeadsign, headsignMap, featureRoute, metricStopMap, ownMetricStopMap,
-    stopMetricMap, pooled, platformStations, coverageStops, allStopHw, allStopPeriodHw, ownFallbackHw, ownFallbackPeriodHw,
-    thinPoolFallbackPeriodHw, dropOffOnlyStops, isMapless, maplessStopProjection, stopsById, shapePts, MAX_STOP_DEV2, readStop,
-    branchTerminalTimes, branchPoolTrips, getStopTimeIdxByTrip, getTripsByHsKey, buildBranchIndex, gtfs, childToParent,
-    ownMember, middayMembers, drawnMembers, drawnHeadsigns, stopDepsByHeadsignGroup, MIN_POOLED_TIER_DEPARTURES,
-    SIBLING_TERMINAL_MAX_METERS, SIBLING_TERMINAL_MIN_STOPS,
-  } = ctx;
+type DrawnPatternStops = () => Array<{ stopId: string; t: number }>;
+type FloorStop = (stopId: string, readable: (stopId: string) => boolean, overnight?: boolean) => string | null;
+type ServedByFewerTrips = (pool: readonly number[] | null) => string[];
+type TerminalReadTimes = (stopId: string | undefined | null) => number[] | undefined;
+
+function makeTerminalReadTimes(ctx: RowLineContext) {
+  const { platformStations, metricStopMap, ownMetricStopMap } = ctx;
   // CIV-226: the row's own terminal reading (headline times, period fallbacks, hour chart) stays on the
   // own map, except where the terminal itself is a remapped platform: there the station is what riders
   // at the terminal get (the 2 Line toward Downtown Redmond alternates E31-T1 and E31-T2, every 10 together).
   const terminalReadTimes = (stopId: string | undefined | null): number[] | undefined =>
     stopId ? (platformStations.remapped.has(stopId) ? metricStopMap : ownMetricStopMap).get(stopId) : undefined;
+  return terminalReadTimes;
+}
+
+function makeDrawnPatternStops(ctx: RowLineContext) {
+  const { isMapless, maplessStopProjection, stopMetricMap, stopsById, shapePts, MAX_STOP_DEV2 } = ctx;
+  // #771: the drawn non-terminal stops served by fewer distinct departures than the destination
+  // pool: stops some variants skip (MTA Silver's Morgan State stops, a branch's own tail). A
+  // stop every pooled trip serves reads the same trips in a shifted clock window (basin 1
+  // Saturday: 60/120 alternation reads 120 at the first stops and 80 further on), so it adds
+  // nothing and is left out. Every stop of the drawn pattern counts, with or without an all-day
+  // value (Step 2 keeps only valued stops): a peak-only outer tail is the worst of the line.
+  let drawnPatternStopsMemo: Array<{ stopId: string; t: number }> | null = null;
+  const drawnPatternStops = (): Array<{ stopId: string; t: number }> => drawnPatternStopsMemo ??= isMapless
+    ? maplessStopProjection
+    : projectStopsOntoShape([...stopMetricMap.keys()], stopsById, shapePts).filter(p => p.dev2 <= MAX_STOP_DEV2);
+  return drawnPatternStops;
+}
+
+function makePooledHeadlineTimes(ctx: RowLineContext, deps: { terminalReadTimes: TerminalReadTimes; drawnPatternStops: DrawnPatternStops; floorStop: FloorStop; servedByFewerTrips: ServedByFewerTrips }) {
+  const { feature, shortName, dirId, day, featureHeadsign, featureRoute, metricStopMap, coverageStops, allStopHw, allStopPeriodHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw, dropOffOnlyStops, branchTerminalTimes, branchPoolTrips, MIN_POOLED_TIER_DEPARTURES } = ctx;
+  const { terminalReadTimes, drawnPatternStops, floorStop, servedByFewerTrips } = deps;
   // #690: the line's destination pool at its terminal, the same branch-scoped sample #728
   // grades the tier on (the headsign's trips serving at least two thirds of the drawn stops
   // and every stop of the last third). When it has at least MIN_POOLED_TIER_DEPARTURES
@@ -159,16 +176,11 @@ export function makeRowLineReaders(ctx: RowLineContext) {
     if (!scopedTerminalHeadline(sorted, day as DayType, featureRoute?.route_type ?? '')) return null;
     return pooledStepOneHeadway(sorted, ownTimes) != null ? sorted : null;
   };
-  // #771: the drawn non-terminal stops served by fewer distinct departures than the destination
-  // pool: stops some variants skip (MTA Silver's Morgan State stops, a branch's own tail). A
-  // stop every pooled trip serves reads the same trips in a shifted clock window (basin 1
-  // Saturday: 60/120 alternation reads 120 at the first stops and 80 further on), so it adds
-  // nothing and is left out. Every stop of the drawn pattern counts, with or without an all-day
-  // value (Step 2 keeps only valued stops): a peak-only outer tail is the worst of the line.
-  let drawnPatternStopsMemo: Array<{ stopId: string; t: number }> | null = null;
-  const drawnPatternStops = (): Array<{ stopId: string; t: number }> => drawnPatternStopsMemo ??= isMapless
-    ? maplessStopProjection
-    : projectStopsOntoShape([...stopMetricMap.keys()], stopsById, shapePts).filter(p => p.dev2 <= MAX_STOP_DEV2);
+  return pooledHeadlineTimes;
+}
+
+function makeTerminalReadsSibling(ctx: RowLineContext, drawnPatternStops: DrawnPatternStops, tiers: PublishedTiers) {
+  const { shortName, dirId, day, featureHeadsign, isMapless, pooled, readStop, getStopTimeIdxByTrip, getTripsByHsKey, buildBranchIndex, gtfs, childToParent, stopsById, SIBLING_TERMINAL_MAX_METERS, SIBLING_TERMINAL_MIN_STOPS } = ctx;
   // #865: the drawn terminal is the one drawn stop that does not pool, while a sibling pattern
   // under the same headsign ends at another terminal within SIBLING_TERMINAL_MAX_METERS
   // (Brantford 3073 to Lynden Park Mall: Sinclair Blvd 203 m from Brantford Medical Centre,
@@ -177,6 +189,7 @@ export function makeRowLineReaders(ctx: RowLineContext) {
   // grade does not refuse the tier lift. The terminal's own geometry and service stay drawn.
   let terminalReadsSiblingMemo: { reads: boolean; terminal: string | null; lastPooled: string | null } | null = null;
   const terminalReadsSibling = () => terminalReadsSiblingMemo ??= (() => {
+    const publishedStopTiers = tiers.current;
     const none = { reads: false, terminal: null, lastPooled: null };
     if (isMapless || !pooled || !featureHeadsign) return none;
     const drawn = drawnPatternStops();
@@ -226,6 +239,11 @@ export function makeRowLineReaders(ctx: RowLineContext) {
     return nearSibling && terminalBoards ? { reads: true, terminal, lastPooled } : none;
   })();
   const settleStopIds = (ids: readonly string[]): string[] => terminalReadsSibling().reads ? ids.filter(id => id !== terminalReadsSibling().terminal) : [...ids];
+  return { terminalReadsSibling, settleStopIds };
+}
+
+function makeMiddayVariant(ctx: RowLineContext) {
+  const { feature, poolKey, featureHeadsign, headsignMap, metricStopMap, isMapless, ownMember, middayMembers, drawnMembers, drawnHeadsigns, stopDepsByHeadsignGroup } = ctx;
   // A variant of a line with midday service elsewhere (a short turn, a peak branch, a
   // peak-only rail pattern) is limited and has no headline: its own terminal has no midday
   // reading while another pattern of the same route, direction and day has one (manager's
@@ -267,6 +285,11 @@ export function makeRowLineReaders(ctx: RowLineContext) {
       return !!group && [...group.values()].some(times => hasMiddayReading(times));
     });
   };
+  return middayVariant;
+}
+
+function makeLineRunsByDay(ctx: RowLineContext) {
+  const { stopMetricMap } = ctx;
   // A drawn stop has a real all-day reading when its list has at least
   // MIN_ALL_DAY_TERMINAL_DEPARTURES unique departures over 6-22h: the thin-shape rescue's
   // count, without its burst, window or sustained-median requirements, so a peak-only commuter
@@ -287,6 +310,11 @@ export function makeRowLineReaders(ctx: RowLineContext) {
     for (const times of stopMetricMap.values()) { deps += times.length; daytime += times.filter(t => t >= HEADLINE_WINDOWS.allDay.start && t <= HEADLINE_WINDOWS.allDay.end).length; }
     return daytime * 2 >= deps;
   };
+  return lineRunsByDay;
+}
+
+function makeServedByFewerTrips(ctx: RowLineContext, drawnPatternStops: DrawnPatternStops) {
+  const { dropOffOnlyStops, stopMetricMap, readStop } = ctx;
   const servedByFewerTrips = (pool: readonly number[] | null): string[] => {
     if (!pool) return [];
     const poolCount = new Set(pool).size;
@@ -304,6 +332,11 @@ export function makeRowLineReaders(ctx: RowLineContext) {
     }
     return [...floor];
   };
+  return servedByFewerTrips;
+}
+
+function makeFloorStops(ctx: RowLineContext, drawnPatternStops: DrawnPatternStops) {
+  const { readStop } = ctx;
   // CIV-209: the stop that stands for a drawn stop in a worst-stop floor (null: none). A stop with no all-day reading
   // (stopReading's count) is left out, as before. One that counts in the floor (stopReading's countsInFloor: riders
   // board there and its departures are not bunched into one burst) stands for itself. A bunched stop is read at the next
@@ -322,10 +355,11 @@ export function makeRowLineReaders(ctx: RowLineContext) {
   };
   const floorStopsOf = (stopIds: readonly string[], readable: (stopId: string) => boolean, overnight = false): string[] =>
     [...new Set(stopIds.map(stopId => floorStop(stopId, readable, overnight)).filter((id): id is string => id != null))];
-  // Steps 2-3 and the line's segments (#690), shared by the thin-own-sample path below and
-  // the full path: stop data is published from the pooled values whenever any stop has one.
-  // CIV-152: the drawn stops' every-gap grades, filled by publishStopData.
-  let publishedStopTiers: Record<string, string> | null = null;
+  return { floorStop, floorStopsOf };
+}
+
+function makeSettleTierOnStops(ctx: RowLineContext, tiers: PublishedTiers) {
+  const { feature, day } = ctx;
   // The route tier is the worst stop grade along the drawn line, one method for the line and
   // its sections: phase 2 graded the shape's own trips at their origin only, so a line whose
   // evening gap widens downstream held 15 at the origin while 29 of its 34 stops graded 20
@@ -333,6 +367,7 @@ export function makeRowLineReaders(ctx: RowLineContext) {
   // infrequent. Stops without an all-day reading carry no grade, so a limited tail never
   // drags the line. Every mode (CIV-2025), only where the line has a headline: a limited line keeps its own tier.
   const settleTierOnStops = (drawnStopIds: readonly string[], lift?: { gradeOnWeekday: (stopId: string, weekday: { name: DayName; tripIds: Set<string> }) => string | null; otherWeekdays: () => Array<{ name: DayName; tripIds: Set<string> }> }, stretch?: ReadonlySet<string> | null): void => {
+    const publishedStopTiers = tiers.current;
     if (!publishedStopTiers || feature.properties.headway == null
       || feature.properties.serviceClass === 'irregular' || feature.properties.tier === 'span') return;
     // CIV-4916: a full line drawn over its short turn is graded on the stretch both serve, as its headline is read: stops
@@ -362,11 +397,30 @@ export function makeRowLineReaders(ctx: RowLineContext) {
       tiers: TIER_MAXES,
     });
   };
+  return settleTierOnStops;
+}
+
+/**
+ * The row's line readers, built one named piece at a time. The drawn stops' every-gap grades (CIV-152) live here behind
+ * setPublishedStopTiers, which the stop data publish calls, so the memoised terminalReadsSibling and settleTierOnStops
+ * read the value it set.
+ */
+export function makeRowLineReaders(ctx: RowLineContext) {
+  const tiers: PublishedTiers = { current: null };
+  const terminalReadTimes = makeTerminalReadTimes(ctx);
+  const drawnPatternStops = makeDrawnPatternStops(ctx);
+  const servedByFewerTrips = makeServedByFewerTrips(ctx, drawnPatternStops);
+  const { floorStop, floorStopsOf } = makeFloorStops(ctx, drawnPatternStops);
+  const pooledHeadlineTimes = makePooledHeadlineTimes(ctx, { terminalReadTimes, drawnPatternStops, floorStop, servedByFewerTrips });
+  const { terminalReadsSibling, settleStopIds } = makeTerminalReadsSibling(ctx, drawnPatternStops, tiers);
+  const middayVariant = makeMiddayVariant(ctx);
+  const lineRunsByDay = makeLineRunsByDay(ctx);
+  const settleTierOnStops = makeSettleTierOnStops(ctx, tiers);
   return {
     terminalReadTimes, pooledHeadlineTimes, drawnPatternStops, terminalReadsSibling, settleStopIds, middayVariant,
     lineRunsByDay, servedByFewerTrips, floorStop, floorStopsOf, settleTierOnStops,
-    setPublishedStopTiers: (stopTiers: Record<string, string>): void => { publishedStopTiers = stopTiers; },
-    getPublishedStopTiers: (): Record<string, string> | null => publishedStopTiers,
+    setPublishedStopTiers: (stopTiers: Record<string, string>): void => { tiers.current = stopTiers; },
+    getPublishedStopTiers: (): Record<string, string> | null => tiers.current,
   };
 }
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { LIVE_SHARED_GAP_KEY, type LiveRowGap } from '../../../shared/liveWording';
-import { slowerDirectionGap } from '../../../shared/liveGapsNow';
+import { LIVE_SHARED_GAP_KEY } from '../../../shared/liveWording';
+import { routeListGaps as buildRouteListGaps } from '../../../shared/liveGapsNow';
 import { createPortal } from 'react-dom';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
 import { LiveStatusPanel } from './components/LiveStatusPill';
@@ -22,7 +22,7 @@ import { withOpenRouteGaps } from '../../utils/liveFrequencyColours';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
-import { vehicleCardBack } from './liveVehicles/vehicleCardBack';
+import { vehicleCardBack, vehicleCardOpening } from './liveVehicles/vehicleCardBack';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { loadingText, LIVE_NO_ROUTE_MATCHES, LIVE_NO_VEHICLES_ON_ROUTE, LIVE_TAB_LABEL, liveListTitle } from '../../../shared/noticeCopy';
 import type { Props } from './liveVehicles/types';
@@ -163,18 +163,10 @@ export default function LiveVehicles({ agencies, active, onInfoOpen, query, onSe
   // reading there is absent and keeps its vehicle count. The answer keys routes by their analysis key: the
   // shape's own route id for the short name (liveRouteKeyNow), else the short name itself, which most
   // agencies' analysis files are keyed by.
-  const routeListGaps = React.useMemo(() => {
-    const out = new Map<string, LiveRowGap>();
-    for (const g of sidebarRouteGroups) {
-      const agencyGaps = gapsByAgency[g.agencySlug];
-      if (!agencyGaps) continue;
-      const geoKey = liveRouteKeyNow(g.agencySlug, routeLayer(g.agencySlug), g.routeShortName);
-      const geoId = geoKey ? splitRouteKey(geoKey).routeId : null;
-      const gap = slowerDirectionGap((geoId ? agencyGaps.routes[geoId] : undefined) ?? agencyGaps.routes[g.routeShortName]);
-      if (gap) out.set(buildRouteKey(g.agencySlug, g.routeShortName), gap);
-    }
-    return out;
-  }, [sidebarRouteGroups, gapsByAgency, routeLayer]);
+  const routeListGaps = React.useMemo(() => buildRouteListGaps(sidebarRouteGroups.map(g => {
+    const geoKey = liveRouteKeyNow(g.agencySlug, routeLayer(g.agencySlug), g.routeShortName);
+    return { agency: g.agencySlug, shortName: g.routeShortName, keys: [geoKey ? splitRouteKey(geoKey).routeId : null, g.routeShortName] };
+  }), agency => gapsByAgency[agency], buildRouteKey), [sidebarRouteGroups, gapsByAgency, routeLayer]);
   // Hooks stay above this return (hooksBeforeEarlyReturn guard, #1812).
   if (!active) return null;
 
@@ -209,9 +201,11 @@ export default function LiveVehicles({ agencies, active, onInfoOpen, query, onSe
       colorMode={colorMode}
       selectedRouteModeWord={selectedRouteModeWord}
       onVehicleClick={v => {
-        setVehicleFly({ lat: v.lat, lon: v.lon, ts: Date.now() });
-        setFocusedVehicle({ id: v.id, lat: v.lat, lon: v.lon, ts: Date.now() });
-        setVehicleCard({ routeKey: buildRouteKey(v.agencySlug, v.routeShortName), id: v.id, from: 'route' });
+        // A row of the open route's own list: opened from the route.
+        const open = vehicleCardOpening(v, true);
+        setVehicleFly(open.fly);
+        setFocusedVehicle(open.focus);
+        setVehicleCard({ routeKey: buildRouteKey(v.agencySlug, v.routeShortName), id: v.id, from: open.from });
       }}
     />
   );

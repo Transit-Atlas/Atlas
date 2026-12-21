@@ -12,7 +12,8 @@ import { join, resolve } from 'node:path';
 import type { AtlasStore } from '../shared/mcpStore';
 import { mayRedistribute } from '../shared/rules/redistribution';
 import { R2_PUBLIC_URL } from '../shared/config';
-import { releaseAgenciesPrefix } from '../shared/rules/paths';
+import { releaseAgenciesPrefix, releasePrefixOf } from '../shared/rules/paths';
+import { agencyFileKey, type AgencyFilePointer } from '../shared/agencyReuse';
 import { ATLAS_ROOT } from './diskStore';
 
 /** The catalog's agencies the MCP may answer for where this process runs that the split has no files for. */
@@ -68,9 +69,13 @@ export async function macSplitFolder(releaseId: string, stamp: string, slugs: st
   const routes = join(work, 'routes');
   mkdirSync(routes, { recursive: true });
   const got: string[] = [];
+  // CIV-6370: the release's manifest names, in agencyReuse, an earlier release holding an agency's files.
+  const manifest = await fetch(`${R2_PUBLIC_URL}/${releasePrefixOf({ releaseId })}/manifest.json`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
+    .then(res => (res.ok ? res.json() as Promise<Partial<AgencyFilePointer>> : null)).catch(() => null);
+  const pointer: AgencyFilePointer = { releaseId, agencyPrefix: releaseAgenciesPrefix(releaseId), agencyReuse: manifest?.agencyReuse };
   for (const slug of slugs) {
     for (const part of ROUTE_FILE_PARTS) {
-      const res = await fetch(`${R2_PUBLIC_URL}/${releaseAgenciesPrefix(releaseId)}/${slug}${part}.json`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) }).catch(() => null);
+      const res = await fetch(`${R2_PUBLIC_URL}/${agencyFileKey(pointer, slug, part)}`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) }).catch(() => null);
       if (res?.ok) writeFileSync(join(routes, `${slug}${part}.json`), Buffer.from(await res.arrayBuffer()));
       else if (part === '') log(`no route file for ${slug} in ${releaseId} (${res?.status ?? 'unreachable'})`);
     }

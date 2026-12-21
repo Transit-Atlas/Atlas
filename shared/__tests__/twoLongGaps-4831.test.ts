@@ -72,4 +72,15 @@ describe('CIV-4831: a card names up to two long waits, none with three or more',
     expect(read.maxGapByPeriod?.late).toBe(30);
     expect(read.periodTopGaps?.late).toEqual([30, 25, 20]);
   });
+
+  // CIV-6486 (exo 793 to Terminus Macdonald, weekday midday): rowPeriodGap is the row's own reading at its last stop (32, gaps 48
+  // and 58 there: GTFS 2026-12-21 at Terminus Macdonald), while the card's number and longest wait are its stop's (36 with one
+  // 58 at Gare Dorion, as the GTFS reads there). The card's gap words come from the card's own stop, never the terminal reading.
+  it("an infrequent row's gap words read the card's stop, not its last stop's two-gap reading (CIV-6486)", () => {
+    const p = { ...row([40, 31, 30]), rowPeriodGap: { late: { every: 22, gap: 40, gaps: [31, 40] } } } as ShapeProperties;
+    for (const branchReadings of [false, true]) {
+      expect(rowTrips(p, 'late', { branchReadings }).partPeriod).toBe('every 26 min, with one 40 min gap');
+    }
+  });
 });
+

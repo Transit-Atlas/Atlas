@@ -19,6 +19,7 @@ import { runWithConcurrency } from '../../pipeline/utils.js';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.js';
 import { cliArg } from './cliArg.js';
 import { buildChangeRecord, feedIdentity, type ReleaseRef } from './changeRecord.js';
+import { agencyPrefixFor, type AgencyFilePointer } from '../../shared/agencyReuse.js';
 
 /** The release listed just before `toId` in release-history.json (oldest first); the last one when `toId` isn't listed yet. */
 export function previousReleaseId(history: Array<{ releaseId?: unknown }>, toId: string): string | null {
@@ -41,16 +42,18 @@ async function main() {
   const toId = cliArg('--to') ?? (await json<{ releaseId: string }>('atlas/release.json')).releaseId;
   const fromId = cliArg('--from') ?? previousReleaseId(await json<Array<{ releaseId?: unknown }>>('atlas/release-history.json'), toId);
   if (!fromId) throw new Error(`No release before ${toId} in the release history.`);
-  const manifest = async (id: string): Promise<ReleaseRef & { agencyPrefix: string }> => {
-    const m = await json<{ releaseId: string; generatedAt?: string; codeVersion?: string; agencyPrefix: string }>(`atlas/releases/${id}/manifest.json`);
-    return { id: m.releaseId, generatedAt: m.generatedAt ?? null, codeVersion: m.codeVersion ?? null, agencyPrefix: m.agencyPrefix.replace(/\/$/, '') };
+  const manifest = async (id: string): Promise<ReleaseRef & { pointer: AgencyFilePointer }> => {
+    const m = await json<AgencyFilePointer & { generatedAt?: string; codeVersion?: string }>(`atlas/releases/${id}/manifest.json`);
+    // CIV-6370: the pointer, so each agency is read from the release that holds it (agencyReuse).
+    return { id: m.releaseId, generatedAt: m.generatedAt ?? null, codeVersion: m.codeVersion ?? null, pointer: m };
   };
   const [from, to] = [await manifest(fromId), await manifest(toId)];
 
   const index = JSON.parse(fs.readFileSync('public/data/index.json', 'utf8')) as { agencies?: Array<Record<string, unknown>> };
   const slugs = publicCatalogSlugs(index.agencies ?? []);
   // Each release's route file is read once: the gate's summary and the feed stamp both come from the same text.
-  const read = async (prefix: string, slug: string) => {
+  const read = async (pointer: AgencyFilePointer, slug: string) => {
+    const prefix = agencyPrefixFor(pointer, slug);
     const seen: { text: string | null } = { text: null };
     const capture = async (key: string) => {
       const body = await get(key);
@@ -61,7 +64,7 @@ async function main() {
     return { summary, feed: seen.text ? feedIdentity(JSON.parse(seen.text) as { builtFrom?: unknown }) : null };
   };
   const inputs = await runWithConcurrency(slugs.map(slug => async () => {
-    const [before, after] = [await read(from.agencyPrefix, slug), await read(to.agencyPrefix, slug)];
+    const [before, after] = [await read(from.pointer, slug), await read(to.pointer, slug)];
     return { slug, before: before.summary, after: after.summary, feedBefore: before.feed, feedAfter: after.feed };
   }), 8);
   const record = buildChangeRecord(

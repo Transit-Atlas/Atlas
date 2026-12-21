@@ -16,6 +16,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { compareReadings, type CardReading, type LineReading, type Move } from './mapUnmoved';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
 const arg = (name: string): string | undefined => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? undefined : process.argv[i + 1]; };
 const before = arg('before'), feeds = arg('feeds');
@@ -71,6 +72,8 @@ const get = async (path: string): Promise<string> => {
 };
 const releaseFile = JSON.parse(await get('atlas/release.json')) as Record<string, string>;
 const release = releaseFile.releaseId ?? releaseFile.release ?? releaseFile.id;
+// CIV-6370: an agency the pointer's agencyReuse takes from an earlier release is read there.
+const holder: AgencyFilePointer = { releaseId: release, agencyPrefix: `atlas/releases/${release}/agencies`, agencyReuse: (JSON.parse(await get('atlas/release.json')) as Partial<AgencyFilePointer>).agencyReuse };
 const agencies = arg('agency')?.split(',') ?? (JSON.parse(readFileSync(resolve(arg('after') ?? '.', 'public/data/catalog-public.json'), 'utf8')).agencies as Array<{ slug: string }>).map(a => a.slug);
 mkdirSync(`${feeds}/${release}`, { recursive: true });
 const [old, now] = await Promise.all([codeOf(before), codeOf(arg('after') ?? '.')]);
@@ -84,7 +87,7 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     const agency = agencies[next++];
     const file = `${feeds}/${release}/${agency}.json`;
     try {
-      if (!existsSync(file)) writeFileSync(file, await get(`atlas/releases/${release}/agencies/${agency}.json`));
+      if (!existsSync(file)) writeFileSync(file, await get(agencyFileKey(holder, agency)));
       const text = readFileSync(file, 'utf8');
       const a = readAgency(old, text), b = readAgency(now, text);
       total.agencies++; total.lines += a.lines.length;

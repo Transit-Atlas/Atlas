@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { R2_PUBLIC_URL } from '../../shared/config';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
 export type Feature = { geometry: { type: string }; properties: Record<string, unknown> };
 
@@ -27,11 +28,11 @@ const isRouteFile = (data: unknown): data is RouteFile => Array.isArray((data as
  * from a stopped run is never read.
  */
 export async function getReleaseAgency(
-  release: { releaseId: string; agencyPrefix: string },
+  release: AgencyFilePointer,
   slug: string,
   cacheRoot: string | null = useCache ? CACHE_ROOT : null,
 ): Promise<RouteFile> {
-  const url = `${R2_PUBLIC_URL}/${release.agencyPrefix}/${slug}.json`;
+  const url = `${R2_PUBLIC_URL}/${agencyFileKey(release, slug)}`;
   if (!cacheRoot) return (await fetchJson(url, isRouteFile)).data;
   const dir = join(cacheRoot, release.releaseId);
   const file = join(dir, `${slug}.json`);

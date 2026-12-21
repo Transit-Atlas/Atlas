@@ -137,12 +137,16 @@ export function withStats(line: LineModel, band: SegmentBand): LineStop[] {
 }
 
 /** A segment's pieces, worked out once per line (CIV-5193, CIV-6302: placing every reading ran them again): each one's length, box and the metres a degree east is at its middle latitude. */
-interface LinePieces { lens: number[]; total: number; south: number[]; north: number[]; west: number[]; east: number[]; metresPerDegreeEast: number[] }
+interface LinePieces {
+  lens: number[]; total: number; south: number[]; north: number[]; west: number[]; east: number[]; metresPerDegreeEast: number[];
+  /** CIV-6302: the whole segment's box, and the fewest metres a degree east is at any of its pieces (the box test's lower bound). */
+  box: { south: number; north: number; west: number; east: number; metresPerDegreeEast: number };
+}
 const linePieces = new WeakMap<readonly (readonly number[])[], LinePieces>();
 function piecesOf(c: readonly (readonly number[])[]): LinePieces {
   let v = linePieces.get(c);
   if (!v) {
-    v = { lens: [], total: 0, south: [], north: [], west: [], east: [], metresPerDegreeEast: [] };
+    v = { lens: [], total: 0, south: [], north: [], west: [], east: [], metresPerDegreeEast: [], box: { south: Infinity, north: -Infinity, west: Infinity, east: -Infinity, metresPerDegreeEast: Infinity } };
     for (let i = 1; i < c.length; i++) {
       const a = c[i - 1], b = c[i], d = lonLatDist(a, b);
       v.lens.push(d);
@@ -150,6 +154,10 @@ function piecesOf(c: readonly (readonly number[])[]): LinePieces {
       v.south.push(Math.min(a[1], b[1])); v.north.push(Math.max(a[1], b[1]));
       v.west.push(Math.min(a[0], b[0])); v.east.push(Math.max(a[0], b[0]));
       v.metresPerDegreeEast.push(METRES_PER_DEGREE * Math.cos(((a[1] + b[1]) / 2) * RAD));
+      const box = v.box;
+      box.south = Math.min(box.south, a[1], b[1]); box.north = Math.max(box.north, a[1], b[1]);
+      box.west = Math.min(box.west, a[0], b[0]); box.east = Math.max(box.east, a[0], b[0]);
+      box.metresPerDegreeEast = Math.min(box.metresPerDegreeEast, v.metresPerDegreeEast[v.metresPerDegreeEast.length - 1]);
     }
     linePieces.set(c, v);
   }
@@ -164,7 +172,12 @@ export function placeOnLine(line: LineModel, lonLat: [number, number], maxM = MA
   for (let segIndex = 0; segIndex < line.segments.length; segIndex++) {
     const c = line.segments[segIndex].coordinates;
     if (c.length < 2) continue;
-    const { lens, total, south, north, west, east, metresPerDegreeEast } = piecesOf(c);
+    const { lens, total, south, north, west, east, metresPerDegreeEast, box } = piecesOf(c);
+    // CIV-6302: a segment whose whole box is farther than the best match (or maxM) has no piece that could pass the test
+    // below (each piece's box lies inside it, and each piece's metres a degree east is at least the box's), so it is
+    // skipped whole, without walking its pieces. The answer is unchanged.
+    const segReach = Math.min(distBest, maxM) + 1e-6;
+    if (outside(p.lat, box.south, box.north) * METRES_PER_DEGREE > segReach || outside(p.lon, box.west, box.east) * box.metresPerDegreeEast > segReach) continue;
     let run = 0;
     for (let i = 0; i < lens.length; i++) {
       // CIV-5193: a piece whose box is already farther than the best match can't beat it, in projectOntoSegment's own frame
@@ -444,10 +457,10 @@ export interface StopVerdictNow {
 }
 
 /** The analysis's directions as routeNow's patterns: each direction's line (lineModel), its stops with the band's timetable gap. */
-export function analysisNowDirections(data: SegmentDelayData & { directionLabels?: Record<string, string> }, band: SegmentBand): NowDirection[] {
+export function analysisNowDirections(data: SegmentDelayData & { directionLabels?: Record<string, string> }, band: SegmentBand, lineOf: (directionId: number) => LineModel | null = d => lineModel(data, d)): NowDirection[] {
   const ids = [...new Set(data.segments.map(s => s.directionId))].sort((a, b) => a - b);
   return ids.flatMap(directionId => {
-    const line = lineModel(data, directionId);
+    const line = lineOf(directionId);
     if (!line) return [];
     const stops = line.stops.map((s, i) => {
       const at = i === 0 ? line.segments[0].coordinates[0] : line.segments[i - 1].coordinates.at(-1);
@@ -460,9 +473,9 @@ export function analysisNowDirections(data: SegmentDelayData & { directionLabels
 }
 
 /** Each direction's stop verdict right now (StopVerdictNow), from the card's recorded snapshots of this route's vehicles. */
-export function stopVerdictsNow(data: SegmentDelayData & { tripDirections?: Record<string, string[]>; directionLabels?: Record<string, string> }, recent: readonly RecentSnapshot[], nowSec: number, band: SegmentBand): Map<number, StopVerdictNow> {
-  const directions = analysisNowDirections(data, band);
-  const dirOf = analysisTripDirections(data.tripDirections);
+export function stopVerdictsNow(data: SegmentDelayData & { tripDirections?: Record<string, string[]>; directionLabels?: Record<string, string> }, recent: readonly RecentSnapshot[], nowSec: number, band: SegmentBand, made?: { lineOf: (directionId: number) => LineModel | null; dirOf: ReadonlyMap<string, number> }): Map<number, StopVerdictNow> {
+  const directions = analysisNowDirections(data, band, made?.lineOf);
+  const dirOf = made?.dirOf ?? analysisTripDirections(data.tripDirections);
   const snapshots: NowSnapshot[] = recent.map(s => ({ capturedAt: s.capturedAt, vehicles: s.v.map(([id, tripId, lat, lon, t]) => ({ id, r: 'route', tripId, d: dirOf.get(tripId) ?? null, lat, lon, t })) }));
   const now = routeNow({ snapshots, routeIds: ['route'], directions, nowSec });
   return new Map(now.directions.map(d => {
@@ -507,11 +520,16 @@ export interface DirectionNow {
  */
 export function routeDirectionsNow(data: SegmentDelayData & { tripDirections?: Record<string, string[]>; directionLabels?: Record<string, string> }, recent: RecentSnapshot[], nowSec: number, period: string | null, vehicles: readonly { tripId: string; directionId: number | null }[] = []): DirectionNow[] {
   const band: SegmentBand = liveBandFor(data, period) ?? 'all';
-  const extra = liveTripDirections(vehicles, data.tripDirections);
-  const verdicts = stopVerdictsNow(data, recent, nowSec, band);
+  // CIV-6302: each direction's line and the trips' directions are worked out once here, for the verdicts and the gaps
+  // alike (each was worked out twice per route; with 199 TTC routes in one answer that added up).
+  const lines = new Map<number, LineModel | null>();
+  const lineOf = (directionId: number) => (lines.has(directionId) ? lines.get(directionId)! : lines.set(directionId, lineModel(data, directionId)).get(directionId)!);
+  const dirOf = analysisTripDirections(data.tripDirections);
+  const extra = liveTripDirections(vehicles, data.tripDirections, dirOf);
+  const verdicts = stopVerdictsNow(data, recent, nowSec, band, { lineOf, dirOf });
   return Object.entries(data.directionLabels ?? {}).flatMap(([id, label]): DirectionNow[] => {
     const directionId = Number(id);
-    const line = lineModel(data, directionId);
+    const line = lineOf(directionId);
     if (!line) return [];
     const live = liveGaps(data, line, withStats(line, band), band, recent, nowSec, { skipUnseenAdded: true, countFewCars: true, wholeLine: true, extraTrips: extra.get(directionId) });
     if (!live) return [{ directionId, label, vehicles: 0, vehicleIds: [], gaps: null, verdict: null, incomplete: false }];

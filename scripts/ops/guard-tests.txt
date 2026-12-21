@@ -82,6 +82,7 @@ pipeline/__tests__/agencyIdentity.guard.test.ts
 pipeline/__tests__/agencyShowsSchedules.test.ts
 pipeline/__tests__/archiveListingPin-5172.test.ts
 pipeline/__tests__/archivePinnedListing-6370.test.ts
+pipeline/__tests__/buildPmtilesStages-6457.test.ts
 pipeline/__tests__/buildStamps-5516.test.ts
 pipeline/__tests__/calendarSwitch-5547.test.ts
 pipeline/__tests__/civ5337Equivalence.test.ts
@@ -303,6 +304,7 @@ shared/__tests__/oneLiveAgencyList.test.ts
 shared/__tests__/oneLongWait.test.ts
 shared/__tests__/pageViewsNote-5807.test.ts
 shared/__tests__/recorderFetchLimiterGuard.test.ts
+shared/__tests__/routeListGaps-6304.test.ts
 shared/__tests__/routePathsGuard.test.ts
 shared/__tests__/searchFold.test.ts
 shared/__tests__/sharedCalls-5342.test.ts
@@ -367,6 +369,7 @@ src/apps/live/__tests__/liveDirectionOnceGuard-1619.test.ts
 src/apps/live/__tests__/liveReportShellGuard.test.ts
 src/apps/live/__tests__/liveRouteCardOneGuard-5297.test.ts
 src/apps/live/__tests__/vehicleCardBackGuard-5302.test.ts
+src/apps/live/__tests__/vehicleCardOpening-6304.test.ts
 src/apps/live/components/__tests__/civ3159ChartParity.test.ts
 src/apps/live/components/__tests__/liveGlossary.test.tsx
 src/apps/live/components/__tests__/liveRecentReading.test.ts
@@ -543,3 +546,4 @@ workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
 scripts/__tests__/macSlept-5842.test.ts
+mcp/routeNowSummaryFirst-6645.test.ts
