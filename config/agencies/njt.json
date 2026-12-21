@@ -41,6 +41,9 @@
   ],
   "mergeIdenticalShapeIds": true,
   "keepLongShapeJumps": true,
+  "unratedPatternStopRoutes": [
+    "MNEG"
+  ],
   "cities": [
     "Newark, New Jersey",
     "Jersey City, New Jersey",
@@ -551,6 +554,11 @@
     },
     "keepLongShapeJumps": {
       "reason": "Rail lines out of New York Penn start with two points a metre apart, then a 3 km step under the Hudson, so the jump guard cut 315 rail shapes, most to a stub at Penn, and their stations fell off the line. No bus shape is cut.",
+      "issue": "CIV-6706",
+      "date": "2026-12-21"
+    },
+    "unratedPatternStopRoutes": {
+      "reason": "The Gladstone Branch's few trains from New York Penn are too few to rate, and the row is drawn from Hoboken, so New York Penn and Secaucus had no value for the route.",
       "issue": "CIV-6706",
       "date": "2026-12-21"
     }

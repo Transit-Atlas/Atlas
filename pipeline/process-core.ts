@@ -215,7 +215,7 @@ export async function processGtfsBuffer(
     headsignDisplayShapeByDay, routeDirToHeadsign, routeDirToDisplayShape, dayPickShapes, representativeWeekday,
     weekdayCounts, metricHeadsign, featureMetricHeadsign, routeBaseFares, addsToSharedPool, readsRushPool,
     maplessStopSequence, featureShapeId, absorbedShapesOf, headlineStretchEndOf, sparseOvernightBranchHw, featureGroupName,
-    shortTurnShapesOf: key => shortTurnShapes(shapes, key),
+    shortTurnShapesOf: key => shortTurnShapes(shapes, key, options?.unratedPatternStopRoutes?.includes(routeById.get(key.split('::')[0])?.route_short_name ?? '')),
     featureBranchTripCount, partialWeekdayFeatures, rushHourOnlyFeatures, featureStopHeadwaySlots,
     sharedEligibleHeadsigns, rushEligibleHeadsigns, readOnlyEligibleHeadsigns,
   });
