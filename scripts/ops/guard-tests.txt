@@ -442,6 +442,7 @@ src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/leftPanelTop-5996.test.ts
+src/components/ui/__tests__/pageLoadLook-6163.test.ts
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/pillLabelValue-5798.test.tsx
 src/components/ui/__tests__/sharedUiGuard.test.ts

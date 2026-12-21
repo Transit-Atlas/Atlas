@@ -19,6 +19,7 @@ import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { changeLink } from '../mcpLinkChange';
 import { PARAGRAPH, kindOf } from './mcpShared';
 import { LinkPermissions } from './McpLinkDialog';
+import PageLoadState from '../../components/ui/PageLoadState';
 
 /** CIV-5532: the MCP Users page's links table (a tab per kind), each link's dialog, and the Agency links' calls; split out of McpDocsPage. */
 
@@ -55,8 +56,7 @@ export function Testers() {
     setStopping(null);
     if (r.ok) refresh(); else setStopError(true);
   };
-  if (testersLoad.state === 'error') return <p className={PARAGRAPH}>{T.unavailable}</p>;
-  if (testersLoad.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
+  if (testersLoad.state !== 'ready') return <PageLoadState state={testersLoad.state} what="tester links" failed={T.unavailable} onRetry={testersLoad.retry} />;
   const testers = testersLoad.data;
 
   // CIV-4618 (Ryan: "bc we have the card open then we dont need *all* this shown in this table"): the table keeps Name, the
@@ -147,8 +147,7 @@ const answerPreview = (text: string) => (text.length <= ANSWER_PREVIEW_CHARS ? t
 /** CIV-4237: the Agency links' latest calls, each with what was asked, the tool and the answer. */
 function AgencyCalls() {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?agencyCalls=1`, d => listIn<McpAgencyCall>(d, 'calls'));
-  if (load.state === 'error') return <p className={PARAGRAPH}>{T.unavailable}</p>;
-  if (load.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
+  if (load.state !== 'ready') return <PageLoadState state={load.state} what="agency calls" failed={T.unavailable} onRetry={load.retry} />;
   const calls = load.data;
   if (!calls.length) return <p className={PARAGRAPH}>{AG.none}</p>;
   const columns: DataTableColumn<McpAgencyCall>[] = [

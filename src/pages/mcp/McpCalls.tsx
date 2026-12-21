@@ -21,10 +21,10 @@ import { useFetchJson } from '../../hooks/useFetchJson';
 import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { CHART_PANEL_PADDED } from '../pageStyles';
 import { PARAGRAPH, TT, clientName } from './mcpShared';
+import PageLoadState from '../../components/ui/PageLoadState';
 
 /** CIV-5532: the MCP Analytics page's Calls section (per app, per version, and the tools scatter), split out of McpDocsPage. */
 
-const T = C.testers;
 const CL = C.calls;
 /** CIV-4622: an app's friendly name with its raw client name beside it, muted; a client with no friendly name shows just the raw one. */
 function clientCell(t: McpCallTotal) {
@@ -94,9 +94,9 @@ export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days }: { in
   const [view, setView] = useState<'app' | 'version'>('app');
   const [allVersions, setAllVersions] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);
-  if (load.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
+  if (load.state === 'loading') return <PageLoadState state="loading" what="calls" onRetry={load.retry} />;
   const res = load.data;
-  if (!res || (!res.hosted && !res.local)) return <p className={PARAGRAPH}>{CL.unavailable}</p>;
+  if (!res || (!res.hosted && !res.local)) return <PageLoadState state="error" what="calls" failed={CL.unavailable} onRetry={load.retry} />;
   const groups = [...(res.hosted ?? []), ...(hostedOnly ? [] : res.local ?? [])].filter(g => included(include, g.tags));
   const hostedNotSplit = (res.hosted ?? []).some(g => g.tags == null);
   if (!groups.length) return <p className={PARAGRAPH}>{CL.none}</p>;

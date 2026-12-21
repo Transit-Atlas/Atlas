@@ -14,6 +14,7 @@ import McpPageLayout, { McpFiguresUpdatedLine, useMcpFiguresReadAt } from './Mcp
 import { ExternalQuestionsTable, useExternalQuestions } from './mcp/McpExternalQuestions';
 import { ACTION_PILL, PARAGRAPH } from './mcp/mcpShared';
 import Pill from '../components/ui/Pill';
+import PageLoadState from '../components/ui/PageLoadState';
 
 const F = C.questions.filters;
 
@@ -58,8 +59,7 @@ export default function McpQuestionsPage() {
       <section className="mt-10" aria-labelledby="mcp-questions-external">
         <SectionTitle id="mcp-questions-external">{C.questions.externalHeading}</SectionTitle>
         <p className={PARAGRAPH}>{C.pages.externalQuestionsIntro}</p>
-        {external.state === 'loading' ? <p className={PARAGRAPH}>{C.testers.loading}</p>
-          : !external.data ? <p className={PARAGRAPH}>{C.testers.unavailable}</p>
+        {external.state !== 'ready' || !external.data ? <PageLoadState state={external.state === 'loading' ? 'loading' : 'error'} what="questions" failed={C.testers.unavailable} onRetry={external.retry} />
           : !externalAll.length ? <p className={PARAGRAPH}>{C.pages.externalQuestionsNone}</p>
           : externalRows.length ? <ExternalQuestionsTable rows={externalRows} />
           : <p className={PARAGRAPH}>{NO_SEARCH_MATCHES}</p>}

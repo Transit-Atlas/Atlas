@@ -1,0 +1,43 @@
+// CIV-6163 (Ryan, 2026-12-21, picked 1: "One look for every page; the maps keep their loading pill"): every page that isn't a map
+// shows its main load through PageLoadState, the same loading line and the same "couldn't load" line with a Retry button, and keeps
+// its own failure words. A page that goes back to its own loading or failure paragraph fails here.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const PAGES = [
+  'src/pages/BuildStatsPage.tsx',
+  'src/pages/AnalyticsPage.tsx',
+  'src/pages/InternalResearchPage.tsx',
+  'src/pages/McpQuestionsPage.tsx',
+  'src/pages/StudioCoveragePage.tsx',
+  'src/pages/mcp/McpCalls.tsx',
+  'src/pages/mcp/McpOverview.tsx',
+  'src/pages/mcp/McpLinksTable.tsx',
+  'src/apps/history/HistoryChooserPanel.tsx',
+  'src/apps/live/LiveReportShell.tsx',
+];
+const read = (p: string) => readFileSync(p, 'utf8');
+
+describe('one page load look with Retry (CIV-6163)', () => {
+  it.each(PAGES)('%s uses PageLoadState', p => {
+    expect(read(p)).toMatch(/import PageLoadState from /);
+  });
+
+  // Not a page's main load, so they keep their own line: the questions page's "show more" read (reading, moreFailed) and a
+  // tester card's own call list in the links table.
+  const OWN_LINES: Record<string, number> = { 'src/pages/McpQuestionsPage.tsx': 2, 'src/pages/mcp/McpLinksTable.tsx': 1 };
+  it.each(PAGES)('%s writes no loading or failure paragraph of its own for its main load', p => {
+    const own = read(p).match(/<p className=\{(PAGE_LEAD|PARAGRAPH)\}>\{\w+(\.\w+)*\.(loading|unavailable)\}<\/p>/g) ?? [];
+    expect(own.length).toBe(OWN_LINES[p] ?? 0);
+  });
+
+  it('Live\'s report shell no longer writes its own loading line', () => {
+    expect(read('src/apps/live/LiveReportShell.tsx')).not.toMatch(/loadingText\(/);
+  });
+
+  it('every failed load PageLoadState shows can be retried: useFetchJson and the Live reads carry a retry', () => {
+    expect(read('src/hooks/useFetchJson.ts')).toMatch(/retry/);
+    expect(read('src/hooks/useLiveDashboard.ts')).toMatch(/kind: 'error'; reason: string; retry: \(\) => void/);
+    expect(read('src/apps/live/LiveAgencyPage.tsx')).toMatch(/kind: 'error'; reason: string; retry: \(\) => void/);
+  });
+});

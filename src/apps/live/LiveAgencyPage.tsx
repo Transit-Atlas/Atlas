@@ -68,11 +68,13 @@ function sortValue(sort: Sort, r: AgencyRouteRow): number {
 
 /** Fetches nothing while `agency` is empty (Live switched off). */
 /** What useLiveAgency gives: loading, an error, or the agency's answer. */
-export type LiveAgencyState = { kind: 'loading' } | { kind: 'error'; reason: string } | { kind: 'done'; data: LiveAgencyResponse };
+export type LiveAgencyState = { kind: 'loading' } | { kind: 'error'; reason: string; retry: () => void } | { kind: 'done'; data: LiveAgencyResponse };
 
 export function useLiveAgency(agency: string): LiveAgencyState {
   // Kept with the agency it is for (#1764): after a switch, the last agency's answer never shows as the new one's.
   const [held, setHeld] = useState<{ agency: string; state: LiveAgencyState }>({ agency, state: { kind: 'loading' } });
+  // CIV-6163: a failed read's Retry reads it again.
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!agency) return;
     let live = true;
@@ -81,9 +83,9 @@ export function useLiveAgency(agency: string): LiveAgencyState {
       .then(r => (liveDataMissing(r) ? { status: 'unknown_agency', reason: '' } as LiveAgencyResponse : r.json() as Promise<LiveAgencyResponse>))
       // #1486: an answer for another agency (a local review stub serves TTC's file for any agency) is "no analysis", never shown under this name.
       .then(data => settle({ kind: 'done', data: data.status === 'ready' && data.summary.agency !== agency.toLowerCase() ? { status: 'unknown_agency', reason: '' } : data }))
-      .catch(() => settle({ kind: 'error', reason: devOnly(LIVE_API_NO_ANSWER) }));
+      .catch(() => settle({ kind: 'error', reason: devOnly(LIVE_API_NO_ANSWER), retry: () => setTries(n => n + 1) }));
     return () => { live = false; };
-  }, [agency]);
+  }, [agency, tries]);
   const state: LiveAgencyState = held.agency === agency ? held.state : { kind: 'loading' };
   // CIV-1160: an agency Live has no analysis for is named by its own short name ("MiWay"), never the address's slug.
   const name = useLiveAgencyName(agency);
@@ -196,8 +198,9 @@ export default function LiveAgencyPage() {
   const name = agencyTitle;
   const back = FEATURES.live ? <ArrowLink href={LIVE_PATH}>{OPEN_LIVE_LABEL}</ArrowLink> : null;
   if (state.kind === 'loading') return <LiveReportShell loadingTitle={agencyName} />;
-  if (state.kind === 'error' || state.data.status !== 'ready') {
-    const reason = state.kind === 'error' ? state.reason : state.data.status === 'no_analysis' ? devOnly(state.data.reason) : state.data.status === 'unknown_agency' ? liveNoAgencyAnalysis(agencyName, liveRecordingDays(agency)) : (state.data as { reason: string }).reason;
+  if (state.kind === 'error') return <LiveReportShell loadingTitle={agencyName} failed={{ words: state.reason, onRetry: state.retry }} />;
+  if (state.data.status !== 'ready') {
+    const reason = state.data.status === 'no_analysis' ? devOnly(state.data.reason) : state.data.status === 'unknown_agency' ? liveNoAgencyAnalysis(agencyName, liveRecordingDays(agency)) : (state.data as { reason: string }).reason;
     return <LiveReportShell empty={{ title: name, body: reason, action: back }} />;
   }
   const s = state.data.summary;
