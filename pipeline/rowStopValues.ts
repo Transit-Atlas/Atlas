@@ -136,179 +136,178 @@ export function withLoneDepartures(
   return out;
 }
 
-/**
- * Computes the row's stop values (Step 1 onward to the coverage stops) and publishes
- * `stopPeriodCoverageHeadways` on `ctx.feature`. Returns the stop maps after the platform remap
- * (`metricStopMap`, `pooled`, `stopMetricMap`), which processStopRow assigns to its own lets.
- */
-export function computeRowStopValues(ctx: RowStopContext) {
-  const {
-    feature, shortName, dirId, day, gKey, poolKey, stopMap, featureHeadsign, headsignMap, featureShape, ownMetricStopMap,
-    poolFor, ownMember, ownIsPattern, readOnlySharers, readOnlyOwnDeps, isMapless, maplessStopProjection, shapePts,
-    MAX_STOP_DEV2, stopsById, childToParent, rushHourOnlyFeatures, departuresOf, leavesFromOf, stopPatternsByKey, stopDepsByGroup,
-    stopDepsBySharedMember, stopDepsByRushMember, sharedPatternKey, readsRushPool, stopSharersFor, rushPatternKeys,
-    rushSharersFor, readOnlyDepsOf, loneDepartures,
-  } = ctx;
-  let { metricStopMap, pooled, stopMetricMap } = ctx;
-  // Step 1: compute all-day, per-period, and per-hour headways for every stop in the route+dir group.
-  // CIV-1071: run once on the served lists (every value and structure below) and once on their
-  // departure twins (only the stop values the feature publishes).
-  const computeStopValues = (stopMetricMap: Map<string, number[]>, metricStopMap: Map<string, number[]>, pooled: ReturnType<typeof buildPooledStopMap> | null) => {
-    const allStopHw: Record<string, number> = {};
-    // The same all-day and midday values on the plain median. Step 4's branch decision reads
-    // these, so the alternating-gap reading only ever raises a headline (#772).
-    const allStopHwPlain: Record<string, number> = {};
-    const allStopMiddayHwPlain: Record<string, number> = {};
-    const allStopPeriodHw: Record<string, Partial<Record<PeriodKey, number>>> = {};
-    // #897: a stop's overnight value withheld as a sparse window, by stop.
-    const sparseOvernightStopHw: Record<string, number> = {};
-    const allStopPeriodCoverageHw: Record<string, HeadwayByPeriod> = {};
-    const allStopPeriodMaxGaps: Record<string, HeadwayByPeriodMaxGap> = {};
-    const allStopPeriodSustained: Record<string, HeadwayByPeriodSustained> = {};
-    const allStopHourHw: Record<string, HeadwayByHour> = {};
-    // #771: pooled stops whose pooled reading published nothing and fell back to the drawn
-    // pattern's own trips (all-day value, and per period). Other trips serve these stops, so the
-    // fallback is not the stop's service and the worst-drawn-stop rule leaves it out.
-    const ownFallbackHw = new Set<string>();
-    const ownFallbackPeriodHw = new Map<string, Set<PeriodKey>>();
-    // The fallback periods where the other patterns add under three departures in the window:
-    // the pool adds nothing the pooled rule could read there, so the stop's service is the
-    // merged list's plain wait and the worst-drawn-stop rule keeps it (TTC 29's Dufferin Gate
-    // Loop pools one departure from a one-trip shape; the pooled rule refused the evening on
-    // the own list's 26-minute gap, and the row's evening showed the trunk's 8 over a stop that
-    // runs every 16, CIV-221). The floor reads the merged list, not the own list alone, so the
-    // one or two pooled departures still count (TriMet 72 Saturday morning at N Anchor &
-    // Channel: 3 own and 2 from a same-stop-list shape are every 33, not every 51). The stop's
-    // published value and companions still follow the own list, as for any fallback.
-    const thinPoolFallbackPeriodHw = new Map<string, Map<PeriodKey, PeriodValue>>();
-    // CIV-1072 (Ryan, 2026-11-10): a pooled period the evenness guard refused, with no own
-    // value to fall back on, shows its worst wait (the merged list's longest gap) instead of
-    // nothing. Published in stopPeriodHeadways only: the route-level steps, stop order, grades
-    // and the filter fields never read it, as #690 keeps every pooled value off the route.
-    const worstWaitPeriodHw: Record<string, Partial<Record<PeriodKey, number>>> = {};
-    // #1667 (Ryan, 2026-11-21, "1"): a pooled period the evenness guard refused that fell back to
-    // the own pattern's value (MBTA 16 at Columbia Rd @ Seaver St, PM peak: every 27 from the minor
-    // shape alone) shows a range instead: the merged list's typical wait to its longest gap (11-21).
-    // Published as the stop's value (the longest gap) and a sparse low end; route values never read it.
-    const rangePeriodHw: Record<string, Partial<Record<PeriodKey, [number, number]>>> = {};
-    for (const [stopId, times] of stopMetricMap) {
-      times.sort((a, b) => a - b);
-      // Prefer midday (9–15h) then PM peak (15–19h) rather than a raw all-day window.
-      // An all-day median is skewed by peak clusters: Halifax 330 inbound has 9 AM trips
-      // in a 105-min window → all-day median gap = 10 min despite no off-peak service.
-      // Midday ?? PM peak correctly returns null for AM-peak-only routes, preventing them
-      // from appearing with a misleading green dot in the stop card.
-      //
-      // Falls back further to a raw all-day (6–22h) window only when NEITHER midday nor PM
-      // peak found enough departures, rather than nulling the stop out entirely (issue #279).
-      // That window uses sustainedMedianHeadwayInWindow, not the plain median, specifically so
-      // it doesn't reintroduce the original Halifax 330 bug: a plain all-day median is still
-      // robust to a single outlier trip, so a route with a tight AM-peak cluster plus one stray
-      // afternoon trip (330 is a rush-hour-only commuter express, not real all-day service)
-      // would median right back down to the misleading peak-cluster gap. Rejecting a
-      // disproportionate single gap catches that case while still rescuing routes with real,
-      // consistent service that simply falls outside 9h–19h (e.g. TTC 32, 5–15min gaps all day).
-      // A pooled stop (#690) reads the merged list with the pooled rule (pooledHeadwayInWindow:
-      // never better than the mean gap, even gaps only); where that publishes nothing the stop
-      // keeps its own pattern's value, as before.
-      const isPooled = pooled?.pooledStops.has(stopId) === true;
-      const own = isPooled ? [...(metricStopMap.get(stopId) ?? [])].sort((a, b) => a - b) : times;
-      let usedOwnFallback = false;
-      const windowHw = (start: number, end: number, allDay = false): number | null => {
-        usedOwnFallback = false;
-        if (isPooled) {
-          const v = pooledHeadwayInWindow(times, start, end, MIN_SCHEDULE_DEPARTURES, allDay, own);
-          if (v != null) return v;
-        }
-        const v = allDay
-          ? sustainedMedianHeadwayInWindow(own, start, end, MIN_SCHEDULE_DEPARTURES, undefined, true)
-          : medianHeadwayInWindow(own, start, end, MIN_SCHEDULE_DEPARTURES, true);
-        // The flag describes the window that produced the value: a later window read from the
-        // pool clears it, and a window with no value from either list leaves no fallback.
-        if (isPooled && v != null) usedOwnFallback = true;
-        return v;
-      };
-      const hw = windowHw(HEADLINE_WINDOWS.midday.start, HEADLINE_WINDOWS.midday.end)   // midday 9–15h
-              ?? windowHw(HEADLINE_WINDOWS.pmPeak.start, HEADLINE_WINDOWS.pmPeak.end)   // PM peak 15–19h
-              ?? windowHw(HEADLINE_WINDOWS.allDay.start, HEADLINE_WINDOWS.allDay.end, true);   // last resort: raw all-day 6–22h
-      if (hw != null) allStopHw[stopId] = hw;
+type StopValues = ReturnType<typeof readStopValues>;
 
-      // The plain values feed the #772 branch decision, which compares the own pattern's stops
-      // with a shared terminal: they read the own list at a pooled stop too (ttc 38 weekday: the
-      // pooled terminal's plain 7 would have beaten the branch's 15).
-      const hwPlain = headlineWindowValue(own);
-      if (hwPlain != null) allStopHwPlain[stopId] = hwPlain;
-      const middayPlain = periodMedianHeadway(own, 'midday', false);
-      if (middayPlain != null) allStopMiddayHwPlain[stopId] = middayPlain;
-      if (hw != null && usedOwnFallback) ownFallbackHw.add(stopId);
-      const byPeriod: Partial<Record<PeriodKey, number>> = {};
-      for (const [pk, { start, end }] of Object.entries(PERIODS) as [PeriodKey, { start: number; end: number }][]) {
-        const pooledReading = isPooled ? pooledReadingInWindow(times, start, end, MIN_SCHEDULE_DEPARTURES, false, own) : null;
-        const pooledPh = pooledReading?.value ?? null;
-        const ph = isPooled
-          ? (pooledPh ?? periodMedianHeadway(own, pk))
-          : periodMedianHeadway(times, pk);
-        if (isPooled && pooledPh == null && ph != null) {
-          const set = ownFallbackPeriodHw.get(stopId) ?? new Set<PeriodKey>();
-          set.add(pk);
-          ownFallbackPeriodHw.set(stopId, set);
-          if (isThinPool(forCrossMidnightWindow(times, end), forCrossMidnightWindow(own, end), start, end)) {
-            const merged = periodMedianHeadway(times, pk);
-            if (merged != null) {
-              const thin = thinPoolFallbackPeriodHw.get(stopId) ?? new Map<PeriodKey, PeriodValue>();
-              const sparse = pk === 'overnight' && isSparseOvernightWindow(times);
-              thin.set(pk, { headway: merged, coverage: computePeriodCoverageHeadways(times)[pk] ?? null, maxGap: computePeriodMaxGaps(times)[pk] ?? null, sustained: computePeriodSustained(times)[pk], ...(sparse ? { sparse } : {}) });
-              thinPoolFallbackPeriodHw.set(stopId, thin);
-            }
+/**
+ * Stage 1 (Step 1): every stop's all-day, per-period and per-hour values on one stop map pair. Pure: reads nothing from the row.
+ * Run once on the served lists (every value and structure below) and once on their departure twins (CIV-1071).
+ */
+export function readStopValues(stopMetricMap: Map<string, number[]>, metricStopMap: Map<string, number[]>, pooled: PooledStopMap | null) {
+  const allStopHw: Record<string, number> = {};
+  // The same all-day and midday values on the plain median. Step 4's branch decision reads
+  // these, so the alternating-gap reading only ever raises a headline (#772).
+  const allStopHwPlain: Record<string, number> = {};
+  const allStopMiddayHwPlain: Record<string, number> = {};
+  const allStopPeriodHw: Record<string, Partial<Record<PeriodKey, number>>> = {};
+  // #897: a stop's overnight value withheld as a sparse window, by stop.
+  const sparseOvernightStopHw: Record<string, number> = {};
+  const allStopPeriodCoverageHw: Record<string, HeadwayByPeriod> = {};
+  const allStopPeriodMaxGaps: Record<string, HeadwayByPeriodMaxGap> = {};
+  const allStopPeriodSustained: Record<string, HeadwayByPeriodSustained> = {};
+  const allStopHourHw: Record<string, HeadwayByHour> = {};
+  // #771: pooled stops whose pooled reading published nothing and fell back to the drawn
+  // pattern's own trips (all-day value, and per period). Other trips serve these stops, so the
+  // fallback is not the stop's service and the worst-drawn-stop rule leaves it out.
+  const ownFallbackHw = new Set<string>();
+  const ownFallbackPeriodHw = new Map<string, Set<PeriodKey>>();
+  // The fallback periods where the other patterns add under three departures in the window:
+  // the pool adds nothing the pooled rule could read there, so the stop's service is the
+  // merged list's plain wait and the worst-drawn-stop rule keeps it (TTC 29's Dufferin Gate
+  // Loop pools one departure from a one-trip shape; the pooled rule refused the evening on
+  // the own list's 26-minute gap, and the row's evening showed the trunk's 8 over a stop that
+  // runs every 16, CIV-221). The floor reads the merged list, not the own list alone, so the
+  // one or two pooled departures still count (TriMet 72 Saturday morning at N Anchor &
+  // Channel: 3 own and 2 from a same-stop-list shape are every 33, not every 51). The stop's
+  // published value and companions still follow the own list, as for any fallback.
+  const thinPoolFallbackPeriodHw = new Map<string, Map<PeriodKey, PeriodValue>>();
+  // CIV-1072 (Ryan, 2026-11-10): a pooled period the evenness guard refused, with no own
+  // value to fall back on, shows its worst wait (the merged list's longest gap) instead of
+  // nothing. Published in stopPeriodHeadways only: the route-level steps, stop order, grades
+  // and the filter fields never read it, as #690 keeps every pooled value off the route.
+  const worstWaitPeriodHw: Record<string, Partial<Record<PeriodKey, number>>> = {};
+  // #1667 (Ryan, 2026-11-21, "1"): a pooled period the evenness guard refused that fell back to
+  // the own pattern's value (MBTA 16 at Columbia Rd @ Seaver St, PM peak: every 27 from the minor
+  // shape alone) shows a range instead: the merged list's typical wait to its longest gap (11-21).
+  // Published as the stop's value (the longest gap) and a sparse low end; route values never read it.
+  const rangePeriodHw: Record<string, Partial<Record<PeriodKey, [number, number]>>> = {};
+  for (const [stopId, times] of stopMetricMap) {
+    times.sort((a, b) => a - b);
+    // Prefer midday (9–15h) then PM peak (15–19h) rather than a raw all-day window.
+    // An all-day median is skewed by peak clusters: Halifax 330 inbound has 9 AM trips
+    // in a 105-min window → all-day median gap = 10 min despite no off-peak service.
+    // Midday ?? PM peak correctly returns null for AM-peak-only routes, preventing them
+    // from appearing with a misleading green dot in the stop card.
+    //
+    // Falls back further to a raw all-day (6–22h) window only when NEITHER midday nor PM
+    // peak found enough departures, rather than nulling the stop out entirely (issue #279).
+    // That window uses sustainedMedianHeadwayInWindow, not the plain median, specifically so
+    // it doesn't reintroduce the original Halifax 330 bug: a plain all-day median is still
+    // robust to a single outlier trip, so a route with a tight AM-peak cluster plus one stray
+    // afternoon trip (330 is a rush-hour-only commuter express, not real all-day service)
+    // would median right back down to the misleading peak-cluster gap. Rejecting a
+    // disproportionate single gap catches that case while still rescuing routes with real,
+    // consistent service that simply falls outside 9h–19h (e.g. TTC 32, 5–15min gaps all day).
+    // A pooled stop (#690) reads the merged list with the pooled rule (pooledHeadwayInWindow:
+    // never better than the mean gap, even gaps only); where that publishes nothing the stop
+    // keeps its own pattern's value, as before.
+    const isPooled = pooled?.pooledStops.has(stopId) === true;
+    const own = isPooled ? [...(metricStopMap.get(stopId) ?? [])].sort((a, b) => a - b) : times;
+    let usedOwnFallback = false;
+    const windowHw = (start: number, end: number, allDay = false): number | null => {
+      usedOwnFallback = false;
+      if (isPooled) {
+        const v = pooledHeadwayInWindow(times, start, end, MIN_SCHEDULE_DEPARTURES, allDay, own);
+        if (v != null) return v;
+      }
+      const v = allDay
+        ? sustainedMedianHeadwayInWindow(own, start, end, MIN_SCHEDULE_DEPARTURES, undefined, true)
+        : medianHeadwayInWindow(own, start, end, MIN_SCHEDULE_DEPARTURES, true);
+      // The flag describes the window that produced the value: a later window read from the
+      // pool clears it, and a window with no value from either list leaves no fallback.
+      if (isPooled && v != null) usedOwnFallback = true;
+      return v;
+    };
+    const hw = windowHw(HEADLINE_WINDOWS.midday.start, HEADLINE_WINDOWS.midday.end)   // midday 9–15h
+            ?? windowHw(HEADLINE_WINDOWS.pmPeak.start, HEADLINE_WINDOWS.pmPeak.end)   // PM peak 15–19h
+            ?? windowHw(HEADLINE_WINDOWS.allDay.start, HEADLINE_WINDOWS.allDay.end, true);   // last resort: raw all-day 6–22h
+    if (hw != null) allStopHw[stopId] = hw;
+
+    // The plain values feed the #772 branch decision, which compares the own pattern's stops
+    // with a shared terminal: they read the own list at a pooled stop too (ttc 38 weekday: the
+    // pooled terminal's plain 7 would have beaten the branch's 15).
+    const hwPlain = headlineWindowValue(own);
+    if (hwPlain != null) allStopHwPlain[stopId] = hwPlain;
+    const middayPlain = periodMedianHeadway(own, 'midday', false);
+    if (middayPlain != null) allStopMiddayHwPlain[stopId] = middayPlain;
+    if (hw != null && usedOwnFallback) ownFallbackHw.add(stopId);
+    const byPeriod: Partial<Record<PeriodKey, number>> = {};
+    for (const [pk, { start, end }] of Object.entries(PERIODS) as [PeriodKey, { start: number; end: number }][]) {
+      const pooledReading = isPooled ? pooledReadingInWindow(times, start, end, MIN_SCHEDULE_DEPARTURES, false, own) : null;
+      const pooledPh = pooledReading?.value ?? null;
+      const ph = isPooled
+        ? (pooledPh ?? periodMedianHeadway(own, pk))
+        : periodMedianHeadway(times, pk);
+      if (isPooled && pooledPh == null && ph != null) {
+        const set = ownFallbackPeriodHw.get(stopId) ?? new Set<PeriodKey>();
+        set.add(pk);
+        ownFallbackPeriodHw.set(stopId, set);
+        if (isThinPool(forCrossMidnightWindow(times, end), forCrossMidnightWindow(own, end), start, end)) {
+          const merged = periodMedianHeadway(times, pk);
+          if (merged != null) {
+            const thin = thinPoolFallbackPeriodHw.get(stopId) ?? new Map<PeriodKey, PeriodValue>();
+            const sparse = pk === 'overnight' && isSparseOvernightWindow(times);
+            thin.set(pk, { headway: merged, coverage: computePeriodCoverageHeadways(times)[pk] ?? null, maxGap: computePeriodMaxGaps(times)[pk] ?? null, sustained: computePeriodSustained(times)[pk], ...(sparse ? { sparse } : {}) });
+            thinPoolFallbackPeriodHw.set(stopId, thin);
           }
         }
-        // #897: the value reads null when the list it came from is a sparse overnight window; the
-        // fallback choice, coverage and max gap stay as they were. Step 5 still weighs it.
-        if (ph != null && pk === 'overnight' && isSparseOvernightWindow(isPooled && pooledPh == null ? own : times)) {
-          sparseOvernightStopHw[stopId] = ph;
-          continue;
-        }
-        if (ph != null) byPeriod[pk] = ph;
-        // The range reads under worstWait's own conditions below: the merged list runs through the
-        // period, and never overnight.
-        // Only where the merged list's typical wait differs from the own value the stop falls back to: where they
-        // match, the stop already reads the merged list's wait and keeps it (the scope Ryan approved).
-        if (ph != null && isPooled && pooledPh == null && pooledReading?.worstWait != null && pooledReading.typical != null
-          && pooledReading.typical !== ph && pk !== 'overnight' && runsThroughPeriod(times, start, end, computePeriodSustained(times)[pk])) {
-          (rangePeriodHw[stopId] ??= {})[pk] = [pooledReading.typical, pooledReading.worstWait];
-        }
-        // Only where the merged list runs through the period (settled rule 5: departures on both
-        // sides of its midpoint and no hole over BOUNDARY_DOMINANT_RATIO times its typical gap), so
-        // a straggler and the next service's first trips never read "every 150". Never overnight:
-        // the night check decides that period, and a failed one never falls back to a per-stop
-        // overnight value (CIV-1349).
-        else if (pooledReading?.worstWait != null && pk !== 'overnight'
-          && runsThroughPeriod(times, start, end, computePeriodSustained(times)[pk])) {
-          (worstWaitPeriodHw[stopId] ??= {})[pk] = pooledReading.worstWait;
-        }
       }
-      // The max gap, coverage and sustained flag describe the list the shown value came from:
-      // the merged list where the pool published, the own pattern where it fell back.
-      const fellBack = ownFallbackPeriodHw.get(stopId);
-      const pickByPeriod = <T extends Partial<Record<PeriodKey, unknown>>>(merged: T, ownOnly: T): T => {
-        if (!fellBack?.size) return merged;
-        const out = { ...merged };
-        for (const pk of fellBack) (out as Record<string, unknown>)[pk] = (ownOnly as Record<string, unknown>)[pk];
-        return out;
-      };
-      allStopPeriodMaxGaps[stopId] = isPooled ? pickByPeriod(computePeriodMaxGaps(times), computePeriodMaxGaps(own)) : computePeriodMaxGaps(times);
-      allStopPeriodCoverageHw[stopId] = isPooled ? pickByPeriod(computePeriodCoverageHeadways(times), computePeriodCoverageHeadways(own)) : computePeriodCoverageHeadways(times);
-      if (Object.keys(byPeriod).length > 0) {
-        allStopPeriodHw[stopId] = byPeriod;
-        allStopPeriodSustained[stopId] = isPooled ? pickByPeriod(computePeriodSustained(times), computePeriodSustained(own)) : computePeriodSustained(times);
+      // #897: the value reads null when the list it came from is a sparse overnight window; the
+      // fallback choice, coverage and max gap stay as they were. Step 5 still weighs it.
+      if (ph != null && pk === 'overnight' && isSparseOvernightWindow(isPooled && pooledPh == null ? own : times)) {
+        sparseOvernightStopHw[stopId] = ph;
+        continue;
       }
-      // Hourly: widen past a strict hour only when it doesn't already have >=3 departures on its
-      // own, up to a 90-min window [h*60, h*60+90] so 30-min routes still show up (issue #282).
-      allStopHourHw[stopId] = computeHourFigures(times, SPARKLINE_HOURS);
+      if (ph != null) byPeriod[pk] = ph;
+      // The range reads under worstWait's own conditions below: the merged list runs through the
+      // period, and never overnight.
+      // Only where the merged list's typical wait differs from the own value the stop falls back to: where they
+      // match, the stop already reads the merged list's wait and keeps it (the scope Ryan approved).
+      if (ph != null && isPooled && pooledPh == null && pooledReading?.worstWait != null && pooledReading.typical != null
+        && pooledReading.typical !== ph && pk !== 'overnight' && runsThroughPeriod(times, start, end, computePeriodSustained(times)[pk])) {
+        (rangePeriodHw[stopId] ??= {})[pk] = [pooledReading.typical, pooledReading.worstWait];
+      }
+      // Only where the merged list runs through the period (settled rule 5: departures on both
+      // sides of its midpoint and no hole over BOUNDARY_DOMINANT_RATIO times its typical gap), so
+      // a straggler and the next service's first trips never read "every 150". Never overnight:
+      // the night check decides that period, and a failed one never falls back to a per-stop
+      // overnight value (CIV-1349).
+      else if (pooledReading?.worstWait != null && pk !== 'overnight'
+        && runsThroughPeriod(times, start, end, computePeriodSustained(times)[pk])) {
+        (worstWaitPeriodHw[stopId] ??= {})[pk] = pooledReading.worstWait;
+      }
     }
-    return { allStopHw, allStopHwPlain, allStopMiddayHwPlain, allStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw, allStopPeriodMaxGaps, allStopPeriodSustained, allStopHourHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw, worstWaitPeriodHw, rangePeriodHw };
-  };
-  let { allStopHw, allStopHwPlain, allStopMiddayHwPlain, allStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw, allStopPeriodMaxGaps, allStopPeriodSustained, allStopHourHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw, worstWaitPeriodHw, rangePeriodHw } = computeStopValues(stopMetricMap, metricStopMap, pooled);
+    // The max gap, coverage and sustained flag describe the list the shown value came from:
+    // the merged list where the pool published, the own pattern where it fell back.
+    const fellBack = ownFallbackPeriodHw.get(stopId);
+    const pickByPeriod = <T extends Partial<Record<PeriodKey, unknown>>>(merged: T, ownOnly: T): T => {
+      if (!fellBack?.size) return merged;
+      const out = { ...merged };
+      for (const pk of fellBack) (out as Record<string, unknown>)[pk] = (ownOnly as Record<string, unknown>)[pk];
+      return out;
+    };
+    allStopPeriodMaxGaps[stopId] = isPooled ? pickByPeriod(computePeriodMaxGaps(times), computePeriodMaxGaps(own)) : computePeriodMaxGaps(times);
+    allStopPeriodCoverageHw[stopId] = isPooled ? pickByPeriod(computePeriodCoverageHeadways(times), computePeriodCoverageHeadways(own)) : computePeriodCoverageHeadways(times);
+    if (Object.keys(byPeriod).length > 0) {
+      allStopPeriodHw[stopId] = byPeriod;
+      allStopPeriodSustained[stopId] = isPooled ? pickByPeriod(computePeriodSustained(times), computePeriodSustained(own)) : computePeriodSustained(times);
+    }
+    // Hourly: widen past a strict hour only when it doesn't already have >=3 departures on its
+    // own, up to a 90-min window [h*60, h*60+90] so 30-min routes still show up (issue #282).
+    allStopHourHw[stopId] = computeHourFigures(times, SPARKLINE_HOURS);
+  }
+  return { allStopHw, allStopHwPlain, allStopMiddayHwPlain, allStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw, allStopPeriodMaxGaps, allStopPeriodSustained, allStopHourHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw, worstWaitPeriodHw, rangePeriodHw };
+}
+
+/**
+ * Stage 2 (CIV-226): the platform remap. Reads the first stop values to decide which drawn platforms read their station's list, and
+ * where any did, re-reads the values on the remapped maps. Returns the stop maps after the remap with the values.
+ */
+function remapPlatformStops(ctx: RowStopContext, firstValues: StopValues) {
+  const {
+    shortName, dirId, day, gKey, stopMap, featureHeadsign, headsignMap, ownMetricStopMap, poolFor, departuresOf, childToParent, stopPatternsByKey,
+  } = ctx;
+  let { metricStopMap, pooled, stopMetricMap } = ctx;
+  let values = firstValues;
   // CIV-226: a drawn child platform whose station the row also lists reads the station's list (Sound
   // Transit's alternating Link platforms held half the trips each, graded 60 and read every 20 on a line
   // every 10), unless another pattern of the route stops at that station (platformsAsStation). Only a
@@ -319,17 +318,29 @@ export function computeRowStopValues(ctx: RowStopContext) {
   const ownPatternKey = ownMetricStopMap === stopMap ? gKey
     : (featureHeadsign && ownMetricStopMap === headsignMap ? `${shortName}::${dirId}::${day}::${featureHeadsign}` : null);
   const platformStations = platformsAsStation(ownMetricStopMap, stopMap, childToParent,
-    stopId => allStopHw[stopId] != null && (ownDepartureTwin == null || (ownDepartureTwin.get(stopId)?.length ?? 0) > 0),
+    stopId => values.allStopHw[stopId] != null && (ownDepartureTwin == null || (ownDepartureTwin.get(stopId)?.length ?? 0) > 0),
     ownPatternKey ? stopId => stopPatternsByKey.get(ownPatternKey)?.get(stopId) : undefined);
   if (platformStations.remapped.size > 0) {
     metricStopMap = platformStations.map;
     pooled = poolFor(metricStopMap);
     stopMetricMap = pooled?.map ?? metricStopMap;
-    ({ allStopHw, allStopHwPlain, allStopMiddayHwPlain, allStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw, allStopPeriodMaxGaps, allStopPeriodSustained, allStopHourHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw, worstWaitPeriodHw, rangePeriodHw } = computeStopValues(stopMetricMap, metricStopMap, pooled));
+    values = readStopValues(stopMetricMap, metricStopMap, pooled);
   }
+  return { ownDepartureTwin, platformStations, metricStopMap, pooled, stopMetricMap, values };
+}
+
+/**
+ * Stage 3 (CIV-1071, #2271): the departure twins of the same lists, pooled with the same sharers, and the stops where the row's
+ * trips only arrive.
+ */
+function poolDepartureTwins(
+  ctx: RowStopContext,
+  remap: Pick<ReturnType<typeof remapPlatformStops>, 'ownDepartureTwin' | 'platformStations' | 'metricStopMap' | 'pooled'>,
+) {
+  const { poolKey, ownMember, readOnlySharers, readOnlyOwnDeps, childToParent, leavesFromOf, stopSharersFor, stopDepsBySharedMember, readOnlyDepsOf } = ctx;
+  const { ownDepartureTwin, platformStations, metricStopMap, pooled } = remap;
   // The departure twins of the same lists (CIV-1071), pooled with the same sharers.
   const departureMetricMap = ownDepartureTwin ? remapWith(ownDepartureTwin, platformStations.remapped) : metricStopMap;
-  const pieceReading = pieceReadingFromEnv();
   const departureSharers = pooled && ownMember
     ? { at: stopSharersFor(poolKey).get(ownMember), depsOf: (key: string) => stopDepsBySharedMember.get(`${poolKey}::${key}`) }
     : pooled && readOnlySharers ? { at: readOnlySharers, depsOf: readOnlyDepsOf(poolKey) } : null;
@@ -346,9 +357,30 @@ export function computeRowStopValues(ctx: RowStopContext) {
       return !!deps && !!leavesFromOf.get(deps)?.has(stopId);
     });
   const arrivalOnlyStops = arrivalOnlyStopsOf(ownDepartureTwin, ownDepartureTwin && leavesFromOf.get(ownDepartureTwin), platformStations.remapped, pooledLeaves);
-  const rowDepartureValues = departureMetricMap === metricStopMap
+  return { departureMetricMap, departurePooled, arrivalOnlyStops };
+}
+
+/** Stage 4a: the published stop values read on the departure twins (the served values themselves where the twin is the same map). */
+function readDepartureValues(
+  values: StopValues,
+  metricStopMap: Map<string, number[]>,
+  departureMetricMap: Map<string, number[]>,
+  departurePooled: PooledStopMap | null,
+): PublishedStopValues {
+  const { allStopHw, allStopPeriodHw, allStopPeriodCoverageHw, worstWaitPeriodHw, rangePeriodHw } = values;
+  return departureMetricMap === metricStopMap
     ? { allStopHw, allStopPeriodHw, allStopPeriodCoverageHw, worstWaitPeriodHw, rangePeriodHw }
-    : computeStopValues(departurePooled?.map ?? departureMetricMap, departureMetricMap, departurePooled);
+    : readStopValues(departurePooled?.map ?? departureMetricMap, departureMetricMap, departurePooled);
+}
+
+/** Stage 4b (CIV-4675): the bay pooling over the departure values; a copy, so the row's own values stay as read. */
+function withBayPooling(
+  ctx: RowStopContext,
+  rowDepartureValues: PublishedStopValues,
+  arrivalOnlyStops: Set<string>,
+  departureMetricMap: Map<string, number[]>,
+): PublishedStopValues {
+  const { headsignMap, departuresOf, leavesFromOf, childToParent } = ctx;
   // CIV-4675: a last stop split across the bays of one station reads every arrival to the row's destination at those
   // bays together (bayPooling.ts). Only the published stop values take it (copies: the route-level readings above never see it).
   const destinationTwin = headsignMap ? departuresOf.get(headsignMap) : undefined;
@@ -359,22 +391,33 @@ export function computeRowStopValues(ctx: RowStopContext) {
   const bayValues = pooledBayValues(arrivalOnlyStops, childToParent, destinationBays,
     stopId => destinationTwin?.get(stopId) ?? departureMetricMap.get(stopId), times => {
     const only = new Map([['bays', times]]);
-    const v = computeStopValues(only, only, null);
+    const v = readStopValues(only, only, null);
     return { hw: v.allStopHw.bays, periods: v.allStopPeriodHw.bays, coverage: v.allStopPeriodCoverageHw.bays };
   });
-  const departureValues = bayValues.size === 0 ? rowDepartureValues : (() => {
-    const hw = { ...rowDepartureValues.allStopHw };
-    const periods = { ...rowDepartureValues.allStopPeriodHw };
-    const coverage = { ...rowDepartureValues.allStopPeriodCoverageHw };
-    for (const [stopId, v] of bayValues) {
-      if (v.hw != null && (hw[stopId] == null || v.hw < hw[stopId])) hw[stopId] = v.hw;
-      const p = withBayPeriods(periods[stopId], v.periods);
-      if (p) periods[stopId] = p;
-      const c = withBayPeriods(coverage[stopId], v.coverage);
-      if (c) coverage[stopId] = c as typeof coverage[string];
-    }
-    return { ...rowDepartureValues, allStopHw: hw, allStopPeriodHw: periods, allStopPeriodCoverageHw: coverage };
-  })();
+  if (bayValues.size === 0) return rowDepartureValues;
+  const hw = { ...rowDepartureValues.allStopHw };
+  const periods = { ...rowDepartureValues.allStopPeriodHw };
+  const coverage = { ...rowDepartureValues.allStopPeriodCoverageHw };
+  for (const [stopId, v] of bayValues) {
+    if (v.hw != null && (hw[stopId] == null || v.hw < hw[stopId])) hw[stopId] = v.hw;
+    const p = withBayPeriods(periods[stopId], v.periods);
+    if (p) periods[stopId] = p;
+    const c = withBayPeriods(coverage[stopId], v.coverage);
+    if (c) coverage[stopId] = c as typeof coverage[string];
+  }
+  return { ...rowDepartureValues, allStopHw: hw, allStopPeriodHw: periods, allStopPeriodCoverageHw: coverage };
+}
+
+/**
+ * Stage 5 (#690): the own-pattern stop values. The route-level fallbacks keep reading the own pattern, so pooled stop values never
+ * reach a route-level value by a side door; only the pooled stops differ.
+ */
+export function ownPatternStopValues(
+  values: StopValues,
+  metricStopMap: Map<string, number[]>,
+  pooled: PooledStopMap | null,
+) {
+  const { allStopHw, allStopPeriodHw } = values;
   // #690: the route-level fallbacks (all-stop median, branch detection, the minimum stop
   // headways the filter reads) keep reading the own pattern, so pooled stop values never
   // reach a route-level value by a side door. Only the pooled stops differ.
@@ -391,6 +434,17 @@ export function computeRowStopValues(ctx: RowStopContext) {
     }
     if (Object.keys(byPeriod).length > 0) ownStopPeriodHw[stopId] = byPeriod; else delete ownStopPeriodHw[stopId];
   }
+  return { ownStopHw, ownStopPeriodHw };
+}
+
+/** Stage 6 (CIV-850): the rush-hour-only pattern's rush-period overlay. */
+function rushPeriodOverlayOf(
+  ctx: RowStopContext,
+  metricStopMap: Map<string, number[]>,
+  pooled: PooledStopMap | null,
+  allStopPeriodHw: StopValues['allStopPeriodHw'],
+) {
+  const { feature, poolKey, featureHeadsign, featureShape, ownIsPattern, childToParent, readsRushPool, sharedPatternKey, stopDepsByRushMember, stopDepsBySharedMember, rushSharersFor } = ctx;
   // CIV-850: a rush-hour-only bus pattern's published stop values in the rush periods it runs read
   // what serves the stop, as #690 gives every other pattern: at a stop of a run it shares stop for
   // stop with a pool member, in AM or PM peak, when its own boarding departures there number at
@@ -421,6 +475,17 @@ export function computeRowStopValues(ctx: RowStopContext) {
       }
     }
   }
+  return rushPeriodOverlay;
+}
+
+/** Stage 7 (CIV-1389, #1088): the pooled pattern's peaks that also count the route's rush-hour-only patterns. */
+function siblingRushOverlayOf(
+  ctx: RowStopContext,
+  pooled: PooledStopMap | null,
+  departureMetricMap: Map<string, number[]>,
+  rowDepartureValues: PublishedStopValues,
+) {
+  const { feature, gKey, poolKey, ownMember, rushHourOnlyFeatures, departuresOf, childToParent, stopDepsByGroup, stopDepsBySharedMember, stopDepsByRushMember, stopSharersFor, rushPatternKeys, rushSharersFor } = ctx;
   // CIV-1389 (#1088, Ryan's decision): the other way round. A pooled bus pattern's AM and PM peak stop
   // values also count the boarding departures of the route's rush-hour-only patterns at the stops they
   // share with it stop for stop (rushSharersFor, the CIV-850 run), in a peak only where the rush
@@ -492,14 +557,12 @@ export function computeRowStopValues(ctx: RowStopContext) {
       }
     }
   }
-  // CIV-4659 (Ryan: "A trip that runs alone on its pattern counts in the figures at the stops it serves, never in the route's own
-  // figure"): the stop card's per-stop figures (stopHeadways, stopPeriodHeadways, coverage, range lows, worst waits) re-read, at each
-  // stop a lone trip serves, the stop's departures with the lone ones added (to the merged list where the stop pools). Only those
-  // fields read loneDepartureValues; departureValues stays lone-free for everything a piece, overlay, shared stretch, toward reading
-  // or route step reads (the map overlays moved when they read the lone-augmented values). A stop the row's own trips do not serve
-  // keeps the lone-only handling in the stop card (shared/stopRoutes.ts).
-  const loneDepartureValues = withLoneDepartures(departureValues, loneDepartures, departureMetricMap, departurePooled, computeStopValues);
-  // Coverage needs only one departure, so publish it before the legacy median bail-outs.
+  return siblingRushOverlay;
+}
+
+/** Stage 8: the coverage stops, and the published `stopPeriodCoverageHeadways` on the feature. Coverage needs only one departure, so it is published before the legacy median bail-outs. */
+function publishCoverageStops(ctx: RowStopContext, metricStopMap: Map<string, number[]>, loneDepartureValues: PublishedStopValues) {
+  const { feature, isMapless, maplessStopProjection, stopsById, shapePts, MAX_STOP_DEV2 } = ctx;
   // Project separately to keep historical stopOrder and geometry completely unchanged.
   const coverageStops = isMapless
     ? maplessStopProjection
@@ -507,12 +570,44 @@ export function computeRowStopValues(ctx: RowStopContext) {
   feature.properties.stopPeriodCoverageHeadways = Object.fromEntries(
     coverageStops.map(({ stopId }) => [stopId, loneDepartureValues.allStopPeriodCoverageHw[stopId]]),
   );
+  return coverageStops;
+}
+
+/**
+ * Computes the row's stop values (Step 1 onward to the coverage stops) and publishes
+ * `stopPeriodCoverageHeadways` on `ctx.feature`. Returns the stop maps after the platform remap
+ * (`metricStopMap`, `pooled`, `stopMetricMap`), which processStopRow assigns to its own lets.
+ */
+export function computeRowStopValues(ctx: RowStopContext) {
+  const { loneDepartures } = ctx;
+  // Step 1: compute all-day, per-period, and per-hour headways for every stop in the route+dir group.
+  const firstValues = readStopValues(ctx.stopMetricMap, ctx.metricStopMap, ctx.pooled);
+  const { ownDepartureTwin, platformStations, metricStopMap, pooled, stopMetricMap, values } = remapPlatformStops(ctx, firstValues);
+  const {
+    allStopHw, allStopHwPlain, allStopMiddayHwPlain, allStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw, allStopPeriodMaxGaps,
+    allStopPeriodSustained, allStopHourHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw,
+  } = values;
+  const pieceReading = pieceReadingFromEnv();
+  const { departureMetricMap, departurePooled, arrivalOnlyStops } = poolDepartureTwins(ctx, { ownDepartureTwin, platformStations, metricStopMap, pooled });
+  const rowDepartureValues = readDepartureValues(values, metricStopMap, departureMetricMap, departurePooled);
+  const departureValues = withBayPooling(ctx, rowDepartureValues, arrivalOnlyStops, departureMetricMap);
+  const { ownStopHw, ownStopPeriodHw } = ownPatternStopValues(values, metricStopMap, pooled);
+  const rushPeriodOverlay = rushPeriodOverlayOf(ctx, metricStopMap, pooled, allStopPeriodHw);
+  const siblingRushOverlay = siblingRushOverlayOf(ctx, pooled, departureMetricMap, rowDepartureValues);
+  // CIV-4659 (Ryan: "A trip that runs alone on its pattern counts in the figures at the stops it serves, never in the route's own
+  // figure"): the stop card's per-stop figures (stopHeadways, stopPeriodHeadways, coverage, range lows, worst waits) re-read, at each
+  // stop a lone trip serves, the stop's departures with the lone ones added (to the merged list where the stop pools). Only those
+  // fields read loneDepartureValues; departureValues stays lone-free for everything a piece, overlay, shared stretch, toward reading
+  // or route step reads (the map overlays moved when they read the lone-augmented values). A stop the row's own trips do not serve
+  // keeps the lone-only handling in the stop card (shared/stopRoutes.ts).
+  const loneDepartureValues = withLoneDepartures(departureValues, loneDepartures, departureMetricMap, departurePooled, readStopValues);
+  const coverageStops = publishCoverageStops(ctx, metricStopMap, loneDepartureValues);
   return {
     metricStopMap, pooled, stopMetricMap,
     allStopHw, allStopHwPlain, allStopMiddayHwPlain, allStopPeriodHw, sparseOvernightStopHw, allStopPeriodCoverageHw,
     allStopPeriodMaxGaps, allStopPeriodSustained, allStopHourHw, ownFallbackHw, ownFallbackPeriodHw, thinPoolFallbackPeriodHw,
     platformStations, departureMetricMap, pieceReading, departurePooled, departureValues, loneDepartureValues, ownStopHw, ownStopPeriodHw,
-    rushPeriodOverlay, siblingRushOverlay, coverageStops, computeStopValues, arrivalOnlyStops,
+    rushPeriodOverlay, siblingRushOverlay, coverageStops, computeStopValues: readStopValues, arrivalOnlyStops,
   };
 }
 

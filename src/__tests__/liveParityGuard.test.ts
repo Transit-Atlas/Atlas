@@ -128,7 +128,9 @@ describe('Live and Studio apps: no private right-now reading (CIV-3177)', () => 
     expect(appCallers(/\bgapExtremes\(/), 'gapExtremes callers in the apps').toEqual([card]);
     expect(appCallers(/\b(?:routeDirectionsNow|stopVerdictsNow|routeNow|routeGapsNow)\(/), 'core and MCP readers called from the apps').toEqual([]);
     expect(appCallers(/\b(?:isLongGap|isBunchedGap|stopGapKind|stopBunching)\b|\bgapKind\(/), 'gap verdicts judged in the apps').toEqual([]);
-    expect(appCallers(/\bslowerDirectionGap\(/), 'slowerDirectionGap callers in the apps').toEqual(['src/apps/live/LiveVehicles.tsx', 'src/apps/studio/Live.tsx']);
+    // CIV-6304: the route list's dot reads the slower direction through the one shared builder (routeListGaps), in no app file.
+    expect(appCallers(/\bslowerDirectionGap\(/), 'slowerDirectionGap callers in the apps').toEqual([]);
+    expect(appCallers(/\bbuildRouteListGaps\(/), 'routeListGaps callers in the apps').toEqual(['src/apps/live/LiveVehicles.tsx', 'src/apps/studio/Live.tsx']);
     // Late and on time come from the one shared rule (vehicleStatus), in the card's count and the row summary only.
     expect(appCallers(/\bvehicleStatus\(/), 'vehicleStatus callers in the apps').toEqual([card, 'src/apps/live/liveVehicles/directionSummary.ts']);
     expect(appCallers(/\bgetVehicleStatus\(/), 'getVehicleStatus callers in the apps').toEqual([]);

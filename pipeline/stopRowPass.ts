@@ -52,6 +52,7 @@ export interface StopRowContext {
   featureBranchTripCount: Map<GeoJsonFeature, number>;
   featureMetricHeadsign: (feature: GeoJsonFeature) => string | null;
   featureShapeId: Map<GeoJsonFeature, string>;
+  featuresUnderHeadsign: (key: string) => number;
   firstDepartureByTripId: Map<string, number>;
   gtfs: GtfsData;
   headlineStretchEndOf: Map<GeoJsonFeature, HeadlineStretch>;
@@ -338,7 +339,7 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
     stopMetricMap, featureBranchTripCount: ctx.featureBranchTripCount, shapeMap, headsignMap, stopMap, stopDepsByHeadsignGroup: ctx.stopDepsByHeadsignGroup, headsignTripStarts: ctx.headsignTripStarts,
     withheldOvernightFeatures: ctx.withheldOvernightFeatures, publishStopData, isMapless, allStopHw, allStopHwPlain, allStopMiddayHwPlain, ownFallbackHw,
     dropOffOnlyStops, readStop, branchTerminalTimes: ctx.branchTerminalTimes, branchPoolTimesAt: ctx.branchPoolTimesAt, otherWeekdayPools: ctx.otherWeekdayPools, nextMorningAt: ctx.nextMorningAt, MIN_POOLED_TIER_DEPARTURES,
-    headlineStretch,
+    headlineStretch, headsignHasSiblingFeature: ctx.featuresUnderHeadsign(`${gKey}|${ctx.featureMetricHeadsign(feature)}`) > 1,
   });
   if (!headline) return;
   const { onShape } = headline;

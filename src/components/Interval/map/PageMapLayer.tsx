@@ -7,14 +7,13 @@ import { pageMapHitPriority, topMapHit } from './mapHitTargets';
 import { addMapPointerTest } from './mapPointer';
 import { stopDotPaint } from './stopStyle';
 import { SELECTED_ROUTE_GLOW_WIDTH_PX, pageLineHaloWidth, pageLineOffset, pageLineWidth, cssVarColour, lineWidthPaint } from './routeStyle';
+import { DASHED_LINE } from './lineDash';
 import { MAP_STEP_LIMITS, mapStep, type MapMeasure, type RouteMapModel } from '../../../apps/live/components/routeMapModel';
 import { ensureRouteOnScreen, frameRoute, routeFramePadding } from './routeFraming';
 import { FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
 import { usePageMapOverlay, type PageMapOverlay } from '../../../context/PageMapOverlay';
 import { moveMapView } from './mapView';
 
-/** This map's one dash pattern, in line widths: a page's dashed route lines (Fleet's earlier schedule). */
-const DASHED_LINE: [number, number] = [1.5, 1.5];
 
 /**
  * A page's drawing on a map it doesn't own (CIV-1828, moved from the Live tool's MapAppMap): with a `segments` layer,

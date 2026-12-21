@@ -1,5 +1,5 @@
 # Kingston Transit only: the Atlas Studio demo agency (CIV-1682, approved by Ryan 2026-11-15).
-# Writes to atlas-live like every other archiver (CIV-1906: one Live bucket, kept 60 days), under kingston/ and
+# Writes to atlas-live like every other archiver (CIV-1906: one Live bucket, kept LIVE_RAW_KEPT_DAYS), under kingston/ and
 # positions/kingston/. Every minute: positions each run, trip updates every 5th.
 name = "atlas-gtfs-rt-archiver-kingston"
 main = "src/index.ts"

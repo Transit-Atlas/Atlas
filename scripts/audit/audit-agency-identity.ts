@@ -17,7 +17,7 @@ import { dirname, resolve } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { R2_PUBLIC_URL } from '../../shared/config.js';
 import { parseCsv } from '../../pipeline/parseGtfs.js';
-import { liveBaselinePrefixes, publicBucketGetter, summarizeArtifact } from '../../pipeline/releaseDiff.js';
+import { liveBaselinePrefixesBySlug, publicBucketGetter, summarizeArtifact } from '../../pipeline/releaseDiff.js';
 import {
   configCenter,
   configNames,
@@ -123,14 +123,14 @@ interface Row {
 }
 
 const get = publicBucketGetter(R2_PUBLIC_URL);
-const prefixes = await liveBaselinePrefixes(get);
+const prefixesFor = await liveBaselinePrefixesBySlug(get);
 
 const rows = await mapWithConcurrency(configs, 8, async (config): Promise<Row> => {
   const hidden = !agencyShowsPublicly(config);
   const center = configCenter(config.center);
   let stopsJson: string | null = null;
   let prefixUsed: string | null = null;
-  for (const prefix of prefixes) {
+  for (const prefix of prefixesFor(config.slug)) {
     stopsJson = await get(`${prefix}/${config.slug}-stops.json`).catch(() => null);
     if (stopsJson) { prefixUsed = prefix; break; }
   }
@@ -170,7 +170,7 @@ const near = rows.filter(row => row.nearestKm != null && !row.wrongPlace && row.
   .sort((a, b) => (b.nearestKm ?? 0) - (a.nearestKm ?? 0));
 
 const tag = (row: Row) => (row.hidden ? ' (hidden)' : '');
-console.log(`Agency identity audit: ${rows.length} configs, live data from ${prefixes.join(' then ')}`);
+console.log(`Agency identity audit: ${rows.length} configs, live data from ${prefixesFor('<slug>').join(' then ')}`);
 console.log(`\nWrong place (center outside, and more than ${HOME_MAX_KM} km from, the stops and route line ends): ${misplaced.length}`);
 for (const row of misplaced) console.log(`  ${row.slug}${tag(row)}: ${Math.round(row.nearestKm!)} km`);
 console.log(`\nPassing, but more than ${HOME_MAX_KM / 2} km from the nearest stop: ${near.length}`);
@@ -188,6 +188,6 @@ for (const row of noStops) console.log(`  ${row.slug}${tag(row)}`);
 
 if (jsonPath) {
   mkdirSync(dirname(resolve(jsonPath)), { recursive: true });
-  writeFileSync(resolve(jsonPath), JSON.stringify({ prefixes, rows, shared }, null, 2));
+  writeFileSync(resolve(jsonPath), JSON.stringify({ prefixes: prefixesFor('<slug>'), rows, shared }, null, 2));
   console.log(`\nWrote ${jsonPath}`);
 }

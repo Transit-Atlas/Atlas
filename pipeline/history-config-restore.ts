@@ -14,7 +14,7 @@
  * Restoring does not touch shared/data/history-agencies.json: revert that with git.
  */
 import {
-  HISTORY_CONFIG_KEY, backupKeyFor, byteLength, describePlan, isEntryPoint, manifestKeyFor, planBackup, sha256, writeBackup, startHistoryRun, type BackupManifest, type HistoryRunOptions, backupDepsFor, logPlanWithoutRemote,
+  HISTORY_CONFIG_KEY, backupKeyFor, byteLength, describePlan, exitOneOnFailure, runAsHistoryCli, manifestKeyFor, planBackup, sha256, writeBackup, startHistoryRun, type BackupManifest, type HistoryRunOptions, backupDepsFor, logPlanWithoutRemote,
 } from './historyPublishLib.js';
 
 /** Resolve --from to a backup key, or throw for a name that is not one. */
@@ -106,7 +106,7 @@ export async function runRestore(opts: RestoreRunOptions): Promise<number> {
     return 0;
   }
 
-  try {
+  return exitOneOnFailure('RESTORE', log, async () => {
     if (planned) {
       const pre = await writeBackup(deps, planned);
       log(`Pre-restore backup verified: ${pre.backupKey}`);
@@ -119,15 +119,7 @@ export async function runRestore(opts: RestoreRunOptions): Promise<number> {
     }
     log(`Restored ${HISTORY_CONFIG_KEY} from ${backupKey} (verified). Revert shared/data/history-agencies.json with git if it was changed.`);
     return 0;
-  } catch (err) {
-    log(`RESTORE FAILED: ${err instanceof Error ? err.message : String(err)}`);
-    return 1;
-  }
+  });
 }
 
-if (isEntryPoint(import.meta.url)) {
-  (async () => {
-    await import('./loadEnv.js');
-    process.exitCode = await runRestore({ argv: process.argv.slice(2), env: process.env });
-  })().catch(err => { console.error(err instanceof Error ? err.message : err); process.exit(1); });
-}
+runAsHistoryCli(import.meta.url, runRestore);
