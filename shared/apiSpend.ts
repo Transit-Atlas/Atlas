@@ -78,3 +78,44 @@ export function apiSpendFigure(records: readonly SpendRecord[]): ApiSpendFigure 
   return { totalUsd: roundUsd(total), firstDate, byDay };
 }
 
+
+/**
+ * CIV-6676 (Ryan, of the card reading $0.01: "How is $0.01 API spend right"): the job records above miss every key that
+ * writes none (the MCP rounds, the API chats), so the card reads Anthropic's own cost report instead, the figure the
+ * console shows. Atlas's keys live in these workspaces of the Civic Minds organization; the Default workspace holds other
+ * projects' keys and is left out.
+ */
+export const ATLAS_API_WORKSPACES = ['Atlas API chats', 'MCP tests', 'Atlas agents'] as const;
+
+/** One day of the cost report (/v1/organizations/cost_report, bucket_width 1d, grouped by workspace_id). */
+export interface CostReportBucket {
+  starting_at: string;
+  results: Array<{ amount: string; currency?: string; workspace_id?: string | null }>;
+}
+
+/**
+ * The card's figure from the cost report: Atlas's workspaces only, by day. The report gives amounts in cents (US),
+ * as decimal strings. Null when no Atlas workspace is named or the report has no days, so a failed read never shows as $0.
+ */
+export function costReportFigure(buckets: readonly CostReportBucket[], workspaceNames: ReadonlyMap<string, string>): ApiSpendFigure | null {
+  const atlasIds = new Set([...workspaceNames].filter(([, name]) => (ATLAS_API_WORKSPACES as readonly string[]).includes(name)).map(([id]) => id));
+  if (!atlasIds.size || !buckets.length) return null;
+  const byDay: Record<string, number> = {};
+  let total = 0;
+  let firstDate = '';
+  for (const b of buckets) {
+    const date = b.starting_at.slice(0, 10);
+    if (!DAY.test(date)) continue;
+    if (!firstDate || date < firstDate) firstDate = date;
+    for (const r of b.results) {
+      if (!r.workspace_id || !atlasIds.has(r.workspace_id)) continue;
+      const usd = Number(r.amount) / 100;
+      if (!Number.isFinite(usd)) continue;
+      total += usd;
+      byDay[date] = (byDay[date] ?? 0) + usd;
+    }
+  }
+  if (!firstDate) return null;
+  for (const d of Object.keys(byDay)) byDay[d] = roundUsd(byDay[d]);
+  return { totalUsd: roundUsd(total), firstDate, byDay };
+}
