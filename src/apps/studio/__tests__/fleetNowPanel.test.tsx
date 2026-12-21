@@ -30,6 +30,17 @@ describe('Fleet panel figures say each thing once', () => {
     expect(container.textContent).not.toContain('32 buses in the evening');
   });
 
+  // CIV-6532: an hour after the service day's 2 AM (Kingston, Sunday 3:30 AM) is the chart's 27, not 3: the line names it
+  // from the hour's own count (0 included), else the part of the day's.
+  it('at Now in the night tail, the line gives the hour\'s count, or the part of the day\'s where the hour has none', () => {
+    const night = (byHour: Record<number, number>) => ({ ...vehicles, periods: { overnight: [{ ...vehicles.periods.evening![0], scheduled: 0, scheduledByHour: byHour }] } }) as unknown as StudioVehiclesFile;
+    const at3 = render(<FleetNowPanel vehicles={night({ 3: 0 })} period="overnight" setPeriod={() => {}} modes={[3]} runningNow={null} scheduled={0} scheduledHour={3} />);
+    expect(at3.container.textContent).toContain('0 buses at 3 AM');
+    at3.unmount();
+    const none = render(<FleetNowPanel vehicles={night({ 4: 1 })} period="overnight" setPeriod={() => {}} modes={[3]} runningNow={null} scheduled={0} scheduledHour={3} />);
+    expect(none.container.textContent).toContain('0 buses overnight');
+  });
+
   it('live figure too: the table carries both, the line stays blank at rest', () => {
     const { container } = panel({ onTrip: 40, noTrip: null });
     expect(screen.getAllByRole('rowheader').map(h => h.textContent)).toEqual(['In service', 'Scheduled']);

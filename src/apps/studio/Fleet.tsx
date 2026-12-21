@@ -37,7 +37,7 @@ import { countText } from '../../../shared/numberText';
 import { useAgencies } from '../../hooks/useAgencies';
 import { NOW_PERIOD, getNowPeriodForTimezone, useNowPeriodWithin } from '../../utils/nowPeriod';
 import { CountSparkline, HeadwaySparkline } from '../../components/Interval/HeadwaySparkline';
-import { HOUR_TO_PERIOD, periodValuesByHour } from '../../../shared/sparklinePeriods';
+import { HOUR_TO_PERIOD, periodValuesByHour, sparklineHourOf } from '../../../shared/sparklinePeriods';
 import { hourChartMaxFreq } from '../../../shared/hourChartModel';
 import { SPARKLINE_HOURS } from '../../../shared/config';
 import type { HeadwayByHour } from '../../../shared/routeProperties';
@@ -195,7 +195,7 @@ export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, 
   const showTable = runningNow?.onTrip != null || scheduled == null;
   // CIV-6532: at Now the one figure is the clock hour's own count (scheduledHour), so the line at rest gives that hour, as the
   // table's Scheduled row does; elsewhere it gives the part of the day's.
-  const restLine = () => (scheduledHour != null ? hourTitle(scheduledHour) : periodLine(period));
+  const restLine = () => (scheduledHour != null ? hourTitle(sparklineHourOf(scheduledHour)) : periodLine(period));
   const line = hoverHour != null ? hourTitle(hoverHour) : rowSeries ? rowPeriodLine(rowSeries, period) : showTable ? undefined : restLine();
   return (
     <>
