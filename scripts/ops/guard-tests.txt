@@ -230,6 +230,7 @@ scripts/__tests__/refreshFillsCities-6414.test.ts
 scripts/__tests__/repoFunctionTwins.test.ts
 scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts
+scripts/__tests__/routeDayCounts-6432.test.ts
 scripts/__tests__/routeNameGuard.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
 scripts/__tests__/scheduledJobs-6370.test.ts
