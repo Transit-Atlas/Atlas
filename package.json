@@ -149,7 +149,7 @@
     }
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.22.0",
     "@cloudflare/workers-types": "^5.20261209.1",
     "@emnapi/core": "1.11.3",
     "@emnapi/runtime": "1.11.3",
