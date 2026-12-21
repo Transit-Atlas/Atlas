@@ -46,10 +46,11 @@ export function tripsByHourWords(byHour: Record<number, number> | undefined, per
   // Greystone at Canal after Smith, midday: "1 trip from 2–3 PM" while 2 pass).
   const trips = tripsAtStop ?? counted;
   if (!trips) return noNumberWord;
-  // CIV-6506: the hours are those of the trips counted by hour; where the stop has more trips of its own than those, the
-  // hours leave some of them out and can name the wrong ones (TTC 320 Eglinton at 11902, weekday overnight: 8 leave from
-  // 4:46 AM, the hours held 3 at 5–6 AM), so the row gives the whole period, as where no counted hour falls in it.
-  if (tripsAtStop != null && tripsAtStop > counted) return stopRunsOnlyText(formatPeriodRangeLong(bounds.startHour, bounds.endHour), trips);
+  // CIV-6506: the hours are those of the trips counted by hour; where the stop's own count differs from those, they are another
+  // set of trips' hours and can name the wrong ones (TTC 320 Eglinton at 11902, weekday overnight: 8 leave from 4:46 AM, the
+  // hours held 3 at 5–6 AM; exo Sud-Ouest T-25 at 78093, weekday overnight: its 1 trip leaves at 5:46 AM, the hours held 2, one
+  // at 2–3 AM), so the row gives the whole period, as where no counted hour falls in it.
+  if (tripsAtStop != null && tripsAtStop !== counted) return stopRunsOnlyText(formatPeriodRangeLong(bounds.startHour, bounds.endHour), trips);
   const ranges = periodTripRanges([{ departuresByHour: byHour }], bounds.startHour, bounds.endHour);
   // With no hour of the first-stop counts inside the period, the stop's trips are given across the whole period.
   const hours = ranges.length ? joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end))) : tripsAtStop ? formatPeriodRangeLong(bounds.startHour, bounds.endHour) : '';

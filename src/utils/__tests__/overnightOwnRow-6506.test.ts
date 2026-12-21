@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildStopRoutes, stopRoutePeriodBits } from '../../../shared/stopRoutes';
+import { tripsByHourWords } from '../../../shared/keptRowWords';
 
 const fixture = JSON.parse(readFileSync(resolve(__dirname, 'fixtures/ttc-320-11902-weekday.json'), 'utf8'));
 const build = (period: 'overnight' | 'late') => buildStopRoutes({
@@ -31,5 +32,8 @@ describe('overnight rows for a destination with its own buses at the stop (CIV-6
   });
   it('lists no destination whose buses only arrive here (Queens Quay)', () => {
     expect(build('overnight').flatMap(r => r.branches.map(b => b.headsign))).not.toContain('Queens Quay');
+  });
+  it('gives the whole period where the stop has fewer trips than the hours hold (exo Sud-Ouest T-25 at 78093, weekday: 1 trip, at 5:46 AM)', () => {
+    expect(plain(tripsByHourWords({ 26: 1, 5: 1 }, 'overnight', 'Irregular', 1))).toBe('1 trip from 2–6 AM');
   });
 });
