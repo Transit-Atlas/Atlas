@@ -35,7 +35,7 @@ import { DataUpTo } from '../live/routeReport';
 import { routeLabels } from '../../../shared/format';
 import type { DashboardBand } from '../../../shared/liveDashboard';
 import { DIRECTION_LABEL } from '../../../shared/liveWording';
-import { routeListGaps as buildRouteListGaps } from '../../../shared/liveGapsNow';
+import { routeListGaps as buildRouteListGaps, slowerDirectionGap } from '../../../shared/liveGapsNow';
 import { buildRouteKey } from '../../../shared/routeKey';
 import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import { useStudioInfo } from './studioInfo';
