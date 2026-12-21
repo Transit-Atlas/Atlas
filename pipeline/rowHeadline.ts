@@ -4,6 +4,7 @@
  * out of process-core.ts with no change to any value.
  */
 import { PERIOD_MINUTES as PERIODS, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodSustained } from '../shared/config.js';
+import { computePeriodMaxGaps } from './headway/periods.js';
 import { TIER_MAXES } from '../shared/rules/frequency.js';
 import type { DayName, DayType } from '../types/gtfs.js';
 import { hourReadingWithNextMorning, countDayDepartures, HEADLINE_WINDOWS, headwayToTierOn, isThinAllDayTerminalSample, isUnevenTwoGapMiddayTerminalSample, MIN_ALL_DAY_TERMINAL_DEPARTURES, TIER_RANK, keepingStartUpTrips } from './headway-utils.js';
@@ -269,6 +270,10 @@ export function applyRowHeadline(ctx: RowHeadlineContext): {
         feature.properties.departuresByHour = night.byHour;
         feature.properties.departuresInDay = countDayDepartures(endStopList);
         feature.properties.departureSpan = night.span;
+        // CIV-6483: the period gaps come from the same trips as the day's count, never the drawn shape's own few
+        // (SEPTA 98 weekday's 4-trip variant read "every 30" beside its own 161-minute gap). The overnight reading stays.
+        const ownGaps = feature.properties.maxGapByPeriod as HeadwayByPeriodMaxGap | undefined;
+        feature.properties.maxGapByPeriod = { ...computePeriodMaxGaps([...endStopList]), ...(ownGaps && 'overnight' in ownGaps ? { overnight: ownGaps.overnight } : {}) };
       }
     }
     return null;

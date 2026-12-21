@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { processAgencyFeeds } from '../agencyFeeds.js';
+import { zipDir } from './fixtureZip';
 import { endStopListIsOwn } from '../rowHeadline.js';
 
 // CIV-6483: a time-limited row counts its whole day from the headsign's end-stop list. The list is the row's own when
@@ -21,5 +24,21 @@ describe('end-stop list of a time-limited row (CIV-6483)', () => {
     expect(endStopListIsOwn(4, 4, true)).toBe(true);
     expect(endStopListIsOwn(3, undefined, true)).toBe(true);
     expect(endStopListIsOwn(0, 3, false)).toBe(false);
+  });
+});
+
+// The row's period gaps come from the same trips as its day count, never the drawn shape's own few trips.
+describe('period gaps of a time-limited row (CIV-6483)', () => {
+  beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-03-04T12:00:00Z')); });
+  afterAll(() => { vi.useRealTimers(); });
+
+  it('SEPTA 98 weekday to Norristown: 31 trips and no period gap of the 4-trip variant alone (was 161 in the AM peak)', { timeout: 60_000 }, async () => {
+    const result = await processAgencyFeeds(await zipDir(join(import.meta.dirname, 'fixtures', 'septa-98')), [], { slug: 'septa-98' } as never);
+    const row = JSON.parse(result.geojson).features
+      .map((f: { properties: Record<string, any> }) => f.properties)
+      .find((p: Record<string, any>) => p.stopId == null && p.day === 'Weekday' && String(p.directionId) === '1');
+    expect(row.departuresInDay).toBe(31);
+    expect(row.maxGapByPeriod.amPeak).toBeLessThanOrEqual(75);
+    expect(row.maxGapByPeriod.evening).toBeLessThanOrEqual(75);
   });
 });
