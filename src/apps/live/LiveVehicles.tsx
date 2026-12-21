@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { LIVE_SHARED_GAP_KEY, type LiveRowGap } from '../../../shared/liveWording';
-import { slowerDirectionGap } from '../../../shared/liveGapsNow';
+import { LIVE_SHARED_GAP_KEY } from '../../../shared/liveWording';
+import { routeListGaps as buildRouteListGaps } from '../../../shared/liveGapsNow';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 import { FilterPanel } from '../../components/Interval/FilterPanel';
@@ -153,18 +153,10 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   // reading there is absent and keeps its vehicle count. The answer keys routes by their analysis key: the
   // shape's own route id for the short name (liveRouteKeyNow), else the short name itself, which most
   // agencies' analysis files are keyed by.
-  const routeListGaps = React.useMemo(() => {
-    const out = new Map<string, LiveRowGap>();
-    for (const g of sidebarRouteGroups) {
-      const agencyGaps = gapsByAgency[g.agencySlug];
-      if (!agencyGaps) continue;
-      const geoKey = liveRouteKeyNow(g.agencySlug, routeLayer(g.agencySlug), g.routeShortName);
-      const geoId = geoKey ? splitRouteKey(geoKey).routeId : null;
-      const gap = slowerDirectionGap((geoId ? agencyGaps.routes[geoId] : undefined) ?? agencyGaps.routes[g.routeShortName]);
-      if (gap) out.set(buildRouteKey(g.agencySlug, g.routeShortName), gap);
-    }
-    return out;
-  }, [sidebarRouteGroups, gapsByAgency, routeLayer]);
+  const routeListGaps = React.useMemo(() => buildRouteListGaps(sidebarRouteGroups.map(g => {
+    const geoKey = liveRouteKeyNow(g.agencySlug, routeLayer(g.agencySlug), g.routeShortName);
+    return { agency: g.agencySlug, shortName: g.routeShortName, keys: [geoKey ? splitRouteKey(geoKey).routeId : null, g.routeShortName] };
+  }), agency => gapsByAgency[agency], buildRouteKey), [sidebarRouteGroups, gapsByAgency, routeLayer]);
   // Hooks stay above this return (hooksBeforeEarlyReturn guard, #1812).
   if (!active) return null;
 
