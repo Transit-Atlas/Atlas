@@ -44,7 +44,7 @@ describe('reprocess shards', () => {
     expect(shardTargets(slugs, { index: 1, count: 1 })).toEqual(slugs);
   });
 
-  // CIV-6650: TTC ran shard 2 out of heap twice; heavy agencies go first on shard 1, which gets the bigger heap.
+  // CIV-6650: CTA ran shard 2 out of heap twice; heavy agencies go first on shard 1, which gets the bigger heap.
   it('puts the heavy agencies first on shard 1 and splits the rest as before', () => {
     const withTtc = ['a', 'b', 'ttc', 'c', 'd'];
     const parts = [1, 2, 3].map(index => shardTargets(withTtc, { index, count: 3 }));
@@ -52,7 +52,11 @@ describe('reprocess shards', () => {
     expect(parts.flat().sort()).toEqual([...withTtc].sort());
     const agencies = withTtc.map(slug => ({ slug }));
     expect(shardTargets(agencies, { index: 1, count: 3 }, a => a.slug).map(a => a.slug)).toEqual(['ttc', 'a', 'd']);
-    expect(HEAVY_SHARD_SLUGS).toContain('ttc');
+    expect(HEAVY_SHARD_SLUGS).toEqual(['ttc', 'cta']);
+    // CTA goes to shard 1 wherever it sits in the list, not only when its place happens to land there.
+    for (const list of [['cta', 'a', 'b', 'c'], ['a', 'cta', 'b', 'c'], ['a', 'b', 'c', 'cta']]) {
+      expect(shardTargets(list, { index: 1, count: 3 })[0]).toBe('cta');
+    }
   });
   it('gives shard 1 the heavy heap in the sharded run', () => {
     const sh = readFileSync('pipeline/reprocess-sharded.sh', 'utf8');
