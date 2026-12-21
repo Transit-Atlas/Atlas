@@ -114,16 +114,18 @@ export async function processGtfsBuffer(
   } = stopDepIndex;
   // #2109 (CIV-3852): per stop and period, the departures that go to a row's destination (stopDeparturesToward.ts).
   let patternCounts: Map<string, number> | null = null;
-  const stopDeparturesToward = createStopDeparturesToward(stretchVisitsByGroup, stretchTripHeadsign, (gKey, headsign) => {
+  // How many features draw one route direction, day and metric headsign, keyed `${shortName}::${dirId}::${day}|${headsign}`.
+  const featuresUnderHeadsign = (key: string): number => {
     if (!patternCounts) {
       patternCounts = new Map();
       for (const [feature, { shortName, dirId, day }] of featureStopHeadwaySlots) {
-        const key = `${shortName}::${dirId}::${day}|${featureMetricHeadsign(feature)}`;
-        patternCounts.set(key, (patternCounts.get(key) ?? 0) + 1);
+        const k = `${shortName}::${dirId}::${day}|${featureMetricHeadsign(feature)}`;
+        patternCounts.set(k, (patternCounts.get(k) ?? 0) + 1);
       }
     }
-    return patternCounts.get(`${gKey}|${headsign}`) ?? 0;
-  });
+    return patternCounts.get(key) ?? 0;
+  };
+  const stopDeparturesToward = createStopDeparturesToward(stretchVisitsByGroup, stretchTripHeadsign, (gKey, headsign) => featuresUnderHeadsign(`${gKey}|${headsign}`));
   // The headsigns each route direction and day draws, `${routeId}|${headsign}`. A sibling under a
   // headsign that never became a shared member (its headsign was not shared-eligible, so it is
   // in no stopDepsBySharedMember entry) still counts as the line's midday service when its
@@ -315,7 +317,7 @@ export async function processGtfsBuffer(
   const stopRowContext: StopRowContext = {
     MAX_STOP_DEV2, absorbedShapesOf, boardableStopsByShape, branchIndex, branchPoolTimesAt, branchPoolTrips,
     branchTerminalTimes, chainedTripEnds, childToParent, departuresOf, directionMiddayWait, drawnHeadsigns,
-    drawnMembers, featureBranchTripCount, featureMetricHeadsign, featureShapeId, firstDepartureByTripId, gtfs,
+    drawnMembers, featureBranchTripCount, featureMetricHeadsign, featureShapeId, featuresUnderHeadsign, firstDepartureByTripId, gtfs,
     headlineStretchEndOf, headsignTripStarts, leavesFromOf, loneByRow, maplessStopSequence, middayMembers,
     nextDaysAt, nextMorningAt, nightHandoverAt, options, otherWeekdayPools, ownCoverageStopsOf,
     partialWeekdayFeatures, railRouteIds, readOnlyDepsOf, readOnlySharersFor, readStretchOf, readsRushPool,

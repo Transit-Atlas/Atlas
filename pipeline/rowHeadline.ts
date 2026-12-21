@@ -4,6 +4,7 @@
  * out of process-core.ts with no change to any value.
  */
 import { PERIOD_MINUTES as PERIODS, type HeadwayByPeriod, type HeadwayByPeriodMaxGap, type HeadwayByPeriodSustained } from '../shared/config.js';
+import { computePeriodMaxGaps } from './headway/periods.js';
 import { TIER_MAXES } from '../shared/rules/frequency.js';
 import type { DayName, DayType } from '../types/gtfs.js';
 import { hourReadingWithNextMorning, countDayDepartures, HEADLINE_WINDOWS, headwayToTierOn, isThinAllDayTerminalSample, isUnevenTwoGapMiddayTerminalSample, MIN_ALL_DAY_TERMINAL_DEPARTURES, TIER_RANK, keepingStartUpTrips } from './headway-utils.js';
@@ -61,6 +62,27 @@ export interface RowHeadlineContext {
    * reads only the drawn stops up to that stop.
    */
   headlineStretch?: HeadlineStretch;
+  /** CIV-6483: another feature of the same route, direction, day and metric headsign exists (its patterns are not all this row's). */
+  headsignHasSiblingFeature?: boolean;
+}
+
+/**
+ * CIV-6483: the end-stop list of a time-limited row alone under its headsign is every trip of the headsign that reaches
+ * the end stop. The branch pool keeps only trips serving two thirds of the drawn stops, so it drops patterns that reach
+ * the same end by another road (SEPTA 115 weekday to Airport: 20 of 23 trips).
+ */
+export function wholeHeadsignList<T extends readonly number[]>(branchList: T | undefined, headsignAtEnd: T | undefined, limitedAlone: boolean): T | undefined {
+  return limitedAlone && headsignAtEnd && headsignAtEnd.length > (branchList?.length ?? 0) ? headsignAtEnd : branchList;
+}
+
+/**
+ * CIV-1069 / CIV-6483: whether a headsign's end-stop list is this row's own trips. A time-limited row alone under its
+ * headsign owns every pattern of it (SEPTA 115 weekday to Airport: 23 trips over 5 patterns, 3 on the drawn shape); with a
+ * sibling feature, more departures than the drawn shape makes at its end stop are the sibling's (SEPTA 98 weekday's 4-trip
+ * Norristown variant), and a row that is not time-limited keeps the guard as it was.
+ */
+export function endStopListIsOwn(listLength: number, ownAtEnd: number | undefined, limitedAloneUnderHeadsign: boolean): boolean {
+  return listLength > 0 && (ownAtEnd == null || listLength <= ownAtEnd || limitedAloneUnderHeadsign);
 }
 
 /**
@@ -244,20 +266,29 @@ export function applyRowHeadline(ctx: RowHeadlineContext): {
     // which a time-limited row keeps only inside the grading window (Kingston 22 "First Canada": 5 of its 8 weekday
     // trips; the 6:34, 23:02 and 23:38 were dropped). Count the whole day from its end-stop list, the one Step 4 reads.
     if (terminalId != null) {
-      const endStopList = featureHeadsign && coverageStops.length > 1
+      const branchList = featureHeadsign && coverageStops.length > 1
         ? branchTerminalTimes(`${shortName}::${dirId}::${day}::${featureHeadsign}`, coverageStops.map(p => p.stopId), terminalId)
         : selectTerminalDepartureTimes(shapeMap?.get(terminalId), headsignMap?.get(terminalId));
+      const limitedAlone = feature.properties.serviceClass === 'time-limited' && ctx.headsignHasSiblingFeature === false;
+      const endStopList = wholeHeadsignList(branchList, headsignMap?.get(terminalId), limitedAlone);
       // Only where the list is this row's own trips: a headsign's end-stop list can also hold the trips of its other
       // patterns (SEPTA 98 weekday's 4-trip Norristown variant read the main pattern's 2 an hour, so it lost its
       // noOwnServiceByPeriod and showed "every 30" beside its own 6-hour gap, CIV-1069). More departures than the row's
       // own shape makes at its end stop are someone else's.
       const ownAtEnd = shapeMap?.get(terminalId)?.length;
-      if (endStopList && endStopList.length > 0 && (ownAtEnd == null || endStopList.length <= ownAtEnd)) {
+      if (endStopList && endStopListIsOwn(endStopList.length, ownAtEnd, limitedAlone)) {
         // CIV-3934: the bars and the last trip run on into the next morning's night trips; the day total stays the day's own.
         const night = hourReadingWithNextMorning(endStopList, nextMorningAt(shortName, dirId, day, terminalId, endStopList, featureHeadsign));
         feature.properties.departuresByHour = night.byHour;
         feature.properties.departuresInDay = countDayDepartures(endStopList);
         feature.properties.departureSpan = night.span;
+        // CIV-6483: the period gaps come from the same trips as the day's count, never the drawn shape's own few
+        // (SEPTA 98 weekday's 4-trip variant read "every 30" beside its own 161-minute gap). The overnight reading stays.
+        // Only where the list was newly accepted; elsewhere the row's own reading stands.
+        if (ownAtEnd != null && endStopList.length > ownAtEnd) {
+          const ownGaps = feature.properties.maxGapByPeriod as HeadwayByPeriodMaxGap | undefined;
+          feature.properties.maxGapByPeriod = { ...computePeriodMaxGaps([...endStopList]), ...(ownGaps && 'overnight' in ownGaps ? { overnight: ownGaps.overnight } : {}) };
+        }
       }
     }
     return null;

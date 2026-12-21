@@ -12,6 +12,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Studio's Live list shows Live's status dot**: green while buses show, amber while loading, the feed's Delayed or Unavailable colour otherwise, as on Live.
 - **In Studio's Live, the route you open stands out from the faded rest**: with no live reading it drew as a faint grey line, no stronger than the others; it now draws in solid grey, as Live does.
 - **Studio's Live search works like Live's**: it lists the routes running on screen with how far apart their buses are now, and says "No routes match your search."; Live's map lines also keep their colours while you type, and an open route's line in Studio is coloured whenever Live colours it.
+- **Part-day routes count all their trips**: a route whose trips run on several paths counted only one path's (SEPTA 115 to Airport: 3 of its 23 weekday trips).
 - **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
 - **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
 - **A shared stretch no longer stops partway along the map's frequency filter**: Metro Transit's 54 ended short of downtown Saint Paul at every 15 on weekday evenings, because one long wait at the end of the evening was counted at some stops and not at others.
