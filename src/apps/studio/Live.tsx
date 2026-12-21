@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { MEASURE_LABEL } from '../../../shared/noticeCopy';
+import { LIVE_TAB_LABEL, MEASURE_LABEL } from '../../../shared/noticeCopy';
 import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
@@ -306,8 +306,10 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
                 {/* CIV-5297: THE Live route card, as main Live draws it, with Studio's week figures in its section slot; this
                     panel's own header only while the card can't be built. */}
                 <RouteRightNow buses={{ ...buses, onStopClick: openVehicleStop }} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
-                  back: { to: agencyName, onClick: m.backToNetwork },
-                  header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
+                  // CIV-6422 (CIV-6048, Ryan picked 1): the card's top as on main Live, "← Back to Live" with the agency line under it
+                  // (RouteCardTitle names the agency whenever the back link doesn't).
+                  back: { to: LIVE_TAB_LABEL, onClick: m.backToNetwork },
+                  header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: LIVE_TAB_LABEL, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
                   extra: <>
                     <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
                     <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
