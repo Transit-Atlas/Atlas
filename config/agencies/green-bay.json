@@ -50,15 +50,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 52,
+      "featureCount": 56,
       "feedExpiry": "20270504",
-      "routeCount": 14,
+      "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270504",
   "lastServiceWeek": "7c251cd0df4bd2d9",

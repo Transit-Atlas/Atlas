@@ -85,7 +85,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 663,
+      "featureCount": 665,
       "feedExpiry": "20270306",
       "routeCount": 118,
       "problemShapes": 0,
@@ -93,7 +93,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "Pacific/Honolulu",
   "feedRefreshStatus": "current",
