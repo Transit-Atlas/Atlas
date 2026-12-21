@@ -25,7 +25,9 @@ import { FleetNowTable } from './Fleet';
  * A count recorded before the per-mode split keeps the old whole-network row above the table, so the panel still shows
  * what is on the road. The chart above follows one mode at a time: the first row's, or the hovered row's.
  */
-export default function FleetModePanel({ vehicles, period, setPeriod, modes, scheduled, runningNow }: {
+export default function FleetModePanel({ vehicles, period, setPeriod, modes, scheduled, scheduledHour = null, runningNow }: {
+  /** The clock hour `scheduled` is for, where it is that hour's own count (CIV-6391): the Scheduled header's hover names it. */
+  scheduledHour?: number | null;
   vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[];
   /** Each mode's vehicles the schedule runs at the shown time (null where the file has no counts for the agency's service day). */
   scheduled: readonly ModeCount[] | null;
@@ -76,7 +78,7 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
           { key: 'label', header: MODE_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => r.label },
           ...(byMode ? [{ key: 'live', header: <span className="block text-right">{N.inServiceNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.live }] : []),
           // No scheduled figure to show (the file has no counts for this service day): the column is left out, never shown blank.
-          ...(scheduled ? [{ key: 'sched', header: <span className="block text-right" title={scheduledAtText(period)}>{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
+          ...(scheduled ? [{ key: 'sched', header: <span className="block text-right" title={scheduledAtText(period, scheduledHour)}>{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
         ]} />
       </div>}
     </>

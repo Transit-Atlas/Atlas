@@ -28,10 +28,19 @@ describe('Fleet panel figures say each thing once', () => {
     expect(container.textContent).not.toContain('32 buses in the evening');
   });
 
+  // CIV-6391: at Now the figure is the clock hour's own count, taken at half past it, so the hover names that hour.
+  it('hovering Scheduled at Now names the hour its count is for', () => {
+    render(<FleetNowPanel vehicles={vehicles} period="evening" setPeriod={() => {}} modes={[3]} runningNow={{ onTrip: 40, noTrip: null }} scheduled={30} scheduledHour={19} />);
+    expect(screen.getByText('Scheduled').getAttribute('title')).toBe('Scheduled at 7:30 PM, the middle of this hour.');
+    const fleet = readFileSync('src/apps/studio/Fleet.tsx', 'utf8');
+    expect(fleet).toContain('scheduledHour={hourlyNow?.hour ?? null}');
+    expect(fleet).toContain('scheduledHour={hourlyNow?.byModeHour ?? null}');
+  });
+
   it('hovering Scheduled names the moment its figure is for: the middle of the part of the day', () => {
     panel({ onTrip: 40, noTrip: null });
     expect(screen.getByText('Scheduled').getAttribute('title')).toBe('Scheduled at 9 PM, the middle of this part of the day.');
-    expect(readFileSync('src/apps/studio/FleetModeTable.tsx', 'utf8')).toContain('title={scheduledAtText(period)}');
+    expect(readFileSync('src/apps/studio/FleetModeTable.tsx', 'utf8')).toContain('title={scheduledAtText(period, scheduledHour)}');
     // The builder's own moment: if it stops counting at the middle, these words must change too.
     expect(readFileSync('pipeline/vehiclePatterns.ts', 'utf8')).toContain('const mid = (window.start + window.end) / 2;');
   });

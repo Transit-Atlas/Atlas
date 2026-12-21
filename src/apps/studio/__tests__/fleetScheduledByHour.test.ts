@@ -60,7 +60,7 @@ describe('Fleet scheduled vehicles by hour', () => {
 
   it('uses the current hour while Time is Now, and the period figure otherwise, exactly as before', () => {
     const now = { day: 'Weekday' as const, period: 'midday' as const, clockHour: 9 };
-    expect(scheduledNowFigures(file, now, true)).toEqual({ total: 160, byMode: [{ mode: 1, scheduled: 70 }, { mode: 3, scheduled: 90 }] });
+    expect(scheduledNowFigures(file, now, true)).toEqual({ hour: 9, byModeHour: 9, total: 160, byMode: [{ mode: 1, scheduled: 70 }, { mode: 3, scheduled: 90 }] });
     expect(scheduledNowFigures(file, now, false)).toEqual({ total: 179, byMode: [{ mode: 1, scheduled: 79 }, { mode: 3, scheduled: 100 }] });
     // An older file has no hourly figures: Now keeps the period figure too.
     expect(scheduledNowFigures(olderFile, now, true)).toEqual({ total: 179, byMode: [{ mode: 1, scheduled: 79 }, { mode: 3, scheduled: 100 }] });
@@ -68,7 +68,7 @@ describe('Fleet scheduled vehicles by hour', () => {
 
   // CIV-6391: the files carry Saturday and Sunday counts (CIV-5234), so a weekend's Now reads that day's own figures.
   it('reads a Saturday or Sunday from that day\'s own counts, and none where the file has no such day', () => {
-    expect(scheduledNowFigures(file, { day: 'Saturday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: 40, byMode: [{ mode: 3, scheduled: 40 }] });
+    expect(scheduledNowFigures(file, { day: 'Saturday', period: 'midday', clockHour: 9 }, true)).toEqual({ hour: 9, byModeHour: 9, total: 40, byMode: [{ mode: 3, scheduled: 40 }] });
     expect(scheduledNowFigures(file, { day: 'Saturday', period: 'midday', clockHour: 9 }, false)).toEqual({ total: 50, byMode: [{ mode: 3, scheduled: 50 }] });
     expect(scheduledNowFigures(file, { day: 'Sunday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: null, byMode: null });
     expect(scheduledNowFigures(olderFile, { day: 'Saturday', period: 'midday', clockHour: 9 }, true)).toEqual({ total: null, byMode: null });

@@ -173,7 +173,7 @@ export function modesFor(vehicles: StudioVehiclesFile, route: string | null): nu
 
 export { agencyFleet };
 
-export interface ScheduledNowFigures { total: number | null; byMode: ModeCount[] | null }
+export interface ScheduledNowFigures { total: number | null; byMode: ModeCount[] | null; /** CIV-6391: the clock hour `total` and `byMode` are for, where each is that hour's own count (else its part of the day's). */ hour?: number; byModeHour?: number }
 
 /**
  * Fleet's scheduled figures while Time is Now (agency total, and split by mode): the current clock hour's hourly
@@ -185,7 +185,10 @@ export function scheduledNowFigures(vehicles: StudioVehiclesFile, now: { day: St
   if (!now || !(PERIOD_KEYS as readonly string[]).includes(now.period)) return { total: null, byMode: null };
   const hourly = isNow ? agencyScheduledAtHour(vehicles, now.day, now.clockHour) : null;
   const hourlyByMode = isNow ? fleetByModeAtHour(vehicles, now.period, now.clockHour, now.day) : null;
+  const clock = ((Math.floor(now.clockHour) % 24) + 24) % 24;
   return {
+    ...(hourly != null ? { hour: clock } : {}),
+    ...(hourlyByMode != null ? { byModeHour: clock } : {}),
     total: hourly ?? agencyFleet(vehicles, now.period, now.day)?.scheduled ?? null,
     byMode: hourlyByMode ?? fleetByMode(vehicles, now.period, now.day),
   };

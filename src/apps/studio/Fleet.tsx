@@ -113,7 +113,7 @@ export function ScheduleRouteSection({ change, routeInSchedules, beforeDate, aft
  * Fleet's agency figures table: "In service" (Live's vehicles on the road now; the caller passes it only while the Time
  * choice is Now) and "Scheduled" at the shown time of day. A row with no figure is left out, never a dash.
  */
-export function FleetNowTable({ modes, runningNow, scheduled, period, onRowHover }: { /** The part of the day `scheduled` is for, which its hover names. */ period?: PeriodKey; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; /** CIV-3319: the hovered row's key (null when none), for the chart above to follow. */ onRowHover?: (key: string | null) => void }) {
+export function FleetNowTable({ modes, runningNow, scheduled, period, scheduledHour = null, onRowHover }: { /** The part of the day `scheduled` is for, which its hover names. */ period?: PeriodKey; /** The clock hour `scheduled` is for, where it is that hour's own count (CIV-6391). */ scheduledHour?: number | null; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; /** CIV-3319: the hovered row's key (null when none), for the chart above to follow. */ onRowHover?: (key: string | null) => void }) {
   const N = fleetNetworkText(modes);
   const R = STUDIO_REDESIGN_TEXT;
   // A row with no figure is left out, never a dash (CIV-2182: no placeholder reaches Ryan).
@@ -129,7 +129,7 @@ export function FleetNowTable({ modes, runningNow, scheduled, period, onRowHover
   if (!rows.length) return null;
   const table = (
     <DataTable caption={fleetNetworkTitle(modes)} layout="fill" rows={rows} rowKey={r => r.key} rowMuted={r => quiet.has(r.key)} columns={[
-      { key: 'label', header: TIME_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => (r.key === 'now' && period ? <span title={scheduledAtText(period)}>{r.label}</span> : r.label) },
+      { key: 'label', header: TIME_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => (r.key === 'now' && period ? <span title={scheduledAtText(period, scheduledHour)}>{r.label}</span> : r.label) },
       { key: 'value', header: <span className="block text-right">{N.count}</span>, className: 'text-right', cell: r => r.value },
     ]} />
   );
@@ -176,7 +176,7 @@ const rowPeriodLine = (row: { byHour: Record<number, number>; hourTitle: (h: num
   return h == null ? undefined : row.hourTitle(h);
 };
 
-export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, scheduled, rowCountsByHour }: { vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; rowCountsByHour?: Partial<Record<string, { byHour: Record<number, number>; hourTitle: (h: number) => string | undefined }>> }) {
+export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, scheduled, scheduledHour = null, rowCountsByHour }: { scheduledHour?: number | null; vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; rowCountsByHour?: Partial<Record<string, { byHour: Record<number, number>; hourTitle: (h: number) => string | undefined }>> }) {
   const word = vehiclesWord(modes);
   // The vehicles the schedule runs (as the MCP's scheduledNow), not those its own frequencies would need (implied).
   const counts = Object.fromEntries(PERIOD_KEYS.map(p => [p, agencyFleet(vehicles, p)?.scheduled ?? null])) as Record<PeriodKey, number | null>;
@@ -200,7 +200,7 @@ export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, 
           hovered time of day's count read out under it, and a click picks that time of day in the top bar. */}
       <CountSparkline countByHour={rowSeries?.byHour ?? chartByHour} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={STUDIO_REDESIGN_TEXT.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
       <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{line ?? '\u00a0'}</p>
-      {showTable && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={scheduled} period={period} onRowHover={setHoveredRow} />}
+      {showTable && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={scheduled} period={period} scheduledHour={scheduledHour} onRowHover={setHoveredRow} />}
       {/* CIV-2016: the scheduled figures are Atlas's, without the agency's spares (the MCP's buses_needed says the same). */}
       <p className={`m-0 mt-2 ${CARD_NOTICE}`}>{scheduledVehiclesNote(word)}</p>
     </>
@@ -457,8 +457,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
           <PanelBody className={vehicles === 'missing' ? undefined : 'px-4 pt-3 pb-3'}>
             {vehicles === 'missing' ? <PanelEmpty>{C.noData}</PanelEmpty>
               : vehicles ? (splitModes.length
-                ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduled={scheduledModesShown} />
-                : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduled={scheduledShown} rowCountsByHour={isNow ? rowCountsByHour(networkByHour, agencyModes) : undefined} />)
+                ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduled={scheduledModesShown} scheduledHour={hourlyNow?.byModeHour ?? null} />
+                : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduled={scheduledShown} scheduledHour={hourlyNow?.hour ?? null} rowCountsByHour={isNow ? rowCountsByHour(networkByHour, agencyModes) : undefined} />)
               : null}
           </PanelBody>
         </StudioPanel>
