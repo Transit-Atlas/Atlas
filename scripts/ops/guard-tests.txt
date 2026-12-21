@@ -330,6 +330,7 @@ src/__tests__/judgmentCalls-5348.test.ts
 src/__tests__/lateLimitGuard.test.ts
 src/__tests__/liveDaysRecordedHeader.test.ts
 src/__tests__/liveIconGuard.test.ts
+src/__tests__/livePagesParity-6304.test.ts
 src/__tests__/liveParityGuard.test.ts
 src/__tests__/liveRecordingNotice-5810.test.ts
 src/__tests__/liveStates.test.tsx
