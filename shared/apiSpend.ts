@@ -33,7 +33,7 @@ export interface ApiSpendFigure {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
-const roundUsd = (n: number): number => roundTo(n, 4);
+export const roundUsd = (n: number): number => roundTo(n, 4);
 
 /** The month file a day's record goes in: records/api-spend/<YYYY-MM>.jsonl. */
 export const spendMonthOf = (date: string): string => date.slice(0, 7);
