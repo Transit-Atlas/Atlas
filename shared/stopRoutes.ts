@@ -42,8 +42,7 @@ export interface StopBranch {
   directionId: number;
   /** #934: part-period wording shown in place of a number, as on the route card's row. */
   periodText?: string;
-  /** CIV-6221: the clock times in periodText that Atlas worked out (minutes after midnight); the card marks exactly these "about". Absent where none. */
-  estimatedMinutes?: readonly number[];
+  estimatedMinutes?: readonly number[]; // CIV-6221: periodText's clock times Atlas worked out (minutes); the card marks these 'about'
   /**
    * CIV-1251 row 8: where the stop is on the direction's shared stretch (two or more of its destinations serve it) and that
    * stretch starts late or ends early, its own words and spacing for the stop card's Shared stretch row, as the route card.
@@ -639,12 +638,10 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // CIV-5390: where the row has no words of its own and its measuring stop has no trips in the period, its words at this stop.
       // CIV-5405: else the row's own from / until read where most of its trips pass. After the skip checks, so words only.
       const ownEdgeWords = periodText == null && !overnight ? stopOwnEdgeText(p, matchingStopId, period) ?? substituteEdgeText(p, period, substituteBesideFigure(p, period, ownTrips)) : undefined;
-      // CIV-4437: the stop's own first / last bus where the stop-edges file has it; else CIV-4430's rule (words above). CIV-6221: with the
-      // clock times among them that Atlas worked out, read from the edge that wrote the words (estimatedMinutesOfWords).
+      // CIV-4437: the stop's own first/last bus, else CIV-4430's rule; CIV-6221: its worked-out times from the edge that wrote the words.
       const atStopEdge = periodText ? rowOwnEdgeAtStop(stopRow, period, matchingStopId, periodText, lone.get(loneKey(slug, p))?.minutes) : undefined;
       const shown = atStopEdge ? periodEdgeText(atStopEdge) : words ?? ownEdgeWords;
-      const shownEstimated = shown != null && !overnight ? estimatedMinutesOfWords(stopRow, period, matchingStopId, shown, atStopEdge) : undefined;
-      const shownWords = shown != null ? { periodText: shown, ...(shownEstimated ? { estimatedMinutes: shownEstimated } : {}) } : {};
+      const shownEst = shown != null && !overnight ? estimatedMinutesOfWords(stopRow, period, matchingStopId, shown, atStopEdge) : undefined, shownWords = shown != null ? { periodText: shown, ...(shownEst ? { estimatedMinutes: shownEst } : {}) } : {};
       const existing = entry.branches.get(branchKey);
       const patterns = (existing?.patterns ?? 0) + 1;
       const servedPatterns = (existing?.served ?? 0) + served;
