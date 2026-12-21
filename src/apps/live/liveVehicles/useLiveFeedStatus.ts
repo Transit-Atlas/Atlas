@@ -16,9 +16,13 @@ type Feeds = ReturnType<typeof useLiveFeeds>;
 export const feedAnswered = (slug: string, vehiclesBySlug: Feeds['vehiclesBySlug'], errorBySlug: Feeds['errorBySlug']): boolean =>
   vehiclesBySlug[slug] != null || errorBySlug[slug] != null;
 
-/** CIV-6440: whether any of these agencies is still waiting for its first poll, so its routes aren't in the list yet. */
-export const anyFeedUnanswered = (slugs: readonly string[], vehiclesBySlug: Feeds['vehiclesBySlug'], errorBySlug: Feeds['errorBySlug']): boolean =>
-  slugs.some(slug => !feedAnswered(slug, vehiclesBySlug, errorBySlug));
+/**
+ * CIV-6440: whether any of these agencies is still waiting for its first poll, so its routes aren't in the list yet. A poll
+ * that has ended counts as answered however it ended: an agency the cloud reader doesn't record (404) sets no vehicles and no
+ * error, and without this the list read "Loading live vehicles…" for good instead of saying no route matches.
+ */
+export const anyFeedUnanswered = (slugs: readonly string[], vehiclesBySlug: Feeds['vehiclesBySlug'], errorBySlug: Feeds['errorBySlug'], loadingBySlug: Feeds['loadingBySlug']): boolean =>
+  slugs.some(slug => !feedAnswered(slug, vehiclesBySlug, errorBySlug) && loadingBySlug[slug] !== false);
 
 /**
  * CIV-2084: each of these agencies as last polled (its newest vehicle report, or a failed poll), handed to the map's status

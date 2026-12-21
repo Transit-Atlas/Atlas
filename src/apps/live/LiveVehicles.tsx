@@ -142,7 +142,7 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const hasAnyError = errors.length > 0 && totalVehicles === 0;
   // CIV-6440: an agency in view whose first poll hasn't answered has no routes in the list yet, so the list shows the shared
   // loading state, never "No routes match your search." or nothing running, until every one has answered.
-  const routesLoading = isLoading || anyFeedUnanswered(visibleSlugs, vehiclesBySlug, errorBySlug);
+  const routesLoading = isLoading || anyFeedUnanswered(visibleSlugs, vehiclesBySlug, errorBySlug, loadingBySlug);
   const { liveStatusFeeds, liveListOpen, liveListRef } = useLiveStatusList(active, hasAnyError, nextPollAt);
 
   const liveCard = useLiveRouteCard(selectedGroup, selectedRoute, routeLayer, agencies);
