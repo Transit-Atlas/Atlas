@@ -1,0 +1,27 @@
+// CIV-6506 (Atlas-Internal#1965): overnight, a destination whose own buses leave the stop has a row, even with no overnight
+// stop figure there. TTC 320 at 11902 (Yonge at Queens Quay, North Side), weekday, release-mxw6tnth: the card listed Steeles
+// only, while TTC's GTFS has 8 Eglinton buses leaving between 4:46 and 5:53 AM.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { buildStopRoutes, stopRoutePeriodBits } from '../../../shared/stopRoutes';
+
+const fixture = JSON.parse(readFileSync(resolve(__dirname, 'fixtures/ttc-320-11902-weekday.json'), 'utf8'));
+const build = (period: 'overnight' | 'late') => buildStopRoutes({
+  siblingIdsByAgency: { ttc: new Set(['11902']) },
+  routesByAgency: { ttc: new Set(['320']) },
+  routePeriodBitsByAgency: { ttc: stopRoutePeriodBits(fixture.stopPoints) },
+  layers: { ttc: { type: 'FeatureCollection', features: fixture.features } as GeoJSON.FeatureCollection },
+  day: 'Weekday', period,
+});
+const plain = (text: string | undefined) => text?.replaceAll('\u2060', '');
+
+describe('overnight rows for a destination with its own buses at the stop (CIV-6506)', () => {
+  it('lists Eglinton beside Steeles, with its 8 trips', () => {
+    const rows = build('overnight').flatMap(r => r.branches.map(b => [b.headsign, plain(b.tripsText)?.split(' from ')[0]]));
+    expect(rows).toEqual([['Steeles', '23 trips'], ['Eglinton', '8 trips']]);
+  });
+  it('lists no destination whose buses only arrive here (Queens Quay)', () => {
+    expect(build('overnight').flatMap(r => r.branches.map(b => b.headsign))).not.toContain('Queens Quay');
+  });
+});

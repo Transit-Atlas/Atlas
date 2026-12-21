@@ -8,6 +8,7 @@ import { noNumberRowLabel } from './noticeCopy';
 import { routeCardSharedStretchEdge } from './routeCardRows';
 import { hasRegularServiceInPeriod, hasStretchRoles, routeContract } from './stretchCard';
 import { overnightRowNumber } from './routeCardRowValue';
+import { ownOvernightTripsAt } from './stopOvernightOwn';
 import { agencyNames } from './agencyName';
 import { rowRuleWords, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { compareRouteNumber } from './sortCompare';
@@ -326,7 +327,8 @@ function stopRowSkipReason(
     if (unsteadyDirectionFallback(p, period, trips)) return 'unsteady-direction';
     return null;
   }
-  if (c.match.stopHw == null && !c.periodText && !c.keepLine && !fewOwnTripsAtStop(p, period, c.siblingIds)) return 'no-figure-at-stop';
+  if (c.match.stopHw == null && !c.periodText && !c.keepLine && !fewOwnTripsAtStop(p, period, c.siblingIds)
+    && !(c.match.matchingStopId && ownOvernightTripsAt(p, period, c.match.matchingStopId))) return 'no-figure-at-stop';
   if (!c.match.matchingStopId) return 'no-matching-stop';
   return null;
 }
@@ -594,7 +596,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
         const hw = metricValueForPeriod(service, period);
         const fewHere = !periodText && !keepLine && period !== 'all' && period !== 'overnight' && (p.stopOwnDepartures?.[sId]?.[period as PeriodKey] ?? 0) > 0
           && fewOwnTripsAtStop(p, period, siblingIds);
-        if (hw != null ? stopHw == null || hw < stopHw : !matchingStopId && (periodText || keepLine || fewHere) && p.stopHeadways?.[sId] != null) {
+        const ownOvernight = !periodText && !keepLine && ownOvernightTripsAt(p, period, sId);
+        if (hw != null ? stopHw == null || hw < stopHw : !matchingStopId && (((periodText || keepLine || fewHere) && p.stopHeadways?.[sId] != null) || ownOvernight)) {
           stopHw = hw ?? undefined;
           matchingStopId = sId;
         }
