@@ -1,11 +1,11 @@
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files as text or walks the repo, so
 # `vitest related` never finds it. Worker checks (run-checks.sh, the cloud worker check) and merge checks run all of them.
 # scripts/ops/guardTests.test.ts fails when a test that looks like a guard is missing here: add its path, sorted.
-local-api/__tests__/buildStatsApiSpend.test.ts
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files it doesn't import, walks the repo or
 # imports code by a built path, so `vitest related` never finds it. Worker checks (`vitest related` through run-checks.sh,
 # the cloud worker check) and merge checks run all of them. scripts/ops/guardTests.test.ts fails when a guard is missing
 # here, or when a test `related` already finds is listed (scripts/ops/guardReach.mjs decides which).
+local-api/__tests__/buildStatsApiSpend.test.ts
 local-api/__tests__/buildStatsJob-6006.test.ts
 local-api/__tests__/devServerHandlers-6006.test.ts
 local-api/__tests__/liveReadKeyFile-5732.test.ts
@@ -190,6 +190,7 @@ scripts/__tests__/liveAnalysedShare.test.ts
 scripts/__tests__/liveBackfillWindow-5237.test.ts
 scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
+scripts/__tests__/macSlept-5842.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
 scripts/__tests__/mcpBusesNeeded.test.ts
@@ -251,6 +252,7 @@ scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
+scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts
 scripts/audit/find-expired-feed-links.test.ts
 scripts/build/build-agency-page-summaries.test.ts
@@ -527,4 +529,3 @@ workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
-scripts/__tests__/macSlept-5842.test.ts
