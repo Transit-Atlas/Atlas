@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { LIVE_TAB_LABEL, MEASURE_LABEL } from '../../../shared/noticeCopy';
+import { BACK_TO_MAP_LABEL, LIVE_TAB_LABEL, MEASURE_LABEL } from '../../../shared/noticeCopy';
 import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
@@ -305,7 +305,7 @@ function Ready({ mapLayers, live, slug, agencyName, s, route, setRoute, band, ba
               <StudioStopCard
                 slug={slug} stopId={stopPick} geo={geo} mapLayers={mapLayers} agencies={agencies} day={liveAgencyDayHour(slug).day} period={band}
                 recorded={m.stopGroups} recordedPeriod={studioScope(band)}
-                back={{ to: route && label ? label.text : agencyName, onClick: () => setPick(null) }}
+                back={{ to: BACK_TO_MAP_LABEL, onClick: () => setPick(null) }}
                 onRoutePick={n => { setPick(null); openNumber(n); }}
               />
             </SidebarCardShell>
