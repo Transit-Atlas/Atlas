@@ -16,7 +16,6 @@ export {
   selectedRouteFilterNotice,
   periodServiceNotice,
   stopRunsOnlyText,
-  stopTripsOnlyText,
   unevenServiceNotice,
   selectedRouteOutsideFilterNotice,
   selectedRoutePartMeetsFilterNotice,

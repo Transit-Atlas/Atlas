@@ -82,15 +82,6 @@ export function stopRunsOnlyText(activeRange: string, trips?: number | null): st
   return trips != null && trips > 0 ? `${countOf(trips, 'trip')} from ${range}` : `Runs only from ${range}`;
 }
 
-/**
- * CIV-6506: a stop card row's trips where the data has the stop's own count but not their hours ("8 trips"): the hours the
- * data holds are another stop's or another pattern's, and a wrong hour is worse than none (TTC 320 Eglinton at 11902,
- * weekday overnight: 8 leave from 4:46 AM; the route's hours said 5–6 AM).
- */
-export function stopTripsOnlyText(trips: number): string {
-  return countOf(trips, 'trip');
-}
-
 // N10 uneven-gaps (Ryan's wording, CIV-1202)
 export function unevenServiceNotice(longestGap: number): string {
   return `Gaps between trips can be up to ${delayAmount(longestGap)}.`;

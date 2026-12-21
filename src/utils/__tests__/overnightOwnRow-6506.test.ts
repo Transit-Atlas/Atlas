@@ -14,16 +14,16 @@ const build = (period: 'overnight' | 'late') => buildStopRoutes({
   layers: { ttc: { type: 'FeatureCollection', features: fixture.features } as GeoJSON.FeatureCollection },
   day: 'Weekday', period,
 });
-const plain = (text: string | undefined) => text?.replaceAll('\u2060', '');
+const plain = (text: string | undefined) => text?.replaceAll('\u2060', '').replace(/[\u00a0\u202f]/g, ' ');
 
 describe('overnight rows for a destination with its own buses at the stop (CIV-6506)', () => {
   it('lists Eglinton beside Steeles, with its 8 trips', () => {
     const rows = build('overnight').flatMap(r => r.branches.map(b => [b.headsign, plain(b.tripsText)?.split(' from ')[0]]));
     expect(rows).toEqual([['Steeles', '23 trips'], ['Eglinton', '8 trips']]);
   });
-  it('names no hours it cannot place: Eglinton\'s 8 leave from 4:46 AM, and the hours held only 3 of them, at 5–6 AM', () => {
+  it('names no narrower hours than it can place: Eglinton\'s 8 leave from 4:46 AM, and the hours held only 3 of them, at 5–6 AM', () => {
     const rows = build('overnight').flatMap(r => r.branches.map(b => [b.headsign, plain(b.tripsText)]));
-    expect(rows).toEqual([['Steeles', '23 trips from 2–6 AM'], ['Eglinton', '8 trips']]);
+    expect(rows).toEqual([['Steeles', '23 trips from 2–6 AM'], ['Eglinton', '8 trips from 2–6 AM']]);
   });
   it('lists no destination whose buses only arrive here (Queens Quay)', () => {
     expect(build('overnight').flatMap(r => r.branches.map(b => b.headsign))).not.toContain('Queens Quay');
