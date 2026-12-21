@@ -12,6 +12,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A past year in History shows only that year's lines**: other agencies' current lines, such as LA Metro's over Big Blue Bus in 2013, no longer draw across an older year's map, since nothing shows what they ran then.
 - **History dashes the lines of years drawn straight from stop to stop**: those years' feeds had no route shapes, so the dashes show the line is only the order of the stops, not the street path (Big Blue Bus 2012–2014, Votran 2015–2020 and a few routes elsewhere).
 - **The agency card says when an agency's schedule has ended**: it showed nothing, though its route cards already gave the notice, on the map and in Studio's Live page alike.
+- **A stop picked in Studio's Live opens the map's own stop card**: its routes and how often they run, with the stop's recorded lateness and wait under it, in the panel instead of a small card on the map.
 
 ### Map and route behavior
 
