@@ -42,6 +42,16 @@ import { cutStopTimesByRoute } from './stopTimesByRoute.js';
 /** `unscheduledTripId` (#1801): live trip ids with no scheduled trip by design, left out of the match. */
 export interface WindowClock { timeZone: string; serviceDayEndHour: number; unscheduledTripId?: RegExp | null }
 
+/**
+ * CIV-5823: "now" for the window. With --through <date> the window ends on that service date (a trip-record backfill of
+ * older days); the time is that date's following noon UTC, so the local date is the day after it in every zone.
+ */
+export function nowFor(args: Record<string, string>): number {
+  if (!args.through) return Date.now();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(args.through)) { console.error('live-gtfs-window: --through must be YYYY-MM-DD'); process.exit(2); }
+  return Date.parse(`${daysAfter(args.through, 1)}T12:00:00Z`);
+}
+
 /** The last `n` Toronto (or the agency's local) service dates before the local date of `nowMs`, oldest first. */
 export function windowServiceDates(n: number, nowMs: number, clock?: WindowClock): string[] {
   const today = clock ? localDate(nowMs, clock.timeZone) : torontoDate(nowMs);
@@ -151,7 +161,7 @@ async function main() {
   const cache = resolve(args.cache ?? join(process.env.RUNNER_TEMP ?? '../_feeds', 'surface-cache'));
   if (!existsSync(archiveDir)) { console.error(`live-gtfs-window: no archive folder at ${archiveDir}`); process.exit(1); }
 
-  const dates = windowServiceDates(days, Date.now());
+  const dates = windowServiceDates(days, nowFor(args));
   const { r2GetArchiveBuffer, r2ListArchiveObjects } = await import('../../pipeline/r2.js');
   const keys = (await r2ListArchiveObjects(LIVE_SURFACE_PREFIX)).map(o => o.key);
   const wanted = [...new Set(dates.map(d => surfaceKeyForDate(keys, d)).filter((k): k is string => !!k))].sort();
@@ -218,7 +228,7 @@ async function otherAgency(agency: string, days: number, minShare: number, args:
   const maxZips = Number(args['max-zips'] ?? 10);
   if (!existsSync(archiveDir)) { console.error(`live-gtfs-window: no archive folder at ${archiveDir}`); process.exit(1); }
 
-  const dates = windowServiceDates(days, Date.now(), clock).filter(d => !live.recordedFrom || d >= live.recordedFrom);
+  const dates = windowServiceDates(days, nowFor(args), clock).filter(d => !live.recordedFrom || d >= live.recordedFrom);
   if (!dates.length) { console.error(`live-gtfs-window: no date of the window is on or after ${live.recordedFrom}, when ${agency}'s recordings start to count`); process.exit(1); }
   const { r2GetArchiveBuffer, r2ListArchiveObjects } = await import('../../pipeline/r2.js');
   const prefix = `gtfs/archive/${agency}/`;

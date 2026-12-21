@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { MEASURE_LABEL } from '../../../shared/noticeCopy';
+import { LIVE_TAB_LABEL, MEASURE_LABEL } from '../../../shared/noticeCopy';
 import { ViewLoadingPill } from '../../components/ViewLoadingPanel';
 import { RouteTitleName } from '../../components/RouteRowName';
 import { PanelBody } from '../../components/ui/Panel';
@@ -33,8 +33,8 @@ import type { LiveAgencyState } from '../live/LiveAgencyPage';
 import { DataUpTo } from '../live/routeReport';
 import { routeLabels } from '../../../shared/format';
 import type { DashboardBand } from '../../../shared/liveDashboard';
-import { DIRECTION_LABEL, type LiveRowGap } from '../../../shared/liveWording';
-import { slowerDirectionGap } from '../../../shared/liveGapsNow';
+import { DIRECTION_LABEL } from '../../../shared/liveWording';
+import { routeListGaps as buildRouteListGaps } from '../../../shared/liveGapsNow';
 import { buildRouteKey } from '../../../shared/routeKey';
 import { GAP_MEASURES } from '../../../shared/liveDashboard';
 import { useStudioInfo } from './studioInfo';
@@ -161,15 +161,7 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
     return key && all.routes[key] ? { ...all, routes: { ...all.routes, [key]: all.routes[key].filter(d => d.directionId === m.shown) } } : all;
   }, [frequencyOn, networkGaps, slug, route, s.routes, s.held, m.shown]);
   useEffect(() => { setLineGaps(lineGaps); return () => setLineGaps(null); }, [setLineGaps, lineGaps]);
-  const routeListGaps = useMemo(() => {
-    const out = new Map<string, LiveRowGap>();
-    if (!networkGaps) return out;
-    for (const row of s.routes) {
-      const gap = slowerDirectionGap(networkGaps.routes[row.route]);
-      if (gap) out.set(buildRouteKey(slug, liveRouteNumber(row)), gap);
-    }
-    return out;
-  }, [networkGaps, s.routes, slug]);
+  const routeListGaps = useMemo(() => buildRouteListGaps(s.routes.map(row => ({ agency: slug, shortName: liveRouteNumber(row), keys: [row.route] })), () => networkGaps, buildRouteKey), [networkGaps, s.routes, slug]);
   // CIV-5794 (Ryan: "why without live on do i see less routes with the same filters than with live on"): the network map
   // draws only the routes the map's filters keep (Frequency, Day, Time; MapRoutes); an open route draws whole, and the
   // card's network figures stay whole-network.
@@ -306,8 +298,10 @@ function Ready({ live, slug, agencyName, s, route, setRoute, band, bandSetting, 
                 {/* CIV-5297: THE Live route card, as main Live draws it, with Studio's week figures in its section slot; this
                     panel's own header only while the card can't be built. */}
                 <RouteRightNow buses={{ ...buses, onStopClick: openVehicleStop }} onRowLines={onRowLines} slug={slug} routeShortName={regularRow ? liveRouteNumber(regularRow) : route} direction={m.v3 ? m.shown : null} card={{
-                  back: { to: agencyName, onClick: m.backToNetwork },
-                  header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: agencyName, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
+                  // CIV-6422 (CIV-6048, Ryan picked 1): the card's top as on main Live, "← Back to Live" with the agency line under it
+                  // (RouteCardTitle names the agency whenever the back link doesn't).
+                  back: { to: LIVE_TAB_LABEL, onClick: m.backToNetwork },
+                  header: <SidebarCardHeaderBlock><SidebarCardHeader back={{ to: LIVE_TAB_LABEL, onClick: m.backToNetwork }} title={<RouteTitleName label={label} />} /></SidebarCardHeaderBlock>,
                   extra: <>
                     <WidgetPanel widgets={topWidgets} className="!grid-cols-1 !gap-0" />
                     <WidgetPanel widgets={routeWidgets} className="!grid-cols-1 !gap-0" />
