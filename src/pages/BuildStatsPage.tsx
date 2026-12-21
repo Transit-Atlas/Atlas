@@ -109,7 +109,7 @@ export default function BuildStatsPage() {
           : (
             <>
               <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
-                {/* CIV-6117 (Ryan: "the tiles should all be together right"): every figure in one group, the plain tiles first and the ones with bars under them, three across. */}
+                {/* CIV-6117 (Ryan: "the tiles should all be together right"): every figure in one group, the plain tiles first and the ones with bars under them; figureGridColumns sets how many across. */}
                 <FigureGrid tiles={[
                   <FigureTile key="total" name={C.totalTokens} value={compactCountShort(tokenTotal(allTokens))} note={C.tokens} />,
                   ...tools.map(tool => {
