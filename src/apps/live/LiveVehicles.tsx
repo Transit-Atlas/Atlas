@@ -23,7 +23,7 @@ import { liveRouteKeyNow } from './liveVehicles/liveRouteKeyNow';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
-import { vehicleCardBack } from './liveVehicles/vehicleCardBack';
+import { vehicleCardBack, vehicleCardOpening } from './liveVehicles/vehicleCardBack';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { loadingText, LIVE_NO_ROUTE_MATCHES, LIVE_NO_VEHICLES_ON_ROUTE, ABOUT_ATLAS, LIVE_TAB_LABEL, liveListTitle } from '../../../shared/noticeCopy';
 import type { Props } from './liveVehicles/types';
@@ -194,9 +194,11 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       colorMode={colorMode}
       selectedRouteModeWord={selectedRouteModeWord}
       onVehicleClick={v => {
-        setVehicleFly({ lat: v.lat, lon: v.lon, ts: Date.now() });
-        setFocusedVehicle({ id: v.id, lat: v.lat, lon: v.lon, ts: Date.now() });
-        setVehicleCard({ routeKey: buildRouteKey(v.agencySlug, v.routeShortName), id: v.id, from: 'route' });
+        // A row of the open route's own list: opened from the route.
+        const open = vehicleCardOpening(v, true);
+        setVehicleFly(open.fly);
+        setFocusedVehicle(open.focus);
+        setVehicleCard({ routeKey: buildRouteKey(v.agencySlug, v.routeShortName), id: v.id, from: open.from });
       }}
     />
   );
