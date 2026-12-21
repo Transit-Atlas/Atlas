@@ -82,7 +82,11 @@ describe('readStopTimes (CIV-6512)', () => {
   });
 
   const MOVED = ['transit-phase1', 'resultAssembly', 'convergingOrigins', 'directionSplitRoutes', 'feedCompare', 'historyShapes',
-    'nearDuplicateTrips', 'noTripPeriods', 'runningTime', 'shape-selection', 'stoppedRoutes', 'stopsMeta', 'stopFeatures', 'bookedRoutes'];
+    'nearDuplicateTrips', 'noTripPeriods', 'runningTime', 'shape-selection', 'stoppedRoutes', 'stopsMeta', 'stopFeatures', 'bookedRoutes',
+    // CIV-6513: the second half.
+    'stopToStop', 'synthesize-directions', 'timetable', 'vehiclesNeeded', 'preprocess/merge-identical-shapes', 'preprocess/same-name-routes',
+    'preprocess/split-routes', 'transforms/cta-loop-directions', 'transforms/eugene-emx-patterns', 'transforms/last-stop-destinations',
+    'transforms/long-name-destinations', 'transforms/wvu-prt-shapes'];
   it.each(MOVED)('%s no longer loops over the stop_times array itself', file => {
     const source = readFileSync(`pipeline/${file}.ts`, 'utf8');
     expect(source).not.toMatch(/of (?:gtfs\.|feed\.)?stopTimes\b/);

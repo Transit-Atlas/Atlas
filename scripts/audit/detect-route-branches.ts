@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
 import { parseGtfsZip } from '../../pipeline/parseGtfs.js';
 import type { GtfsData } from '../../types/gtfs';
+import { readStopTimes } from '../../pipeline/stopTimesView.js';
 
 interface AgencyEntry {
   slug: string;
@@ -95,7 +96,7 @@ function classifyPatternByStops(stopsA: string[], stopsB: string[]): { pattern: 
 
 function buildStopSeqIndex(gtfs: GtfsData): Map<string, string[]> {
   const byTrip = new Map<string, { seq: number; stop: string }[]>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     const seq = parseInt(st.stop_sequence);
     if (Number.isNaN(seq)) continue;
     if (!byTrip.has(st.trip_id)) byTrip.set(st.trip_id, []);
