@@ -7,7 +7,7 @@ import { isHourInPeriod, TIME_PERIODS } from './rules/periods';
 import { joinList } from './overflowText';
 import { totalDepartures } from './combinedService';
 import { formatPeriodRangeLong } from './config';
-import { stopRunsOnlyText } from './noticeCopy';
+import { stopRunsOnlyText, stopTripsOnlyText } from './noticeCopy';
 import { periodTripRanges } from './periodActiveRanges';
 import { readCardAtMapStop } from './routeCardMapStop';
 
@@ -46,6 +46,10 @@ export function tripsByHourWords(byHour: Record<number, number> | undefined, per
   // Greystone at Canal after Smith, midday: "1 trip from 2–3 PM" while 2 pass).
   const trips = tripsAtStop ?? counted;
   if (!trips) return noNumberWord;
+  // CIV-6506: the hours are those of the trips counted by hour; where the stop has more trips of its own than those, the
+  // hours leave some of them out and can name the wrong ones (TTC 320 Eglinton at 11902, weekday overnight: 8 leave from
+  // 4:46 AM, the hours held 3 at 5–6 AM), so the row names its trips with no hours rather than wrong ones.
+  if (tripsAtStop != null && tripsAtStop > counted) return stopTripsOnlyText(trips);
   const ranges = periodTripRanges([{ departuresByHour: byHour }], bounds.startHour, bounds.endHour);
   // With no hour of the first-stop counts inside the period, the stop's trips are given across the whole period.
   const hours = ranges.length ? joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end))) : tripsAtStop ? formatPeriodRangeLong(bounds.startHour, bounds.endHour) : '';

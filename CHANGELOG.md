@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Overnight stop cards list every destination whose buses leave the stop**: a destination with no overnight figure at the stop was left off, so its trips appeared on no row.
+- **A stop card row names no hours it can't place**: where a stop has more trips than the hours on hand cover, the row gives the count alone instead of hours that leave some trips out.
 - **One agency's broken new timetable no longer stops a data rebuild**: a rebuild that met a newly saved timetable failing its checks counted the agency as failed and stopped; it now keeps that agency's current map data and lists why, as it does for other refused feeds (TTC, December 18-20).
 - **The privacy policy says the "Go to my location" button is counted**: each press is counted as allowed, refused or failed, never with a position, so Atlas can see whether the button is used and how often it fails.
 - **History no longer lists an agency Atlas has removed**: South Portland, folded into Portland's METRO as a duplicate, stayed in History as its own agency because its old readings were still saved.
