@@ -27,11 +27,17 @@ describe('agency card: expired feed (CIV-6428)', () => {
     expect(screen.queryByTestId('agency-card-feed-expired')).toBeNull();
   });
 
-  it('shows one notice line when several apply (CIV-6048)', () => {
-    const both = { ...agency('20261201'), overrideNote: 'A correction.', feedReviewStatus: 'review' } as unknown as Agency;
-    const { container } = card(both, vi.fn());
-    expect(screen.getAllByText(/schedule ended|corrected|verified/i)).toHaveLength(1);
-    expect(container.querySelectorAll('[data-testid="agency-card-feed-expired"]')).toHaveLength(1);
+  it('shows every notice as the main map does, and one line with oneNotice (CIV-6048)', () => {
+    const both = { ...agency('20261201'), overrideNote: 'A correction.' } as unknown as Agency;
+    const all = card(both, vi.fn());
+    expect(screen.getAllByText(/schedule ended|corrected/i)).toHaveLength(2);
+    all.unmount();
+    render(
+      <AgencyCard agency={both} layers={{}} day="Weekday" period="midday" maxHeadway={Infinity} selectedModes={new Set()}
+        hideSpan={false} hideLimitedService={false} onRouteSelect={() => {}} onInfoOpen={vi.fn()} oneNotice />,
+    );
+    expect(screen.getAllByText(/schedule ended|corrected/i)).toHaveLength(1);
+    expect(screen.getByTestId('agency-card-feed-expired')).toBeTruthy();
   });
 
   it('reads the route card\'s own rule and words, not a copy', () => {

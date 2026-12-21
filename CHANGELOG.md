@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **An agency's card shows one notice line, not a stack**: an expired feed, a temporary schedule and the review or correction notes sat one under another; the card now shows the first that applies, on every map and in Studio's Live.
+- **Studio's Live agency card shows one notice line, not a stack**: an expired feed, a temporary schedule and the review or correction notes sat one under another; it now shows the first that applies.
 - **Live's Settings button opens again**: Live's own gear sat under the top bar, so clicks never reached it; Live now uses the top bar's gear, as Studio does.
 - **On Live, the route you open is coloured by the gaps its own card shows**: it could draw grey while its card read "23 min apart now" (Spokane's City Line), where Studio drew it in colour.
 - **Studio's Live no longer says a route has no buses running when Live doesn't read that route**: it said "No TTC 86 vehicles are running right now" while buses were out; it now says Live doesn't cover the route, as Live does.
