@@ -31,7 +31,8 @@ describe('route_frequency gives each branch and the shared stretch with no stop 
     let checked = 0;
     for (const period of PERIOD_KEYS) {
       const model = cardModelFor({ rows }, period);
-      const got = await branchSharedFor({ rows }, period, source);
+      // CIV-6665: a Shared stretch line with no ends in the data gives readAt instead (shareStretchEnds-6665.test.ts).
+      const got = (await branchSharedFor({ rows }, period, source)).filter(s => s.from);
       const expected = (model?.groups ?? []).filter(g => g.rows.length >= 2).map(g => stopIdsEveryBranchServes(g.rows.map(r => r.feature)));
       expect(got.length).toBeLessThanOrEqual(expected.length);
       got.forEach(s => { expect(expected.some(ids => s.from === `stop ${ids[0]}` && s.to === `stop ${ids[ids.length - 1]}`)).toBe(true); checked++; });
@@ -43,7 +44,7 @@ describe('route_frequency gives each branch and the shared stretch with no stop 
     let cardFigures = 0;
     for (const period of PERIOD_KEYS) {
       const model = cardModelFor({ rows }, period);
-      const got = await branchSharedFor({ rows }, period, source);
+      const got = (await branchSharedFor({ rows }, period, source)).filter(s => s.from);
       const cardLines = (model?.groups ?? []).map((g, gi) => cardGroupLines(g, gi, model!.limitedWord, false));
       for (const s of got) {
         const w = PERIOD_MINUTES[period];
@@ -62,9 +63,15 @@ describe('route_frequency gives each branch and the shared stretch with no stop 
     expect(cardFigures).toBeGreaterThan(0);
   });
 
-  it('a route with no shared stretch gives none', async () => {
+  it('a route with no branches names no stretch of its own (CIV-6665: only the card\'s Shared stretch line, read at its stop)', async () => {
     const one = rows.filter(r => String(r.directionId) === '1').slice(0, 1);
-    for (const period of PERIOD_KEYS) expect(await branchSharedFor({ rows: one }, period, source)).toEqual([]);
+    for (const period of PERIOD_KEYS) {
+      for (const s of await branchSharedFor({ rows: one }, period, source)) {
+        expect(s.combined).toBeDefined();
+        expect(s.from).toBeUndefined();
+        expect(s.combinedAtStop).toBeUndefined();
+      }
+    }
   });
 
   it('route_frequency attaches it to each period with its note, and works out no combined figure of its own', () => {
