@@ -242,7 +242,7 @@ export function fetchAgencyStopEdges(agency: Pick<AgencyGeoSource, 'slug' | 'pre
     pending = (async () => {
       const release = await resolveDataRelease(agency.previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL);
       const url = release
-        ? dataReleaseAgencyUrl(release, `${agency.slug}-stop-edges`, agency.previewOnly)
+        ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, '-stop-edges')
         : getAgencyArtifactUrls(agency.slug, { previewOnly: agency.previewOnly }).stopEdgesUrl;
       const r = await fetch(withVersionParam(url, release?.releaseId ?? await resolveAgencyDataVersion()), { cache: 'default', signal: agencyFetchSignal() });
       if (!r.ok) return null;
@@ -272,7 +272,7 @@ async function readAgencyStretches(agency: AgencyReleaseSource): Promise<GeoJSON
   const release = await resolveDataRelease(agency.previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL);
   if (!releaseHoldsAgency(release, agency)) return [];
   const url = release
-    ? dataReleaseAgencyUrl(release, `${agency.slug}${STRETCHES_SUFFIX}`, agency.previewOnly)
+    ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, STRETCHES_SUFFIX)
     : getAgencyArtifactUrls(agency.slug, { previewOnly: agency.previewOnly }).stretchesUrl;
   const r = await fetch(withVersionParam(url, release?.releaseId ?? await resolveAgencyDataVersion()), { cache: 'default', signal: agencyFetchSignal() });
   if (!r.ok) return [];
@@ -365,7 +365,7 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
 
     if (FEATURES.segmentColours) {
       const sectionsUrl = release
-        ? dataReleaseAgencyUrl(release, `${agency.slug}-sections`, agency.previewOnly)
+        ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, '-sections')
         : arts.sectionsUrl;
       pending = pending.then(data => attachAgencySections(data, sectionsUrl, dataVer));
     }
@@ -397,7 +397,7 @@ function fetchDayParts(agency: AgencyGeoSource, key: string, parts: Array<[strin
     }, reject);
     w.postMessage({ type: 'geo-days', slug: agency.slug, key, name: agency.name, weekVer: dataVer, parts });
   });
-  return FEATURES.segmentColours ? read.then(data => attachAgencySections(data, dataReleaseAgencyUrl(release, `${agency.slug}-sections`), dataVer)) : read;
+  return FEATURES.segmentColours ? read.then(data => attachAgencySections(data, dataReleaseAgencyUrl(release, agency.slug, false, '-sections'), dataVer)) : read;
 }
 
 /** The release to read an agency's day files from, or null when it has none (or the agency is read another way). */
@@ -478,7 +478,7 @@ export async function fetchAgencyCorridors(slug: string, corridorsUrl: string): 
     if (!release && verifiedReleaseRequired()) throw new NoVerifiedDataReleaseError();
     const dataVer = release?.releaseId ?? await resolveAgencyDataVersion();
     const fetchUrl = release
-      ? dataReleaseAgencyUrl(release, `${slug}-corridors`)
+      ? dataReleaseAgencyUrl(release, slug, false, '-corridors')
       : corridorsUrl;
     const w = getWorker();
 
