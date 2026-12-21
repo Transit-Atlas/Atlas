@@ -52,10 +52,16 @@ export function middleStop(stops: readonly string[], tripSequences: readonly (re
   const pool = majority.length > 0 ? majority : stops;
   const mid = Math.floor(pool.length / 2);
   // CIV-6387: the middle stop unless some trip passes it by; then the nearest one no trip passes by (the earlier on a tie),
-  // so the reading moves only off a skipped stop, never to the middle of a smaller pool.
+  // so the reading moves only off a skipped stop, never to the middle of a smaller pool. The new stop must be served by
+  // every trip that serves the skipped one, so the move adds trips and never drops any: CCTA 86's nearest unskipped stop was
+  // served by the PM trips only, and the move lost the AM figure.
   const passedBy = stopsPassedBy(stops, servingSeqs);
+  const atMiddle = serving.filter(set => set.has(pool[mid]));
   for (let d = 0; d < pool.length; d++) {
-    for (const i of d === 0 ? [mid] : [mid - d, mid + d]) if (i >= 0 && i < pool.length && !passedBy.has(pool[i])) return pool[i];
+    for (const i of d === 0 ? [mid] : [mid - d, mid + d]) {
+      if (i < 0 || i >= pool.length || passedBy.has(pool[i])) continue;
+      if (d === 0 || atMiddle.every(set => set.has(pool[i]))) return pool[i];
+    }
   }
   return pool[mid];
 }

@@ -33,6 +33,16 @@ describe('middleStop (CIV-6060, CIV-6387)', () => {
     expect(middleStop(stops, [viaHospital, viaHospital, reversed])).toBe('11597');
   });
 
+  it('never moves to a stop that drops a trip the skipped stop had (CCTA 86 lost its AM figure)', () => {
+    // 2 AM trips serve 11597 but not 'pm' (and skip 1379); 2 PM trips serve both; 3 PM trips skip 11597 and serve 'pm'.
+    const line = ['a', 'b', '1379', '11597', 'pm', '7700', 'g'];
+    const am = ['a', 'b', '11597', '7700', 'g'];
+    const pmBoth = ['a', 'b', '1379', '11597', 'pm', '7700', 'g'];
+    const pmSkip = ['a', 'b', '1379', 'pm', '7700', 'g'];
+    const at = middleStop(line, [am, am, pmBoth, pmBoth, pmSkip, pmSkip, pmSkip]);
+    expect(at).toBe('b');
+  });
+
   it('falls back to the majority stops when every one is passed by', () => {
     const odd = ['a', '1379', '7700', 'g'];
     const even = ['a', 'b', '11597', 'f', 'g'];
