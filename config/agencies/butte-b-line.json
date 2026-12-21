@@ -15,7 +15,7 @@
     39.7356,
     -121.8248
   ],
-  "feedUrl": "https://files.mobilitydatabase.org/ntd-90208/latest.zip",
+  "feedUrl": "https://planmyride.blinetransit.com/gtfsrealtime/google_transit.zip",
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-90208/latest.zip",
