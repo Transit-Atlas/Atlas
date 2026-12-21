@@ -61,6 +61,17 @@ export interface RowHeadlineContext {
    * reads only the drawn stops up to that stop.
    */
   headlineStretch?: HeadlineStretch;
+  /** CIV-6483: another feature of the same route, direction, day and metric headsign exists (its patterns are not all this row's). */
+  headsignHasSiblingFeature?: boolean;
+}
+
+/**
+ * CIV-1069 / CIV-6483: whether a headsign's end-stop list is this row's own trips. A row alone under its headsign owns every
+ * pattern of it (SEPTA 115 weekday to Airport: 23 trips over 5 patterns, 3 on the drawn shape); with a sibling feature, more
+ * departures than the drawn shape makes at its end stop are the sibling's (SEPTA 98 weekday's 4-trip Norristown variant).
+ */
+export function endStopListIsOwn(listLength: number, ownAtEnd: number | undefined, headsignHasSiblingFeature: boolean): boolean {
+  return listLength > 0 && (ownAtEnd == null || listLength <= ownAtEnd || !headsignHasSiblingFeature);
 }
 
 /**
@@ -252,7 +263,7 @@ export function applyRowHeadline(ctx: RowHeadlineContext): {
       // noOwnServiceByPeriod and showed "every 30" beside its own 6-hour gap, CIV-1069). More departures than the row's
       // own shape makes at its end stop are someone else's.
       const ownAtEnd = shapeMap?.get(terminalId)?.length;
-      if (endStopList && endStopList.length > 0 && (ownAtEnd == null || endStopList.length <= ownAtEnd)) {
+      if (endStopList && endStopListIsOwn(endStopList.length, ownAtEnd, ctx.headsignHasSiblingFeature ?? true)) {
         // CIV-3934: the bars and the last trip run on into the next morning's night trips; the day total stays the day's own.
         const night = hourReadingWithNextMorning(endStopList, nextMorningAt(shortName, dirId, day, terminalId, endStopList, featureHeadsign));
         feature.properties.departuresByHour = night.byHour;
