@@ -10,7 +10,8 @@
   "feedUrl": "http://metrolinx.tmix.se/gtfs/gtfs-owensound.zip",
   "websiteUrl": "https://www.owensound.ca/roads-transportation/public-transit/city-bus-service/",
   "cities": [
-    "Owen Sound, Ontario"
+    "Owen Sound, Ontario",
+    "Georgian Bluffs, Ontario"
   ],
   "feedQuality": {
     "status": "review",

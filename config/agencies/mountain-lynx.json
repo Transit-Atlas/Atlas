@@ -60,5 +60,12 @@
   "lastTimetableKey": "cdbd39447e80296e",
   "timetableChangedAt": "20261127",
   "lastProcessConfigKey": "d1de8a41b649ee55",
-  "nextResumeDate": "20270118"
+  "nextResumeDate": "20270118",
+  "cities": [
+    "Abingdon, Virginia",
+    "Marion, Virginia",
+    "Wytheville, Virginia",
+    "Galax, Virginia",
+    "Atkins, Virginia"
+  ]
 }

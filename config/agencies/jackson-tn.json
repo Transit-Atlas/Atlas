@@ -59,5 +59,8 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "a87ff8f6460334c6",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "73fa283aafbf5cce"
+  "lastProcessConfigKey": "73fa283aafbf5cce",
+  "cities": [
+    "Jackson, Tennessee"
+  ]
 }

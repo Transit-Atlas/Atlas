@@ -57,5 +57,12 @@
   },
   "lastTimetableKey": "255fe667a5a8778b",
   "timetableChangedAt": "20261123",
-  "lastProcessConfigKey": "b70dfecf0b8e88b9"
+  "lastProcessConfigKey": "b70dfecf0b8e88b9",
+  "cities": [
+    "Campbell River, British Columbia",
+    "Strathcona D (Oyster Bay - Buttle Lake), British Columbia",
+    "Campbell River 11, British Columbia",
+    "Homalco 9, British Columbia",
+    "Quinsam 12, British Columbia"
+  ]
 }

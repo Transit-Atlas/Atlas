@@ -62,5 +62,15 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "78f4549d82b30479",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "5af903f00fdec841"
+  "lastProcessConfigKey": "5af903f00fdec841",
+  "cities": [
+    "Raymond, Washington",
+    "South Bend, Washington",
+    "Ilwaco, Washington",
+    "Ocean Park, Washington",
+    "Aberdeen, Washington",
+    "Long Beach, Washington",
+    "Chinook, Washington",
+    "Astoria, Oregon"
+  ]
 }

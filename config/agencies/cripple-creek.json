@@ -59,5 +59,10 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "d47f57f928e61ed9",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "af6c79225684fcfa"
+  "lastProcessConfigKey": "af6c79225684fcfa",
+  "cities": [
+    "Cripple Creek, Colorado",
+    "Victor, Colorado",
+    "Colorado Springs, Colorado"
+  ]
 }

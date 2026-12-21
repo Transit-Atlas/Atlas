@@ -61,5 +61,16 @@
   "timetableChangedAt": "20261109",
   "lastRawArchiveKey": "20270601-43a26d22d5ac2eb3",
   "lastFeedContentKey": "464d25acf45259b9",
-  "lastProcessConfigKey": "c5a4ac07b9ee902b"
+  "lastProcessConfigKey": "c5a4ac07b9ee902b",
+  "cities": [
+    "Sandy, Oregon",
+    "Gresham, Oregon",
+    "Estacada, Oregon",
+    "Happy Valley, Oregon",
+    "Mount Hood Villages, Oregon",
+    "Boring, Oregon",
+    "Government Camp, Oregon",
+    "Damascus, Oregon",
+    "Rhododendron, Oregon"
+  ]
 }

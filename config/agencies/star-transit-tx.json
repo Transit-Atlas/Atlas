@@ -53,5 +53,10 @@
   "lastServiceWeek": "1f9ad40e8925fe8d",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "f6c42b07315bc81f",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Balch Springs, Texas",
+    "Dallas, Texas",
+    "Mesquite, Texas"
+  ]
 }

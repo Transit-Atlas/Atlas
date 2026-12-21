@@ -66,5 +66,16 @@
     "name": "IVT Transit Feed License Agreement",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "ddcb3add7a369a74"
+  "lastProcessConfigKey": "ddcb3add7a369a74",
+  "cities": [
+    "El Centro, California",
+    "Brawley, California",
+    "Calexico, California",
+    "Imperial, California",
+    "Heber, California",
+    "Calipatria, California",
+    "Holtville, California",
+    "Westmorland, California",
+    "Seeley, California"
+  ]
 }

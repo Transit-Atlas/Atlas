@@ -58,5 +58,8 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "d1adfe46c9c38370",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "c0dc9fb812117e59"
+  "lastProcessConfigKey": "c0dc9fb812117e59",
+  "cities": [
+    "Dawson Creek, British Columbia"
+  ]
 }

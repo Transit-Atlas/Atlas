@@ -24,10 +24,17 @@
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Forest Grove, Oregon",
-    "Cornelius, Oregon",
-    "Hillsboro, Oregon",
     "Tualatin, Oregon",
-    "King City, Oregon"
+    "Bethany, Oregon",
+    "Tigard, Oregon",
+    "Hillsboro, Oregon",
+    "Cornelius, Oregon",
+    "King City, Oregon",
+    "Beaverton, Oregon",
+    "North Plains, Oregon",
+    "Banks, Oregon",
+    "Oak Hills, Oregon",
+    "Cedar Mill, Oregon"
   ],
   "feedQuality": {
     "status": "review",

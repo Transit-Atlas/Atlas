@@ -57,5 +57,8 @@
   "feedObtainedAt": "20261125",
   "lastTimetableKey": "7bca2693532c1601",
   "timetableChangedAt": "20261125",
-  "lastProcessConfigKey": "d2a95c9d0513b225"
+  "lastProcessConfigKey": "d2a95c9d0513b225",
+  "cities": [
+    "Rimouski, Quebec"
+  ]
 }

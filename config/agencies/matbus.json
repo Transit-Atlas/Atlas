@@ -22,7 +22,10 @@
   "lastFeedVersion": "11/30/26 Schedule",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Fargo, North Dakota"
+    "Fargo, North Dakota",
+    "Moorhead, Minnesota",
+    "West Fargo, North Dakota",
+    "Dilworth, Minnesota"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

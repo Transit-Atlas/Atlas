@@ -1,6 +1,7 @@
 {
   "slug": "somerset-county-nj",
   "officialName": "Somerset County Transportation",
+  "displayArea": "Somerset County",
   "region": "New Jersey",
   "ntdId": "20209",
   "center": [
@@ -60,5 +61,22 @@
       "issue": "https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383",
       "date": "2026-12-09"
     }
-  }
+  },
+  "cities": [
+    "Franklin Center, New Jersey",
+    "Hillsborough, New Jersey",
+    "Somerville, New Jersey",
+    "Bound Brook, New Jersey",
+    "Finderne, New Jersey",
+    "Somerset, New Jersey",
+    "Green Knoll, New Jersey",
+    "New Brunswick, New Jersey",
+    "Bridgewater Center, New Jersey",
+    "Manville, New Jersey",
+    "Raritan, New Jersey",
+    "Middlebush, New Jersey",
+    "The Hills, New Jersey",
+    "South Bound Brook, New Jersey",
+    "Plainfield, New Jersey"
+  ]
 }

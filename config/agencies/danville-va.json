@@ -184,5 +184,8 @@
   "lastTimetableKey": "6bdbbefb0594a5ed",
   "timetableChangedAt": "20261128",
   "lastProcessConfigKey": "9997a3394fbb8a28",
-  "nextResumeDate": "20270113"
+  "nextResumeDate": "20270113",
+  "cities": [
+    "Danville, Virginia"
+  ]
 }

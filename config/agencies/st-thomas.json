@@ -9,7 +9,8 @@
   ],
   "feedUrl": "http://metrolinx.tmix.se/gtfs/gtfs-stthomas.zip",
   "cities": [
-    "St. Thomas, Ontario"
+    "St. Thomas, Ontario",
+    "London, Ontario"
   ],
   "feedQuality": {
     "status": "healthy",

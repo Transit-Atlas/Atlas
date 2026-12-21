@@ -56,5 +56,8 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "657704d425f08c16",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "8ce91d3a014426b0"
+  "lastProcessConfigKey": "8ce91d3a014426b0",
+  "cities": [
+    "Trois-Rivières, Quebec"
+  ]
 }

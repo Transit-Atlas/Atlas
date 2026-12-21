@@ -21,7 +21,9 @@
     -118.21
   ],
   "cities": [
-    "Los Angeles, California"
+    "Los Angeles, California",
+    "Inglewood, California",
+    "North Hills, California"
   ],
   "feedUrl": "https://laxflyaway.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
   "timezone": "America/Los_Angeles",

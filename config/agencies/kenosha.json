@@ -21,7 +21,9 @@
     -87.8
   ],
   "cities": [
-    "Kenosha, Wisconsin"
+    "Kenosha, Wisconsin",
+    "Pleasant Prairie, Wisconsin",
+    "Somers, Wisconsin"
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "unknown-de9c318cc7f069de",

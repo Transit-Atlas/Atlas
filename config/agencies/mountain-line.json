@@ -52,5 +52,19 @@
   "lastFeedStart": "20210101",
   "lastTimetableKey": "809ea2441b8bf5b4",
   "timetableChangedAt": "20231228",
-  "lastProcessConfigKey": "59680a2ebcd54544"
+  "lastProcessConfigKey": "59680a2ebcd54544",
+  "cities": [
+    "Morgantown, West Virginia",
+    "Westover, West Virginia",
+    "Granville, West Virginia",
+    "Brookhaven, West Virginia",
+    "Cheat Lake, West Virginia",
+    "Star City, West Virginia",
+    "Cassville, West Virginia",
+    "Blacksville, West Virginia",
+    "Booth, West Virginia",
+    "Bridgeport, West Virginia",
+    "Fairmont, West Virginia",
+    "Pentress, West Virginia"
+  ]
 }

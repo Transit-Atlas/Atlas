@@ -55,5 +55,16 @@
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270122-54584e91d164f2be",
   "lastFeedContentKey": "e211ee598bf0f617",
-  "lastProcessConfigKey": "1380eee7bef92a77"
+  "lastProcessConfigKey": "1380eee7bef92a77",
+  "cities": [
+    "Rancho Palos Verdes, California",
+    "Rolling Hills Estates, California",
+    "Palos Verdes Estates, California",
+    "Los Angeles, California",
+    "Torrance, California",
+    "Lomita, California",
+    "San Pedro, California",
+    "Redondo Beach, California",
+    "Wilmington, California"
+  ]
 }

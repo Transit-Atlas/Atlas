@@ -56,5 +56,10 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "4293fdb8626ef04c",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "4fbeca7085b07610"
+  "lastProcessConfigKey": "4fbeca7085b07610",
+  "cities": [
+    "Temiskaming Shores, Ontario",
+    "Cobalt, Ontario",
+    "Coleman, Ontario"
+  ]
 }

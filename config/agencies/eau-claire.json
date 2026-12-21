@@ -56,5 +56,9 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "c22faf3a1281544e",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "1eeecf1bc52e6b1f"
+  "lastProcessConfigKey": "1eeecf1bc52e6b1f",
+  "cities": [
+    "Eau Claire, Wisconsin",
+    "Altoona, Wisconsin"
+  ]
 }

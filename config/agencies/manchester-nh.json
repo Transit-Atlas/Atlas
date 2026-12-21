@@ -18,9 +18,12 @@
     -71.2
   ],
   "cities": [
+    "Manchester, New Hampshire",
     "Concord, New Hampshire",
     "Nashua, New Hampshire",
-    "Salem, New Hampshire"
+    "Pinardville, New Hampshire",
+    "South Hooksett, New Hampshire",
+    "Methuen, Massachusetts"
   ],
   "routeNumberFromLongName": true,
   "timezone": "America/New_York",

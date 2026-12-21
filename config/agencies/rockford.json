@@ -24,7 +24,10 @@
   "lastFeedVersion": "S1000085",
   "lastRefreshedAt": "2026-08-07",
   "cities": [
-    "Rockford, Illinois"
+    "Rockford, Illinois",
+    "Loves Park, Illinois",
+    "Machesney Park, Illinois",
+    "Cherry Valley, Illinois"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 11,

@@ -56,5 +56,9 @@
   "feedObtainedAt": "20261211",
   "lastTimetableKey": "9dd9b785056bfc0a",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "0353e27adc64f898"
+  "lastProcessConfigKey": "0353e27adc64f898",
+  "cities": [
+    "Kawartha Lakes, Ontario",
+    "Peterborough, Ontario"
+  ]
 }

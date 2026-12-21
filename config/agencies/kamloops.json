@@ -21,7 +21,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2551/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Kamloops, British Columbia"
+    "Kamloops, British Columbia",
+    "Kamloops 1, British Columbia"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

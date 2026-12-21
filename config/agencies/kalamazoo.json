@@ -15,7 +15,12 @@
   "lastFeedVersion": "20261214",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Kalamazoo, Michigan"
+    "Kalamazoo, Michigan",
+    "Portage, Michigan",
+    "Westwood, Michigan",
+    "Eastwood, Michigan",
+    "Comstock Northwest, Michigan",
+    "Parchment, Michigan"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

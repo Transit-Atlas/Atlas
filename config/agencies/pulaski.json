@@ -59,5 +59,9 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "cfc168b67350e77a",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "60d52d2c2ec5eccc"
+  "lastProcessConfigKey": "60d52d2c2ec5eccc",
+  "cities": [
+    "Pulaski, Virginia",
+    "Dublin, Virginia"
+  ]
 }

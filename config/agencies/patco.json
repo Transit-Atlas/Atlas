@@ -16,10 +16,16 @@
   "lastFeedVersion": "23",
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "Cherry Hill, New Jersey",
-    "Center City, Pennsylvania",
+    "Philadelphia, Pennsylvania",
     "Camden, New Jersey",
-    "Philadelphia, Pennsylvania"
+    "Ashland, New Jersey",
+    "Collingswood, New Jersey",
+    "Echelon, New Jersey",
+    "Haddonfield, New Jersey",
+    "Lindenwold, New Jersey",
+    "Westmont, New Jersey",
+    "Cherry Hill, New Jersey",
+    "Center City, Pennsylvania"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

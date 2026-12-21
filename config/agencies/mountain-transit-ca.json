@@ -22,9 +22,14 @@
   "lastFeedVersion": "UTC: 29-Jun-2026 16:59",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
+    "Big Bear Lake, California",
+    "Lake Arrowhead, California",
+    "Big Bear City, California",
+    "Crestline, California",
+    "San Bernardino, California",
+    "Running Springs, California",
     "Yucaipa, California",
-    "Highland, California",
-    "San Bernardino, California"
+    "Highland, California"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -147,5 +147,24 @@
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "1c6b214e83e7a344",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "e98cd4a6bbf670ca"
+  "lastProcessConfigKey": "e98cd4a6bbf670ca",
+  "cities": [
+    "Leesburg, Florida",
+    "Eustis, Florida",
+    "Clermont, Florida",
+    "Mount Dora, Florida",
+    "Groveland, Florida",
+    "Tavares, Florida",
+    "Fruitland Park, Florida",
+    "Lady Lake, Florida",
+    "Umatilla, Florida",
+    "Mascotte, Florida",
+    "Four Corners, Florida",
+    "Winter Garden, Florida",
+    "The Villages, Florida",
+    "Minneola, Florida",
+    "Zellwood, Florida",
+    "Pine Hills, Florida",
+    "Kissimmee, Florida"
+  ]
 }

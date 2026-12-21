@@ -16,6 +16,11 @@
   "websiteUrl": "https://www.waukesha-wi.gov/departments/transit.php",
   "cities": [
     "Waukesha, Wisconsin",
+    "Brookfield, Wisconsin",
+    "Wauwatosa, Wisconsin",
+    "Milwaukee, Wisconsin",
+    "Elm Grove, Wisconsin",
+    "Pewaukee, Wisconsin",
     "West Allis, Wisconsin"
   ],
   "timezone": "America/Chicago",

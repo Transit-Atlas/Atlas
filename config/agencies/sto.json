@@ -33,10 +33,11 @@
   "lastRefreshedAt": "2026-12-15",
   "cities": [
     "Gatineau, Quebec",
+    "Ottawa, Ontario",
+    "Chelsea, Quebec",
     "Aylmer, Quebec",
     "Hull, Quebec",
-    "Orléans, Ontario",
-    "Ottawa, Ontario"
+    "Orléans, Ontario"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -20,9 +20,10 @@
   "lastFeedVersion": "20261209194250",
   "lastRefreshedAt": "2026-12-11",
   "cities": [
+    "Toronto, Ontario",
+    "Mississauga, Ontario",
     "Waterfront Communities-The Island, Ontario",
-    "Etobicoke, Ontario",
-    "Toronto, Ontario"
+    "Etobicoke, Ontario"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

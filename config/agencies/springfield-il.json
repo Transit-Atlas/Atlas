@@ -25,7 +25,11 @@
     -89.59
   ],
   "cities": [
-    "Springfield, Illinois"
+    "Springfield, Illinois",
+    "Southern View, Illinois",
+    "Grandview, Illinois",
+    "Jerome, Illinois",
+    "Leland Grove, Illinois"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

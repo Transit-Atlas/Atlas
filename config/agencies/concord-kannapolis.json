@@ -18,7 +18,9 @@
   "feedUrl": "https://gtfs.transitportal.org/CurrentGTFS/Concord%20Kannapolis_209/CKRider.zip",
   "cities": [
     "Concord, North Carolina",
-    "Kannapolis, North Carolina"
+    "Kannapolis, North Carolina",
+    "Charlotte, North Carolina",
+    "Huntersville, North Carolina"
   ],
   "feedQuality": {
     "status": "healthy",

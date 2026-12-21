@@ -23,8 +23,12 @@
   "lastRefreshedAt": "2026-12-11",
   "cities": [
     "Hood River, Oregon",
+    "Mount Hood, Oregon",
+    "Odell, Oregon",
     "Cascade Locks, Oregon",
-    "Portland, Oregon"
+    "Portland, Oregon",
+    "Troutdale, Oregon",
+    "Gresham, Oregon"
   ],
   "feedQuality": {
     "status": "healthy",

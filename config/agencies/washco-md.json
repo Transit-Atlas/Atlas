@@ -57,5 +57,16 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "055293131848a05f",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "959c22128bfc8b56"
+  "lastProcessConfigKey": "959c22128bfc8b56",
+  "cities": [
+    "Hagerstown, Maryland",
+    "Robinwood, Maryland",
+    "Fountainhead-Orchard Hills, Maryland",
+    "Funkstown, Maryland",
+    "Halfway, Maryland",
+    "Maugansville, Maryland",
+    "Smithsburg, Maryland",
+    "Williamsport, Maryland",
+    "Frederick, Maryland"
+  ]
 }

@@ -55,5 +55,8 @@
   "lastFeedStart": "20260612",
   "lastTimetableKey": "1f203430096b9572",
   "timetableChangedAt": "20260612",
-  "lastProcessConfigKey": "a2d5f8d03300dca8"
+  "lastProcessConfigKey": "a2d5f8d03300dca8",
+  "cities": [
+    "Needles, California"
+  ]
 }

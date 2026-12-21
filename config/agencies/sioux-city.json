@@ -21,7 +21,10 @@
   "lastFeedVersion": "UTC: 07-Dec-2026 18:31",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Sioux City, Iowa"
+    "Sioux City, Iowa",
+    "South Sioux City, Nebraska",
+    "North Sioux City, South Dakota",
+    "Sergeant Bluff, Iowa"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

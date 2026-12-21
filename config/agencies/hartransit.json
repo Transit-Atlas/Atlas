@@ -65,5 +65,20 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "d731df96a6427c39"
+  "lastProcessConfigKey": "d731df96a6427c39",
+  "cities": [
+    "Danbury, Connecticut",
+    "Bethel, Connecticut",
+    "New Milford, Connecticut",
+    "Ridgefield, Connecticut",
+    "Ball Pond, Connecticut",
+    "Branchville, Connecticut",
+    "Brewster, New York",
+    "Georgetown, Connecticut",
+    "Katonah, New York",
+    "Route 7 Gateway, Connecticut",
+    "Wilton Center, Connecticut",
+    "Norwalk, Connecticut",
+    "North Stamford, Connecticut"
+  ]
 }

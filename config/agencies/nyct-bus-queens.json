@@ -28,6 +28,13 @@
   "lastFeedVersion": "20261009",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
+    "Queens, New York",
+    "The Bronx, New York",
+    "Manhattan, New York",
+    "South Valley Stream, New York",
+    "Elmont, New York",
+    "Lake Success, New York",
+    "Floral Park, New York",
     "Queens Village, New York",
     "Bayside, New York",
     "Jamaica, New York",
@@ -37,7 +44,9 @@
     "South Ozone Park, New York",
     "Ridgewood, New York",
     "Parkchester, New York",
-    "East Village, New York"
+    "East Village, New York",
+    "Forest Hills, New York",
+    "Jackson Heights, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

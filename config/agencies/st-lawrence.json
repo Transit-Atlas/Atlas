@@ -74,5 +74,22 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "8ebec5dec674c5d2"
+  "lastProcessConfigKey": "8ebec5dec674c5d2",
+  "cities": [
+    "Canton, New York",
+    "Potsdam, New York",
+    "Massena, New York",
+    "Ogdensburg, New York",
+    "Gouverneur, New York",
+    "Akwesasne, New York",
+    "Brasher Falls, New York",
+    "Heuvelton, New York",
+    "Richville, New York",
+    "Hammond, New York",
+    "Madrid, New York",
+    "Norwood, New York",
+    "Parishville, New York",
+    "Waddington, New York",
+    "Winthrop, New York"
+  ]
 }

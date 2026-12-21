@@ -65,5 +65,10 @@
   "lastTimetableKey": "5ecfdeb6c505cc3b",
   "timetableChangedAt": "20261127",
   "lastProcessConfigKey": "72c3a6f1aca4b341",
-  "nextResumeDate": "20261230"
+  "nextResumeDate": "20261230",
+  "cities": [
+    "Quesnel, British Columbia",
+    "Cariboo A, British Columbia",
+    "Dragon Lake 3, British Columbia"
+  ]
 }

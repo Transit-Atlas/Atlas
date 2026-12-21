@@ -64,5 +64,16 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "2e01b8d4c0194bc4",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "d518f79ccf71d755"
+  "lastProcessConfigKey": "d518f79ccf71d755",
+  "cities": [
+    "Moses Lake, Washington",
+    "Ephrata, Washington",
+    "Quincy, Washington",
+    "Cascade Valley, Washington",
+    "Soap Lake, Washington",
+    "Moses Lake North, Washington",
+    "Warden, Washington",
+    "Lakeview, Washington",
+    "George, Washington"
+  ]
 }

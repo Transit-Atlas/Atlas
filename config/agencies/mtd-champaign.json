@@ -15,7 +15,9 @@
   "lastFeedVersion": "GTFS Feed 09/08/2026 – 19/12/2026 (Generated: 04/12/2026 8:59:11)",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Champaign, Illinois"
+    "Champaign, Illinois",
+    "Urbana, Illinois",
+    "Savoy, Illinois"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

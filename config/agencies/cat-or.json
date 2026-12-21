@@ -59,5 +59,14 @@
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270701-ac5cd7b6fc389920",
   "lastFeedContentKey": "991fc63a707edfa9",
-  "lastProcessConfigKey": "941183437a9f465e"
+  "lastProcessConfigKey": "941183437a9f465e",
+  "cities": [
+    "Canby, Oregon",
+    "Oregon City, Oregon",
+    "Aurora, Oregon",
+    "Hubbard, Oregon",
+    "Woodburn, Oregon",
+    "Tigard, Oregon",
+    "Salem, Oregon"
+  ]
 }

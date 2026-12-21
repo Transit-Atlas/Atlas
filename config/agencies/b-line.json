@@ -21,7 +21,11 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Corpus Christi, Texas"
+    "Corpus Christi, Texas",
+    "Robstown, Texas",
+    "Port Aransas, Texas",
+    "North San Pedro, Texas",
+    "Gregory, Texas"
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20270117-b6ebe5ce444f094e",

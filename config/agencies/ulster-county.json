@@ -60,5 +60,32 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "ae564b4122ff3227",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "9024193f0aedb708"
+  "lastProcessConfigKey": "9024193f0aedb708",
+  "cities": [
+    "Kingston, New York",
+    "New Paltz, New York",
+    "Saugerties, New York",
+    "Lake Katrine, New York",
+    "Highland, New York",
+    "Port Ewen, New York",
+    "Lincoln Park, New York",
+    "Pine Hill, New York",
+    "Poughkeepsie, New York",
+    "Stone Ridge, New York",
+    "Accord, New York",
+    "Ellenville, New York",
+    "Gardiner, New York",
+    "Gardnertown, New York",
+    "Glasco, New York",
+    "High Falls, New York",
+    "Hurley, New York",
+    "Kerhonkson, New York",
+    "Napanoch, New York",
+    "Phoenicia, New York",
+    "Plattekill, New York",
+    "Tillson, New York",
+    "Wallkill, New York",
+    "West Hurley, New York",
+    "Woodstock, New York"
+  ]
 }

@@ -21,7 +21,13 @@
   "lastFeedVersion": "Wasena Bridge Opening",
   "lastRefreshedAt": "2026-12-11",
   "cities": [
-    "Roanoke, Virginia"
+    "Roanoke, Virginia",
+    "Salem, Virginia",
+    "Vinton, Virginia",
+    "Blacksburg, Virginia",
+    "Cave Spring, Virginia",
+    "Hollins, Virginia",
+    "Christiansburg, Virginia"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

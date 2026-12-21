@@ -16,7 +16,13 @@
   "lastFeedVersion": "2026 Fall (12/2/2026)",
   "lastRefreshedAt": "2026-12-11",
   "cities": [
-    "Appleton, Wisconsin"
+    "Appleton, Wisconsin",
+    "Neenah, Wisconsin",
+    "Fox Crossing, Wisconsin",
+    "Menasha, Wisconsin",
+    "Kaukauna, Wisconsin",
+    "Kimberly, Wisconsin",
+    "Little Chute, Wisconsin"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

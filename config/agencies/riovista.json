@@ -28,7 +28,10 @@
   "lastRefreshedAt": "2026-11-29",
   "websiteUrl": "https://www.riovistacity.com/deltabreeze/page/delta-breeze-transit-schedule",
   "cities": [
-    "Fairfield, California"
+    "Fairfield, California",
+    "Rio Vista, California",
+    "Suisun City, California",
+    "Antioch, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20271231-cfadae8689dd0d95",

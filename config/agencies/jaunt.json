@@ -1,6 +1,7 @@
 {
   "slug": "jaunt",
   "officialName": "JAUNT",
+  "displayArea": "Central Virginia",
   "region": "Virginia",
   "ntdId": "30045",
   "center": [
@@ -58,5 +59,11 @@
   "lastServiceWeek": "e93a7b3f08fadbe6",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "811fcf4d5546a67c",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Crozet, Virginia",
+    "Charlottesville, Virginia",
+    "University of Virginia, Virginia",
+    "Hollymead, Virginia"
+  ]
 }

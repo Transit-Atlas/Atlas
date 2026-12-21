@@ -65,5 +65,14 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "f3f317b26623e772",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "6de954e5ed262f4d"
+  "lastProcessConfigKey": "6de954e5ed262f4d",
+  "cities": [
+    "Corvallis, Oregon",
+    "Adair Village, Oregon",
+    "Albany, Oregon",
+    "Newport, Oregon",
+    "Philomath, Oregon",
+    "Blodgett, Oregon",
+    "Toledo, Oregon"
+  ]
 }

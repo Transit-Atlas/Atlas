@@ -65,5 +65,19 @@
   "lastTimetableKey": "dfb95615281a835f",
   "timetableChangedAt": "20261127",
   "lastProcessConfigKey": "6e9873a24bc0aeb0",
-  "nextResumeDate": "20261227"
+  "nextResumeDate": "20261227",
+  "cities": [
+    "Cranbrook, British Columbia",
+    "East Kootenay F, British Columbia",
+    "Fernie, British Columbia",
+    "Kimberley, British Columbia",
+    "Sparwood, British Columbia",
+    "Invermere, British Columbia",
+    "Canal Flats, British Columbia",
+    "East Kootenay A, British Columbia",
+    "Elkford, British Columbia",
+    "Shuswap, British Columbia",
+    "Radium Hot Springs, British Columbia",
+    "East Kootenay G, British Columbia"
+  ]
 }

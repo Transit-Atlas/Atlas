@@ -57,5 +57,16 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "7c00695557c6a24d",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "9898cff36116fefd"
+  "lastProcessConfigKey": "9898cff36116fefd",
+  "cities": [
+    "Angels, California",
+    "San Andreas, California",
+    "Arnold, California",
+    "Avery, California",
+    "Douglas Flat, California",
+    "Murphys, California",
+    "Valley Springs, California",
+    "Columbia, California",
+    "Lodi, California"
+  ]
 }

@@ -57,5 +57,8 @@
   "feedObtainedAt": "20261130",
   "lastTimetableKey": "c2d581203ee127a7",
   "timetableChangedAt": "20261130",
-  "lastProcessConfigKey": "adef4b7bdb58a0df"
+  "lastProcessConfigKey": "adef4b7bdb58a0df",
+  "cities": [
+    "Drummondville, Quebec"
+  ]
 }

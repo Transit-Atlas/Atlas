@@ -58,5 +58,16 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "ed9d68598618df2f",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "4b50a63e6e72be14"
+  "lastProcessConfigKey": "4b50a63e6e72be14",
+  "cities": [
+    "Lowell, Massachusetts",
+    "Wilmington, Massachusetts",
+    "Burlington, Massachusetts",
+    "Pinehurst, Massachusetts",
+    "Littleton Common, Massachusetts",
+    "Medford, Massachusetts",
+    "Nashua, New Hampshire",
+    "Lawrence, Massachusetts",
+    "Waltham, Massachusetts"
+  ]
 }

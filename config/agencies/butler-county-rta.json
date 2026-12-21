@@ -11,7 +11,15 @@
   "feedUrl": "https://www.buztrakr.com/gtfs",
   "websiteUrl": "https://www.butlercountyrta.com/",
   "cities": [
-    "Butler County, Ohio"
+    "Middletown, Ohio",
+    "Oxford, Ohio",
+    "Hamilton, Ohio",
+    "Fairfield, Ohio",
+    "Springdale, Ohio",
+    "Sharonville, Ohio",
+    "Monroe, Ohio",
+    "Forest Park, Ohio",
+    "Kettering, Ohio"
   ],
   "feedQuality": {
     "status": "healthy",

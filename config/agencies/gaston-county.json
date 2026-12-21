@@ -17,6 +17,7 @@
   ],
   "feedUrl": "https://gtfs.transitportal.org/CurrentGTFS/Gaston%20County_71/Gaston.zip",
   "cities": [
+    "Dallas, North Carolina",
     "Gastonia, North Carolina"
   ],
   "feedQuality": {

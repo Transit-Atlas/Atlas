@@ -58,5 +58,13 @@
   "lastFeedContentKey": "3e9dddddddd1a5a0",
   "lastTimetableKey": "e74b2865ed30cf95",
   "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "2e1bf3a7bbf9a1d4"
+  "lastProcessConfigKey": "2e1bf3a7bbf9a1d4",
+  "cities": [
+    "Grand Junction, Colorado",
+    "Clifton, Colorado",
+    "Fruitvale, Colorado",
+    "Fruita, Colorado",
+    "Palisade, Colorado",
+    "Orchard Mesa, Colorado"
+  ]
 }

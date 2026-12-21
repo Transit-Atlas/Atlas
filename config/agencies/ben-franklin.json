@@ -22,10 +22,14 @@
     -119.03
   ],
   "cities": [
-    "Richland, Washington",
-    "Tri-Cities, Washington",
     "Kennewick, Washington",
-    "Pasco, Washington"
+    "Pasco, Washington",
+    "Richland, Washington",
+    "West Richland, Washington",
+    "Prosser, Washington",
+    "Benton City, Washington",
+    "West Pasco, Washington",
+    "Tri-Cities, Washington"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

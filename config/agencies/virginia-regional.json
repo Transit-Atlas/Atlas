@@ -67,5 +67,26 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "73a45777250ed35f",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "b1a9eaa7c04be12c"
+  "lastProcessConfigKey": "b1a9eaa7c04be12c",
+  "cities": [
+    "Orange, Virginia",
+    "Culpeper, Virginia",
+    "Warrenton, Virginia",
+    "Gordonsville, Virginia",
+    "Woodstock, Virginia",
+    "Mount Jackson, Virginia",
+    "Purcellville, Virginia",
+    "Charlottesville, Virginia",
+    "Edinburg, Virginia",
+    "New Market, Virginia",
+    "Strasburg, Virginia",
+    "Front Royal, Virginia",
+    "Hamilton, Virginia",
+    "Locust Grove, Virginia",
+    "Leesburg, Virginia",
+    "Maurertown, Virginia",
+    "Ruckersville, Virginia",
+    "Centreville, Virginia",
+    "Harrisonburg, Virginia"
+  ]
 }

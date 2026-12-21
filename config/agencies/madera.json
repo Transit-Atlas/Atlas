@@ -57,5 +57,18 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "b1d7e5854e3216ad",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "893903faec261fde"
+  "lastProcessConfigKey": "893903faec261fde",
+  "cities": [
+    "Chowchilla, California",
+    "Oakhurst, California",
+    "Coarsegold, California",
+    "La Vina, California",
+    "Madera, California",
+    "Madera Ranchos, California",
+    "North Fork, California",
+    "Yosemite Lakes, California",
+    "Bass Lake, California",
+    "Fairmead, California",
+    "Clovis, California"
+  ]
 }

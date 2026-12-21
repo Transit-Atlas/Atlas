@@ -53,5 +53,11 @@
   "lastServiceWeek": "7b612826189588a2",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "1c966fbd40ba47d4",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Holland, Michigan",
+    "Zeeland, Michigan",
+    "Beechwood, Michigan",
+    "Wyoming, Michigan"
+  ]
 }

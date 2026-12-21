@@ -55,5 +55,8 @@
   "lastFeedStart": "20261008",
   "lastTimetableKey": "5c8b323751c6001d",
   "timetableChangedAt": "20261008",
-  "lastProcessConfigKey": "ebbf878a43b5afe0"
+  "lastProcessConfigKey": "ebbf878a43b5afe0",
+  "cities": [
+    "Tappahannock, Virginia"
+  ]
 }

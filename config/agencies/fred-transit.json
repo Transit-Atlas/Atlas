@@ -54,5 +54,21 @@
   "lastFeedStart": "20260115",
   "lastTimetableKey": "d6bb6a721567ab02",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "cfa0c8733bfb1164"
+  "lastProcessConfigKey": "cfa0c8733bfb1164",
+  "cities": [
+    "Fredericksburg, Virginia",
+    "England Run, Virginia",
+    "Spotsylvania Courthouse, Virginia",
+    "Embrey Mill, Virginia",
+    "Hampton Oaks, Virginia",
+    "Austin Ridge, Virginia",
+    "Chatham Heights, Virginia",
+    "Courthouse Square, Virginia",
+    "Falmouth, Virginia",
+    "Grafton Village, Virginia",
+    "Park Ridge, Virginia",
+    "Ferry Farm, Virginia",
+    "Stafford Lakes Village, Virginia",
+    "Dale City, Virginia"
+  ]
 }

@@ -57,5 +57,10 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "64d96f717eb9188c",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "d2bb364b8808c06f"
+  "lastProcessConfigKey": "d2bb364b8808c06f",
+  "cities": [
+    "Walla Walla, Washington",
+    "College Place, Washington",
+    "Walla Walla East, Washington"
+  ]
 }

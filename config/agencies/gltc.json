@@ -57,5 +57,11 @@
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270701-74a394721647bf5c",
   "lastFeedContentKey": "d1da28f0671388ef",
-  "lastProcessConfigKey": "0024169edf86175e"
+  "lastProcessConfigKey": "0024169edf86175e",
+  "cities": [
+    "Lynchburg, Virginia",
+    "Madison Heights, Virginia",
+    "Timberlake, Virginia",
+    "West Lynchburg, Virginia"
+  ]
 }

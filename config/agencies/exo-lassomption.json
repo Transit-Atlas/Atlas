@@ -59,5 +59,18 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "665f8f81e5b78f77",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "a3e9566c63ff04da"
+  "lastProcessConfigKey": "a3e9566c63ff04da",
+  "cities": [
+    "Repentigny, Quebec",
+    "L'Assomption, Quebec",
+    "Charlemagne, Quebec",
+    "Montréal, Quebec",
+    "Saint-Sulpice, Quebec",
+    "L'Épiphanie, Quebec",
+    "Lavaltrie, Quebec",
+    "Terrebonne, Quebec",
+    "Montréal-Est, Quebec",
+    "Rivière-des-Prairies–Pointe-aux-Trembles, Quebec",
+    "Mercier–Hochelaga-Maisonneuve, Quebec"
+  ]
 }

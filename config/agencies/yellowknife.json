@@ -61,5 +61,8 @@
   },
   "lastTimetableKey": "c64789f8942f4de3",
   "timetableChangedAt": "20261102",
-  "lastProcessConfigKey": "ce562c6f4b053136"
+  "lastProcessConfigKey": "ce562c6f4b053136",
+  "cities": [
+    "Yellowknife, Northwest Territories"
+  ]
 }

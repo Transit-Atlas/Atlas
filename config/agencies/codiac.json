@@ -26,7 +26,9 @@
     "checkedOn": "2026-12-10"
   },
   "cities": [
-    "Moncton, New Brunswick"
+    "Moncton, New Brunswick",
+    "Dieppe, New Brunswick",
+    "Riverview, New Brunswick"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1111/latest.zip",
   "lastFeedCheckAt": "20261215",

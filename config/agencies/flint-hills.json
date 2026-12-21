@@ -75,5 +75,11 @@
       "date": "2026-12-08"
     }
   },
-  "lastProcessConfigKey": "41f5b252a8f6a9f0"
+  "lastProcessConfigKey": "41f5b252a8f6a9f0",
+  "cities": [
+    "Junction City, Kansas",
+    "Manhattan, Kansas",
+    "Grandview Plaza, Kansas",
+    "Ogden, Kansas"
+  ]
 }

@@ -74,5 +74,26 @@
     "name": "Transit Data Terms of Use",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "c795d6714a8f46e4"
+  "lastProcessConfigKey": "c795d6714a8f46e4",
+  "cities": [
+    "Seattle, Washington",
+    "Vashon, Washington",
+    "Anacortes, Washington",
+    "Bainbridge Island, Washington",
+    "Bremerton, Washington",
+    "Clinton, Washington",
+    "Edmonds, Washington",
+    "Friday Harbor, Washington",
+    "Kingston, Washington",
+    "Mukilteo, Washington",
+    "Port Townsend, Washington",
+    "Southworth, Washington",
+    "Tacoma, Washington",
+    "Saanich, British Columbia",
+    "Burien, Washington",
+    "Everett, Washington",
+    "Shoreline, Washington",
+    "Bellingham, Washington",
+    "Marysville, Washington"
+  ]
 }

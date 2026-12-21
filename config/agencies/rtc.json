@@ -23,13 +23,17 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-15",
   "cities": [
+    "Québec, Quebec",
+    "Saint-Augustin-de-Desmaures, Quebec",
+    "L'Ancienne-Lorette, Quebec",
+    "Wendake, Quebec",
+    "Saint-Gabriel-de-Valcartier, Quebec",
     "Sainte-Foy, Quebec",
     "Les Rivières, Quebec",
     "La Haute-Saint-Charles, Quebec",
     "Beauport, Quebec",
     "Charlesbourg, Quebec",
-    "La Cité-Limoilou, Quebec",
-    "Québec, Quebec"
+    "La Cité-Limoilou, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

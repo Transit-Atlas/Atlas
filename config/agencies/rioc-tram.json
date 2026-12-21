@@ -21,8 +21,8 @@
   "lastFeedVersion": "UTC: 22-Jul-2026 20:17",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Astoria, New York",
-    "Manhattan, New York"
+    "Manhattan, New York",
+    "Astoria, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -10,7 +10,8 @@
   "feedUrl": "http://metrolinx.tmix.se/gtfs/gtfs-orangeville.zip",
   "websiteUrl": "https://www.orangeville.ca/transit",
   "cities": [
-    "Orangeville, Ontario"
+    "Orangeville, Ontario",
+    "Caledon, Ontario"
   ],
   "feedQuality": {
     "status": "healthy",

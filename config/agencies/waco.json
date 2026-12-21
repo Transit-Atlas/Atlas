@@ -18,7 +18,13 @@
   "feedUrl": "https://wacotransit.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
   "cities": [
     "Waco, Texas",
-    "McGregor, Texas"
+    "Bellmead, Texas",
+    "Woodway, Texas",
+    "Beverly Hills, Texas",
+    "Lacy-Lakeview, Texas",
+    "McGregor, Texas",
+    "Riesel, Texas",
+    "Robinson, Texas"
   ],
   "feedQuality": {
     "status": "review",

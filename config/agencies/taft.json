@@ -30,5 +30,9 @@
   "feedRefreshErrorAt": "20261215",
   "feedRefreshRetryCount": 13,
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/taft-ca-us/taft-ca-us.zip"
+  "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/taft-ca-us/taft-ca-us.zip",
+  "cities": [
+    "Taft, California",
+    "Maricopa, California"
+  ]
 }

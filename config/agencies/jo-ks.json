@@ -63,5 +63,21 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "9a177585b9bb09d4",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "8d667331c84741d2"
+  "lastProcessConfigKey": "8d667331c84741d2",
+  "cities": [
+    "Overland Park, Kansas",
+    "Lenexa, Kansas",
+    "Kansas City, Missouri",
+    "Olathe, Kansas",
+    "Shawnee, Kansas",
+    "Prairie Village, Kansas",
+    "Merriam, Kansas",
+    "Kansas City, Kansas",
+    "Mission, Kansas",
+    "Roeland Park, Kansas",
+    "Leawood, Kansas",
+    "Fairway, Kansas",
+    "Lawrence, Kansas",
+    "Mission Hills, Kansas"
+  ]
 }

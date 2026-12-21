@@ -53,5 +53,15 @@
   "lastServiceWeek": "c5669c5ee2dc94a5",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "920185dc7ea52ddf",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Altoona, Pennsylvania",
+    "Greenwood, Pennsylvania",
+    "Hollidaysburg, Pennsylvania",
+    "Lakemont, Pennsylvania",
+    "Tyrone, Pennsylvania",
+    "Bellwood, Pennsylvania",
+    "Fort Fetter, Pennsylvania",
+    "Tipton, Pennsylvania"
+  ]
 }

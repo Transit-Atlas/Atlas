@@ -62,5 +62,18 @@
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "c3f4d54dcc2d706f",
   "feedObtainedAt": "20261128",
-  "lastProcessConfigKey": "289d15b3a60a105e"
+  "lastProcessConfigKey": "289d15b3a60a105e",
+  "cities": [
+    "Salisbury, Maryland",
+    "Crisfield, Maryland",
+    "Pocomoke City, Maryland",
+    "Princess Anne, Maryland",
+    "Fruitland, Maryland",
+    "Berlin, Maryland",
+    "Snow Hill, Maryland",
+    "West Ocean City, Maryland",
+    "Ocean City, Maryland",
+    "Ocean Pines, Maryland",
+    "Pittsville, Maryland"
+  ]
 }

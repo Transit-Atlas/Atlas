@@ -67,5 +67,10 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "24e0ef6768ce6bcd"
+  "lastProcessConfigKey": "24e0ef6768ce6bcd",
+  "cities": [
+    "Clovis, California",
+    "Fresno, California",
+    "Tarpey Village, California"
+  ]
 }

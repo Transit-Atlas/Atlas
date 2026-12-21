@@ -59,5 +59,9 @@
   "lastFeedContentKey": "57a3662f5ce86a8f",
   "lastTimetableKey": "d9bb1e064996530b",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "77af7ebcaf6f4d44"
+  "lastProcessConfigKey": "77af7ebcaf6f4d44",
+  "cities": [
+    "Anderson Island, Washington",
+    "Lakewood, Washington"
+  ]
 }

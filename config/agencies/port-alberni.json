@@ -58,5 +58,10 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "5c21f29dd1c75964",
   "timetableChangedAt": "20261125",
-  "lastProcessConfigKey": "f8edf134afd796ae"
+  "lastProcessConfigKey": "f8edf134afd796ae",
+  "cities": [
+    "Port Alberni, British Columbia",
+    "Alberni-Clayoquot E, British Columbia",
+    "Ahahswinis 1, British Columbia"
+  ]
 }

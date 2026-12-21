@@ -70,5 +70,9 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "5fc0971690994c2d"
+  "lastProcessConfigKey": "5fc0971690994c2d",
+  "cities": [
+    "Las Cruces, New Mexico",
+    "University Park, New Mexico"
+  ]
 }

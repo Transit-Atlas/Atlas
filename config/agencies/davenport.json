@@ -21,7 +21,9 @@
     -90.51
   ],
   "cities": [
-    "Davenport, Iowa"
+    "Davenport, Iowa",
+    "Bettendorf, Iowa",
+    "Rock Island, Illinois"
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20271204-3e901192302e9594",

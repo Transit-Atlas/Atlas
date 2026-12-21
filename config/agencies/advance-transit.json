@@ -59,5 +59,15 @@
   "lastFeedContentKey": "128e3c0f63057154",
   "lastTimetableKey": "1919855bbd9a76f5",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "2ed6b2dab9109d9d"
+  "lastProcessConfigKey": "2ed6b2dab9109d9d",
+  "cities": [
+    "Lebanon, New Hampshire",
+    "Hanover, New Hampshire",
+    "White River Junction, Vermont",
+    "Wilder, Vermont",
+    "Norwich, Vermont",
+    "Enfield, New Hampshire",
+    "Hartford Village, Vermont",
+    "Canaan, New Hampshire"
+  ]
 }

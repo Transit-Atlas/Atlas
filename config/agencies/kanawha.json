@@ -58,5 +58,32 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "4629ae485e9d7744",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "13af731f19f0326f"
+  "lastProcessConfigKey": "13af731f19f0326f",
+  "cities": [
+    "Charleston, West Virginia",
+    "Nitro, West Virginia",
+    "South Charleston, West Virginia",
+    "St. Albans, West Virginia",
+    "Cross Lanes, West Virginia",
+    "Dunbar, West Virginia",
+    "Chesapeake, West Virginia",
+    "Marmet, West Virginia",
+    "Rand, West Virginia",
+    "Belle, West Virginia",
+    "Pinch, West Virginia",
+    "Institute, West Virginia",
+    "Jefferson, West Virginia",
+    "Malden, West Virginia",
+    "Elkview, West Virginia",
+    "Shrewsbury, West Virginia",
+    "Chelyan, West Virginia",
+    "Montgomery, West Virginia",
+    "West Dunbar, West Virginia",
+    "Cedar Grove, West Virginia",
+    "Glasgow, West Virginia",
+    "Big Chimney, West Virginia",
+    "Clendenin, West Virginia",
+    "Dupont City, West Virginia",
+    "Sissonville, West Virginia"
+  ]
 }

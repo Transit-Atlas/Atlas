@@ -52,5 +52,9 @@
   "lastFeedStart": "20260820",
   "lastTimetableKey": "e008dd39232cde55",
   "timetableChangedAt": "20260820",
-  "lastProcessConfigKey": "7a29aac5e1489290"
+  "lastProcessConfigKey": "7a29aac5e1489290",
+  "cities": [
+    "Ottumwa, Iowa",
+    "Oskaloosa, Iowa"
+  ]
 }

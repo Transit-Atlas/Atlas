@@ -55,5 +55,16 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "eb27bb8650ec4b33",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "61ff5977964cc807"
+  "lastProcessConfigKey": "61ff5977964cc807",
+  "cities": [
+    "Kent, Ohio",
+    "Ravenna, Ohio",
+    "Stow, Ohio",
+    "Windham, Ohio",
+    "Garrettsville, Ohio",
+    "Akron, Ohio",
+    "Hiram, Ohio",
+    "Brady Lake, Ohio",
+    "Youngstown, Ohio"
+  ]
 }

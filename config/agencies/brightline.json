@@ -72,5 +72,14 @@
       "date": "2026-12-10"
     }
   },
-  "lastProcessConfigKey": "00ec7116c5e631f6"
+  "lastProcessConfigKey": "00ec7116c5e631f6",
+  "cities": [
+    "Aventura, Florida",
+    "Boca Raton, Florida",
+    "Fort Lauderdale, Florida",
+    "Miami, Florida",
+    "Orlando, Florida",
+    "West Palm Beach, Florida",
+    "Hollywood, Florida"
+  ]
 }

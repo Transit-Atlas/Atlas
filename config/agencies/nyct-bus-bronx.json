@@ -28,16 +28,19 @@
   "lastFeedVersion": "20261009",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
+    "The Bronx, New York",
+    "Manhattan, New York",
+    "Mount Vernon, New York",
     "Parkchester, New York",
     "Fordham, New York",
     "Mott Haven, New York",
-    "The Bronx, New York",
     "Wakefield, New York",
     "Kings Bridge, New York",
     "Washington Heights, New York",
     "Harlem, New York",
     "Yonkers, New York",
-    "Morningside Heights, New York"
+    "Morningside Heights, New York",
+    "Bayside, New York"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -52,5 +52,18 @@
   "lastServiceWeek": "93133a88bca07f10",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "475f9a9bb3a00fc6",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Lebanon, Pennsylvania",
+    "Palmyra, Pennsylvania",
+    "Pleasant Hill, Pennsylvania",
+    "Hershey, Pennsylvania",
+    "Annville, Pennsylvania",
+    "Avon, Pennsylvania",
+    "Cleona, Pennsylvania",
+    "Hebron, Pennsylvania",
+    "Lebanon South, Pennsylvania",
+    "Lancaster, Pennsylvania",
+    "Harrisburg, Pennsylvania"
+  ]
 }

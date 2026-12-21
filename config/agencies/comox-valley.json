@@ -59,5 +59,16 @@
   },
   "lastTimetableKey": "5753a5a6b6afd004",
   "timetableChangedAt": "20261123",
-  "lastProcessConfigKey": "af0faf74cae88aba"
+  "lastProcessConfigKey": "af0faf74cae88aba",
+  "cities": [
+    "Courtenay, British Columbia",
+    "Comox, British Columbia",
+    "Comox Valley A, British Columbia",
+    "Comox Valley B (Lazo North), British Columbia",
+    "Cumberland, British Columbia",
+    "Comox Valley C (Puntledge - Black Creek), British Columbia",
+    "Comox 1, British Columbia",
+    "Strathcona D (Oyster Bay - Buttle Lake), British Columbia",
+    "Nanaimo H, British Columbia"
+  ]
 }

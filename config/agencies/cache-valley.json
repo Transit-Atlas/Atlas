@@ -65,5 +65,19 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "2e75f9f297c68403"
+  "lastProcessConfigKey": "2e75f9f297c68403",
+  "cities": [
+    "Logan, Utah",
+    "North Logan, Utah",
+    "Hyrum, Utah",
+    "Nibley, Utah",
+    "Smithfield, Utah",
+    "Hyde Park, Utah",
+    "Richmond, Utah",
+    "Providence, Utah",
+    "Franklin, Idaho",
+    "Lewiston, Utah",
+    "Preston, Idaho",
+    "River Heights, Utah"
+  ]
 }

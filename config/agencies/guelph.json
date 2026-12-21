@@ -31,7 +31,8 @@
     "checkedOn": "2026-11-26"
   },
   "cities": [
-    "Guelph, Ontario"
+    "Guelph, Ontario",
+    "Puslinch, Ontario"
   ],
   "timezone": "America/Toronto",
   "directionLabels": {

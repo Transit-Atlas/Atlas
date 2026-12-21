@@ -59,5 +59,12 @@
   "lastFeedContentKey": "d603df7d220a0efa",
   "lastTimetableKey": "b6d93c5c1bd48630",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "fc7c7211d1149719"
+  "lastProcessConfigKey": "fc7c7211d1149719",
+  "cities": [
+    "Charlottetown, Prince Edward Island",
+    "Stratford, Prince Edward Island",
+    "Cornwall, Prince Edward Island",
+    "Brackley, Prince Edward Island",
+    "Miltonvale Park, Prince Edward Island"
+  ]
 }

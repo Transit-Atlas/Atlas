@@ -21,7 +21,9 @@
     -112.37
   ],
   "cities": [
-    "Pocatello, Idaho"
+    "Pocatello, Idaho",
+    "Chubbuck, Idaho",
+    "American Falls, Idaho"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

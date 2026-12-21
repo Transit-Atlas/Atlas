@@ -68,5 +68,11 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "402be20d8561e837"
+  "lastProcessConfigKey": "402be20d8561e837",
+  "cities": [
+    "Houston, Texas",
+    "Sugar Land, Texas",
+    "Rosenberg, Texas",
+    "Missouri City, Texas"
+  ]
 }

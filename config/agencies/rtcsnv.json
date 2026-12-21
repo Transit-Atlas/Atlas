@@ -16,12 +16,17 @@
   "lastRefreshedAt": "2026-11-30",
   "cities": [
     "Las Vegas, Nevada",
-    "Spring Valley, Nevada",
-    "Paradise, Nevada",
     "North Las Vegas, Nevada",
-    "Sunrise Manor, Nevada",
+    "Paradise, Nevada",
     "Henderson, Nevada",
-    "Enterprise, Nevada"
+    "Spring Valley, Nevada",
+    "Sunrise Manor, Nevada",
+    "Enterprise, Nevada",
+    "Winchester, Nevada",
+    "Whitney, Nevada",
+    "Summerlin South, Nevada",
+    "Boulder City, Nevada",
+    "Nellis AFB, Nevada"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

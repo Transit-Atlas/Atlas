@@ -64,5 +64,16 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "9293496dde7bc8ae",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "8adf6f62ad95ec7d"
+  "lastProcessConfigKey": "8adf6f62ad95ec7d",
+  "cities": [
+    "Jackson, Wyoming",
+    "Moose Wilson Road, Wyoming",
+    "Victor, Idaho",
+    "Hoback, Wyoming",
+    "Wilson, Wyoming",
+    "Alpine, Wyoming",
+    "Etna, Wyoming",
+    "Driggs, Idaho",
+    "Teton Village, Wyoming"
+  ]
 }

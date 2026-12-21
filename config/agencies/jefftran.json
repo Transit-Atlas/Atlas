@@ -23,7 +23,8 @@
   "lastFeedVersion": "1.0",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
-    "Jefferson City, Missouri"
+    "Jefferson City, Missouri",
+    "Columbia, Missouri"
   ],
   "feedQuality": {
     "status": "healthy",

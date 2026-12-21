@@ -16,7 +16,22 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-410/latest.zip",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Cleveland, Ohio"
+    "Mentor, Ohio",
+    "Wickliffe, Ohio",
+    "Painesville, Ohio",
+    "Willoughby, Ohio",
+    "Cleveland, Ohio",
+    "Willowick, Ohio",
+    "Eastlake, Ohio",
+    "Euclid, Ohio",
+    "Fairport Harbor, Ohio",
+    "Mentor-on-the-Lake, Ohio",
+    "North Madison, Ohio",
+    "Willoughby Hills, Ohio",
+    "Lakeline, Ohio",
+    "Timberlake, Ohio",
+    "Kirtland, Ohio",
+    "Madison, Ohio"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

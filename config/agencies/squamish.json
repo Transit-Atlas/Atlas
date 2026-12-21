@@ -21,7 +21,9 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2563/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "North Vancouver, British Columbia"
+    "Squamish, British Columbia",
+    "Seaichem 16, British Columbia",
+    "Kowtain 17, British Columbia"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -1,6 +1,7 @@
 {
   "slug": "hy-line-cruises",
   "officialName": "Hy-Line Cruises",
+  "displayArea": "Cape Cod",
   "region": "Massachusetts",
   "ntdId": "11239",
   "center": [
@@ -52,5 +53,9 @@
   "lastServiceWeek": "98e6f1e86179f652",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "902009f4302ad002",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Barnstable Town, Massachusetts",
+    "Nantucket, Massachusetts"
+  ]
 }

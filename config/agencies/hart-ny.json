@@ -57,5 +57,21 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "e3b2682a13c47743",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "0f321d58734651b2"
+  "lastProcessConfigKey": "0f321d58734651b2",
+  "cities": [
+    "Huntington, New York",
+    "Huntington Station, New York",
+    "South Huntington, New York",
+    "Greenlawn, New York",
+    "Elwood, New York",
+    "East Northport, New York",
+    "Halesite, New York",
+    "Commack, New York",
+    "Fort Salonga, New York",
+    "Cold Spring Harbor, New York",
+    "Northport, New York",
+    "Centerport, New York",
+    "Brentwood, New York",
+    "Levittown, New York"
+  ]
 }

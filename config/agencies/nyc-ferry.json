@@ -27,6 +27,11 @@
   "lastFeedVersion": "20261203",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
+    "Queens, New York",
+    "Manhattan, New York",
+    "Brooklyn, New York",
+    "The Bronx, New York",
+    "Staten Island, New York",
     "South Ozone Park, New York",
     "Sheepshead Bay, New York",
     "East Village, New York",
@@ -36,7 +41,10 @@
     "Astoria, New York",
     "Sunset Park, New York",
     "Parkchester, New York",
-    "Park Slope, New York"
+    "Park Slope, New York",
+    "New York City, New York",
+    "Bayonne, New Jersey",
+    "Union City, New Jersey"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

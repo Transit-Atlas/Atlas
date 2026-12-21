@@ -65,5 +65,14 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "e44c0c6d21c32627",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "2af64fdb4eea6b11"
+  "lastProcessConfigKey": "2af64fdb4eea6b11",
+  "cities": [
+    "La Grande, Oregon",
+    "Baker City, Oregon",
+    "Enterprise, Oregon",
+    "Joseph, Oregon",
+    "Island City, Oregon",
+    "Haines, Oregon",
+    "North Powder, Oregon"
+  ]
 }

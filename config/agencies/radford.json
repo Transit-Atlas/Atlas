@@ -56,5 +56,11 @@
   "lastFeedStart": "20260708",
   "lastTimetableKey": "7619ce789a395dc2",
   "timetableChangedAt": "20260708",
-  "lastProcessConfigKey": "6b2f2ac1f481447b"
+  "lastProcessConfigKey": "6b2f2ac1f481447b",
+  "cities": [
+    "Radford, Virginia",
+    "Christiansburg, Virginia",
+    "Blacksburg, Virginia",
+    "Fairlawn, Virginia"
+  ]
 }

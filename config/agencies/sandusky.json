@@ -18,7 +18,7 @@
   "feedUrl": "https://mjcaction.com/MJC_GTFS_Public/sandusky_google_transit.zip",
   "cities": [
     "Sandusky, Ohio",
-    "Huron, Ohio"
+    "Lorain, Ohio"
   ],
   "feedQuality": {
     "status": "healthy",

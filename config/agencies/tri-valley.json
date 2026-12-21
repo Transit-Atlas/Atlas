@@ -59,5 +59,32 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "6f402e62014ff153",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "197d58d2b74eb0f9"
+  "lastProcessConfigKey": "197d58d2b74eb0f9",
+  "cities": [
+    "Middlebury, Vermont",
+    "Montpelier, Vermont",
+    "Barre, Vermont",
+    "Burlington, Vermont",
+    "South Burlington, Vermont",
+    "Waitsfield, Vermont",
+    "Bristol, Vermont",
+    "Randolph, Vermont",
+    "Lebanon, New Hampshire",
+    "Northfield, Vermont",
+    "Vergennes, Vermont",
+    "Waterbury, Vermont",
+    "White River Junction, Vermont",
+    "Brandon, Vermont",
+    "Hinesburg, Vermont",
+    "Shelburne, Vermont",
+    "Bethel, Vermont",
+    "East Middlebury, Vermont",
+    "Pittsford, Vermont",
+    "South Royalton, Vermont",
+    "Chelsea, Vermont",
+    "Hanover, New Hampshire",
+    "New Haven, Vermont",
+    "Rochester, Vermont",
+    "Rutland, Vermont"
+  ]
 }

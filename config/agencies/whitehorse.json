@@ -79,5 +79,8 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "f93339f49ac20235"
+  "lastProcessConfigKey": "f93339f49ac20235",
+  "cities": [
+    "Whitehorse, Yukon"
+  ]
 }

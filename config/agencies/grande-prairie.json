@@ -56,5 +56,8 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "145531ea99b6788b",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "306142f3e2a323c9"
+  "lastProcessConfigKey": "306142f3e2a323c9",
+  "cities": [
+    "Grande Prairie, Alberta"
+  ]
 }

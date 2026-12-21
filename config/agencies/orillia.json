@@ -10,7 +10,9 @@
   "feedUrl": "http://metrolinx.tmix.se/gtfs/gtfs-orillia.zip",
   "websiteUrl": "https://www.orillia.ca/roads-and-environment/getting-around/transit/",
   "cities": [
-    "Orillia, Ontario"
+    "Orillia, Ontario",
+    "Severn, Ontario",
+    "Barrie, Ontario"
   ],
   "feedQuality": {
     "status": "healthy",

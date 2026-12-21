@@ -148,5 +148,12 @@
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "695881756f55d71c",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "ddefa6b45d5d22e5"
+  "lastProcessConfigKey": "ddefa6b45d5d22e5",
+  "cities": [
+    "Lewiston, Idaho",
+    "Clarkston, Washington",
+    "West Clarkston-Highland, Washington",
+    "Asotin, Washington",
+    "Clarkston Heights-Vineland, Washington"
+  ]
 }

@@ -57,5 +57,8 @@
   "lastFeedContentKey": "7fed208f369d2f96",
   "lastTimetableKey": "952f6b4238c3516d",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "111d83aad0940a88"
+  "lastProcessConfigKey": "111d83aad0940a88",
+  "cities": [
+    "Mont-Tremblant, Quebec"
+  ]
 }

@@ -21,9 +21,12 @@
   "lastFeedVersion": "UTC: 05-Nov-2026 17:17",
   "lastRefreshedAt": "2026-11-07",
   "cities": [
-    "North Charleston, South Carolina",
     "Charleston, South Carolina",
-    "Mount Pleasant, South Carolina"
+    "North Charleston, South Carolina",
+    "Mount Pleasant, South Carolina",
+    "James Island, South Carolina",
+    "Hanahan, South Carolina",
+    "Folly Beach, South Carolina"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

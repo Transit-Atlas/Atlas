@@ -58,5 +58,12 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "d7ce921e01645bff",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "244999191b6d3365"
+  "lastProcessConfigKey": "244999191b6d3365",
+  "cities": [
+    "Powell River, British Columbia",
+    "qathet C, British Columbia",
+    "qathet A, British Columbia",
+    "Sliammon 1, British Columbia",
+    "qathet B, British Columbia"
+  ]
 }

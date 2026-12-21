@@ -53,5 +53,9 @@
   "lastFeedContentKey": "4987c4c4417c3e74",
   "lastTimetableKey": "5d5d8edb562850f4",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "c0c04444899188d7"
+  "lastProcessConfigKey": "c0c04444899188d7",
+  "cities": [
+    "Sarnia, Ontario",
+    "Point Edward, Ontario"
+  ]
 }

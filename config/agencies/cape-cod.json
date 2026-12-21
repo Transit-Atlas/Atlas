@@ -71,5 +71,34 @@
       "date": "2026-12-07"
     }
   ],
-  "lastProcessConfigKey": "7d99ec8e266da75b"
+  "lastProcessConfigKey": "7d99ec8e266da75b",
+  "cities": [
+    "Barnstable Town, Massachusetts",
+    "South Yarmouth, Massachusetts",
+    "Orleans, Massachusetts",
+    "Buzzards Bay, Massachusetts",
+    "Bourne, Massachusetts",
+    "Provincetown, Massachusetts",
+    "Teaticket, Massachusetts",
+    "Brewster, Massachusetts",
+    "Chatham, Massachusetts",
+    "East Falmouth, Massachusetts",
+    "East Harwich, Massachusetts",
+    "Falmouth, Massachusetts",
+    "Forestdale, Massachusetts",
+    "Harwich Port, Massachusetts",
+    "North Eastham, Massachusetts",
+    "North Falmouth, Massachusetts",
+    "Sagamore, Massachusetts",
+    "Sandwich, Massachusetts",
+    "West Yarmouth, Massachusetts",
+    "Dennis Port, Massachusetts",
+    "Harwich Center, Massachusetts",
+    "Monument Beach, Massachusetts",
+    "Northwest Harwich, Massachusetts",
+    "South Dennis, Massachusetts",
+    "West Dennis, Massachusetts",
+    "Woods Hole, Massachusetts",
+    "New Bedford, Massachusetts"
+  ]
 }

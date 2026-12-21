@@ -26,9 +26,10 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-763/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Sainte-Foy, Quebec",
     "Lévis, Quebec",
-    "Québec, Quebec"
+    "Saint-Lambert-de-Lauzon, Quebec",
+    "Québec, Quebec",
+    "Sainte-Foy, Quebec"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

@@ -59,5 +59,8 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "253db78594ba9f82",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "3d7c9bd803d5d828"
+  "lastProcessConfigKey": "3d7c9bd803d5d828",
+  "cities": [
+    "Turlock, California"
+  ]
 }

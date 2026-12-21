@@ -58,5 +58,25 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "a441b70a31f1be57",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "a9de98c16ba4e7dd"
+  "lastProcessConfigKey": "a9de98c16ba4e7dd",
+  "cities": [
+    "Bradenton, Florida",
+    "South Bradenton, Florida",
+    "Palmetto, Florida",
+    "Bayshore Gardens, Florida",
+    "Sarasota, Florida",
+    "Holmes Beach, Florida",
+    "Memphis, Florida",
+    "Bradenton Beach, Florida",
+    "West Samoset, Florida",
+    "Cortez, Florida",
+    "Samoset, Florida",
+    "Anna Maria, Florida",
+    "Whitfield, Florida",
+    "Ellenton, Florida",
+    "West Bradenton, Florida",
+    "St. Petersburg, Florida",
+    "Bay Pines, Florida",
+    "Pinellas Park, Florida"
+  ]
 }

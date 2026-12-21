@@ -21,6 +21,8 @@
   "lastRefreshedAt": "2026-08-10",
   "cities": [
     "Simi Valley, California",
+    "Los Angeles, California",
+    "Moorpark, California",
     "Canoga Park, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-40/latest.zip",

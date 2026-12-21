@@ -66,5 +66,30 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "3d5ef80d8db73a7f",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "d4fdaf4d3b358b2a"
+  "lastProcessConfigKey": "d4fdaf4d3b358b2a",
+  "cities": [
+    "Fresno, California",
+    "Sanger, California",
+    "Mendota, California",
+    "Coalinga, California",
+    "Firebaugh, California",
+    "Parlier, California",
+    "Reedley, California",
+    "Selma, California",
+    "Huron, California",
+    "Kerman, California",
+    "Orange Cove, California",
+    "Caruthers, California",
+    "Easton, California",
+    "Fowler, California",
+    "Riverdale, California",
+    "Kingsburg, California",
+    "Lanare, California",
+    "Raisin City, California",
+    "Westside, California",
+    "Madera, California",
+    "Clovis, California",
+    "Hanford, California",
+    "Visalia, California"
+  ]
 }

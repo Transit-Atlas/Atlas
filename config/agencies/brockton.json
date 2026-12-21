@@ -58,5 +58,14 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "1b47f8b518dbecb2",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "06885d4994f1c456"
+  "lastProcessConfigKey": "06885d4994f1c456",
+  "cities": [
+    "Brockton, Massachusetts",
+    "Randolph Town, Massachusetts",
+    "Milton, Massachusetts",
+    "Boston, Massachusetts",
+    "Abington, Massachusetts",
+    "Dorchester, Massachusetts",
+    "Quincy, Massachusetts"
+  ]
 }

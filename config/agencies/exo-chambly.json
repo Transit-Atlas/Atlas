@@ -59,5 +59,18 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "79ab44d87f4d9e41",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "6d7b9091e1aea772"
+  "lastProcessConfigKey": "6d7b9091e1aea772",
+  "cities": [
+    "Chambly, Quebec",
+    "Carignan, Quebec",
+    "Marieville, Quebec",
+    "Richelieu, Quebec",
+    "Longueuil, Quebec",
+    "Saint-Jean-sur-Richelieu, Quebec",
+    "Saint-Mathias-sur-Richelieu, Quebec",
+    "Saint-Bruno-de-Montarville, Quebec",
+    "Brossard, Quebec",
+    "Saint-Hubert, Quebec",
+    "Le Vieux-Longueuil, Quebec"
+  ]
 }

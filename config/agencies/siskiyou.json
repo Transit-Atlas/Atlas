@@ -78,5 +78,15 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "cities": [
+    "Yreka, California",
+    "Dunsmuir, California",
+    "Etna, California",
+    "Montague, California",
+    "Fort Jones, California",
+    "Greenview, California",
+    "Mount Shasta, California",
+    "Weed, California"
+  ]
 }

@@ -11,7 +11,14 @@
   "feedUrl": "https://indigobus.availtec.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://www.indigobus.com/",
   "cities": [
-    "Indiana, Pennsylvania"
+    "Indiana, Pennsylvania",
+    "Chevy Chase Heights, Pennsylvania",
+    "Black Lick, Pennsylvania",
+    "Blairsville, Pennsylvania",
+    "Homer City, Pennsylvania",
+    "Lucerne Mines, Pennsylvania",
+    "Coral, Pennsylvania",
+    "Graceton, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",

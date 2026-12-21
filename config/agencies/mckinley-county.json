@@ -52,5 +52,10 @@
   "lastFeedStart": "20260301",
   "lastTimetableKey": "8e8df620e4e87739",
   "timetableChangedAt": "20260322",
-  "lastProcessConfigKey": "50510de66d4e7848"
+  "lastProcessConfigKey": "50510de66d4e7848",
+  "cities": [
+    "Zuni Pueblo, New Mexico",
+    "Gallup, New Mexico",
+    "Black Rock, New Mexico"
+  ]
 }

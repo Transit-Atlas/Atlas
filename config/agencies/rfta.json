@@ -67,5 +67,19 @@
   "lastFeedContentKey": "19330a637f01b96a",
   "lastTimetableKey": "618151806e8fb6f4",
   "timetableChangedAt": "20261124",
-  "lastProcessConfigKey": "2d155501fd225292"
+  "lastProcessConfigKey": "2d155501fd225292",
+  "cities": [
+    "Aspen, Colorado",
+    "Glenwood Springs, Colorado",
+    "Snowmass Village, Colorado",
+    "El Jebel, Colorado",
+    "Carbondale, Colorado",
+    "Basalt, Colorado",
+    "Rifle, Colorado",
+    "New Castle, Colorado",
+    "Silt, Colorado",
+    "Woody Creek, Colorado",
+    "Catherine, Colorado",
+    "Mulford, Colorado"
+  ]
 }

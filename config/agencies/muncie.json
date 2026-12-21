@@ -58,5 +58,8 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "a2f8a5082f54631f",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "6de0ca785a31f602"
+  "lastProcessConfigKey": "6de0ca785a31f602",
+  "cities": [
+    "Muncie, Indiana"
+  ]
 }

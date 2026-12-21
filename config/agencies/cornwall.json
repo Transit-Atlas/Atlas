@@ -58,5 +58,10 @@
   "lastFeedContentKey": "018dd754d19bdb52",
   "lastTimetableKey": "e7189dbf08fab0ed",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "6d20c9e934fe5b5a"
+  "lastProcessConfigKey": "6d20c9e934fe5b5a",
+  "cities": [
+    "Cornwall, Ontario",
+    "South Glengarry, Ontario",
+    "South Stormont, Ontario"
+  ]
 }

@@ -24,10 +24,12 @@
   "lastRefreshedAt": "2026-12-11",
   "websiteUrl": "http://www.panynj.gov/path/",
   "cities": [
-    "East Village, New York",
+    "Manhattan, New York",
+    "Jersey City, New Jersey",
+    "Harrison, New Jersey",
     "Hoboken, New Jersey",
     "Newark, New Jersey",
-    "Jersey City, New Jersey",
+    "East Village, New York",
     "Financial District, New York",
     "New York City, New York"
   ],

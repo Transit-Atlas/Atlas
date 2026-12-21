@@ -57,5 +57,27 @@
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "12fadc7aeae7c6e3",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "eacfec4267969bcc"
+  "lastProcessConfigKey": "eacfec4267969bcc",
+  "cities": [
+    "Middletown, Connecticut",
+    "Old Saybrook Center, Connecticut",
+    "Westbrook Center, Connecticut",
+    "Portland, Connecticut",
+    "Clinton, Connecticut",
+    "Deep River Center, Connecticut",
+    "Higganum, Connecticut",
+    "Essex Village, Connecticut",
+    "Lake Pocotopaug, Connecticut",
+    "Chester Center, Connecticut",
+    "Madison Center, Connecticut",
+    "East Hampton, Connecticut",
+    "Saybrook Manor, Connecticut",
+    "Meriden, Connecticut",
+    "New London, Connecticut",
+    "Fenwick, Connecticut",
+    "Hamden, Connecticut",
+    "New Britain, Connecticut",
+    "New Haven, Connecticut",
+    "East Hartford, Connecticut"
+  ]
 }

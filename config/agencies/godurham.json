@@ -424,7 +424,10 @@
   ],
   "feedUrl": "https://godurham.rideralerts.com/InfoPoint/GTFS-Zip.ashx",
   "cities": [
-    "Durham, North Carolina"
+    "Durham, North Carolina",
+    "Raleigh, North Carolina",
+    "Chapel Hill, North Carolina",
+    "Cary, North Carolina"
   ],
   "feedQuality": {
     "status": "healthy",

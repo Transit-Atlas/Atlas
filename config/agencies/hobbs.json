@@ -56,5 +56,8 @@
   "lastFeedStart": "20251201",
   "lastTimetableKey": "078d2d8df36f603e",
   "timetableChangedAt": "20260123",
-  "lastProcessConfigKey": "2f3d1dc270d1484f"
+  "lastProcessConfigKey": "2f3d1dc270d1484f",
+  "cities": [
+    "Hobbs, New Mexico"
+  ]
 }

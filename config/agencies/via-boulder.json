@@ -100,5 +100,10 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "26967142849116dd"
+  "lastProcessConfigKey": "26967142849116dd",
+  "cities": [
+    "Boulder, Colorado",
+    "Lyons, Colorado",
+    "Longmont, Colorado"
+  ]
 }

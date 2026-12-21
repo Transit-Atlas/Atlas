@@ -95,5 +95,15 @@
   "lastFeedStart": "20261106",
   "lastTimetableKey": "1841bd44f209f82d",
   "timetableChangedAt": "20261109",
-  "lastProcessConfigKey": "2d5249376f97c86b"
+  "lastProcessConfigKey": "2d5249376f97c86b",
+  "cities": [
+    "Pueblo, Colorado",
+    "Denver, Colorado",
+    "Colorado Springs, Colorado",
+    "Lakewood, Colorado",
+    "Grand Junction, Colorado",
+    "Aurora, Colorado",
+    "Boulder, Colorado",
+    "Greeley, Colorado"
+  ]
 }

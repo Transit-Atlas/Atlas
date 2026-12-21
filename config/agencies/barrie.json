@@ -26,7 +26,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Barrie, Ontario"
+    "Barrie, Ontario",
+    "Springwater, Ontario"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

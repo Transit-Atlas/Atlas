@@ -64,5 +64,27 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "aff7176c4bb1e395",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "c762a79e0bbdb272"
+  "lastProcessConfigKey": "c762a79e0bbdb272",
+  "cities": [
+    "Trail, British Columbia",
+    "Nelson, British Columbia",
+    "Central Kootenay H, British Columbia",
+    "Castlegar, British Columbia",
+    "Central Kootenay F, British Columbia",
+    "Central Kootenay E, British Columbia",
+    "Central Kootenay I, British Columbia",
+    "Rossland, British Columbia",
+    "Fruitvale, British Columbia",
+    "Warfield, British Columbia",
+    "Central Kootenay J, British Columbia",
+    "Montrose, British Columbia",
+    "Kootenay Boundary A, British Columbia",
+    "Kootenay Boundary B, British Columbia",
+    "Slocan, British Columbia",
+    "Central Kootenay D, British Columbia",
+    "Kaslo, British Columbia",
+    "Nakusp, British Columbia",
+    "Central Kootenay G, British Columbia",
+    "Salmo, British Columbia"
+  ]
 }

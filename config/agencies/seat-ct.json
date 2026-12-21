@@ -57,5 +57,19 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "5f21db1a55855bfc",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "bfcd1c08f5351602"
+  "lastProcessConfigKey": "bfcd1c08f5351602",
+  "cities": [
+    "Norwich, Connecticut",
+    "New London, Connecticut",
+    "Long Hill, Connecticut",
+    "Groton, Connecticut",
+    "Jewett City, Connecticut",
+    "Waterford, Connecticut",
+    "Conning Towers-Nautilus Park, Connecticut",
+    "Poquonock Bridge, Connecticut",
+    "Niantic, Connecticut",
+    "Oxoboxo River, Connecticut",
+    "Mystic, Connecticut",
+    "Mashantucket, Connecticut"
+  ]
 }

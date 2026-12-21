@@ -65,5 +65,11 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "54081dd680d6edae"
+  "lastProcessConfigKey": "54081dd680d6edae",
+  "cities": [
+    "Texarkana, Texas",
+    "Texarkana, Arkansas",
+    "Wake Village, Texas",
+    "Nash, Texas"
+  ]
 }

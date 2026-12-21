@@ -50,5 +50,8 @@
   "lastFeedStart": "20260505",
   "lastTimetableKey": "1cb8e8b0291c9c1b",
   "timetableChangedAt": "20260610",
-  "lastProcessConfigKey": "9ddf18b5ff578689"
+  "lastProcessConfigKey": "9ddf18b5ff578689",
+  "cities": [
+    "Kokomo, Indiana"
+  ]
 }

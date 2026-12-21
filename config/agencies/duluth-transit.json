@@ -20,7 +20,11 @@
   "lastFeedVersion": "20261203114706",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Duluth, Minnesota"
+    "Duluth, Minnesota",
+    "Superior, Wisconsin",
+    "Hermantown, Minnesota",
+    "Proctor, Minnesota",
+    "Rice Lake, Minnesota"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

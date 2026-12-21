@@ -18,8 +18,10 @@
   "feedUrl": "https://gtfs.transitportal.org/CurrentGTFS/Western%20Piedmont%20Regional%20Transportation%20Association_3/WPRTA.zip",
   "cities": [
     "Hickory, North Carolina",
+    "Conover, North Carolina",
     "Newton, North Carolina",
-    "Conover, North Carolina"
+    "Taylorsville, North Carolina",
+    "Long View, North Carolina"
   ],
   "feedQuality": {
     "status": "healthy",

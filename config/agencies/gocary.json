@@ -57,5 +57,12 @@
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "eddfb43e4080c944",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "f1fb752991a9ff47"
+  "lastProcessConfigKey": "f1fb752991a9ff47",
+  "cities": [
+    "Cary, North Carolina",
+    "Apex, North Carolina",
+    "Raleigh, North Carolina",
+    "Morrisville, North Carolina",
+    "West Raleigh, North Carolina"
+  ]
 }

@@ -28,9 +28,11 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Waterloo, Ontario",
     "Kitchener, Ontario",
-    "Cambridge, Ontario"
+    "Cambridge, Ontario",
+    "Waterloo, Ontario",
+    "Woolwich, Ontario",
+    "Wilmot, Ontario"
   ],
   "timezone": "America/Toronto",
   "lastRawArchiveKey": "20270425-f60de504944d160d",

@@ -66,5 +66,19 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "b762af22e1521645",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "f0e9147b70901174"
+  "lastProcessConfigKey": "f0e9147b70901174",
+  "cities": [
+    "Prince George, British Columbia",
+    "Burns Lake, British Columbia",
+    "Vanderhoof, British Columbia",
+    "Fraser Lake, British Columbia",
+    "Bulkley-Nechako B, British Columbia",
+    "Bulkley-Nechako D, British Columbia",
+    "Bulkley-Nechako F, British Columbia",
+    "Burns Lake 18, British Columbia",
+    "Fraser-Fort George C, British Columbia",
+    "Nautley (Fort Fraser) 1, British Columbia",
+    "Palling 1, British Columbia",
+    "Stellaquo (Stella) 1, British Columbia"
+  ]
 }

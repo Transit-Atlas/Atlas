@@ -21,7 +21,13 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-432/latest.zip",
   "lastRefreshedAt": "2026-12-15",
   "cities": [
-    "Worcester, Massachusetts"
+    "Worcester, Massachusetts",
+    "Southbridge Town, Massachusetts",
+    "Webster, Massachusetts",
+    "Oxford, Massachusetts",
+    "East Brookfield, Massachusetts",
+    "Spencer, Massachusetts",
+    "Brookfield, Massachusetts"
   ],
   "lastFeedCheckAt": "20261215",
   "expiredFeedCheckCount": 0,

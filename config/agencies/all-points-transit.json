@@ -52,5 +52,12 @@
   "lastFeedStart": "20260819",
   "lastTimetableKey": "5a72d2286b94e491",
   "timetableChangedAt": "20260819",
-  "lastProcessConfigKey": "fef446ff66be0b30"
+  "lastProcessConfigKey": "fef446ff66be0b30",
+  "cities": [
+    "Montrose, Colorado",
+    "Delta, Colorado",
+    "Olathe, Colorado",
+    "Ouray, Colorado",
+    "Ridgway, Colorado"
+  ]
 }

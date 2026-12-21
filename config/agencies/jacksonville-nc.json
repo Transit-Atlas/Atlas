@@ -17,7 +17,8 @@
   ],
   "feedUrl": "https://passio3.com/jacksonville/passioTransit/gtfs/google_transit.zip",
   "cities": [
-    "Jacksonville, North Carolina"
+    "Jacksonville, North Carolina",
+    "Piney Green, North Carolina"
   ],
   "feedQuality": {
     "status": "review",

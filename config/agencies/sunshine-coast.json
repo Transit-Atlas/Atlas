@@ -58,5 +58,17 @@
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "4be4d2bfe625cce7",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "30886ef344f7ed68"
+  "lastProcessConfigKey": "30886ef344f7ed68",
+  "cities": [
+    "Sechelt, British Columbia",
+    "Sunshine Coast D, British Columbia",
+    "Gibsons, British Columbia",
+    "Sunshine Coast F, British Columbia",
+    "Sunshine Coast B, British Columbia",
+    "Sunshine Coast E, British Columbia",
+    "Sechelt (Part), British Columbia",
+    "Chekwelp 26, British Columbia",
+    "Nanaimo, British Columbia",
+    "Downtown Vancouver, British Columbia"
+  ]
 }
