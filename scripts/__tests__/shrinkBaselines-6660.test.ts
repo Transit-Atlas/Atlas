@@ -17,7 +17,9 @@ function shrink(lineCounts: string) {
   put('bin/node', `#!/bin/sh\ncase "$1" in *check-line-counts*) ${lineCounts};; esac\n`);
   put('bin/npx', '#!/bin/sh\nexit 0\n');
   execFileSync('git', ['init', '-q'], { cwd: dir });
-  return spawnSync('bash', ['scripts/ops/shrink-baselines.sh'], { cwd: dir, env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}` }, encoding: 'utf8' });
+  // The cloud job's own hang marker is dropped: step-limit.sh would write the stand-in hang there and the whole check would read as hung.
+  const { HANG_MARK: _mark, GITHUB_ACTIONS: _cloud, ...outer } = process.env;
+  return spawnSync('bash', ['scripts/ops/shrink-baselines.sh'], { cwd: dir, env: { ...outer, PATH: `${join(dir, 'bin')}:${outer.PATH}` }, encoding: 'utf8' });
 }
 
 describe('shrink-baselines exit codes (CIV-6660)', () => {
