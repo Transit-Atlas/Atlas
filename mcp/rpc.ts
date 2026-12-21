@@ -21,9 +21,9 @@ export function initializeResult(requested: string | undefined, version: string,
   return { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: SERVER_NAME, title: SERVER_TITLE, version, description: SERVER_DESCRIPTION }, instructions };
 }
 
-/** A tool's answer as MCP text content. */
+/** A tool's answer as MCP text content: compact JSON (CIV-6683), so an answer costs no bytes or tokens for its layout. */
 export function toolText(value: unknown): string {
-  return JSON.stringify(value, null, 1);
+  return JSON.stringify(value);
 }
 
 /** badInput: an error that answers the call's input (McpInputError), logged apart from failures (CIV-5198). */

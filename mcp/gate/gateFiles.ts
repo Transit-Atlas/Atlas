@@ -37,6 +37,11 @@ export interface GatePin { id: string; ok: boolean; text: string }
  */
 export const PINS_DIR = 'pins';
 
+/** An answer's text laid out one field per line for its pin (the MCP sends it compact, CIV-6683); a plain-text answer as it is. */
+export function pinText(text: string): string {
+  try { return JSON.stringify(JSON.parse(text), null, 1); } catch { return text; }
+}
+
 export function formatPin(pin: GatePin): string {
   return `ok: ${pin.ok}\n${pin.text}\n`;
 }
