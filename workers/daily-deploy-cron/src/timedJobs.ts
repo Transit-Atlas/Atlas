@@ -37,6 +37,8 @@ export const TIMED_JOBS: readonly TimedJob[] = [
   { workflow: 'studio-live-refresh.yml', inputs: { mode: 'publish', scheduled: 'true' }, minute: 50, hours: [11, 14, 19] },
   { workflow: 'daily-feed-check.yml', inputs: REAL, minute: 5, hours: [14] },
   { workflow: 'data-landed-check.yml', minute: 35, hours: [15] },
+  // CIV-5841: the past-decision check on items Waiting on Ryan, every hour (it skips itself until its Linear key exists).
+  { workflow: 'decision-check.yml', minute: 35, hours: Array.from({ length: 24 }, (_, h) => h) },
   // Mondays
   { workflow: 'agency-gaps-weekly.yml', minute: 5, hours: [11], weekday: MONDAY },
   { workflow: 'r2-inventory-weekly.yml', minute: 5, hours: [11], weekday: MONDAY },
