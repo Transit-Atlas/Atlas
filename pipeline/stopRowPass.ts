@@ -10,7 +10,7 @@ import { type DayType, type GtfsData, type GtfsRoute } from '../types/gtfs.js';
 import { headwayToTierOn, nightServiceDepartureTimes, TIER_RANK } from './headway-utils.js';
 import { projectStopsOntoShape } from './geometry.js';
 import type { GeoJsonFeature } from './geojson-types.js';
-import { readsPoolReadOnly } from './sharedStretch.js';
+import { READ_ONLY_POOL_STOP_FIELDS, readsPoolReadOnly } from './sharedStretch.js';
 import { runsAcrossNightMidpoint } from './stretchNight.js';
 import { buildPooledStopMap } from './stopPools.js';
 import { nightOnlyLine as isNightOnlyLine, publishStopData as publishStopDataFor, stopListHw as stopListHwFor } from './stopDataPublish.js';
@@ -365,4 +365,27 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
       });
     },
   });
+}
+
+/**
+ * CIV-6459 (moved from processGtfsBuffer): the row pass over every row. CIV-3928: an irregular or span row in no shared
+ * pool runs twice. The pass reading the pool keeps only its stop values (READ_ONLY_POOL_STOP_FIELDS); every other figure
+ * (trip counts, row headways, coverage, night, filter values) and every side table comes from the pass on the row's own
+ * trips, which runs last. Bee-Line 40 to WCC: 2 own weekday trips, not the 12 its stops' merged lists hold.
+ */
+export function runStopRowPass(ctx: StopRowContext, slots: ReadonlyMap<GeoJsonFeature, { shortName: string; dirId: string; day: string }>): void {
+  for (const [feature, { shortName, dirId, day }] of slots) {
+    if (!readsPoolReadOnly(feature) || ctx.readsSharedPool(feature)) { processStopRow(ctx, feature, shortName, dirId, day, false); continue; }
+    const props = feature.properties as Record<string, unknown>;
+    const before = structuredClone(props);
+    processStopRow(ctx, feature, shortName, dirId, day, true);
+    const pooledStopValues = Object.fromEntries(READ_ONLY_POOL_STOP_FIELDS.filter(k => k in props).map(k => [k, props[k]]));
+    for (const k of Object.keys(props)) delete props[k];
+    Object.assign(props, before);
+    processStopRow(ctx, feature, shortName, dirId, day, false);
+    for (const k of READ_ONLY_POOL_STOP_FIELDS) {
+      if (k in pooledStopValues) props[k] = pooledStopValues[k];
+    }
+    if (ctx.options?.stopValuesOwnDestination) props.stopValuesOwnDestination = true;
+  }
 }
