@@ -103,6 +103,13 @@ describe('what counts as visible', () => {
     expect(shownChanges(diff('src/a.ts', '-const a = one();', '+const a = two();'))).toEqual([]);
     expect(shownChanges(diff('pipeline/a.ts', '+const a = "new words here";'))).toEqual([]);
   });
+  // CIV-6521: CIV-6418 was stopped because removing `selectedModes: Set<number>;` from a .tsx Props type read as a tag.
+  it('reads a type argument as code, not a tag, and still sees a real tag', () => {
+    for (const line of ['  selectedModes: Set<number>;', '  const [a, setA] = useState<string | null>(null);', '  rows: Array<Row>[];', '  const m = new Map<string, Feature>();'])
+      expect(shownChanges(diff('src/a.tsx', `-${line}`)), line).toEqual([]);
+    for (const line of ['  return <Card x={1} />;', '  {open && <Panel>', '  const el = (<div className="x">'])
+      expect(shownChanges(diff('src/a.tsx', `+${line}`)), line).not.toEqual([]);
+  });
   it('knows which files can change a figure', () => {
     expect(['pipeline/a.ts', 'config/a.json', 'shared/rules/a.ts', 'shared/__tests__/a.test.ts', 'src/a.tsx', 'scripts/a.ts'].filter(canMoveFigures)).toEqual(['pipeline/a.ts', 'config/a.json', 'shared/rules/a.ts']);
   });

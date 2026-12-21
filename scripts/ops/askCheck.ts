@@ -194,7 +194,9 @@ export function shownParts(line: string, path: string): string[] {
     if (/[A-Za-z]\S*\s+\S/.test(s)) parts.push(s.trim());
   }
   if (/\.tsx$/.test(path)) {
-    for (const m of code.matchAll(/<([A-Za-z][\w.]*)(?=[\s/>]|$)/g)) parts.push(`<${m[1]}`);
+    // CIV-6521: a JSX tag's `<` never follows a name or a closing bracket; a type argument's does (Set<number>, useState<T>(),
+    // Array<string>[]), so those are code, not tags.
+    for (const m of code.matchAll(/(?<![\w$.)\]])<([A-Za-z][\w.]*)(?=[\s/>]|$)/g)) parts.push(`<${m[1]}`);
     for (const m of code.matchAll(/\b(className|style|aria-label|title|placeholder|hidden|disabled|on[A-Z]\w+)=/g)) parts.push(`${m[1]}=`);
     for (const m of code.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)) parts.push(m[1].trim());
     if (/^[A-Z][^;={}()<>]*\s[^;={}()<>]*$/.test(code)) parts.push(code);
