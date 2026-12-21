@@ -455,6 +455,7 @@ src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts
 src/hooks/__tests__/aboutToggleReopen-5553.dom.test.tsx
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
+src/hooks/__tests__/corridorsRetired-6473.test.ts
 src/hooks/__tests__/loadStateHome.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/useGroupSqueezed.dom.test.tsx

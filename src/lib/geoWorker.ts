@@ -8,15 +8,14 @@ import { joinAgencyDays } from '../../shared/agencyDayFiles';
  * normalized, and agencyGeo.ts skips its own pass for anything marked `normalized`.
  */
 function send(slug: string, type: string, data: GeoJSON.FeatureCollection, key?: string): void {
-  if (type !== 'corridors') normalizeRouteFilterFeatures(data.features as Parameters<typeof normalizeRouteFilterFeatures>[0]);
-  const normalized = type !== 'corridors';
+  normalizeRouteFilterFeatures(data.features as Parameters<typeof normalizeRouteFilterFeatures>[0]);
   // Sent in parts so the main thread reads a big agency (TTC's 3 MB) as several short tasks, not one long one.
   const all = data.features;
   const parts = Math.max(1, Math.ceil(all.length / FEATURES_PER_MESSAGE));
   for (let part = 0; part < parts; part++) {
     const features = all.slice(part * FEATURES_PER_MESSAGE, (part + 1) * FEATURES_PER_MESSAGE);
     self.postMessage(part === 0
-      ? { slug, key, type, success: true, data: { ...data, features }, normalized, part, parts }
+      ? { slug, key, type, success: true, data: { ...data, features }, normalized: true, part, parts }
       : { slug, key, type, success: true, features, part, parts });
   }
 }
@@ -55,17 +54,11 @@ self.addEventListener('message', async (e: MessageEvent) => {
 
   try {
     if (type === 'geo-days') { await readDays(e); return; }
-    const idbKey = type === 'corridors' ? `${slug}-corridors-${weekVer}` : `${slug}-${weekVer}`;
+    const idbKey = `${slug}-${weekVer}`;
     const got = await readCachedOrFetch<GeoJSON.FeatureCollection>(url, idbKey, weekVer, data => {
       for (const f of data.features) {
         const p = f.properties as Record<string, unknown> | null;
-        if (p) {
-          if (type === 'corridors') {
-            p.agencySlug = slug;
-          } else {
-            p.agencyName = name;
-          }
-        }
+        if (p) p.agencyName = name;
       }
     });
     if ('status' in got) {
