@@ -57,4 +57,20 @@ describe('a tail row reads every tail that ends at its terminus (CIV-6520)', () 
     const { p } = stamp(false);
     expect(p.stretchRowPeriods as string[] | undefined ?? []).not.toContain('pmPeak');
   });
+
+  it('origin tails (before the main stretch) never pool: each start keeps its own trips', () => {
+    const trips: DirectionTrip[] = [];
+    const add = (prefix: string, stops: string[], starts: number[]) => { for (const m of starts) trips.push({ tripId: `${prefix}${m}`, visits: stops.map((stopId, i) => ({ stopId, minutes: m + i, final: i === stops.length - 1 })) }); };
+    add('m', [...morning, ...first, ...second], morningTimes);
+    add('l', [...later, ...first, ...second], laterTimes);
+    const d = directionStretches('62::0', trips, id => coords.get(id));
+    const ids = trips.filter(t => t.tripId.startsWith('m')).map(t => t.tripId);
+    const span = (id: string): [number, number] | undefined => { const t = trips.find(x => x.tripId === id)!; return [t.visits[0].minutes, t.visits[t.visits.length - 1].minutes]; };
+    const row = { properties: { dirId: '0', headsign: 'Downtown', stopOrder: [...morning, ...first, ...second], headway: 30 } as Record<string, unknown> };
+    stampStretchShadow([row], new Map([['62::0::Weekday', d]]), f => ({ group: '62', dirId: f.properties.dirId as string, day: 'Weekday' }), f => f.properties.stopOrder as string[],
+      () => ({ ids, span, frequencyTrip: () => false }));
+    const meta = row.properties.stretchMeta as { tails: Array<{ trips: number; rows?: unknown }> } | undefined;
+    const own = meta?.tails.find(t => t.rows != null);
+    expect(own?.trips).toBe(morningTimes.length);
+  });
 });

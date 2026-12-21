@@ -253,9 +253,11 @@ export function stampStretchShadow(
     const tail = stretches.tails[index];
     const covered = coveredTails.get(key);
     const at = stretches.timesAtStop;
-    const end = tail && covered && at && !endSectionKeys?.has(key) ? endStopOf(stretches, tail) : null;
+    // An origin tail (before the main stretch) ends where every trip of the direction ends, so it never pools: its row stands
+    // for its start, not the terminus (Metra ME inbound, CTA 67). Only tails after or between read every trip to their terminus.
+    const end = tail && tail.position !== 'before' && covered && at && !endSectionKeys?.has(key) ? endStopOf(stretches, tail) : null;
     if (tail && end != null && at) {
-      const same = stretches.tails.filter((t, j) => j !== index && !covered!.has(j) && !t.coveredByEndSection && t.stops.length > 0 && endStopOf(stretches, t) === end);
+      const same = stretches.tails.filter((t, j) => j !== index && !covered!.has(j) && !t.coveredByEndSection && t.position !== 'before' && t.stops.length > 0 && endStopOf(stretches, t) === end);
       if (same.length > 0) {
         const ids = new Set<string>([...(tail.countedTrips ?? []), ...same.flatMap(t => [...(t.countedTrips ?? [])])]);
         // Read at a stop every one of those trips leaves from: the tail's own stops when they all pass one, else the main stretch's.
