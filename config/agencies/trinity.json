@@ -19,8 +19,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2709/latest.zip",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "Updated: Oct 7, 2026, 6:28 PM",
-  "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -51,7 +51,7 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20261231",
-  "lastServiceWeek": "78727d6071d5c4c7",
+  "lastServiceWeek": "a8308edd67fd26fa",
   "feedObtainedAt": "20261007",
   "lastFeedStart": "20260202",
   "lastTimetableKey": "e140500f3eaa7d93",
@@ -69,5 +69,8 @@
     "Shasta, California",
     "Trinity Village, California",
     "Lewiston, California"
-  ]
+  ],
+  "lastRawArchiveKey": "20261231-13e10dc37fab2ffb",
+  "lastFeedContentKey": "2ae3230ec98fba11",
+  "historyWaiting": "holiday"
 }

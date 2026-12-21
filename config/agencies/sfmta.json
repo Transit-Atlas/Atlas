@@ -73,13 +73,13 @@
   ],
   "lastFeedExpiry": "20270129",
   "lastFeedVersion": "20261208",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "San Francisco, California",
     "Daly City, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270129",
@@ -141,9 +141,9 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 519,
+      "featureCount": 512,
       "feedExpiry": "20270129",
-      "routeCount": 70,
+      "routeCount": 68,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -151,12 +151,13 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastServiceWeek": "393b456ae8b48d99",
+  "lastServiceWeek": "bdaf22a5f5307c5c",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261205",
   "lastTimetableKey": "365f5dd8e8892f0c",
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270129-d971e063cf67e1dc",
   "lastFeedContentKey": "34c1574abc315453",
-  "lastProcessConfigKey": "d6c691fef3fd0ef3"
+  "lastProcessConfigKey": "d6c691fef3fd0ef3",
+  "historyWaiting": "holiday"
 }

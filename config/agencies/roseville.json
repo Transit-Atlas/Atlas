@@ -25,14 +25,14 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1067/latest.zip",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "Roseville_April_2025-26",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Roseville, California",
     "Sacramento, California",
     "Rocklin, California",
     "Citrus Heights, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -65,10 +65,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "37b54e400c78eb7c",
+  "lastServiceWeek": "40c04235f1e502d4",
   "feedObtainedAt": "20250630",
   "lastFeedStart": "20250421",
   "lastTimetableKey": "c4881b2e29480631",
   "timetableChangedAt": "20250630",
-  "lastProcessConfigKey": "34b0ddc2b1be1b59"
+  "lastProcessConfigKey": "34b0ddc2b1be1b59",
+  "lastRawArchiveKey": "20261231-263426d9ba230a30",
+  "lastFeedContentKey": "d4d920760be66143",
+  "historyWaiting": "holiday"
 }

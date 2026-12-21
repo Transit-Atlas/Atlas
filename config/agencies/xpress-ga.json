@@ -37,14 +37,14 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20250705-37f33282ddbabbdf",
-  "lastFeedCheckAt": "20261215",
-  "expiredFeedCheckCount": 7,
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 8,
   "expiredFeedCheckSince": "20260918",
   "expiredFeedCheckExpiry": "20260918",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20260918)",
-  "feedRefreshErrorAt": "20261215",
-  "feedRefreshRetryCount": 13,
+  "feedRefreshErrorAt": "20261221",
+  "feedRefreshRetryCount": 14,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gamobility.info/wp-content/uploads/2025/09/google_transit.zip"
 }

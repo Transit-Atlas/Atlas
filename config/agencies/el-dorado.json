@@ -24,7 +24,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-75/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270601",
@@ -55,12 +55,12 @@
   "lastPeekedExpiry": "20270601",
   "lastFeedStart": "20261110",
   "lastFeedVersion": "UTC: 10-Nov-2026 19:12",
-  "lastRefreshedAt": "2026-11-27",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5a80f3f68ac5dff0",
+  "lastServiceWeek": "05baf648c3585c18",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "6008ee5a4411c6e1",
   "timetableChangedAt": "20261127",
@@ -77,5 +77,6 @@
     "South Lake Tahoe, California",
     "Shingle Springs, California",
     "Carson City, Nevada"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

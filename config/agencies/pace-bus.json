@@ -14,7 +14,7 @@
   "region": "Illinois",
   "ntdId": "50113",
   "mergeIdenticalShapeIds": true,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Joliet, Illinois",
     "Chicago, Illinois",
@@ -223,7 +223,7 @@
     "Near North Side, Illinois",
     "West Town, Illinois"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270320",
@@ -257,7 +257,7 @@
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2347/latest.zip",
   "lastPeekedExpiry": "20270320",
   "lastFeedStart": "20261206",
-  "lastServiceWeek": "a6efee3440554981",
+  "lastServiceWeek": "7108f89d6f9cec0d",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "de26a0f0bf91f635",
   "timetableChangedAt": "20261208",
@@ -269,5 +269,6 @@
     "name": "Limited License Agreement and Terms of Use",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "684598cbdb23eeb8"
+  "lastProcessConfigKey": "684598cbdb23eeb8",
+  "historyWaiting": "holiday"
 }

@@ -12,7 +12,7 @@
   "feedUrl": "https://transit.torranceca.gov/home/showpublisheddocument/16673/639196160075870000",
   "lastFeedExpiry": "20270109",
   "lastFeedVersion": "S1000178",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Torrance, California",
     "Los Angeles, California",
@@ -37,7 +37,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270109-f87a51f4d561b631",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -67,11 +67,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://transit.torranceca.gov/home/showpublisheddocument/16673/639196160075870000",
   "lastPeekedExpiry": "20270109",
-  "lastServiceWeek": "ad91f457204c6304",
+  "lastServiceWeek": "ec758bc107e4c71a",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261004",
   "lastFeedContentKey": "ac98da183e068e23",
   "lastTimetableKey": "097babfcc12e1a63",
   "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "07ff5c8c2cf9244c"
+  "lastProcessConfigKey": "07ff5c8c2cf9244c",
+  "historyWaiting": "holiday"
 }

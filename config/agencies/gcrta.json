@@ -22,7 +22,7 @@
   "feedUrl": "https://www.riderta.com/sites/default/files/gtfs/latest/google_transit.zip",
   "lastFeedExpiry": "20270313",
   "lastFeedVersion": "2611a",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Cleveland, Ohio",
     "Euclid, Ohio",
@@ -77,7 +77,7 @@
     "Elyria, Ohio"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-406/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270313",
@@ -91,9 +91,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 291,
+      "featureCount": 293,
       "feedExpiry": "20270313",
-      "routeCount": 43,
+      "routeCount": 44,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -108,7 +108,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.riderta.com/sites/default/files/gtfs/latest/google_transit.zip",
   "lastPeekedExpiry": "20270313",
-  "lastServiceWeek": "ed4d0f95ebff0214",
+  "lastServiceWeek": "29ece75a3943981b",
   "feedObtainedAt": "20261129",
   "lastFeedStart": "20261129",
   "modeOverrides": [
@@ -136,5 +136,6 @@
   "lastRawArchiveKey": "20270313-a973fff0a740af63",
   "lastFeedContentKey": "7418a3b53a28fba1",
   "lastProcessConfigKey": "dd5715b928040714",
-  "nextResumeDate": "20261221"
+  "nextResumeDate": "20270103",
+  "historyWaiting": "holiday"
 }

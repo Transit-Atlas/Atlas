@@ -20,7 +20,7 @@
   "lastFeedVersion": null,
   "region": "Georgia",
   "ntdId": "40022",
-  "lastRefreshedAt": "2026-12-13",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Atlanta, Georgia",
     "South Fulton, Georgia",
@@ -68,7 +68,7 @@
     "Pine Lake, Georgia",
     "Smyrna, Georgia"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270416",
@@ -82,7 +82,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 570,
+      "featureCount": 573,
       "feedExpiry": "20270416",
       "routeCount": 86,
       "problemShapes": 0,
@@ -99,12 +99,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.itsmarta.com/google_transit_feed/google_transit.zip",
   "lastPeekedExpiry": "20270416",
-  "lastServiceWeek": "7b107da198ef7116",
+  "lastServiceWeek": "3318781f3183b0d9",
   "feedObtainedAt": "20261212",
   "lastFeedStart": "20261212",
   "lastTimetableKey": "072c7f40e1557aaa",
   "timetableChangedAt": "20261212",
   "lastRawArchiveKey": "20270416-f6a02f3b32a1f9a2",
   "lastFeedContentKey": "903b36a67e62660a",
-  "lastProcessConfigKey": "99be6a7a57a1c47b"
+  "lastProcessConfigKey": "99be6a7a57a1c47b",
+  "historyWaiting": "holiday"
 }

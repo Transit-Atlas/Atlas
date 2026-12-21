@@ -85,7 +85,7 @@
   "lastFeedVersion": null,
   "region": "Missouri",
   "ntdId": "70006",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "St. Louis, Missouri",
     "East St. Louis, Illinois",
@@ -179,8 +179,8 @@
     "Saint Peters, Missouri"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270314-59d9bb14916a3e95",
-  "lastFeedCheckAt": "20261215",
+  "lastRawArchiveKey": "20270314-6bf1be589e2ca9b9",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270314",
@@ -225,9 +225,9 @@
   ],
   "lastPeekedExpiry": "20270314",
   "lastServiceWeek": "665d990c80c7659f",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261210",
-  "lastFeedContentKey": "f5f6e7e5fa5bea40",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261217",
+  "lastFeedContentKey": "1cc69e20cf4d3edf",
   "lastTimetableKey": "5e19c67e04c70a5c",
   "timetableChangedAt": "20261214",
   "dataLicense": {
@@ -236,5 +236,6 @@
     "checkedOn": "2026-12-09"
   },
   "lastProcessConfigKey": "37cce40dfa283838",
-  "nextResumeDate": "20261221"
+  "nextResumeDate": "20261228",
+  "historyWaiting": "holiday"
 }

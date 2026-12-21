@@ -18,7 +18,7 @@
   "timezone": "America/Edmonton",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gpt.mapstrat.com/current/google_transit.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
@@ -47,17 +47,18 @@
   "lastPeekedExpiry": "20270306",
   "lastFeedStart": "20261129",
   "lastFeedVersion": "8d064535-429e-484a-afe7-0aa2001e41b4",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4b88c578ebd52258",
+  "lastServiceWeek": "5899d53b8e0c06bb",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "145531ea99b6788b",
   "timetableChangedAt": "20261208",
   "lastProcessConfigKey": "306142f3e2a323c9",
   "cities": [
     "Grande Prairie, Alberta"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

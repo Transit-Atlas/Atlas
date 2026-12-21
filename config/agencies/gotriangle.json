@@ -13,7 +13,7 @@
   "lastFeedVersion": "2026-08 service V1",
   "region": "North Carolina",
   "ntdId": "40108",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Durham, North Carolina",
     "Raleigh, North Carolina",
@@ -33,7 +33,7 @@
     "Burlington, North Carolina"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3183/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -64,7 +64,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "fc20bec301bc59d7",
+  "lastServiceWeek": "8c7555c8983afa55",
   "feedObtainedAt": "20260827",
   "lastFeedStart": "20260802",
   "lastRawArchiveKey": "20270213-c93599ca8e2a1f32",
@@ -77,5 +77,6 @@
   },
   "lastTimetableKey": "694d55599b8c88f6",
   "timetableChangedAt": "20260827",
-  "lastProcessConfigKey": "0e292ac599674d3c"
+  "lastProcessConfigKey": "0e292ac599674d3c",
+  "historyWaiting": "holiday"
 }

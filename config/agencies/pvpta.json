@@ -14,8 +14,8 @@
   "lastFeedVersion": "UTC: 02-Dec-2026 23:53",
   "region": "California",
   "ntdId": "90287",
-  "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270122",
@@ -48,7 +48,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/pvpta-ca-us/pvpta-ca-us.zip",
   "lastPeekedExpiry": "20270122",
-  "lastServiceWeek": "5297b81f6dbfd960",
+  "lastServiceWeek": "2d2ef5f70eab015d",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261202",
   "lastTimetableKey": "3d618d43aeacce52",
@@ -66,5 +66,6 @@
     "San Pedro, California",
     "Redondo Beach, California",
     "Wilmington, California"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

@@ -12,7 +12,7 @@
   "lastFeedVersion": null,
   "region": "Tennessee",
   "ntdId": "40003",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Memphis, Tennessee",
     "Bartlett, Tennessee",
@@ -23,8 +23,8 @@
     "Cordova, Tennessee"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270101-a2d8ae5019f10caa",
-  "lastFeedCheckAt": "20261215",
+  "lastRawArchiveKey": "20270101-7251d3074cb96e11",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -57,10 +57,11 @@
   "lastFeedSourceUrl": "https://gtfs.mata.cadavl.com/MATA/GTFS/GTFS_MATA.zip",
   "lastPeekedExpiry": "20270101",
   "lastServiceWeek": "9edadace45845f56",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261214",
-  "lastFeedContentKey": "6f6223bc2d410857",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastFeedContentKey": "335dba0d128b377f",
   "lastTimetableKey": "f4be8b4a382ca5e2",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "9675377314fda71e"
+  "lastProcessConfigKey": "9675377314fda71e",
+  "historyWaiting": "holiday"
 }

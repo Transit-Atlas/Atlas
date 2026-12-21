@@ -21,19 +21,19 @@
   "feedUrl": "https://opendata.hamilton.ca/GTFS-Static/google_transit.zip",
   "lastFeedExpiry": "20270424",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-19",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Hamilton, Ontario",
     "Burlington, Ontario",
     "Stoney Creek, Ontario"
   ],
-  "lastFeedCheckAt": "20261219",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270424",
   "feedQuality": {
     "status": "review",
-    "score": 87,
+    "score": 88,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
       "1 route has stops whose frequency differs from the overall route schedule."
@@ -43,9 +43,9 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 238,
+      "featureCount": 228,
       "feedExpiry": "20270424",
-      "routeCount": 33,
+      "routeCount": 61,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
@@ -61,7 +61,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://opendata.hamilton.ca/GTFS-Static/google_transit.zip",
   "lastPeekedExpiry": "20270424",
-  "lastServiceWeek": "d19cb64bd567989a",
+  "lastServiceWeek": "0e8caeb1e0a32161",
   "feedObtainedAt": "20261219",
   "lastFeedStart": "20260906",
   "dataLicense": {
@@ -76,5 +76,6 @@
   "lastProcessConfigKey": "6460e420ec3f1e21",
   "lastRawArchiveKey": "20270424-ac61c556e2d43af4",
   "lastFeedContentKey": "37d786ede6d03000",
-  "nextResumeDate": "20261227"
+  "nextResumeDate": "20261228",
+  "historyWaiting": "holiday"
 }

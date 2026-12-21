@@ -10,7 +10,7 @@
   "feedUrl": "https://duke.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "region": "North Carolina",
   "ntdIdMissing": "University/campus",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-378/latest.zip",
@@ -24,8 +24,8 @@
     "Durham, North Carolina"
   ],
   "timezone": "America/New_York",
-  "lastRawArchiveKey": "20501230-91294d8af0fce21c",
-  "lastFeedCheckAt": "20261215",
+  "lastRawArchiveKey": "20501230-e4b29575fbd10067",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -43,7 +43,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 16,
-      "feedExpiry": "20281220",
+      "feedExpiry": "20281221",
       "routeCount": 10,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -58,9 +58,9 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "4d382dd06b612517",
-  "feedObtainedAt": "20261215",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20241216",
-  "lastFeedContentKey": "959ac8a19e89c1f4",
+  "lastFeedContentKey": "663f6e165c3d188e",
   "noFeedEnd": true,
   "lastTimetableKey": "ea275f1b4f6df131",
   "timetableChangedAt": "20261215",
@@ -71,5 +71,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "b69c56967f29c15d"
+  "lastProcessConfigKey": "b69c56967f29c15d",
+  "historyWaiting": "holiday"
 }

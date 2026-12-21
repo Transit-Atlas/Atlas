@@ -20,7 +20,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://realtime.rabbittransit.org/InfoPoint/GTFS-Zip.ashx",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270531",
@@ -51,12 +51,12 @@
   "lastPeekedExpiry": "20270531",
   "lastFeedStart": "20261206",
   "lastFeedVersion": "20261203",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "534fe314faaffd1f",
+  "lastServiceWeek": "99cd263ea0dc91a8",
   "feedObtainedAt": "20261215",
   "lastTimetableKey": "c070df6b53e7c804",
   "timetableChangedAt": "20261215",
@@ -94,5 +94,6 @@
     "Stonybrook, Pennsylvania",
     "Timonium, Maryland",
     "Lancaster, Pennsylvania"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

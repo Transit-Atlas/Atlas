@@ -43,8 +43,8 @@
   "lastFeedExpiry": "20270213",
   "lastFeedVersion": "Nov2926_20261111",
   "lastRawArchiveKey": "20270213-ee038d006023303e",
-  "lastRefreshedAt": "2026-11-29",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -76,7 +76,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "36ada2f3fe0eccf7",
+  "lastServiceWeek": "b5f2d9f09ccf05e3",
   "feedObtainedAt": "20261129",
   "lastFeedContentKey": "4b2ab2dec89bb1f1",
   "lastFeedStart": "20261129",
@@ -93,5 +93,6 @@
       "date": "2026-11-22"
     }
   },
-  "lastProcessConfigKey": "fd89a3b727e58c37"
+  "lastProcessConfigKey": "fd89a3b727e58c37",
+  "historyWaiting": "holiday"
 }

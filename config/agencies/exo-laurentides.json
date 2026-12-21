@@ -23,11 +23,11 @@
     -73.65
   ],
   "feedUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/citla/google_transit.zip",
-  "lastFeedExpiry": "20270103",
+  "lastFeedExpiry": "20270613",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-744/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Saint-Jérôme, Quebec",
     "Saint-Eustache, Quebec",
@@ -53,10 +53,10 @@
     "Pierrefonds, Quebec",
     "Chomedey, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270103",
+  "expiredFeedCheckExpiry": "20270613",
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -66,17 +66,18 @@
   "lastFeedSourceUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/citla/google_transit.zip",
   "feedQuality": {
     "status": "review",
-    "score": 96,
+    "score": 86,
     "reasons": [
+      "1 minor schedule issue found while reading the feed.",
       "2 route have stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 0,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 3,
-      "featureCount": 191,
-      "feedExpiry": "20270103",
+      "featureCount": 192,
+      "feedExpiry": "20270613",
       "routeCount": 49,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -85,11 +86,14 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "1baa51f8550c5d03",
-  "feedObtainedAt": "20261026",
-  "lastFeedStart": "20261026",
-  "lastTimetableKey": "a1941ec196880c00",
-  "timetableChangedAt": "20261026",
-  "lastProcessConfigKey": "14952f63f172cc01"
+  "lastPeekedExpiry": "20270613",
+  "lastServiceWeek": "7f6430a847e849b5",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261204",
+  "lastTimetableKey": "539548b06b2e938b",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "14952f63f172cc01",
+  "lastRawArchiveKey": "20270613-b08000eb43ac1023",
+  "lastFeedContentKey": "cdcf6bcefa558401",
+  "historyWaiting": "holiday"
 }

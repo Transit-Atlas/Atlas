@@ -21,8 +21,8 @@
   "feedUrl": "http://developer.trimet.org/schedule/gtfs.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-247/latest.zip",
   "lastFeedExpiry": "20270227",
-  "lastFeedVersion": "20261129-20261208-2100",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedVersion": "20261129-20261218-2100",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Portland, Oregon",
     "Beaverton, Oregon",
@@ -66,7 +66,7 @@
     "Marlene Village, Oregon",
     "Vancouver, Washington"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270227",
@@ -79,7 +79,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 513,
+      "featureCount": 510,
       "feedExpiry": "20270227",
       "routeCount": 81,
       "problemShapes": 0,
@@ -129,13 +129,13 @@
     }
   ],
   "lastPeekedExpiry": "20270227",
-  "lastServiceWeek": "0cf5c9a3dee68d44",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "fd7665df22f6b901",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20270227-5d32d092e26bf4eb",
-  "lastFeedContentKey": "d55f38dab2fe2aaa",
-  "lastTimetableKey": "6e89a60d22f9effe",
-  "timetableChangedAt": "20261211",
+  "lastRawArchiveKey": "20270227-9d1a282671bda0d7",
+  "lastFeedContentKey": "f64773674c42673a",
+  "lastTimetableKey": "2ead4e63b0ab017f",
+  "timetableChangedAt": "20261221",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -153,5 +153,6 @@
     "name": "Terms of Use",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "3dab8189b4b0e53d"
+  "lastProcessConfigKey": "3dab8189b4b0e53d",
+  "historyWaiting": "holiday"
 }

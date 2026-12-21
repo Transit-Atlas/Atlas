@@ -32,7 +32,7 @@
     "Mount Pearl, Newfoundland and Labrador",
     "Paradise, Newfoundland and Labrador"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -54,12 +54,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://www.metrobustransit.ca/google/google_transit.zip",
   "lastPeekedExpiry": "20270103",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -70,5 +71,8 @@
   "lastFeedContentKey": "c07b7f45f4d0fd71",
   "lastTimetableKey": "b60c38b68dc203f2",
   "timetableChangedAt": "20261021",
-  "lastProcessConfigKey": "0ed2c636b95d0551"
+  "lastProcessConfigKey": "0ed2c636b95d0551",
+  "refusedFeedSha256": "28cb96e2db3017049e66878133b8529b44eadafb2b5b13a7ce5dd16e4e0d0bdf",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "fc1ecc3f628f8b67"
 }

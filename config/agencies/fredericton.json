@@ -15,15 +15,15 @@
   ],
   "feedUrl": "https://fredericton.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/gtfs.zip",
   "lastFeedExpiry": "20270410",
-  "lastFeedVersion": "202612150/20261214 23:30:00/20261215 04:00:00",
+  "lastFeedVersion": "202612210/20261220 23:30:00/20261221 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2460/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Fredericton, New Brunswick",
     "Devon 30, New Brunswick",
     "Hanwell, New Brunswick"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270410",
@@ -38,7 +38,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 48,
+      "featureCount": 34,
       "feedExpiry": "20270410",
       "routeCount": 18,
       "problemShapes": 0,
@@ -56,11 +56,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://fredericton.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/gtfs.zip",
   "lastPeekedExpiry": "20270410",
-  "lastServiceWeek": "7bf31f0d9b20149b",
-  "feedObtainedAt": "20261215",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270410-b189c2b0ef343e4c",
-  "lastFeedContentKey": "bf447e1943684189",
+  "lastServiceWeek": "20a5844e8e292f2b",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20270410-1a7708d36af35afb",
+  "lastFeedContentKey": "4eccf63650a9d901",
   "dataLicense": {
     "url": "https://data-fredericton.opendata.arcgis.com/pages/open-data-license",
     "attribution": "required",
@@ -68,7 +68,8 @@
     "credit": "Contains information licensed under the Open Government Licence – City of Fredericton.",
     "checkedOn": "2026-12-10"
   },
-  "lastTimetableKey": "03d885f1e6ebab9b",
-  "timetableChangedAt": "20261215",
-  "lastProcessConfigKey": "d624fab21ae21219"
+  "lastTimetableKey": "1ef9b29cd63a4660",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "d624fab21ae21219",
+  "historyWaiting": "holiday"
 }

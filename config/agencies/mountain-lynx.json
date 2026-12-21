@@ -19,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/districtthree-va-us/districtthree-va-us--flex-v2.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270514",
@@ -50,12 +50,12 @@
   "lastPeekedExpiry": "20270514",
   "lastFeedStart": "20260930",
   "lastFeedVersion": "UTC: 30-Sep-2026 21:45",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "bdb4ad20a8dc65c8",
+  "lastServiceWeek": "562d8d71e96f6081",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "cdbd39447e80296e",
   "timetableChangedAt": "20261127",
@@ -67,5 +67,6 @@
     "Wytheville, Virginia",
     "Galax, Virginia",
     "Atkins, Virginia"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

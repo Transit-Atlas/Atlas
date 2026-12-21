@@ -12,14 +12,14 @@
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260822",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2079/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://gobroomecounty.com/transit",
   "dataLicense": {
     "url": "https://www.gobroomecounty.com/transit/gtfs",
     "attribution": "none",
     "checkedOn": "2026-11-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -35,7 +35,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 88,
+      "featureCount": 87,
       "feedExpiry": "20271231",
       "routeCount": 22,
       "problemShapes": 0,
@@ -53,7 +53,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "29f091b9a1c20927",
+  "lastServiceWeek": "b8ddfc47a5f4b1b5",
   "feedObtainedAt": "20260824",
   "lastFeedStart": "20260821",
   "lastRawArchiveKey": "20271231-83fc42d626c6ce5d",
@@ -94,5 +94,6 @@
     "Endwell, New York",
     "Endicott, New York",
     "Port Dickinson, New York"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

@@ -22,7 +22,7 @@
   ],
   "lastFeedExpiry": "20270327",
   "lastFeedVersion": "Sep26-37484-25-26-20261211-135956",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Denver, Colorado",
     "Colorado Springs, Colorado",
@@ -47,7 +47,7 @@
     "Boulder, Colorado",
     "Centennial, Colorado"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270327",
@@ -62,9 +62,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 5,
-      "featureCount": 40,
+      "featureCount": 39,
       "feedExpiry": "20270327",
-      "routeCount": 6,
+      "routeCount": 5,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 2,
@@ -83,9 +83,10 @@
   "lastFeedStart": "20260927",
   "lastRawArchiveKey": "20270327-fcdfe841a2104210",
   "lastFeedContentKey": "98fe3817590cedc7",
-  "lastServiceWeek": "8cfb7a7250bb3342",
+  "lastServiceWeek": "6df4c5f144826bac",
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "e6b4c387aac60f92",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "3ae316c310e0c14c"
+  "lastProcessConfigKey": "3ae316c310e0c14c",
+  "historyWaiting": "holiday"
 }

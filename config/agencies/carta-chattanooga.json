@@ -16,7 +16,7 @@
   "feedUrl": "https://raw.githubusercontent.com/gocarta/gtfs/refs/heads/master/gtfs_current.zip",
   "region": "Tennessee",
   "ntdId": "40001",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "lastFeedExpiry": "20270509",
   "lastFeedVersion": "S1000125",
   "cities": [
@@ -26,7 +26,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270509-c30f6a52f15c19bc",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270509",
@@ -39,9 +39,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 76,
+      "featureCount": 74,
       "feedExpiry": "20270509",
-      "routeCount": 13,
+      "routeCount": 12,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -56,7 +56,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://raw.githubusercontent.com/gocarta/gtfs/refs/heads/master/gtfs_current.zip",
   "lastPeekedExpiry": "20270509",
-  "lastServiceWeek": "92e146d616b2e4e9",
+  "lastServiceWeek": "0352368cd3b95262",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260823",
   "lastFeedContentKey": "dbdd7a37945fc2c3",
@@ -68,5 +68,7 @@
     "name": "Public Domain",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "b523a627c1b68b13"
+  "lastProcessConfigKey": "b523a627c1b68b13",
+  "nextResumeDate": "20270108",
+  "historyWaiting": "holiday"
 }

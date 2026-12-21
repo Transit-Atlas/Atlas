@@ -11,7 +11,7 @@
   "feedUrl": "https://passio3.com/casper/passioTransit/gtfs/google_transit.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Casper, Wyoming",
     "Mills, Wyoming",
@@ -37,7 +37,7 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -49,10 +49,10 @@
   "lastFeedSourceUrl": "https://passio3.com/casper/passioTransit/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20271231",
   "lastServiceWeek": "093e4234723bf495",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270113-0952f231f8cfe509",
-  "lastFeedContentKey": "cc303242e593ab7a",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastRawArchiveKey": "20270120-aa79f55f5398a752",
+  "lastFeedContentKey": "b583617b5f7cbf6a",
   "lastTimetableKey": "06a774148e01f9d5",
   "timetableChangedAt": "20261123",
   "noFeedEndRolling": true,
@@ -64,5 +64,6 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "ecc13e00e5afd5e7"
+  "lastProcessConfigKey": "ecc13e00e5afd5e7",
+  "historyWaiting": "holiday"
 }

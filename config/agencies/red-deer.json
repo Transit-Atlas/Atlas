@@ -11,12 +11,12 @@
   "feedUrl": "https://data.reddeer.ca/datasets/gtfsdatafeed/download/zip",
   "lastFeedExpiry": "20270313",
   "lastFeedVersion": "S1000153",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Red Deer, Alberta",
     "Red Deer County, Alberta"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270313",
@@ -29,9 +29,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 119,
+      "featureCount": 63,
       "feedExpiry": "20270313",
-      "routeCount": 40,
+      "routeCount": 12,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -47,7 +47,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "914f6db7d347e477",
+  "lastServiceWeek": "b3ceb025b0a886fd",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261206",
   "dataLicense": {
@@ -61,5 +61,9 @@
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270313-a3fff22efa0730ee",
   "lastFeedContentKey": "d10e06ab347800f5",
-  "lastProcessConfigKey": "86dfc59b3774f09f"
+  "lastProcessConfigKey": "86dfc59b3774f09f",
+  "nextResumeDate": "20270104",
+  "temporaryService": true,
+  "temporaryUntil": "2027-01-03",
+  "historyWaiting": "holiday"
 }

@@ -19,7 +19,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-47/latest.zip",
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "UTC: 12-Nov-2026 18:22",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Bakersfield, California",
     "Lancaster, California",
@@ -50,7 +50,7 @@
     "Onyx, California",
     "Wasco, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -84,7 +84,7 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270130",
-  "lastServiceWeek": "1c04c1f0ecccd192",
+  "lastServiceWeek": "3086674b2b6c0bea",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261112",
   "lastRawArchiveKey": "20270130-398202c5dcf1d84d",
@@ -97,5 +97,6 @@
     "name": "Kern Transit developer terms",
     "checkedOn": "2026-12-10"
   },
-  "lastProcessConfigKey": "36888bb69ad76253"
+  "lastProcessConfigKey": "36888bb69ad76253",
+  "historyWaiting": "holiday"
 }

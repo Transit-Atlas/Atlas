@@ -22,7 +22,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-131/latest.zip",
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "2609a",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://www.ltd.org",
   "cities": [
     "Eugene, Oregon",
@@ -39,7 +39,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270130-da0e8b6d71cb3b2a",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -72,11 +72,12 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://feed.ltd.org/TMGTFSRealTimeWebService/GTFS/google_transit.zip",
   "lastPeekedExpiry": "20270130",
-  "lastServiceWeek": "66a7475af4b6046e",
+  "lastServiceWeek": "76e107215c54f477",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260906",
   "lastFeedContentKey": "2b45171910a27366",
   "lastTimetableKey": "76c80e2ed1feb321",
   "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "3b18f31a61687613"
+  "lastProcessConfigKey": "3b18f31a61687613",
+  "historyWaiting": "holiday"
 }

@@ -12,7 +12,7 @@
   "lastFeedVersion": "S1000085",
   "region": "Virginia",
   "ntdId": "30081",
-  "lastRefreshedAt": "2026-11-09",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Leesburg, Virginia",
     "Ashburn, Virginia",
@@ -42,7 +42,7 @@
     "Centreville, Virginia",
     "Downtown DC, District of Columbia"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270327",
@@ -75,10 +75,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.loudoun.gov/loudountransitgtfs",
   "lastPeekedExpiry": "20270327",
-  "lastServiceWeek": "e8f5cea34fd6cd5b",
+  "lastServiceWeek": "3d11a8cb4ce2ba67",
   "feedObtainedAt": "20260923",
   "lastFeedStart": "20260927",
   "lastTimetableKey": "dab6a02f50eafb51",
   "timetableChangedAt": "20260923",
-  "lastProcessConfigKey": "634b70f7f679cb51"
+  "lastProcessConfigKey": "634b70f7f679cb51",
+  "lastRawArchiveKey": "20270327-5e53bb0fc79cb1ee",
+  "lastFeedContentKey": "a6265c1aa407508d",
+  "historyWaiting": "holiday"
 }

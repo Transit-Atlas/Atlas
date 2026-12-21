@@ -20,7 +20,7 @@
   "parentAgency": "mta-maryland",
   "pageSlug": "mta-maryland-baltimore",
   "pageTitleQualifier": "Bus, Metro and Light Rail",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Baltimore, Maryland",
     "Towson, Maryland",
@@ -67,7 +67,7 @@
     "Mays Chapel, Maryland",
     "Bowie, Maryland"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271225",
@@ -125,5 +125,6 @@
   "lastFeedContentKey": "aa7794fc5789cca8",
   "lastTimetableKey": "486a205439f14248",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "56507ffc947ef500"
+  "lastProcessConfigKey": "56507ffc947ef500",
+  "historyWaiting": "holiday"
 }

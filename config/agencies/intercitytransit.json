@@ -20,7 +20,7 @@
   "mergeEquivalentShapeVariantsAllModes": true,
   "lastFeedExpiry": "20270109",
   "lastFeedVersion": "20261208",
-  "lastRefreshedAt": "2026-12-14",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Olympia, Washington",
     "Lacey, Washington",
@@ -31,7 +31,7 @@
     "Nisqually Indian Community, Washington",
     "North Yelm, Washington"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -47,9 +47,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 189,
+      "featureCount": 185,
       "feedExpiry": "20270109",
-      "routeCount": 30,
+      "routeCount": 29,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
@@ -64,7 +64,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.sound.obaweb.org/prod/19_gtfs.zip",
   "lastPeekedExpiry": "20270109",
-  "lastServiceWeek": "4d4165bf34cc0d0b",
+  "lastServiceWeek": "535ec4f14291418e",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261207",
   "lastRawArchiveKey": "20270109-260c85a8811ba793",
@@ -72,5 +72,6 @@
   "lastTimetableKey": "510093482dd05d92",
   "timetableChangedAt": "20261211",
   "lastProcessConfigKey": "f83a18efffa4ea32",
-  "nextResumeDate": "20270108"
+  "nextResumeDate": "20270108",
+  "historyWaiting": "holiday"
 }

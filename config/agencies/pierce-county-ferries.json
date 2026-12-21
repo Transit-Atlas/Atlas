@@ -17,7 +17,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/tld-2289/latest.zip",
   "timezone": "America/Los_Angeles",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270601",
@@ -44,7 +44,7 @@
   },
   "lastFeedExpiry": "20270601",
   "lastFeedVersion": "UTC: 14-Dec-2026 19:23",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
@@ -52,7 +52,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-2289/latest.zip",
   "lastPeekedExpiry": "20270601",
-  "lastServiceWeek": "3e7825cea403eefd",
+  "lastServiceWeek": "d39d9decfacd545a",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261214",
   "lastRawArchiveKey": "20270601-3329e91eb7fb60b8",
@@ -63,5 +63,6 @@
   "cities": [
     "Anderson Island, Washington",
     "Lakewood, Washington"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

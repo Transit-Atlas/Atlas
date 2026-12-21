@@ -61,10 +61,10 @@
     }
   ],
   "lastFeedExpiry": "20270403",
-  "lastFeedVersion": "Winter 2027, 2026-12-14T20:45:32+00:00, version D",
+  "lastFeedVersion": "Winter 2027, 2026-12-17T21:33:26+00:00, version D",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-437/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Boston, Massachusetts",
     "Quincy, Massachusetts",
@@ -151,7 +151,7 @@
     "Framingham Center, Massachusetts",
     "Nashua, New Hampshire"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270403",
@@ -168,9 +168,9 @@
       "validationWarnings": 1,
       "shapeAnomalies": 7,
       "routeHeadwayMismatches": 11,
-      "featureCount": 1117,
+      "featureCount": 1106,
       "feedExpiry": "20270403",
-      "routeCount": 183,
+      "routeCount": 181,
       "problemShapes": 6,
       "problemShapeRoutes": 1,
       "mismatchRoutes": 7,
@@ -218,9 +218,9 @@
     }
   ],
   "lastPeekedExpiry": "20270403",
-  "lastServiceWeek": "2147730d9ceb082f",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261207",
+  "lastServiceWeek": "2f071051163723fa",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261210",
   "branchReadCorrections": [
     {
       "routeShortName": "id:CR-Providence",
@@ -231,10 +231,10 @@
       "reason": "Inbound, the Providence branch beyond Canton Junction runs hourly in the PM peak (Mansfield 15:25, 16:28, 17:34, 18:37) while the trunk it shares with Stoughton runs every 25; its trains each skip a different stop, so the branch was never read."
     }
   ],
-  "lastRawArchiveKey": "20270403-13f81879d5af1de3",
-  "lastFeedContentKey": "8279fd212c92d0d9",
-  "lastTimetableKey": "a3b2e30232192a4d",
-  "timetableChangedAt": "20261214",
+  "lastRawArchiveKey": "20270403-b9adca76a4809437",
+  "lastFeedContentKey": "e74c7890a49911cb",
+  "lastTimetableKey": "a4266d7eb4d98b9a",
+  "timetableChangedAt": "20261221",
   "shows": {
     "liveMap": "mac"
   },
@@ -245,5 +245,6 @@
       "date": "2026-12-05"
     }
   },
-  "lastProcessConfigKey": "aa2dd955543772cb"
+  "lastProcessConfigKey": "aa2dd955543772cb",
+  "historyWaiting": "holiday"
 }

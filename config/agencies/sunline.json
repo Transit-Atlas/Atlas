@@ -16,10 +16,10 @@
   ],
   "feedUrl": "https://sunlinebus.com/gtfs",
   "lastFeedExpiry": "20281208",
-  "lastFeedVersion": "Add training route",
+  "lastFeedVersion": "Add training route,January Service Package",
   "region": "California",
   "ntdId": "90079",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Palm Springs, California",
     "Indio, California",
@@ -42,7 +42,7 @@
     "Beaumont, California",
     "Yucaipa, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -62,7 +62,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 74,
-      "feedExpiry": "20281220",
+      "feedExpiry": "20281221",
       "routeCount": 17,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -76,14 +76,14 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "14d07bbf93202acc",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "215a54d4c62651de",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20260916",
-  "lastRawArchiveKey": "unknown-44dd7eef7003e253",
-  "lastFeedContentKey": "89f8371c5dfc3df5",
+  "lastRawArchiveKey": "unknown-5f82e9718c92cc73",
+  "lastFeedContentKey": "ed9fffb357815b3a",
   "noFeedEnd": true,
-  "lastTimetableKey": "704d7872e77a73be",
-  "timetableChangedAt": "20261123",
+  "lastTimetableKey": "0b2512381e1c084d",
+  "timetableChangedAt": "20261221",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
@@ -91,5 +91,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "b702ffe0277a2db6"
+  "lastProcessConfigKey": "b702ffe0277a2db6",
+  "historyWaiting": "holiday"
 }

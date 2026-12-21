@@ -23,7 +23,7 @@
     "Roseland, Indiana",
     "Ardmore, Indiana"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -48,9 +48,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -61,5 +62,8 @@
   "lastFeedContentKey": "2e47f59c80c0b97c",
   "lastTimetableKey": "425144aa4a942aac",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "51441a9da7e6e61f"
+  "lastProcessConfigKey": "51441a9da7e6e61f",
+  "refusedFeedSha256": "8b242a1e23dc896d0a269a0b59b45567ea91c4ea82661c4d96e731c1e83a34b9",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "1c3124b5c78fda38"
 }

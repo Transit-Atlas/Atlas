@@ -449,9 +449,9 @@
     "checkedAt": "2026-12-21"
   },
   "lastFeedExpiry": "20270630",
-  "lastFeedVersion": "20261210",
-  "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedVersion": "20261219",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -463,18 +463,19 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://godurham.rideralerts.com/InfoPoint/GTFS-Zip.ashx",
   "lastPeekedExpiry": "20270630",
-  "lastServiceWeek": "eceda2b64bbf80d5",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261210",
+  "lastServiceWeek": "1df0baa10d1f03f5",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
   "dataLicense": {
     "url": "https://gotriangle.org/developer-resources/",
     "attribution": "required",
     "name": "CC BY 3.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "a029bc52709341fc",
-  "timetableChangedAt": "20261211",
-  "lastRawArchiveKey": "20270630-90ff97d926e0fceb",
-  "lastFeedContentKey": "6df10781af64b1ba",
-  "lastProcessConfigKey": "dfef37e7faef585b"
+  "lastTimetableKey": "a8c11d1a9a9eeab4",
+  "timetableChangedAt": "20261221",
+  "lastRawArchiveKey": "20270630-147b91424268cb4a",
+  "lastFeedContentKey": "a622016b49486cb3",
+  "lastProcessConfigKey": "dfef37e7faef585b",
+  "historyWaiting": "holiday"
 }

@@ -18,7 +18,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-838/latest.zip",
   "lastFeedExpiry": "20270926",
   "lastFeedVersion": "20261023",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Port Townsend, Washington",
     "Port Hadlock-Irondale, Washington",
@@ -34,7 +34,7 @@
     "Sequim, Washington",
     "Shoreline, Washington"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270926",
@@ -67,10 +67,13 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270926",
-  "lastServiceWeek": "1514caf1df22f38e",
+  "lastServiceWeek": "965f6121b9411a6c",
   "feedObtainedAt": "20261102",
   "lastFeedStart": "20260401",
   "lastTimetableKey": "389cade9a3999618",
   "timetableChangedAt": "20261102",
-  "lastProcessConfigKey": "b53c05ac35faae2c"
+  "lastProcessConfigKey": "b53c05ac35faae2c",
+  "lastRawArchiveKey": "20270926-98871a94b1137567",
+  "lastFeedContentKey": "8eaba7bbea158ff3",
+  "historyWaiting": "holiday"
 }

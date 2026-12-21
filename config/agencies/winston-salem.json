@@ -14,13 +14,13 @@
   "mdbFeedUrl": "https://ridewsta.com/gtfs",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": "Aug 30 start - Rev 1",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Winston-Salem, North Carolina",
     "Walkertown, North Carolina",
     "Kernersville, North Carolina"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -35,7 +35,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 124,
-      "feedExpiry": "20281220",
+      "feedExpiry": "20281221",
       "routeCount": 24,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -52,10 +52,10 @@
   "lastFeedSourceUrl": "https://ridewsta.com/gtfs",
   "lastPeekedExpiry": "20991231",
   "lastServiceWeek": "868309b1cae8909f",
-  "feedObtainedAt": "20261123",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20260901",
-  "lastRawArchiveKey": "unknown-6fc163f5f331f7b1",
-  "lastFeedContentKey": "19e933a082d0980a",
+  "lastRawArchiveKey": "unknown-583923000c1db776",
+  "lastFeedContentKey": "f67b87c70a1ba96b",
   "noFeedEnd": true,
   "lastTimetableKey": "cfdb7603bfe0ca69",
   "timetableChangedAt": "20261123",
@@ -66,5 +66,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "690a02b9651da773"
+  "lastProcessConfigKey": "690a02b9651da773",
+  "historyWaiting": "holiday"
 }
