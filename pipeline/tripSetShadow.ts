@@ -273,6 +273,25 @@ export function stampStretchShadow(
     mergedTails.set(memo, out);
     return out;
   };
+  // CIV-6520: a direction's stretches with each drawn tail read as its row reads it (mergedTailOf), and the tails pooled into one.
+  const pooledInto = new Map<string, Set<number>>();
+  const pieceStretchCache = new Map<string, Pick<DirectionStretches, 'main' | 'tails'>>();
+  const pieceStretchesOf = (key: string, stretches: DirectionStretches): Pick<DirectionStretches, 'main' | 'tails'> => {
+    const hit = pieceStretchCache.get(key);
+    if (hit) return hit;
+    const covered = coveredTails.get(key) ?? new Set<number>();
+    const pooled = pooledInto.get(key) ?? pooledInto.set(key, new Set()).get(key)!;
+    const tails = stretches.tails.map((t, i) => {
+      const merged = covered.has(i) ? mergedTailOf(key, stretches, i) : null;
+      if (!merged) return t;
+      const ids = merged.countedTrips;
+      stretches.tails.forEach((o, j) => { if (j !== i && !covered.has(j) && ids && o.countedTrips && o.countedTrips.size > 0 && [...o.countedTrips].every(id => ids.has(id))) pooled.add(j); });
+      return merged;
+    });
+    const out = { main: stretches.main, tails };
+    pieceStretchCache.set(key, out);
+    return out;
+  };
   const namedTails = new Map<string, Set<number>>();
   const readingFeatures = new Map<string, ShadowFeature[]>();
   for (const feature of features) {
@@ -412,10 +431,13 @@ export function stampStretchShadow(
     // CIV-1959 B3 (ATLAS_BRANCH_READINGS=1, off by default): the direction's pieces and what each shows per period. A new field
     // only; nothing above or below changes with it set.
     if (branchReadings) {
-      if (!pieceReadingsByKey.has(key)) pieceReadingsByKey.set(key, directionPieceReadings(stretches, (st, k) => stretchFilterValue(stretchPeriodsOf(st)[k])));
+      // CIV-6520: the pieces read each drawn tail as its row does (every trip to its terminus), so a branch line never keeps the
+      // drawn path's own until/from words beside the row's figure (OC Transpo 62 midday: "every 31 until 11:59 AM").
+      const pieceStretches = pieceStretchesOf(key, stretches);
+      if (!pieceReadingsByKey.has(key)) pieceReadingsByKey.set(key, directionPieceReadings(pieceStretches, (st, k) => stretchFilterValue(stretchPeriodsOf(st)[k])));
       const readings = pieceReadingsByKey.get(key);
       if (readings) {
-        p.pieceReadings = pieceReadingsForFeature(readings, stretches, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined);
+        p.pieceReadings = pieceReadingsForFeature(readings, pieceStretches, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined);
         (readingFeatures.get(key) ?? readingFeatures.set(key, []).get(key)!).push(feature);
         if (p.stretchRole === 'tail' && p.stretchIndex != null) (namedTails.get(key) ?? namedTails.set(key, new Set()).get(key)!).add(p.stretchIndex as number);
       }
@@ -451,7 +473,8 @@ export function stampStretchShadow(
       const named = namedTails.get(key) ?? new Set<number>();
       const own = fs.map(f => ({ headsign: String(f.properties.headsign ?? ''), stopOrder: ((f.properties.stopOrder as string[] | undefined) ?? []) }));
       stretches.tails.forEach((tail, index) => {
-        if (named.has(index) || tail.coveredByEndSection) return;
+        // CIV-6520: a tail whose trips a drawn row already reads (pooled at their shared terminus) is no unnamed piece.
+        if (named.has(index) || tail.coveredByEndSection || pooledInto.get(key)?.has(index)) return;
         const result = nameUnnamedPiece(tail.stops, tail.position, stretches.main?.stops ?? null, own, stopNameOf, tail.originStarts);
         // Read where most of its trips pass, not at the middle of a stretch only some of them run (see busiestStop); only where that stop has more trips than the reference stop.
         const tripsAt = (stop: string) => stretches.timesAtStop?.(stop).tripCount ?? 0;

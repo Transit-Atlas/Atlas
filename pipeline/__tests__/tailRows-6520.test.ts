@@ -73,4 +73,19 @@ describe('a tail row reads every tail that ends at its terminus (CIV-6520)', () 
     const own = meta?.tails.find(t => t.rows != null);
     expect(own?.trips).toBe(morningTimes.length);
   });
+
+  it('the branch pieces read the pooled tail too, so no until/from words from the drawn path alone', () => {
+    const before = process.env.ATLAS_BRANCH_READINGS;
+    process.env.ATLAS_BRANCH_READINGS = '1';
+    try {
+      const { p } = stamp(true);
+      const pieces = (p.pieceReadings as { pieces: Array<{ kind: string; index: number; periods?: Record<string, { until?: number }> }> } | undefined)?.pieces ?? [];
+      const own = pieces.find(x => x.kind === 'branch' && x.index === (p.stretchIndex as number));
+      expect(own).toBeDefined();
+      expect(own!.periods?.midday?.until).toBeUndefined();
+      expect(pieces.filter(x => x.kind === 'branch' && x.index !== (p.stretchIndex as number) && (x as { to?: string }).to != null)).toEqual([]);
+    } finally {
+      if (before === undefined) delete process.env.ATLAS_BRANCH_READINGS; else process.env.ATLAS_BRANCH_READINGS = before;
+    }
+  });
 });
