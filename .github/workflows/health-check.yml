@@ -64,5 +64,6 @@ jobs:
           ANTHROPIC_API_KEY_DATA_WATCH: ${{ secrets.ANTHROPIC_API_KEY_DATA_WATCH }}
           ANTHROPIC_API_KEY_FEED_WATCH: ${{ secrets.ANTHROPIC_API_KEY_FEED_WATCH }}
           ANTHROPIC_API_KEY_LINK_FINDER: ${{ secrets.ANTHROPIC_API_KEY_LINK_FINDER }}
+          ATLAS_MCP_TESTS_ANTHROPIC_KEY: ${{ secrets.ATLAS_MCP_TESTS_ANTHROPIC_KEY }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then npx tsx scripts/ops/health-check.ts --dry-run; else npx tsx scripts/ops/health-check.ts; fi
