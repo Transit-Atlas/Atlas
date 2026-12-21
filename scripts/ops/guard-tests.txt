@@ -397,6 +397,7 @@ src/components/Interval/map/__tests__/corridorsPublic-1092.test.ts
 src/components/Interval/map/__tests__/darkMapInfrequent-6343.test.ts
 src/components/Interval/map/__tests__/drawnRoutes.test.ts
 src/components/Interval/map/__tests__/firstVisit-5748.test.ts
+src/components/Interval/map/__tests__/historyApproxDash-6429.test.ts
 src/components/Interval/map/__tests__/hoveredLineMatch-5564.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts

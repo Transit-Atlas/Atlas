@@ -10,6 +10,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **History no longer lists an agency Atlas has removed**: South Portland, folded into Portland's METRO as a duplicate, stayed in History as its own agency because its old readings were still saved.
 - **The MCP lists one stop once in its "did you mean" choices, though its name is written two ways**: TTC's "McCaul" and "Mccaul" stops at Dundas St West were offered as two choices; they are one stop, so the list shows it once. Two spellings more than 150 m apart stay two stops, each still offered.
 - **A past year in History shows only that year's lines**: other agencies' current lines, such as LA Metro's over Big Blue Bus in 2013, no longer draw across an older year's map, since nothing shows what they ran then.
+- **History dashes the lines of years drawn straight from stop to stop**: those years' feeds had no route shapes, so the dashes show the line is only the order of the stops, not the street path (Big Blue Bus 2012–2014, Votran 2015–2020 and a few routes elsewhere).
 
 ### Map and route behavior
 
