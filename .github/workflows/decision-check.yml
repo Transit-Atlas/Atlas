@@ -42,6 +42,7 @@ jobs:
           repository: Transit-Atlas/Atlas-Internal
           path: atlas-internal
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+          persist-credentials: false
       - if: steps.key.outputs.ready == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
