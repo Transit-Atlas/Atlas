@@ -137,6 +137,9 @@
     "Record feed watch API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." },
     "Record link finder API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
   },
+  "refresh-monday.yml": {
+    "Read the live data pointer through the R2 API": { "hides": 1, "why": "Without the pointer the starter still decides; its message says the live release couldn't be read." }
+  },
   "site-page-checks.yml": {
     "Lighthouse and axe": { "hides": 1, "why": "Report only: the scores never block a merge (CIV-4473)." }
   },
