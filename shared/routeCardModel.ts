@@ -3,6 +3,7 @@ import type { PeriodKey } from './config';
 import { resolveBranchLabel } from './format';
 import { hasDirectionPeriodService, periodEdgeText, rowIrregularInPeriod } from './effectiveHeadway';
 import { copyPeriodEdge } from './periodEdge';
+import { estimatedOfEdge } from './routeEstimatedMinutes';
 import { headwayPeriodShape } from './headwayText';
 import { buildRouteServiceSummary } from './routeFacts';
 import { unevenPeriodMaxGap } from './routeCardUneven';
@@ -48,6 +49,12 @@ function rowsOnSharedStretch(rows: ShapeProperties[]): ShapeProperties[] {
   if (stretches.size !== 1 || stretches.has('')) return [];
   return rows.filter(d => decodeStopRuns(d.trunkStopMask).filter(v => v === 1).length * 2 >= directionStretch(d)!.stops);
 }
+
+/** CIV-6523: a shared line's `estimated`, from the edge that wrote its words. */
+const estimatedFrom = (edge: Parameters<typeof estimatedOfEdge>[0]): { estimated?: readonly number[] } => {
+  const estimated = estimatedOfEdge(edge);
+  return estimated ? { estimated } : {};
+};
 
 /** #1888: the shared line's time, where other trips run on past it without serving the stop it is read at, says it is for part of the route, as the lists do. */
 function withPartOfRoute(shared: CardSharedRow, group: RouteCardDirectionGroup, period: TimePeriod): CardSharedRow {
@@ -214,7 +221,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         // CIV-1251: one name for the shared part of a route; how its number was worked out belongs in the glossary.
         label: SHARED_STRETCH_LABEL,
         headway: rowHeadline.headway,
-        ...(rowHeadline.edge ? { edgeText: periodEdgeText(rowHeadline.edge) } : rowHeadline.words ? { edgeText: rowHeadline.words } : sharedGap ? { edgeText: headwayPeriodShape(sharedGap) } : {}),
+        ...(rowHeadline.edge ? { edgeText: periodEdgeText(rowHeadline.edge), ...estimatedFrom(rowHeadline.edge) } : rowHeadline.words ? { edgeText: rowHeadline.words } : sharedGap ? { edgeText: headwayPeriodShape(sharedGap) } : {}),
         ...(unevenTop != null && !sharedGap ? { unevenTop } : {}),
         // CIV-5368 (Ryan, 2026-12-13, "1"): a stretch whose trips come unevenly reads as a range, combined_frequency's reading to its number.
         ...(unevenLow != null ? { unevenLow } : {}),
@@ -267,7 +274,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     const rowNames = (words: string | undefined) => words == null ? undefined : rows.find(row => row.feature.stretchRole === 'main' && !row.night && row.display(null).value.edgeText === words);
     const plainRepeat = (words: string | undefined) => rowNames(words) != null;
     const acrossEndWords = sharedGap?.acrossEnd ? headwayPeriodShape(sharedGap) : undefined;
-    if (sharedRow && acrossEndWords && mainRowWords) delete sharedRow.edgeText;
+    if (sharedRow && acrossEndWords && mainRowWords) { delete sharedRow.edgeText; delete sharedRow.estimated; }
     const repeats = sharedRow != null && stretchValues && !sharedRow.edgeText && sharedRow.unevenLow == null && (plainRepeat(acrossEndWords) || rows.some(row => {
       if (row.feature.stretchRole !== 'main' || row.night) return false;
       const v = row.display(null).value;
@@ -298,9 +305,9 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       shared = trunkValue == null ? shared : mainRowIsTrunk ? null : {
         label: SHARED_STRETCH_LABEL,
         headway: trunkValue,
-        ...(pieces.trunk.t === 'tail' ? { edgeText: tailText(pieces.trunk), edgeEvery: pieces.trunk.every }
+        ...(pieces.trunk.t === 'tail' ? { edgeText: tailText(pieces.trunk), edgeEvery: pieces.trunk.every, ...estimatedFrom(pieces.trunk) }
           // CIV-5418 (CIV-5287 case 2): a line held to its best route carries its edge here too ("every 15 min until 12:31 AM").
-          : (headline ?? work.headline)?.edge ? { edgeText: periodEdgeText((headline ?? work.headline)!.edge!), edgeEvery: (headline ?? work.headline)!.edge!.every }
+          : (headline ?? work.headline)?.edge ? { edgeText: periodEdgeText((headline ?? work.headline)!.edge!), edgeEvery: (headline ?? work.headline)!.edge!.every, ...estimatedFrom((headline ?? work.headline)!.edge) }
           : (headline ?? work.headline)?.words ? { edgeText: (headline ?? work.headline)!.words! }
           : acrossWords && !mainRowWords ? { edgeText: acrossWords } : (() => {
           // CIV-3491: the trunk line reads like its stops too.
@@ -412,7 +419,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         shared = {
           label: SHARED_STRETCH_LABEL,
           headway: t.v,
-          ...(t.t === 'tail' ? { edgeText: tailText(t), edgeEvery: t.every } : {}),
+          ...(t.t === 'tail' ? { edgeText: tailText(t), edgeEvery: t.every, ...estimatedFrom(t) } : {}),
           hover: sharedRow?.hover ?? { directionId: group.dirId, headsigns: coreHeadsigns, sharedStopIds: groupSharedStopIds, sharedHeadway: t.v, isCore: true },
         };
         trunkOnly = true;

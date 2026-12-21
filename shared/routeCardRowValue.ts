@@ -17,6 +17,7 @@ import { rowStretch } from './measuringStop';
 import { departuresInPeriodClockHours } from './routeRuns';
 import { noNumberRowLabel } from './noticeCopy/routeLabels';
 import type { PeriodKey } from './config';
+import { estimatedOfEdge } from './routeEstimatedMinutes';
 
 /** The card-level facts every row of the route card reads (CIV-992). */
 export interface RouteCardRowContext {
@@ -73,6 +74,8 @@ export interface RouteCardRowValue {
   edgeText: string | undefined;
   /** The text beside or under the number. */
   headwayLabel: string | undefined;
+  /** CIV-6523: the clock minutes in `edgeText` that Atlas worked out, from the edge that wrote those words (never matched by the words); unset where none. */
+  estimated?: readonly number[];
   /** The number the row shows: its words' number where its words name one (CIV-1199), else its headway. */
   shownHeadway?: number;
   /** #1771: the later number of words that name a change partway ("…, then every 6 min"), where they do. */
@@ -130,7 +133,7 @@ const EVEN_TRIPS_PAST_HOUR_RULE = 'CIV-2232 rule D: evenly spaced trips over an 
  * stop's all-headsign list: Yakima 2 "to City Hall" (one loop, no direction or headsign in the feed) carries the other direction's
  * 12 midday arrivals, while its own trips are 6:00 and 6:45 AM. No field, no number.
  */
-export function ownDirectionReading(d: ShapeProperties, period: TimePeriod): { every: number; words?: string } | null {
+export function ownDirectionReading(d: ShapeProperties, period: TimePeriod): { every: number; words?: string; estimated?: readonly number[] } | null {
   if (period === 'all' || period === 'overnight') return null;
   const key = period as PeriodKey;
   if ((d.rowOwnArrivalsByPeriod?.[key] ?? 0) < MIN_SCHEDULE_DEPARTURES) return null;
@@ -138,13 +141,14 @@ export function ownDirectionReading(d: ShapeProperties, period: TimePeriod): { e
   if (t.noOwnService || t.waitNotCadence || t.irregularPastHour) return null;
   const words = t.partPeriod != null && t.partPeriodEvery != null ? t.partPeriod : undefined;
   const every = words != null ? t.partPeriodEvery : t.value != null && d.headwayByPeriodSustained?.[key] === true && t.value <= PERIOD_COVERAGE_MAX_HEADWAY ? t.value : null;
-  return every == null ? null : { every, ...(words != null ? { words } : {}) };
+  const estimated = words != null ? estimatedOfEdge(t.partPeriodEdge) : undefined;
+  return every == null ? null : { every, ...(words != null ? { words } : {}), ...(estimated ? { estimated } : {}) };
 }
 
 export function routeCardRowValue(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowValue {
   const value = settledRowValue(d, ctx);
   const words = waitAcrossWords(d, ctx, value);
-  return words ? { ...value, edgeText: words, headwayLabel: words } : value;
+  return words ? { ...value, edgeText: words, headwayLabel: words, estimated: undefined } : value;
 }
 
 /**
@@ -168,7 +172,7 @@ function settledRowValue(d: ShapeProperties, ctx: RouteCardRowContext): RouteCar
     ? d.steadyRowHeadwayByPeriod?.[ctx.period as PeriodKey] : undefined;
   if (typeof evenNumber === 'number') {
     return { ...value, displayH: evenNumber, headway: evenNumber, shownHeadway: evenNumber, shownThen: undefined, isLimited: false, rowNoRegular: false,
-      edgeText: undefined, headwayLabel: undefined, colorHeadway: evenNumber, dimmed: false };
+      edgeText: undefined, headwayLabel: undefined, estimated: undefined, colorHeadway: evenNumber, dimmed: false };
   }
   // CIV-4731 (Ryan, 2026-12-09, "1"): a frequent row that would read "Irregular" reads its shortest to longest wait instead
   // (shared/irregularRange.ts). Only a row that reads the word: a row whose words say when it starts or stops keeps them. Words
@@ -182,7 +186,7 @@ function settledRowValue(d: ShapeProperties, ctx: RouteCardRowContext): RouteCar
   // filter value is null (variantRowValue null).
   if (value.headway != null || value.isLimited || value.rowNoRegular || ctx.hoveredHour != null || ctx.period === 'all' || variantRowValue(d, ctx.period) !== null) return value;
   const own = ownDirectionReading(d, ctx.period);
-  return own ? { ...value, displayH: own.every, headway: own.every, shownHeadway: own.every, edgeText: own.words, headwayLabel: own.words } : value;
+  return own ? { ...value, displayH: own.every, headway: own.every, shownHeadway: own.every, edgeText: own.words, headwayLabel: own.words, estimated: own.estimated } : value;
 }
 
 /**
@@ -293,7 +297,7 @@ function rowValueOf(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowV
   const swap = ownBusesSwap(d, ctx, unswapped, plainWords0);
   if (swap && 'trips' in swap) return ownTripsOnly(d, ctx, unswapped, swap.trips);
   const number = swap != null ? { ...unswapped, displayH: swap.own } : unswapped;
-  const plainWords = swap != null ? { ...plainWords0, headwayLabel: undefined, edgeText: undefined } : plainWords0;
+  const plainWords = swap != null ? { ...plainWords0, headwayLabel: undefined, edgeText: undefined, estimated: undefined } : plainWords0;
   const range = ownBusesRange(d, ctx, number, plainWords);
   const words = range ? { ...plainWords, headwayLabel: frequencyText(range.low, range.high, 'about', { settledRule: OWN_BUSES_RANGE_RULE }) } : plainWords;
   const shown = range ? { ...rowShownNumbers(number, words, ctx), shownHeadway: range.high } : rowShownNumbers(number, words, ctx);
@@ -308,6 +312,7 @@ function rowValueOf(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowV
     ...(words.mapNoCadence ? { mapNoCadence: true as const } : {}),
     edgeText: words.edgeText,
     headwayLabel: words.headwayLabel,
+    ...(words.estimated ? { estimated: words.estimated } : {}),
     colorHeadway: colour.colorHeadway,
     trunkHeadway: shown.trunkHeadway,
     dimmed: colour.dimmed,
@@ -423,6 +428,8 @@ function mapHasNoCadence(d: ShapeProperties, period: TimePeriod, number: RowNumb
 /** Step 2 output: the row's words and the flags that choose them. */
 interface RowWords {
   edgeText: string | undefined;
+  /** CIV-6523: the minutes the edge that wrote `edgeText` names as worked out. */
+  estimated?: readonly number[];
   headwayLabel: string | undefined;
   rowNoRegular: boolean;
   isLimited: boolean;
@@ -471,7 +478,9 @@ function rowWords(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumbe
       // CIV-2232: evenly spaced trips over an hour apart read shortest to longest gap ("every 58–71 min").
       : trips.range && displayH === trips.value && !rowNoRegular ? frequencyText(trips.range.low, trips.range.high, 'about', { settledRule: EVEN_TRIPS_PAST_HOUR_RULE }) : undefined))
     : undefined;
-  return { edgeText, headwayLabel, rowNoRegular, isLimited, mapNoCadence };
+  // partPeriodEdge is set only where `partPeriod` is that edge's own words, so a gap or range reading names none.
+  const estimated = edgeText != null ? estimatedOfEdge(trips.partPeriodEdge) : undefined;
+  return { edgeText, headwayLabel, rowNoRegular, isLimited, mapNoCadence, ...(estimated ? { estimated } : {}) };
 }
 
 /** Step 1 (continued): the number the row shows (its words' number where they name one), its "then" number and its trunk/range value. */

@@ -27,7 +27,7 @@ export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string):
       const shown = row.display(hoveredHour);
       return {
         ...shown,
-        value: { ...shown.value, isLimited: true, rowNoRegular: false, edgeText: undefined, headway: undefined, headwayLabel: undefined, shownHeadway: undefined, shownThen: undefined, trunkHeadway: undefined, colorHeadway: null },
+        value: { ...shown.value, isLimited: true, rowNoRegular: false, edgeText: undefined, estimated: undefined, headway: undefined, headwayLabel: undefined, shownHeadway: undefined, shownThen: undefined, trunkHeadway: undefined, colorHeadway: null },
         limitedLabel: words,
         pieceNumber: undefined,
       };

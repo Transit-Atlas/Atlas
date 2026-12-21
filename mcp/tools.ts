@@ -11,7 +11,7 @@ import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { timeRange } from '../shared/timeText';
 import { countryForRegion } from '../shared/regionCountry';
 import * as data from './atlasData';
-import { cardPeriodFor, directionSpansFor } from './atlasData/cardLines';
+import { cardPeriodFor, directionSpansFor, withoutEstimates } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
 import { headwayEvery, headwayEveryToSecond } from '../shared/headwayText';
 import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, FIND_ROUTE_NUMBER_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
@@ -447,7 +447,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null));
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await routeServiceSpan(a.slug, found, dayType)), tripStarts = allNight ? null : await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
     // The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
-    const linesByPeriod: Array<{ period: PeriodKey; cardLines: Array<{ lines: Array<{ value: string }> }> }> = []; const periods = await Promise.all(PERIOD_KEYS.map(async p => {
+    const linesByPeriod: Array<{ period: PeriodKey; cardLines: Array<{ lines: Array<{ value: string; estimated?: readonly number[] }> }> }> = []; const periods = await Promise.all(PERIOD_KEYS.map(async p => {
       // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
       // CIV-5171 (#1602): read with the card's direction context, so a meaning quotes the card's own labels, never "Direction 1".
       const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst, cardContext, tripStarts) : data.periodFigure(r, p, null, cardContext, tripStarts);
@@ -458,7 +458,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // CIV-5287: a grade slower than every direction's first card line, with nothing else saying why, names the line it comes from.
       const slower = figure.meaning || figure.warning ? null : data.gradeSlowerThanCardLines(figure.waitMinutes, cardLines);
       // CIV-5967 (Ryan): the schedule in plain words first; the map's figure last, for a question about the map.
-      return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(slower ? { meaning: slower } : {}) }, schedule, { ...(cardLines.length ? { cardLines } : {}), ...(branchShared.length ? { branchShared } : {}) });
+      return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(slower ? { meaning: slower } : {}) }, schedule, { ...(cardLines.length ? { cardLines: withoutEstimates(cardLines) } : {}), ...(branchShared.length ? { branchShared } : {}) });
     }));
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
