@@ -38,7 +38,7 @@ function SummaryPage({ onFull }: { onFull: (hash: string) => void }) {
   // CIV-1446: every route page, loaded or not (a route held back, an unknown route), leads back to the agency's page.
   const toAgency = <LiveBackLink agencyName={agencyName} href={liveAgencyPath(agency)} />;
   if (state.kind === 'loading') return <LiveReportShell above={toAgency} loadingTitle={title} />;
-  if (state.kind === 'error') return <LiveReportShell above={toAgency} loadingTitle={title} failed={{ words: state.reason, onRetry: state.retry }} />;
+  if (state.kind === 'error') return <LiveReportShell above={toAgency} loadingTitle={title} failed={{ title, action: back, onRetry: state.retry }} />;
   const data = state.data;
   if (data.status !== 'ready') {
     return <LiveReportShell above={toAgency} empty={{ title, body: data.status === 'no_analysis' ? devOnly(data.reason) : data.status === 'unknown_route' ? liveNoRoute(route, agencyName) : data.reason, action: back }} />;

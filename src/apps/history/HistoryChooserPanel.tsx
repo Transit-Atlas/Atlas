@@ -46,7 +46,7 @@ export function HistoryChooserPanel({ chooserFrameClassName, frameStyle, history
               )}
               {/* CIV-6163 (Ryan picked 1): the shared page load look, with its Retry button. */}
               {(historyData === null || historyLoadFailed) && (
-                <PageLoadState state={historyData === null ? 'loading' : 'error'} what="history" failed={`${HISTORY_LOAD_FAILED} ${RETRY_HINT}`} onRetry={loadHistoryConfig} />
+                <PageLoadState state={historyData === null ? 'loading' : 'error'} what="history" place="panel" failed={`${HISTORY_LOAD_FAILED} ${RETRY_HINT}`} onRetry={loadHistoryConfig} />
               )}
               {historyData !== null && !historyLoadFailed && agenciesByRegion.length === 0 && (
                 <PanelEmpty>{NO_AGENCIES_MATCH}</PanelEmpty>

@@ -25,7 +25,7 @@ export default function InternalResearchPage() {
     <DocsPageLayout width="wide">
       <PageTitle>{C.title}</PageTitle>
       <p className={PAGE_LEAD}>{C.lead}</p>
-      {state === 'loading' ? <PageLoadState state="loading" what="research" onRetry={retry} />
+      {state === 'loading' ? <PageLoadState state="loading" what="research" loading={C.loading} onRetry={retry} />
         : data == null ? <PageLoadState state="error" what="research" failed={C.unavailable} onRetry={retry} />
           : (
             <>

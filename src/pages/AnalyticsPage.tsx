@@ -285,7 +285,7 @@ export default function AnalyticsPage() {
       <PageTitle>{C.title}</PageTitle>
       {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.intro(ANALYTICS_MAIN_DAYS)}</p>
-      {data == null ? <PageLoadState state="loading" what="analytics" onRetry={load.retry} />
+      {data == null ? <PageLoadState state="loading" what="analytics" loading={C.loading} onRetry={load.retry} />
         : !w ? <PageLoadState state="error" what="analytics" failed={!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable} onRetry={load.retry} />
           : (
             <>

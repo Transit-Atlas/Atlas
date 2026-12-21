@@ -105,7 +105,7 @@ export default function BuildStatsPage() {
       <PageTitle>{C.title}</PageTitle>
       {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.lead(first)}</p>
-      {data === null ? <PageLoadState state="loading" what="the saved figures" onRetry={load.retry} />
+      {data === null ? <PageLoadState state="loading" what="the saved figures" loading={C.loading} onRetry={load.retry} />
         : !data ? <PageLoadState state="error" what="the saved figures" failed={C.unavailable} onRetry={load.retry} />
           : (
             <>

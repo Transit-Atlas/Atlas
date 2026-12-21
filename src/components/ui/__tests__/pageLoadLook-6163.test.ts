@@ -35,6 +35,21 @@ describe('one page load look with Retry (CIV-6163)', () => {
     expect(read('src/apps/live/LiveReportShell.tsx')).not.toMatch(/loadingText\(/);
   });
 
+  // The 2026-12-21 critic: each page keeps the loading words it had (Ryan's option 1 changed the look, not the words), History's
+  // panel keeps its padding and spinner, and a Live failure keeps its title and links and names the page, never a local server.
+  it('pages with their own loading words pass them on', () => {
+    for (const p of ['src/pages/BuildStatsPage.tsx', 'src/pages/AnalyticsPage.tsx', 'src/pages/InternalResearchPage.tsx', 'src/pages/mcp/McpCalls.tsx', 'src/pages/mcp/McpLinksTable.tsx', 'src/pages/McpQuestionsPage.tsx']) {
+      expect(read(p), p).toMatch(/<PageLoadState state="loading"[^>]* loading=\{|state=\{\w+\.state[^}]*\} what="[^"]+" loading=\{/);
+    }
+  });
+
+  it('History\'s list sits in its panel; Live\'s failure keeps its frame and names the page', () => {
+    expect(read('src/apps/history/HistoryChooserPanel.tsx')).toMatch(/place="panel"/);
+    const shell = read('src/apps/live/LiveReportShell.tsx');
+    expect(shell).toMatch(/<EmptyPage title=\{failed\.title\} block=\{<PageLoadState state="error"[^>]*failed=\{loadErrorText\(loadingTitle\)\}/);
+    expect(shell).not.toMatch(/LIVE_API_NO_ANSWER/);
+  });
+
   it('every failed load PageLoadState shows can be retried: useFetchJson and the Live reads carry a retry', () => {
     expect(read('src/hooks/useFetchJson.ts')).toMatch(/retry/);
     expect(read('src/hooks/useLiveDashboard.ts')).toMatch(/kind: 'error'; reason: string; retry: \(\) => void/);

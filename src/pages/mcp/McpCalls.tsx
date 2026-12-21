@@ -94,7 +94,7 @@ export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days }: { in
   const [view, setView] = useState<'app' | 'version'>('app');
   const [allVersions, setAllVersions] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);
-  if (load.state === 'loading') return <PageLoadState state="loading" what="calls" onRetry={load.retry} />;
+  if (load.state === 'loading') return <PageLoadState state="loading" what="calls" loading={C.testers.loading} onRetry={load.retry} />;
   const res = load.data;
   if (!res || (!res.hosted && !res.local)) return <PageLoadState state="error" what="calls" failed={CL.unavailable} onRetry={load.retry} />;
   const groups = [...(res.hosted ?? []), ...(hostedOnly ? [] : res.local ?? [])].filter(g => included(include, g.tags));

@@ -59,7 +59,7 @@ export default function McpQuestionsPage() {
       <section className="mt-10" aria-labelledby="mcp-questions-external">
         <SectionTitle id="mcp-questions-external">{C.questions.externalHeading}</SectionTitle>
         <p className={PARAGRAPH}>{C.pages.externalQuestionsIntro}</p>
-        {external.state !== 'ready' || !external.data ? <PageLoadState state={external.state === 'loading' ? 'loading' : 'error'} what="questions" failed={C.testers.unavailable} onRetry={external.retry} />
+        {external.state !== 'ready' || !external.data ? <PageLoadState state={external.state === 'loading' ? 'loading' : 'error'} what="questions" loading={C.testers.loading} failed={C.testers.unavailable} onRetry={external.retry} />
           : !externalAll.length ? <p className={PARAGRAPH}>{C.pages.externalQuestionsNone}</p>
           : externalRows.length ? <ExternalQuestionsTable rows={externalRows} />
           : <p className={PARAGRAPH}>{NO_SEARCH_MATCHES}</p>}

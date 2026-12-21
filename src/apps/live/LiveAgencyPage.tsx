@@ -198,7 +198,7 @@ export default function LiveAgencyPage() {
   const name = agencyTitle;
   const back = FEATURES.live ? <ArrowLink href={LIVE_PATH}>{OPEN_LIVE_LABEL}</ArrowLink> : null;
   if (state.kind === 'loading') return <LiveReportShell loadingTitle={agencyName} />;
-  if (state.kind === 'error') return <LiveReportShell loadingTitle={agencyName} failed={{ words: state.reason, onRetry: state.retry }} />;
+  if (state.kind === 'error') return <LiveReportShell loadingTitle={agencyName} failed={{ title: name, action: back, onRetry: state.retry }} />;
   if (state.data.status !== 'ready') {
     const reason = state.data.status === 'no_analysis' ? devOnly(state.data.reason) : state.data.status === 'unknown_agency' ? liveNoAgencyAnalysis(agencyName, liveRecordingDays(agency)) : (state.data as { reason: string }).reason;
     return <LiveReportShell empty={{ title: name, body: reason, action: back }} />;
