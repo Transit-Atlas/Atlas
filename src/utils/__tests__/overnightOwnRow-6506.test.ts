@@ -25,6 +25,10 @@ describe('overnight rows for a destination with its own buses at the stop (CIV-6
     const rows = build('overnight').flatMap(r => r.branches.map(b => [b.headsign, plain(b.tripsText)]));
     expect(rows).toEqual([['Steeles', '23 trips from 2–6 AM'], ['Eglinton', '8 trips from 2–6 AM']]);
   });
+  it('Eglinton has no night figure of its own there, so it reads its trips, never Steeles\' every 15', () => {
+    const rows = build('overnight').flatMap(r => r.branches.map(b => [b.headsign, b.rowHeadway, b.overnightCard ?? false]));
+    expect(rows).toEqual([['Steeles', 15, true], ['Eglinton', null, false]]);
+  });
   it('lists no destination whose buses only arrive here (Queens Quay)', () => {
     expect(build('overnight').flatMap(r => r.branches.map(b => b.headsign))).not.toContain('Queens Quay');
   });
