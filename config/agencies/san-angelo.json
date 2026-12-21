@@ -20,8 +20,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-5864/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -55,10 +55,10 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "e16fef6ad26079fb",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270113-602106cec50435f4",
-  "lastFeedContentKey": "d1e7deff2bc1336f",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastRawArchiveKey": "20270120-3d26c0c74d4cc359",
+  "lastFeedContentKey": "c6bf5457ea84702b",
   "lastTimetableKey": "81b868357218e8d2",
   "timetableChangedAt": "20261208",
   "noFeedEndRolling": true,
@@ -73,5 +73,6 @@
   "lastProcessConfigKey": "a7e1a3056da245ab",
   "cities": [
     "San Angelo, Texas"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

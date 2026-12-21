@@ -16,8 +16,8 @@
   "ntdId": "90006",
   "feedUrl": "https://developer.scmetro.org/gtfs.zip",
   "lastFeedExpiry": "20270224",
-  "lastFeedVersion": "S1000117-merged-S1000119",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedVersion": "S1000119",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Santa Cruz, California",
     "Watsonville, California",
@@ -48,7 +48,7 @@
     "Pasatiempo, California",
     "Cupertino, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270224",
@@ -62,9 +62,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 124,
+      "featureCount": 114,
       "feedExpiry": "20270224",
-      "routeCount": 47,
+      "routeCount": 25,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -79,13 +79,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://developer.scmetro.org/gtfs.zip",
   "lastPeekedExpiry": "20270224",
-  "lastServiceWeek": "b0de8b35ed3c9e56",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20260910",
-  "lastTimetableKey": "1956dde6f812b540",
-  "timetableChangedAt": "20261208",
-  "lastRawArchiveKey": "20270224-c85839c6c15014d9",
-  "lastFeedContentKey": "0a4c2ee9fc338086",
+  "lastServiceWeek": "0215af40ff20c37b",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261217",
+  "lastTimetableKey": "3e13f3a73c69a71c",
+  "timetableChangedAt": "20261221",
+  "lastRawArchiveKey": "20270224-38b3066e22432c09",
+  "lastFeedContentKey": "36cc3781f5867ee2",
   "dataLicense": {
     "url": "https://developer.scmetro.org/",
     "attribution": "required",
@@ -93,5 +93,6 @@
     "checkedOn": "2026-12-09"
   },
   "lastProcessConfigKey": "b3bcd1c8e459daf4",
-  "nextResumeDate": "20270104"
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

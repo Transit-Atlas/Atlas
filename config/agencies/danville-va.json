@@ -142,7 +142,7 @@
   ],
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/danville-va-us/danville-va-us--flex-v2.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
@@ -174,12 +174,12 @@
   "lastPeekedExpiry": "20270401",
   "lastFeedStart": "20261001",
   "lastFeedVersion": "UTC: 06-Oct-2026 15:28",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "03243a5cd410b164",
+  "lastServiceWeek": "b0dabfac4148144c",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "6bdbbefb0594a5ed",
   "timetableChangedAt": "20261128",
@@ -187,5 +187,6 @@
   "nextResumeDate": "20270113",
   "cities": [
     "Danville, Virginia"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

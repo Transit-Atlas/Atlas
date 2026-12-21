@@ -18,7 +18,7 @@
   "lastFeedExpiry": "20270103",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-726/latest.zip",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Oshawa, Ontario",
     "Whitby, Ontario",
@@ -34,7 +34,7 @@
     "Newmarket, Ontario",
     "Barrie, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -47,9 +47,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 2,
       "routeHeadwayMismatches": 0,
-      "featureCount": 209,
+      "featureCount": 203,
       "feedExpiry": "20270103",
-      "routeCount": 38,
+      "routeCount": 36,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -65,7 +65,7 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "66c0d713bf28470a",
+  "lastServiceWeek": "75308319bae03faf",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261130",
   "lastRawArchiveKey": "20270103-536b2ac65f0054bd",
@@ -78,5 +78,6 @@
     "name": "Region of Durham Open Data Licence v.1.0",
     "checkedOn": "2026-12-12"
   },
-  "lastProcessConfigKey": "71069ca7eda00a1d"
+  "lastProcessConfigKey": "71069ca7eda00a1d",
+  "historyWaiting": "holiday"
 }

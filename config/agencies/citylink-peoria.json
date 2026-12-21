@@ -19,7 +19,7 @@
   "ntdId": "50056",
   "lastFeedExpiry": "20271206",
   "lastFeedVersion": "20261201",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Peoria, Illinois",
     "East Peoria, Illinois",
@@ -32,7 +32,7 @@
     "Washington, Illinois",
     "North Peoria, Illinois"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271206",
@@ -65,12 +65,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "21019d49c303c65c",
+  "lastServiceWeek": "fda28e4f04066750",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261206",
   "lastTimetableKey": "f4b1a9a971d45d9d",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20271206-0151268177da6f30",
   "lastFeedContentKey": "d5c988098c9c8570",
-  "lastProcessConfigKey": "caf7ee618688a0fc"
+  "lastProcessConfigKey": "caf7ee618688a0fc",
+  "historyWaiting": "holiday"
 }

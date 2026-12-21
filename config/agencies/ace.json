@@ -19,7 +19,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2684/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20261102",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://acerail.com/",
   "dataLicense": {
     "url": "https://511.org/sites/default/files/pdfs/511_Data_Agreement_Final.pdf",
@@ -39,7 +39,7 @@
     "Milpitas, California",
     "Manteca, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -70,12 +70,13 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "a0cece85545f021b",
+  "lastServiceWeek": "e0736164dc83ead8",
   "feedObtainedAt": "20261109",
   "lastFeedStart": "20250101",
-  "lastRawArchiveKey": "20271231-2ab27930a69218f9",
+  "lastRawArchiveKey": "20271231-78e7e170b79710b7",
   "lastFeedContentKey": "c3337f93ec4822f5",
   "lastTimetableKey": "009f63d464657d61",
   "timetableChangedAt": "20261109",
-  "lastProcessConfigKey": "45484405b37e5c29"
+  "lastProcessConfigKey": "45484405b37e5c29",
+  "historyWaiting": "holiday"
 }

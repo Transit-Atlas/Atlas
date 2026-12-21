@@ -13,10 +13,10 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-5780/latest.zip",
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "08012026Augusta",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270130-52c0d28a2eef7189",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -46,12 +46,13 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastServiceWeek": "bcf1ed9db4941d48",
+  "lastServiceWeek": "b8ae6db8e4bd22d4",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261024",
   "lastProcessConfigKey": "ffafa5ca17b3b24f",
   "cities": [
     "Augusta, Georgia",
     "Martinez, Georgia"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

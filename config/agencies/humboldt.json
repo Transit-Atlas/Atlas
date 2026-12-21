@@ -20,8 +20,8 @@
   "lastFeedExpiry": "20270630",
   "lastFeedVersion": "UTC: 30-Nov-2026 17:23",
   "referenceDateFromRunDate": true,
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -34,9 +34,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 91,
+      "featureCount": 70,
       "feedExpiry": "20270630",
-      "routeCount": 13,
+      "routeCount": 12,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -52,7 +52,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://hta.optibus.co/public_api/v1/feeds/gtfs",
   "lastPeekedExpiry": "20270630",
-  "lastServiceWeek": "e25f0103514d8076",
+  "lastServiceWeek": "ad1da09bb8f09842",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261116",
   "lastTimetableKey": "09bc5388b2a4e495",
@@ -89,5 +89,38 @@
     "Trinidad, California",
     "Ukiah, California",
     "Willow Creek, California"
-  ]
+  ],
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/humboldt/20270630-0375fc55ba3de060.zip",
+    "weekStart": "20261221",
+    "counts": {
+      "stops": 323,
+      "stopPoints": 339,
+      "routes": 12,
+      "lines": 12,
+      "stopsServed": {
+        "Weekday": 255,
+        "Saturday": 139
+      },
+      "departures": {
+        "Weekday": 124,
+        "Saturday": 56
+      }
+    },
+    "forCounts": {
+      "stops": 323,
+      "stopPoints": 339,
+      "routes": 12,
+      "lines": 12,
+      "stopsServed": {
+        "Weekday": 255,
+        "Saturday": 139
+      },
+      "departures": {
+        "Weekday": 124,
+        "Saturday": 56
+      }
+    }
+  },
+  "historyWaiting": "holiday"
 }

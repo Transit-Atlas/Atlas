@@ -21,7 +21,7 @@
   "noFeedEnd": true,
   "noFeedEndFor": "20351004",
   "lastFeedVersion": "1.0",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Jefferson City, Missouri",
     "Columbia, Missouri"
@@ -45,7 +45,7 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20351004",
@@ -57,11 +57,11 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "cc98e285ac538b14",
-  "feedObtainedAt": "20261102",
+  "lastServiceWeek": "c755d65fb7c75c0d",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20221130",
-  "lastRawArchiveKey": "20351004-593b8ad75eac64cb",
-  "lastFeedContentKey": "3f8cd6b2e89c035a",
+  "lastRawArchiveKey": "20351004-64ce6559f6465f57",
+  "lastFeedContentKey": "c7b0f005a7c4b1a6",
   "lastTimetableKey": "a9401d43ab31578a",
   "timetableChangedAt": "20261102",
   "exceptionNotes": {
@@ -71,5 +71,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "100b01da21085e36"
+  "lastProcessConfigKey": "100b01da21085e36",
+  "historyWaiting": "holiday"
 }

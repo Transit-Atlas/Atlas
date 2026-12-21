@@ -13,7 +13,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-553/latest.zip",
   "lastFeedExpiry": "20270109",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Hartford, Connecticut",
     "New Haven, Connecticut",
@@ -88,7 +88,7 @@
     "East Norwalk, Connecticut",
     "Cranston, Rhode Island"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -121,7 +121,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "05de0a124a86b050",
+  "lastServiceWeek": "a39591df767921ba",
   "feedObtainedAt": "20261019",
   "lastFeedStart": "20260830",
   "dataLicense": {
@@ -140,5 +140,8 @@
       "date": "2026-12-05"
     }
   },
-  "lastProcessConfigKey": "267e7ed999ba2c75"
+  "lastProcessConfigKey": "267e7ed999ba2c75",
+  "lastRawArchiveKey": "20270109-90abd4b2002498be",
+  "lastFeedContentKey": "1716ca0dee85b4e6",
+  "historyWaiting": "holiday"
 }

@@ -19,7 +19,7 @@
   "ntdId": "60051",
   "lastFeedExpiry": "20270117",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Corpus Christi, Texas",
     "Robstown, Texas",
@@ -28,8 +28,8 @@
     "Gregory, Texas"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270117-b6ebe5ce444f094e",
-  "lastFeedCheckAt": "20261215",
+  "lastRawArchiveKey": "20270117-3a0ad3ac72153fa7",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270117",
@@ -59,17 +59,18 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastFeedStart": "20261214",
-  "lastServiceWeek": "303a3057741935ae",
-  "feedObtainedAt": "20261214",
-  "lastFeedContentKey": "aa1da35118814370",
+  "lastFeedStart": "20261221",
+  "lastServiceWeek": "59eb61540e5e5d34",
+  "feedObtainedAt": "20261221",
+  "lastFeedContentKey": "45a93af11954a007",
   "dataLicense": {
     "url": "https://www.ccrta.org/knowledge/gtfs-feed",
     "attribution": "required",
     "name": "CC BY 4.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "a223510a8cea4bdd",
-  "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "456bc6d3a9959f1e"
+  "lastTimetableKey": "d9bfeb8a4e867f07",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "456bc6d3a9959f1e",
+  "historyWaiting": "holiday"
 }

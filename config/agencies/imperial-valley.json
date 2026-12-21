@@ -17,12 +17,12 @@
   ],
   "feedUrl": "https://schedule.ivtransit.com/gtfs/data.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-5547/latest.zip",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "2026-12-03",
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20271231-3650d5dc9e78a4b1",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -54,7 +54,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://schedule.ivtransit.com/gtfs/data.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "855b710abb656c21",
+  "lastServiceWeek": "177297a0d37a00b4",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20260101",
   "lastFeedContentKey": "bd54e7b8b4e25b3e",
@@ -77,5 +77,6 @@
     "Holtville, California",
     "Westmorland, California",
     "Seeley, California"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

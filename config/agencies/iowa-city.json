@@ -10,7 +10,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-559/latest.zip",
   "lastFeedExpiry": "20270401",
   "lastFeedVersion": "UTC: 17-Sep-2026 13:46",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Iowa",
   "ntdId": "70018",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-559/latest.zip",
@@ -24,7 +24,7 @@
     "Iowa City, Iowa",
     "University Heights, Iowa"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
@@ -55,10 +55,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-559/latest.zip",
   "lastPeekedExpiry": "20270401",
-  "lastServiceWeek": "448bcaf24a596817",
+  "lastServiceWeek": "fdba1255d1f3079b",
   "feedObtainedAt": "20260917",
   "lastFeedStart": "20260917",
   "lastTimetableKey": "d63ad765f0aa92a7",
   "timetableChangedAt": "20260917",
-  "lastProcessConfigKey": "9e4e5032be023274"
+  "lastProcessConfigKey": "9e4e5032be023274",
+  "lastRawArchiveKey": "20270401-e6b50048faba919e",
+  "lastFeedContentKey": "5eedfd2b9913277d",
+  "historyWaiting": "holiday"
 }

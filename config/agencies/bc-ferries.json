@@ -16,7 +16,7 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-690/latest.zip",
   "timezone": "America/Los_Angeles",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270506",
@@ -45,7 +45,7 @@
   },
   "lastFeedExpiry": "20270506",
   "lastFeedVersion": "UTC: 26-Nov-2026 18:27",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
@@ -53,7 +53,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-690/latest.zip",
   "lastPeekedExpiry": "20270506",
-  "lastServiceWeek": "26329b8eecd5c63d",
+  "lastServiceWeek": "5dc40dfdee4ea6c5",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261126",
   "lastRawArchiveKey": "20270331-c314c34d7e020c49",
@@ -86,5 +86,6 @@
     "West Vancouver, British Columbia",
     "Saanich, British Columbia",
     "Downtown Vancouver, British Columbia"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

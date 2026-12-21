@@ -17,11 +17,11 @@
     -118.24
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-1210/latest.zip",
-  "lastFeedExpiry": "20281211",
-  "lastFeedVersion": "30-5-20-2026 El Sereno Tripper,47-7/9/2026 Changes,45-CE 142 and 438B changes,183-Downtown DASH eff 7-11-2026",
+  "lastFeedExpiry": "20271231",
+  "lastFeedVersion": "45-12-16-2026 142 Schedule Changes,30-5-20-2026 El Sereno Tripper,47-7/9/2026 Changes,183-Downtown DASH eff 7-11-2026",
   "region": "California",
   "ntdId": "90147",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Los Angeles, California",
     "East Los Angeles, California",
@@ -80,10 +80,10 @@
     "Canoga Park, California",
     "Gardena, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20991231",
+  "expiredFeedCheckExpiry": "20271231",
   "timezone": "America/Los_Angeles",
   "headsignFromLastStop": true,
   "exceptionNotes": {
@@ -91,11 +91,6 @@
       "reason": "Headsigns are only a direction (\"Southbound\"), so cards read \"to Southbound\"; they read the last stop instead (Ryan picked 1, 2026-12-05).",
       "issue": "https://linear.app/civic-minds/issue/CIV-4020",
       "date": "2026-12-05"
-    },
-    "noFeedEnd": {
-      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
-      "issue": "CIV-3115",
-      "date": "2026-12-11"
     }
   },
   "lastFeedSourceKind": "configured",
@@ -112,7 +107,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 226,
-      "feedExpiry": "20281220",
+      "feedExpiry": "20271231",
       "routeCount": 52,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -125,14 +120,14 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "51bdd534552d2cce",
-  "feedObtainedAt": "20261214",
+  "lastPeekedExpiry": "20271231",
+  "lastServiceWeek": "d6a72bfc2f6a6698",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20260519",
-  "lastRawArchiveKey": "unknown-df4ec8a83e191ca0",
-  "lastFeedContentKey": "6641ea3fee06eaca",
-  "noFeedEnd": true,
-  "lastTimetableKey": "84a09c45866d86ac",
-  "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "d90654fc3852673a"
+  "lastRawArchiveKey": "20271231-878c12ae58c76bf7",
+  "lastFeedContentKey": "71f5a3da7707e7b9",
+  "lastTimetableKey": "9b1fe0e12c6988e1",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "d90654fc3852673a",
+  "historyWaiting": "holiday"
 }

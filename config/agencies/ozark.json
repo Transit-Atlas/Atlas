@@ -19,7 +19,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://passio3.com/ozark/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -44,19 +44,19 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270113-02233c54e6fc96f7",
-  "lastFeedContentKey": "79bfec605f21adbf",
+  "lastRawArchiveKey": "20270120-1cb57522a04a6a0e",
+  "lastFeedContentKey": "8f93b03df0dccec3",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261213",
+  "lastFeedStart": "20261220",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "a951f0a23460f047",
-  "feedObtainedAt": "20261214",
+  "feedObtainedAt": "20261221",
   "lastTimetableKey": "a1510b65657769ac",
   "timetableChangedAt": "20261211",
   "noFeedEndRolling": true,
@@ -74,5 +74,6 @@
     "Rogers, Arkansas",
     "Springdale, Arkansas",
     "Fayetteville, Arkansas"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

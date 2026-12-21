@@ -26,13 +26,13 @@
   "timezone": "America/Vancouver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=22",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270424",
   "feedQuality": {
     "status": "review",
-    "score": 94,
+    "score": 93,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
@@ -41,9 +41,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 72,
+      "featureCount": 58,
       "feedExpiry": "20270424",
-      "routeCount": 18,
+      "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
@@ -51,21 +51,21 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270424-5099eb43198d894d",
-  "lastFeedContentKey": "58d04df359cd3d4e",
+  "lastRawArchiveKey": "20270424-58bf26ed77b9b798",
+  "lastFeedContentKey": "4cd62e7fc53972dc",
   "lastFeedExpiry": "20270424",
   "lastPeekedExpiry": "20270424",
-  "lastFeedStart": "20261212",
-  "lastFeedVersion": "202612140/20261213 21:00:00/20261214 04:00:00",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedStart": "20261219",
+  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4069e3c3c0bedb6e",
-  "feedObtainedAt": "20261214",
-  "lastTimetableKey": "b762af22e1521645",
-  "timetableChangedAt": "20261208",
+  "lastServiceWeek": "394706d2761671f9",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "4f9b0c44dc756834",
+  "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "f0e9147b70901174",
   "cities": [
     "Prince George, British Columbia",
@@ -80,5 +80,7 @@
     "Nautley (Fort Fraser) 1, British Columbia",
     "Palling 1, British Columbia",
     "Stellaquo (Stella) 1, British Columbia"
-  ]
+  ],
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

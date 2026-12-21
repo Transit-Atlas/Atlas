@@ -26,7 +26,7 @@
   "parentAgency": "mta-new-york",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "20261009",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Queens, New York",
     "The Bronx, New York",
@@ -48,7 +48,7 @@
     "Forest Hills, New York",
     "Jackson Heights, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -79,9 +79,12 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "11313580c137ee2d",
+  "lastServiceWeek": "24cd0cf710c696a4",
   "lastFeedStart": "20261012",
   "lastTimetableKey": "3bde4dd6fb65918d",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "5f4bdf799c08980d"
+  "lastProcessConfigKey": "5f4bdf799c08980d",
+  "lastRawArchiveKey": "20270102-c0e41b1c74bc7171",
+  "lastFeedContentKey": "2900cab2dcd38104",
+  "historyWaiting": "holiday"
 }

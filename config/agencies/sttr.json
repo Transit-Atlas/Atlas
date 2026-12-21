@@ -18,7 +18,7 @@
   "timezone": "America/Montreal",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.donneesquebec.ca/recherche/dataset/a2d3c9de-4045-41e3-b2ea-5bb64bd8c50f/resource/71d94f75-5a36-4789-b581-a21d49dcd5f5/download/gtfs_sttr_aut26_v2.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261226",
@@ -47,17 +47,18 @@
   "lastPeekedExpiry": "20261226",
   "lastFeedStart": "20260809",
   "lastFeedVersion": "AUT26_V2",
-  "lastRefreshedAt": "2026-11-27",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "2c0e52c384be960a",
+  "lastServiceWeek": "4b50b048755458b4",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "657704d425f08c16",
   "timetableChangedAt": "20261127",
   "lastProcessConfigKey": "8ce91d3a014426b0",
   "cities": [
     "Trois-Rivières, Quebec"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

@@ -19,7 +19,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-220/latest.zip",
   "lastFeedExpiry": "20270502",
   "lastFeedVersion": "Updated: Sep 23, 2026, 3:18 PM",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Banning, California",
     "Cabazon, California",
@@ -27,7 +27,7 @@
     "Yucaipa, California",
     "Hemet, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270502",
@@ -58,10 +58,13 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270502",
-  "lastServiceWeek": "d3091249ab785ccb",
+  "lastServiceWeek": "4d5a3afec33fa9a7",
   "feedObtainedAt": "20260923",
   "lastFeedStart": "20260914",
   "lastTimetableKey": "fd4819463dc37c82",
   "timetableChangedAt": "20260923",
-  "lastProcessConfigKey": "ec673eb686f7cdb6"
+  "lastProcessConfigKey": "ec673eb686f7cdb6",
+  "lastRawArchiveKey": "20270502-eea9cbeb5da3d9f1",
+  "lastFeedContentKey": "75f33cb26ffce66b",
+  "historyWaiting": "holiday"
 }

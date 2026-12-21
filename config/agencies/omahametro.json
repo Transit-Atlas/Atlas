@@ -12,7 +12,7 @@
   "lastFeedVersion": "OMAHA_2612 V1",
   "region": "Nebraska",
   "ntdId": "70002",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Omaha, Nebraska",
     "Council Bluffs, Iowa",
@@ -22,7 +22,7 @@
     "Carter Lake, Iowa",
     "Bellevue, Nebraska"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270313",
@@ -55,9 +55,10 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.ometro.com/wp-content/uploads/GTFSRT/google_transit.zip",
   "lastPeekedExpiry": "20270313",
-  "lastServiceWeek": "a4c4fec02aacee13",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261018",
-  "lastRawArchiveKey": "20270313-27605477bd772bf4",
-  "lastProcessConfigKey": "899db5af114ae4c9"
+  "lastServiceWeek": "928cd47ae4259af4",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20270313-a40a7b59d00dadce",
+  "lastProcessConfigKey": "899db5af114ae4c9",
+  "historyWaiting": "holiday"
 }

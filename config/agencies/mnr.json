@@ -27,7 +27,7 @@
   "preprocess": "mnr-bus-pairs",
   "lastFeedExpiry": "20270522",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "The Bronx, New York",
     "Norwalk, Connecticut",
@@ -112,7 +112,7 @@
     "City of Milford (balance), Connecticut",
     "Hamden, Connecticut"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270522",
@@ -145,9 +145,9 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270522",
-  "lastServiceWeek": "b144eb56cb36849d",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261211",
+  "lastServiceWeek": "f5c12ff14b310bd2",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261217",
   "branchReadCorrections": [
     {
       "routeShortName": "id:2",
@@ -166,9 +166,10 @@
       "reason": "Harlem Line outbound: Southeast to Wassaic runs every two hours at midday (10:17, 12:18, 14:16); its trains skip different stops, so the branch was never read and the route showed the trunk's 61."
     }
   ],
-  "lastRawArchiveKey": "20270522-b2b489fa67696368",
-  "lastFeedContentKey": "0ed64bea962d0161",
-  "lastTimetableKey": "20f6f3d980d986d5",
-  "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "59d97a8c2ab22af3"
+  "lastRawArchiveKey": "20270522-5619cd305a6aeb18",
+  "lastFeedContentKey": "da1f645cd2cf28fb",
+  "lastTimetableKey": "edecb4affaf31e4f",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "59d97a8c2ab22af3",
+  "historyWaiting": "holiday"
 }

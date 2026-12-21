@@ -15,7 +15,7 @@
   "lastFeedVersion": "2026.10",
   "region": "California",
   "ntdId": "90148",
-  "lastRefreshedAt": "2026-11-29",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://vvta.org/",
   "cities": [
     "Victorville, California",
@@ -41,7 +41,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270102-cbdd2274398b8758",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -73,7 +73,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://api.transloc.com/gtfs/vvta.zip",
   "lastPeekedExpiry": "20270102",
-  "lastServiceWeek": "faad8a4c315f5c09",
+  "lastServiceWeek": "412613dd6b1c9575",
   "feedObtainedAt": "20261129",
   "lastFeedStart": "20261129",
   "lastFeedContentKey": "19f0d7e291653fd5",
@@ -85,5 +85,6 @@
     "name": "Attribution 3.0 Unported",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "720d88eec07ea285"
+  "lastProcessConfigKey": "720d88eec07ea285",
+  "historyWaiting": "holiday"
 }

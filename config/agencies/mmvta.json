@@ -56,8 +56,8 @@
   },
   "lastFeedExpiry": "20270117",
   "lastFeedVersion": "20261210",
-  "lastRefreshedAt": "2026-12-15",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270117",
@@ -69,7 +69,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mmvta.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "lastPeekedExpiry": "20270117",
-  "lastServiceWeek": "a6dd1624e0b9f15f",
+  "lastServiceWeek": "bc72d6a145f803df",
   "feedObtainedAt": "20261215",
   "lastFeedStart": "20261214",
   "lastTimetableKey": "b003d9c8a35e1ebb",
@@ -81,5 +81,6 @@
     "attribution": "none",
     "checkedOn": "2026-12-10"
   },
-  "lastProcessConfigKey": "0819cdab4b196150"
+  "lastProcessConfigKey": "0819cdab4b196150",
+  "historyWaiting": "holiday"
 }

@@ -25,7 +25,7 @@
     "Williamston, Michigan",
     "Webberville, Michigan"
   ],
-  "lastFeedCheckAt": "20261220",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270117",
@@ -46,10 +46,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/Detroit",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -86,5 +87,8 @@
   },
   "lastProcessConfigKey": "7cbf5459363d3200",
   "lastRawArchiveKey": "20270117-2aadd2c3f567fa4d",
-  "lastFeedContentKey": "6ffc05d2ae651fbb"
+  "lastFeedContentKey": "6ffc05d2ae651fbb",
+  "refusedFeedSha256": "27228bf5df93fb9820f72fb19ba795a3c37236b53f70584f23e75b3f05544808",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "6385c235b1ec6b69"
 }

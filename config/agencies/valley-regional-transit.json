@@ -19,7 +19,7 @@
   "lastFeedVersion": "508",
   "region": "Idaho",
   "ntdId": "00011",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Boise, Idaho",
     "Nampa, Idaho",
@@ -27,7 +27,7 @@
     "Garden City, Idaho",
     "Caldwell, Idaho"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271214",
@@ -58,12 +58,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "7546e1103a36281b",
+  "lastServiceWeek": "8b1629ab34191c02",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20260608",
   "lastTimetableKey": "ebc982807206b826",
   "timetableChangedAt": "20261214",
   "lastRawArchiveKey": "20271214-6ca9a137b07cfda5",
   "lastFeedContentKey": "e2bd131ce9cb8fec",
-  "lastProcessConfigKey": "9023aad9f1ab4911"
+  "lastProcessConfigKey": "9023aad9f1ab4911",
+  "historyWaiting": "holiday"
 }

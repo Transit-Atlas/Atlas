@@ -20,7 +20,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 20177). Dry run: 77 routes, schedule to 20270701.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://cmscdn.trailways.com/gtfs/trailways_gtfs.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270701",
@@ -41,7 +41,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-15",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270701-9813d86d48530fd7",
   "lastFeedContentKey": "a005da8d241b104b",
@@ -50,7 +51,7 @@
   "lastFeedStart": "20261001",
   "lastFeedVersion": "20261209-0930",
   "lastRefreshedAt": "2026-12-15",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -59,5 +60,8 @@
   "lastTimetableKey": "874bee26b89fa381",
   "timetableChangedAt": "20261211",
   "lastProcessConfigKey": "0bbb76eaae754426",
-  "nextResumeDate": "20261222"
+  "nextResumeDate": "20261222",
+  "refusedFeedSha256": "fd249d9189e40b7471d2297e6caae4cfab68b4c653c685af4feada756e930e57",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "590a399c62be7008"
 }

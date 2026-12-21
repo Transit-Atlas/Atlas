@@ -18,10 +18,10 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-994/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20301231",
+  "expiredFeedCheckExpiry": "20270103",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -32,7 +32,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 17,
-      "feedExpiry": "20301231",
+      "feedExpiry": "20270103",
       "routeCount": 7,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -41,30 +41,22 @@
     },
     "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20301231-6b42a36fe0c2f012",
-  "lastFeedContentKey": "0637a0cf7ebc2408",
-  "lastFeedExpiry": "20301231",
-  "noFeedEnd": true,
+  "lastRawArchiveKey": "20270103-1e198152fdabaa8c",
+  "lastFeedContentKey": "f2e1c15126e19bef",
+  "lastFeedExpiry": "20270103",
   "noFeedEndFor": "20301231",
-  "lastPeekedExpiry": "20301231",
+  "lastPeekedExpiry": "20270103",
   "lastFeedStart": "20251231",
-  "lastFeedVersion": "New Import File",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedVersion": "Holiday,Holiday Schedule,New Import File,New Import File,New Import File",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4e7c77d08c102182",
-  "feedObtainedAt": "20261211",
-  "lastTimetableKey": "ec8c862c1185210f",
-  "timetableChangedAt": "20261127",
-  "exceptionNotes": {
-    "noFeedEnd": {
-      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
-      "issue": "CIV-3115",
-      "date": "2026-12-11"
-    }
-  },
+  "lastServiceWeek": "a2326968da62602b",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "888a6276e804f2ca",
+  "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "46903678c60af2be",
   "cities": [
     "Commerce, California",
@@ -76,5 +68,6 @@
     "Montebello, California",
     "Pico Rivera, California",
     "Monterey Park, California"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

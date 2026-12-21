@@ -17,7 +17,7 @@
   "lastFeedVersion": null,
   "region": "Tennessee",
   "ntdId": "40004",
-  "lastRefreshedAt": "2026-12-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Nashville, Tennessee",
     "Berry Hill, Tennessee",
@@ -33,7 +33,7 @@
     "Smyrna, Tennessee",
     "Franklin, Tennessee"
   ],
-  "lastFeedCheckAt": "20261216",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270703",
@@ -50,7 +50,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 206,
+      "featureCount": 194,
       "feedExpiry": "20270703",
       "routeCount": 37,
       "problemShapes": 0,
@@ -64,7 +64,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "65d6e56454716117",
+  "lastServiceWeek": "d7074a417fbd63b4",
   "feedObtainedAt": "20261216",
   "lastFeedStart": "20261004",
   "lastRawArchiveKey": "20270703-80b67b1b52a26dc9",
@@ -83,5 +83,6 @@
     }
   ],
   "lastProcessConfigKey": "d5b000393252f6be",
-  "nextResumeDate": "20270103"
+  "nextResumeDate": "20270103",
+  "historyWaiting": "holiday"
 }

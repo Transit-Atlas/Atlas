@@ -21,12 +21,12 @@
   ],
   "feedUrl": "https://metro.nfta.com/__googletransit/google_transit.zip",
   "lastFeedExpiry": "20270227",
-  "lastFeedVersion": "26WINT",
+  "lastFeedVersion": "26WIND",
   "supplementalFeedUrls": [
     "https://metro.nfta.com/__googletransit/rail/google_transit.zip"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-401/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Buffalo, New York",
     "Niagara Falls, New York",
@@ -62,7 +62,7 @@
     "Amherst, New York",
     "Niagara Falls, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270227",
@@ -95,8 +95,8 @@
   "lastSupplementalFeeds": [
     {
       "feedExpiry": "20270227",
-      "feedVersion": "WINT2026",
-      "rawArchiveKey": "20270227-a9b02027ceeee81b"
+      "feedVersion": "WINS2026",
+      "rawArchiveKey": "20270227-921034c3697e3409"
     }
   ],
   "modeOverrides": [
@@ -116,18 +116,19 @@
     }
   ],
   "lastPeekedExpiry": "20270227",
-  "lastServiceWeek": "f3e10df1158c61a3",
-  "feedObtainedAt": "20261215",
-  "lastFeedStart": "20261206",
-  "lastRawArchiveKey": "20270227-26b2d5742b577617",
-  "lastFeedContentKey": "5e7accf59cb21cc4",
-  "lastTimetableKey": "40b87b04996e560e",
-  "timetableChangedAt": "20261215",
+  "lastServiceWeek": "f3c6e02ece629826",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261216",
+  "lastRawArchiveKey": "20270227-2c0eaf3d6faabf6c",
+  "lastFeedContentKey": "63715b126d6433eb",
+  "lastTimetableKey": "0930c9d806e31428",
+  "timetableChangedAt": "20261221",
   "dataLicense": {
     "url": "https://metro.nfta.com/contact-us/developer-tools",
     "attribution": "none",
     "name": "General Transit Feed Specification (GTFS) License Agreement",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "e9b63705cd8e0b8b"
+  "lastProcessConfigKey": "e9b63705cd8e0b8b",
+  "historyWaiting": "holiday"
 }

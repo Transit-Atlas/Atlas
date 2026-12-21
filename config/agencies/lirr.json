@@ -19,7 +19,7 @@
   "feedUrl": "https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",
   "lastFeedExpiry": "20270228",
   "lastFeedVersion": "GO203_26",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Queens, New York",
     "Garden City, New York",
@@ -125,7 +125,7 @@
     "Jackson Heights, New York",
     "Park Slope, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -158,13 +158,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",
   "lastPeekedExpiry": "20270228",
-  "lastServiceWeek": "e0db386c5a8ef10a",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261210",
-  "lastRawArchiveKey": "20270228-0fac7d6e4cfec3e5",
-  "lastFeedContentKey": "9aa02c41f9cb5294",
-  "lastTimetableKey": "e6c89298e9fdfa5f",
-  "timetableChangedAt": "20261211",
+  "lastServiceWeek": "77adb981f673b737",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261216",
+  "lastRawArchiveKey": "20270228-e7e12591d6c0c434",
+  "lastFeedContentKey": "6cf9abb0742e59e4",
+  "lastTimetableKey": "dc69b43aa54ec644",
+  "timetableChangedAt": "20261221",
   "dataLicense": {
     "url": "https://www.mta.info/developers/terms-and-conditions",
     "attribution": "optional",
@@ -172,5 +172,6 @@
     "credit": "You may however, state that you obtained the data from MTA and, through your own server, are redistributing it.",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "5eee10961c4a10f9"
+  "lastProcessConfigKey": "5eee10961c4a10f9",
+  "historyWaiting": "holiday"
 }

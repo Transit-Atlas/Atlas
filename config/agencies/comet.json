@@ -17,9 +17,9 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2209/latest.zip",
   "region": "South Carolina",
   "ntdId": "40141",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "lastFeedExpiry": "20270515",
-  "lastFeedVersion": "2ad7f722-3f5d-4bb3-9bdd-4380a54ede06",
+  "lastFeedVersion": "8b58d2b2-124a-4459-9085-c67c28d8ff55",
   "cities": [
     "Columbia, South Carolina",
     "St. Andrews, South Carolina",
@@ -38,7 +38,7 @@
     "Hopkins, South Carolina",
     "Sumter, South Carolina"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270515",
@@ -46,18 +46,17 @@
     "status": "review",
     "score": 90,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
-      "2 route shapes needed adjustment before display."
+      "1 minor schedule issue found while reading the feed."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 3,
       "routeHeadwayMismatches": 0,
-      "featureCount": 178,
+      "featureCount": 167,
       "feedExpiry": "20270515",
-      "routeCount": 43,
-      "problemShapes": 2,
+      "routeCount": 35,
+      "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
@@ -72,12 +71,14 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "958f40c2a54b77f8",
-  "feedObtainedAt": "20261214",
+  "lastServiceWeek": "edb08d71c22ea57d",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20260809",
-  "lastTimetableKey": "6e4c16807d12a6cd",
-  "timetableChangedAt": "20261214",
-  "lastRawArchiveKey": "20270515-decfd3e16ee84b09",
-  "lastFeedContentKey": "ca764063b75831bb",
-  "lastProcessConfigKey": "5238c556dba25982"
+  "lastTimetableKey": "b050a063167ae975",
+  "timetableChangedAt": "20261221",
+  "lastRawArchiveKey": "20270515-218d61115508c9db",
+  "lastFeedContentKey": "c34f5cdbfbd391df",
+  "lastProcessConfigKey": "5238c556dba25982",
+  "nextResumeDate": "20261228",
+  "historyWaiting": "holiday"
 }

@@ -14,7 +14,7 @@
   "ntdId": "90310",
   "lastFeedExpiry": "20270430",
   "lastFeedVersion": "UTC: 02-Dec-2026 17:13",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Tulare, California",
     "Dinuba, California",
@@ -50,7 +50,7 @@
     "Yettem, California",
     "Fresno, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -83,12 +83,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-646/latest.zip",
   "lastPeekedExpiry": "20270501",
-  "lastServiceWeek": "fd1b5fdf857c2d73",
+  "lastServiceWeek": "7a2b344a914ba233",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261202",
   "lastTimetableKey": "60ad094469b94f63",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270501-fe2915a61102c73f",
   "lastFeedContentKey": "ef5ffa2e88a02a0f",
-  "lastProcessConfigKey": "86169d7115b9546d"
+  "lastProcessConfigKey": "86169d7115b9546d",
+  "historyWaiting": "holiday"
 }

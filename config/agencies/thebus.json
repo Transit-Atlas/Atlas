@@ -13,7 +13,7 @@
   "lastFeedVersion": "2026.11.13(2612_v7_BusRail_MERGED_Landlines)",
   "region": "Hawaii",
   "ntdId": "90002",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Honolulu, Hawaii",
     "East Honolulu, Hawaii",
@@ -70,7 +70,7 @@
     "Iroquois Point, Hawaii",
     "Ko Olina, Hawaii"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
@@ -85,7 +85,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 665,
+      "featureCount": 662,
       "feedExpiry": "20270306",
       "routeCount": 118,
       "problemShapes": 0,
@@ -103,12 +103,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2350/latest.zip",
   "lastPeekedExpiry": "20270306",
-  "lastServiceWeek": "783471b5dbc528a7",
+  "lastServiceWeek": "0e18edae4aaa672e",
   "feedObtainedAt": "20261129",
   "lastFeedStart": "20261122",
   "lastTimetableKey": "3d10db77a9b72bbc",
   "timetableChangedAt": "20261129",
   "lastRawArchiveKey": "20270306-ab6c8eccfec4b546",
   "lastFeedContentKey": "9150b01a563b1052",
-  "lastProcessConfigKey": "7c5fe56f9933224b"
+  "lastProcessConfigKey": "7c5fe56f9933224b",
+  "historyWaiting": "holiday"
 }
