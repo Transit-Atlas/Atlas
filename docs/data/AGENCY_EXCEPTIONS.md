@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1267 config exceptions across 415 agencies (262 with reason, link and date); 39 in code.
+1268 config exceptions across 415 agencies (263 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -62,7 +62,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Equivalent shape variants merged (all modes) | `mergeEquivalentShapeVariantsAllModes` | 3 | 3 | 0 | 0 | 0 |
 | Equivalent shape variants merged (route types) | `mergeEquivalentShapeVariantsRouteTypes` | 2 | 3 | 0 | 0 | 0 |
 | Single-trip shapes pooled | `poolSingleTripShapes` | 2 | 2 | 0 | 0 | 0 |
-| Long shape jumps kept | `keepLongShapeJumps` | 2 | 2 | 1 | 1 | 1 |
+| Long shape jumps kept | `keepLongShapeJumps` | 3 | 3 | 2 | 2 | 2 |
 | Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
 | Feed with no end date accepted | `noFeedEnd` | 86 | 86 | 85 | 85 | 85 |
@@ -1540,6 +1540,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | gost | — | The southbound shape's second point is Chatsworth, 12.7 km from the Owen Sound terminal, so the jump guard cut it to one point and southbound drew nothing. Kep… | CIV-3762 | 2026-12-07 |
+| njt | — | Rail lines out of New York Penn start with two points a metre apart, then a 3 km step under the Hudson, so the jump guard cut 315 rail shapes, most to a stub a… | CIV-6706 | 2026-12-21 |
 | rct | — | — | — | — |
 
 ## Route lines kept from an older feed (`borrowedShapesArchive`)

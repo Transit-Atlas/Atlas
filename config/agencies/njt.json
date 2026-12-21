@@ -40,6 +40,7 @@
     "2"
   ],
   "mergeIdenticalShapeIds": true,
+  "keepLongShapeJumps": true,
   "cities": [
     "Newark, New Jersey",
     "Jersey City, New Jersey",
@@ -547,6 +548,11 @@
       "reason": "Stop cards show the stop's own wait for one destination, even when shorter than the route card's (NJ Transit only; Ryan picked 1).",
       "issue": "CIV-3928",
       "date": "2026-12-05"
+    },
+    "keepLongShapeJumps": {
+      "reason": "Rail lines out of New York Penn start with two points a metre apart, then a 3 km step under the Hudson, so the jump guard cut 315 rail shapes, most to a stub at Penn, and their stations fell off the line. No bus shape is cut.",
+      "issue": "CIV-6706",
+      "date": "2026-12-21"
     }
   },
   "lastFeedExpiry": "20270604",
