@@ -24,6 +24,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A stop picked in Studio's Live opens the map's own stop card**: its routes and how often they run, with the stop's recorded lateness and wait under it, in the panel instead of a small card on the map.
 - **Build stats counts only sessions that worked on Atlas**: Codex, Gemini and Muse counted every session on this Mac, so their totals included work for other projects; sessions that cannot be placed are now left out.
 - **Search finds a stop whether Saint is spelled out or abbreviated**: typing Saint-Denis missed the stops a feed writes as St-Denis, on the map's search and in the MCP.
+- **The map no longer draws a route's line in a part of the day when none of its trips run then**: Spokane 6's early-morning "Downtown Spokane Only" trips drew a grey line over the every-30 route at midday, the same rule the route card already uses to hide that row.
 
 ### Map and route behavior
 
