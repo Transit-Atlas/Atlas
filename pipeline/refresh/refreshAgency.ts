@@ -460,6 +460,7 @@ export async function refreshAgency(
       serviceWeek,
       feedObtainedAt,
       feedStart: peekedPeriodStart,
+      serviceStart: peekedStart ?? null,
       timetableKey,
       runDate,
       rawArchiveKey: archiveKey,
