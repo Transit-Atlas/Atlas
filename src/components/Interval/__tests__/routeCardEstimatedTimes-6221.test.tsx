@@ -130,3 +130,37 @@ describe('only the edge that wrote the words marks them (CIV-6221, CIV-6523)', (
     expect(estimatedLinesShown(est, [{ period: 'midday', cardLines: lines([b]) }], [])).toBe(false);
   });
 });
+
+describe('tail lines read from the pieces (CIV-6523)', () => {
+  // A trunk tail flagged by the pipeline (est) and a branch tail with the very same words that is not: only the flagged one reads "about".
+  const tail = (est?: number[]) => ({ t: 'tail', v: 72, every: 28, until: 1200, ...(est ? { est } : {}) });
+  const pieceReadings = { pieces: [
+    { kind: 'trunk', index: 0, stopCount: 11, refStop: 'A', periods: { midday: tail([1200]) } },
+    { kind: 'branch', index: 0, stopCount: 3, refStop: 'B', periods: { midday: tail() } },
+  ] };
+  const named = (headsign: string, stretchRole: string, stretchIndex: number) => ({
+    routeId: '8', routeShortName: '8', directionId: 0, headsign, tier: '30', headway: 28,
+    headwayByPeriod: { midday: 28 }, stretchNamedRow: true, stretchRole, stretchIndex, pieceReadings,
+  }) as unknown as ShapeProperties;
+  const model = () => {
+    const directions = [named('Main End', 'main', 0), named('Branch End', 'tail', 0)];
+    return buildRouteCardModel({
+      directions, routeShortName: '8', routeLongName: null, directionGroups: [{ dirId: 0, realTier: directions, span: [] }],
+      period: 'midday', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, branchReadings: true,
+    });
+  };
+  it('a tail line takes its minutes from its flagged piece, and a same-worded unflagged piece has none', () => {
+    const g = model().groups[0];
+    const values = [...(g.shared ? [{ text: g.shared.edgeText, estimated: g.shared.estimated }] : []), ...g.rows.map(r => { const v = r.display(null).value; return { text: v.edgeText, estimated: v.estimated }; })];
+    const tails = values.filter(v => v.text?.includes('until 8 PM'));
+    expect(tails.length).toBeGreaterThanOrEqual(2);
+    expect(tails.filter(v => v.estimated != null).every(v => v.estimated![0] === 1200)).toBe(true);
+    expect(tails.some(v => v.estimated == null)).toBe(true);
+    expect(tails.some(v => v.estimated != null)).toBe(true);
+  });
+  it('the card reads "about 8 PM" on the flagged tail line only', () => {
+    render(<RouteCardRows model={model()} reportRef={{ current: null }} />);
+    expect(marked()).toEqual(['about 8 PM']);
+    expect(text().match(/until (about )?8 PM/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+});

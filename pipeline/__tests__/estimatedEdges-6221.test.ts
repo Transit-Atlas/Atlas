@@ -98,6 +98,19 @@ describe('annotateRowEstimated (CIV-6221)', () => {
     expect(file.edges.S2).toBeDefined();
   });
 
+  it('CIV-6523: a tail piece over a worked-out time names it in est; a fully timed one names none', () => {
+    const piece = (refStop: string, until: number) => ({ kind: 'trunk', index: 0, stopCount: 5, refStop, periods: { midday: { t: 'tail', v: 72, every: 28, until }, amPeak: { t: 'reading', v: 28 } } });
+    const p = { pieceReadings: { pieces: [piece('S3', 440), piece('S3', 480), piece('S9', 440)] } } as Record<string, any>;
+    annotateRowEstimated(p, deps, 'R::0::Weekday', null);
+    expect(p.pieceReadings.pieces[0].periods.midday.est).toEqual([440]);
+    expect(p.pieceReadings.pieces[1].periods.midday.est).toBeUndefined();
+    expect(p.pieceReadings.pieces[2].periods.midday.est).toBeUndefined();
+    expect(p.pieceReadings.pieces[0].periods.amPeak).toEqual({ t: 'reading', v: 28 });
+    const clean = { pieceReadings: { pieces: [piece('S3', 480)] } };
+    annotateRowEstimated(clean as never, deps, 'R::0::Weekday', null);
+    expect(JSON.stringify(clean)).not.toContain('"est"');
+  });
+
   it('writes nothing for a row at stops with no estimated time', () => {
     const p = row() as Record<string, any>;
     annotateRowEstimated(p, new Map([['R::0::Weekday', new Map([['S9', new Map([[1, true]])]])]]), 'R::0::Weekday', null);
