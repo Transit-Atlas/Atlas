@@ -13,19 +13,11 @@
     "gost": "mac",
     "exo-sorel-varennes": "mac",
     "exo-sainte-julie": "mac",
-    "cata-lansing": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
     "mbta": {
       "liveMap": "mac"
     },
     "moose-jaw": "mac",
     "hocts": "mac",
-    "hudsonlink": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
     "trimet": {
       "default": "public",
       "mcp": "nowhere"
@@ -49,19 +41,11 @@
       "default": "public",
       "mcp": "nowhere"
     },
-    "embark": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
     "norta": {
       "default": "public",
       "mcp": "nowhere"
     },
     "elmonte": "mac",
-    "broward-transit": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
     "pottstown": "mac",
     "cecil-transit": "mac",
     "wmata": {
@@ -69,22 +53,6 @@
       "mcp": "nowhere"
     },
     "vre": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "tor": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "part": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "dutchess": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "chemung-county": {
       "default": "public",
       "mcp": "nowhere"
     },
@@ -109,15 +77,7 @@
     "tangipahoa-parish": "mac",
     "gocomo": "mac",
     "appalcart": "mac",
-    "whitehorse": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
     "citybus-lafayette": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "jfk-airtrain": {
       "default": "public",
       "mcp": "nowhere"
     },
