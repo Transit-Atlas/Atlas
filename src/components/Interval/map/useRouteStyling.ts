@@ -115,13 +115,16 @@ export const LIVE_ONLY_FILTERED_LAYERS = [
  * history-routes-layer), on that day's line. CIV-6395 (#1942): the tile lines and the local (non-tile) lines both read
  * it, or an agency whose routes load locally drew all of today's lines over the past year.
  */
-export function historyYearLines(historyOverlay: HistoryMapOverlay | null | undefined): { agencyMatch: any; yearClause: any } | null {
+export function historyYearLines(historyOverlay: HistoryMapOverlay | null | undefined): { agencyMatch: any; yearClause: any; keep: any } | null {
   if (!historyOverlay?.slug || !historyOverlay.yearRoutes) return null;
   const agencyMatch = ['in', ['get', 'agencySlug'], ['literal', historyOverlaySlugs(historyOverlay)]];
   const names = onTodaysLines(historyOverlay.yearRoutes).map(r => r.routeShortName);
   // That day's line only, by the map's own day clause (buildRouteTileFilter); without it every day's copy drew.
   const yearClause = ['all', agencyMatch, ['==', ['get', 'day'], historyOverlay.day ?? 'Weekday'], ['in', historyTileKeyExpression(), ['literal', names]]];
-  return { agencyMatch, yearClause };
+  // CIV-6405: what a layer keeps. In a past year only that year's lines: every other agency's are today's (LA Metro's drew
+  // across Big Blue Bus 2013), so they go. In the latest year the other agencies' lines stay, as today's map has them.
+  const keep = historyOverlay.pastYear ? yearClause : ['any', ['!', agencyMatch], yearClause];
+  return { agencyMatch, yearClause, keep };
 }
 
 /** Per map, the layers applyLiveOnlyFilters has filtered, so leaving Live clears only those and never another filter. */
@@ -130,7 +133,7 @@ const liveFilteredLayers = new WeakMap<object, Set<string>>();
 export function applyLiveOnlyFilters(map: Pick<maplibregl.Map, 'getLayer' | 'setFilter'>, liveRoutesOnly: boolean, onlyRoutes?: OnlyRoutes | null, historyOverlay?: HistoryMapOverlay | null): void {
   const only = onlyRoutes ? onlyRoutesFilter(onlyRoutes) : null;
   const year = historyYearLines(historyOverlay);
-  const parts = [liveRoutesOnly ? liveRoutesFilter() : null, only, year ? ['any', ['!', year.agencyMatch], year.yearClause] : null].filter(Boolean);
+  const parts = [liveRoutesOnly ? liveRoutesFilter() : null, only, year?.keep ?? null].filter(Boolean);
   const filter = parts.length > 1 ? ['all', ...parts] : parts[0] ?? null;
   const filtered = liveFilteredLayers.get(map) ?? new Set<string>();
   for (const id of LIVE_ONLY_FILTERED_LAYERS) {
@@ -242,7 +245,7 @@ function buildRouteFilter({
   // other agencies keep the regular filter.
   const historyYear = historyYearLines(historyOverlay);
   const historyYearAgencyMatch: any = historyYear?.agencyMatch ?? null;
-  if (historyYear) routeFilter = ['any', concatFilters(routeFilter, ['!', historyYear.agencyMatch]) ?? true, historyYear.yearClause];
+  if (historyYear) routeFilter = historyOverlay?.pastYear ? historyYear.yearClause : ['any', concatFilters(routeFilter, ['!', historyYear.agencyMatch]) ?? true, historyYear.yearClause];
 
   // Live draws only the routes with Live route data; vehicles of other routes still show as dots.
   if (liveRoutesOnly) routeFilter = concatFilters(routeFilter, liveRoutesFilter());
