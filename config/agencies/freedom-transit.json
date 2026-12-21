@@ -11,7 +11,20 @@
   "feedUrl": "https://freedom.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://www.freedom-transit.org/",
   "cities": [
-    "Washington, Pennsylvania"
+    "Washington, Pennsylvania",
+    "Canonsburg, Pennsylvania",
+    "Pittsburgh, Pennsylvania",
+    "Houston, Pennsylvania",
+    "McDonald, Pennsylvania",
+    "McGovern, Pennsylvania",
+    "Meadowlands, Pennsylvania",
+    "Monongahela, Pennsylvania",
+    "Finleyville, Pennsylvania",
+    "McMurray, Pennsylvania",
+    "Muse, Pennsylvania",
+    "Bethel Park, Pennsylvania",
+    "Cecil-Bishop, Pennsylvania",
+    "Thompsonville, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -30,12 +43,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20260302",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",

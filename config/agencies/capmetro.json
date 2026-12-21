@@ -15,46 +15,52 @@
     -97.74
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-150/latest.zip",
-  "lastFeedExpiry": "20270109",
-  "lastFeedVersion": "261110_1310",
+  "lastFeedExpiry": "20270605",
+  "lastFeedVersion": "261216_1542",
   "mergeEquivalentShapeVariantsRouteTypes": [
     "3"
   ],
   "region": "Texas",
   "ntdId": "60048",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "University of Texas, Texas",
     "Austin, Texas",
-    "Pflugerville, Texas",
-    "Cedar Park, Texas",
     "Round Rock, Texas",
-    "Leander, Texas"
+    "Wells Branch, Texas",
+    "Lago Vista, Texas",
+    "Jonestown, Texas",
+    "Leander, Texas",
+    "Sunset Valley, Texas",
+    "Elgin, Texas",
+    "Cedar Park, Texas",
+    "Manor, Texas",
+    "University of Texas, Texas",
+    "Pflugerville, Texas"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270109",
+  "expiredFeedCheckExpiry": "20270605",
   "feedQuality": {
     "status": "review",
     "score": 100,
     "reasons": [
-      "80 route shapes needed adjustment before display."
+      "370 route shapes needed adjustment before display."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 256,
+      "shapeAnomalies": 540,
       "routeHeadwayMismatches": 0,
-      "featureCount": 305,
-      "feedExpiry": "20270109",
-      "routeCount": 70,
-      "problemShapes": 80,
+      "featureCount": 303,
+      "feedExpiry": "20270605",
+      "routeCount": 69,
+      "problemShapes": 370,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -71,13 +77,15 @@
       "reason": "CapMetro Rail Red Line (550) is commuter rail, published as route_type 0 (tram)"
     }
   ],
-  "lastPeekedExpiry": "20270109",
-  "lastServiceWeek": "202cff621806b00e",
-  "feedObtainedAt": "20261116",
-  "lastFeedStart": "20261110",
-  "lastRawArchiveKey": "20270109-e315e6c8c6f7cc7d",
-  "lastFeedContentKey": "fc687c4f0d3bdf36",
-  "lastTimetableKey": "db72a3eab487898a",
-  "timetableChangedAt": "20261116",
-  "lastProcessConfigKey": "f0ea36ea25aba8a6"
+  "lastPeekedExpiry": "20270605",
+  "lastServiceWeek": "c49768ed32475bda",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261216",
+  "lastRawArchiveKey": "20270605-c63377aaf2893a7a",
+  "lastFeedContentKey": "40056b89dd59c888",
+  "lastTimetableKey": "02dd3d07ebe57bca",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "f0ea36ea25aba8a6",
+  "nextResumeDate": "20270108",
+  "historyWaiting": "holiday"
 }

@@ -20,10 +20,10 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-50028/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270116",
+  "expiredFeedCheckExpiry": "20270102",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -34,27 +34,27 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 65,
-      "feedExpiry": "20270116",
+      "feedExpiry": "20270102",
       "routeCount": 16,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270116-d6945c8e881807db",
-  "lastFeedExpiry": "20270116",
-  "lastPeekedExpiry": "20270116",
-  "lastFeedStart": "20261011",
-  "lastFeedVersion": "2026.10.11",
-  "lastRefreshedAt": "2026-11-29",
+  "lastRawArchiveKey": "20270102-4cfae74676f644b0",
+  "lastFeedExpiry": "20270102",
+  "lastPeekedExpiry": "20270102",
+  "lastFeedStart": "20261213",
+  "lastFeedVersion": "2026.12.24 - Christmas Eve",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "10302a7aea428ad4",
-  "feedObtainedAt": "20261128",
+  "lastServiceWeek": "7071eb5ad1a92b61",
+  "feedObtainedAt": "20261221",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -66,5 +66,14 @@
       "date": "2026-11-22"
     }
   },
-  "lastProcessConfigKey": "abc92e379e8d3f40"
+  "lastProcessConfigKey": "abc92e379e8d3f40",
+  "cities": [
+    "St. Cloud, Minnesota",
+    "Sauk Rapids, Minnesota",
+    "Waite Park, Minnesota",
+    "Sartell, Minnesota",
+    "St. Joseph, Minnesota",
+    "Saint Cloud, Minnesota"
+  ],
+  "historyWaiting": "holiday"
 }

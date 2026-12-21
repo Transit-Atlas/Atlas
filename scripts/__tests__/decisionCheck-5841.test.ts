@@ -32,3 +32,26 @@ describe('past-decision check (CIV-5841)', () => {
     expect(checkComment({ ...item, title: 'Colour of the night owl icon' }, [])).toContain('No settled rule, decision or recorded answer matches');
   });
 });
+
+describe('CIV-5841: the hourly check posts once per item, and stays off until its key exists', () => {
+  it('a posted check is recognised, so the next hour skips the item', async () => {
+    const { POSTED_MARK, alreadyChecked, checkComment } = await import('../ops/decisionCheck');
+    const comment = checkComment({ identifier: 'CIV-1', title: 'x', description: '', linkedTitles: [] }, []);
+    expect(comment.startsWith(POSTED_MARK)).toBe(true);
+    expect(alreadyChecked(['other', `  ${comment}`])).toBe(true);
+    expect(alreadyChecked(['Mentions **Past-decision check (CIV-5841, find-rule)** in passing'])).toBe(false);
+  });
+
+  it('the workflow runs from the Cloudflare cron, skips without the key and posts only when switched on', async () => {
+    const { readFileSync } = await import('node:fs');
+    const wf = readFileSync('.github/workflows/decision-check.yml', 'utf8');
+    expect(wf).not.toMatch(/^\s*schedule:/m);
+    expect(wf).toContain('secrets.LINEAR_API_KEY_DECISION_CHECK');
+    expect(wf).toContain('DECISION_CHECK_POST: ${{ vars.DECISION_CHECK_POST }}');
+    expect(wf).toContain('decision-check -- --waiting --post');
+    const { TIMED_JOBS } = await import('../../workers/daily-deploy-cron/src/timedJobs');
+    expect(TIMED_JOBS.find(j => j.workflow === 'decision-check.yml')?.hours).toHaveLength(24);
+    const cli = readFileSync('scripts/ops/decision-check.ts', 'utf8');
+    expect(cli).toContain("process.env.DECISION_CHECK_POST === 'on'");
+  });
+});

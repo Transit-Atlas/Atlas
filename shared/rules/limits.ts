@@ -85,6 +85,8 @@ export const MCP_VERSIONS_SHOWN = 5;
 export const FIND_ROUTE_FAMILY_MAX = 12;
 /** CIV-4982 (#1537): the farthest apart a station's platforms and bays may be and still be read as one station when a name matches them all (MiWay's Kipling Terminal platforms 3-14). */
 export const STATION_STOPS_MAX_APART_M = 400;
+/** CIV-6368: the farthest apart two stops whose names differ only by letter case may be and still be read as one stop written two ways ("McCaul St", "Mccaul St"); 47 such pairs are farther apart, on other corners or other streets. */
+export const CASE_TWIN_MAX_APART_M = 150;
 /** How often the MCP servers re-read a published release's pointer (the data release, the on-demand zones). */
 export const MCP_POINTER_RECHECK_MS = 60_000;
 /** How long the hosted MCP keeps its call log before deleting it (Ryan picked a fixed 12 months, 2026-11-22, #1691). The privacy page states it. */

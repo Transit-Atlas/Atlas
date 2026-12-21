@@ -360,6 +360,19 @@ jobs:
       ref: ${{ needs.deploy.outputs.sha }}
       report_only: true
     secrets: inherit
+
+  # CIV-6012: the live site's Cloudflare Worker (atlas-site-live), built as the public site at the site's commit. It
+  # answers only at its workers.dev address until www moves to it on Dec 26 (scripts/ops/site-switch.sh); until then a
+  # failure warns and never fails the run.
+  cloudflare-live:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    uses: ./.github/workflows/cloudflare-site-test.yml
+    with:
+      site: live
+      ref: ${{ needs.deploy.outputs.sha }}
+      report_only: true
+    secrets: inherit
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.

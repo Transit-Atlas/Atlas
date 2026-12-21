@@ -127,13 +127,16 @@ describe('the cloud script (public repository)', () => {
     expect(src).not.toMatch(/stdio:\s*'inherit'/);
   });
 
-  // CIV-5463: the watch's public text (watch.md, the issue) carries counts only; the health rows and collapsed names go to the private bucket.
-  it('the watch report body interpolates only counts, the day, the run URL and the private key; health files go to the private bucket only', () => {
+  // CIV-5463: the health rows go to the private bucket. CIV-6490: the issue (private Atlas-Internal) names the agencies through
+  // watchNameLines only; the body is never printed, so the public log stays counts only (#1811).
+  it('the watch report body interpolates only counts, the day, the run URL, the private key and the name lines; health files go to the private bucket only', () => {
     const watch = readFileSync(resolve(__dirname, '../studioLiveWatch.ts'), 'utf8');
     const fn = watch.slice(watch.indexOf('export function watchReport'));
     const exprs = [...fn.matchAll(/\$\{([^}]*)\}/g)].map(m => m[1].trim());
     expect(exprs.length).toBeGreaterThan(4);
-    for (const e of exprs) expect(/^(r\.(stale|recording|thin|recorders|day|runUrl|namesKey)|collapsed|neverBuilt|STUDIO_LIVE_STALE_DAYS|MATCH_BASELINE_DAYS)$/.test(e) || /^r\.namesKey \?/.test(e), e).toBe(true);
+    for (const e of exprs) expect(/^(r\.(stale|recording|thin|recorders|day|runUrl|namesKey)|collapsed|neverBuilt|STUDIO_LIVE_STALE_DAYS|MATCH_BASELINE_DAYS)$/.test(e) || /^r\.namesKey \?/.test(e) || /^names\.(length|join)\b/.test(e), e).toBe(true);
+    expect(fn).toMatch(/const names = r\.names \? watchNameLines\(r\.names\) : \[\];/);
+    expect(src).not.toMatch(/console\.(log|error|warn)\([^)]*report\.body/);
     expect(src).toMatch(/Bucket: PRIVATE, Key: healthKey\(slug\)/);
     expect(src).toMatch(/if \(!dryRun\) for \(const \[slug, rows\] of healthBySlug\)/);
     expect(src).toMatch(/if \(!dryRun\) \{\n\s*writeFileSync\(join\(work, 'watch\.md'\)/);

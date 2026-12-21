@@ -23,9 +23,11 @@
     "Morgantown, West Virginia"
   ],
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "degraded",
+    "score": 65,
+    "reasons": [
+      "The schedule dates in this feed have passed."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
@@ -39,11 +41,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-15",
+    "scoredAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
-  "expiredFeedCheckCount": 0,
-  "expiredFeedCheckSince": null,
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 1,
+  "expiredFeedCheckSince": "20261221",
   "expiredFeedCheckExpiry": "20261218",
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -57,14 +60,14 @@
       "reason": "WVU PRT is an automated people mover, published as route_type 0 (streetcar)"
     }
   ],
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "stale",
   "lastRawArchiveKey": "20261218-adfc5fb3fc53b0a9",
   "lastFeedContentKey": "1a5051d906a64c16",
   "lastProcessConfigKey": "e44001bcd0b72f1e",
   "lastFeedStart": "20260112",
-  "feedRefreshError": null,
-  "feedRefreshErrorAt": null,
-  "feedRefreshRetryCount": 0,
+  "feedRefreshError": "all available feeds expired (latest 20261218)",
+  "feedRefreshErrorAt": "20261221",
+  "feedRefreshRetryCount": 1,
   "lastServiceWeek": "33d6054479dfd887",
   "feedObtainedAt": "20260105",
   "lastTimetableKey": "9a4e596bfb0dc1d5",

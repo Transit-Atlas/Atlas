@@ -10,7 +10,7 @@
   "feedUrl": "https://pocatellotransit.com/gtfs/pocatello-regional-transit-gtfs.zip?v=current",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "14FEB26",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Idaho",
   "ntdId": "00022",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-171/latest.zip",
@@ -21,9 +21,11 @@
     -112.37
   ],
   "cities": [
-    "Pocatello, Idaho"
+    "Pocatello, Idaho",
+    "Chubbuck, Idaho",
+    "American Falls, Idaho"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -48,16 +50,19 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "6afb1586445bf7ae",
+  "lastServiceWeek": "f937c4785e9ef288",
   "feedObtainedAt": "20260213",
   "lastFeedStart": "20260214",
   "lastTimetableKey": "873b20b34a1fd3bb",
   "timetableChangedAt": "20260213",
-  "lastProcessConfigKey": "01125ac6536ff173"
+  "lastProcessConfigKey": "01125ac6536ff173",
+  "lastRawArchiveKey": "20261231-0fd1b21ed00a1d41",
+  "lastFeedContentKey": "9c5155970dfe095b",
+  "historyWaiting": "holiday"
 }

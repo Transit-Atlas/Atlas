@@ -20,11 +20,23 @@
   "lastFeedVersion": "Updated: Sep 4, 2026, 10:08 AM",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
+    "Port Angeles, Washington",
+    "Sequim, Washington",
+    "Forks, Washington",
+    "Neah Bay, Washington",
+    "Port Angeles East, Washington",
+    "Blyn, Washington",
+    "Carlsborg, Washington",
+    "Clallam Bay, Washington",
+    "Sekiu, Washington",
+    "Suquamish, Washington",
+    "Bainbridge Island, Washington",
+    "Poulsbo, Washington",
     "Victoria, British Columbia",
     "Shoreline, Washington",
     "Seattle, Washington"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -50,7 +62,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,

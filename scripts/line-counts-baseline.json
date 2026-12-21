@@ -777,7 +777,7 @@
     "shared/routeMatch.ts": 36,
     "shared/routeMetrics.ts": 186,
     "shared/routeProperties.ts": 229,
-    "shared/routeReading.ts": 63,
+    "shared/routeReading.ts": 59,
     "shared/routeReadingFields.ts": 58,
     "shared/routeRuns.ts": 168,
     "shared/routeTileFilter.ts": 87,
