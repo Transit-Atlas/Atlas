@@ -129,6 +129,7 @@ pipeline/__tests__/refreshDropGuard.test.ts
 pipeline/__tests__/refreshSafetyStop-6063.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
 pipeline/__tests__/refusedConfigKey-5960.test.ts
+pipeline/__tests__/reprocessShards.test.ts
 pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
 pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
