@@ -365,22 +365,6 @@ describe('computeFrequencySegmentOverlay', () => {
     expect(overlay.segments).toEqual([]);
     expect(overlay.partialMatches).toEqual([]);
   });
-
-  it('ignores corridor layers (keyed with a "-corridors" suffix)', () => {
-    const layers: AgencyLayers = {
-      'agency-corridors': {
-        type: 'FeatureCollection',
-        features: [makeRouteFeature({
-          routeId: 'D',
-          stopIds: ['s1', 's2', 's3'],
-          stopPeriodHeadways: { s1: { midday: 24 }, s2: { midday: 12 }, s3: { midday: 24 } },
-        })],
-      },
-    };
-    const overlay = computeFrequencySegmentOverlay(layers, 'midday', 15);
-    expect(overlay.segments).toEqual([]);
-    expect(overlay.partialMatches).toEqual([]);
-  });
 });
 
 describe('buildPartialMatchFilterExpression', () => {

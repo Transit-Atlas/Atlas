@@ -59,7 +59,6 @@ export function cardIrregularFeatures(layers: AgencyLayers, period: TimePeriod):
   const out = new Map<ShapeProperties, string>();
   if (period === 'all') return out;
   for (const [slug, fc] of Object.entries(layers)) {
-    if (slug.endsWith('-corridors')) continue;
     for (const [p, lineSlug] of agencyCardIrregularLines(slug, fc, period)) out.set(p, lineSlug);
   }
   return out;
