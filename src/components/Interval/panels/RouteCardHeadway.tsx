@@ -45,6 +45,7 @@ import { liveOrScheduleProps, type RowSchedule } from '../../../utils/liveRowVal
 import { soleDestinationRow } from '../../../../shared/liveGrouping';
 import { cardAgencyFacts, cardAgencySlug } from './cardAgency';
 import { useRouteCardModel } from './useRouteCardModel';
+import { routeEstimatedMinutes } from '../../../../shared/routeEstimatedMinutes';
 import { routeCardReport } from './routeCardReport';
 
 /**
@@ -184,6 +185,9 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   const { agencyDisplayName, listingEndedDate, listingEnded, routeOverrideNote, noticeAgency } = cardAgencyFacts({ currentRoute, routeSlug: agencySlug, routeAgency, routeIsStale });
   // The card's rows, built once (CIV-987): every part below reads this model.
   const model = useRouteCardModel({ currentRoute, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan });
+  // CIV-6221: the clock times in the card's words that Atlas worked out read "about" (the MCP reads the same set).
+  const estimatedMinutes = React.useMemo(() => routeEstimatedMinutes([...currentRoute.directions, ...((currentRoute as { lastStopDirections?: ShapeProperties[] }).lastStopDirections ?? [])]), [currentRoute]);
+  const estimatedTimes = estimatedMinutes.length > 0 ? estimatedMinutes : undefined;
   const { displayGroups, primaryMultiBranch } = model;
   // The destinations whose live vehicles a row carries (rowLive, #1877), known before the rows draw so `extra` lists only the rest.
   const claimedLive = new Set<string>(rowLive ? model.groups.flatMap(g => [...g.rows.map(r => r.feature), ...g.spanRows.map(s => s.feature)]).flatMap(f => { const k = f ? rowLive(f)?.key : null; return k ? [k] : []; }) : []);
@@ -404,6 +408,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           rowLive={rowLive}
           sharedLive={sharedLive}
           directionExtra={directionExtra}
+          estimatedTimes={estimatedTimes}
         />
         {notices.filter && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
@@ -444,7 +449,9 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
  * The route card's destination rows, by direction: the one row list the map's card, Live's card and Studio's Live panel
  * draw (Ryan, 2026-11-27: "Using the same code perhaps"). `rowLive` adds a row's live vehicles and gaps.
  */
-export function RouteCardRows({ model, directionNotices = [], hoveredBranch = null, setHoveredBranch = () => {}, hoveredHour = null, reportRef, rowLive, sharedLive, directionExtra }: {
+export function RouteCardRows({ model, directionNotices = [], hoveredBranch = null, setHoveredBranch = () => {}, hoveredHour = null, reportRef, rowLive, sharedLive, directionExtra, estimatedTimes }: {
+  /** CIV-6221: the clock times in the rows' words that Atlas worked out (minutes after midnight) read "about". */
+  estimatedTimes?: readonly number[];
   model: ReturnType<typeof buildRouteCardModel>;
   directionNotices?: ReturnType<typeof routeCardNotices>['directions'];
   hoveredBranch?: HoveredBranch | null;
@@ -506,6 +513,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
               <CardFigureRow
                 label={group.shared.label}
                 {...sharedRowFigure(group.shared)}
+                estimatedTimes={estimatedTimes}
                 /* CIV-3491: the range like its stops ("every 15–28 min"); the dot keeps the row's number. */
                 colorHeadway={group.shared.unevenTop != null ? group.shared.headway : undefined}
                 {...(rowLive ? liveOrScheduleProps(sharedLive?.(group.dirId), sharedRowFigure(group.shared), { firstLine: true }) : {})}
@@ -549,6 +557,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                     limitedLabel={shown.limitedLabel}
                     colorHeadway={shown.value.colorHeadway}
                     headwayLabel={shown.value.headwayLabel}
+                    estimatedTimes={estimatedTimes}
                     trunkHeadway={shown.value.trunkHeadway}
                     dimmed={shown.value.dimmed}
                     limited={shown.value.isLimited}
@@ -570,6 +579,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                 label={span.label}
                 limited
                 limitedLabel={model.limitedWord}
+                estimatedTimes={estimatedTimes}
                 {...hoverProps(group.dirId, span.feature, span.hover)}
                 {...live.props}
               />

@@ -25,7 +25,8 @@ import { store } from './state';
 import { cardRows } from './cardRows';
 import { hasEstimatedClockTime, type EstimatedClockTimes } from '../../shared/timeText';
 import type { ShapeProperties } from '../../shared/cardTypes';
-import { allStretches, rowReadStop } from '../../shared/measuringStop';
+import { rowReadStop } from '../../shared/measuringStop';
+import { routeEstimatedMinutes } from '../../shared/routeEstimatedMinutes';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cutList } from '../listCut.js';
 import { matchedStopsOf } from '../matchedStops.js';
@@ -476,16 +477,10 @@ export async function stopById(agency: CatalogAgency, stopId: string): Promise<M
  */
 export async function routeEstimatedTimes(agency: CatalogAgency, rows: readonly ShapeProperties[]): Promise<EstimatedClockTimes> {
   const cards = cardRows(rows);
-  const minutes = new Set<number>();
-  const take = (est: readonly number[] | undefined) => { for (const m of est ?? []) minutes.add(m); };
-  for (const p of cards) {
-    const edges = [p.stretchPeriodEdge, p.rowPeriodEdge, (p as { rowMeasuringStopEdge?: ShapeProperties['rowPeriodEdge'] }).rowMeasuringStopEdge, p.rowSubstituteEdge, ...allStretches(p as never).map(t => (t as { edge?: ShapeProperties['rowPeriodEdge'] }).edge)];
-    for (const byPeriod of edges) for (const edge of Object.values(byPeriod ?? {})) take((edge as { est?: readonly number[] } | undefined)?.est);
-    for (const stretch of allStretches(p as never)) take((stretch as { span?: { est?: readonly number[] } }).span?.est);
-  }
+  const minutes = routeEstimatedMinutes(cards);
   const stops = new Set(cards.map(p => rowReadStop(p as never)).filter((s): s is string => !!s));
   const edgesFile = stops.size ? await store.stopEdges?.(agency.slug).catch(() => null) : null;
-  return [...stops].some(id => stopTimesEstimated(edgesFile, id)) || [...minutes];
+  return [...stops].some(id => stopTimesEstimated(edgesFile, id)) || minutes;
 }
 
 export async function stopFrequency(agency: CatalogAgency, place: string, day: DayType, routeName?: string | null, stopId?: string | null) {
