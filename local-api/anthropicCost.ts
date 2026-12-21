@@ -37,14 +37,14 @@ async function pages<T>(url: string, key: string, fetchFn: Fetch): Promise<T[]> 
 /** One day of the usage report (/v1/organizations/usage_report/messages), grouped by model, context window and tier. */
 export interface UsageBucket {
   starting_at: string;
-  results: Array<{ model?: string | null; context_window?: string | null; service_tier?: string | null; uncached_input_tokens?: number;
+  results: Array<{ model?: string | null; context_window?: string | null; service_tier?: string | null; inference_geo?: string | null; speed?: string | null; uncached_input_tokens?: number;
     cache_read_input_tokens?: number; output_tokens?: number; cache_creation?: Record<string, number> | null;
     server_tool_use?: { web_search_requests?: number } | null }>;
 }
 /** The cost report grouped by description: one line per model, context window, tier and token type. */
 export interface CostLineBucket {
   starting_at: string;
-  results: Array<{ amount: string; cost_type?: string | null; model?: string | null; context_window?: string | null; service_tier?: string | null; token_type?: string | null }>;
+  results: Array<{ amount: string; cost_type?: string | null; model?: string | null; context_window?: string | null; service_tier?: string | null; inference_geo?: string | null; speed?: string | null; token_type?: string | null }>;
 }
 
 /**
@@ -57,7 +57,9 @@ const tokenKinds = (r: UsageBucket['results'][number]): Array<[string, number]> 
   ['uncached_input_tokens', r.uncached_input_tokens ?? 0], ['cache_read_input_tokens', r.cache_read_input_tokens ?? 0], ['output_tokens', r.output_tokens ?? 0],
   ...Object.entries(r.cache_creation ?? {}).map(([k, n]) => [`cache_creation.${k}`, n] as [string, number]),
 ];
-const lineKey = (model?: string | null, window?: string | null, tier?: string | null, kind?: string | null) => `${model}|${window}|${tier}|${kind}`;
+/** One price line: every field the cost report prices by (model, context window, tier, data region, speed) and the token kind. */
+type PriceFields = { model?: string | null; context_window?: string | null; service_tier?: string | null; inference_geo?: string | null; speed?: string | null };
+const lineKey = (r: PriceFields, kind?: string | null) => `${r.model}|${r.context_window}|${r.service_tier}|${r.inference_geo}|${r.speed}|${kind}`;
 
 /**
  * What some keys spent, by day, in US dollars: their tokens (usage report) at the price each token kind cost the whole
@@ -73,12 +75,12 @@ export function keysSpendByDay(keyUsage: readonly UsageBucket[], orgUsage: reado
   for (const b of orgCost) for (const r of b.results) {
     if (r.cost_type === 'web_search') searchCents += Number(r.amount);
     if (r.cost_type !== 'tokens') continue;
-    const k = lineKey(r.model, r.context_window, r.service_tier, r.token_type);
+    const k = lineKey(r, r.token_type);
     cents.set(k, (cents.get(k) ?? 0) + Number(r.amount));
   }
   const tokens = new Map<string, number>();
   for (const b of orgUsage) for (const r of b.results) for (const [kind, n] of tokenKinds(r)) {
-    const k = lineKey(r.model, r.context_window, r.service_tier, kind);
+    const k = lineKey(r, kind);
     tokens.set(k, (tokens.get(k) ?? 0) + n);
   }
   const byDay: Record<string, number> = {};
@@ -91,7 +93,7 @@ export function keysSpendByDay(keyUsage: readonly UsageBucket[], orgUsage: reado
     }
     for (const [kind, n] of tokenKinds(r)) {
       if (!n) continue;
-      const k = lineKey(r.model, r.context_window, r.service_tier, kind);
+      const k = lineKey(r, kind);
       const c = cents.get(k), t = tokens.get(k);
       if (c == null || !t || !Number.isFinite(c)) return null;
       byDay[date] = (byDay[date] ?? 0) + (c / t) * n / 100;
@@ -106,7 +108,7 @@ export async function readCostReport(now = new Date(), key = costKey(), fetchFn:
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
   const start = new Date(end.getTime() - (COST_DAYS + 1) * 86_400_000);
   try {
-    const workspaces = await pages<{ id: string; name: string }>(`${API}/workspaces?limit=100`, key, fetchFn);
+    const workspaces = await pages<{ id: string; name: string }>(`${API}/workspaces?limit=100&include_archived=true`, key, fetchFn);
     const q = new URLSearchParams({ starting_at: start.toISOString(), ending_at: end.toISOString(), bucket_width: '1d', limit: '31' });
     q.append('group_by[]', 'workspace_id');
     const buckets = await pages<CostReportBucket>(`${API}/cost_report?${q}`, key, fetchFn);
@@ -117,7 +119,7 @@ export async function readCostReport(now = new Date(), key = costKey(), fetchFn:
     if (!keys.length) return figure;
     const u = new URLSearchParams(q);
     u.delete('group_by[]');
-    for (const g of ['model', 'context_window', 'service_tier']) u.append('group_by[]', g);
+    for (const g of ['model', 'context_window', 'service_tier', 'inference_geo', 'speed']) u.append('group_by[]', g);
     const orgUsage = await pages<UsageBucket>(`${API}/usage_report/messages?${u}`, key, fetchFn);
     const ku = new URLSearchParams(u);
     for (const k of keys) ku.append('api_key_ids[]', k.id);
