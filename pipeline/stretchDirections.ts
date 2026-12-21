@@ -40,13 +40,39 @@ function runKm(stops: readonly string[], stopCoord: (stopId: string) => Coord | 
   return total;
 }
 
-/** D2: the stretch's stops served by more than half of the trips serving any of them, index floor(n / 2). */
-function middleStop(stops: readonly string[], tripStops: readonly ReadonlySet<string>[]): string {
+/** D2: the stretch's stops served by more than half of the trips serving any of them, index floor(n / 2).
+ * CIV-6060 (#1873): among those, a stop some trip passes by alone (it serves the stops either side of it but not it)
+ * is left out while another stop remains: TTC 133 southbound read at 11597, which the version without Centenary
+ * Hospital skips, so the AM peak, run only by that version, had no figure though a bus came every 12 min. */
+export function middleStop(stops: readonly string[], tripSequences: readonly (readonly string[])[]): string {
   const ids = new Set(stops);
-  const serving = tripStops.filter(set => [...set].some(id => ids.has(id)));
+  const servingSeqs = tripSequences.filter(seq => seq.some(id => ids.has(id)));
+  const serving = servingSeqs.map(seq => new Set(seq));
   const majority = stops.filter(stop => serving.filter(set => set.has(stop)).length * 2 > serving.length);
   const pool = majority.length > 0 ? majority : stops;
-  return pool[Math.floor(pool.length / 2)];
+  const mid = Math.floor(pool.length / 2);
+  // CIV-6387: the middle stop unless some trip passes it by; then the nearest one no trip passes by (the earlier on a tie),
+  // so the reading moves only off a skipped stop, never to the middle of a smaller pool.
+  const passedBy = stopsPassedBy(stops, servingSeqs);
+  for (let d = 0; d < pool.length; d++) {
+    for (const i of d === 0 ? [mid] : [mid - d, mid + d]) if (i >= 0 && i < pool.length && !passedBy.has(pool[i])) return pool[i];
+  }
+  return pool[mid];
+}
+
+/**
+ * CIV-6060: the stretch stops some trip skips alone: it never serves the stop, and in its own stop order it goes straight from
+ * the stop before to the stop after (a one-stop detour). CIV-6387: read on each trip's own order, so a loop that serves the
+ * stops either side on different legs (out past one, back past the other) or a trip that serves them out of order is not
+ * passing the stop by.
+ */
+function stopsPassedBy(stops: readonly string[], serving: readonly (readonly string[])[]): Set<string> {
+  const passedBy = new Set<string>();
+  for (let i = 1; i < stops.length - 1; i++) {
+    const [before, stop, after] = [stops[i - 1], stops[i], stops[i + 1]];
+    if (serving.some(seq => !seq.includes(stop) && seq.some((id, j) => id === before && seq[j + 1] === after))) passedBy.add(stop);
+  }
+  return passedBy;
 }
 
 /** The trips' distinct counted departures at `stop`, earliest first. */
@@ -317,7 +343,7 @@ export function directionStretches(
   if (regular.length === 0) regular = [busiest(all)];
   const variantTripCount = withVisits.length - totalDepartures(regular.map(p => p.trips.length));
 
-  const tripStops = withVisits.map(trip => new Set(trip.visits.map(v => v.stopId)));
+  const tripStops = withVisits.map(trip => trip.visits.map(v => v.stopId));
   // Main stretch: the stops every regular pattern serves, in the longest regular pattern's order.
   const longestRegular = regular.reduce((x, y) => (y.stops.length > x.stops.length ? y : x));
   let mainStops = mainBy === 'shared' ? longestRegular.stops.filter(stop => regular.every(p => p.stops.includes(stop))) : [];
