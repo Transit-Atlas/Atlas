@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import { buildServingStopMatchExpression } from '../routeStyle';
 
-// CIV-6692 (#2001): Ride On's Flash Orange and Flash Blue share one routeId and differ by routeBranch, which the tiles' route
-// key carries. The serving-route keys left it out, so a click on their stop dimmed them.
+// CIV-6692 (#2001): Ride On's Flash Orange and Flash Blue share one routeId, and the tiles' route key carries the routeBranch.
+// The serving-route keys left it out, so a click on an Orange stop dimmed Orange and lit Blue (whose live rows have no branch).
+// The Blue branch below is made up, to test two branches of one route.
 const line = (properties: Record<string, unknown>): GeoJSON.Feature => ({
   type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties,
 });
