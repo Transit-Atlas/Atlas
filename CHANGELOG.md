@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Picking a route under a frequency filter draws only the part that meets it**: a route whose shared stretch alone qualifies drew its slower branches too (Metro Transit 54, evening, 15 minutes).
+- **A route card's Shared stretch row dims when it misses the frequency filter**: it stayed at full strength while the destinations under it dimmed.
 - **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
 - **An agency's unchanged holiday timetable no longer stops the map's update**: routes that run only in the holiday week were counted as normal service lost.
 - **Beta: hovering a row on a card fades the section colours with their lines**: the other direction's and other branches' coloured sections stayed bright on the map.
