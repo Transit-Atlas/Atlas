@@ -2,7 +2,7 @@ import type { PeriodKey } from './config.js';
 import { evaluateMapFilter, headwayFilterApplies, routeFilterTileProps } from './routeHeadwayFilter.js';
 import { NO_HEADWAY_LIMIT } from './rules/limits.js';
 import { effectiveMode, type EffectiveModeInput } from './modes.js';
-import { buildModeFilterClause, buildTileHeadwayFilterClause, tileDrawGateHeadwayExpr, tileLimitedServiceExpr, tilePeriodServiceExpr, tileRouteKeyExpr, tileShownByIrregularFilterExpr } from './tileFilterExprs.js';
+import { buildModeFilterClause, buildTileHeadwayFilterClause, routeKeyMatchExpression, tileDrawGateHeadwayExpr, tileLimitedServiceExpr, tilePeriodServiceExpr, tileShownByIrregularFilterExpr } from './tileFilterExprs.js';
 
 type PeriodFilter = PeriodKey | 'all';
 
@@ -35,7 +35,7 @@ export function buildRouteTileFilter(input: RouteTileFilterInput): unknown[] {
   ];
   if (input.hoveredDirection) {
     clauses.push(['case',
-      ['==', tileRouteKeyExpr(), input.hoveredDirection.routeKey],
+      routeKeyMatchExpression(input.hoveredDirection.routeKey),
       ['==', ['get', 'directionId'], input.hoveredDirection.directionId],
       ['==', ['get', 'directionId'], 0],
     ]);

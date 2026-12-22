@@ -1,8 +1,8 @@
 import * as maplibregl from 'maplibre-gl';
 import { getHeadwayTiers, getTierColor, buildDefaultRouteLineOpacityExpression, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
-import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
-import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
+import { routeKeyMatchExpression, tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
+import { buildRouteKey } from '../../../../shared/routeKey';
 import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
 import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildPartialMatchFilterExpression } from '../../../../shared/frequencySegmentFilters';
@@ -318,12 +318,6 @@ export function concatFilters(...parts: any[]): any {
   }
   if (clauses.length === 0) return null;
   return clauses.length === 1 ? clauses[0] : ['all', ...clauses];
-}
-
-export function routeKeyMatchExpression(key: string): any {
-  const { agencySlug, routeId, routeBranch } = splitRouteKey(key);
-  if (routeBranch) return ['==', tileRouteKeyExpr(), key];
-  return ['==', ['concat', ['coalesce', ['get', 'agencySlug'], ''], '::', ['coalesce', ['get', 'routeId'], '']], `${agencySlug}::${routeId}`];
 }
 
 /**

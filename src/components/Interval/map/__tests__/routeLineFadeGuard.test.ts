@@ -3,7 +3,8 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type * as maplibregl from 'maplibre-gl';
 import { addMapLayers, LIVE_CONTEXT_LAYER_IDS } from '../mapLayers';
-import { RESEARCH_OVERLAY_LAYERS, ROUTE_LAYER_IDS, ROUTE_LINE_LAYER_FADE, routeKeyMatchExpression } from '../routeStyle';
+import { routeKeyMatchExpression } from '../../../../../shared/tileFilterExprs';
+import { RESEARCH_OVERLAY_LAYERS, ROUTE_LAYER_IDS, ROUTE_LINE_LAYER_FADE } from '../routeStyle';
 import { selectedRouteFadeMatch, studioAgencyFocus } from '../selectedRouteFadeMatch';
 
 /**
