@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
 - **Part-day routes count all their trips**: a route whose trips run on several paths counted only one path's (SEPTA 115 to Airport: 3 of its 23 weekday trips).
 - **Studio Live's "min apart now" for Toronto answers sooner**: each route now reads only its own vehicles instead of re-reading every vehicle in the city, with the same figures.

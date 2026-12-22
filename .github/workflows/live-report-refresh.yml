@@ -185,8 +185,8 @@ jobs:
           path: ${{ runner.temp }}/live-data/archive
           key: live-report-archive-all-${{ steps.day.outputs.day }}
 
-      # One stored TTC surface timetable per service date (gtfs/live/ttc-surface/, archive bucket). When the TTC publishes
-      # a new one, store it by hand: npx tsx scripts/live/live-store-surface-gtfs.ts <surfacegtfs.zip>. Fails, after writing its
+      # One stored TTC surface timetable per service date (gtfs/live/ttc-surface/, archive bucket). A date none
+      # of them covers uses the TTC's current one, downloaded from Toronto Open Data (CIV-6738). Fails, after writing its
       # report, when a day's positions match its timetable below 90%.
       - name: Get the timetable for each service date and check it matches the positions
         run: >-
