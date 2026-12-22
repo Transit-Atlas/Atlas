@@ -8,13 +8,16 @@
 #   pipeline/reprocess-sharded.sh --write --allow grt:mode-lost
 #
 # Each shard's peak memory (the process's maximum resident set size) and time are printed after
-# the shards finish. REPROCESS_SHARD_HEAP_MB sets each shard's Node heap cap (default 4608).
+# the shards finish. REPROCESS_SHARD_HEAP_MB sets each shard's Node heap cap (default 4608); shard 1, which runs the
+# heavy agencies first (HEAVY_SHARD_SLUGS in reprocessShards.ts, CIV-6650), gets REPROCESS_HEAVY_SHARD_HEAP_MB (default 6144).
 set -uo pipefail
 
 shards="${REPROCESS_SHARDS:-3}"
 heap="${REPROCESS_SHARD_HEAP_MB:-4608}"
+heavy_heap="${REPROCESS_HEAVY_SHARD_HEAP_MB:-6144}"
 [[ "$shards" =~ ^[1-4]$ ]] || { echo "REPROCESS_SHARDS must be 1-4, got: $shards"; exit 1; }
 [[ "$heap" =~ ^[0-9]+$ ]] || { echo "REPROCESS_SHARD_HEAP_MB must be a number, got: $heap"; exit 1; }
+[[ "$heavy_heap" =~ ^[0-9]+$ ]] || { echo "REPROCESS_HEAVY_SHARD_HEAP_MB must be a number, got: $heavy_heap"; exit 1; }
 
 shard_args=()
 for arg in "$@"; do [ "$arg" = "--write" ] || shard_args+=("$arg"); done
@@ -27,7 +30,8 @@ mkdir -p "$out" "$mem"
 
 pids=()
 for i in $(seq 1 "$shards"); do
-  NODE_OPTIONS="--max-old-space-size=$heap" \
+  shard_heap=$heap; [ "$i" -eq 1 ] && shard_heap=$heavy_heap
+  NODE_OPTIONS="--max-old-space-size=$shard_heap" \
     npx tsx pipeline/reprocess-derived-artifacts.ts --shard "$i/$shards" ${shard_args[@]+"${shard_args[@]}"} > "$mem/shard-$i.log" 2>&1 &
   pids+=($!)
 done
