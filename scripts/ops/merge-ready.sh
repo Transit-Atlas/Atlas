@@ -509,6 +509,8 @@ echo "Time: ${SECONDS}s in all${cloud_wait:+, ${cloud_wait}s waiting on the clou
 step_times
 # CIV-5842: a batch that spans a Mac sleep says so, so the wait isn't read as a hang.
 slept=$("$(dirname "${BASH_SOURCE[0]}")/mac-slept.sh" "$RUN_START")
+# CIV-6704: that is only the latest stretch of sleep (a closed Mac wakes for seconds every 15 min or so); the cloud wait adds them all up.
+[ $((${GH_ASLEEP_SEC:-0} / 60)) -gt "${slept:-0}" ] && slept=$((GH_ASLEEP_SEC / 60))
 [ -n "$slept" ] && echo "The Mac slept ${slept} min during this run; that time is in the figures above."
 for i in "${todo[@]}"; do
   while IFS='|' read -r item kind why; do

@@ -67,10 +67,17 @@ describe('gh-wait.sh: paced, rate-limit-aware GitHub polls (CIV-5567)', () => {
   });
 
   it('says how long the Mac was asleep during a wait, and nothing when it was not (CIV-6704)', () => {
-    // The stand-in clock moves on 120 s for the first pause and 6,600 s (the lid closed) for the second.
-    const r = run('gh_now() { cat "$C"; }; GH_WAIT_SLEEP=nap; nap() { echo "$NEXT" > "$C"; }; C=$(mktemp);'
-      + ' echo 1000 > "$C"; NEXT=1120 gh_pause 120; gh_asleep_note; echo "-"; NEXT=7720 gh_pause 120; gh_asleep_note; rm -f "$C"', { fail: false, remaining: 5000, reset: 0 });
-    expect(r.out.split('\n')).toEqual(['-', 'The Mac was asleep for 108 min of this wait; the cloud run went on without it.']);
+    // The stand-in clock moves on by the pause asked for, then by 6,495 s (the lid closed) in one 15-second part.
+    const r = run('gh_now() { cat "$C"; }; GH_WAIT_SLEEP=nap; nap() { echo $(( $(cat "$C") + ${JUMP:-$1} )) > "$C"; };'
+      + ' C=$(mktemp); echo 1000 > "$C"; gh_pause 120; gh_asleep_note; echo "- $(cat "$C")"; JUMP=6495; gh_pause 120; gh_asleep_note; rm -f "$C"', { fail: false, remaining: 5000, reset: 0 });
+    expect(r.out.split('\n')).toEqual(['- 1120', 'The Mac was asleep for 108 min of this wait; the cloud run went on without it.']);
+  });
+
+  it('a pause ends as soon as the Mac wakes, and adds up every stretch of sleep (CIV-6704)', () => {
+    // Each nap moves the stand-in clock by the next number in $STEPS: awake for 15 s, then asleep twice.
+    const r = run('gh_now() { cat "$C"; }; GH_WAIT_SLEEP=nap; nap() { set -- $STEPS; echo $(( $(cat "$C") + $1 )) > "$C"; shift; STEPS="$*"; N=$((N + 1)); };'
+      + ' C=$(mktemp); echo 1000 > "$C"; N=0; STEPS="15 1015 615 15"; gh_pause 120; echo "$N"; gh_pause 120; echo "$N"; gh_asleep_note; rm -f "$C"', { fail: false, remaining: 5000, reset: 0 });
+    expect(r.out.split('\n')).toEqual(['2', '3', 'The Mac was asleep for 26 min of this wait; the cloud run went on without it.']);
   });
 
   it('every cloud poll goes through it: merge-batch-lib.sh polls with gh_poll and gh_poll_delay, with no bare gh run list', () => {

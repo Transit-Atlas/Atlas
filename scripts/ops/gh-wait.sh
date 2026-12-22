@@ -23,6 +23,8 @@
 #                                   connection after the Mac slept) fails and is asked again instead of holding the wait (CIV-6704).
 #   gh_pause <seconds>              sleeps between polls, and adds to GH_ASLEEP_SEC any time the clock jumped past it by a
 #                                   minute or more: the Mac was asleep (a sleep's own count stops while the Mac does).
+#                                   It sleeps 15 seconds at a time and returns at once after such a jump, so the caller
+#                                   asks for the run's state as soon as the Mac is awake, not at the end of the old pause.
 #   gh_asleep_note                  says how long that was in all, or nothing (CIV-6704: a run that ended while the lid was
 #                                   closed for 1h50m read as a wait that noticed it 1h40m late).
 # The key is one keychain item, GH_APP_ITEM (atlas-github-app): "<app id> <installation id> <the .pem file in base64>".
@@ -64,11 +66,16 @@ gh_timed() {
 
 GH_ASLEEP_SEC=0
 gh_pause() {
-  local from over
-  from=$(gh_now)
-  ${GH_WAIT_SLEEP:-sleep} "$1"
-  over=$(( $(gh_now) - from - $1 ))
-  if [ "$over" -ge 60 ]; then GH_ASLEEP_SEC=$((GH_ASLEEP_SEC + over)); fi
+  local left=$1 part from over
+  while :; do
+    part=$left; if [ "$part" -gt 15 ]; then part=15; fi
+    from=$(gh_now)
+    ${GH_WAIT_SLEEP:-sleep} "$part"
+    over=$(( $(gh_now) - from - part ))
+    if [ "$over" -ge 60 ]; then GH_ASLEEP_SEC=$((GH_ASLEEP_SEC + over)); return 0; fi
+    left=$((left - part))
+    if [ "$left" -le 0 ]; then return 0; fi
+  done
 }
 gh_asleep_note() {
   if [ "$GH_ASLEEP_SEC" -ge 60 ]; then echo "The Mac was asleep for $((GH_ASLEEP_SEC / 60)) min of this wait; the cloud run went on without it."; fi
