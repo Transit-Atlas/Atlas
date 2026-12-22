@@ -93,6 +93,23 @@ describe('with a measured width the charts draw their marks', () => {
     expect(screen.queryByTestId('scatter-popup')).toBeNull();
   });
 
+  it('scatter: Escape closes the popup of the focused dot, which keeps the app\'s focus outline (CIV-6759)', () => {
+    render(<ScatterPlot label="Two" xTitle="Calls" yTitle="Time" formatX={String} formatY={String} points={[
+      { key: 'a', label: 'a', x: 10, y: 10, sentence: 'first' }, { key: 'b', label: 'b', x: 90, y: 90, sentence: 'second' }]} />);
+    const [a, b] = [screen.getByRole('img', { name: /^a: first/ }), screen.getByRole('img', { name: /^b: second/ })];
+    fireEvent.focus(a);
+    fireEvent.keyDown(a, { key: 'ArrowRight' });
+    expect(screen.getByTestId('scatter-popup')).toHaveTextContent('first');
+    fireEvent.keyDown(a, { key: 'Escape' });
+    expect(screen.queryByTestId('scatter-popup')).toBeNull();
+    expect(Number(b.getAttribute('opacity'))).toBe(1);
+    // The dot is as dark as the accent, so a recoloured edge showed no focus at all once the popup closed.
+    expect(a.getAttribute('class')).toContain('focus-visible:outline-[var(--accent)]');
+    expect(a.getAttribute('class')).not.toContain('outline-none');
+    fireEvent.focus(b);
+    expect(screen.getByTestId('scatter-popup')).toHaveTextContent('second');
+  });
+
   it('scatter: a focused dot says what it is and fades the others', () => {
     render(<ScatterPlot label="Metros" xTitle="People" yTitle="Share" formatX={String} formatY={v => `${v}%`}
       points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 2, y: 20, sentence: 'two' }]} />);
