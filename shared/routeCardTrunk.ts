@@ -5,6 +5,7 @@ import { hasDirectionPeriodService } from './effectiveHeadway';
 import { MIN_SHARED_STOPS_FOR_TRUNK, dirIdNum, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
 import { failingRouteSharedRanges, sharedStretchStopPass } from './frequencySegments';
 import { rowTrips } from './rowTrips';
+import { decodeStopRuns } from './stopRuns';
 import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
@@ -93,6 +94,25 @@ export function groupTrunkHeadway(branches: ShapeProperties[], period: string): 
  *  branches. Thin wrapper over routeBranchGeometry.ts's generic sharedStopIds. */
 export function sharedStopIdsForBranches(branches: ShapeProperties[]): string[] {
   return sharedStopIds(branches.filter(d => !isLimitedBranch(d)));
+}
+
+/**
+ * Atlas-Internal#2053: the stops of a direction's main stretch, as the release marks them on each of its lines, and the
+ * destinations that run it: what a Shared stretch row's figure is read from, so what its hover lights,
+ * with any stop every branch serves (branches that part and meet again, TTC 108). Null without marks.
+ */
+export function mainStretchHover(directionFeatures: readonly ShapeProperties[], branches: ShapeProperties[]): { sharedStopIds: string[]; headsigns: string[] } | null {
+  const stops = new Set<string>(), headsigns = new Set<string>();
+  for (const d of directionFeatures) {
+    const onMain = decodeStopRuns(d.trunkStopMask);
+    const own = (d.stopOrder ?? []).filter((_, i) => onMain[i] === 1);
+    if (own.length < 2 || !d.headsign) continue;
+    for (const id of own) stops.add(id);
+    headsigns.add(d.headsign);
+  }
+  if (stops.size < 2) return null;
+  for (const id of stopIdsEveryBranchServes(branches)) stops.add(id);
+  return { sharedStopIds: [...stops], headsigns: [...headsigns] };
 }
 
 /**

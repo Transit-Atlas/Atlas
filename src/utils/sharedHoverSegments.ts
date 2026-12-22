@@ -57,39 +57,42 @@ export function buildSharedHoverSegments(
     branches.push({ coords: feature.geometry.coordinates, p: p as Branch['p'] });
   }
 
-  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
-  for (const branch of branches) {
-    const { coords, p } = branch;
-    if (!p.headsign || !headsigns.has(p.headsign)) continue;
-    const others = branches.filter(b => b !== branch);
-    const sharedOn = (i: number): boolean => {
-      const from = p.stopOrder[i], to = p.stopOrder[i + 1];
-      if (to === undefined || !sharedStops.has(from) || !sharedStops.has(to)) return false;
-      const piece = clipLinestring(coords, p.stopPositions[i], p.stopPositions[i + 1]);
-      return !piece || others.length === 0 || others.some(other => runsAlong(piece, other, from, to));
-    };
-    for (let from = 0; from < p.stopOrder.length - 1; from++) {
-      if (!sharedOn(from)) continue;
-      let to = from + 1;
-      while (sharedOn(to)) to++;
-      const coordinates = clipLinestring(coords, p.stopPositions[from], p.stopPositions[to]);
-      if (coordinates) {
-        features.push({
-          type: 'Feature',
-          geometry: { type: 'LineString', coordinates },
-          properties: {
-            color: headwayToTierColor(hoveredBranch.sharedHeadway, colorMode),
-            agencySlug,
-            routeId,
-            directionId: hoveredBranch.directionId,
-            headsign: p.headsign,
-            day: p.day ?? day,
-          },
-        });
+  const litWhere = (runsShared: (branch: Branch, i: number) => boolean) => {
+    const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+    for (const branch of branches) {
+      const { coords, p } = branch;
+      if (!p.headsign || !headsigns.has(p.headsign)) continue;
+      const sharedOn = (i: number): boolean => i + 1 < p.stopOrder.length
+        && sharedStops.has(p.stopOrder[i]) && sharedStops.has(p.stopOrder[i + 1]) && runsShared(branch, i);
+      for (let from = 0; from < p.stopOrder.length - 1; from++) {
+        if (!sharedOn(from)) continue;
+        let to = from + 1;
+        while (sharedOn(to)) to++;
+        const coordinates = clipLinestring(coords, p.stopPositions[from], p.stopPositions[to]);
+        if (coordinates) {
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates },
+            properties: {
+              color: headwayToTierColor(hoveredBranch.sharedHeadway, colorMode),
+              agencySlug,
+              routeId,
+              directionId: hoveredBranch.directionId,
+              headsign: p.headsign,
+              day: p.day ?? day,
+            },
+          });
+        }
+        from = to - 1;
       }
-      from = to - 1;
     }
-  }
-
-  return features;
+    return features;
+  };
+  const lit = litWhere(({ coords, p }, i) => {
+    const piece = clipLinestring(coords, p.stopPositions[i], p.stopPositions[i + 1]);
+    const others = branches.filter(b => b.p !== p);
+    return !piece || others.length === 0 || others.some(other => runsAlong(piece, other, p.stopOrder[i], p.stopOrder[i + 1]));
+  });
+  // Atlas-Internal#2053: a main stretch only one line runs whole (TransLink 503) has no other branch to compare with.
+  return lit.length ? lit : litWhere(() => true);
 }

@@ -9,7 +9,7 @@ import { unevenPeriodMaxGap } from './routeCardUneven';
 import { rowOwnTreatment, rowOwnTripsEven, rowRuleWords, rowTrips } from './rowTrips';
 import { routeCardRowValue, startingLegStopOrder, mapGivesNoValue } from './routeCardRowValue';
 import { rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
-import { dirIdNum, oneRowMainStretchHeadway, routePartMeetsFilter, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
+import { dirIdNum, mainStretchHover, oneRowMainStretchHeadway, routePartMeetsFilter, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
 import { directionStretch } from './measuringStop';
 import { decodeStopRuns } from './stopRuns';
@@ -206,6 +206,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       .filter(d => !rowIrregularInPeriod(d, period) && d.tier !== 'span' && !/drop[- ]?offs?\s+only/i.test(d.headsign ?? ''))
       .map(d => d.headsign)
       .filter((headsign): headsign is string => !!headsign);
+    // Atlas-Internal#2053: with stretch data the row's figure is the main stretch's, so its hover lights that stretch. The list
+    // above is empty where the row comes from the trunk line alone, and the hover then lit nothing.
+    const stretchHover = (stretchMode && !groupShared && mainStretchHover(group.directionFeatures ?? group.realTier, group.realTier))
+      || { sharedStopIds: groupSharedStopIds, headsigns: coreHeadsigns };
     // CIV-3491 (Ryan, 2026-12-01, "1"): where every stop on the shared stretch reads slower than the row (the stops' pooled
     // evenness test refused the merged departures), the row reads as a range like its stops ("every 15–28 min").
     const unevenTop = groupHasCoreSummary && groupCoreHeadway != null && !sharedEdge && !nightView && period !== 'all'
@@ -228,7 +232,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         ...(unevenTop != null && !sharedGap ? { unevenTop } : {}),
         // CIV-5368 (Ryan, 2026-12-13, "1"): a stretch whose trips come unevenly reads as a range, combined_frequency's reading to its number.
         ...(unevenLow != null ? { unevenLow } : {}),
-        hover: { directionId: group.dirId, headsigns: coreHeadsigns, sharedStopIds: groupSharedStopIds, sharedHeadway: rowHeadline.headway, isCore: true },
+        hover: { directionId: group.dirId, ...stretchHover, sharedHeadway: rowHeadline.headway, isCore: true },
       }
       : null;
     // CIV-1447: a direction whose only row is a branch reads the range from the main stretch to that branch.
@@ -320,7 +324,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
           const low = !nightView && period !== 'all' ? sharedStretchUnevenLow(group, period, trunkValue) : null;
           return low != null ? { unevenLow: low } : {};
         })()),
-        hover: sharedRow?.hover ?? { directionId: group.dirId, headsigns: coreHeadsigns, sharedStopIds: groupSharedStopIds, sharedHeadway: trunkValue, isCore: true },
+        hover: sharedRow?.hover ?? { directionId: group.dirId, ...stretchHover, sharedHeadway: trunkValue, isCore: true },
       };
       const rowOf = (d: ShapeProperties, i: number): CardRow => {
         const base = rows.find(r => r.feature === d);
@@ -423,7 +427,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
           label: SHARED_STRETCH_LABEL,
           headway: t.v,
           ...(t.t === 'tail' ? { edgeText: tailText(t), edgeEvery: t.every } : {}),
-          hover: sharedRow?.hover ?? { directionId: group.dirId, headsigns: coreHeadsigns, sharedStopIds: groupSharedStopIds, sharedHeadway: t.v, isCore: true },
+          hover: sharedRow?.hover ?? { directionId: group.dirId, ...stretchHover, sharedHeadway: t.v, isCore: true },
         };
         trunkOnly = true;
       }
