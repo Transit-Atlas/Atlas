@@ -158,7 +158,7 @@ export function applyLiveOnlyFilters(map: Pick<maplibregl.Map, 'getLayer' | 'set
 const DIM_OPACITY = 0.18;
 
 /** The selected route drawn again above every line (selected-route-layer, #1064). */
-const SELECTED_ROUTE_LAYERS = ['selected-route-layer', 'selected-local-route-layer'];
+const SELECTED_ROUTE_LAYERS = ['selected-route-layer', 'selected-local-route-layer', 'selected-route-segments-layer'];
 
 type RouteLayerPresence = ReturnType<typeof routeLayerPresence>;
 
@@ -434,7 +434,7 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
   } = input;
   // The selected route is drawn again above every line (selected-route-layer), so a hovered branch
   // row also dims that layer's other branches (below); every other state draws it at full strength (#1064).
-  // The per-section colour layer (off by default) is left as is: the branch match is not checked against its pieces.
+  // CIV-6749: its section colours (beta) dim with it, or another branch's sections stayed bright over its faded line.
   setSelectedRouteOpacity(map, 1);
   // The focused route's width and opacity and the faded lines': one rule for a picked route,
   // a search hover and History's route (CIV-1117), routeStyle's selectedRouteFade (CIV-3837).
@@ -477,9 +477,9 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
     } else if (hoveredBranch) {
       // #1064, CIV-5558, CIV-5564: the hovered row's own line, or the line its trips ride (hoveredLineMatch).
       const branchMatch: any = ['all', routeMatch, ...hoveredLineMatch(hoveredBranch)];
-      setRouteLayerPaint(map, 'line-opacity', [
-        'case', branchMatch, 1.0, routeMatch, 0.4, DIM_OPACITY,
-      ]);
+      const hoverOpacity = ['case', branchMatch, 1.0, routeMatch, 0.4, DIM_OPACITY];
+      setRouteLayerPaint(map, 'line-opacity', hoverOpacity);
+      if (map.getLayer('route-segments-layer')) map.setPaintProperty('route-segments-layer', 'line-opacity', hoverOpacity as any);
       setRouteLayerWidth(map, hoveredBranchWidth(branchMatch, routeMatch));
       setSelectedRouteOpacity(map, ['case', branchMatch, 1, 0.25]);
     } else {
