@@ -84,6 +84,15 @@ describe('with a measured width the charts draw their marks', () => {
     expect(screen.getByTestId('scatter-popup')).toHaveTextContent(/^B two\s*A one$/);
   });
 
+  it('scatter: tapping a dot whose popup is open keeps it open; leaving the dot closes it (CIV-6752)', () => {
+    render(<ScatterPlot label="Two" xTitle="Calls" yTitle="Time" formatX={String} formatY={String} points={[
+      { key: 'a', label: 'a', x: 10, y: 10, sentence: 'first' }, { key: 'b', label: 'b', x: 90, y: 90, sentence: 'second' }]} />);
+    const dot = screen.getByRole('img', { name: /^a: first/ });
+    for (let tap = 0; tap < 3; tap++) { fireEvent.click(dot); expect(screen.getByTestId('scatter-popup').textContent).toContain('first'); }
+    fireEvent.blur(dot);
+    expect(screen.queryByTestId('scatter-popup')).toBeNull();
+  });
+
   it('scatter: a focused dot says what it is and fades the others', () => {
     render(<ScatterPlot label="Metros" xTitle="People" yTitle="Share" formatX={String} formatY={v => `${v}%`}
       points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 2, y: 20, sentence: 'two' }]} />);

@@ -208,6 +208,9 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
                 fill="var(--text-primary)" stroke="var(--bg-panel)" strokeWidth={1.5}
                 opacity={part.faded(p.key) ? FADED_OPACITY : 1} className="transition-opacity outline-none focus-visible:stroke-[var(--accent)]"
                 {...part.partEvents(p.key)}
+                // CIV-6752: a tap always opens the dot's popup and a tap elsewhere closes it. On a phone, a tap on one of two
+                // close dots can land on the other, so a second tap closing it left that dot showing nothing.
+                onClick={part.partEvents(p.key).onMouseEnter}
               />
             ))}
           </svg>
