@@ -58,6 +58,8 @@ export interface RouteProperties {
   partialWeekdayServiceByPeriod?: HeadwayByPeriodSustained;
   /** #710: the weekdays this route direction runs on, Weekday rows only and only below five; absent on older releases and full-week routes. The card, agency page and MCP name them (weekdayOnlyLabel). Agency JSON only: tiles would only stringify it. */
   weekdayDays?: DayName[];
+  /** CIV-6757: beside weekdayDays, the Saturday and Sunday the route runs on, so the label names every day it runs (routeRunDays). */
+  weekendDays?: DayName[];
   routeDataQualityWarning?: RouteDataQualityWarning;
   /** The feed has schedule data for this route but no usable line geometry. */
   noRouteShape?: boolean;

@@ -6,7 +6,9 @@
  *    two-departure floor of weekdayServiceDaysByRouteDir is for tiers, not for naming days);
  *  - the label is the set of weekdays most weeks share, and only where more than half the weeks share it (TTC 400,
  *    running only Dec 21-Jan 3, and Cata 33, Mon-Tue only in the fall semester's last week, get none);
- *  - only a set of one to four weekdays is published.
+ *  - only a set of one to four weekdays is published;
+ *  - beside it, the Saturday and Sunday the route (either direction) runs on in more than half of the same weeks, so RTC 907
+ *    reads "Fri–Sat only", never "Fri only" (CIV-6757).
  * A synthesized direction is a guess from shapes, so such routes are read as a whole (as weekdayServiceDaysByRouteDir).
  */
 import type { GtfsData } from '../types/gtfs.js';
@@ -17,13 +19,18 @@ import { dateToYmd } from '../shared/ymdDates.js';
 /** How many weeks from the reference date the weekday label reads. */
 export const WEEKDAY_LABEL_WEEKS = 8;
 
+/** The days a part-week route direction runs: its weekdays, and the weekend days its route runs on (none: left out). */
+export interface PartWeekRunDays { weekdayDays: DayName[]; weekendDays?: DayName[] }
+
+const WEEKEND: DayName[] = ['Saturday', 'Sunday'];
+
 export function weekdayRunDaysByRouteDir(
   gtfs: Pick<GtfsData, 'trips' | 'calendar' | 'calendarDates' | 'synthesizedDirectionRouteIds'>,
   referenceDate: string,
   weeks: number = WEEKDAY_LABEL_WEEKS,
-): Map<string, DayName[]> {
+): Map<string, PartWeekRunDays> {
   const start = new Date(Number(referenceDate.slice(0, 4)), Number(referenceDate.slice(4, 6)) - 1, Number(referenceDate.slice(6, 8)));
-  // Back to that week's Monday, so each week read is Monday to Friday.
+  // Back to that week's Monday, so each week read is Monday to Sunday.
   start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
   const added = new Map<string, Set<string>>();
   const removed = new Set<string>();
@@ -60,10 +67,19 @@ export function weekdayRunDaysByRouteDir(
       if (all) servicesByKey.set(key, all);
     }
   }
-  // Each week's weekday set per direction, as a key like "Thu,Fri".
+  const servicesByRoute = new Map<string, Set<string>>();
+  for (const trip of gtfs.trips ?? []) {
+    const s = servicesByRoute.get(trip.route_id) ?? new Set<string>(); s.add(trip.service_id); servicesByRoute.set(trip.route_id, s);
+  }
+  // Each week's weekday set per direction, as a key like "Thu,Fri", and the weeks each weekend day runs per route.
   const weekSets = new Map<string, Map<string, number>>();
+  const weekendWeeks = new Map<string, number>();
   for (let w = 0; w < weeks; w++) {
-    const active = WEEKDAYS.map((_, i) => { const d = new Date(start); d.setDate(start.getDate() + w * 7 + i); return activeOn(d); });
+    const active = [...WEEKDAYS, ...WEEKEND].map((_, i) => { const d = new Date(start); d.setDate(start.getDate() + w * 7 + i); return activeOn(d); });
+    for (const [routeId, services] of servicesByRoute) WEEKEND.forEach((day, i) => {
+      const on = active[WEEKDAYS.length + i];
+      if ([...services].some(id => on.has(id))) weekendWeeks.set(`${routeId}::${day}`, (weekendWeeks.get(`${routeId}::${day}`) ?? 0) + 1);
+    });
     for (const [key, services] of servicesByKey) {
       const days = WEEKDAYS.filter((_, i) => [...services].some(id => active[i].has(id)));
       const tally = weekSets.get(key) ?? new Map<string, number>();
@@ -72,12 +88,15 @@ export function weekdayRunDaysByRouteDir(
       weekSets.set(key, tally);
     }
   }
-  const out = new Map<string, DayName[]>();
+  const out = new Map<string, PartWeekRunDays>();
   for (const [key, tally] of weekSets) {
     const [setKey, count] = [...tally].sort((a, b) => b[1] - a[1])[0];
     if (count * 2 <= weeks || setKey === '') continue;
     const days = setKey.split(',') as DayName[];
-    if (days.length >= 1 && days.length < WEEKDAYS.length) out.set(key, days);
+    if (days.length < 1 || days.length >= WEEKDAYS.length) continue;
+    const routeId = key.slice(0, key.lastIndexOf('::'));
+    const weekendDays = WEEKEND.filter(day => (weekendWeeks.get(`${routeId}::${day}`) ?? 0) * 2 > weeks);
+    out.set(key, { weekdayDays: days, ...(weekendDays.length > 0 ? { weekendDays } : {}) });
   }
   return out;
 }

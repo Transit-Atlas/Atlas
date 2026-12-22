@@ -323,6 +323,8 @@ export interface AnalysisResult {
     partialWeekdayPeriods?: Array<'amPeak' | 'midday' | 'pmPeak' | 'evening' | 'late' | 'overnight'>;
     /** Weekdays this route direction runs on, Weekday rollup only, set only below five (#710): the card, agency page and MCP name them. */
     weekdayDays?: DayName[];
+    /** CIV-6757: beside weekdayDays, the Saturday and Sunday the route runs on, for the same label. */
+    weekendDays?: DayName[];
     /** Per-day: this day's only service is the previous night's after-midnight tail (#718). */
     previousNightTail?: boolean;
     /** Rollup: the representative day is such a tail, so the tier is infrequent with no headway (#718). */

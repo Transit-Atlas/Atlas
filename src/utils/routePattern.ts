@@ -6,7 +6,7 @@
  */
 import { PERIOD_KEYS, type PeriodKey } from '../../shared/config';
 import { isIrregularService, isLimitedService } from '../../shared/irregularRoutes';
-import { routeWeekdayDays, weekdayOnlyLabel } from '../../shared/rules/days';
+import { routeRunDays, weekdayOnlyLabel } from '../../shared/rules/days';
 import { hourlyHeadways } from '../../shared/routeReadingFields';
 import type { ShapeProperties } from '../hooks/useIntervalStats';
 
@@ -64,9 +64,10 @@ function runsAFewTrips(d: ShapeProperties): boolean {
 export function routePatternLabel(directions: readonly ShapeProperties[]): RoutePatternLabel | null {
   if (directions.length === 0) return null;
   // #710: fewer than five weekdays names them, tier or not (a 3-4 day route keeps its tier).
-  // The union over directions; directions covering the whole week between them name nothing here.
-  const weekdayDays = routeWeekdayDays(directions);
-  if (weekdayDays) return weekdayOnlyLabel(weekdayDays);
+  // The union over directions, with Saturday and Sunday where it runs then (CIV-6757); a direction with no days, or directions
+  // covering the whole week between them, name nothing here.
+  const runDays = routeRunDays(directions);
+  if (runDays) return weekdayOnlyLabel(runDays);
   const limited = directions.some(d => isLimitedService(d));
   const irregular = directions.every(runsAFewTrips);
   if (!limited && !irregular) return null;

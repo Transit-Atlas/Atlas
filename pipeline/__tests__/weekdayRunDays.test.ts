@@ -23,7 +23,7 @@ describe('the weekdays a part-week route runs, read over the coming weeks (CIV-6
       calendarDates: [{ service_id: 'tt', date: '20261224', exception_type: '2' }],
       trips: [trip('13', 'tt')],
     } as never, '20261221');
-    expect(days.get('13::0')).toEqual(['Tuesday', 'Thursday']);
+    expect(days.get('13::0')).toEqual({ weekdayDays: ['Tuesday', 'Thursday'] });
   });
   it('a route running only two weeks gets no label (TTC 400: Dec 21 to Jan 3)', () => {
     const days = weekdayRunDaysByRouteDir({
@@ -43,7 +43,31 @@ describe('the weekdays a part-week route runs, read over the coming weeks (CIV-6
   });
   it('a Friday-only route reads Friday', () => {
     const days = weekdayRunDaysByRouteDir({ calendar: [cal('fri', '00001')], calendarDates: [], trips: [trip('2', 'fri')] } as never, '20261214');
-    expect(days.get('2::0')).toEqual(['Friday']);
+    expect(days.get('2::0')).toEqual({ weekdayDays: ['Friday'] });
+  });
+
+  // CIV-6757: RTC 907 runs Fridays and Saturdays; "Fri only" left its Saturdays out.
+  const weekend = (service_id: string, saturday: string, sunday: string, start?: string, end?: string) => ({ ...cal(service_id, '00000', start, end), saturday, sunday });
+  it('a Friday and Saturday route names both (RTC 907), though one direction alone runs Saturdays', () => {
+    const days = weekdayRunDaysByRouteDir({
+      calendar: [cal('fri', '00001'), weekend('sat', '1', '0')], calendarDates: [],
+      trips: [trip('907', 'fri'), { ...trip('907', 'fri', 'b'), direction_id: '1' }, { ...trip('907', 'sat'), direction_id: '1' }],
+    } as never, '20261214');
+    expect(days.get('907::0')).toEqual({ weekdayDays: ['Friday'], weekendDays: ['Saturday'] });
+    expect(days.get('907::1')).toEqual({ weekdayDays: ['Friday'], weekendDays: ['Saturday'] });
+  });
+  it('a weekend day in half the weeks or fewer is not named, one in more than half is', () => {
+    const at = (end: string) => weekdayRunDaysByRouteDir({
+      calendar: [cal('fri', '00001'), weekend('sun', '0', '1', '20261214', end)], calendarDates: [], trips: [trip('9', 'fri'), trip('9', 'sun')],
+    } as never, '20261214').get('9::0')?.weekendDays;
+    expect(at('20270110')).toBeUndefined();
+    expect(at('20270117')).toEqual(['Sunday']);
+  });
+  it('a weekend-only or Mon–Fri route still gets no label', () => {
+    const days = weekdayRunDaysByRouteDir({
+      calendar: [cal('wk', '11111'), weekend('we', '1', '1')], calendarDates: [], trips: [trip('W', 'we'), trip('D', 'wk'), trip('D', 'we')],
+    } as never, '20261214');
+    expect(days.size).toBe(0);
   });
 });
 

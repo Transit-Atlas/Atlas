@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayInSentence, dayPlural } from '../dayTypes';
-import { routeWeekdayDays, weekdayOnlyLabel } from '../rules/days';
+import { routeRunDays, routeWeekdayDays, weekdayOnlyLabel, type DayName } from '../rules/days';
 import { noServiceOnDayNotice } from '../noticeCopy';
 import { frequentRuleText } from '../researchRules';
 
@@ -25,9 +25,20 @@ describe('day names in sentences (CIV-1569)', () => {
     expect(weekdayOnlyLabel(['Thursday', 'Friday'])).toBe('Thu–Fri only');
   });
 
+  it('the label names the weekend days a part-week route runs too (CIV-6757)', () => {
+    const label = (weekdayDays: DayName[], weekendDays?: DayName[]) => weekdayOnlyLabel(routeRunDays([{ weekdayDays, weekendDays }])!);
+    expect(label(['Friday'], ['Saturday'])).toBe('Fri–Sat only');
+    expect(label(['Wednesday', 'Thursday', 'Friday'], ['Saturday', 'Sunday'])).toBe('Wed–Sun only');
+    expect(label(['Tuesday', 'Thursday'])).toBe('Tue, Thu only');
+    expect(routeRunDays([{ weekendDays: ['Saturday'] }])).toBeUndefined();
+  });
+
   it('a route its weekdays come from the union of its rows, below five', () => {
     expect(routeWeekdayDays([{ weekdayDays: ['Thursday', 'Friday'] }, { weekdayDays: ['Friday'] }])).toEqual(['Thursday', 'Friday']);
     expect(routeWeekdayDays([{}])).toBeUndefined();
+    expect(routeWeekdayDays([])).toBeUndefined();
+    // CIV-6757: a direction with no days of its own is never labelled with the other's (Hearst – Sudbury).
+    expect(routeWeekdayDays([{ weekdayDays: ['Thursday', 'Friday'] }, {}])).toBeUndefined();
     expect(routeWeekdayDays([{ weekdayDays: ['Monday', 'Tuesday'] }, { weekdayDays: ['Wednesday', 'Thursday', 'Friday'] }])).toBeUndefined();
   });
 

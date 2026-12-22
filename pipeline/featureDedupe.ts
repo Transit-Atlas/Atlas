@@ -617,6 +617,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
           : undefined,
         // #710: the weekdays it runs on, where fewer than five (the tier is unchanged).
         weekdayDays: result.weekdayDays,
+        weekendDays: result.weekendDays,
         headwayByHour: computeHourFigures(result.times, SPARKLINE_HOURS),
         maxGapByHour: computeHourMaxGaps(result.times, SPARKLINE_HOURS),
         departuresByHour: computeHourDepartureCounts(result.ownTripTimes ?? result.times, SPARKLINE_HOURS),

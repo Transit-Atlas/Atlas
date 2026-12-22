@@ -71,19 +71,27 @@ export function isDayType(value: string): value is DayType {
   return value in DAY_PLURALS;
 }
 
-/** The weekdays a part-week route runs on, in the words a card or page shows it: "Thu–Fri only". */
+/** The days a part-week route runs on, in the words a card or page shows it: "Thu–Fri only", "Fri–Sat only". */
 export function weekdayOnlyLabel(days: readonly DayName[]): string {
   return `${weekDaysLabel(days.map(day => ALL_DAYS.indexOf(day)))} only`;
 }
 
 /**
- * The weekdays a route runs on, from its rows' published weekdayDays (#710): the union over its
- * directions and patterns, Monday first. Undefined when no row carries the field (older data, or
- * a full-week route, which publishes none) or when the union is the whole week.
+ * The weekdays a route runs on, from its Weekday rows' published weekdayDays (#710): the union over its directions and
+ * patterns, Monday first. Undefined when any row carries none (older data, a full-week direction, or one with no steady
+ * days), so one direction never speaks for the other (CIV-6757: Ontario Northland Hearst – Sudbury), or when the union is
+ * the whole week.
  */
 export function routeWeekdayDays(rows: readonly { weekdayDays?: readonly DayName[] }[]): DayName[] | undefined {
-  const union = new Set<DayName>();
-  for (const row of rows) for (const day of row.weekdayDays ?? []) union.add(day);
-  if (union.size === 0 || union.size >= WEEKDAYS.length) return undefined;
-  return WEEKDAYS.filter(day => union.has(day));
+  if (rows.length === 0 || rows.some(row => !row.weekdayDays?.length)) return undefined;
+  const union = new Set<DayName>(rows.flatMap(row => row.weekdayDays ?? []));
+  return union.size >= WEEKDAYS.length ? undefined : WEEKDAYS.filter(day => union.has(day));
+}
+
+/** CIV-6757: every day a part-week route runs, for its label: the weekdays above, then the weekend days its rows name. */
+export function routeRunDays(rows: readonly { weekdayDays?: readonly DayName[]; weekendDays?: readonly DayName[] }[]): DayName[] | undefined {
+  const weekdays = routeWeekdayDays(rows);
+  if (!weekdays) return undefined;
+  const weekend = new Set<DayName>(rows.flatMap(row => row.weekendDays ?? []));
+  return [...weekdays, ...ALL_DAYS.filter(day => weekend.has(day))];
 }

@@ -56,6 +56,17 @@ describe('routePatternLabel (#720)', () => {
     expect(routePatternLabel([dir({ serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { evening: true }, weekdayDays: ['Friday'] })])).toBe('Fri only');
   });
 
+  // CIV-6757
+  it('a Friday and Saturday route names both days (RTC 907)', () => {
+    expect(routePatternLabel([dir({ serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { evening: true }, weekdayDays: ['Friday'], weekendDays: ['Saturday'] })])).toBe('Fri–Sat only');
+  });
+  it('a direction with no days keeps today\'s label, never the other direction\'s days (Hearst – Sudbury)', () => {
+    expect(routePatternLabel([
+      dir({ serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { midday: true }, weekdayDays: ['Tuesday', 'Thursday'] }),
+      dir({ directionId: 1, serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { midday: true } }),
+    ])).toBe('Some days only');
+  });
+
   it('directions together covering the week name no days, and still read some days only when partial', () => {
     expect(routePatternLabel([
       dir({ serviceClass: 'time-limited', partialWeekdayServiceByPeriod: { midday: true }, weekdayDays: ['Monday', 'Tuesday'] }),
