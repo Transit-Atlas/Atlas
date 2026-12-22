@@ -266,36 +266,39 @@ export function stretchSharedHeadway(
 
 /**
  * CIV-6820 (Ryan's CIV-4206: the Shared stretch line stays above a direction's only row; his CIV-4425: that row shows only its own
- * buses): the line above a direction's only row where that row leaves out some of the main stretch's buses in the period, so they
- * are on the card (Metra UP-N outbound weekday AM: one of the seven trains goes to Kenosha). Where the row shows a number of its
- * own, only where the stretch is clearly more frequent (SHARED_STRETCH_RATIO). Null where the stretch has no figure, where its
- * figure is past an hour from fewer than MIN_CARD_ROW_DEPARTURES buses, and where the row already shows the stretch's figure.
+ * buses): the card's line where its rows leave the main stretch's buses out of the period. Above a direction's only row that has
+ * only some of them (Metra UP-N outbound weekday AM: one of the seven trains goes to Kenosha), and above several rows none of
+ * which shows a number (CIV-6819). Where the only row shows a number of its own, only if the stretch is clearly more frequent
+ * (SHARED_STRETCH_RATIO). Null where the stretch has no figure, and where its figure is past an hour from fewer than
+ * MIN_CARD_ROW_DEPARTURES buses. The card only: the route lists keep their own words.
  */
-export function onlyRowStretchLine(
+export function cardStretchLine(
   group: { realTier: ShapeProperties[]; directionFeatures?: ShapeProperties[] },
   period: TimePeriod,
 ): { headway: number; edge?: PeriodEdge } | null {
-  if (period === 'all' || period === 'overnight' || group.realTier.length !== 1) return null;
-  const row = group.realTier[0];
-  // A branch's own row reads the range from the stretch to the branch (oneRowMainStretchHeadway, CIV-1447).
-  if (row.stretchRole === 'tail') return null;
-  const main = directionStretch(row);
-  const own = main?.refStop != null ? row.stopOwnDepartures?.[main.refStop]?.[period] : undefined;
+  const rows = group.realTier;
+  if (period === 'all' || period === 'overnight' || rows.length === 0) return null;
+  const main = directionStretch(rows[0]);
   const buses = main?.departuresByHour ? departuresInPeriodClockHours([{ departuresByHour: main.departuresByHour }], period) ?? 0 : 0;
-  // No own count at that stop: how many the row leaves out can't be told.
-  if (!own || own >= buses) return null;
-  const features = group.directionFeatures ?? group.realTier;
-  const meta = stretchMetaFeature(features) ?? row;
+  if (rows.length === 1) {
+    // No own count at that stop: how many the row leaves out can't be told.
+    const own = main?.refStop != null ? rows[0].stopOwnDepartures?.[main.refStop]?.[period] : undefined;
+    if (!own || own >= buses) return null;
+  }
+  const features = group.directionFeatures ?? rows;
+  const meta = stretchMetaFeature(features) ?? rows[0];
   const figure = stretchRowsFromMeta(meta, period).find(r => r.role === 'main');
   const edge = mainStretchEdge(meta, period);
   const headway = edge?.every ?? (figure?.noRegular ? null : meta.stretchPeriodGap?.[period]?.every ?? figure?.value);
   if (headway == null || (!edge && headway > PERIOD_COVERAGE_MAX_HEADWAY && buses < MIN_CARD_ROW_DEPARTURES)) return null;
-  const shown = onlyRowWait(row, features, period, headway);
-  return shown === null || headway <= shown * SHARED_STRETCH_RATIO ? { headway, ...(edge ? { edge } : {}) } : null;
+  const shown = rows.map(row => cardRowWait(row, features, period, headway)).filter(wait => wait != null);
+  // A branch's own row with a number reads the range from the stretch to the branch (oneRowMainStretchHeadway, CIV-1447).
+  const clearlyMore = rows.length === 1 && rows[0].stretchRole !== 'tail' && shown.every(wait => headway <= wait * SHARED_STRETCH_RATIO);
+  return shown.length === 0 || clearlyMore ? { headway, ...(edge ? { edge } : {}) } : null;
 }
 
-/** The wait a direction's only row shows on the card beside the stretch's `headway`: null where it shows none (its trips and hours, or "Irregular"). */
-function onlyRowWait(row: ShapeProperties, features: readonly ShapeProperties[], period: PeriodKey, headway: number): number | null {
+/** The wait a row shows on the card beside the stretch's `headway`: null where it shows none (its trips and hours, or "Irregular"). */
+function cardRowWait(row: ShapeProperties, features: readonly ShapeProperties[], period: PeriodKey, headway: number): number | null {
   const contract = routeFilterContract([...features], period);
   const value = routeCardRowValue(row, { period, hoveredHour: null, stretchMode: true, contract, noRegularService: contract != null && contract.filterValue == null && contract.runs, maxHeadway: Infinity });
   if (value.isLimited || value.rowNoRegular) return null;
