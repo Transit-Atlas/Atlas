@@ -32,6 +32,11 @@ export interface ApiSpendFigure {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** A record's day is YYYY-MM-DD; the link finder's own day is YYYYMMDD (todayUtcYmd), so it converts here (CIV-6389). */
+export const isSpendDay = (date: unknown): date is string => typeof date === 'string' && DAY.test(date);
+export function spendDayOfYmd(ymd: string): string {
+  return /^\d{8}$/.test(ymd) ? `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}` : ymd;
+}
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 export const roundUsd = (n: number): number => roundTo(n, 4);
 
@@ -46,7 +51,7 @@ export function parseSpendLines(text: string): SpendRecord[] {
     if (!line.trim()) continue;
     let d: Partial<SpendRecord>;
     try { d = JSON.parse(line) as Partial<SpendRecord>; } catch { continue; }
-    if (typeof d.date !== 'string' || !DAY.test(d.date)) continue;
+    if (!isSpendDay(d.date)) continue;
     if (typeof d.job !== 'string' || !(API_SPEND_JOBS as readonly string[]).includes(d.job)) continue;
     out.push({
       date: d.date,
