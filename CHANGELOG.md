@@ -25,6 +25,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The agency card says when an agency's schedule has ended**: it showed nothing, though its route cards already gave the notice, on the map and in Studio's Live page alike.
 - **Studio's Live route card starts as Live's does**: "Back to Live", with the agency's name under it.
 - **A stop picked in Studio's Live opens the map's own stop card**: its routes and how often they run, with the stop's recorded lateness and wait under it, in the panel instead of a small card on the map.
+- **Build stats shows the Claude chats as a scatter plot**: a dot per chat, with numbered chats of one role joined, shows which write the most for what they read, in place of a long table.
 - **Build stats' “Tokens by day” is easier to read**: the bars are twice as tall, so small days stand apart, and the hover line is short enough to fit (“Dec 15: Claude 2.8B, Muse 3.6B”).
 - **Build stats counts only sessions that worked on Atlas**: Codex, Gemini and Muse counted every session on this Mac, so their totals included work for other projects; sessions that cannot be placed are now left out.
 - **Search finds a stop whether Saint is spelled out or abbreviated**: typing Saint-Denis missed the stops a feed writes as St-Denis, on the map's search and in the MCP.
