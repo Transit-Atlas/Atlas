@@ -8,6 +8,7 @@ import { noNumberRowLabel } from './noticeCopy';
 import { routeCardSharedStretchEdge } from './routeCardRows';
 import { hasRegularServiceInPeriod, hasStretchRoles, routeContract } from './stretchCard';
 import { overnightRowNumber } from './routeCardRowValue';
+import { ownOvernightTripsAt } from './stopOvernightOwn';
 import { agencyNames } from './agencyName';
 import { rowRuleWords, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { compareRouteNumber } from './sortCompare';
@@ -20,6 +21,7 @@ import { ownDeparturesInPeriod, stretchRowWithoutOwnTrips } from './ownDeparture
 import { keptRowWords, loneTripWords } from './keptRowWords';
 import { rowStretch } from './measuringStop';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
+import { fewOwnTripsAtStop, keptByOwnTripsAtStop, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
 import { keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, rowOwnEdgeText, rowOwnEdgeTextAtStop, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 
@@ -247,17 +249,6 @@ function ownTripsAtStop(p: ShapeProperties, stopId: string, period: PeriodKey): 
 }
 
 /**
- * CIV-5408: a destination whose own buses pass the stop 1 or 2 times in the period. CIV-4832 B gives it no number ("a number only
- * when 3 or more buses come there") but a row that reads its trips and their hours, so its buses never go missing from the card
- * (RIPTA 54 at Canal after Smith, weekday midday: Greystone's 2 trips were on the route's count and on no row).
- */
-function fewOwnTripsAtStop(p: ShapeProperties, period: TimePeriod, siblingIds: Set<string> | undefined): boolean {
-  if (!siblingIds || period === 'all' || period === 'overnight' || p.stopOwnDepartures == null) return false;
-  const most = Math.max(0, ...[...siblingIds].map(id => p.stopOwnDepartures?.[id]?.[period as PeriodKey] ?? 0));
-  return most > 0 && most < MIN_SCHEDULE_DEPARTURES;
-}
-
-/**
  * CIV-5405: the data counts the row's own buses at the stop, or its first and last bus there, and has none in the period at any of
  * the stop's points the row serves. Firm, unlike noTripsAtStopInPeriod's older-data guess, so no words keep the row: CTA 125 to
  * Mies Van Der Rohe & Pearson at stop 4626, weekday midday, read "every 16 min until 9:33 AM" where only Chestnut's buses come.
@@ -280,15 +271,6 @@ export type StopRowSkip =
   | 'no-matching-stop';
 
 /**
- * #2121: a row the origin count drops is kept when its own trips pass the stop at least
- * 3 times in the period and the pipeline published its own value there.
- */
-function keptByOwnTripsAtStop(p: ShapeProperties, period: PeriodKey, siblingIds: Set<string>): boolean {
-  return p.stopOwnDepartures != null && !stretchRowWithoutOwnTrips(p, period, siblingIds)
-    && [...siblingIds].some(id => p.stopOwnPeriodHeadways?.[id]?.[period] != null);
-}
-
-/**
  * The one check for every reason a feature gets no row. Called before the stop is matched (no `match`) and again once it is
  * (with `match`). The reasons keep their references: the part-period words of #934 and the kept-line of CIV-3745 (periodText,
  * keepLine) rescue a row from the service reasons only.
@@ -304,6 +286,8 @@ function stopRowSkipReason(
     trips?: ReturnType<typeof rowTrips>;
     /** #2121: the stop and its siblings, where every agency counts a row's own trips. */
     siblingIds?: Set<string>;
+    /** CIV-6578: a destination kept by its own buses at the stop where its direction has no other row (variantOwnTripsRow). */
+    ownTripsVariant?: boolean;
     match?: { stopHw: number | undefined; matchingStopId: string | undefined };
   },
 ): StopRowSkip | null {
@@ -318,7 +302,7 @@ function stopRowSkipReason(
     // #750: no cadence for a period the route card says has no regular cadence.
     if (!hasRegularServiceInPeriod(p, period)) return 'no-regular-service';
     // CIV-1069 (rowTrips): the destination has no service of its own and its value is other headsigns' trips.
-    if (trips.noOwnService) return 'no-own-service';
+    if (trips.noOwnService && !c.ownTripsVariant) return 'no-own-service';
     // #1904: a main or tail row's own trips don't run in the period and the route card gives it no number either.
     if (period !== 'all' && period !== 'overnight' && stretchRowWithoutOwnTrips(p, period as PeriodKey) && branchDisplayPeriodHeadway(p, period) == null
       && !(c.siblingIds && keptByOwnTripsAtStop(p, period as PeriodKey, c.siblingIds))) return 'ownless-row';
@@ -326,7 +310,8 @@ function stopRowSkipReason(
     if (unsteadyDirectionFallback(p, period, trips)) return 'unsteady-direction';
     return null;
   }
-  if (c.match.stopHw == null && !c.periodText && !c.keepLine && !fewOwnTripsAtStop(p, period, c.siblingIds)) return 'no-figure-at-stop';
+  if (c.match.stopHw == null && !c.periodText && !c.keepLine && !fewOwnTripsAtStop(p, period, c.siblingIds)
+    && !(c.match.matchingStopId && ownOvernightTripsAt(p, period, c.match.matchingStopId))) return 'no-figure-at-stop';
   if (!c.match.matchingStopId) return 'no-matching-stop';
   return null;
 }
@@ -504,7 +489,6 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
     return overnightByRoute.get(key)!;
   };
 
-
   // CIV-4537 (Ryan: "A trip that runs alone on its pattern that day never sets a route's frequency; it still shows as the first or
   // last trip and at its stops"): each route direction's lone trips at the stop (RouteProperties.stopLoneDepartures), by
   // destination. CIV-4659: the pipeline already counts them in the row's own stop figures (stopPeriodHeadways and the rest), so
@@ -539,6 +523,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
     // where its destination has no row yet: it adds a row, never replaces or joins one.
     const queue = [...fc.features];
     const late = new Set<unknown>();
+    const ownTripsVariants = new Set<unknown>();
     for (const f of queue) {
       const p = f.properties as unknown as ShapeProperties;
       if (stopRowSkipReason(p, period, { routeIds, day }) != null) continue;
@@ -575,7 +560,9 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // CIV-4832 B: every row with own counts at the stop reads them (stopOwnTripsFigure), so GO 27 Meadowvale GO at stop
       // 00019, weekday AM, reads its 3 buses there, every 24 (was the stop's 15).
       const keepLine = !periodText && branchReadings && keepsLineWithoutWords(p, period);
-      const skip = stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, siblingIds });
+      const ownTripsVariant = ownTripsVariants.has(f);
+      const skip = stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips, siblingIds, ownTripsVariant });
+      if (skip === 'no-own-service' && !late.has(f) && variantOwnTripsRow(p, period, siblingIds)) { late.add(f); ownTripsVariants.add(f); queue.push(f); continue; }
       if (skip != null) continue;
       const ownAtStop = stopRowSkipReason(p, period, { routeIds, day, periodText, keepLine, trips }) === 'ownless-row';
       if (ownAtStop && !late.has(f)) { late.add(f); queue.push(f); continue; }
@@ -594,7 +581,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
         const hw = metricValueForPeriod(service, period);
         const fewHere = !periodText && !keepLine && period !== 'all' && period !== 'overnight' && (p.stopOwnDepartures?.[sId]?.[period as PeriodKey] ?? 0) > 0
           && fewOwnTripsAtStop(p, period, siblingIds);
-        if (hw != null ? stopHw == null || hw < stopHw : !matchingStopId && (periodText || keepLine || fewHere) && p.stopHeadways?.[sId] != null) {
+        const ownOvernight = !periodText && !keepLine && ownOvernightTripsAt(p, period, sId);
+        if (hw != null ? stopHw == null || hw < stopHw : !matchingStopId && (((periodText || keepLine || fewHere) && p.stopHeadways?.[sId] != null) || ownOvernight)) {
           stopHw = hw ?? undefined;
           matchingStopId = sId;
         }
@@ -614,8 +602,11 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const entry = routeEntry(slug, facts);
       const branchKey = `${dirId}::${p.headsign ?? ''}`;
       if (late.has(f) && entry.branches.has(branchKey)) continue;
+      if (ownTripsVariant && [...entry.branches.values()].some(b => b.directionId === dirId && b.served > 0)) continue;
       // CIV-1764: Overnight reads the route card's Overnight row (the night verdict) where the data carries it, as the card does.
-      const overnight = period === 'overnight' && p.directionFilterHeadwayByPeriod !== undefined ? routeOvernight(slug, fc, p) : null;
+      // CIV-6506: kept only for its own overnight buses, it reads its trips, never the direction's verdict (ownOvernightTripsAt).
+      const ownOnly = stopHw == null && !periodText && !keepLine && ownOvernightTripsAt(p, period, matchingStopId);
+      const overnight = period === 'overnight' && !ownOnly && p.directionFilterHeadwayByPeriod !== undefined ? routeOvernight(slug, fc, p) : null;
       // Prefer stop-specific headway over feature headway; keep the best (lowest) when deduping.
       const service = buildRouteStopMetric(p, matchingStopId, sharedIndexBySlug.get(slug));
       // #1667: the range's low end only where the stop shows its own published value (not a shared-stretch pooled one).

@@ -24,6 +24,7 @@
 import type { GtfsData, GtfsRoute } from '../../types/gtfs.js';
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../shared/rules/days.js';
 import { addDaysYmd, ymdToDate } from '../../shared/ymdDates.js';
+import { readStopTimes } from '../stopTimesView';
 
 export const MAX_STOP_OVERLAP = 0.3;
 
@@ -105,7 +106,7 @@ export function separateSameNameRoutes(gtfs: GtfsData, names: readonly SameNameR
   // A loop: every trip of the route ends at the stop (or station) it starts from.
   const station = new Map(gtfs.stops.map(st => [st.stop_id, (st.parent_station ?? '').trim() || st.stop_id]));
   const ends = new Map<string, { first: [number, string]; last: [number, string] }>();
-  for (const st of gtfs.stopTimes) {
+  for (const st of readStopTimes(gtfs)) {
     const seq = Number(st.stop_sequence);
     const e = ends.get(st.trip_id);
     if (!e) ends.set(st.trip_id, { first: [seq, st.stop_id], last: [seq, st.stop_id] });
@@ -147,7 +148,7 @@ export function separateSameNameRoutes(gtfs: GtfsData, names: readonly SameNameR
     return rs.every((a, i) => rs.every((b, j) => j <= i || !shareADate(d.get(a.route_id), d.get(b.route_id))));
   };
   const stops = new Map<string, Set<string>>();
-  for (const st of gtfs.stopTimes) {
+  for (const st of readStopTimes(gtfs)) {
     const r = tripRoute.get(st.trip_id);
     if (r == null || !ids.has(r)) continue;
     const set = stops.get(r) ?? new Set<string>();
