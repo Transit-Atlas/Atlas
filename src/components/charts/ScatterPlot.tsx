@@ -40,6 +40,7 @@ export function placeDotLabels(dots: readonly LabelDot[], box: LabelBox) {
   // search takes smaller steps and centred names too.
   let best = placeInOrder(dots, dots, box);
   let order = dots;
+  if (best.size < dots.length * MOSTLY_NAMED) return best;
   for (let tries = 0; best.size < dots.length && tries < RETRIES; tries++) {
     const placed = placeInOrder(dots, order, box, 3);
     if (placed.size > best.size) best = placed;
@@ -48,8 +49,10 @@ export function placeDotLabels(dots: readonly LabelDot[], box: LabelBox) {
   return best;
 }
 
-/** How many more tries placeDotLabels makes to name every dot; a chart too full to name them all stops here. */
+/** How many more tries placeDotLabels makes to name every dot. */
 const RETRIES = 6;
+/** Under this share named on the first try, the chart is too full to name every dot, so it isn't tried again. */
+const MOSTLY_NAMED = 0.8;
 interface LabelDot { key: Key; label: string; x: number; y: number }
 interface LabelBox { left: number; right: number; top: number; bottom: number }
 
@@ -164,6 +167,39 @@ const POPUP_NEAR_AXIS = 48;
 /** How far the popup sits from the dot's centre, clear of the dot and its halo. */
 const POPUP_GAP = 14;
 
+type PopupSide = 'right' | 'left' | 'under' | 'over';
+type PlacedName = { x: number; y: number; anchor: 'start' | 'end' | 'middle' };
+
+/**
+ * Where a dot's popup opens: beside it, away from its name, else under or over it (CIV-6679: no room on either side on a
+ * phone). The first place that fits and covers neither the dot's own name nor the axis numbers wins (CIV-6747, CIV-4927).
+ */
+export function popupPlace({ x, y, name, label, texts, width, height }: { x: number; y: number; name?: PlacedName; label: string; texts: readonly (readonly string[])[]; width: number; height: number }) {
+  const lines = (t: string) => Math.ceil((t.length * LABEL_CHAR_W) / (POPUP_W - 24));
+  // Its height, from its text: 16px lines, 8px between dots and around the text.
+  const tall = 8 + texts.reduce((h, [who, says, note]) => h + 8 + 16 * (lines(`${who} ${says}`) + lines(note)), 0);
+  const axis = height - PAD.bottom;
+  // CIV-6747: beside a low dot it stands on the axis line, so the axis numbers stay readable.
+  const nearAxis = y > axis - POPUP_NEAR_AXIS;
+  const beside = nearAxis ? { y1: axis - tall, y2: axis } : { y1: y - tall / 2, y2: y + tall / 2 };
+  const middle = Math.max(0, Math.min(x - POPUP_W / 2, width - POPUP_W));
+  const box: Record<PopupSide, { x1: number; x2: number; y1: number; y2: number }> = {
+    right: { x1: x + POPUP_GAP, x2: x + POPUP_GAP + POPUP_W, ...beside },
+    left: { x1: x - POPUP_GAP - POPUP_W, x2: x - POPUP_GAP, ...beside },
+    under: { x1: middle, x2: middle + POPUP_W, y1: y + POPUP_GAP, y2: y + POPUP_GAP + tall },
+    over: { x1: middle, x2: middle + POPUP_W, y1: y - POPUP_GAP - tall, y2: y - POPUP_GAP },
+  };
+  const w = label.length * LABEL_CHAR_W;
+  const nameX = !name ? 0 : name.anchor === 'start' ? name.x : name.anchor === 'end' ? name.x - w : name.x - w / 2;
+  const onName = (b: typeof box.right) => !!name && b.x1 < nameX + w && nameX < b.x2 && b.y1 < name.y + 3 && name.y - LABEL_H + 3 < b.y2;
+  const fits = (b: typeof box.right) => b.x1 >= 0 && b.x2 <= width;
+  const order: PopupSide[] = [...(name?.anchor === 'end' ? ['right', 'left'] as const : ['left', 'right'] as const), ...(y > height / 2 ? ['over', 'under'] as const : ['under', 'over'] as const)];
+  const side = order.find(s => fits(box[s]) && !onName(box[s]) && box[s].y2 <= axis) ?? order.find(s => fits(box[s]) && !onName(box[s])) ?? order.find(s => fits(box[s])) ?? order[2];
+  const across = side === 'left' ? { right: width - x + POPUP_GAP } : side === 'right' ? { left: x + POPUP_GAP } : { left: middle };
+  const down = side === 'under' ? { top: y + POPUP_GAP } : side === 'over' ? { bottom: height - y + POPUP_GAP } : nearAxis ? { bottom: PAD.bottom } : { top: y, transform: 'translateY(-50%)' };
+  return { side, box: box[side], across, down };
+}
+
 export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, formatXEnd, height = 280, xMin, yMin, labelDots = false, xLog = false }: {
   points: readonly ScatterPoint[];
   /** What the chart shows, as its accessible name and the table's caption. */
@@ -246,19 +282,8 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             takes the pointer, and the chart's text never shows a text cursor. */}
         {shown && width > 0 && (() => {
           const x = px(shown.x), y = py(shown.y);
-          const name = labels?.get(shown.key), anchor = name?.anchor;
-          const nameOnRight = anchor !== 'end';
-          // A name above the dot ('middle'): the popup opens below the dot instead of level with it.
-          const below = anchor === 'middle' && !!name && name.y < y;
-          const roomRight = x + POPUP_GAP + POPUP_W <= width, roomLeft = x - POPUP_GAP - POPUP_W >= 0;
-          const left = nameOnRight ? roomLeft || !roomRight : !roomRight;
-          // CIV-6679: no room on either side (a phone): over or under the dot, kept inside the chart.
-          const stacked = !roomRight && !roomLeft;
-          // CIV-6747: beside a low dot it stands on the axis line, so the axis numbers stay readable.
-          const nearAxis = y > height - PAD.bottom - POPUP_NEAR_AXIS;
-          const across = stacked ? { left: Math.max(0, Math.min(x - POPUP_W / 2, width - POPUP_W)) } : left ? { right: width - x + POPUP_GAP } : { left: x + POPUP_GAP };
-          const down = stacked && y > height / 2 ? { bottom: height - y + POPUP_GAP } : stacked ? { top: y + POPUP_GAP } : nearAxis ? { bottom: PAD.bottom } : below ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' };
           const here = [shown, ...points.filter(p => p.key !== shown.key && Math.hypot(px(p.x) - x, py(p.y) - y) < OVERLAP_PX)];
+          const { across, down } = popupPlace({ x, y, name: labels?.get(shown.key), label: shown.label, texts: here.map(p => [p.label, p.sentence, p.note ?? '']), width, height });
           return (
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none ${CURSOR_ARROW} px-3 py-2 ${CHART_TEXT}`}
               style={{ width: 'max-content', maxWidth: POPUP_W, ...down, ...across }}>

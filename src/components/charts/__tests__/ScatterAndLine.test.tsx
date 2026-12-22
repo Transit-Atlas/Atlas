@@ -162,7 +162,7 @@ describe('peakIndex (CIV-5782)', () => {
 });
 
 // CIV-4928 (Questions, on the MCP tools scatter: the dots had no names): each dot's name goes beside it, never on another.
-import { placeDotLabels, scatterLayout } from '../ScatterPlot';
+import { placeDotLabels, popupPlace, scatterLayout } from '../ScatterPlot';
 describe('Dot names beside the dots (CIV-4928)', () => {
   it('places names apart, on another side when the first is taken, and inside the plot', () => {
     const box = { left: 0, right: 400, top: 0, bottom: 300 };
@@ -205,6 +205,17 @@ describe('Dot names beside the dots (CIV-4928)', () => {
     for (const width of [280, 320, 335, 350, 358, 390, 700]) {
       const { labels } = scatterLayout(points, { width, height: 280, xLog: true, labelDots: true });
       expect([width, labels!.size]).toEqual([width, chats.length]);
+    }
+    // And no dot's pop-up opens over its own name (CIV-4927), where the chart has room for both.
+    for (const width of [700, 1000]) {
+      const { px, py, labels } = scatterLayout(points, { width, height: 280, xLog: true, labelDots: true });
+      const covered = points.filter(p => {
+        const name = labels!.get(p.key)!, w = p.label.length * 6.6;
+        const { box } = popupPlace({ x: px(p.x), y: py(p.y), name, label: p.label, texts: [[p.label, 'Total 17.4B, Output 29.3M', '']], width, height: 280 });
+        const x = name.anchor === 'start' ? name.x : name.anchor === 'end' ? name.x - w : name.x - w / 2;
+        return box.x1 < x + w && x < box.x2 && box.y1 < name.y && name.y - 11 < box.y2;
+      });
+      expect([width, covered.map(p => p.key)]).toEqual([width, []]);
     }
   });
   it('names all 10 dots of a tight cluster like the MCP tools plot, none by a line through another dot', () => {
