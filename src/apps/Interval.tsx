@@ -237,7 +237,6 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
       .concat(compareBSlugKey ? compareBSlugKey.split('|') : []);
   }, [selectedRoute, selectedStop, stopBackTargetState, pendingLiveRoute?.slug, pendingNightRoute?.slug, pendingBustangRoute?.slug, pendingRouteChooser, compareBSlugKey]);
   const { layers, loadedCount, requestedCount, isLoading, failedSlugs, unpublishedSlugs } = useAgencyData(agencies, bounds, {
-    showCorridorBand: false,
     searchQuery: searchFocused ? query : '',
     zoom: mapZoom,
     dataSaver: dataSaver || slowConnectionActive,
@@ -343,7 +342,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   // The night and frequent-service overlays draw from the loaded layers, and a focus view names its agencies: both leave long-ended agencies out too.
   const longEnded = useMemo(() => longEndedSlugs(allAgencies ?? agencies), [allAgencies, agencies]);
   const overlayLayers = useMemo(() => (nightServiceView || frequentServiceView) && longEnded.size > 0
-    ? Object.fromEntries(Object.entries(layers).filter(([slug]) => !longEnded.has(slug.replace(/-corridors$/, '')))) as typeof layers
+    ? Object.fromEntries(Object.entries(layers).filter(([slug]) => !longEnded.has(slug))) as typeof layers
     : layers, [layers, longEnded, nightServiceView, frequentServiceView]);
   const drawnFocusSlugs = useMemo(() => focusAgencySlugs && longEnded.size > 0 ? focusAgencySlugs.filter(slug => !longEnded.has(slug)) : focusAgencySlugs, [focusAgencySlugs, longEnded]);
   const { stats, searchMatches, searchMatchResults: loadedRouteMatches, searchStopMatchResults: loadedStopMatches, matchesQuery, q, filteredLayers, mapFilteredLayers, routesForStop, tileFilter } = useIntervalStats(layers, {
@@ -359,7 +358,6 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     hideSpan: hideSpan && !bustangView,
     hideLimitedService: hideLimitedService && !bustangView,
     livePollingOnly,
-    showCorridorBand: false,
     hoveredBranch,
   });
   // CIV-5794: the routes the map's filters keep, reported for Studio's pages (MapRoutes), only when they change.
@@ -385,7 +383,6 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
     hideSpan,
     hideLimitedService,
     livePollingOnly,
-    showCorridorBand: false,
     hoveredBranch,
   });
 

@@ -31,7 +31,7 @@ export function StudioStopCard({ slug, stopId, geo, agencies, day, period, recor
   const [stopAgencyFilter, setStopAgencyFilter] = useState<string | null>(null);
   const layers = geo ? { [slug]: geo } : {};
   const data = useStopCardData({
-    nonCorridorLayers: layers, selectedStop: `${slug}::${stopId}`, currentDay: day, period, agencies, stopAgencyFilter,
+    layers, selectedStop: `${slug}::${stopId}`, currentDay: day, period, agencies, stopAgencyFilter,
   });
   const { currentStop } = data;
   if (!currentStop) return null;
