@@ -25,6 +25,12 @@ export interface FeedMetaFields {
   lastPeekedExpiry?: string | null;
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
   lastFeedStart?: string | null;
+  /**
+   * CIV-6671: the live feed's first calendar service date (peekFeedDates' feedStart), the start the refresh's own future-feed
+   * hold and gate read. The publish gate reads it too, so the two never disagree; feed_info's start can name a later season in
+   * a zip that also carries today's (exo trains, Dec 2026: feed_info 20270104, calendar from 20261207).
+   */
+  lastServiceStart?: string | null;
   lastFeedVersion?: string | null;
   /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
@@ -329,6 +335,8 @@ export function stampFeedMeta(
     feedObtainedAt?: string | null;
     /** The feed's period start (feedPeriodStart), for the older-feed check (#1359). */
     feedStart?: string | null;
+    /** CIV-6671: the feed's first calendar service date (lastServiceStart). */
+    serviceStart?: string | null;
     /** The raw zip's archive key, whose hash the next refresh's unchanged check compares (#1423). */
     rawArchiveKey?: string | null;
     /** The zip's content key (zipContentKey), which the next refresh's unchanged check compares first. */
@@ -353,6 +361,8 @@ export function stampFeedMeta(
   agency.lastFeedExpiry = expiry;
   agency.lastPeekedExpiry = opts.peekedExpiry;
   if (opts.feedStart !== undefined) agency.lastFeedStart = opts.feedStart;
+  if (opts.serviceStart) agency.lastServiceStart = opts.serviceStart;
+  else if (opts.serviceStart === null) delete agency.lastServiceStart;
   agency.lastFeedVersion = opts.feedVersion ?? opts.peekedVersion ?? null;
   agency.lastRefreshedAt = opts.todayYmd;
   agency.feedRefreshStatus = 'current';

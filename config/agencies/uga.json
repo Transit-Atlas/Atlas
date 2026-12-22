@@ -10,7 +10,7 @@
   "feedUrl": "https://files.mobilitydatabase.org/tld-2276/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Georgia",
   "ntdId": "40180",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-2276/latest.zip",
@@ -23,7 +23,7 @@
   "cities": [
     "Athens, Georgia"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -51,17 +51,17 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "0643b9627e47318a",
-  "feedObtainedAt": "20261215",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270113-a3396193924a5447",
-  "lastFeedContentKey": "bc32c3afb0237441",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20270119-c7e69e5373b6c31b",
+  "lastFeedContentKey": "b80b0a5e26ecace7",
   "lastTimetableKey": "806b87e132952208",
   "timetableChangedAt": "20261215",
   "noFeedEndRolling": true,
@@ -73,5 +73,6 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "26cf7fff696193b6"
+  "lastProcessConfigKey": "26cf7fff696193b6",
+  "historyWaiting": "holiday"
 }

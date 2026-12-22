@@ -11,7 +11,15 @@
   "feedUrl": "https://www.buztrakr.com/gtfs",
   "websiteUrl": "https://www.butlercountyrta.com/",
   "cities": [
-    "Butler County, Ohio"
+    "Middletown, Ohio",
+    "Oxford, Ohio",
+    "Hamilton, Ohio",
+    "Fairfield, Ohio",
+    "Springdale, Ohio",
+    "Sharonville, Ohio",
+    "Monroe, Ohio",
+    "Forest Park, Ohio",
+    "Kettering, Ohio"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -23,19 +31,19 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 42,
-      "feedExpiry": "20281215",
+      "feedExpiry": "20281221",
       "routeCount": 13,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "Winter 26_27 Version 1.0",
-  "lastRefreshedAt": "2026-12-15",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedVersion": "Winter 26_27 Version 1.1",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -47,14 +55,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.buztrakr.com/gtfs",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "f27e762a6091eabb",
-  "feedObtainedAt": "20261215",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "unknown-e98ab430bed208d8",
-  "lastFeedContentKey": "a0d4ef72afc72cec",
+  "lastServiceWeek": "60ba7b8074e43e8b",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261217",
+  "lastRawArchiveKey": "unknown-ff11852276949ae4",
+  "lastFeedContentKey": "68847dc0152174d7",
   "noFeedEnd": true,
-  "lastTimetableKey": "168d43051fe996fa",
-  "timetableChangedAt": "20261215",
+  "lastTimetableKey": "06ec470eccf78a75",
+  "timetableChangedAt": "20261221",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
@@ -62,5 +70,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "df4f4cfb4251935d"
+  "lastProcessConfigKey": "df4f4cfb4251935d",
+  "historyWaiting": "holiday"
 }

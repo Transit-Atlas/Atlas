@@ -389,6 +389,15 @@ export function rowSteadyByPeriod(
  * feature's own slot, the one stretchRow reads, so the route file does not carry every stretch's rows on every
  * feature.
  */
+/**
+ * CIV-6491 (Atlas-Internal#1959): a stretch's first and last stop, published beside its stop count and reference stop, so a
+ * reader can find where it starts and ends (a Live recount skipped 1,604 lines it could not place; on release-mxw6tnth 25,727
+ * main stretches with a pooled reading were shorter than their line, so their first stop could not be read off stopOrder).
+ */
+function endStops(s: { stops: readonly string[] }): { first?: string; last?: string } {
+  return s.stops.length ? { first: s.stops[0], last: s.stops[s.stops.length - 1] } : {};
+}
+
 export function featureStretchMeta(
   stretches: Pick<DirectionStretches, 'main' | 'tails'>,
   role: 'main' | 'tail' | 'variant' | undefined,
@@ -402,8 +411,8 @@ export function featureStretchMeta(
   const nightOf = (s: Stretch) => nextMorningAt?.(s.refStop, s.times) ?? [];
   const firstOf = (s: Stretch) => (s.stops.length && timesAtStop ? timesAtStop(s.stops[0]).times : undefined);
   return {
-    main: stretches.main ? { stops: stretches.main.stops.length, refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main, nightOf(stretches.main), firstOf(stretches.main)), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
-    tails: stretches.tails.map((t, i) => ({ refStop: t.refStop, stops: t.stops.length, km: Math.round(t.lengthKm * 100) / 100, trips: t.tripCount, ...stretchMetaPeriods(t, nightOf(t)), ...tailNotThrough(t), ...(t.byTrips ? { byTrips: true as const } : {}), ...(role === 'tail' && index === i ? { rows: rowsOf(t) } : {}) })),
+    main: stretches.main ? { stops: stretches.main.stops.length, ...endStops(stretches.main), refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main, nightOf(stretches.main), firstOf(stretches.main)), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
+    tails: stretches.tails.map((t, i) => ({ refStop: t.refStop, stops: t.stops.length, ...endStops(t), km: Math.round(t.lengthKm * 100) / 100, trips: t.tripCount, ...stretchMetaPeriods(t, nightOf(t)), ...tailNotThrough(t), ...(t.byTrips ? { byTrips: true as const } : {}), ...(role === 'tail' && index === i ? { rows: rowsOf(t) } : {}) })),
   };
 }
 

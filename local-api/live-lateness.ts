@@ -101,10 +101,10 @@ async function handler(req: Request): Promise<Response> {
     const places = await stopPlaces(slug).catch(() => null);
     // The trip's own timetable names (its pattern's, where an older timetable's differ from the file's newest).
     const timetableNames = tripStopNames(file, tripId);
-    const stopName = sameTimetableStopPlace(measured.stopId, timetableNames, places).name;
+    const stopName = sameTimetableStopPlace(measured.stopId, timetableNames, places, file.mapIds).name;
     const window = onTimeWindow(slug);
     // CIV-5300: each stop it left, named the same way (else the timetable's name, else its id), with its status by the same rule.
-    const stops = measured.stops.map(st => ({ stopId: st.stopId, name: sameTimetableStopPlace(st.stopId, timetableNames, places).name ?? st.stopId, delaySec: st.delaySec, status: delayStatus(st.delaySec / 60, window) }));
+    const stops = measured.stops.map(st => ({ stopId: st.stopId, name: sameTimetableStopPlace(st.stopId, timetableNames, places, file.mapIds).name ?? st.stopId, delaySec: st.delaySec, status: delayStatus(st.delaySec / 60, window) }));
     return json({ now, measured: { ...measured, stopName, status: delayStatus(measured.delaySec / 60, window), stops } });
   } catch {
     return json({ error: 'archive unavailable' }, 503);

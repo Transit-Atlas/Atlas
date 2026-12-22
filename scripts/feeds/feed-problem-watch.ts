@@ -26,6 +26,7 @@ import { metresBetween } from '../../shared/geoDistance.js';
 import { githubRepoFetch } from '../agents/lib/github.js';
 import { calendarRowsAndChanges, dayNumber, runningServices, ymdOf } from '../../pipeline/service-days/days.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../../types/gtfs.js';
+import { readStopTimes } from '../../pipeline/stopTimesView.js';
 
 export type Check =
   | { type: 'feed-end-date'; slug: string }
@@ -171,7 +172,7 @@ export function tripProblems(gtfs: SpeedFlagInput, rule: TripProblem, routes?: r
   const out = new Set<string>();
   if (rule === 'duplicate-sequence') {
     const seen = new Set<string>();
-    for (const st of input.stopTimes) {
+    for (const st of readStopTimes(input)) {
       const key = `${st.trip_id}\u0000${Number(st.stop_sequence)}`;
       if (seen.has(key)) out.add(`trip ${st.trip_id} lists stop_sequence ${st.stop_sequence} twice`);
       seen.add(key);
@@ -179,7 +180,7 @@ export function tripProblems(gtfs: SpeedFlagInput, rule: TripProblem, routes?: r
     return [...out];
   }
   const zero = new Set(gtfs.stops.filter(s => Number(s.stop_lat) === 0 && Number(s.stop_lon) === 0).map(s => s.stop_id));
-  for (const st of input.stopTimes) if (zero.has(st.stop_id)) out.add(`stop ${st.stop_id} at 0,0 is on trip ${st.trip_id}`);
+  for (const st of readStopTimes(input)) if (zero.has(st.stop_id)) out.add(`stop ${st.stop_id} at 0,0 is on trip ${st.trip_id}`);
   return [...out];
 }
 

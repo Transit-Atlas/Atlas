@@ -15,17 +15,17 @@
     -73.22
   ],
   "feedUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=saint-jean-sur-richelieu",
-  "lastFeedExpiry": "20270531",
-  "lastFeedVersion": "1790857016078",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedExpiry": "20270103",
+  "lastFeedVersion": "1797608677821",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Saint-Jean-sur-Richelieu, Quebec",
     "Brossard, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270531",
+  "expiredFeedCheckExpiry": "20270103",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -35,15 +35,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 33,
-      "feedExpiry": "20270531",
+      "featureCount": 34,
+      "feedExpiry": "20270103",
       "routeCount": 8,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -52,13 +52,14 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=saint-jean-sur-richelieu",
-  "lastPeekedExpiry": "20270531",
-  "lastServiceWeek": "dd87e8e5d9d7f95f",
-  "feedObtainedAt": "20261030",
-  "lastFeedStart": "20261002",
-  "lastRawArchiveKey": "20270531-70120f1ab7b92754",
-  "lastFeedContentKey": "9f82893789d05b4f",
-  "lastTimetableKey": "af1a2a8bee97db54",
-  "timetableChangedAt": "20261030",
-  "lastProcessConfigKey": "d9b4efeddb077a34"
+  "lastPeekedExpiry": "20270103",
+  "lastServiceWeek": "00a267d1ae9f1e8a",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20270103-7f9717667a144486",
+  "lastFeedContentKey": "40fb4541a6cd7935",
+  "lastTimetableKey": "a6648f54328cdc00",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "d9b4efeddb077a34",
+  "historyWaiting": "holiday"
 }

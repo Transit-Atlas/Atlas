@@ -252,8 +252,8 @@
       "reason": "The version without Centenary Hospital, which runs the whole weekday AM peak, skips 11597, the middle stop; read at 1379, the stop before it, which every 133 serves."
     }
   ],
-  "lastFeedExpiry": "20261221",
-  "lastFeedVersion": "S1000544",
+  "lastFeedExpiry": "20270102",
+  "lastFeedVersion": "S1000546",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2253/latest.zip",
   "historyMdbFeedIds": [
     "mdb-732",
@@ -267,19 +267,20 @@
     "20191123": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20190928/gtfs.zip",
     "20201121": "https://openmobilitydata-data.s3.us-west-1.amazonaws.com/public/feeds/ttc/33/20201001/gtfs.zip"
   },
-  "lastRefreshedAt": "2026-12-14",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Toronto, Ontario",
+    "Markham, Ontario",
+    "Vaughan, Ontario",
+    "Mississauga, Ontario",
     "Etobicoke, Ontario",
     "Woburn, Ontario",
     "Waterfront Communities-The Island, Ontario",
     "Willowdale East, Ontario",
-    "Willowdale, Ontario",
-    "Markham, Ontario",
-    "Vaughan, Ontario"
+    "Willowdale, Ontario"
   ],
   "timezone": "America/Toronto",
-  "lastRawArchiveKey": "20261219-a2c8d495bf7b06fe",
+  "lastRawArchiveKey": "20270102-51edb9702aef248f",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -288,33 +289,32 @@
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 4,
-      "featureCount": 1881,
-      "feedExpiry": "20261221",
-      "routeCount": 230,
+      "routeHeadwayMismatches": 2,
+      "featureCount": 1834,
+      "feedExpiry": "20270102",
+      "routeCount": 224,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15",
-    "scoredAt": "2026-12-20"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261220",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/b811ead4-6eaf-4adb-8408-d389fb5a069c/resource/c920e221-7a1c-488b-8c5b-6d8cd4e85eaf/download/completegtfs.zip",
-  "lastPeekedExpiry": "20261221",
-  "feedRefreshStatus": "held",
+  "lastPeekedExpiry": "20270102",
+  "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c5d251493ebf8760",
-  "feedObtainedAt": "20261113",
-  "lastFeedStart": "20261101",
-  "lastFeedContentKey": "393971d31c421e20",
+  "lastServiceWeek": "2474e32f85361b7b",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastFeedContentKey": "a05c1b76e8fa1a76",
   "modeOverrides": [
     {
       "routeType": 0,
@@ -335,8 +335,8 @@
     "29",
     "929"
   ],
-  "lastTimetableKey": "38ca28b8861c096a",
-  "timetableChangedAt": "20261113",
+  "lastTimetableKey": "0656e38b520e5473",
+  "timetableChangedAt": "20261221",
   "branchEnds": [
     {
       "route": "501",
@@ -374,9 +374,7 @@
     "47",
     "900"
   ],
-  "lastProcessConfigKey": "c27189500b503505",
-  "heldFeedStart": "20261220",
-  "refusedFeedSha256": "2eda3c84ee0dd850a3d6b5909824347d94adfefa6950d8807dd1d749e8177348",
-  "refusedSince": "20261220",
-  "refusedConfigKey": "0d5dc29527aab135"
+  "lastProcessConfigKey": "97b6602cf7acbff0",
+  "lastServiceStart": "20261220",
+  "historyWaiting": "holiday"
 }

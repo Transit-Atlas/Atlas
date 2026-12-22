@@ -11,7 +11,7 @@
  *   content-addressed, so a release uploads only the files that changed and older releases keep working.
  */
 import { routeMatchTexts, routeQueryForms } from './routeMatch';
-import { searchFold } from './searchFold';
+import { isSaintWord, searchFold } from './searchFold';
 
 export const SEARCH_INDEX_VERSION = 1;
 export const SEARCH_CONTENT_PREFIX = 'atlas/search';
@@ -55,7 +55,9 @@ export const SEARCH_MAX_KEY = 6;
  */
 export function queryStopKey(query: string, sizeOf: (key: string) => number | undefined): string | null {
   let best: { key: string; size: number } | null = null;
-  for (const w of indexedWords(query)) {
+  // CIV-6427: a Saint word is spelled several ways in names, so the key comes from another word where there is one.
+  const words = indexedWords(query), own = words.filter(w => !isSaintWord(w));
+  for (const w of own.length ? own : words) {
     for (let len = SEARCH_MIN_WORD; len <= Math.min(w.length, SEARCH_MAX_KEY); len++) {
       const prefix = w.slice(0, len);
       const key = sizeOf(prefix) !== undefined ? prefix : len === w.length && sizeOf(`${prefix}_`) !== undefined ? `${prefix}_` : null;

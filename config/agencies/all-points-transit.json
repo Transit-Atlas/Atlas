@@ -14,7 +14,7 @@
   "lastFeedExpiry": "20270201",
   "lastFeedVersion": "UTC: 19-Aug-2026 23:19",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -37,7 +37,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/Denver",
   "lastFeedSourceKind": "configured",
@@ -52,5 +53,12 @@
   "lastFeedStart": "20260819",
   "lastTimetableKey": "5a72d2286b94e491",
   "timetableChangedAt": "20260819",
-  "lastProcessConfigKey": "fef446ff66be0b30"
+  "lastProcessConfigKey": "fef446ff66be0b30",
+  "cities": [
+    "Montrose, Colorado",
+    "Delta, Colorado",
+    "Olathe, Colorado",
+    "Ouray, Colorado",
+    "Ridgway, Colorado"
+  ]
 }

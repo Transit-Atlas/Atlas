@@ -1522,6 +1522,17 @@ describe('CIV-1248: a period the route covers only part of reads its slowest str
 
 describe('CIV-1251: each stretch carries its own late start or early end', () => {
   const rows = async (dir: number) => (await run('ttc-110-79-sunday')).rows.filter(p => p.routeShortName === '110' && p.day === 'Sunday' && p.directionId === dir) as Record<string, any>[];
+  // CIV-6491 (Atlas-Internal#1959): each stretch publishes its first and last stop, which bound its stop count on the row's line.
+  it('TTC 110 Sunday: the main stretch and each tail name their first and last stop', async () => {
+    for (const p of await rows(0)) {
+      const order: string[] = p.fullStopOrder ?? p.stopOrder;
+      for (const s of [p.stretchMeta.main, ...p.stretchMeta.tails].filter(Boolean)) {
+        expect(typeof s.first).toBe('string');
+        expect(typeof s.last).toBe('string');
+        if (order.includes(s.first) && order.includes(s.last)) expect(order.indexOf(s.last) - order.indexOf(s.first) + 1).toBe(s.stops);
+      }
+    }
+  });
   it('TTC 110 Sunday AM southbound: the shared stretch every 15 from 8:07, Kipling every 30 from its first trip at 7:29', async () => {
     const [p] = await rows(0);
     expect(p.stretchMeta.main.edge.amPeak).toEqual({ from: 487, every: 15 });

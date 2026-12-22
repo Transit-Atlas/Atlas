@@ -18,37 +18,39 @@
   "lastFeedExpiry": "20270307",
   "lastFeedVersion": "8512085f-e2f1-497d-8a7f-1d8ea55e91ee",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-720/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Windsor, Ontario",
-    "Detroit, Michigan"
+    "LaSalle, Ontario",
+    "Amherstburg, Ontario",
+    "Tecumseh, Ontario",
+    "Detroit, Michigan",
+    "Taylor, Michigan"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270307",
   "headsignFromLastStop": true,
   "timezone": "America/New_York",
   "feedQuality": {
-    "status": "review",
-    "score": 94,
-    "reasons": [
-      "1 route has stops whose frequency differs from the overall route schedule."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 1,
-      "routeHeadwayMismatches": 1,
-      "featureCount": 96,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 92,
       "feedExpiry": "20270307",
       "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 1,
+      "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -57,7 +59,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://opendata.citywindsor.ca/Uploads/google_transit.zip",
   "lastPeekedExpiry": "20270307",
-  "lastServiceWeek": "2aa17634c835201b",
+  "lastServiceWeek": "63a5f1f340b953ee",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261116",
   "lastRawArchiveKey": "20270307-2bf13996c927ddef",
@@ -71,5 +73,6 @@
   },
   "lastTimetableKey": "f85890a23f8e4129",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "0b7bcd9c9928d50c"
+  "lastProcessConfigKey": "0b7bcd9c9928d50c",
+  "historyWaiting": "holiday"
 }

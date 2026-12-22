@@ -73,7 +73,8 @@
   },
   "live-report-refresh.yml": {
     "Skip when today's refresh already succeeded": { "hides": 1, "why": "If GitHub can't say when it last ran, it runs again." },
-    "Download the published files": { "hides": 2, "why": "A file not published yet is normal. The log names each one." }
+    "Download the published files": { "hides": 2, "why": "A file not published yet is normal. The log names each one." },
+    "Build the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. The step's own log shows the error." }
   },
   "mcp-bank-weekly.yml": {
     "Check the key": { "hides": 1, "why": "A condition, not a failure: there is nothing to mask when the link is not set." },
@@ -118,6 +119,7 @@
     "Refresh agency feeds": { "hides": 1, "why": "`read` returns an error at the end of its input even when it worked." },
     "File publisher emails for feeds the gate held": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Feed watch (explain dropped routes)": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Fill missing agency city lists": { "hides": 1, "why": "It must not stop the data release. An agency it misses keeps no city list until the next refresh, and the run page shows a warning." },
     "Regenerate the agency index and catalogs": { "hides": 1, "why": "The run page shows a warning, and the pull request's own checks fail on an old index." },
     "Regenerate the agency exceptions doc": { "hides": 1, "why": "The run page shows a warning, and the pull request's own checks fail on an old doc." },
     "Move the refreshed files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },

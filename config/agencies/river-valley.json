@@ -18,7 +18,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-4548/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270817",
@@ -33,15 +33,16 @@
       "validationWarnings": 0,
       "shapeAnomalies": 7,
       "routeHeadwayMismatches": 0,
-      "featureCount": 81,
+      "featureCount": 85,
       "feedExpiry": "20270817",
-      "routeCount": 22,
+      "routeCount": 24,
       "problemShapes": 7,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270817-d784300339133c80",
   "lastFeedContentKey": "4557d07fae0ce8c7",
@@ -59,5 +60,18 @@
   "lastTimetableKey": "1ab1debe1550fe86",
   "timetableChangedAt": "20261215",
   "lastProcessConfigKey": "deaf008e3a40e0c8",
-  "nextResumeDate": "20270111"
+  "nextResumeDate": "20270111",
+  "cities": [
+    "Williamsport, Pennsylvania",
+    "Kenmar, Pennsylvania",
+    "South Williamsport, Pennsylvania",
+    "Montoursville, Pennsylvania",
+    "Garden View, Pennsylvania",
+    "Faxon, Pennsylvania",
+    "Jersey Shore, Pennsylvania",
+    "Muncy, Pennsylvania",
+    "Hughesville, Pennsylvania",
+    "Montgomery, Pennsylvania",
+    "Duboistown, Pennsylvania"
+  ]
 }
