@@ -113,6 +113,7 @@ step_times() {
   echo "Steps: $out."
 }
 RUN_START=$(date +%s)
+SLEEP_MARK=$("$(dirname "${BASH_SOURCE[0]}")/mac-slept.sh" --mark)
 step "gates"
 cleanup() {
   [ "$detached" = 1 ] && { git merge --abort 2>/dev/null; git switch --quiet main 2>/dev/null; }
@@ -501,7 +502,7 @@ echo "Done: merged into local main as $sha. Not pushed."
 echo "Time: ${SECONDS}s in all${cloud_wait:+, ${cloud_wait}s waiting on the cloud, $((SECONDS - cloud_wait))s on the Mac}."
 step_times
 # CIV-5842: a batch that spans a Mac sleep says so, so the wait isn't read as a hang.
-slept=$("$(dirname "${BASH_SOURCE[0]}")/mac-slept.sh" "$RUN_START")
+slept=$("$(dirname "${BASH_SOURCE[0]}")/mac-slept.sh" "$RUN_START" "$SLEEP_MARK")
 [ -n "$slept" ] && echo "The Mac slept ${slept} min during this run; that time is in the figures above."
 for i in "${todo[@]}"; do
   while IFS='|' read -r item kind why; do
