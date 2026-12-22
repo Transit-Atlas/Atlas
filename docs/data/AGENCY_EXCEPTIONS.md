@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1256 config exceptions across 408 agencies (252 with reason, link and date); 41 in code.
+1258 config exceptions across 408 agencies (254 with reason, link and date); 41 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -44,6 +44,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Part of the day counted by first-stop departure | `firstStopPeriods` | 1 | 1 | 1 | 1 | 1 |
 | Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 2 | 6 | 6 | 6 | 6 |
 | Unrated tie goes to more trips | `unratedTieMoreTrips` | 4 | 4 | 4 | 4 | 4 |
+| Stops of patterns with too few trips to rate kept on the row | `unratedPatternStopRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Converging origins read together | `convergingOriginRows` | 1 | 1 | 1 | 1 | 0 |
 | Full-route version under the short-turn cut-off read | `fullRouteShapes` | 1 | 2 | 2 | 2 | 2 |
 | Origin read from its own trips | `originOwnTripRows` | 1 | 1 | 1 | 1 | 1 |
@@ -62,7 +63,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Equivalent shape variants merged (all modes) | `mergeEquivalentShapeVariantsAllModes` | 3 | 3 | 0 | 0 | 0 |
 | Equivalent shape variants merged (route types) | `mergeEquivalentShapeVariantsRouteTypes` | 2 | 3 | 0 | 0 | 0 |
 | Single-trip shapes pooled | `poolSingleTripShapes` | 2 | 2 | 0 | 0 | 0 |
-| Long shape jumps kept | `keepLongShapeJumps` | 2 | 2 | 1 | 1 | 1 |
+| Long shape jumps kept | `keepLongShapeJumps` | 3 | 3 | 2 | 2 | 2 |
 | Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
 | Feed with no end date accepted | `noFeedEnd` | 86 | 86 | 85 | 85 | 85 |
@@ -1400,6 +1401,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | lacmta | — | LA Metro 66 Saturday to 8th / Western drew a 2-trip shape (660455) and dropped the 5-trip one (660458): neither had a headway, so the first read kept the line.… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1354 | 2026-12-05 |
 | septa | — | SEPTA 130 Saturday to Frankford-Knights drew a 2-trip shape (315577) and dropped the 6-trip one (315576): neither had a headway, so the first read kept the lin… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1354 | 2026-12-05 |
 
+## Stops of patterns with too few trips to rate kept on the row (`unratedPatternStopRoutes`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| njt | MNEG | The Gladstone Branch's few trains from New York Penn are too few to rate, and the row is drawn from Hoboken, so New York Penn and Secaucus had no value for the… | CIV-6706 | 2026-12-21 |
+
 ## Converging origins read together (`convergingOriginRows`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1531,6 +1538,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | gost | — | The southbound shape's second point is Chatsworth, 12.7 km from the Owen Sound terminal, so the jump guard cut it to one point and southbound drew nothing. Kep… | CIV-3762 | 2026-12-07 |
+| njt | — | Rail lines out of New York Penn start with two points a metre apart, then a 3 km step under the Hudson, so the jump guard cut 315 rail shapes, most to a stub a… | CIV-6706 | 2026-12-21 |
 | rct | — | — | — | — |
 
 ## Route lines kept from an older feed (`borrowedShapesArchive`)
