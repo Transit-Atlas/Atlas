@@ -67,17 +67,6 @@
   "lastFeedContentKey": "ad6582efd687b188",
   "lastTimetableKey": "092db88a396b9f54",
   "timetableChangedAt": "20261214",
-  "shows": {
-    "default": "public",
-    "mcp": "nowhere"
-  },
-  "exceptionNotes": {
-    "shows": {
-      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
-      "issue": "#1693",
-      "date": "2026-11-22"
-    }
-  },
   "dataLicense": {
     "url": "https://www.embarkok.com/terms-of-use",
     "attribution": "none",

@@ -1,11 +1,9 @@
 import * as maplibregl from 'maplibre-gl';
-import { getHeadwayTiers, getTierColor, buildDefaultRouteLineOpacityExpression, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
+import { getHeadwayTiers, getTierColor, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
-import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
+import { tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
 import { splitRouteKey } from '../../../../shared/routeKey';
 import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
-import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
-import { buildPartialMatchFilterExpression } from '../../../../shared/frequencySegmentFilters';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
 import { CONTEXT_LINE_COLOUR, FALLBACK_GREY, PART_PERIOD_LINE_DARK } from '../../../../shared/rules/colours';
 import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
@@ -306,7 +304,6 @@ function focusedOverlayWidth(defaultWidth: unknown, match: unknown, focusedWidth
   return out;
 }
 
-type PartialMatches = ReturnType<typeof computeFrequencySegmentOverlay>['partialMatches'];
 
 /** Flatten nested ['all', ...] filters into one clause list for MapLibre. */
 export function concatFilters(...parts: any[]): any {
@@ -437,33 +434,6 @@ export function setRouteLayerPaint(map: maplibregl.Map, property: 'line-opacity'
 export function setRouteLayerWidth(map: maplibregl.Map, width: unknown) {
   for (const layerId of ROUTE_LAYER_IDS) {
     if (map.getLayer(layerId)) setLineWidth(map, layerId, width);
-  }
-}
-
-/** Default route paint (no selection or focus), keeping the #317 partial-match dim. */
-export function resetRoutesLayerDefaultPaint(map: maplibregl.Map, period: TimePeriod, partialMatches: PartialMatches) {
-  if (!map.getLayer('overview-routes-layer') && !map.getLayer('routes-layer') && !map.getLayer('local-routes-layer')) return;
-  // Must match the main filter effect's zoom gate (tileDrawGateHeadwayExpr(period), CIV-4678) exactly --
-  // this used to be a separately hand-maintained all-day-only expression that ignored the active
-  // period filter, so a route whose all-day headway differs from its period-specific headway could
-  // get a different zoom-gate opacity/visibility here than the main effect would compute for the
-  // same route, until something else triggered the main effect to re-run and overwrite it.
-  const headwayExpr: any = tileDrawGateHeadwayExpr(period);
-  setRouteLayerWidth(map, ROUTE_LINE_WIDTH_BY_ZOOM);
-  const defaultOpacity = buildDefaultRouteLineOpacityExpression(headwayExpr) as any;
-  if (partialMatches.length > 0) {
-    const partialMatch = buildPartialMatchFilterExpression(partialMatches);
-    if (map.getLayer('routes-layer')) {
-      map.setPaintProperty('routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(headwayExpr, partialMatch) as any);
-    }
-    if (map.getLayer('overview-routes-layer')) {
-      map.setPaintProperty('overview-routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(headwayExpr, partialMatch) as any);
-    }
-    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', LOCAL_ROUTE_LINE_OPACITY);
-  } else {
-    if (map.getLayer('routes-layer')) map.setPaintProperty('routes-layer', 'line-opacity', defaultOpacity);
-    if (map.getLayer('overview-routes-layer')) map.setPaintProperty('overview-routes-layer', 'line-opacity', defaultOpacity);
-    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', LOCAL_ROUTE_LINE_OPACITY);
   }
 }
 

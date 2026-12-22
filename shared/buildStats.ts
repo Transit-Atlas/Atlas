@@ -16,8 +16,11 @@ export const BUILD_STATS_EVERY_HOURS = 24;
 /** Whether a daily run was missed, with half a day to spare, so the page says the figures are old (CIV-6006). */
 export const buildStatsStale = (readAt: string, now = Date.now()): boolean => !(now - Date.parse(readAt) <= (BUILD_STATS_EVERY_HOURS + 12) * 3_600_000);
 
-/** The AI tools whose logs are read, in the order the page shows them. */
-export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse'] as const;
+/**
+ * The AI tools whose logs are read, in the order the page shows them. CIV-6697 (Ryan: "We used Copilot too a little so
+ * should it be included in the count as well"): Copilot CLI is counted too.
+ */
+export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse', 'Copilot'] as const;
 export type BuildStatsTool = (typeof BUILD_STATS_TOOLS)[number];
 
 /** Token counts, kept apart because they cost differently: new input, input read from the cache, input written to it, output. */
@@ -221,7 +224,7 @@ export const BUILD_STATS_COPY = {
   aiHours: 'AI working hours',
   aiHoursHint: (gap: number) => `Time the chats spent working, added together: two chats busy for the same hour count as two hours. Answers under ${gap} minutes apart count as one stretch.`,
   messages: 'Your messages',
-  messagesHint: 'Messages you typed to the Claude chats. Codex, Gemini and Muse only do jobs for those chats.',
+  messagesHint: 'Messages you typed to the Claude chats. Codex, Gemini, Muse and Copilot only do jobs for those chats.',
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
@@ -235,7 +238,8 @@ export const BUILD_STATS_COPY = {
   smallToolsNote: 'A small count still shows as a thin line, not to scale. Hover a day for the real numbers.',
   /** Ryan asked for emails sent and spend (CIV-5812); emails was dropped (CIV-6070) and spend is recorded by the AI jobs (CIV-6105). */
   apiSpend: 'API spend',
-  apiSpendHint: (since: string) => `What the cloud AI jobs spent on the Claude API since ${since}, from the record each run writes.`,
+  /** CIV-6676: Anthropic's cost report for Atlas's keys (ATLAS_API_WORKSPACES), the figure the console shows. */
+  apiSpendHint: (since: string) => `What Atlas’s Claude API keys spent since ${since}, from Anthropic’s cost report.`,
   /** CIV-6102: over a day old (buildStatsStale); the fresh line is the shared figuresUpdatedLine. */
   stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
   loading: 'Loading the saved figures.',
@@ -251,7 +255,7 @@ export const BUILD_STATS_COPY = {
    * the other tools are judged the same way, by an Atlas folder or MCP use (CIV-6115). A session counts only when it
    * worked on Atlas; the rest is left out as unplaced.
    */
-  toolWhere: { Claude: `in its Atlas folders, or when it used the ${MCP_PRODUCT_NAME} server`, Codex: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Gemini: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Muse: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server` } satisfies Record<BuildStatsTool, string>,
+  toolWhere: { Claude: `in its Atlas folders, or when it used the ${MCP_PRODUCT_NAME} server`, Codex: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Gemini: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Muse: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Copilot: 'when it ran in an Atlas folder' } satisfies Record<BuildStatsTool, string>,
   columns: { chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
   unavailable: 'No figures are saved on this Mac yet. They’re counted through the day.',
 } as const;

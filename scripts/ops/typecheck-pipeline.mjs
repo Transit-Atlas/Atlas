@@ -26,4 +26,10 @@ if (errors.length > 0) {
   process.exit(1);
 }
 const skipped = output.split('\n').filter(line => /error TS\d+/.test(line)).length - errors.length;
+// CIV-6658: a tsc that was killed, or that failed without naming a type error, checked nothing: never a pass.
+if (result.signal || (result.status !== 0 && skipped === 0)) {
+  if (output.trim()) console.error(output.trim());
+  console.error(`pipeline typecheck did not finish: tsc ${result.signal ? `was stopped by ${result.signal}` : `exited ${result.status}`} without a type error.`);
+  process.exit(1);
+}
 console.log(`pipeline typecheck passed${skipped ? ` (${skipped} known error(s) in ${SKIPPED_FILES.length} skipped files, #719)` : ''}`);
