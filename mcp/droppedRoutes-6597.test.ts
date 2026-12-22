@@ -56,8 +56,9 @@ describe('a list answer holds every route it should name', () => {
     const r = await ask('routes_at_frequency', { agency: 'TTC', period: 'Evening', day: 'Weekday', every: 10 });
     expect(r.routesWithSomeTripsOnly).toBe(SOME_TRIPS.length);
     expect(r.answerMustCover).toContain(`${SOME_TRIPS.length} with some trips but no regular frequency`);
-    expect(r.someTripsAlso).toHaveLength(SOME_TRIPS.length - r.someTripsOnly.length);
-    expect([...names(r.someTripsOnly), ...r.someTripsAlso].sort()).toEqual([...SOME_TRIPS].sort());
+    expect(names(r.someTripsOnly).sort()).toEqual([...SOME_TRIPS].sort());
+    // CIV-6725: each with its name and trips; the eleventh on were bare numbers a model could say nothing about (TTC 996).
+    for (const row of r.someTripsOnly) { expect(row.name).toContain(row.route); expect(row.schedule).toMatch(/2 trips|some trips \(2\)/); }
   });
 
   it('Denver 43 near Union Station: listed with its midday schedule, though its stop is 452 m away', async () => {

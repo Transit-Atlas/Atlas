@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import * as data from './atlasData';
 import { handlers } from './tools';
+import { tieAtCutoff } from './rankCounts';
 import { TOOLS } from './toolDefs';
 import { splitPaths, splitStore } from '../shared/mcpSplitStore';
 import { PERIOD_KEYS } from '../shared/rules/periods';
@@ -27,7 +28,7 @@ const files: Record<string, unknown> = {
   ...Object.fromEntries(slugs.map((s, i) => [splitPaths.rankLabels(s), { Weekday: waits(counts[i]).map((_, r) => [`${r + 1}`, `${s} ${r + 1}`]) }])),
 };
 type Place = { rank: number; tiedWith: number; agency: string; routesMeeting: number; routesRunningInPeriod: number };
-type Out = { ranking: Place[]; rankingContinued?: Place[]; shownLimit?: string; tiedAtCutoffAgencies?: string[] };
+type Out = { ranking: Place[]; rankingContinued?: Place[]; shownLimit?: string; tiedAtCutoffAgencies?: string[]; tiedAtCutoffCount?: number; tiedAtCutoffNote?: string };
 
 describe('a ranking of more agencies than its rows (CIV-6602)', () => {
   let read: string[] = [];
@@ -46,11 +47,27 @@ describe('a ranking of more agencies than its rows (CIV-6602)', () => {
     expect(read.filter(p => slugs.some(s => p === splitPaths.rankLabels(s))).length).toBeLessThanOrEqual(RANK_AGENCIES_MAX);
   });
 
-  it('a tie too long to list stops at the number asked for and names the rest', async () => {
+  it('a long tie of agencies with no route at the bar stops at the number asked for and counts the rest (CIV-6746)', async () => {
     const out = await rank({ limit: 30, order: 'fewest' });
     expect(out.ranking.length + out.rankingContinued!.length).toBe(30);
-    expect(out.tiedAtCutoffAgencies).toHaveLength(90);
+    expect(out.tiedAtCutoffAgencies).toBeUndefined();
+    expect(out.tiedAtCutoffCount).toBe(90);
+    expect(out.tiedAtCutoffNote).toContain('90 more agencies share that rank, and none of them has a route every 10 min or better');
     expect(out.shownLimit).not.toContain('every agency tied at it is listed');
+  });
+
+  it('names a long tie of agencies that do have routes at the bar, and a short tie of ones that have none', () => {
+    const tie = (n: number, meeting: number) => Array.from({ length: n }, (_, i) => ({ a: { name: `T${i}` }, meeting: Array.from({ length: meeting }, (_, r) => ({ slug: 's', i: r, wait: 5 })) }));
+    const at = { rank: 9, given: 100, minutes: 10 };
+    expect((tieAtCutoff(tie(130, 1), at) as Out).tiedAtCutoffAgencies).toHaveLength(130);
+    expect((tieAtCutoff(tie(RANK_AGENCIES_MAX, 0), at) as Out).tiedAtCutoffAgencies).toHaveLength(RANK_AGENCIES_MAX);
+    expect(tieAtCutoff([], at)).toEqual({});
+  });
+
+  it('a place past the rows keeps its end date, with the sentence about it given once (CIV-6746)', async () => {
+    const out = await rank({ limit: 30 });
+    for (const r of out.rankingContinued!) { expect((r as { scheduleValidThrough?: string }).scheduleValidThrough).toBeTruthy(); expect(r).not.toHaveProperty('scheduleValidThroughNote'); }
+    expect(out.shownLimit).toContain("scheduleValidThrough is the date each agency's schedule runs to");
   });
 
   it(`gives ${RANK_PLACES_MAX} places at most, and the usual rows alone at 20 or fewer`, async () => {

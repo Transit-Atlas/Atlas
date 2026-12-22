@@ -6,10 +6,11 @@
 import type { RankAgency, RankWait } from '../shared/mcpStore';
 import type { DayType } from '../shared/rules/days';
 import { groupAgencies, groupHome } from '../shared/agencyGroups';
-import { RANK_PLACES_MAX } from '../shared/rules/limits';
+import { RANK_AGENCIES_MAX, RANK_PLACES_MAX } from '../shared/rules/limits';
 import { PARENT_AGENCIES } from '../shared/parentAgencyList';
 import * as data from './atlasData';
 import { cutList } from './listCut';
+import { MCP_ANSWER_NOTES } from './answerNotes';
 
 export interface RankEntry { slug: string; name: string; region: string | null; country: string | null; partOf: string | null; kind: 'bus' | 'rail' | 'ferry'; hasRail: boolean; weekdayRoutes: number; members: RankAgency[] }
 export interface RankCount { a: RankEntry; routesOnDay: number; /** Routes running in the part of the day (hasPeriodWait, as routes_at_frequency counts): the base of a share. */ running: number; meeting: Array<{ slug: string; i: number; wait: number | null }> }
@@ -70,6 +71,22 @@ export function placesPastRows<T>(counted: readonly T[], rowsShown: number, aske
   if (asked <= rowsShown) return [];
   const cut = cutList(counted, Math.min(asked, RANK_PLACES_MAX), metric);
   return [...cut.rows.slice(rowsShown), ...(cut.shown + cut.tiedAtCut.length <= RANK_PLACES_MAX ? cut.tiedAtCut : [])];
+}
+
+/**
+ * The agencies past the last place given that tie with it (CIV-5869), named. A long tie of agencies with no route at the bar
+ * gives its count instead (CIV-6746): up to 601 names, about 15 KB, that say nothing about any of them.
+ */
+export function tieAtCutoff(tied: ReadonlyArray<Pick<RankCount, 'meeting'> & { a: Pick<RankEntry, 'name'> }>, { rank, given, minutes }: { rank: number; given: number; minutes: number }) {
+  if (!tied.length) return {};
+  if (tied.length > RANK_AGENCIES_MAX && tied.every(c => !c.meeting.length)) return { tiedAtCutoffCount: tied.length, tiedAtCutoffNote: MCP_ANSWER_NOTES.rankTiedAtNone(rank, tied.length, given, minutes) };
+  return { tiedAtCutoffAgencies: tied.map(c => c.a.name), tiedAtCutoffNote: MCP_ANSWER_NOTES.rankTiedAtCutoff(rank, tied.length, given) };
+}
+
+/** A continued place keeps its schedule's end date; the sentence asking for it is said once, in rankPlacesPast (CIV-6746). */
+export function withoutEndDateNote<T extends object>(row: T): Omit<T, 'scheduleValidThroughNote'> {
+  const { scheduleValidThroughNote: _note, ...rest } = row as T & { scheduleValidThroughNote?: string };
+  return rest;
 }
 
 /** A share of the routes running in the part of the day, as a whole percent, or null when none run. */

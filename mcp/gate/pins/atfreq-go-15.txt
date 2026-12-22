@@ -59,14 +59,24 @@ ok: true
    "route": "43",
    "name": "43 — Mount Pleasant / McMaster",
    "schedule": "Irregular"
+  },
+  {
+   "route": "47",
+   "name": "47 — Hamilton / Hwy 407 Terminal",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "61",
+   "name": "61 — Richmond Hill",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "68",
+   "name": "68 — Barrie / Newmarket",
+   "schedule": "Irregular"
   }
  ],
- "someTripsAlso": [
-  "47",
-  "61",
-  "68"
- ],
- "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names the first of them with their trips, someTripsAlso the rest): give them, and never say these routes have no service.",
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service.",
  "meetingCount": 0,
  "meeting": [],
  "mostFrequentRunning": [
