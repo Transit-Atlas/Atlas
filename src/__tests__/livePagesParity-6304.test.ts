@@ -18,7 +18,7 @@ const STUDIO_ENTRY = 'src/apps/studio/Live.tsx';
 const LIVE_ONLY: Record<string, string> = {
   // Wanted, one-agency feed: main Live reads every agency in view and lists its cities; Studio's Live reads its one agency.
   useLiveFeedStatus: 'one-agency feed', useLiveGapsNowMany: 'one-agency feed', MIN_LIVE_ZOOM: 'one-agency feed',
-  LiveCityList: 'one-agency feed', BrowseLiveAgenciesLink: 'one-agency feed',
+  anyFeedUnanswered: 'one-agency feed', LiveCityList: 'one-agency feed', BrowseLiveAgenciesLink: 'one-agency feed',
   // Wanted, running list without search: main Live's list searches routes and vehicle numbers.
   useLiveListModel: 'running list without search',
   // Wanted, phone sheet: main Live's own frame (its header dot, phone sheet, empty panel and link hand-off).
@@ -31,7 +31,7 @@ const STUDIO_ONLY: Record<string, string> = {
   FIGURE_HEAD: 'Studio figures', FIGURE_MAIN: 'Studio figures', FIGURE_OTHER: 'Studio figures', FIGURE_ROW_LABEL: 'Studio figures',
   FIGURE_SCOPE_HEAD: 'Studio figures', STUDIO_MAP_MEASURES: 'Studio figures', PanelSectionsProvider: 'Studio figures',
   usePanelSections: 'Studio figures', WidgetPanel: 'Studio figures', useLiveBand: 'Studio figures', LIVE_BAND_KEYS: 'Studio figures',
-  livePeriodChoices: 'Studio figures',
+  livePeriodChoices: 'Studio figures', studioScope: 'Studio figures',
   // Wanted, one-agency feed (main Live's is useLiveFeedStatus, above). The mode filter reads the agency card's pills.
   useLiveFeeds: 'one-agency feed', useStatusFeeds: 'one-agency feed', useLiveGapsNow: 'one-agency feed', useLiveAgencyName: 'one-agency feed',
   // Wanted, running list without search: Studio lists the routes running now, in view.
