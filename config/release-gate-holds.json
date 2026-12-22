@@ -1234,33 +1234,36 @@
       "check": "line-lost",
       "firstHeld": "2026-12-20",
       "lastHeld": "2026-12-21",
-      "runs": 2,
+      "runs": 3,
       "message": "6 lines live has are gone, with no later service in this feed (830 not in the feed; 938 not in the feed; 941 not in the feed; 943 not in the feed; 944 not in the feed; 985 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 6 lines live has are gone, with no later service in this feed (830 not in the feed; 938 not in the feed; 941 not in the feed; 943 not in the feed; 944 not in the feed; 985 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "adirondack-trailways",
       "check": "line-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "5 lines in the live release are missing from the new output (Trailways ADT A121F-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has; Trailways ADT A537-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has; Trailways ADT P707F-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has; Trailways ADT P724-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has; Trailways ADT P769-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 5 lines in the live release are missing from the new output (Trailways ADT A121F-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has; Trailways ADT A537-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has; Trailways ADT P707F-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has; Trailways ADT P724-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has; Trailways ADT P769-D has no trips in the week read; runs again later in this feed, first on 20270101, but not in an ordinary week with about the service live has)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "belleville",
       "check": "day-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "no route lines on Saturday now (Saturday 16 -> 0)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: day-lost: no route lines on Saturday now (Saturday 16 -> 0)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "bloomington",
@@ -1278,11 +1281,12 @@
       "check": "line-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 2,
+      "runs": 3,
       "message": "2 lines live has are gone, with no later service in this feed (8 not in the feed; 9 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 2 lines live has are gone, with no later service in this feed (8 not in the feed; 9 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "carson-circuit",
@@ -1311,11 +1315,12 @@
       "check": "drop",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (lines 32 -> 25, Weekday departures 2033 -> 1251) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (lines 32 -> 25, Weekday departures 2033 -> 1251) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "coast-nh",
@@ -1355,22 +1360,24 @@
       "check": "day-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "no route lines on Sunday now (Sunday 4 -> 0)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: day-lost: no route lines on Sunday now (Sunday 4 -> 0)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "guelph",
       "check": "drop",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (lines 31 -> 22, Saturday departures 1795 -> 893) (pass --allow-drop after review); CLEAR FIRST: the live map still shows a holiday or break week",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (lines 31 -> 22, Saturday departures 1795 -> 893) (pass --allow-drop after review); CLEAR FIRST: the live map still shows a holiday or break week",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "kelowna",
@@ -1410,44 +1417,48 @@
       "check": "day-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "no route lines on Saturday now (Saturday 34 -> 0)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: day-lost: no route lines on Saturday now (Saturday 34 -> 0)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "octranspo",
       "check": "drop",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (stops 9709 -> 5432, lines 177 -> 122) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (stops 9709 -> 5432, lines 177 -> 122) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "octranspo",
       "check": "line-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "1 line in the live release is missing from the new output (E1 has no trips in the week read; runs again later in this feed, first on 20270104, but not in an ordinary week with about the service live has)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line in the live release is missing from the new output (E1 has no trips in the week read; runs again later in this feed, first on 20270104, but not in an ordinary week with about the service live has)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "orangeville",
       "check": "day-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "no route lines on Saturday now (Saturday 2 -> 0)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: day-lost: no route lines on Saturday now (Saturday 2 -> 0)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "ottumwa",
@@ -1498,11 +1509,12 @@
       "check": "line-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "7 lines in the live release are missing from the new output (13D has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 54G has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 55G has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 79B has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 82D has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 82M has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 84G has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 7 lines in the live release are missing from the new output (13D has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 54G has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 55G has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 79B has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 82D has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 82M has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has; 84G has no trips in the week read; runs again later in this feed, first on 20270105, but not in an ordinary week with about the service live has)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "slorta",
@@ -1564,22 +1576,24 @@
       "check": "drop",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 2,
+      "runs": 3,
       "message": "output would drop sharply against live data (Saturday departures 433 -> 314, Weekday departures 796 -> 633) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Saturday departures 433 -> 314, Weekday departures 796 -> 633) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "tcat",
       "check": "line-lost",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 2,
+      "runs": 3,
       "message": "2 lines live has are gone, with no later service in this feed (115 not in the feed; 92 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 2 lines live has are gone, with no later service in this feed (115 not in the feed; 92 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "the-rapid",
@@ -1597,11 +1611,12 @@
       "check": "drop",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 2,
+      "runs": 3,
       "message": "output would drop sharply against live data (Weekday departures 1666 -> 1250) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Weekday departures 1666 -> 1250) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
     },
     {
       "slug": "waco",
@@ -1630,11 +1645,24 @@
       "check": "drop",
       "firstHeld": "2026-12-21",
       "lastHeld": "2026-12-21",
-      "runs": 1,
+      "runs": 2,
       "message": "output would drop sharply against live data (Weekday departures 233 -> 105) (pass --allow-drop after review)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: drop: output would drop sharply against live data (Weekday departures 233 -> 105) (pass --allow-drop after review)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-21"
+    },
+    {
+      "slug": "yrt",
+      "check": "drop",
+      "firstHeld": "2026-12-22",
+      "lastHeld": "2026-12-22",
+      "runs": 1,
+      "message": "output would drop sharply against live data (lines 123 -> 69) (pass --allow-drop after review)",
+      "outcome": "let-through",
+      "cause": "needs Ryan: drop: output would drop sharply against live data (lines 123 -> 69) (pass --allow-drop after review)",
+      "sort": "ryan",
+      "outcomeOn": "2026-12-22"
     }
   ]
 }

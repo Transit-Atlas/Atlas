@@ -18,6 +18,7 @@ import { simplifyLine } from './geometry.js';
 import { historyRouteKey } from './historyRouteKey.js';
 import { haversineDistance } from './utils.js';
 import { SHORT_TURN_LEN_RATIO } from '../shared/rules/limits.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /** Douglas-Peucker tolerance in METRES for stored History shapes (single place to change it). */
 export const HISTORY_SHAPE_TOLERANCE_M = 15;
@@ -112,7 +113,7 @@ export function extractRouteShapes(feed: ShapeFeedInput): Map<string, RouteShape
   const wanted = new Set<string>();
   for (const trips of needStops.values()) for (const id of trips) wanted.add(id);
   const rowCount = new Map<string, number>();
-  for (const st of feed.stopTimes) if (wanted.has(st.trip_id)) rowCount.set(st.trip_id, (rowCount.get(st.trip_id) ?? 0) + 1);
+  for (const st of readStopTimes(feed)) if (wanted.has(st.trip_id)) rowCount.set(st.trip_id, (rowCount.get(st.trip_id) ?? 0) + 1);
   const repTripByKey = new Map<string, string>();
   for (const [key, trips] of needStops) {
     let best: string | undefined;
@@ -124,7 +125,7 @@ export function extractRouteShapes(feed: ShapeFeedInput): Map<string, RouteShape
   }
   const repTrips = new Set(repTripByKey.values());
   const rows = new Map<string, Array<{ seq: number; stop: string }>>();
-  for (const st of feed.stopTimes) {
+  for (const st of readStopTimes(feed)) {
     if (!repTrips.has(st.trip_id)) continue;
     const list = rows.get(st.trip_id) ?? [];
     list.push({ seq: Number(st.stop_sequence), stop: st.stop_id });

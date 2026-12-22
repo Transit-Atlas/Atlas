@@ -11,6 +11,7 @@ import { inferLiveDirection } from '../../shared/liveDirection';
 import { DIRECTION_UNCLEAR, groupVehiclesByDirection, routeDirectionLabels } from '../../shared/liveGrouping';
 import type { LiveVehicle } from '../../shared/liveTypes';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
 const TIER_1: Record<string, string[]> = { ttc: ['501', '503', '504', '505', '506', '507', '509', '510', '511', '512'] };
 const args = process.argv.slice(2);
@@ -34,8 +35,8 @@ async function main() {
   }
   let features: GeoJSON.Feature[];
   try {
-    const release = await (await fetch(`${DATA}/atlas/release.json`)).json() as { agencyPrefix: string };
-    features = ((await (await fetch(`${DATA}/${release.agencyPrefix}/${agency}.json`)).json()) as GeoJSON.FeatureCollection).features;
+    const release = await (await fetch(`${DATA}/atlas/release.json`)).json() as AgencyFilePointer;
+    features = ((await (await fetch(`${DATA}/${agencyFileKey(release, agency)}`)).json()) as GeoJSON.FeatureCollection).features;
   } catch (e) {
     die(`cannot read the ${agency} route shapes from ${DATA} (${(e as Error).message}).`);
   }
