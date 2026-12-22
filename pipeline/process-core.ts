@@ -306,7 +306,7 @@ export async function processGtfsBuffer(
   // The row pass, each row once, an irregular or span row read-only from its pool first (stopRowPass.ts, CIV-6459).
   runStopRowPass(stopRowContext, featureStopHeadwaySlots);
   // CIV-4165: each row's first/last boarding over only the trips running its whole line (needs the stopOrder set above).
-  applyFullRouteBoardings(featureStopHeadwaySlots, tripStartEntriesByGroup, stopTimesByTripId, childToParent);
+  applyFullRouteBoardings(featureStopHeadwaySlots, tripStartEntriesByGroup, stopTimesByTripId, { coords: stopsById, parentOf: childToParent });
   // CIV-4537: a trip alone on its pattern that day, at the stops it serves (loneTripStops.ts): the field the lone-only stop row reads.
   applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
   // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
