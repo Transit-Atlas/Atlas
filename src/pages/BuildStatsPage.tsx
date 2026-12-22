@@ -12,6 +12,7 @@ import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
 import { shiftDay } from '../../shared/mcpTesters';
 import { figuresUpdatedLine, monthDay, recentDateTimeText, shortDate } from '../../shared/dateText';
 import { buildStatsStale, chatFamily, BUILD_STATS_DEV_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, toolsByUse, type BuildStatsResponse, type BuildStatsTool, type TokenCounts } from '../../shared/buildStats';
+import PageLoadState from '../components/ui/PageLoadState';
 
 /**
  * CIV-5812: the internal Build stats page. First pass (Ryan asked for tokens first): AI tokens from the chats' logs on this
@@ -90,12 +91,12 @@ export default function BuildStatsPage() {
       <PageTitle>{C.title}</PageTitle>
       {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.lead(first)}</p>
-      {data === null ? <p className={PAGE_LEAD}>{C.loading}</p>
-        : !data ? <p className={PAGE_LEAD}>{C.unavailable}</p>
+      {data === null ? <PageLoadState state="loading" what="the saved figures" loading={C.loading} onRetry={load.retry} />
+        : !data ? <PageLoadState state="error" what="the saved figures" failed={C.unavailable} onRetry={load.retry} />
           : (
             <>
               <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
-                {/* CIV-6117 (Ryan: "the tiles should all be together right"): every figure in one group, the plain tiles first and the ones with bars under them, three across. */}
+                {/* CIV-6117 (Ryan: "the tiles should all be together right"): every figure in one group, the plain tiles first and the ones with bars under them; figureGridColumns sets how many across. */}
                 <FigureGrid tiles={[
                   <FigureTile key="total" name={C.totalTokens} value={compactCountShort(tokenTotal(allTokens))} note={C.tokens} />,
                   ...tools.map(tool => {

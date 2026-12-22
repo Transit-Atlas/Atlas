@@ -3,10 +3,14 @@ import { GtfsCalendar, GtfsCalendarDate, DayName } from '../types/gtfs';
 import { DAY_FIELD_MAP } from './transit-utils';
 import { addDaysYmd } from '../shared/ymdDates';
 import { CALENDAR_DAY_FIELDS, DAYS_SUNDAY_FIRST, WEEKDAY_CALENDAR_FIELDS } from '../shared/rules/days';
+import { dayNumber } from './service-days/days';
 import { nearestDateForDayName, representativeWeek, calendarYmdToDate } from './representativeWeek';
 
 /** How far from the reference date (days) a calendar_dates occurrence still counts as the same service. */
 export const CALENDAR_PROXIMITY_DAYS = 90;
+
+/** Whole days between two dates: local midnights read 90 days across the November clock change as 90.04 (Atlas-Internal#2008). */
+const daysApart = (a: string, b: string): number => Math.abs(dayNumber(a) - dayNumber(b));
 
 /**
  * Determines which service_ids are active on a specific day, accounting for
@@ -54,10 +58,7 @@ export function getActiveServiceIds(
             // answer a Saturday query (#744).
             if (DAYS_SUNDAY_FIRST[calendarYmdToDate(cal.start_date).getDay()] !== day) continue;
             if (referenceDate) {
-                const sy = parseInt(cal.start_date.substring(0, 4)), sm = parseInt(cal.start_date.substring(4, 6)) - 1, sd = parseInt(cal.start_date.substring(6, 8));
-                const ry = parseInt(referenceDate.substring(0, 4)), rm = parseInt(referenceDate.substring(4, 6)) - 1, rd = parseInt(referenceDate.substring(6, 8));
-                const diffDays = Math.abs(new Date(sy, sm, sd).getTime() - new Date(ry, rm, rd).getTime()) / 86400000;
-                if (diffDays <= CALENDAR_PROXIMITY_DAYS) singleDayCalEntries.push(cal);
+                if (daysApart(cal.start_date, referenceDate) <= CALENDAR_PROXIMITY_DAYS) singleDayCalEntries.push(cal);
             } else {
                 singleDayCalEntries.push(cal);
             }
@@ -86,7 +87,7 @@ export function getActiveServiceIds(
             const candidates = [...new Set(singleDayCalEntries.map(c => c.start_date))]
                 .filter(date => singleDayCalEntries.some(c => c.start_date === date && !removedOn.get(date)?.has(c.service_id)));
             if (candidates.length > 0) {
-                const distance = (date: string) => Math.abs(calendarYmdToDate(date).getTime() - calendarYmdToDate(referenceDate).getTime());
+                const distance = (date: string) => daysApart(date, referenceDate);
                 const closest = candidates.reduce((best, date) => {
                     const d = distance(date), b = distance(best);
                     return d < b || (d === b && date > best) ? date : best;
@@ -182,23 +183,15 @@ export function getActiveServiceIds(
         if (holidaySwap && cd.date === holidaySwap.typical) addedOnTypical.add(cd.service_id);
 
         if (referenceDate) {
-            const cy = parseInt(cd.date.substring(0, 4));
-            const cm = parseInt(cd.date.substring(4, 6)) - 1;
-            const cDay = parseInt(cd.date.substring(6, 8));
-            const ry = parseInt(referenceDate.substring(0, 4));
-            const rm = parseInt(referenceDate.substring(4, 6)) - 1;
-            const rDay = parseInt(referenceDate.substring(6, 8));
-            const diffDays = Math.abs(new Date(cy, cm, cDay).getTime() - new Date(ry, rm, rDay).getTime()) / 86400000;
-            if (diffDays > CALENDAR_PROXIMITY_DAYS) continue;
+            if (daysApart(cd.date, referenceDate) > CALENDAR_PROXIMITY_DAYS) continue;
         }
 
         const y = parseInt(cd.date.substring(0, 4));
         const m = parseInt(cd.date.substring(4, 6)) - 1;
         const d = parseInt(cd.date.substring(6, 8));
         if (DAYS_SUNDAY_FIRST[new Date(y, m, d).getDay()] === day) {
-            const ts = new Date(y, m, d).getTime();
             const existing = candidateDates.get(cd.service_id) ?? [];
-            existing.push(ts);
+            existing.push(dayNumber(cd.date));
             candidateDates.set(cd.service_id, existing);
         }
     }
@@ -219,7 +212,7 @@ export function getActiveServiceIds(
             // 7 days — a regular weekly service. Distinguishes a real 3-week schedule
             // (gaps: 7,7) from irregular holiday replacements (e.g. gaps: 28,7).
             const sorted = dates.slice().sort((a, b) => a - b);
-            const isWeekly = sorted.every((ts, i) => i === 0 || Math.round((ts - sorted[i - 1]) / 86400000) === 7);
+            const isWeekly = sorted.every((dayNo, i) => i === 0 || dayNo - sorted[i - 1] === 7);
             if (isWeekly) active.add(serviceId);
         }
     }
@@ -249,16 +242,11 @@ export function getActiveServiceIds(
     if (active.size === 0 && !unresolvedHolidayRemoval) {
         const singles = [...candidateDates.entries()].filter(([, dates]) => dates.length === 1);
         if (referenceDate && singles.length > 0) {
-            const refMs = (() => {
-                const ry = parseInt(referenceDate.substring(0, 4));
-                const rm = parseInt(referenceDate.substring(4, 6)) - 1;
-                const rd = parseInt(referenceDate.substring(6, 8));
-                return new Date(ry, rm, rd).getTime();
-            })();
+            const refDay = dayNumber(referenceDate);
             let bestId = '';
             let bestDiff = Infinity;
-            for (const [serviceId, [ts]] of singles) {
-                const diff = Math.abs(ts - refMs);
+            for (const [serviceId, [dayNo]] of singles) {
+                const diff = Math.abs(dayNo - refDay);
                 if (diff < bestDiff) { bestDiff = diff; bestId = serviceId; }
             }
             if (bestId) active.add(bestId);

@@ -10,8 +10,8 @@ import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { timeRange } from '../shared/timeText';
 import * as data from './atlasData';
-import { cardPeriodFor, directionSpansFor } from './atlasData/cardLines';
-import { branchSharedFor } from './atlasData/branchShared';
+import { directionSpansFor } from './atlasData/cardLines';
+import { routePeriods } from './routePeriods';
 import { headwayEvery, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
 import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, FIND_ROUTE_NUMBER_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { findRouteList } from './findRouteList';
@@ -28,29 +28,27 @@ import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
 import { stopOwnTrips } from './stopOwnTrips';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
-import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongIso, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, endedRecentlyIso, noExactRouteNameNote } from './toolHelpers';
-import { agencyTodayIso, isNow, timeZoneText } from './nowClock';
+import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
+import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
-import { redistributionExclusion } from '../shared/rules/redistribution';
+import { heldNote, listNotes, noHitAnswer } from './listAgenciesSteps';
 import { totalDepartures } from '../shared/combinedService';
 import { STUDIO_TARGETS, agencyFleet, fleetPartsByMode, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
 import { routeName } from './routeName';
-import { rankEntries, countRankEntries, sharePercent } from './rankCounts';
+import { rankEntries, countRankEntries, placesPastRows, sharePercent } from './rankCounts';
 import { vsRouteLists } from './compareVs';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { historyHandlers } from './historyTools';
 import { vehiclesWord, vehiclesWordForLabels } from '../shared/modeVehicles';
 import { MODE_DEFINITIONS, modeLabel } from '../shared/modes';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
-import { leftOutIn, unknownCountry, unknownRegion, networkTotals } from './regionTotals';
+import { leftOutIn, unknownRegion, networkTotals } from './regionTotals';
 import { inputError } from '../shared/mcpInputError';
 import { historyShowsRange, routeServiceSpan, routeSpanHandlers } from './routeSpanTools';
 import { sixtiethsToTenth } from '../shared/liveFormat';
 
 /** CIV-3508: a route as the map and cards label it (mcp/routeName.ts). */
 
-/** #2135, CIV-5440: agencies a list found but leaves out by their data terms, each with its reason; one wording for the name and the near search. */
-const heldNote = (held: ReadonlyArray<{ slug: string; name: string }>, lead: string): { leftOutAgencies?: string } => { const cut = cutList(held, 8); return cut.shown ? { leftOutAgencies: `${lead}, but left out by their data terms, though the Atlas map shows them: ${cut.rows.map(a => `${a.name} (${redistributionExclusion(a.slug)?.reason ?? ''})`).join('; ')}.` } : {}; };
 /** CIV-5618: a share of routes, with the words saying what it is a share of; rank_agencies and compare_agencies both give it. */
 const shareOfDay = (n: number, base: number, day: DayType, k: PeriodKey) => ({ percent: sharePercent(n, base), of: MCP_ANSWER_NOTES.shareBase(n, base, day, periodWithHours(k)) });
 /** CIV-5618: the ranking entry an agency belongs to, or an error naming it. */
@@ -251,72 +249,12 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #1192: on-demand-only services (no fixed-route schedule) the name or place matches, from the on-demand release.
     const onDemand = q ? (await onDemandOnlyAgencies(String(query))).filter(a => inRegionAndCountry(a.region, reg, ctry)) : [];
     const onDemandRows = cutList(onDemand, 40).rows.map(a => `${a.name} | ${a.region ?? ''} | on-demand only`);
-    if (!hits.length && ctry) {
-      const unknown = await unknownCountry(ctry);
-      if (unknown) return { matches: 0, ...unknown };
-    }
-    if (!hits.length && onDemand.length) return { matches: onDemand.length, agencies: onDemandRows, columns: 'name | region | on-demand only (no fixed-route schedule)', note: MCP_ANSWER_NOTES.onDemandOnly };
-    if (!hits.length && tie.otherMode) {
-      const near = tie.otherMode, kind = rankRows?.get(near.slug)?.kind;
-      return { matches: 0, note: MCP_ANSWER_NOTES.noAgencyOfMode(query, near.name, kind) };
-    }
-    if (!hits.length && q) {
-      const excluded = await data.excludedAgencyNote(q, false, x => inRegionAndCountry(x.region, reg, ctry));
-      if (excluded) return { matches: 0, note: excluded };
-    }
     if (!hits.length) {
-      // #1687: agencies Atlas has that this server carries no schedules for (the hosted pilot): say so instead of nothing.
-      const haveSlugs = new Set(all.map(a => a.slug));
-      const elsewhere = groupAgencies((await data.publicAgencies()).filter(a => !haveSlugs.has(a.slug))).filter(matches);
-      if (elsewhere.length) { const elsewhereCut = cutList(elsewhere, 5); return { matches: 0, note: await data.notOnThisServerNote(elsewhereCut.rows.map(g => agencyGroupName(g, a => a.name)), elsewhereCut.leftOut) }; }
+      const none = await noHitAnswer({ q, reg, ctry, query, region, all, entries, tie, rankRows, onDemand, onDemandRows, matches, namedBy, earliest });
+      if (none) return none;
     }
-    if (!hits.length && !q && (reg || ctry)) {
-      const leftOut = await leftOutIn('list', reg, ctry);
-      if (leftOut) return { matches: 0, leftOutAgencies: leftOut };
-    }
-    if (!hits.length && reg) {
-      const unknown = await unknownRegion(String(region ?? '').trim());
-      if (unknown) return { matches: 0, ...unknown };
-    }
-    if (!hits.length && q && !reg && !ctry) {
-      // Atlas-Internal#1806: an agency named with one of its routes ("RFTA BRT") found nothing. Where the leading words name
-      // exactly one agency and the rest is one of its route names, that agency is the match, with the route named.
-      const words = q.split(/\s+/), typed = String(query).trim().split(/\s+/);
-      for (let k = words.length - 1; k >= 1; k--) {
-        const head = words.slice(0, k).join(' '), rest = words.slice(k).join(' ');
-        const named = entries.filter(g => namedBy(g, head));
-        if (named.length !== 1) continue;
-        const own = (await data.agenciesWithRouteName(rest)).find(x => named[0].members.some(m => m.name === x.agency));
-        if (!own) continue;
-        const g = named[0], home = groupHome(g);
-        return { matches: 1, agencies: [`${agencyGroupName(g, a => a.name)} | ${home.region ?? ''} | ${earliest(g.members.map(m => validThrough(m))) ?? ''}`], columns: 'name | region | schedule valid through', routesNamed: own.routes, ...(own.routesMore ? { routesNamedMore: own.routesMore } : {}), routesNamedNote: MCP_ANSWER_NOTES.agencyWithRouteWords(typed.slice(0, k).join(' '), typed.slice(k).join(' '), own.routes) };
-      }
-      // A service brand is not an agency name (Viva is part of York Region Transit): look for it in route names.
-      const inRoutes = await data.agenciesWithRouteName(q);
-      if (inRoutes.length) { const inRouteCut = cutList(inRoutes, 8); return { matches: 0, note: MCP_ANSWER_NOTES.agencyInRouteNames(query, inRouteCut.rows.map(x => x.agency)), inRouteNames: inRouteCut.rows, ...(inRouteCut.truncated ? { inRouteNamesMore: MCP_ANSWER_NOTES.agenciesInRouteNamesMore(inRouteCut.leftOut) } : {}) }; }
-    }
-    // #1702 (MCP Breaker): a partial server (the hosted pilot) says how many more agencies the filter finds in Atlas that it
-    // has no schedules for ("ON" listed the pilot's 5 Ontario agencies and said nothing of the other 30).
-    const haveAll = new Set(all.map(a => a.slug));
-    const others = hits.length ? groupAgencies((await data.publicAgencies()).filter(a => !haveAll.has(a.slug))).filter(matches).length : 0;
-    const othersNote = others ? { notOnThisServer: await data.notOnThisServerNote([`The ${others} other ${others === 1 ? 'agency' : 'agencies'} this filter finds`]) } : {};
-    // #2135: a name search also says which agencies it finds that are left out by their data terms ("Lafayette" listed only
-    // Lafayette Transit System, not CityBus of Greater Lafayette).
-    const held = q && hits.length ? (await data.heldNamed(q)).filter(a => inRegionAndCountry(a.region, reg, ctry)) : [];
-    const heldMatching = heldNote(held, 'Also matching');
-    // CIV-4443 (Ryan picked 1): a listed agency whose schedule has been over 90 days ended says so; Atlas gives no figures for it.
-    const endedLong = cutList(hits.filter(h => endedLongIso(h.end, agencyTodayIso(h.slug, h.timezone))), 40).rows;
-    const endedNote = endedLong.length ? { endedSchedules: `${endedLong.map(h => `${h.name} (ended ${h.end})`).join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLong.length === 1 ? 'it' : 'them'} until a new schedule is published.` } : {};
-    // CIV-5280 (Atlas-Internal#1639): one whose schedule ended under 90 days ago still has figures, and says it has ended.
-    const endedRecently = cutList(hits.filter(h => endedRecentlyIso(h.end, agencyTodayIso(h.slug, h.timezone))), 40).rows;
-    const endedRecentlyNote = endedRecently.length ? { endedRecently: `${endedRecently.map(h => `${h.name} (ended ${h.end})`).join(', ')}: ${MCP_ANSWER_NOTES.scheduleEndedRecently(endedRecently.length)}` } : {};
-    const onDemandNote = onDemand.length ? { onDemandOnly: onDemandRows, onDemandOnlyNote: MCP_ANSWER_NOTES.onDemandOnly } : {};
-    const totals = !q && (reg || ctry) ? await networkTotals(reg, ctry) : null;
-    const ROUTE_NAME_AGENCIES_SHOWN = 8;
-    // #1656 (CIV-5383): a name search also says which other agencies have it in route names ("Express": TTC's 900s, MiWay's 101).
-    const inRouteNames = q && hits.length && !reg && !ctry ? (await data.agenciesWithRouteName(q).catch(() => [])).filter(x => !hits.some(h => h.name === x.agency)) : [];
-    const inRouteNamesCut = inRouteNames.length ? cutList(inRouteNames, ROUTE_NAME_AGENCIES_SHOWN) : null;
-    const inRoutesNote = inRouteNamesCut ? { alsoInRouteNames: inRouteNamesCut.rows, alsoInRouteNamesNote: MCP_ANSWER_NOTES.alsoInRouteNames(query, inRouteNames.length, ROUTE_NAME_AGENCIES_SHOWN) } : {}; const agencyCut = cutList(hits, 40);
+    const { othersNote, heldMatching, endedNote, endedRecentlyNote, onDemandNote, totals, inRoutesNote } = await listNotes({ q, reg, ctry, query, all, hits, matches, onDemand, onDemandRows });
+    const agencyCut = cutList(hits, 40);
     return { matches: hits.length + tieMore, ...(totals ? { totals } : {}), ...inRoutesNote, ...(tieMore ? { moreMatching: `${tieMore} more ${tieMore === 1 ? 'agency also matches' : 'agencies also match'} "${query}". Ask which is meant, or call again with more of the name.` } : {}), ...onDemandNote, ...othersNote, ...heldMatching, ...endedNote, ...endedRecentlyNote, agencies: await Promise.all(agencyCut.rows.map(async a => [a.name, a.region ?? '', a.end ?? '', timeZoneText(await data.timeZoneOf(a.slug))].join(' | '))), columns: 'name | region | schedule valid through | time zone (UTC offset now)', ...(hits.length ? { timeZoneNote: MCP_ANSWER_NOTES.agencyTimeZone } : {}), ...(parts && Object.keys(parts).length ? { parts, partsColumns: 'feed | schedule valid through' } : {}), ...(operator ? { operatorNote: MCP_ANSWER_NOTES.operatorRuns(operator.name, operator.members.map(a => a.name)) } : {}), ...(agencyCut.truncated ? { note: MCP_ANSWER_NOTES.firstAgenciesShown } : {}) };
   },
   rank_agencies: async (args) => {
@@ -379,9 +317,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const placeOf = (m: number) => ({ rank: 1 + counted.filter(c => (fewest ? metric(c) < m : metric(c) > m)).length, tiedWith: counted.filter(c => metric(c) === m).length - 1 });
     // CIV-5869: when the limit stops in the middle of a tie group, the last row shown reads as alone at its rank
     // (Brampton at rank 14, tiedWith 2, at limit 20): name the agencies past the rows that share that rank.
-    const cutoff = counted.length > limit ? counted[limit - 1] : null;
-    const cut = cutList(counted, limit, c => metric(c)); const tiedAtCutoff = cutoff ? cut.tiedAtCut : [];
-    const tiedAtCutoffRank = cutoff ? placeOf(metric(cutoff)).rank : 0;
+    const past = placesPastRows(counted, limit, asked, metric), given = limit + past.length;
+    const cutoff = counted.length > given ? counted[given - 1] : null;
+    const cut = cutList(counted, limit); const tiedAtCutoff = cutoff ? cutList(counted, given, metric).tiedAtCut : []; const tiedAtCutoffRank = cutoff ? placeOf(metric(cutoff)).rank : 0;
     const shareOf = (n: number, base: number) => shareOfDay(n, base, dayType, key);
     const selfAt = selfSlug ? counted.findIndex(c => c.a.slug === selfSlug) : -1;
     const selfEntry = selfSlug ? entries.find(x => x.slug === selfSlug) : null;
@@ -389,13 +327,13 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const askedAgency = selfAt >= 0 && (selfAt >= limit || args.agency != null)
       ? { agency: counted[selfAt].a.name, ...placeOf(metric(counted[selfAt])), ofAgencies: counted.length, routesMeeting: counted[selfAt].meeting.length, routesOnDay: counted[selfAt].routesOnDay, routesRunningInPeriod: counted[selfAt].running, share: shareOf(counted[selfAt].meeting.length, counted[selfAt].running), ...(selfAt < limit ? { inRows: true } : {}) }
       : selfAt < 0 && selfEntry ? { agency: selfEntry.name, inRanking: false, whyNot: MCP_ANSWER_NOTES.askedAgencyOutside(selfEntry.name, endedLongOut.includes(selfEntry.name) ? `its schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago` : noFigureInPeriod.includes(selfEntry.name) ? 'none of its routes has a frequency figure in that part of the day (a route with only a few trips has none), so it is not ranked fewest' : 'it falls outside the country, region, kind or size asked for') } : null;
+    const endOf = (a: (typeof entries)[number]) => scheduleEndsSoon({ scheduleValidThrough: a.members.map(m => ends.get(m.slug)).filter((x): x is string => !!x).sort()[0] ?? null }) as { scheduleValidThrough: string | null };
     const shown = await Promise.all(cut.rows.map(async ({ a, routesOnDay, running, meeting }) => {
       const labels = new Map(await Promise.all(a.members.map(async m => [m.slug, await data.rankLabels(m.slug, dayType)] as const)));
-      const end = a.members.map(m => ends.get(m.slug)).filter((x): x is string => !!x).sort()[0] ?? null;
       return { ...placeOf(byShare ? (running ? meeting.length / running : 0) : meeting.length), ofAgencies: counted.length, agency: a.name, region: a.region, ...(a.partOf ? { partOf: a.partOf } : {}), kind: kindText(a),
         // #2238 (CIV-4376): each agency's schedule says when it has ended or ends soon, as a one-agency answer does (Red Deer
         // Transit ranked with a schedule that ended the day before).
-        ...(scheduleEndsSoon({ scheduleValidThrough: end }) as { scheduleValidThrough: string | null }), weekdayRoutes: a.weekdayRoutes, routesOnDay, routesMeeting: meeting.length, routesRunningInPeriod: running, share: shareOf(meeting.length, running), ...(meeting.length > RANK_ROUTES_SHOWN ? { routesListedNote: MCP_ANSWER_NOTES.rankRoutesListed(RANK_ROUTES_SHOWN, meeting.length) } : {}), routes: cutList(meeting, RANK_ROUTES_SHOWN).rows.map(r => { const l = labels.get(r.slug)![r.i]; return `${mapLabel(a.members.find(m => m.slug === r.slug)!, l[0], l[1])} (${headwayEvery(r.wait)})`; }) };
+        ...endOf(a), weekdayRoutes: a.weekdayRoutes, routesOnDay, routesMeeting: meeting.length, routesRunningInPeriod: running, share: shareOf(meeting.length, running), ...(meeting.length > RANK_ROUTES_SHOWN ? { routesListedNote: MCP_ANSWER_NOTES.rankRoutesListed(RANK_ROUTES_SHOWN, meeting.length) } : {}), routes: cutList(meeting, RANK_ROUTES_SHOWN).rows.map(r => { const l = labels.get(r.slug)![r.i]; return `${mapLabel(a.members.find(m => m.slug === r.slug)!, l[0], l[1])} (${headwayEvery(r.wait)})`; }) };
     }));
     // #1700: a region or country with agencies left out by their data terms says so (Yukon's only agency is left out,
     // so its ranking was empty with no reason).
@@ -403,7 +341,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     return {
       day: dayType, period: periodWithHours(key), every: minutes,
       ...(like ? { peersOf: like, peersNote: MCP_ANSWER_NOTES.rankPeers } : {}), ...(kind ? { kind: KIND_FILTER_TEXT[kind] } : {}), ...(parts ? { listed: 'each feed of a larger agency on its own' } : {}), sizeRange: `${lo}–${hi === Infinity ? 'any' : hi} weekday routes`,
-      agenciesCompared: counted.length, ...(byShare ? { rankedBy: 'share of the routes running in that part of the day that meet the bar (not the count of routes)' } : {}), ...(fewest ? { order: MCP_ANSWER_NOTES.rankFewest } : {}), ...(noFigureInPeriod.length ? { noFigureInPeriod, noFigureInPeriodNote: MCP_ANSWER_NOTES.rankNoFigureInPeriod } : {}), ...(asked > limit && counted.length > limit ? { shownLimit: MCP_ANSWER_NOTES.rankShownLimit(asked, RANK_AGENCIES_MAX, counted.length) } : {}), ...(tiedAtCutoff.length ? { tiedAtCutoffAgencies: tiedAtCutoff.map(c => c.a.name), tiedAtCutoffNote: MCP_ANSWER_NOTES.rankTiedAtCutoff(tiedAtCutoffRank, tiedAtCutoff.length, limit) } : {}), ranking: shown, countNote: MCP_ANSWER_NOTES.countedAsMap, shareNote: MCP_ANSWER_NOTES.shareHowToRead, ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureAgencies), ...(askedAgency ? { askedAgency } : {}), ...(leftOutNote ? { leftOutAgencies: leftOutNote } : {}), ...(endedLongOut.length ? { leftOutEndedSchedules: `${endedLongOut.join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLongOut.length === 1 ? 'it' : 'them'}, so ${endedLongOut.length === 1 ? 'it is' : 'they are'} left out of this ranking.` } : {}), ...(await unknownRegion(String(args.region ?? '').trim()) ?? {}), source: SOURCE,
+      agenciesCompared: counted.length, ...(byShare ? { rankedBy: 'share of the routes running in that part of the day that meet the bar (not the count of routes)' } : {}), ...(fewest ? { order: MCP_ANSWER_NOTES.rankFewest } : {}), ...(noFigureInPeriod.length ? { noFigureInPeriod, noFigureInPeriodNote: MCP_ANSWER_NOTES.rankNoFigureInPeriod } : {}), ...(past.length ? { shownLimit: MCP_ANSWER_NOTES.rankPlacesPast(asked, limit, past.length, counted.length, tiedAtCutoff.length ? null : placeOf(metric(past.at(-1)!)).rank) } : {}), ...(tiedAtCutoff.length ? { tiedAtCutoffAgencies: tiedAtCutoff.map(c => c.a.name), tiedAtCutoffNote: MCP_ANSWER_NOTES.rankTiedAtCutoff(tiedAtCutoffRank, tiedAtCutoff.length, given) } : {}), ranking: shown, ...(past.length ? { rankingContinued: past.map(c => ({ ...placeOf(metric(c)), agency: c.a.name, ...endOf(c.a), routesMeeting: c.meeting.length, routesRunningInPeriod: c.running })) } : {}), countNote: MCP_ANSWER_NOTES.countedAsMap, shareNote: MCP_ANSWER_NOTES.shareHowToRead, ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureAgencies), ...(askedAgency ? { askedAgency } : {}), ...(leftOutNote ? { leftOutAgencies: leftOutNote } : {}), ...(endedLongOut.length ? { leftOutEndedSchedules: `${endedLongOut.join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLongOut.length === 1 ? 'it' : 'them'}, so ${endedLongOut.length === 1 ? 'it is' : 'they are'} left out of this ranking.` } : {}), ...(await unknownRegion(String(args.region ?? '').trim()) ?? {}), source: SOURCE,
     };
   },
   route_frequency: async (args) => {
@@ -445,28 +383,18 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // The exact first trip service gives below (not "during the 5 AM hour"), for the Overnight words (Atlas-Internal#1581).
     const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null));
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await routeServiceSpan(a.slug, found, dayType)), tripStarts = allNight ? null : await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
+    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst, tripStarts, cardContext, stopName, branchSource });
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,
       periodsRead: oneWay
         ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its consistent branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).'
         : 'The whole route, not one stop: its slower direction\'s main stretch plus its consistent branches, read at that direction\'s measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction\'s wait across the part\'s edge, so it can be slower than departures at a terminal. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).',
-      // The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
-      periods: await Promise.all(PERIOD_KEYS.map(async p => {
-        // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
-        // CIV-5171 (#1602): read with the card's direction context, so a meaning quotes the card's own labels, never "Direction 1".
-        const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst, cardContext, tripStarts) : data.periodFigure(r, p, null, cardContext, tripStarts);
-        // CIV-4734: the route card's own direction and branch lines beside the grade (cardLinesNote says which measure is which).
-        const { cardLines, schedule } = cardPeriodFor(r, p, cardContext, stopName);
-        // CIV-4789: where branches share a stretch, its stops, its combined frequency and each branch's own, with no stop asked for.
-        const branchShared = await branchSharedFor(r, p, branchSource, cardContext);
-        // CIV-5287: a grade slower than every direction's first card line, with nothing else saying why, names the line it comes from.
-        const slower = figure.meaning || figure.warning ? null : data.gradeSlowerThanCardLines(figure.waitMinutes, cardLines);
-        // CIV-5967 (Ryan): the schedule in plain words first; the map's figure last, for a question about the map.
-        return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(slower ? { meaning: slower } : {}) }, schedule, { ...(cardLines.length ? { cardLines } : {}), ...(branchShared.length ? { branchShared } : {}) });
-      })),
+      periods,
       branchSharedNote: MCP_ANSWER_NOTES.branchShared,
       cardLinesNote: MCP_ANSWER_NOTES.cardLines,
+      // CIV-6221: the note only where a clock time in the card lines, or a direction's last at its line stop, is one Atlas worked out.
+      ...estimatedTimesField(!allNight && estimatedLinesShown(await data.routeEstimatedTimes(a, r.rows), linesByPeriod, directionSpans)),
       ...(directionSpans.length ? { directionSpans, directionSpansNote: MCP_ANSWER_NOTES.directionSpans } : {}),
       runsAllNight: allNight,
       // CIV-4985: breaks read from the rows now, not the release's prebuilt summary, so a fix to them ships with the MCP.
@@ -504,8 +432,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const SOME_TRIPS_SHOWN = 10;
     // CIV-5271 (Atlas-Internal#1630): routes with some trips but no regular frequency are counted and named beside
     // routesRunningInPeriod (routes with a frequency figure, the share's base), so 0 never reads as no service at all.
-    const someTripsCut = cutList(res.someTripsOnly, SOME_TRIPS_SHOWN); const someTrips = res.someTripsOnly.length ? { routesWithSomeTripsOnly: res.someTripsOnly.length, someTripsOnly: someTripsCut.rows.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), schedule: data.scheduleInPeriod(m.shown, key) })), someTripsNote: MCP_ANSWER_NOTES.someTripsOnly(someTripsCut.truncated) } : {};
-    return { agency: a.name, ...(now ? nowBlock(now, res.routesRunningInPeriod === 0 && !res.someTripsOnly.length) : {}), day: dayType, period: periodWithHours(key), every: minutes, answerMustCover: MCP_ANSWER_NOTES.mustCover([{ count: res.meeting.length, what: `meeting ${headwayOrBetter(minutes)}` }, ...(res.leftOut.length ? [{ count: res.leftOut.length, what: "left out by the map's rule" }] : []), ...(res.partOfPeriod.length ? [{ count: res.partOfPeriod.length, what: 'running only part of this period' }] : []), ...(shownSlower.length ? [{ count: shownSlower.length, what: 'whose schedule reads slower than asked' }] : []), ...(res.someTripsOnly.length ? [{ count: res.someTripsOnly.length, what: 'with some trips but no regular frequency', listed: someTripsCut.shown }] : [])]), figureNote: MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical), routesOnDay: res.routesOnDay, routesRunningInPeriod: res.routesRunningInPeriod, ...someTrips, meetingCount: res.meeting.length, meeting: res.meeting.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, ...data.scheduleRow(m, key) })), ...(shownSlower.length ? { shownSlowerThanAsked: shownSlower.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), routesMeetingOnMap: all.meeting.length, shownSlowerNote: MCP_ANSWER_NOTES.shownSlower(minutes, all.meeting.length) } : {}), ...(!res.meeting.length && !res.leftOut.length && !shownSlower.length && res.best.length ? { mostFrequentRunning: res.best.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, ...data.scheduleRow(m, key) })), noneMeetingNote: MCP_ANSWER_NOTES.noneMeeting(minutes) } : {}), ...(res.leftOut.length ? { leftOutByRule: res.leftOut.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), leftOutNote: MCP_ANSWER_NOTES.leftOutByRule(minutes) } : {}), ...(res.partOfPeriod.length ? { onlyPartOfPeriod: res.partOfPeriod.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), onlyPartOfPeriodNote: MCP_ANSWER_NOTES.partOfPeriod(minutes) } : {}), mapLink: mapLink({ agencies: [a.slug], day: dayType, period: key, every: minutes }), scheduleValidThrough: validThrough(a), source: SOURCE };
+    const someTripsCut = cutList(res.someTripsOnly, SOME_TRIPS_SHOWN); const someTrips = res.someTripsOnly.length ? { routesWithSomeTripsOnly: res.someTripsOnly.length, someTripsOnly: someTripsCut.rows.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), schedule: data.scheduleInPeriod(m.shown, key) })), ...(someTripsCut.truncated ? { someTripsAlso: res.someTripsOnly.slice(someTripsCut.shown).map(m => m.route) } : {}), someTripsNote: MCP_ANSWER_NOTES.someTripsOnly(someTripsCut.truncated) } : {};
+    return { agency: a.name, ...(now ? nowBlock(now, res.routesRunningInPeriod === 0 && !res.someTripsOnly.length) : {}), day: dayType, period: periodWithHours(key), every: minutes, answerMustCover: MCP_ANSWER_NOTES.mustCover([{ count: res.meeting.length, what: `meeting ${headwayOrBetter(minutes)}` }, ...(res.leftOut.length ? [{ count: res.leftOut.length, what: "left out by the map's rule" }] : []), ...(res.partOfPeriod.length ? [{ count: res.partOfPeriod.length, what: 'running only part of this period' }] : []), ...(shownSlower.length ? [{ count: shownSlower.length, what: 'whose schedule reads slower than asked' }] : []), ...(res.someTripsOnly.length ? [{ count: res.someTripsOnly.length, what: 'with some trips but no regular frequency' }] : [])]), figureNote: MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical), routesOnDay: res.routesOnDay, routesRunningInPeriod: res.routesRunningInPeriod, ...someTrips, meetingCount: res.meeting.length, meeting: res.meeting.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, ...data.scheduleRow(m, key) })), ...(shownSlower.length ? { shownSlowerThanAsked: shownSlower.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), routesMeetingOnMap: all.meeting.length, shownSlowerNote: MCP_ANSWER_NOTES.shownSlower(minutes, all.meeting.length) } : {}), ...(!res.meeting.length && !res.leftOut.length && !shownSlower.length && res.best.length ? { mostFrequentRunning: res.best.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), mode: m.mode, ...data.scheduleRow(m, key) })), noneMeetingNote: MCP_ANSWER_NOTES.noneMeeting(minutes) } : {}), ...(res.leftOut.length ? { leftOutByRule: res.leftOut.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), leftOutNote: MCP_ANSWER_NOTES.leftOutByRule(minutes) } : {}), ...(res.partOfPeriod.length ? { onlyPartOfPeriod: res.partOfPeriod.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), ...data.scheduleRow(m, key) })), onlyPartOfPeriodNote: MCP_ANSWER_NOTES.partOfPeriod(minutes) } : {}), mapLink: mapLink({ agencies: [a.slug], day: dayType, period: key, every: minutes }), scheduleValidThrough: validThrough(a), source: SOURCE };
   },
   compare_agencies: async ({ agencies, period: p, every: n, day: d, vs_day: vd, vs_period: vp }) => {
     // #1700: an agency left out by its data terms is a note beside the others' rows, not the whole answer.
@@ -774,7 +702,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // (TTC 63 at stop 5916, whose card has no row because the feed splits its trips at Ossington).
     if (oneRoute && departures && 'servedWithoutDepartures' in shown) {
       const { servedWithoutDepartures: _without, servedWithoutDeparturesNote: _note, ...rest } = shown;
-      return { agency: a.name, day: dayType, ...rest, noCardRowNote: MCP_ANSWER_NOTES.noCardRowHere(String(route).trim()), [trips.stopReadingKey(oneRoute)]: reading, ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
+      return { agency: a.name, day: dayType, ...estimatedTimesField(!!departures.some(d => d.estimated)), ...rest, noCardRowNote: MCP_ANSWER_NOTES.noCardRowHere(String(route).trim()), [trips.stopReadingKey(oneRoute)]: reading, ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
     }
     // CIV-4719: with no route asked, a route the card has no row for but the timetable has leaving here is named as such,
     // never as "no trip leaves from this stop" beside an every-route reading that counts its departures.
@@ -795,6 +723,6 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     // CIV-4720: a stop name that names a different stop from stop_id's is said, never silently dropped.
     const nameNote = stopIdNameNote(stopId, String(res.matched), stop);
-    return { agency: a.name, day: dayType, ...kept, ...served, ...nameNote, [trips.stopReadingKey(oneRoute)]: reading, ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
+    return { agency: a.name, day: dayType, ...estimatedTimesField(!!departures?.some(d => d.estimated)), ...kept, ...served, ...nameNote, [trips.stopReadingKey(oneRoute)]: reading, ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };

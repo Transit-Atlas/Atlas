@@ -659,7 +659,6 @@ export function computeFrequencySegmentOverlay(
   };
 
   for (const [slug, fc] of Object.entries(layers)) {
-    if (slug.endsWith('-corridors')) continue;
     const groups = new Map<string, GeoJSON.Feature[]>();
     for (const feature of fc.features) {
       if (feature.geometry.type !== 'LineString') continue;
@@ -711,7 +710,6 @@ export function computeFrequencySegmentOverlay(
   // not partial matches: the route's own line stays filtered out and it still counts as failing.
   const sharedStretchStart = segments.length;
   for (const [slug, fc] of Object.entries(layers)) {
-    if (slug.endsWith('-corridors')) continue;
     addFailingRouteSharedStretches(slug, fc.features, (allLayers[slug] ?? fc).features, period, maxHeadway, colorMode, segments);
   }
   const sharedStretchKeys = new Map<string, SharedStretchRouteKey>();

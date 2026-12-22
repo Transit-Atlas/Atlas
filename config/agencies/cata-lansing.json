@@ -12,7 +12,7 @@
   "feedUrl": "https://www.cata.org/GTFS/google_transit.zip",
   "lastFeedExpiry": "20270117",
   "lastFeedVersion": "26-07 (Oct12-Jan17)_20261110",
-  "lastRefreshedAt": "2026-12-20",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Lansing, Michigan",
     "East Lansing, Michigan",
@@ -38,26 +38,25 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 136,
+      "featureCount": 121,
       "feedExpiry": "20270117",
-      "routeCount": 32,
+      "routeCount": 25,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Detroit",
-  "feedRefreshStatus": "held",
+  "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.cata.org/GTFS/google_transit.zip",
   "lastPeekedExpiry": "20270117",
-  "lastServiceWeek": "1aaf594ed2be109e",
+  "lastServiceWeek": "75aea9fa60fcc111",
   "feedObtainedAt": "20261220",
   "lastFeedStart": "20261012",
   "dataLicense": {
@@ -74,21 +73,9 @@
   },
   "lastTimetableKey": "02c997575db3c1da",
   "timetableChangedAt": "20261220",
-  "shows": {
-    "default": "public",
-    "mcp": "nowhere"
-  },
-  "exceptionNotes": {
-    "shows": {
-      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
-      "issue": "#1693",
-      "date": "2026-11-22"
-    }
-  },
   "lastProcessConfigKey": "7cbf5459363d3200",
   "lastRawArchiveKey": "20270117-2aadd2c3f567fa4d",
   "lastFeedContentKey": "6ffc05d2ae651fbb",
-  "refusedFeedSha256": "27228bf5df93fb9820f72fb19ba795a3c37236b53f70584f23e75b3f05544808",
-  "refusedSince": "20261221",
-  "refusedConfigKey": "6385c235b1ec6b69"
+  "lastServiceStart": "20261012",
+  "historyWaiting": "holiday"
 }
