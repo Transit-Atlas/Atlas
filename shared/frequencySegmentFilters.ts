@@ -87,7 +87,13 @@ function agencyCardIrregularLines(slug: string, fc: GeoJSON.FeatureCollection, p
     if (group) group.push(p);
     else groups.set(k, [p]);
   }
-  for (const rows of groups.values()) for (const p of cardIrregularLines(rows, period)) lines.set(p, p.agencySlug ?? slug);
+  // CIV-6770: the count and the lists look a line up here, and the card can hand back a stand-in for one (missingDirectionRow),
+  // so the feed's own lines are listed, matched the way the map matches them (cardIrregularRouteKeys).
+  const lineKey = (p: ShapeProperties) => JSON.stringify([p.routeId, p.directionId, p.headsign ?? null]);
+  for (const rows of groups.values()) {
+    const irregular = new Set([...cardIrregularLines(rows, period)].map(lineKey));
+    if (irregular.size) for (const p of rows) if (irregular.has(lineKey(p))) lines.set(p, p.agencySlug ?? slug);
+  }
   if (!byPeriod) agencyIrregularCache.set(fc, byPeriod = new Map());
   byPeriod.set(key, lines);
   return lines;
