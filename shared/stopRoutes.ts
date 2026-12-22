@@ -613,7 +613,12 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const facts = buildRouteFacts(p, slug);
       const entry = routeEntry(slug, facts);
       const branchKey = `${dirId}::${p.headsign ?? ''}`;
-      if (late.has(f) && entry.branches.has(branchKey)) continue;
+      if (late.has(f) && entry.branches.has(branchKey)) {
+        // CIV-6526: its buses still stop here, so the destination's row is more than one pattern's and reads the stop's own figure
+        // (poolOneDestinationRows): NFTA 2 toward Downtown, weekday evening, read one origin's 2 trips where 4 come every 60.
+        if (period !== 'all' && period !== 'overnight' && (ownTripsAtStop(p, matchingStopId, period as PeriodKey) ?? 0) > 0) entry.branches.get(branchKey)!.patterns += 1;
+        continue;
+      }
       // CIV-1764: Overnight reads the route card's Overnight row (the night verdict) where the data carries it, as the card does.
       const overnight = period === 'overnight' && p.directionFilterHeadwayByPeriod !== undefined ? routeOvernight(slug, fc, p) : null;
       // Prefer stop-specific headway over feature headway; keep the best (lowest) when deduping.
