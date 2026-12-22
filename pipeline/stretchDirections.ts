@@ -43,8 +43,9 @@ function runKm(stops: readonly string[], stopCoord: (stopId: string) => Coord | 
 /** D2: the stretch's stops served by more than half of the trips serving any of them, index floor(n / 2).
  * CIV-6060 (#1873): among those, a stop some trip passes by alone (it serves the stops either side of it but not it)
  * is left out while another stop remains: TTC 133 southbound read at 11597, which the version without Centenary
- * Hospital skips, so the AM peak, run only by that version, had no figure though a bus came every 12 min. */
-export function middleStop(stops: readonly string[], tripSequences: readonly (readonly string[])[]): string {
+ * Hospital skips, so the AM peak, run only by that version, had no figure though a bus came every 12 min.
+ * `arrivalOnly`: the stops where every trip ends (CIV-6794); a move never lands on one. */
+export function middleStop(stops: readonly string[], tripSequences: readonly (readonly string[])[], arrivalOnly: ReadonlySet<string> = new Set()): string {
   const ids = new Set(stops);
   const servingSeqs = tripSequences.filter(seq => seq.some(id => ids.has(id)));
   const serving = servingSeqs.map(seq => new Set(seq));
@@ -55,12 +56,14 @@ export function middleStop(stops: readonly string[], tripSequences: readonly (re
   // so the reading moves only off a skipped stop, never to the middle of a smaller pool. The new stop must be served by
   // every trip that serves the skipped one, so the move adds trips and never drops any: CCTA 86's nearest unskipped stop was
   // served by the PM trips only, and the move lost the AM figure.
+  // CIV-6794: nor a stop every trip only arrives at (CIV-5837's rule), where nobody can board: the New Haven Line's inbound figures
+  // moved to Grand Central and timed its arrivals (AM peak 16 -> 5). The middle stop itself stays, as before.
   const passedBy = stopsPassedBy(stops, servingSeqs);
   const atMiddle = serving.filter(set => set.has(pool[mid]));
   for (let d = 0; d < pool.length; d++) {
     for (const i of d === 0 ? [mid] : [mid - d, mid + d]) {
       if (i < 0 || i >= pool.length || passedBy.has(pool[i])) continue;
-      if (d === 0 || atMiddle.every(set => set.has(pool[i]))) return pool[i];
+      if (d === 0 || (!arrivalOnly.has(pool[i]) && atMiddle.every(set => set.has(pool[i])))) return pool[i];
     }
   }
   return pool[mid];
@@ -350,6 +353,8 @@ export function directionStretches(
   const variantTripCount = withVisits.length - totalDepartures(regular.map(p => p.trips.length));
 
   const tripStops = withVisits.map(trip => trip.visits.map(v => v.stopId));
+  const left = new Set(withVisits.flatMap(trip => trip.visits.filter(v => v.final !== true).map(v => v.stopId)));
+  const arrivalOnly = new Set(tripStops.flat().filter(id => !left.has(id)));
   // Main stretch: the stops every regular pattern serves, in the longest regular pattern's order.
   const longestRegular = regular.reduce((x, y) => (y.stops.length > x.stops.length ? y : x));
   let mainStops = mainBy === 'shared' ? longestRegular.stops.filter(stop => regular.every(p => p.stops.includes(stop))) : [];
@@ -402,7 +407,7 @@ export function directionStretches(
   };
   const stretch = (kind: Stretch['kind'], stops: readonly string[], lengthKm: number, keepRef?: string): Stretch => {
     const refStop = kind === 'main' && mainRefStop != null && stops.includes(mainRefStop) ? mainRefStop
-      : keepRef != null && stops.includes(keepRef) ? keepRef : middleStop(stops, tripStops);
+      : keepRef != null && stops.includes(keepRef) ? keepRef : middleStop(stops, tripStops, arrivalOnly);
     const all: Stretch = { kind, stops, refStop, lengthKm, ...timesAt(refStop) };
     const departing: Stretch = { kind, stops, refStop, lengthKm, ...timesAt(refStop, stops) };
     if (departing.tripCount === all.tripCount) return all;
