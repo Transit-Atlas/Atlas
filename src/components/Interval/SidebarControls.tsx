@@ -16,7 +16,7 @@ import { TRANSITION_BASE, Z_PANEL, Z_DROPDOWN, compareCardPlace, sidebarFrameSty
 import { compareSearchMaxWidth } from '../../mapOverlayLayout';
 import { DisambiguationPanel } from './panels/DisambiguationPanel';
 import { StopCard } from './panels/StopCard';
-import type { StopRoute, NearbyConnection, StopCardBack } from './panels/StopCard';
+import type { StopCardBack } from './panels/StopCard';
 import { RouteCardHeadway } from './panels/RouteCardHeadway';
 import type { OpenInfoFn } from '../InfoPanel';
 import { SearchSuggestionsPanel } from './SearchSuggestionsPanel';
@@ -25,19 +25,18 @@ import { buildRouteFacts, type RouteLabel } from '../../../shared/routeFacts';
 import { splitRouteKey } from '../../../shared/routeKey';
 import { trackEvent } from '../../lib/analytics';
 import type { CompareSide } from '../../utils/compareSides';
-import { FEATURES } from '../../../shared/config';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { compareAgencyName, compareRouteNumber } from '../../utils/sortCompare';
 import { SIDEBAR_CARD_BODY } from './cardUi';
 import SlowConnectionPanel, { SlowConnectionBody, type SlowPromptChoice } from '../SlowConnectionPrompt';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useFadePresence } from '../../hooks/useFadePresence';
-import { bottomSheetFrameClass, BottomSheetGrip, BottomSheetHandle, bottomSheetBodyClass, useBottomSheet, BOTTOM_SHEET_FIT_CONTENT } from '../ui/BottomSheet';
+import { bottomSheetFrameClass, BottomSheetGrip, BottomSheetHandle, bottomSheetBodyClass, cardSheetSubject, useBottomSheet, BOTTOM_SHEET_FIT_CONTENT } from '../ui/BottomSheet';
 import { chooserRouteRow } from '../../utils/chooserRoutes';
 import { searchGroupHeadLabel } from '../../../shared/noticeCopy';
 import { useSuggestedRoutes } from './sidebar/useSuggestedRoutes';
 import { useRouteCardData } from './sidebar/useRouteCardData';
-import { useStopCardData } from './sidebar/useStopCardData';
+import { stopCardDataProps, useStopCardData } from './sidebar/useStopCardData';
 import { useSearchDisplay } from './sidebar/useSearchDisplay';
 
 interface SidebarControlsProps {
@@ -307,9 +306,10 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     selectedRoute, nonCorridorLayers, currentDay, period, agencies, compareActive, compareSideB, nightServiceView,
   });
 
-  const { currentStop, stopRoutes, stopAgencies, filteredStopRoutes, nearbyConnections } = useStopCardData({
+  const stopData = useStopCardData({
     nonCorridorLayers, selectedStop, currentDay, period, agencies, stopAgencyFilter,
   });
+  const { currentStop } = stopData;
 
   const disambigDetails = useMemo(() => {
     if (!disambiguationRoutes) return null;
@@ -444,7 +444,8 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   const matchSearchBarWidth = !!searchBarWidth && !isPhone;
   // CIV-4467: the Data saver card on its own takes the panel's full phone width, as search results do (a 44 is cramped for it).
   const phonePanelWidth = isPhone && !searchFocused ? 'max-sm:w-44' : '';
-  const sheetSubject = selectedRoute ?? (currentStop as { stopId?: string } | null)?.stopId ?? null;
+  // CIV-6212: the open stop's key (its agency and stop, as selectedStop holds it), not its bare stopId.
+  const sheetSubject = cardSheetSubject(selectedRoute, currentStop ? selectedStop : null);
   const { expanded: sheetExpanded, handle: sheetHandle } = useBottomSheet(sheetSubject);
 
   const { mounted: panelShouldRender, visible: panelVisible } = useFadePresence(hasContent);
@@ -521,17 +522,11 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             setHoveredBranch={setHoveredBranch}
             setSelectedStop={setSelectedStop}
             setSelectedRoute={setSelectedRoute}
-            stopAgencies={stopAgencies}
             stopAgencyFilter={stopAgencyFilter}
             setStopAgencyFilter={setStopAgencyFilter}
-            filteredStopRoutes={filteredStopRoutes as StopRoute[]}
-            stopRoutes={stopRoutes as StopRoute[]}
             period={period}
             day={currentDay}
-            nearbyConnections={nearbyConnections as NearbyConnection[]}
-            liveStop={FEATURES.live && currentStop.agencySlug && currentStop.stopId
-              ? { slug: currentStop.agencySlug as string, stopId: currentStop.stopId as string, lat: currentStop.lat as number, lon: currentStop.lon as number }
-              : null}
+            {...stopCardDataProps(stopData)}
             extra={stopCardExtra?.(currentStop as StopCardExtraInput)}
           />
         )}

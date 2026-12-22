@@ -8,7 +8,7 @@ import { keyboardFocusHover } from './cardUi/focusHover';
 import RouteRowName from '../RouteRowName';
 import { keepLastWord } from '../../utils/keepLastWord';
 import { LIMITED_SERVICE_LABEL } from '../../../shared/noticeCopy';
-import { CARD_NOTICE, LIST_ROW_DIM, TRANSITION_FAST } from '../../styles';
+import { CARD_NOTICE, CURSOR_POINTER, LIST_ROW_DIM, TRANSITION_FAST } from '../../styles';
 
 interface Props {
   label: string;
@@ -141,7 +141,7 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
       tabIndex={clickable ? 0 : undefined}
       onClick={onClick}
       onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } } : undefined}
-      className={`text-xs transition-opacity ${TRANSITION_FAST} rounded-lg -mx-1 px-1 py-0.5 ${faded ? 'opacity-35' : ''} ${interactive || clickable ? 'cursor-pointer' : ''} ${branchHovered ? 'bg-[var(--bg-hover)] opacity-100' : ''} ${clickable ? 'hover:text-[var(--accent)]' : ''}`}
+      className={`text-xs transition-opacity ${TRANSITION_FAST} rounded-lg -mx-1 px-1 py-0.5 ${faded ? 'opacity-35' : ''} ${interactive || clickable ? CURSOR_POINTER : ''} ${branchHovered ? 'bg-[var(--bg-hover)] opacity-100' : ''} ${clickable ? 'hover:text-[var(--accent)]' : ''}`}
       onMouseEnter={onHoverStart}
       onMouseLeave={onHoverEnd}
       {...keyboardFocusHover(onHoverStart, onHoverEnd)}

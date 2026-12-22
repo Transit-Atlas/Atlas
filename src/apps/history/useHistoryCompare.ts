@@ -12,7 +12,7 @@ import { useHistoryMapOverlaySync } from './useHistoryMapOverlaySync';
  * draws side B's year through the same overlay sync, and each half gets History's own scrubber (CompareMapPanes).
  * Side B opens on the agency's first year. Returns whether it is on, so History hides its single scrubber.
  */
-export function useHistoryCompare({ active, pickedRef, openAgencyHistory, openAgencyShapes, selectedRouteShortName, selectedYear, setSelectedYear, availableYears, view, membersOf }: {
+export function useHistoryCompare({ active, pickedRef, openAgencyHistory, openAgencyShapes, selectedRouteShortName, selectedYear, setSelectedYear, availableYears, view, membersOf, darkMap = false }: {
   active: boolean;
   pickedRef: { readonly current: boolean };
   openAgencyHistory: AgencyHistory | null;
@@ -23,12 +23,13 @@ export function useHistoryCompare({ active, pickedRef, openAgencyHistory, openAg
   availableYears: number[];
   view: HistoryView;
   membersOf: Map<string, string[]>;
+  darkMap?: boolean;
 }): boolean {
   const { setOverlayB, setHistoryCompare } = useHistoryMapOverlay();
   const on = HISTORY_COMPARE_TRIAL && active && openAgencyHistory != null && availableYears.length > 1;
   const [yearB, setYearB] = useState(0);
   const shownB = on ? (availableYears.includes(yearB) ? yearB : availableYears[0]) : 0;
-  useHistoryMapOverlaySync({ pickedRef, active: on, openAgencyHistory, openAgencyShapes, selectedRouteShortName, setOverlay: setOverlayB, selectedYear: shownB, view, membersOf });
+  useHistoryMapOverlaySync({ pickedRef, active: on, openAgencyHistory, openAgencyShapes, selectedRouteShortName, setOverlay: setOverlayB, selectedYear: shownB, view, membersOf, darkMap });
   useEffect(() => {
     if (!on || !openAgencyHistory) { setHistoryCompare(null); return; }
     // A pick across the older-read line (CIV-4851) labels the side read the older way.

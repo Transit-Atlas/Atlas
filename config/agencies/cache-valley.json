@@ -19,7 +19,7 @@
   "timezone": "America/Denver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-80028/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -32,32 +32,32 @@
       "validationWarnings": 0,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 42,
-      "feedExpiry": "20281215",
+      "featureCount": 43,
+      "feedExpiry": "20281221",
       "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "unknown-e62f4233bc926d46",
-  "lastFeedContentKey": "24a83fc95f154d52",
+  "lastRawArchiveKey": "unknown-feac39ccf504e356",
+  "lastFeedContentKey": "a4131e990acaad08",
   "lastFeedExpiry": "20281208",
   "lastPeekedExpiry": "20991231",
   "lastFeedStart": "20261115",
-  "lastFeedVersion": "11/16/2026 Detours Rt 11",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "11/16/2026 Detours Rt 11,26.12.24 Holiday Schedule,26.12.26 Detour 11,26.12.31 Holiday Schedule,27.01.02 Detour Rt 11",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "3610cf208156e7fe",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "8f023f5276bab94c",
+  "feedObtainedAt": "20261221",
   "noFeedEnd": true,
-  "lastTimetableKey": "7b084196ba1deb2f",
-  "timetableChangedAt": "20261127",
+  "lastTimetableKey": "1f86045525c8d52c",
+  "timetableChangedAt": "20261221",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
@@ -65,5 +65,20 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "2e75f9f297c68403"
+  "lastProcessConfigKey": "2e75f9f297c68403",
+  "cities": [
+    "Logan, Utah",
+    "North Logan, Utah",
+    "Hyrum, Utah",
+    "Nibley, Utah",
+    "Smithfield, Utah",
+    "Hyde Park, Utah",
+    "Richmond, Utah",
+    "Providence, Utah",
+    "Franklin, Idaho",
+    "Lewiston, Utah",
+    "Preston, Idaho",
+    "River Heights, Utah"
+  ],
+  "historyWaiting": "holiday"
 }

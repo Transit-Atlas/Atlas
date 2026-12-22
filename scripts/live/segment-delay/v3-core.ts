@@ -96,6 +96,7 @@ function stopsAndBuildup(rs: readonly RunDelays[]) {
   });
   return { stops, buildup };
 }
+// CIV-6367: all days and each of the map's kinds of day (DAY_TYPES), Saturday and Sunday apart (shared/stopDelay.ts).
 const adherenceFor = (rs: readonly RunDelays[]) => ({
   timepoints: adherenceByDayKind(rs, { tripStartsOnly: true, window: WINDOW }),
   allStops: adherenceByDayKind(rs, { window: WINDOW }),

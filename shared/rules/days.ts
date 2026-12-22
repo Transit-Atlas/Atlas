@@ -14,6 +14,8 @@ export function dayTypeOfDow(dow: number): DayType {
   if (dow === 6) return 'Saturday';
   return 'Weekday';
 }
+/** The day type of a service date (YYYY-MM-DD), read at noon UTC so no time zone moves it to another day. */
+export const dayTypeOfDate = (ymd: string): DayType => dayTypeOfDow(new Date(`${ymd}T12:00:00Z`).getUTCDay());
 
 export const ALL_DAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const WEEKDAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -21,6 +23,18 @@ export const WEEKDAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday'
 export const DAYS_SUNDAY_FIRST: DayName[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** Short day labels, Monday first ("Mon–Fri"). */
 export const SHORT_DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+
+/** "Mon–Thu", "Fri–Sat", "Mon–Thu, Sat": runs of consecutive days (0 = Monday), joined. */
+export function weekDaysLabel(days: readonly number[]): string {
+  const sorted = [...days].sort((a, b) => a - b);
+  const runs: number[][] = [];
+  for (const day of sorted) {
+    const run = runs[runs.length - 1];
+    if (run && run[run.length - 1] === day - 1) run.push(day); else runs.push([day]);
+  }
+  if (sorted.length === 7) return 'Daily';
+  return runs.map(run => run.length === 1 ? SHORT_DAY_LABELS[run[0]] : `${SHORT_DAY_LABELS[run[0]]}–${SHORT_DAY_LABELS[run[run.length - 1]]}`).join(', ');
+}
 
 /** GTFS calendar.txt day columns, Monday first as the file lists them. */
 export const CALENDAR_DAY_FIELDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
@@ -57,24 +71,9 @@ export function isDayType(value: string): value is DayType {
   return value in DAY_PLURALS;
 }
 
-/**
- * Short day runs in words, Monday first: consecutive days read as one run ("Mon–Thu"), single
- * days stand alone, runs join with ", " ("Mon, Wed–Fri"), from SHORT_DAY_LABELS. Empty input
- * reads ''. The form the on-demand hours already used (shared/onDemandAvailability weekDaysLabel).
- */
-export function dayRunLabel(days: readonly DayName[]): string {
-  const indexes = [...new Set(days.map(day => ALL_DAYS.indexOf(day)))].filter(index => index >= 0).sort((a, b) => a - b);
-  const runs: number[][] = [];
-  for (const index of indexes) {
-    const run = runs[runs.length - 1];
-    if (run && run[run.length - 1] === index - 1) run.push(index); else runs.push([index]);
-  }
-  return runs.map(run => run.length === 1 ? SHORT_DAY_LABELS[run[0]] : `${SHORT_DAY_LABELS[run[0]]}–${SHORT_DAY_LABELS[run[run.length - 1]]}`).join(', ');
-}
-
 /** The weekdays a part-week route runs on, in the words a card or page shows it: "Thu–Fri only". */
 export function weekdayOnlyLabel(days: readonly DayName[]): string {
-  return `${dayRunLabel(days)} only`;
+  return `${weekDaysLabel(days.map(day => ALL_DAYS.indexOf(day)))} only`;
 }
 
 /**

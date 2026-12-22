@@ -3,7 +3,7 @@
  * twice, so its new output is held while the live map stands. Held only when that moves a figure the map shows: copies trip
  * for trip leave every frequency as it was, and are listed.
  */
-import { DAY_TYPES, WEEKDAYS } from '../shared/rules/days.js';
+import { DAY_TYPES, WEEKDAYS, weekDaysLabel } from '../shared/rules/days.js';
 import { PERIOD_KEYS } from '../shared/rules/periods.js';
 import { longDate } from '../shared/dateText.js';
 import { type GateLevel, ROUTE_SHIFT_MAX_LISTED } from './releaseDiffRules.js';
@@ -40,6 +40,18 @@ function movedLines(live: ArtifactSummary, next: ArtifactSummary, stack: Stacked
   return moved;
 }
 
+/**
+ * CIV-6366: each timetable by the days it normally runs ("the Mon–Fri timetable"), in the on-demand hours rows' day words
+ * (weekDaysLabel); its service_id only where the days don't tell it from another in the stack, or weren't recorded.
+ */
+const timetableNames = (timetables: StackedTimetables['timetables']): string[] => {
+  const labels = timetables.map(t => (t.days?.length ? weekDaysLabel(t.days) : null));
+  return timetables.map((t, i) => {
+    const label = labels[i];
+    return label && labels.filter(l => l === label).length === 1 ? `the ${label} timetable` : `timetable ${t.id}`;
+  });
+};
+
 const inWords = (parts: readonly string[]): string => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
 
 /** "December 28, 29 and 30, 2026", or each date in full across months. */
@@ -56,7 +68,8 @@ export function stackedHold(live: ArtifactSummary | null, next: ArtifactSummary,
   if (stacks.length === 0) return null;
   const moved = live ? [...new Set(stacks.flatMap(stack => movedLines(live, next, stack)))] : [];
   const what = stacks.map(stack => {
-    const each = inWords(stack.timetables.map(t => `${t.id} with ${t.trips.toLocaleString('en-US')} trips`));
+    const names = timetableNames(stack.timetables);
+    const each = inWords(stack.timetables.map((t, i) => `${names[i]} with ${t.trips.toLocaleString('en-US')} trips`));
     return `${stack.timetables.length} timetables that normally replace each other (${each}) on ${datesInWords(stack.dates)}, up to ${stack.trips.toLocaleString('en-US')} trips a day in all`;
   }).join('; and ');
   const start = `${names[0] ? `the file from ${names[0]}` : 'the file'} runs ${what}, so service is counted twice`;

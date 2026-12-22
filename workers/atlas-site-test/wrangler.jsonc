@@ -4,17 +4,21 @@
   "name": "atlas-site-test",
   "account_id": "334f99db1478f9e95eaea65b3b9e1fdd",
   "main": "src/index.ts",
-  "compatibility_date": "2025-01-01",
+  "compatibility_date": "2025-04-01",
+  // CIV-6008: api/share-image uses node:zlib; the functions read their settings from process.env (filled from vars).
+  "compatibility_flags": ["nodejs_compat"],
+  // The functions share app code that reads Vite's import.meta.env; here it reads the Worker's own settings instead.
+  "define": { "import.meta.env": "process.env" },
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
     "directory": "../../dist",
     "binding": "ASSETS",
-    // /about is served from about/index.html without a redirect to /about/, as on the live site.
-    "html_handling": "drop-trailing-slash",
-    "not_found_handling": "404-page",
-    // Every other address is a plain file; only the map data goes through the Worker's code.
-    "run_worker_first": ["/atlas-data/*"]
+    // CIV-6008: the Worker answers every address the way Vercel does, from vercel.json (src/vercelRules.ts), so files are
+    // served only at their exact paths: no directory index, no trailing-slash redirect, no fallback page.
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": true
   },
   // The public data bucket, read only (the code only calls get). data.transitatlas.fyi answers only Atlas's own addresses.
   "r2_buckets": [{ "binding": "ATLAS_DATA", "bucket_name": "atlas" }],

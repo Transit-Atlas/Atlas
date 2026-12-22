@@ -106,13 +106,13 @@ jobs:
 
       # The hosted MCP, at the site's commit (CIV-3258). Code only: the Worker reads the published release itself.
       - name: Checkout the site's commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ steps.site.outputs.sha }}
           # Full history, so the recorder check below can see which commits it hasn't deployed (CIV-3658).
           fetch-depth: 0
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -336,6 +336,43 @@ jobs:
   # CIV-4852's daily rebuild of the live release's MCP files, in its own job (2026-12-10): it takes 36-54 minutes (as in
   # the refresh runs' MCP files step), so inside the deploy job it hit that job's 45-minute limit three nights running and
   # was cancelled. Here it has its own limit, after the deploy, and a slow or failed rebuild never cancels the deploy.
+
+  # CIV-6010 (the move off Vercel, CIV-6004): the Cloudflare copy of the site, built and deployed at the site's commit beside
+  # Vercel and compared with the live site, in parallel with the MCP files. Test address only (workers.dev); a failure
+  # warns and never fails the daily deploy.
+  cloudflare-site:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    uses: ./.github/workflows/cloudflare-site-test.yml
+    with:
+      ref: ${{ needs.deploy.outputs.sha }}
+      report_only: true
+    secrets: inherit
+
+  # CIV-6011: the beta site's Cloudflare Worker (atlas-site-beta), built in beta mode at the site's commit, beside the
+  # atlas-beta Vercel project's Deploy Hook above. Never fails the run, as the beta hook doesn't.
+  cloudflare-beta:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    uses: ./.github/workflows/cloudflare-site-test.yml
+    with:
+      site: beta
+      ref: ${{ needs.deploy.outputs.sha }}
+      report_only: true
+    secrets: inherit
+
+  # CIV-6012: the live site's Cloudflare Worker (atlas-site-live), built as the public site at the site's commit. It
+  # answers only at its workers.dev address until www moves to it on Dec 26 (scripts/ops/site-switch.sh); until then a
+  # failure warns and never fails the run.
+  cloudflare-live:
+    needs: deploy
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    uses: ./.github/workflows/cloudflare-site-test.yml
+    with:
+      site: live
+      ref: ${{ needs.deploy.outputs.sha }}
+      report_only: true
+    secrets: inherit
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.
@@ -344,11 +381,11 @@ jobs:
     timeout-minutes: 100
     steps:
       - name: Checkout the site's commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.deploy.outputs.sha || github.sha }}
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'

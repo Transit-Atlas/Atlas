@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
 import { liveAgencyConfig } from '../../shared/liveAgencyConfig';
-import { EMPTY_SNAPSHOT_MAX_BYTES, inServiceGapSec, silentFeeds, silentReason, serviceHoursFromKeys, type RecorderFeedState } from '../ops/recorderSilent';
+import { EMPTY_SNAPSHOT_MAX_BYTES, inServiceGapSec, lastRecordedText, silentFeeds, silentIssueReason, silentReason, serviceHoursFromKeys, type RecorderFeedState } from '../ops/recorderSilent';
 import { issueBody, markerNames, RECORDER_CHECK_NAME, RECORDER_LISTING_FAILED } from '../ops/uptime-check';
 
 // CIV-5463 part B: a Live recorder feed silent for 2 hours in service hours. UTC zone keeps the clock plain.
@@ -41,13 +41,20 @@ describe('the silent recorder feed rule', () => {
     const hours = serviceHoursFromKeys(keys, TZ, at(12));
     expect(hours.flatMap((on, h) => (on ? [h] : []))).toEqual([8, 9, 10]);
   });
+  it('#1936: a night hour with vehicles in only a few of its snapshots is not service', () => {
+    const snap = (day: number, h: number, i: number, size: number) => ({ key: `live/x/2026-12-0${day}/${Date.UTC(2026, 11, day, h, i) / 1000}.json`, size });
+    const hour = (day: number, h: number, withVehicles: number) => Array.from({ length: 40 }, (_, i) => snap(day, h, i, i < withVehicles ? 900 : 200));
+    const keys = [7, 8, 9].flatMap(d => [...hour(d, 3, 4), ...hour(d, 12, 40), ...hour(d, 13, 20)]);
+    const on = serviceHoursFromKeys(keys, TZ, at(12)).flatMap((x, h) => (x ? [h] : []));
+    expect(on).toEqual([12, 13]); // 4 of 40 at 3 AM: thin night, not service; 20 of 40 is half: service
+  });
   it('counts every hour as service when the feed has no recent data', () => {
     expect(serviceHoursFromKeys([], TZ, at(12)).every(Boolean)).toBe(true);
   });
 });
 
-describe('the recorder lines in the uptime issue', () => {
-  it('give a count, and never a slug or an agency name', () => {
+describe('the recorder lines in the uptime check', () => {
+  it('the log line gives a count, and never a slug or an agency name (#1811)', () => {
     const body = [
       issueBody([{ name: RECORDER_CHECK_NAME, reason: silentReason(3) }]),
       issueBody([{ name: RECORDER_CHECK_NAME, reason: RECORDER_LISTING_FAILED }]),
@@ -59,6 +66,12 @@ describe('the recorder lines in the uptime issue', () => {
       expect(body, slug).not.toMatch(word(slug));
       expect(body, slug).not.toMatch(word(liveAgencyConfig(slug, 'UTC').shortName));
     }
+  });
+  it('the issue line (private repo) names each silent feed and when it last recorded a vehicle, in Toronto time (CIV-6238)', () => {
+    // 2026-12-16 06:12 UTC is 1:12 AM in Toronto.
+    const line = silentIssueReason([{ slug: 'kingston', newestSec: Date.UTC(2026, 11, 16, 6, 12) / 1000 }, { slug: 'other', newestSec: null }]);
+    expect(line).toBe('2 Live recorder feeds have recorded nothing for 2 hours in service hours: kingston (last recorded a vehicle Dec 16, 1:12 AM Toronto time), other (no vehicle in the last 2 days)');
+    expect(lastRecordedText(null)).toBe('no vehicle in the last 2 days');
   });
   it('keeps one stable name in the marker, so a changing count does not rewrite the issue', () => {
     expect(markerNames(issueBody([{ name: RECORDER_CHECK_NAME, reason: silentReason(2) }]))).toEqual([RECORDER_CHECK_NAME]);

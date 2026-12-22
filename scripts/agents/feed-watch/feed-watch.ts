@@ -26,6 +26,7 @@ import { agencyTodayYmd } from '../../../shared/feedAvailability.js';
 import { hasLeakedMarkup, runAgent, SONNET_MODEL, type RunAgentResult } from '../lib/claude.js';
 import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear.js';
 import { runSummaryLines, writeSummary } from '../lib/summary.js';
+import { recordSpend } from '../lib/spend.js';
 import { lineEvidence, readTables, heldFeedTargets, type FeedEvidence, type WatchTarget } from './evidence.js';
 
 /** Caps: agencies per run, turns and output tokens per agency, and dollars per run. */
@@ -200,55 +201,61 @@ async function main(): Promise<void> {
   const linear = dryRun ? null : new LinearClient(process.env.LINEAR_API_KEY_FEED_WATCH ?? '');
   const client = dryRun ? null : new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY_FEED_WATCH });
   let spent = 0;
+  const results: RunAgentResult[] = [];
   const outcome: string[] = ['| Agency | Verdict | Linear | Cost |', '|---|---|---|---|'];
   const runs: string[] = [];
-  for (const target of targets.slice(0, LIMITS.agencies)) {
-    if (spent >= LIMITS.runBudgetUsd) { outcome.push(`| ${target.slug} | skipped: run budget $${LIMITS.runBudgetUsd} reached | | |`); continue; }
-    const cfg = agencyConfig(target.slug);
-    if (!cfg.feedUrl) { outcome.push(`| ${target.slug} | skipped: no feed URL | | |`); continue; }
-    let evidence: FeedEvidence;
-    const today = agencyTodayYmd({ timezone: cfg.timezone });
-    try {
-      evidence = lineEvidence(await readTables(await downloadFeedBuffer(cfg.feedUrl)), target.lines, today);
-    } catch {
-      outcome.push(`| ${target.slug} | skipped: feed download or read failed | | |`);
-      continue;
+  try {
+    for (const target of targets.slice(0, LIMITS.agencies)) {
+      if (spent >= LIMITS.runBudgetUsd) { outcome.push(`| ${target.slug} | skipped: run budget $${LIMITS.runBudgetUsd} reached | | |`); continue; }
+      const cfg = agencyConfig(target.slug);
+      if (!cfg.feedUrl) { outcome.push(`| ${target.slug} | skipped: no feed URL | | |`); continue; }
+      let evidence: FeedEvidence;
+      const today = agencyTodayYmd({ timezone: cfg.timezone });
+      try {
+        evidence = lineEvidence(await readTables(await downloadFeedBuffer(cfg.feedUrl)), target.lines, today);
+      } catch {
+        outcome.push(`| ${target.slug} | skipped: feed download or read failed | | |`);
+        continue;
+      }
+      if (dryRun) { console.log(promptFor(cfg.name, target, evidence, today)); outcome.push(`| ${target.slug} | dry run | | |`); continue; }
+      const existing = await linear!.findOpenIssueByText(markerFor(target.slug, target.lines));
+      if (existing) { outcome.push(`| ${target.slug} | already filed | ${existing.identifier} | |`); continue; }
+      // An open item already carrying the gate's own hold message for this agency (one filed by hand from the gate's
+      // proof) gets the explanation as a comment instead of a second item.
+      const gateMessage = target.flags.find(f => f.flag === 'line-lost')?.message;
+      const gateItem = gateMessage ? await linear!.findOpenIssueByText(gateMessage) : null;
+      let result: RunAgentResult;
+      try {
+        result = await runAgent({
+          model: MODEL, system: SYSTEM, content: [{ type: 'text', text: promptFor(cfg.name, target, evidence, today) }],
+          answerTool: ANSWER_TOOL, maxTurns: LIMITS.maxTurns, maxTokensPerTurn: LIMITS.maxTokensPerTurn, client: client!,
+        });
+      } catch (err) {
+        outcome.push(`| ${target.slug} | Claude call failed${err instanceof Anthropic.APIError ? ` (HTTP ${err.status})` : ''} | | |`);
+        continue;
+      }
+      spent += result.costUsd;
+      results.push(result);
+      runs.push(...runSummaryLines('feed-watch', target.slug, result), '');
+      const finding = result.json as Finding | null;
+      if (!finding?.verdict) { outcome.push(`| ${target.slug} | no answer (${result.stopReason}) | | $${result.costUsd.toFixed(4)} |`); continue; }
+      const leaked = leakedField(finding);
+      if (leaked) { outcome.push(`| ${target.slug} | refused: markup in ${leaked} | | $${result.costUsd.toFixed(4)} |`); process.exitCode = 1; continue; }
+      const issue = feedWatchIssue(cfg.name, target, evidence, finding, runUrl);
+      if (gateItem && !test) {
+        const full = await linear!.getIssue(gateItem.identifier);
+        await linear!.addComment(full.id, `**${issue.title}**\n\n${issue.description}`);
+        outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | comment on ${gateItem.identifier} | $${result.costUsd.toFixed(4)} |`);
+        continue;
+      }
+      // --test: a hand-made report's item stays out of Ryan's and Instinct's queues (Todo, Lead Claude, titled as a test).
+      const created = await linear!.createIssue(test
+        ? { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: `[feed-watch test] ${issue.title}`, description: `Test run of CIV-4026, not a real hold: cancel after checking. Would have gone with labels ${issue.labels.join(', ')}, status ${issue.state}.\n\n${issue.description}`, labels: ['Claude'], state: 'Todo' }
+        : { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: issue.title, description: issue.description, labels: issue.labels, state: issue.state });
+      outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | ${created.identifier} | $${result.costUsd.toFixed(4)} |`);
     }
-    if (dryRun) { console.log(promptFor(cfg.name, target, evidence, today)); outcome.push(`| ${target.slug} | dry run | | |`); continue; }
-    const existing = await linear!.findOpenIssueByText(markerFor(target.slug, target.lines));
-    if (existing) { outcome.push(`| ${target.slug} | already filed | ${existing.identifier} | |`); continue; }
-    // An open item already carrying the gate's own hold message for this agency (one filed by hand from the gate's
-    // proof) gets the explanation as a comment instead of a second item.
-    const gateMessage = target.flags.find(f => f.flag === 'line-lost')?.message;
-    const gateItem = gateMessage ? await linear!.findOpenIssueByText(gateMessage) : null;
-    let result: RunAgentResult;
-    try {
-      result = await runAgent({
-        model: MODEL, system: SYSTEM, content: [{ type: 'text', text: promptFor(cfg.name, target, evidence, today) }],
-        answerTool: ANSWER_TOOL, maxTurns: LIMITS.maxTurns, maxTokensPerTurn: LIMITS.maxTokensPerTurn, client: client!,
-      });
-    } catch (err) {
-      outcome.push(`| ${target.slug} | Claude call failed${err instanceof Anthropic.APIError ? ` (HTTP ${err.status})` : ''} | | |`);
-      continue;
-    }
-    spent += result.costUsd;
-    runs.push(...runSummaryLines('feed-watch', target.slug, result), '');
-    const finding = result.json as Finding | null;
-    if (!finding?.verdict) { outcome.push(`| ${target.slug} | no answer (${result.stopReason}) | | $${result.costUsd.toFixed(4)} |`); continue; }
-    const leaked = leakedField(finding);
-    if (leaked) { outcome.push(`| ${target.slug} | refused: markup in ${leaked} | | $${result.costUsd.toFixed(4)} |`); process.exitCode = 1; continue; }
-    const issue = feedWatchIssue(cfg.name, target, evidence, finding, runUrl);
-    if (gateItem && !test) {
-      const full = await linear!.getIssue(gateItem.identifier);
-      await linear!.addComment(full.id, `**${issue.title}**\n\n${issue.description}`);
-      outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | comment on ${gateItem.identifier} | $${result.costUsd.toFixed(4)} |`);
-      continue;
-    }
-    // --test: a hand-made report's item stays out of Ryan's and Instinct's queues (Todo, Lead Claude, titled as a test).
-    const created = await linear!.createIssue(test
-      ? { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: `[feed-watch test] ${issue.title}`, description: `Test run of CIV-4026, not a real hold: cancel after checking. Would have gone with labels ${issue.labels.join(', ')}, status ${issue.state}.\n\n${issue.description}`, labels: ['Claude'], state: 'Todo' }
-      : { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: issue.title, description: issue.description, labels: issue.labels, state: issue.state });
-    outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | ${created.identifier} | $${result.costUsd.toFixed(4)} |`);
+  } finally {
+    recordSpend('feed-watch', results, { runUrl: runUrl ?? null });
   }
   writeSummary([...summary, ...outcome, '', `Run cost: $${spent.toFixed(4)}`, '', ...runs]);
 }

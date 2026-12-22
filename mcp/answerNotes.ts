@@ -16,7 +16,8 @@ import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { longDate } from '../shared/dateText';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
-import { dayPlural, type DayType } from '../shared/rules/days';
+import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
+import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
@@ -27,6 +28,8 @@ const LIVE = PAGE_NAMES.liveProduct;
 const liveLead = (a: { name: string }, held: boolean, doesnt = "doesn't record") => (held ? `${LIVE} has no public figures for ${a.name}` : `${LIVE} ${doesnt} ${a.name}`);
 
 
+/** The shared "N more … not listed here" sentence (moreLeftOut below), kept outside the object so other notes build on it. */
+const moreLeftOut = (left: number, what: string, how: string) => `${left} more ${what} not listed here; ${how}.`;
 const askHigherLimit = (max: number) => `ask with a higher limit (at most ${max}) for more`;
 
 /**
@@ -79,6 +82,9 @@ export const MCP_ANSWER_NOTES = {
   noDelivered: `delivered is null: Atlas has no delivered-trips figure for this route; say so and don't give one. Live leaves out trips of ${LIVE_SHORT_TRIP_MAX_STOPS} stops or fewer, or scheduled under ${LIVE_SHORT_TRIP_MIN_SEC / 60} minutes, as too short to judge, so a route whose trips are all that short has none.`,
   // CIV-5237 (Ryan, "1": "Add a small-sample note where weekday figures are thin").
   weekdays: `weekdays gives the same weeks over Monday to Friday only, so weekday figures aren't blended with weekends. A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures, trips or gaps is thin: say it rests on few, with its count.`,
+  // CIV-6367: the map's own days, Saturday and Sunday apart; a week holds one of each, so its figure is thin (fewDays).
+  saturdays: `saturdays gives the same weeks over ${dayPlural('Saturday')} only, and is never blended with ${dayPlural('Sunday')} or ${dayPlural('Weekday')}. A week holds one ${dayInSentence('Saturday')}, so its figure carries fewDays ("${LIVE_FEW_MEASUREMENTS}"): say it rests on few days, with the dates.`,
+  sundays: `sundays gives the same weeks over ${dayPlural('Sunday')} only, and is never blended with ${dayPlural('Saturday')} or ${dayPlural('Weekday')}. A week holds one ${dayInSentence('Sunday')}, so its figure carries fewDays ("${LIVE_FEW_MEASUREMENTS}"): say it rests on few days, with the dates.`,
   // CIV-5237 (Ryan, "1"): the scheduled gap beside the recorded one, where the file carries it.
   typicalGapMin: 'typicalGapMin is the typical (median) recorded gap behind the vehicle ahead, from the recordings. scheduledGapMin is the timetable\'s typical (median) gap at the same stop, over the same days and part of the day; where it is absent, Atlas gives no scheduled gap for that stop.',
 
@@ -232,6 +238,9 @@ export const MCP_ANSWER_NOTES = {
   // #1670 (CIV-5359): an agency left out or sent empty.
   // CIV-5525 (#1716): which figure the answer gives, for the AI; moved here from tools.ts as figureNote, not figure.
   // Atlas-Internal#1838, #1823 (round b3): a list answer named a few of its rows as if they were all, and added one it lacked.
+  // CIV-6644 (#1757, #1822, #1828): a list answer names every group it must cover, with each count, before the rows, so a
+  // route in a second list (left out by the map's rule, part of the period) is not dropped.
+  mustCover: (groups: readonly { count: number; what: string; listed?: number }[]) => `Your answer must name every route in these groups, each with its count: ${groups.filter(g => g.count > 0).map(g => `${g.count} ${g.what}${g.listed != null && g.listed < g.count ? ` (${g.listed} of them listed here)` : ''}`).join('; ')}. Check your answer against these counts before you give it.`,
   giveEveryRow: (n: number, what: string) => `Give all ${n} ${what} listed here, not a few of them: a short list reads as the whole list. Name none that isn't listed. If you leave one out, name it and say why.`,
   // CIV-5967 (Ryan, 2026-12-15, picked 1; format: "Starts at X Then every X minutes from X to X").
   scheduleFirst: "Answer how often it runs with each part of the day's schedule, in its own words and times: \"At\" names the earlier bus or buses in that part of the day, and only \"Starts at\" means the direction's first of the day. \"Shared stretch\" is where its branches run together; each branch's own line is in cardLines. A direction's times are read at its readAt stop, so they can differ from its first stop's (directionSpans). map is how Atlas's map colours and filters the route: give anything in it, its meaning and warning included, only when asked how the map shows the route or what it filters at, and never volunteer that a part of the day is graded or counted as some other figure. In map, waitMinutes is the typical wait the map uses.",
@@ -252,7 +261,13 @@ export const MCP_ANSWER_NOTES = {
   // #1710 (D7, D8): stop_now's stops of the name it read with no arrivals, and ones past its cap.
   stopsNoArrivals: (n: number) => `${n} other ${n === 1 ? 'stop' : 'stops'} of this name had no arrivals in the next hour, so ${n === 1 ? 'it isn\'t' : 'they aren\'t'} listed.`,
   stopsNotRead: (n: number, cap: number) => `${n} more ${n === 1 ? 'stop' : 'stops'} of this name past the first ${cap} ${n === 1 ? 'wasn\'t' : 'weren\'t'} read; ask with a route or a stop_id to read one.`,
-  moreLeftOut: (left: number, what: string, how: string) => `${left} more ${what} not listed here; ${how}.`,
+  moreLeftOut,
+  // CIV-6396: the stops a place matched past the names listed are read too; only their names are left out.
+  // CIV-6396: the cut lists count distinct stop or route names, so the notes say names.
+  matchedStopsMore: (left: number) => `${left} more stop ${left === 1 ? 'name matches' : 'names match'} this place; the stops under ${left === 1 ? 'it are' : 'them are'} read too, but ${left === 1 ? 'that name is' : 'those names are'} not listed here.`,
+  otherStopNamesMore: (left: number) => moreLeftOut(left, left === 1 ? 'stop name matches the words asked for and is' : 'stop names match the words asked for and are', "ask with more of the stop's name to narrow it"),
+  routeNamesMore: (left: number) => moreLeftOut(left, left === 1 ? 'route name of this agency holds these words and is' : 'route names of this agency hold these words and are', 'call find_route with the agency for its routes'),
+  agenciesInRouteNamesMore: (left: number) => moreLeftOut(left, left === 1 ? 'agency has a route name holding these words and is' : 'agencies have route names holding these words and are', 'call again with a region or country to narrow it'),
   giveAgency: 'No agency was given. Call again with agency set to the agency\'s name or short name, such as "TTC"; list_agencies finds it.',
   // #1634: an argument the tool doesn't take.
   ignoredArguments: (names: readonly string[]) => `${names.map(n => `"${n}"`).join(', ')} ${names.length > 1 ? 'aren\'t arguments' : 'isn\'t an argument'} of this tool, so the answer doesn't use ${names.length > 1 ? 'them' : 'it'}. Say so if it mattered to the question, and call again with the tool's own arguments.`,

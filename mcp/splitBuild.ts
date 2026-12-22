@@ -3,7 +3,7 @@ import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { PERIOD_KEYS } from '../shared/config';
 import { countryForRegion } from '../shared/regionCountry';
 import { splitPaths, type SplitRows, type SplitStop } from '../shared/mcpSplitStore';
-import type { AtlasStore, IndexedAgency, McpAgency, McpHistoryAgency, RouteSummary } from '../shared/mcpStore';
+import type { IndexedAgency, McpAgency, McpHistoryAgency, RouteSummary } from '../shared/mcpStore';
 import { buildHistoryNetwork } from './historyNetwork';
 import { routeDirectionLabels } from '../shared/liveGrouping';
 import { currentStore, hasPeriodWait, labelsOf, RAIL_MODE_LABELS, rankAgencyOf, routeNameLine, routesOn, summarize, waitsOf } from './atlasData';
@@ -113,4 +113,3 @@ export function historyFiles(history: McpHistoryAgency[]): Files {
   return files;
 }
 
-export type { AtlasStore };

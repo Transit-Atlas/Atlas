@@ -4,6 +4,7 @@ import type { PeriodKey } from './config';
 import { clipBetweenStopIndices } from './lineClip';
 import { headwayToTierColor, type ColorVisionMode } from './colors';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
+import { rowHasNoOwnTrips } from './ownDepartures';
 import { filterHeadway } from './routeReadingFields';
 import { PERIOD_KEYS } from './config';
 import { publicTierIndex } from './publicTierIndex';
@@ -17,6 +18,8 @@ import {
   type SharedStopIndex,
 } from './sharedStops';
 import { dirIdNum } from './routeBranchGeometry';
+import { decodeStopRuns } from './stopRuns';
+import { edgeWaitBit } from './rules/frequency';
 
 /** Identifies one route feature (a single direction/headsign/day shape) for MapLibre filter matching. */
 export interface FrequencySegmentRouteKey {
@@ -352,6 +355,9 @@ export function sharedStretchStopPass(
     const p = f.properties as unknown as StretchProps;
     if (!p.stopOrder || !p.stopPositions || p.stopPositions.length !== p.stopOrder.length) continue;
     if (!options.includePassing && featurePassesHeadwayFilter(p, period, maxHeadway)) continue; // passing routes: handled above
+    // CIV-6315: a row with no trips of its own in the period isn't drawn there (the filter's own-trips mark), so none of its
+    // stretches is drawn either: failing the filter for that reason never turns it into a part-row overlay.
+    if (period !== 'all' && rowHasNoOwnTrips(p as Parameters<typeof rowHasNoOwnTrips>[0], period)) continue;
     // #899: with an all-day threshold set, the route's midday cap decides pass or fail for its
     // stretches too (a direction with no midday service fails them all). It never changes the
     // values shown, and with no threshold it does nothing.
@@ -556,7 +562,32 @@ export function failingRouteSharedRanges(
   maxHeadway: number,
 ): SharedStretchPassResult[] {
   if (maxHeadway === Infinity || !routeFeatures.some(f => (f.properties as any)?.sharedStretches)) return [];
-  return sharedStretchStopPass(routeFeatures, allFeatures, period, maxHeadway);
+  return sharedStretchStopPass(routeFeatures, allFeatures, period, maxHeadway).map(result => wholeMainStretch(result, period, maxHeadway));
+}
+
+/**
+ * CIV-6137 (Ryan, 2026-12-16, on Metro Transit 54): a route whose own figure meets the filter but whose first or last wait
+ * in the period breaks it (CIV-238) draws its main stretch whole wherever the per-stop pass draws some of it. That wait
+ * crosses the period's edge at some stops and not at others, so the line used to stop partway between two stops with the
+ * same service. Branches stay hidden, and a route with nothing drawn stays so. Map only: the route card reads
+ * sharedStretchStopPass itself, so its figures don't move. The stretch takes the route's own figure as its colour.
+ */
+function wholeMainStretch(result: SharedStretchPassResult, period: TimePeriod, maxHeadway: number): SharedStretchPassResult {
+  const p = result.feature.properties as unknown as StretchProps;
+  const bit = edgeWaitBit(maxHeadway);
+  if (period === 'all' || bit == null) return result;
+  // As the filter reads it (CIV-3685): a looser filter's broken wait fails every tighter one too.
+  if ((p.routeEdgeWaitFailByPeriod?.[period as PeriodKey] ?? 0) < bit) return result;
+  const figure = filterHeadway(p, period);
+  if (figure == null || figure > maxHeadway) return result;
+  const onMain = decodeStopRuns(p.trunkStopMask).map(v => v === 1);
+  const stops = p.stopOrder!.map((_, i) => i);
+  const drawn = new Set(stops.filter(i => result.ranges.some(([from, to]) => i >= from && i <= to)));
+  if (onMain.length !== stops.length || !stops.some(i => onMain[i] && drawn.has(i))) return result;
+  const colourValues = new Map(result.colourValues);
+  for (const i of stops) if (onMain[i]) colourValues.set(i, figure);
+  const ranges = findQualifyingStopRanges(stops.map(String), i => (onMain[Number(i)] || drawn.has(Number(i)) ? 0 : null), 0);
+  return { ...result, ranges, colourValues };
 }
 
 function addFailingRouteSharedStretches(
@@ -701,11 +732,5 @@ export function computeFrequencySegmentOverlay(
   return { segments, partialMatches, sharedStretchRoutes };
 }
 
-// CIV-4261: the map-filter helpers (selected route, partial matches, card-irregular lines) live in frequencySegmentFilters.ts.
-export {
-  selectedSharedStretchRoutes,
-  buildPartialMatchFilterExpression,
-  broadenFilterForPartialMatches,
-  cardIrregularFeatures,
-  cardIrregularRouteKeys,
-} from './frequencySegmentFilters';
+// CIV-4261: the map-filter helpers (selected route, partial matches, card-irregular lines) live in frequencySegmentFilters.ts,
+// imported from there (CIV-6438: re-exporting them here put the route card's own model in a loop with the map's segments).

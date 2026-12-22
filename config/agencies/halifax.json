@@ -25,13 +25,14 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-734/latest.zip",
   "lastFeedExpiry": "20270221",
   "lastFeedVersion": "2026_11_November_20261118",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Dartmouth, Nova Scotia",
     "Halifax, Nova Scotia",
+    "Cole Harbour 30, Nova Scotia",
+    "Dartmouth, Nova Scotia",
     "Lower Sackville, Nova Scotia"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270221",
@@ -53,7 +54,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-734/latest.zip",
@@ -62,12 +63,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "138921c0909f1ffc",
+  "lastServiceWeek": "3cce7fc6ec2c8282",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261130",
   "lastTimetableKey": "2a99f44b91200b35",
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20270221-410466dc3b002cc4",
   "lastFeedContentKey": "634609e010669e63",
-  "lastProcessConfigKey": "42c3ab31de14ac97"
+  "lastProcessConfigKey": "42c3ab31de14ac97",
+  "historyWaiting": "holiday"
 }

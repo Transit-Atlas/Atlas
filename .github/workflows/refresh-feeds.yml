@@ -63,10 +63,10 @@ jobs:
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
       - name: Read the safety stop
@@ -104,12 +104,12 @@ jobs:
             *) echo "Unknown mode: $MODE"; exit 1 ;;
           esac
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -217,6 +217,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY_FEED_WATCH: ${{ secrets.ANTHROPIC_API_KEY_FEED_WATCH }}
           LINEAR_API_KEY_FEED_WATCH: ${{ secrets.LINEAR_API_KEY_FEED_WATCH }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend-feed-watch.jsonl
         run: |
           report=$(ls -t tmp/release-diff/refresh-*.json 2>/dev/null | head -1)
           if [ -z "$report" ]; then echo "No release gate report from this refresh."; exit 0; fi
@@ -225,9 +226,23 @@ jobs:
           fi
           npx tsx scripts/agents/feed-watch/feed-watch.ts "$report"
 
+      - name: Record feed watch API spend
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend-feed-watch.jsonl
+
       # The refresh changes config/agencies (and the uncommitted public/data/index.json). Regenerate the
       # index and catalogs from config so the steps below read the refreshed registry; only config goes
       # into the pull request (CIV-2975). A failed build must not lose the refreshed metadata itself.
+      # CIV-6414: a new agency had no city list until a chat ran backfill-cities by hand (search and the list read it).
+      # Its stops are on R2 once the refresh wrote them, so fill every missing list here; existing lists are left alone.
+      - name: Fill missing agency city lists
+        if: env.MODE == 'write'
+        run: npx tsx scripts/feeds/backfill-cities.ts --write --missing || echo "::warning::city lists not filled; agencies without one keep none until the next refresh"
+
       - name: Regenerate the agency index and catalogs
         run: npm run build:agency-data || echo "::warning::index/catalog rebuild failed; the refresh PR may fail check:agency-index"
 
@@ -268,7 +283,7 @@ jobs:
       # refused to let Actions open the pull request and METS never published); a failure here fails the run at the end.
       - name: Open or update refresh pull request
         id: refresh-pr
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         if: env.MODE == 'write'
         continue-on-error: true
         with:
@@ -362,7 +377,16 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_LINK_FINDER }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend-link-finder.jsonl
         run: npx tsx scripts/audit/find-expired-feed-links.ts
+
+      - name: Record link finder API spend
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend-link-finder.jsonl
 
       - name: Install tippecanoe
         if: env.MODE == 'write'
@@ -479,7 +503,7 @@ jobs:
 
       - name: Save the pending release for the daily deploy
         if: ${{ failure() && env.MODE == 'write' && steps.publish.outputs.pending == 'true' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pending-release
           path: tmp/pending-release
@@ -528,7 +552,7 @@ jobs:
       - name: Open agency pages pull request
         id: agency-pages-pr
         if: env.MODE == 'write'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           add-paths: |
@@ -685,7 +709,7 @@ jobs:
 
       - name: Upload the refreshed files
         if: ${{ !cancelled() && env.MODE == 'write' && steps.refresh-pr.outcome == 'failure' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: refresh-metadata-${{ github.run_id }}
           path: ${{ runner.temp }}/refresh-metadata
@@ -702,7 +726,7 @@ jobs:
       # time anyone reviewed it. Kept 90 days, whatever the run's outcome.
       - name: Keep the release-gate report and agency outcomes
         if: ${{ always() && env.MODE == 'write' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: refresh-gate-report-${{ github.run_id }}
           path: |
@@ -731,7 +755,7 @@ jobs:
 
       - name: Upload the no-write results
         if: ${{ always() && env.MODE == 'no-write' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: refresh-no-write-${{ github.run_id }}
           path: ${{ runner.temp }}/no-write

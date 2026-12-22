@@ -122,9 +122,9 @@ export function liveAgencyConfig(slug: string, timeZone: string | undefined, set
 
 const dateFmts = new Map<string | undefined, Intl.DateTimeFormat>();
 const hourFmts = new Map<string | undefined, Intl.DateTimeFormat>();
-function fmt(cache: Map<string | undefined, Intl.DateTimeFormat>, timeZone: string | undefined, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+function fmt(cache: Map<string | undefined, Intl.DateTimeFormat>, timeZone: string | undefined, opts: Intl.DateTimeFormatOptions, locale = 'en-CA'): Intl.DateTimeFormat {
   let f = cache.get(timeZone);
-  if (!f) { f = new Intl.DateTimeFormat('en-CA', { timeZone, ...opts }); cache.set(timeZone, f); }
+  if (!f) { f = new Intl.DateTimeFormat(locale, { timeZone, ...opts }); cache.set(timeZone, f); }
   return f;
 }
 
@@ -148,6 +148,12 @@ const secondFmts = new Map<string | undefined, Intl.DateTimeFormat>();
 /** Local second of the minute (0-59) at an instant (ms). With no zone, the runtime's own clock. */
 export function localSecond(ms: number, timeZone: string | undefined): number {
   return Number(fmt(secondFmts, timeZone, { second: 'numeric' }).format(ms));
+}
+
+const offsetFmts = new Map<string | undefined, Intl.DateTimeFormat>();
+/** CIV-6162: the zone's UTC offset at an instant (ms), as Intl names it ("GMT-05:00", "GMT" at zero). */
+export function localOffsetName(ms: number, timeZone: string | undefined): string {
+  return fmt(offsetFmts, timeZone, { timeZoneName: 'longOffset' }, 'en-US').formatToParts(ms).find(p => p.type === 'timeZoneName')?.value ?? '';
 }
 
 /** Local day of the week (0 Sunday to 6 Saturday, as Date.getDay() numbers it) at an instant (ms). With no zone, the runtime's own clock. */

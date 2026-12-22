@@ -192,17 +192,22 @@ export const LIVE_MAP_URL = {
   details: { key: 'view', presence: 'nonEmpty', parse: (raw): boolean | undefined => (raw === 'details' ? true : undefined), serialize: value => (value ? 'details' : null) } satisfies UrlParam<boolean>,
 } as const;
 
-const liveDayFromLink = (raw: string): 'all' | 'weekday' | 'weekend' | undefined =>
-  raw === 'weekday' || raw === 'weekend' ? raw : raw === DAY_TYPES[0] ? 'weekday' : (DAY_TYPES as readonly string[]).includes(raw) ? 'weekend' : undefined;
+/**
+ * CIV-6367 (Ryan: "Then we need to unify that dont we"): Live's day is the map's own (Weekday, Saturday, Sunday), read and
+ * written in the map's words both ways; All days, Live's default, is left out. Links from before: day=weekday opens
+ * Weekday, and day=weekend opens All days, the one view that still counts both its days (a single Saturday or Sunday
+ * would show half of what the link asked for).
+ */
+const liveDayFromLink = (raw: string): 'all' | DayType | undefined =>
+  (DAY_TYPES as readonly string[]).includes(raw) ? raw as DayType : raw === 'weekday' ? 'Weekday' : raw === 'weekend' ? 'all' : undefined;
 
 /** A Live route page (/live/...): its direction and which view of it. Explore is its own page under view=explore. */
 export const LIVE_ROUTE_URL = {
   dir: direction,
   view: oneOf<'lite' | 'dashboard' | 'analysis' | 'explore'>('view', ['dashboard', 'analysis', 'explore'], 'lite'),
   /** Explore's day and band, cleared when the route page opens without them. */
-  // CIV-6349 (manager's call, one way only): a map link's day reads too, Weekday as weekday and Saturday or Sunday as
-  // weekend; Live never writes a map day back, as weekend can't be split.
-  day: { ...oneOf<'all' | 'weekday' | 'weekend'>('day', ['weekday', 'weekend'], 'all'), parse: liveDayFromLink },
+  // CIV-6367: the map's day word both ways (replaces CIV-6349's one-way weekend reading).
+  day: { ...oneOf<'all' | DayType>(MAP_URL.day.key, DAY_TYPES, 'all', MAP_URL.day.aliases), parse: liveDayFromLink },
   /** CIV-1451: a time period only, never All day (the map has none, CIV-1097). Always written; an old band=all link, or none,
    * opens on the agency's current period, as the map does. The Live map shares it. CIV-4422: band=now is Explore's Now. */
   // CIV-6349: one period word with the map: Live writes the map's ?p=; its old ?band= (and the map's ?period=) still read,

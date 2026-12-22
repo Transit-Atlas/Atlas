@@ -24,7 +24,7 @@ import { dateRange, shortDate } from '../../../shared/dateText';
 import { dayInSentence, dayPlural } from '../../../shared/dayTypes';
 import { joinList } from '../../../shared/overflowText';
 import { pairedStudioFile, studioBeforeAfterDevUrl, studioSeason, type StudioBeforeAfterFile, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
-import { studioVehiclesDevUrl, type StudioVehiclesFile } from '../../../shared/studioVehicles';
+import { agencyScheduledByHour, fleetChartDay, studioVehiclesDevUrl, type StudioDay, type StudioVehiclesFile } from '../../../shared/studioVehicles';
 import { STUDIO_CHANGES_TEXT, STUDIO_MAP_TEXT, STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, scheduledVehiclesNote } from '../../../shared/studioWording';
 import { useNetworkByHour } from './useNetworkByHour';
 import type { NetworkByHourBody } from '../../../shared/liveNetworkByHour';
@@ -37,12 +37,12 @@ import { countText } from '../../../shared/numberText';
 import { useAgencies } from '../../hooks/useAgencies';
 import { NOW_PERIOD, getNowPeriodForTimezone, useNowPeriodWithin } from '../../utils/nowPeriod';
 import { CountSparkline, HeadwaySparkline } from '../../components/Interval/HeadwaySparkline';
-import { HOUR_TO_PERIOD, periodValuesByHour } from '../../../shared/sparklinePeriods';
+import { HOUR_TO_PERIOD, periodValuesByHour, sparklineHourOf } from '../../../shared/sparklinePeriods';
 import { hourChartMaxFreq } from '../../../shared/hourChartModel';
 import { SPARKLINE_HOURS } from '../../../shared/config';
 import type { HeadwayByHour } from '../../../shared/routeProperties';
 import { StudioRouteTable, periodCell, routeTitle } from './StudioRouteTable';
-import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, modesFor, impactGroups, rowChange, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
+import { CHANGE_COLOR, DEFAULT_PERIOD, IMPACT_KEYS, agencyFleet, modesFor, impactGroups, rowChange, scheduledNowFigures, studioMapLines, type ImpactKey, type ImpactRoute } from './fleetModel';
 import StudioChips, { type StudioMenu } from './StudioChips';
 import { useDevFile } from './useDevFile';
 import { useAgencyNow } from './useAgencyNow';
@@ -113,7 +113,7 @@ export function ScheduleRouteSection({ change, routeInSchedules, beforeDate, aft
  * Fleet's agency figures table: "In service" (Live's vehicles on the road now; the caller passes it only while the Time
  * choice is Now) and "Scheduled" at the shown time of day. A row with no figure is left out, never a dash.
  */
-export function FleetNowTable({ modes, runningNow, scheduled, period, onRowHover }: { /** The part of the day `scheduled` is for, which its hover names. */ period?: PeriodKey; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; /** CIV-3319: the hovered row's key (null when none), for the chart above to follow. */ onRowHover?: (key: string | null) => void }) {
+export function FleetNowTable({ modes, runningNow, scheduled, period, scheduledHour = null, onRowHover }: { /** The part of the day `scheduled` is for, which its hover names. */ period?: PeriodKey; /** The clock hour `scheduled` is for, where it is that hour's own count (CIV-6391). */ scheduledHour?: number | null; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; /** CIV-3319: the hovered row's key (null when none), for the chart above to follow. */ onRowHover?: (key: string | null) => void }) {
   const N = fleetNetworkText(modes);
   const R = STUDIO_REDESIGN_TEXT;
   // A row with no figure is left out, never a dash (CIV-2182: no placeholder reaches Ryan).
@@ -129,7 +129,7 @@ export function FleetNowTable({ modes, runningNow, scheduled, period, onRowHover
   if (!rows.length) return null;
   const table = (
     <DataTable caption={fleetNetworkTitle(modes)} layout="fill" rows={rows} rowKey={r => r.key} rowMuted={r => quiet.has(r.key)} columns={[
-      { key: 'label', header: TIME_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => (r.key === 'now' && period ? <span title={scheduledAtText(period)}>{r.label}</span> : r.label) },
+      { key: 'label', header: TIME_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => (r.key === 'now' && period ? <span title={scheduledAtText(period, scheduledHour)}>{r.label}</span> : r.label) },
       { key: 'value', header: <span className="block text-right">{N.count}</span>, className: 'text-right', cell: r => r.value },
     ]} />
   );
@@ -176,27 +176,34 @@ const rowPeriodLine = (row: { byHour: Record<number, number>; hourTitle: (h: num
   return h == null ? undefined : row.hourTitle(h);
 };
 
-export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, scheduled, rowCountsByHour }: { vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; rowCountsByHour?: Partial<Record<string, { byHour: Record<number, number>; hourTitle: (h: number) => string | undefined }>> }) {
+export function FleetNowPanel({ vehicles, period, setPeriod, modes, runningNow, scheduled, scheduledHour = null, day = 'Weekday', rowCountsByHour }: { scheduledHour?: number | null; /** The day the chart and its line read (fleetChartDay, CIV-6391). */ day?: StudioDay; vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[] | undefined; runningNow: NetworkCount | null; scheduled: number | null; rowCountsByHour?: Partial<Record<string, { byHour: Record<number, number>; hourTitle: (h: number) => string | undefined }>> }) {
   const word = vehiclesWord(modes);
   // The vehicles the schedule runs (as the MCP's scheduledNow), not those its own frequencies would need (implied).
-  const counts = Object.fromEntries(PERIOD_KEYS.map(p => [p, agencyFleet(vehicles, p)?.scheduled ?? null])) as Record<PeriodKey, number | null>;
+  const counts = Object.fromEntries(PERIOD_KEYS.map(p => [p, agencyFleet(vehicles, p, day)?.scheduled ?? null])) as Record<PeriodKey, number | null>;
   const [hoverHour, setHoverHour] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
   const periodLine = (p: PeriodKey) => (counts[p] == null ? undefined : fleetPeriodCountText(p, counts[p]!, word));
   const rowSeries = hoveredRow ? rowCountsByHour?.[hoveredRow] : undefined;
-  const hourTitle = rowSeries?.hourTitle ?? ((h: number) => periodLine(HOUR_TO_PERIOD[h] as PeriodKey));
+  // Each hour's own figure where the file has them (at half past the hour), else its time of day's figure, as before.
+  const hourly = agencyScheduledByHour(vehicles, day);
+  const fallbackByHour = periodValuesByHour(counts);
+  const chartByHour = Object.fromEntries(SPARKLINE_HOURS.map(h => [h, hourly[h] ?? fallbackByHour[h]]));
+  const hourTitle = rowSeries?.hourTitle ?? ((h: number) => { const n = hourly[h]; return n != null ? fleetHourCountText(n, word, h) : periodLine(HOUR_TO_PERIOD[h] as PeriodKey); });
   // One figure only (scheduled, already said by the chart line): the table would repeat it, so it goes. With the table
   // showing its figures the line stays blank until a hover, for the same reason; the chart's period name likewise
   // shows only on hover, as the Time choice at the top already names the time.
   const showTable = runningNow?.onTrip != null || scheduled == null;
-  const line = hoverHour != null ? hourTitle(hoverHour) : rowSeries ? rowPeriodLine(rowSeries, period) : showTable ? undefined : periodLine(period);
+  // CIV-6532: at Now the one figure is the clock hour's own count (scheduledHour), so the line at rest gives that hour, as the
+  // table's Scheduled row does; elsewhere it gives the part of the day's.
+  const restLine = () => (scheduledHour != null ? hourTitle(sparklineHourOf(scheduledHour)) : periodLine(period));
+  const line = hoverHour != null ? hourTitle(hoverHour) : rowSeries ? rowPeriodLine(rowSeries, period) : showTable ? undefined : restLine();
   return (
     <>
       {/* Ryan: "Sparkline doesnt have the hover function tho": the route card's hover (onPeriodChange makes it interactive), the
           hovered time of day's count read out under it, and a click picks that time of day in the top bar. */}
-      <CountSparkline countByHour={rowSeries?.byHour ?? periodValuesByHour(counts)} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={STUDIO_REDESIGN_TEXT.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
+      <CountSparkline countByHour={rowSeries?.byHour ?? chartByHour} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={STUDIO_REDESIGN_TEXT.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
       <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{line ?? '\u00a0'}</p>
-      {showTable && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={scheduled} period={period} onRowHover={setHoveredRow} />}
+      {showTable && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={scheduled} period={period} scheduledHour={scheduledHour} onRowHover={setHoveredRow} />}
       {/* CIV-2016: the scheduled figures are Atlas's, without the agency's spares (the MCP's buses_needed says the same). */}
       <p className={`m-0 mt-2 ${CARD_NOTICE}`}>{scheduledVehiclesNote(word)}</p>
     </>
@@ -359,15 +366,21 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
   // The agency's own "now", by the rules the MCP's clock reads: its service day and time of day, kept current (CIV-6205).
   const now = useAgencyNow(slug, agencies.find(a => a.slug === slug)?.timezone);
   const nowPeriod = (now?.period ?? getNowPeriodForTimezone(agencies.find(a => a.slug === slug)?.timezone)) as PeriodKey;
-  // The fleet file is Weekday only (scripts/studio/vehicles-needed.ts): on a Saturday or Sunday its counts are not today's, so
-  // the scheduled figure is left out rather than shown as today's, whether Now or a picked time of day. The chart above
-  // already draws the weekday file through the day, as it does while Time is Now on a weekend.
-  const weekdayToday = now?.day === 'Weekday';
-  const nowFleet = useMemo(() => (weekdayToday && vehicles && vehicles !== 'missing' && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehicles, nowPeriod) : null), [weekdayToday, vehicles, nowPeriod]);
-  const scheduledOne = isNow ? (nowFleet?.scheduled ?? null) : weekdayToday ? (fleet?.scheduled ?? null) : null;
-  const scheduledModes = isNow
-    ? (nowFleet && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, nowPeriod) : null)
-    : (weekdayToday && vehicles && vehicles !== 'missing' ? fleetByMode(vehicles, period) : null);
+  // CIV-6391: the scheduled figure is the agency's own service day's (Saturday and Sunday from the file's `days`), whether Now
+  // or a picked time of day; a file without that day's counts gives none, so the figure is left out, never another day's.
+  const today = now?.day ?? null;
+  const vehiclesReady = vehicles && vehicles !== 'missing' ? vehicles : null;
+  const nowFleet = useMemo(() => (today && vehiclesReady && (PERIOD_KEYS as readonly string[]).includes(nowPeriod) ? agencyFleet(vehiclesReady, nowPeriod, today) : null), [today, vehiclesReady, nowPeriod]);
+  const pickedFleet = useMemo(() => (today && vehiclesReady ? agencyFleet(vehiclesReady, period, today) : null), [today, vehiclesReady, period]);
+  const scheduledOne = isNow ? (nowFleet?.scheduled ?? null) : (pickedFleet?.scheduled ?? null);
+  const scheduledModes = !today || !vehiclesReady ? null
+    : isNow ? (nowFleet ? fleetByMode(vehiclesReady, nowPeriod, today) : null)
+    : fleetByMode(vehiclesReady, period, today);
+  // While Time is Now, the current clock hour's own figure where the file has one (scheduledNowFigures), else the
+  // period figures above; a picked time of day keeps its period figure, as before.
+  const hourlyNow = isNow && vehicles && vehicles !== 'missing' ? scheduledNowFigures(vehicles, now ? { day: now.day, period: nowPeriod, clockHour: now.hour } : null, true) : null;
+  const scheduledShown = hourlyNow?.total ?? scheduledOne;
+  const scheduledModesShown = hourlyNow?.byMode ?? scheduledModes;
   // CIV-4421: an agency running more than one mode gets a row per mode, with no combined total (FleetModeTable.tsx).
   const splitModes = useMemo(() => (vehicles && vehicles !== 'missing' ? fleetModes(vehicles) : []), [vehicles]);
   // CIV-2939: every vehicle on the road now, the recorder's whole-network count; read only while Time is Now, so a
@@ -447,8 +460,8 @@ function Body({ view, slug, file, vehicles, agency, period, setPeriod, isNow, ro
           <PanelBody className={vehicles === 'missing' ? undefined : 'px-4 pt-3 pb-3'}>
             {vehicles === 'missing' ? <PanelEmpty>{C.noData}</PanelEmpty>
               : vehicles ? (splitModes.length
-                ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduled={scheduledModes} />
-                : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduled={scheduledOne} rowCountsByHour={isNow ? rowCountsByHour(networkByHour, agencyModes) : undefined} />)
+                ? <FleetModePanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={splitModes} runningNow={runningNow} scheduled={scheduledModesShown} scheduledHour={hourlyNow?.byModeHour ?? null} day={fleetChartDay(vehicles, today)} />
+                : <FleetNowPanel vehicles={vehicles} period={period} setPeriod={setPeriod} modes={agencyModes} runningNow={runningNow} scheduled={scheduledShown} scheduledHour={hourlyNow?.hour ?? null} day={fleetChartDay(vehicles, today)} rowCountsByHour={isNow ? rowCountsByHour(networkByHour, agencyModes) : undefined} />)
               : null}
           </PanelBody>
         </StudioPanel>

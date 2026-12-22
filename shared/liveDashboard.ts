@@ -17,7 +17,8 @@ import type { DeliveredHourDirection } from './routeMetrics.js';
 import { percentText, countText } from './numberText.js';
 import { LIVE_MIN_SAMPLE, LIVE_MIN_SPREAD_DAYS, LIVE_TREND_MAX_WEEKS, NEAR_NORMAL_SPACING_LATE } from './rules/live.js';
 import { nearNormalSpacingLateText } from './noticeCopy/nearNormalSpacingLate.js';
-import { isHourInPeriod, isWeekendDate, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
+import { isHourInPeriod, TIME_PERIODS, toGtfsHour } from './rules/periods.js';
+import { DAY_TYPES, dayTypeOfDate, type DayType } from './rules/days.js';
 import type { CutoffCounts } from './liveCutoffs.js';
 
 export interface AdherenceCounts {
@@ -31,6 +32,11 @@ export interface AdherenceBlock {
   byDate: Array<{ date: string } & AdherenceCounts>;
   byDirection: Record<string, AdherenceCounts>;
 }
+/**
+ * Adherence for all days and each of the map's kinds of day (CIV-6367). Saturday and Sunday are absent in files from
+ * before it, which kept one weekend block instead (read through adherenceForDay, never directly).
+ */
+export interface AdherenceDays { all: AdherenceBlock; weekday: AdherenceBlock; saturday?: AdherenceBlock; sunday?: AdherenceBlock }
 export interface DashboardStop {
   stopId: string; name: string; directionId: number; order: number; n: number;
   medianMin: number; p90Min: number; lateShare: number; earlyShare: number; ranked: boolean; lateRank?: number;
@@ -114,6 +120,12 @@ export interface WeekPair { thisWeek: WeekMetrics; lastWeek: WeekMetrics; bands?
 export function mapWeekPair<P extends WeekPair>(w: P, f: (m: WeekMetrics) => WeekMetrics): P {
   return { ...w, thisWeek: f(w.thisWeek), lastWeek: f(w.lastWeek), bands: w.bands && Object.fromEntries(Object.entries(w.bands).map(([b, x]) => [b, x && { thisWeek: f(x.thisWeek), lastWeek: f(x.lastWeek) }])) };
 }
+/** The weekly block with every week passed through `f`, its one-kind-of-day twins too (CIV-5237, CIV-6367). */
+export function mapWeekly<W extends NonNullable<LiveV3['weekly']>>(w: W, f: (m: WeekMetrics) => WeekMetrics): W {
+  const out = { ...mapWeekPair(w, f) };
+  for (const day of DAY_TYPES) { const k = LIVE_WEEK_DAY_KEY[day]; const pair = w[k]; if (pair) out[k] = mapWeekPair(pair, f); }
+  return out;
+}
 /** The two weeks for each time of day (CIV-1459), on the same days as the whole day's. */
 export type WeekBands = Partial<Record<Exclude<LiveFigureBand, 'all'>, { thisWeek: WeekMetrics; lastWeek: WeekMetrics }>>;
 
@@ -172,8 +184,8 @@ export interface LiveV3 {
   totals: { runs: number; stopPassages: number; droppedOffTimetable: number; goodRuns?: number; goodStopPassages?: number };
   directionLabels: Record<string, string>;
   adherence: {
-    timepoints: { all: AdherenceBlock; weekday: AdherenceBlock; weekend: AdherenceBlock };
-    allStops: { all: AdherenceBlock; weekday: AdherenceBlock; weekend: AdherenceBlock };
+    timepoints: AdherenceDays;
+    allStops: AdherenceDays;
   };
   stops: DashboardStop[];
   buildup: DashboardBuildup[];
@@ -208,6 +220,9 @@ export interface LiveV3 {
     bands?: WeekBands;
     /** CIV-5237 (Ryan, "1"): the same two weeks over their weekdays only, Monday to Friday (older files: absent). */
     weekdays?: WeekPair;
+    /** CIV-6367: the same two weeks over Saturdays only, and Sundays only, as the map splits its days (older files: absent). */
+    saturdays?: WeekPair;
+    sundays?: WeekPair;
   };
   /** CIV-5237: every week the window reaches, newest first (older files: absent). */
   trend?: LiveTrendWeek[];
@@ -221,7 +236,7 @@ export interface LiveV3 {
 
 /** What /api/live-dashboard answers. `reason` is always a plain sentence that says what to do or when it will exist. */
 export type LiveDashboardResponse =
-  | { status: 'ready'; agency: string; route: string; /** "504 King", for the page title (from the agency summary). */ routeTitle?: string | null; generatedAt: string; replacementBuses: boolean; v3: LiveV3; note: string | null; /** Directions whose first stops are measured poorly (see `note`), and how many stops are affected. */ uncertainStart: UncertainStart[]; /** CIV-2000: Studio's view of a held route (gapsOnlyV3), with why its delays are hidden. */ held?: string }
+  | { status: 'ready'; agency: string; route: string; /** "504 King", for the page title (from the agency summary). */ routeTitle?: string | null; /** CIV-6166: the route's own short and long names from its feed (the agency summary row), so the title is labelled by the map card's rule (routeLabels) without parsing routeTitle. Missing on files written before it. */ routeName?: { shortName: string; longName: string | null } | null; generatedAt: string; replacementBuses: boolean; v3: LiveV3; note: string | null; /** Directions whose first stops are measured poorly (see `note`), and how many stops are affected. */ uncertainStart: UncertainStart[]; /** CIV-2000: Studio's view of a held route (gapsOnlyV3), with why its delays are hidden. */ held?: string }
   /** CIV-2000: a route the quality check holds back also carries what can still be trusted (gapsOnlyV3), for Studio. */
   | { status: 'held'; reason: string; agency?: string; route?: string; generatedAt?: string; v3?: LiveV3; /** Studio's line (heldRouteLine), read from the full file: the gaps-only v3 no longer carries the delay counts it judges by. */ line?: string }
   | { status: 'no_analysis' | 'unknown_route'; reason: string };
@@ -328,7 +343,7 @@ export function heldRouteLine(v3: LiveV3, routeKey: string): string | null {
 const emptyCounts = (): AdherenceCounts => ({ n: 0, early: 0, onTime: 0, late: 0, earlyShare: 0, onTimeShare: 0, lateShare: 0, notLateShare: 0 });
 const emptyBlock = (): AdherenceBlock => ({ overall: emptyCounts(), byHour: [], byDate: [], byDirection: {} });
 const emptyAdherence = (): LiveV3['adherence'] => {
-  const set = () => ({ all: emptyBlock(), weekday: emptyBlock(), weekend: emptyBlock() });
+  const set = (): AdherenceDays => ({ all: emptyBlock(), weekday: emptyBlock(), saturday: emptyBlock(), sunday: emptyBlock() });
   return { timepoints: set(), allStops: set() };
 };
 /**
@@ -362,7 +377,7 @@ export function gapsOnlyV3(v3: LiveV3, routeKey: string): LiveV3 {
     ...g, bunching: [], extraWait: undefined, stopHours: undefined,
     daily: g.daily && Object.fromEntries(Object.entries(g.daily).map(([d, x]) => [d, { ...x, extraWait: null, bunching: null }])),
     trend: mapTrend(g.trend, x => ({ ...x, extraWait: null, bunching: null })),
-    weekly: g.weekly && { ...mapWeekPair(g.weekly, noGaps), ...(g.weekly.weekdays ? { weekdays: mapWeekPair(g.weekly.weekdays, noGaps) } : {}) },
+    weekly: g.weekly && mapWeekly(g.weekly, noGaps),
   };
 }
 function gapsOnlyFigures(v3: LiveV3): LiveV3 {
@@ -376,7 +391,7 @@ function gapsOnlyFigures(v3: LiveV3): LiveV3 {
     stopHours: v3.stopHours && Object.fromEntries(Object.entries(v3.stopHours).map(([d, byStop]) => [d, Object.fromEntries(Object.entries(byStop).map(([id, hours]) => [id, hours.map(h => (h ? [h[0], null, h[2], h[3], h[4], h[5]] as typeof h : null))]))])),
     daily: v3.daily && Object.fromEntries(Object.entries(v3.daily).map(([d, x]) => [d, { ...x, late: null, tripTime: null, mainPatternTrip: null, delivered: null, lateByHour: undefined }])),
     trend: mapTrend(v3.trend, x => ({ ...x, late: null, delivered: null })),
-    weekly: v3.weekly && { ...mapWeekPair(v3.weekly, gapsOnlyWeek), ...(v3.weekly.weekdays ? { weekdays: mapWeekPair(v3.weekly.weekdays, gapsOnlyWeek) } : {}) },
+    weekly: v3.weekly && mapWeekly(v3.weekly, gapsOnlyWeek),
   };
 }
 
@@ -559,9 +574,31 @@ export function dailyNoise(daily: readonly number[], nThis: number, nLast: numbe
   return 2 * sd * Math.sqrt(1 / nThis + 1 / nLast);
 }
 
-export type DayKind = 'all' | 'weekday' | 'weekend';
-export { isWeekendDate };
-const ofKind = (d: string, kind: DayKind) => kind === 'all' || (kind === 'weekend') === isWeekendDate(d);
+/**
+ * CIV-6367 (Ryan: "Then we need to unify that dont we"): Live's kinds of day are the map's own (DAY_TYPES: Weekday,
+ * Saturday, Sunday), with All days in front. Saturday and Sunday are read apart, never as one weekend.
+ */
+export type DayKind = 'all' | DayType;
+export const LIVE_DAYS: readonly DayKind[] = ['all', ...DAY_TYPES];
+export const ofKind = (d: string, kind: DayKind) => kind === 'all' || dayTypeOfDate(d) === kind;
+/** Where the analysis keeps each kind of day's adherence block. */
+const ADHERENCE_DAY_KEY = { all: 'all', Weekday: 'weekday', Saturday: 'saturday', Sunday: 'sunday' } as const satisfies Record<DayKind, string>;
+/** Where the weekly block keeps each kind of day's two weeks. */
+export const LIVE_WEEK_DAY_KEY = { Weekday: 'weekdays', Saturday: 'saturdays', Sunday: 'sundays' } as const satisfies Record<DayType, string>;
+/**
+ * One kind of day's adherence block. A file from before CIV-6367 has no Saturday or Sunday block: its per-date counts come
+ * from the all-days block (the hours and directions it kept only as totals stay empty, so nothing is blended).
+ */
+export function adherenceForDay(days: AdherenceDays, kind: DayKind): AdherenceBlock {
+  const stored = days[ADHERENCE_DAY_KEY[kind]];
+  if (stored) return stored;
+  const byDate = days.all.byDate.filter(d => ofKind(d.date, kind));
+  const sum = (f: (c: AdherenceCounts) => number) => byDate.reduce((a, d) => a + f(d), 0);
+  const n = sum(d => d.n), early = sum(d => d.early), onTime = sum(d => d.onTime), late = sum(d => d.late);
+  const share = (x: number) => (n > 0 ? x / n : 0);
+  const overall: AdherenceCounts = { n, early, onTime, late, earlyShare: share(early), onTimeShare: share(onTime), lateShare: share(late), notLateShare: share(early + onTime) };
+  return { overall, byHour: [], byDate, byDirection: {} };
+}
 
 /**
  * The good days and their trip and stop-departure counts: what the header and "Last N service days" line show, so they
@@ -649,7 +686,7 @@ export function dailyValuesOf(days: ReadonlyArray<Pick<NonNullable<LiveV3['daily
 export function withMainPatternTrip(v3: LiveV3): LiveV3 {
   if (!v3.weekly || v3.weekly.thisWeek.mainPatternTrip === undefined) return v3;
   const main = <T extends { tripTime: unknown; mainPatternTrip?: WeekMetrics['mainPatternTrip'] }>(x: T): T => ({ ...x, tripTime: x.mainPatternTrip ?? null });
-  return { ...v3, weekly: { ...mapWeekPair(v3.weekly, main), ...(v3.weekly.weekdays ? { weekdays: mapWeekPair(v3.weekly.weekdays, main) } : {}) }, daily: v3.daily && Object.fromEntries(Object.entries(v3.daily).map(([d, x]) => [d, main(x)])) };
+  return { ...v3, weekly: mapWeekly(v3.weekly, main), daily: v3.daily && Object.fromEntries(Object.entries(v3.daily).map(([d, x]) => [d, main(x)])) };
 }
 
 /** This week's daily values on days with good recordings, where the file has them. */

@@ -138,6 +138,8 @@ export function historyYearRoutes(
   shapes: HistoryShapesFile | null | ((memberSlug: string | undefined) => HistoryShapesFile | null) = null,
   /** The latest year: it uses today's map lines, as the map does, so no year shape is read for it. */
   latestYear?: number,
+  /** CIV-6343: the dark map's colours (its own Infrequent grey), as the map's lines use on the dark basemap. */
+  darkMap = false,
 ): HistoryYearRoute[] {
   const out: HistoryYearRoute[] = [];
   for (const { route, snapshot, carriedFrom } of routesForYear<Snapshot, HistoryRouteLike<Snapshot> & HistoryRouteOnMap>(agency, year)) {
@@ -147,7 +149,7 @@ export function historyYearRoutes(
     out.push({
       routeShortName: route.routeShortName,
       headway,
-      color: localRouteHeadwayColor(headway, colorMode),
+      color: localRouteHeadwayColor(headway, colorMode, darkMap),
       // The year's own line when it has one (not for the latest year); otherwise today's map line.
       // Snapshots' old v1 `geometry` is not used (reader contract).
       // A route carried into an unchanged year (#1591) is drawn on the line of the year its number comes from.
@@ -201,6 +203,9 @@ export function historyTileKeyExpression(): unknown {
   return ['let', 'short', ['to-string', ['coalesce', ['get', 'routeShortName'], '']],
     ['case', ['==', ['var', 'short'], ''], ['to-string', ['coalesce', ['get', 'routeId'], '']], ['var', 'short']]];
 }
+
+/** CIV-6429: the History line property marking a line drawn straight from stop to stop (dashed on the map). */
+export const HISTORY_APPROXIMATE_PROP = 'approximate';
 
 /** A MapLibre colour for an agency's tile lines: each year route's colour by its History key. */
 export function historyYearColorExpression(routes: readonly HistoryYearRoute[], fallback: unknown): unknown {

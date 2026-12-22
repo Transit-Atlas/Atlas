@@ -2,7 +2,7 @@ import type * as GeoJSON from 'geojson';
 import { type DayType } from './dayTypes.js';
 import { TIME_PERIODS, type PeriodKey } from './config.js';
 import { timeRange } from './timeText.js';
-import { ALL_DAYS, DAY_TYPES, dayRunLabel } from './rules/days.js';
+import { DAY_TYPES, weekDaysLabel } from './rules/days.js';
 import { toGtfsHour } from './rules/periods.js';
 import { zoneCoveredBy } from './zoneGeometry.js';
 import { localDate, localDow, localHour } from './liveAgencyConfig.js';
@@ -390,12 +390,6 @@ const FRIDAY_SLOTS = [
   { slot: 'Saturday', dayType: 'Saturday', days: [5] },
   { slot: 'Sunday', dayType: 'Sunday', days: [6] },
 ] as const;
-
-/** "Mon–Thu", "Fri–Sat", "Mon–Thu, Sat": runs of consecutive days, joined (dayRunLabel). */
-function weekDaysLabel(days: readonly number[]): string {
-  if (new Set(days).size === 7) return 'Daily';
-  return dayRunLabel(days.map(day => ALL_DAYS[day]).filter(day => day != null));
-}
 
 function formatHoursLinesWithFriday(availability: OnDemandAvailability): OnDemandHoursLine[] {
   const groups = new Map<string, { days: number[]; dayTypes: Set<DayType>; windows: readonly OnDemandHours[] }>();

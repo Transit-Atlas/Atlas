@@ -56,6 +56,7 @@
 import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
 import { reprocessArchivePick } from './archivePick.js';
+import { invalidNewerArchiveReason } from './invalidArchiveRefusal.js';
 import { archiveLister } from './archiveListingPin.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
@@ -310,7 +311,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const sameWeek = live && dropIsDayCountsOnly(live.counts, next.counts)
       ? await sameWeekLiveCounts(agency as AgencyEntry, agency.lastRawArchiveKey, result.serviceWeekStart, message => process.stdout.write(`  ${message}`))
       : null;
-    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
+    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
@@ -341,8 +342,9 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
       status: 'processed',
     };
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    const status = error instanceof Refusal ? 'refused' : 'failed';
+    const invalidNewer = invalidNewerArchiveReason(error, row.sourceKey, agency.lastRawArchiveKey);
+    const reason = invalidNewer ?? (error instanceof Error ? error.message : String(error));
+    const status = error instanceof Refusal || invalidNewer ? 'refused' : 'failed';
     console.error(`  ${status.toUpperCase()} ${agency.slug}: ${reason}`);
     return { ...row, status, reason };
   }
@@ -512,7 +514,7 @@ async function main(): Promise<void> {
   // publishing routes with no fare (#1535). A shard merge reprocesses nothing, so it skips the read.
   const fareOverrides = mergeShards ? {} : await loadFareOverrides();
   if (shard) {
-    const mine = shardTargets(targets, shard);
+    const mine = shardTargets(targets, shard, agency => agency.slug);
     console.log(`Shard ${shard.index}/${shard.count}: reprocessing ${mine.length} of ${targets.length} ${includeHidden ? 'named (hidden included)' : 'production-visible'} agencies from archived GTFS (concurrency ${concurrency}).`);
     const shardRows = await runWithConcurrency(mine.map(agency => () => processAgency(agency, fareOverrides)), concurrency);
     const result: ShardResult<ReportRow, unknown, unknown> = {

@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1234 config exceptions across 414 agencies (229 with reason, link and date); 39 in code.
+1267 config exceptions across 415 agencies (262 with reason, link and date); 41 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -25,6 +25,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
 | Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
+| Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
 | Stop ids from stop codes | `stopIdsFromCodes` | 1 | 1 | 0 | 0 | 0 |
 | Time zone corrected | `timezoneOverride` | 6 | 6 | 1 | 1 | 1 |
@@ -33,7 +34,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
-| Direction labels set | `directionLabels` | 3 | 5 | 3 | 3 | 3 |
+| Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
 | Direction route pairs | `directionRoutePairs` | 1 | 1 | 0 | 0 | 0 |
 | Branch end set | `branchEnds` | 1 | 1 | 0 | 0 | 0 |
 | Branch reading corrected | `branchReadCorrections` | 4 | 5 | 5 | 5 | 0 |
@@ -48,7 +49,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Origin read from its own trips | `originOwnTripRows` | 1 | 1 | 1 | 1 | 1 |
 | Stop card shows its own destination's wait | `stopValuesOwnDestination` | 1 | 1 | 1 | 1 | 1 |
 | Main stretch by visits | `mainStretchByVisits` | 1 | 1 | 1 | 1 | 0 |
-| Reference stop set | `refStopOverrides` | 3 | 3 | 3 | 3 | 2 |
+| Reference stop set | `refStopOverrides` | 4 | 4 | 4 | 4 | 3 |
 | Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
 | Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 2 | 2 | 2 | 2 | 2 |
@@ -64,7 +65,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Long shape jumps kept | `keepLongShapeJumps` | 2 | 2 | 1 | 1 | 1 |
 | Route lines kept from an older feed | `borrowedShapesArchive` | 1 | 1 | 1 | 1 | 1 |
 | Clustered jump repair skipped | `skipClusteredJumpRepair` | 1 | 1 | 0 | 0 | 0 |
-| Feed with no end date accepted | `noFeedEnd` | 87 | 87 | 86 | 86 | 86 |
+| Feed with no end date accepted | `noFeedEnd` | 86 | 86 | 85 | 85 | 85 |
 | Feed with no end date accepted (one version) | `noFeedEndFor` | 11 | 11 | 0 | 0 | 0 |
 | Weekend events skipped for service dates | `nextServiceDatesSkipWeekendEvents` | 1 | 1 | 0 | 0 | 0 |
 | Expired feed pinned | `expiredFeedPin` | 1 | 2 | 0 | 0 | 0 |
@@ -80,6 +81,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | mbta | `pipeline/history-v2-fetch-pinned.ts` | reads MBTA's own archived-feeds index for the pinned History fetch | MBTA publishes its feed archive at cdn.mbta.com, used when the archive has no feed | — | — |
 | niagara | `pipeline/process-core.ts` | runs Niagara's analysis results through the NRT evening/night variant normaliser | NRT publishes evening/night variants as separate routes; their short window made phase 2 call them span/limited service | — | — |
 | eugene-ltd | `pipeline/transforms/eugene-emx-patterns.ts` | splits EmX eastbound trips into two headsigns by their last stop | feed gives both patterns one headsign, so 43 of 87 trips sat on no row and the card read one pattern only | CIV-2012 | — |
+| ttc | `pipeline/reprocessShards.ts` | runs TTC first on sharded reprocess shard 1, which gets the bigger heap | TTC (6.4M stop_times rows) shared a shard with CTA, which ran out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |
+| cta | `pipeline/reprocessShards.ts` | runs CTA right after TTC on sharded reprocess shard 1, which gets the bigger heap | CTA ran a dry-run shard out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |
 | ttc | `scripts/ci/sitePageChecks.ts` | uses TTC's agency page and route 504's Studio page as the sample pages Lighthouse and axe check | the CI page checks need one agency and route that always have pages; any agency would do | CIV-4473 | 2026-12-07 |
 | ttc | `scripts/live/live-traffic-signals.ts` | rebuilds the TTC traffic-signal file the Live stuck-time red-light tag reads | the only signal data on file is the City of Toronto's; other agencies get no red-light tags until their city's signals are added | CIV-4173 | 2026-12-05 |
 | communitytransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
@@ -1227,6 +1230,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | waco | tripId TL-1043, from 00:14:00, to | — | — | — |
 | winter-park | tripId TL-9585, from 11:15:00, to 23:15:00 | — | — | — |
 
+## Calendar row renamed (`calendarServiceRenames`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| tangipahoa-parish | from WD, to mtwtf | Every trip runs on service mtwtf, but the feed's only calendar row (Monday to Friday, Dec 1 2025 to Feb 1 2027) is listed as WD and serves no trips, so the fee… | CIV-6175 | 2026-12-20 |
+
 ## Stop position corrected (`stopCoordinateFixes`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1297,6 +1306,38 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| brampton | 2 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 3 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 4 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 6 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 7 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 8 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 12 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 13 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 14 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 15 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 16 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 17 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 18 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 19 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 24 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 25 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 27 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 28 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 30 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 31 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 35 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 50 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 51 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 52 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 57 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 58 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 104 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 115 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 300 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 302 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| brampton | 502 | Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
+| calgary | 720 | Calgary 720's own headsigns are North and South; the shape-made labels read Westbound/Eastbound (CIV-5438, Strategy 2026-12-16). | https://github.com/Transit-Atlas/Atlas-Internal/issues/1943 | 2026-12-20 |
 | go | 47 | GO Lakeshore West (LW) runs west to West Harbour, Aldershot and Niagara Falls (direction 0) and east to Union (1), GO's own Westbound and Eastbound. The shape-… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1623 | 2026-12-14 |
 | go | LW | GO Lakeshore West (LW) runs west to West Harbour, Aldershot and Niagara Falls (direction 0) and east to Union (1), GO's own Westbound and Eastbound. The shape-… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1623 | 2026-12-14 |
 | guelph | 99 | Guelph 99's direction groups end further apart east-west than north-south, so the shape-made labels read Westbound and Eastbound; its own headsigns are Mainlin… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1599 | 2026-12-12 |
@@ -1408,6 +1449,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | cape-cod | routeShortName id:2976, stopId 800576, directionId 0 | CIV-4428: the Sealine toward Hyannis was read at Community Health Center, 42 minutes down the line, so each period's first wait ran from the period start to a … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1381 | 2026-12-07 |
 | nyct-subway | routeShortName J, stopId J27S, directionId 1 | The J's AM skip-stop pattern runs past Chauncey St (J28S), the middle stop; read at Broadway Junction, which every J serves. | https://github.com/Transit-Atlas/Atlas-Internal/issues/750 | — |
 | sun-metro | routeShortName 02, stopId 4520, directionId 1 | Toward Downtown, 15 of the 02's 23 weekday trips go by Father Rahm Ave (486, the middle stop) and 8 by Seventh Ave, swapping three times a day; read at 509 St … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1888 | 2026-12-16 |
+| ttc | routeShortName 133, stopId 1379, directionId 0 | The version without Centenary Hospital, which runs the whole weekday AM peak, skips 11597, the middle stop; read at 1379, the stop before it, which every 133 s… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1873 | 2026-12-20 |
 
 ## Seconds-precision routes (`secondsRoutes`)
 
@@ -1530,6 +1572,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | burbankbus | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | butler-county-rta | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | cache-valley | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| carson-circuit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-21 |
 | cascades-east | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | casper | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | chapel-hill-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
@@ -1539,7 +1582,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | clovis | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | coast-nh | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | coast-rta | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
-| commerce | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | concord-kannapolis | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | connect-douglas | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | connect-transit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
@@ -1552,8 +1594,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | fond-du-lac | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | fort-bend | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | frederick | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
-| gaston-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | greensboro | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
+| harrisonburg | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-21 |
 | hartransit | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | indian-river | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | jackson-ms | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
@@ -1563,7 +1605,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | kaua-i-county | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | kenosha | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | knoxville | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
-| ladot | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | lafayette-la | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-11 |
 | las-cruces | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |
 | lawrence-ku | — | Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder. | CIV-3115 | 2026-12-15 |

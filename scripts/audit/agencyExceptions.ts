@@ -32,6 +32,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   correctionNotices: 'Correction notice on cards',
   preprocess: 'Feed preprocessing fix',
   stopTimeFixes: 'Stop time corrected',
+  calendarServiceRenames: 'Calendar row renamed',
   stopCoordinateFixes: 'Stop position corrected',
   stopIdsFromCodes: 'Stop ids from stop codes',
   timezoneOverride: 'Time zone corrected',
@@ -95,7 +96,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'issueUrl', 'issueUrls', 'rolloutIssueUrl', 'internalNote', 'hiddenReason', 'overrideNote', 'overrideNoteRoutes', 'exceptionNotes',
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
   'expiredFeedCheckCount', 'expiredFeedCheckExpiry', 'expiredFeedCheckSince', 'lastFeedCheckAt', 'lastFeedContentKey',
-  'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastFeedVersion', 'lastPeekedExpiry',
+  'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastServiceStart', 'lastFeedVersion', 'lastPeekedExpiry',
   'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'nextResumeDate', 'temporaryService', 'temporaryUntil',
 ]);
 

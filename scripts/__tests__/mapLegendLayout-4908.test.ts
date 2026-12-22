@@ -30,7 +30,8 @@ describe('map key layout (CIV-4908, CIV-4909, CIV-4910)', () => {
     const key = readFileSync(new URL('../../src/components/Interval/PersistentMapLegend.tsx', import.meta.url), 'utf8');
     const src = readFileSync(new URL('../../src/components/ui/MapKeyPill.tsx', import.meta.url), 'utf8');
     expect(src).toMatch(/data-legend-step=\{i\}[^\n]*\n\s*<span data-legend-number=\{i\}>/);
-    expect(src).toMatch(/data-legend-step=\{i\} className="flex items-center justify-start /);
+    expect(src).toMatch(/const STEP = 'flex items-center justify-start /);
+    expect(src.match(/data-legend-step=[^\n]*className=\{`\$\{STEP\} /g)).toHaveLength(2);
     // CIV-4910: the key is one map pill (MapKeyPill; mapPillHeight-4910 checks its height).
     expect(key).toMatch(/<MapLegendCard[\s\S]*?\bpill\b/);
     expect(src).not.toMatch(/\bh-7\b/);

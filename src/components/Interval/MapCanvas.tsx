@@ -21,7 +21,8 @@ import { useOverviewHandoff } from './map/useOverviewHandoff';
 import { useViewSync } from './map/useViewSync';
 import { useColorVision } from '../../context/ColorVisionContext';
 import { useColorMode } from '../../hooks/useColorMode';
-import { buildPartialMatchFilterExpression, cardIrregularFeatures, cardIrregularRouteKeys, type computeFrequencySegmentOverlay } from '../../../shared/frequencySegments';
+import type { computeFrequencySegmentOverlay } from '../../../shared/frequencySegments';
+import { buildPartialMatchFilterExpression, cardIrregularFeatures, cardIrregularRouteKeys } from '../../../shared/frequencySegmentFilters';
 import { MapContextPanel } from './MapContextPanel';
 import MapExportDialog from '../MapExportDialog';
 import { mapDrawsOnDemand, mapViewKind } from '../../../shared/viewLayers';
@@ -231,7 +232,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
   useBasemapLoading(mapRef, mapLoaded, lightMode, onBasemapLoadingChangeRef);
   const { pmtilesRoutesAvailable, localRouteData } = useRouteTileStatus(mapRef, mapLoaded, {
-    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, onTileLoadingChangeRef,
+    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode, onTileLoadingChangeRef,
   });
   const mapContextPanelRef = useMapContextPanel({
     mapContextAgencies, mapContextMeasured, onMapContextAgencyCountChange, onMapContextRouteCountChange,

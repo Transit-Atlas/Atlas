@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayInSentence, dayPlural } from '../dayTypes';
-import { dayRunLabel, routeWeekdayDays, weekdayOnlyLabel } from '../rules/days';
+import { routeWeekdayDays, weekdayOnlyLabel } from '../rules/days';
 import { noServiceOnDayNotice } from '../noticeCopy';
 import { frequentRuleText } from '../researchRules';
 
@@ -17,12 +17,11 @@ describe('day names in sentences (CIV-1569)', () => {
 
   // #710: part-week routes name their weekdays in the same run form as the on-demand hours.
   it('day runs read as ranges and singles, Monday first', () => {
-    expect(dayRunLabel(['Thursday', 'Friday'])).toBe('Thu–Fri');
-    expect(dayRunLabel(['Friday', 'Wednesday', 'Thursday'])).toBe('Wed–Fri');
-    expect(dayRunLabel(['Monday', 'Wednesday'])).toBe('Mon, Wed');
-    expect(dayRunLabel(['Monday', 'Tuesday', 'Thursday', 'Friday'])).toBe('Mon–Tue, Thu–Fri');
-    expect(dayRunLabel(['Friday'])).toBe('Fri');
-    expect(dayRunLabel([])).toBe('');
+    expect(weekdayOnlyLabel(['Thursday', 'Friday'])).toBe('Thu–Fri only');
+    expect(weekdayOnlyLabel(['Friday', 'Wednesday', 'Thursday'])).toBe('Wed–Fri only');
+    expect(weekdayOnlyLabel(['Monday', 'Wednesday'])).toBe('Mon, Wed only');
+    expect(weekdayOnlyLabel(['Monday', 'Tuesday', 'Thursday', 'Friday'])).toBe('Mon–Tue, Thu–Fri only');
+    expect(weekdayOnlyLabel(['Friday'])).toBe('Fri only');
     expect(weekdayOnlyLabel(['Thursday', 'Friday'])).toBe('Thu–Fri only');
   });
 

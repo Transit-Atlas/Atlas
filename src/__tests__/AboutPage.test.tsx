@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '../../shared/config';
-import { aboutProductsHeading } from '../../shared/noticeCopy';
+import { ABOUT_HEADLINE, aboutProductsHeading } from '../../shared/noticeCopy';
 import AboutPage from '../pages/AboutPage';
 import { newestResearch, RESEARCH } from '../data/research';
 import { atlasBrandText } from '../components/AtlasBrand';
@@ -17,7 +17,8 @@ describe('About page (CIV-1206 D)', () => {
 
   it('shows the headline beside the map picture, in a light and a dark version', () => {
     const { container } = render(<AboutPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'There’s the schedule. Then there’s what happens on the street.' })).toBeInTheDocument();
+    // CIV-6351: the line follows the Live switch (aboutHeadline), Ryan's pick where Live is off.
+    expect(screen.getByRole('heading', { level: 1, name: ABOUT_HEADLINE })).toBeInTheDocument();
     const map = [...container.querySelectorAll('img')].filter(img => img.getAttribute('src')?.startsWith('/assets/about/'));
     expect(map.map(img => [img.getAttribute('src'), !!img.closest(img.getAttribute('src')!.includes('-dark.') ? '.theme-dark-only' : '.theme-light-only')])).toEqual([
       ['/assets/about/atlas-routes-toronto-light.webp', true],

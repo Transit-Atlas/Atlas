@@ -149,12 +149,16 @@ export const AI_ASSISTANT_ENABLED = typeof import.meta !== 'undefined' && !!impo
 export const NEARBY_ROUTES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 // CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): a line whose card row reads a
 // number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value is drawn faded, in no
-// frequency colour, with its own map key entry. The dev server only until Ryan has looked at it.
-export const PART_PERIOD_LINES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// frequency colour, with its own map key entry. On in every build since CIV-4910 (Ryan, 2026-12-17, picked 1, "1 I suppose": dim
+// the dark map's streets and keep a plain line).
+export const PART_PERIOD_LINES_ENABLED = true;
 // CIV-1092 (Ryan, 2026-10-29, "1"; public, Ryan picked 1 on CIV-1092): a Settings switch "Combine shared stretches" that
 // colours shared stretches by their combined service. On in every build; the switch itself starts off (src/apps/Interval.tsx).
 // Its lines are the release's `<slug>-stretches.json`.
 export const CORRIDORS_ENABLED = true;
+// CIV-6334 (Ryan, 2026-12-16: "Should we track how many people use it", of "Go to my location"): count each press as allowed,
+// refused or failed. On in every build since the privacy policy names the count (Ryan, 2026-12-20, picked 1: "1 and next").
+export const LOCATE_COUNT_ENABLED = true;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
@@ -173,6 +177,8 @@ export const FEATURES = {
   frequentService: RESEARCH_APPS_ENABLED,
   falloffStory: FALLOFF_STORY_ENABLED,
   shareUtm: SHARE_UTM_ENABLED,
+  /** CIV-6334: count "Go to my location" presses (src/lib/locateCount.ts). */
+  locateCount: LOCATE_COUNT_ENABLED,
   collapseModeTabs: COLLAPSE_MODE_TABS_ENABLED,
   onDemand: ON_DEMAND_ENABLED,
   cardClickToFlag: CARD_CLICK_TO_FLAG_ENABLED,
@@ -308,6 +314,16 @@ export function branchReadingsEnabled(envValue: string | undefined): boolean {
  * is byte-identical to what it was before the switch existed.
  */
 export function piecesByTripsEnabled(envValue: string | undefined): boolean {
+  return envValue === '1';
+}
+
+/**
+ * CIV-6370 phase 2: the storage switch ATLAS_AGENCY_REUSE=1, exactly (build-pmtiles reads the env; the publish job takes it
+ * from the repo variable). On, a release uploads only the agencies whose files changed and names the release holding each
+ * other one in its manifest's agencyReuse (pipeline/agencyReusePlan.ts). Off (unset), every agency file is uploaded as
+ * before. Nothing anyone sees changes either way; a dry run measures the plan with it off.
+ */
+export function agencyReuseEnabled(envValue: string | undefined): boolean {
   return envValue === '1';
 }
 

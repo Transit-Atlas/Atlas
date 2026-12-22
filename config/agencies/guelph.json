@@ -17,8 +17,8 @@
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3140/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -31,7 +31,8 @@
     "checkedOn": "2026-11-26"
   },
   "cities": [
-    "Guelph, Ontario"
+    "Guelph, Ontario",
+    "Puslinch, Ontario"
   ],
   "timezone": "America/Toronto",
   "directionLabels": {
@@ -40,7 +41,7 @@
       "1": "Southbound"
     }
   },
-  "lastRawArchiveKey": "20270102-2080a0f055669820",
+  "lastRawArchiveKey": "20270102-cd51c80556210ff1",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://drive.usercontent.google.com/download?id=1SsCgQ0agO_EONavJoOuBPMlbcu2VcUs4&export=download",
   "feedQuality": {
@@ -52,27 +53,27 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 162,
+      "featureCount": 132,
       "feedExpiry": "20270102",
-      "routeCount": 32,
+      "routeCount": 22,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270102",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "322938995fff72cb",
-  "feedObtainedAt": "20261130",
+  "lastServiceWeek": "e45f8845b79bd114",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20260906",
-  "lastFeedContentKey": "2dfd828e60848a23",
-  "lastTimetableKey": "9ade7e06df041abc",
-  "timetableChangedAt": "20261130",
+  "lastFeedContentKey": "671ca200e67f80e7",
+  "lastTimetableKey": "3c6a8c958a99c8a0",
+  "timetableChangedAt": "20261221",
   "exceptionNotes": {
     "directionLabels": {
       "reason": "Guelph 99's direction groups end further apart east-west than north-south, so the shape-made labels read Westbound and Eastbound; its own headsigns are Mainline Northbound (0) and Mainline Southbound (1).",
@@ -80,5 +81,7 @@
       "date": "2026-12-12"
     }
   },
-  "lastProcessConfigKey": "94e54527147e7b98"
+  "lastProcessConfigKey": "94e54527147e7b98",
+  "lastServiceStart": "20260906",
+  "historyWaiting": "holiday"
 }

@@ -11,12 +11,11 @@
  */
 import type { GtfsData } from '../types/gtfs.js';
 import { WEEKDAYS, type DayName } from '../types/gtfs.js';
+import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../shared/rules/days.js';
 import { dateToYmd } from '../shared/ymdDates.js';
 
 /** How many weeks from the reference date the weekday label reads. */
 export const WEEKDAY_LABEL_WEEKS = 8;
-
-const CALENDAR_FIELDS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
 export function weekdayRunDaysByRouteDir(
   gtfs: Pick<GtfsData, 'trips' | 'calendar' | 'calendarDates' | 'synthesizedDirectionRouteIds'>,
@@ -34,7 +33,7 @@ export function weekdayRunDaysByRouteDir(
   }
   const activeOn = (date: Date): Set<string> => {
     const ymd = dateToYmd(date);
-    const field = CALENDAR_FIELDS[date.getDay()];
+    const field = CALENDAR_DAY_FIELDS_SUNDAY_FIRST[date.getDay()];
     const out = new Set<string>(added.get(ymd) ?? []);
     for (const cal of gtfs.calendar ?? []) {
       if (cal[field] === '1' && cal.start_date <= ymd && cal.end_date >= ymd && !removed.has(`${cal.service_id}|${ymd}`)) out.add(cal.service_id);

@@ -33,12 +33,29 @@ jobs:
       contents: read
       actions: write # starts refresh-feeds.yml
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      # CIV-6348: the skip message says which release is live, so a held refresh published later reads as published.
+      # Runners get HTTP 403 from the public data URL (CIV-3971), so the pointer is read through the R2 API (read-only keys).
+      - name: Read the live data pointer through the R2 API
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx -e "import('./pipeline/r2.ts').then(async m => { const t = await m.r2Get('atlas/release.json'); if (!t) { console.error('No atlas/release.json'); process.exit(1); } require('fs').writeFileSync(process.env.RUNNER_TEMP + '/release.json', t); })"
       - name: Start this week's refresh unless it already ran
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_POINTER_FILE: ${{ runner.temp }}/release.json
           DRY_ARG: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
         run: node .github/scripts/start-weekly-refresh.mjs $DRY_ARG | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash

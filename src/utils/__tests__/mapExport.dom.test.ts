@@ -115,6 +115,14 @@ describe('createMapExport', () => {
       expect(at).toBeLessThan(colours[i].x + colours[i].width);
     });
   });
+  it('draws a faded line\'s step at the opacity the map draws it (CIV-4910)', async () => {
+    const context = mockCanvasContext();
+    const alphas: unknown[] = [];
+    vi.mocked(context.fillRect).mockImplementation(() => { if (context.fillStyle === '#9ca3af') alphas.push(context.globalAlpha); });
+    await createMapExport({ source: sourceCanvas(1600, 1000), title: 'Chicago', key: [{ color: '#22863a', label: '≤10 min' }, { color: '#9ca3af', label: 'Part of the time', opacity: 0.5 }], lightMode: true });
+    expect(alphas).toEqual([0.5]);
+    expect(context.globalAlpha).toBe(1);
+  });
   it('draws the data source line in full, above the tile credit', async () => {
     const context = mockCanvasContext();
     const source = sourceCanvas(1600, 1000);

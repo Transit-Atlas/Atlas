@@ -4,16 +4,16 @@ import { modeLabel } from '../../../shared/modes';
 import { vehiclesWord } from '../../../shared/modeVehicles';
 import { countText } from '../../../shared/numberText';
 import { capitalizeFirst } from '../../../shared/headwayText';
-import type { PeriodKey } from '../../../shared/config';
+import { SPARKLINE_HOURS, type PeriodKey } from '../../../shared/config';
 import { HOUR_TO_PERIOD, periodValuesByHour } from '../../../shared/sparklinePeriods';
-import { STUDIO_REDESIGN_TEXT, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, FLEET_MODE_TEXT } from '../../../shared/studioWording';
-import type { StudioVehiclesFile } from '../../../shared/studioVehicles';
+import { STUDIO_REDESIGN_TEXT, fleetHourCountText, fleetNetworkText, fleetNetworkTitle, fleetPeriodCountText, notOnTripRows, scheduledAtText, FLEET_MODE_TEXT } from '../../../shared/studioWording';
+import type { StudioDay, StudioVehiclesFile } from '../../../shared/studioVehicles';
 import DataTable, { mutedCell } from '../../components/ui/DataTable';
 import { CountSparkline } from '../../components/Interval/HeadwaySparkline';
 import { CardSectionLabel } from '../../components/Interval/cardUi';
 import { CARD_NOTE } from '../../styles';
 import { CHANGE_COLOR } from './fleetModel';
-import { modeScheduledByPeriod, type ModeCount } from './fleetModes';
+import { modeScheduledByHour, modeScheduledByPeriod, type ModeCount } from './fleetModes';
 import type { NetworkCount } from './useNetworkInService';
 import { FleetNowTable } from './Fleet';
 
@@ -25,9 +25,13 @@ import { FleetNowTable } from './Fleet';
  * A count recorded before the per-mode split keeps the old whole-network row above the table, so the panel still shows
  * what is on the road. The chart above follows one mode at a time: the first row's, or the hovered row's.
  */
-export default function FleetModePanel({ vehicles, period, setPeriod, modes, scheduled, runningNow }: {
+export default function FleetModePanel({ vehicles, period, setPeriod, modes, scheduled, scheduledHour = null, day = 'Weekday', runningNow }: {
+  /** The day the chart reads (fleetChartDay, CIV-6391). */
+  day?: StudioDay;
+  /** The clock hour `scheduled` is for, where it is that hour's own count (CIV-6391): the Scheduled header's hover names it. */
+  scheduledHour?: number | null;
   vehicles: StudioVehiclesFile; period: PeriodKey; setPeriod: (p: PeriodKey) => void; modes: readonly number[];
-  /** Each mode's vehicles the schedule runs at the shown time (null on a non-weekday service day, when the weekday file is not today's). */
+  /** Each mode's vehicles the schedule runs at the shown time (null where the file has no counts for the agency's service day). */
   scheduled: readonly ModeCount[] | null;
   runningNow: NetworkCount | null;
 }) {
@@ -35,9 +39,13 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   const [hoverHour, setHoverHour] = useState<number | null>(null);
   const shown = hovered ?? modes[0];
   const word = vehiclesWord([shown]);
-  const counts = modeScheduledByPeriod(vehicles, shown);
+  const counts = modeScheduledByPeriod(vehicles, shown, day);
+  // Each hour's own figure where the file has them (at half past the hour), else its time of day's figure, as before.
+  const hourly = modeScheduledByHour(vehicles, shown, day);
+  const fallbackByHour = periodValuesByHour(counts);
+  const chartByHour = Object.fromEntries(SPARKLINE_HOURS.map(h => [h, hourly[h] ?? fallbackByHour[h]]));
   const periodLine = (p: PeriodKey) => (counts[p] == null ? undefined : FLEET_MODE_TEXT.chartLine(modeLabel(shown), fleetPeriodCountText(p, counts[p]!, word)));
-  const hourTitle = (h: number) => periodLine(HOUR_TO_PERIOD[h] as PeriodKey);
+  const hourTitle = (h: number) => { const n = hourly[h]; return n != null ? FLEET_MODE_TEXT.chartLine(modeLabel(shown), fleetHourCountText(n, word, h)) : periodLine(HOUR_TO_PERIOD[h] as PeriodKey); };
   const byMode = runningNow?.byMode;
   const N = fleetNetworkText(modes);
   const R = STUDIO_REDESIGN_TEXT;
@@ -59,10 +67,10 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
   };
   return (
     <>
-      {/* CIV-6205: with no table below (a picked time on a weekend), the chart's own title names the mode it follows and the day
-          it is for: the fleet file is the weekday schedule. */}
+      {/* CIV-6205: with no table below (a file without the service day's counts, CIV-6391), the chart's own title names the mode
+          it follows and the day it is for: the weekday schedule. */}
       {!byMode && !scheduled && <CardSectionLabel>{FLEET_MODE_TEXT.chartTitle(modeLabel(shown))}</CardSectionLabel>}
-      <CountSparkline countByHour={periodValuesByHour(counts)} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={R.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
+      <CountSparkline countByHour={chartByHour} color={CHANGE_COLOR.same} label={word} period={period} periodOnHoverOnly title={R.scheduledByPeriod} hourTitle={hourTitle} onPeriodChange={p => setPeriod(p as PeriodKey)} onHourHover={setHoverHour} />
       {/* No line until an hour is hovered: at rest it would only repeat the shown mode's Scheduled figure below. */}
       <p className={`m-0 mb-2 ${CARD_NOTE}`} aria-live="polite">{(hoverHour != null ? hourTitle(hoverHour) : undefined) ?? '\u00a0'}</p>
       {!byMode && <FleetNowTable modes={modes} runningNow={runningNow} scheduled={null} />}
@@ -71,8 +79,8 @@ export default function FleetModePanel({ vehicles, period, setPeriod, modes, sch
         <DataTable caption={fleetNetworkTitle(modes)} layout="fill" rows={rows} rowKey={r => r.key} rowMuted={r => quiet.has(r.key)} columns={[
           { key: 'label', header: MODE_LABEL, rowHeader: true, width: 9, className: 'font-normal', cell: r => r.label },
           ...(byMode ? [{ key: 'live', header: <span className="block text-right">{N.inServiceNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.live }] : []),
-          // No scheduled figure to show (a non-weekday service day): the column is left out, never shown blank.
-          ...(scheduled ? [{ key: 'sched', header: <span className="block text-right" title={scheduledAtText(period)}>{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
+          // No scheduled figure to show (the file has no counts for this service day): the column is left out, never shown blank.
+          ...(scheduled ? [{ key: 'sched', header: <span className="block text-right" title={scheduledAtText(period, scheduledHour)}>{R.scheduledNow}</span>, className: 'text-right', cell: (r: typeof rows[number]) => r.sched }] : []),
         ]} />
       </div>}
     </>

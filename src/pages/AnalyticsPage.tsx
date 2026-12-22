@@ -1,7 +1,7 @@
 import { useEffect, useId } from 'react';
 import {
   ANALYTICS_API_URL, ANALYTICS_COPY as C, analyticsAsOfLine as asOfLine, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, pageViewsOverCounted, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
-  type AnalyticsResponse, type AnalyticsRow, type AnalyticsTotals, type AnalyticsWindow,
+  type AnalyticsResponse, type AnalyticsRow, type AnalyticsToday, type AnalyticsTotals, type AnalyticsWindow,
 } from '../../shared/analyticsReport';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import PageSection, { PAGE_LEAD } from '../components/ui/PageSection';
@@ -85,7 +85,7 @@ function topSource(w: AnalyticsWindow): { name: string; share: string } | null {
 }
 const engagedShare = (w: AnalyticsWindow) => percentText(w.totals.visits > 0 ? w.engaged.now / w.totals.visits : 0);
 
-function Figures({ w }: { w: AnalyticsWindow }) {
+function Figures({ w, today }: { w: AnalyticsWindow; today?: AnalyticsToday }) {
   const counts: Array<keyof Omit<AnalyticsTotals, 'visitSeconds'>> = ['visitors', 'visits', 'pageViews'];
   const source = topSource(w);
   const visitTime = secondsParts(w.totals.visitSeconds);
@@ -104,6 +104,8 @@ function Figures({ w }: { w: AnalyticsWindow }) {
           note={source ? C.sourceShare(source.share) : MISSING_VALUE} />,
         <FigureTile key="visitTime" name={C.totals.visitSeconds} value={visitTime.value} unit={visitTime.unit}
           note={changeLine(w.totals.visitSeconds, w.previous.visitSeconds)} />,
+        // CIV-6372: the eighth slot, today so far; the tiles before it stay on finished days. Absent from an older read.
+        ...(today ? [<FigureTile key="today" name={C.today} value={countText(today.visitors)} note={C.todayNote} />] : []),
       ]} />
       <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">{C.ownVisits}</p>
     </>
@@ -156,7 +158,7 @@ function Filters({ w }: { w: AnalyticsWindow }) {
                 <Choices of={f.count} choices={f.top} />
                 {f.rest.length > 0 && (
                   <details>
-                    <summary className="w-fit cursor-pointer text-[var(--text-muted)]">{C.moreChoices(f.rest.length)}</summary>
+                    <summary className="w-fit text-[var(--text-muted)]">{C.moreChoices(f.rest.length)}</summary>
                     <Choices of={f.count} choices={f.rest} />
                   </details>
                 )}
@@ -234,12 +236,12 @@ function DailyCharts({ w }: { w: AnalyticsWindow }) {
   );
 }
 
-function Period({ w }: { w: AnalyticsWindow }) {
+function Period({ w, today }: { w: AnalyticsWindow; today?: AnalyticsToday }) {
   const mapViews = w.pages.find(p => p.name === HOME_PATH)?.value;
   return (
     <>
       <PageSection id={OVERVIEW.id} title={OVERVIEW.nav} intro={C.window(w.days)}>
-        <Figures w={w} />
+        <Figures w={w} today={today} />
       </PageSection>
       {w.daily.length > 1 && (
         <PageSection id={DAILY.id} title={DAILY.nav}>
@@ -287,7 +289,7 @@ export default function AnalyticsPage() {
           : (
             <>
               {overCounted(w) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}
-              <Period w={w} />
+              <Period w={w} today={data.available ? data.today : undefined} />
             </>
           )}
     </DocsPageLayout>

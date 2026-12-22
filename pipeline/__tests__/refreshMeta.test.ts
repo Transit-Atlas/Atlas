@@ -118,12 +118,11 @@ describe('stampFeedMeta', () => {
     expect(recordedFeedExpiry(null, null, '2026-10-07')).toBeNull();
   });
 
-  it('reads feed_info end over a placeholder calendar end (#875)', () => {
+  it('reads a coming feed_info end over a placeholder calendar (#875), a past one as no end date (CIV-5982)', () => {
     // bc-ferries style: feed_info ends 20270331, calendar runs to 20500101.
     expect(recordedFeedExpiry('20270331', '20500101', '2026-10-07')).toBe('20270331');
-    // Simi Valley's 20230601 zip: feed_info ends 20250601 under a 20301231 calendar, so the feed
-    // is expired; it used to read current to 20270601 (feed_info end + 2 years).
-    expect(recordedFeedExpiry('20250601', '20301231', '20261015')).toBe('20250601');
+    // Simi Valley: feed_info ends 20250601 under a 20301231 calendar its trips run on.
+    expect(recordedFeedExpiry('20250601', '20301231', '20261015')).toBe('20281015');
   });
 
   it('caps a calendar end at feed_info end + 2 years when the calendar is not a placeholder', () => {
@@ -155,10 +154,10 @@ describe('stampFeedMeta', () => {
       expect(recordedFeedExpiry('20251001', '20281001', today, '20281001')).toBe(recordedFeedExpiry('20251001', '20281001', today));
     });
 
-    it('ignores a placeholder calendar end (#875)', () => {
+    it('ignores a placeholder calendar end (#875): it reads as no end date (CIV-5982)', () => {
       expect(recordedFeedExpiry('20350201', '20350201', today, '20301231')).toBe('20350201');
       expect(recordedFeedExpiry('20270331', '20500101', today, '20500101')).toBe('20270331');
-      expect(recordedFeedExpiry('20250601', '20301231', today, '20301231')).toBe('20250601');
+      expect(recordedFeedExpiry('20250601', '20301231', today, '20301231')).toBe('20281023');
     });
 
     it('keeps stale feed_info with an extended calendar current (#687)', () => {
@@ -480,14 +479,13 @@ describe('lowerStoredFeedExpiry: an unchanged feed gets today\'s expiry rule (CI
     expect(lowerStoredFeedExpiry(same, { feedInfoEnd: '20270609', calendarEnd: '20270609', calendarOnlyEnd: '20270609', todayYmd: today })).toBeNull();
   });
 
-  it("lowers Simi Valley's stored feed_info end + 2 years to feed_info's own end under a placeholder calendar (#2072)", () => {
-    // The zip: feed_info 20230601, calendar 20301231 (placeholder). An older rule stored 20250601 (feed_info + 2 years).
+  it("never raises Simi Valley's stored end to the placeholder cap (#2072; CIV-5982 reads its calendar as no end date)", () => {
+    // The zip: feed_info 20230601, calendar 20301231 (placeholder): today's rule gives the cap, a raise that waits for a real refresh.
     const simi = { lastFeedExpiry: '20250601' };
     const input = { feedInfoEnd: '20230601', calendarEnd: '20301231', calendarOnlyEnd: '20301231', todayYmd: '20261201' };
-    expect(recordedFeedExpiry(input.feedInfoEnd, input.calendarEnd, input.todayYmd, input.calendarOnlyEnd)).toBe('20230601');
-    expect(lowerStoredFeedExpiry(simi, input)).toBe('20250601');
-    expect(simi.lastFeedExpiry).toBe('20230601');
+    expect(recordedFeedExpiry(input.feedInfoEnd, input.calendarEnd, input.todayYmd, input.calendarOnlyEnd)).toBe('20281201');
     expect(lowerStoredFeedExpiry(simi, input)).toBeNull();
+    expect(simi.lastFeedExpiry).toBe('20250601');
   });
 
   it('leaves feed_info alone when the calendar is a real date, and never lowers to the moving placeholder cap (#2072)', () => {
