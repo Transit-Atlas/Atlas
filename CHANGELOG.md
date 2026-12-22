@@ -30,6 +30,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Build stats counts only sessions that worked on Atlas**: Codex, Gemini and Muse counted every session on this Mac, so their totals included work for other projects; sessions that cannot be placed are now left out.
 - **Search finds a stop whether Saint is spelled out or abbreviated**: typing Saint-Denis missed the stops a feed writes as St-Denis, on the map's search and in the MCP.
 - **The map no longer draws a route's line in a part of the day when none of its trips run then**: Spokane 6's early-morning "Downtown Spokane Only" trips drew a grey line over the every-30 route at midday, the same rule the route card already uses to hide that row.
+- **History no longer carries a figure across a change in how it was read, and a limited year's chart no longer draws another month's figure**: years between a single-direction save and a re-read save showed the older figure as if it were the grade, and Spokane 124's chart drew January's every 24 in its limited 2025 though the row stayed.
 
 ### Map and route behavior
 
