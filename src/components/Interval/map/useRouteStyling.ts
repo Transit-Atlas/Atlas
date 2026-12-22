@@ -254,8 +254,8 @@ function buildRouteFilter({
 }
 
 /** The selected route's line and section pieces, within the map's route filter. */
-function applySelectedRouteFilters(
-  map: maplibregl.Map, routeFilter: any, selectedRoute: string | null, liveRoutesOnly: boolean, hoveredDirection: HoveredDirection | null,
+export function applySelectedRouteFilters(
+  map: Pick<maplibregl.Map, 'getLayer' | 'setFilter'>, routeFilter: any, selectedRoute: string | null, liveRoutesOnly: boolean, hoveredDirection: HoveredDirection | null,
   stretchKeys: readonly SharedStretchRouteKey[],
 ) {
   const selectedRouteFilter = selectedRoute

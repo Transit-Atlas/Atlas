@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
-import { applyLiveOnlyFilters, LIVE_ONLY_FILTERED_LAYERS, liveRoutesFilter, onlyRoutesFilter } from '../useRouteStyling';
+import { applyLiveOnlyFilters, applySelectedRouteFilters, LIVE_ONLY_FILTERED_LAYERS, liveRoutesFilter, onlyRoutesFilter } from '../useRouteStyling';
 import { hoveredDirectionOf } from '../../../../../shared/routeTileFilter';
 import { DRAWN_ROUTE_LAYERS } from '../drawnRoutes';
 
@@ -71,6 +71,21 @@ describe('a hovered card row keeps the section colours to the directions the lin
   it("reads the picked route for a route card's rows, and no direction for a whole-route row", () => {
     expect(hoveredDirectionOf({ directionId: 0 }, 'ttc::7')).toEqual({ routeKey: 'ttc::7', directionId: 0 });
     expect(hoveredDirectionOf({ routeKey: 'ttc::7' }, null)).toBeNull();
+  });
+});
+
+// CIV-6779: a picked route drawn only by its shared stretch keeps to the hovered row's direction, as a whole line does.
+describe("a hovered card row and the picked route's shared stretch", () => {
+  const keys = [0, 1].map(directionId => ({ agencySlug: 'ttc', routeId: '123', routeBranch: null, directionId, headsign: 'Kipling', day: 'Weekday' }));
+  const drawn = (hovered: Parameters<typeof applySelectedRouteFilters>[4]) => {
+    const map = fakeMap(['selected-route-stretch-layer']);
+    applySelectedRouteFilters(map, null, 'ttc::123', false, hovered, keys as never);
+    const filter = featureFilter(map.setFilter.mock.calls[0][1] as never, {} as never);
+    return keys.map(k => filter.filter({ zoom: 12 } as never, { properties: k } as never));
+  };
+  it('draws both directions at rest and one while a row is hovered', () => {
+    expect(drawn(null)).toEqual([true, true]);
+    expect(drawn({ routeKey: 'ttc::123', directionId: 1 })).toEqual([false, true]);
   });
 });
 
