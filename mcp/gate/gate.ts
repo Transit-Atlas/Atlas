@@ -19,6 +19,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { mayRedistribute } from '../../shared/rules/redistribution';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
 
 const flags = process.argv.slice(2);
@@ -56,13 +57,13 @@ async function getText(url: string): Promise<string | null> {
 /** --roll: the snapshot agencies' route files (and timetables where listed), their catalog rows and History entries. */
 async function takeSnapshot(which: string): Promise<void> {
   const base = DEFAULT_R2_PUBLIC_URL;
-  const pointer = JSON.parse((await getText(`${base}/atlas/release.json`))!) as { releaseId: string; agencyPrefix: string };
+  const pointer = JSON.parse((await getText(`${base}/atlas/release.json`))!) as AgencyFilePointer;
   if (which !== 'live' && which !== pointer.releaseId) throw new Error(`Only the live release (${pointer.releaseId}) can be rolled to: older releases are pruned.`);
   rmSync(DATA, { recursive: true, force: true });
   mkdirSync(DATA, { recursive: true });
   const slugs = new Set(snapshot.agencies.map(a => a.slug));
   for (const a of snapshot.agencies) {
-    const route = await getText(`${base}/${pointer.agencyPrefix}/${a.slug}.json`);
+    const route = await getText(`${base}/${agencyFileKey(pointer, a.slug)}`); // CIV-6370: where the release holds it
     if (route == null) throw new Error(`${a.slug}: no route file in ${pointer.releaseId}.`);
     gz(`${a.slug}.json`, route);
     if (a.timetable) {

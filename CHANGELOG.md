@@ -6,6 +6,25 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Atlas Studio's on-demand answers give what every zone shares once**: a note, service name, pickup or trip rule was repeated on each zone; what only some zones carry stays on them.
+- **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
+- **Part-day routes count all their trips**: a route whose trips run on several paths counted only one path's (SEPTA 115 to Airport: 3 of its 23 weekday trips).
+- **Studio Live's "min apart now" for Toronto answers sooner**: each route now reads only its own vehicles instead of re-reading every vehicle in the city, with the same figures.
+- **MCP answers about lists of routes no longer drop routes**: answers left out routes listed apart (left out by the map's rule, part of the period) or found by a second tool; each list now opens with the count of every group to name, the routes near a place can carry their schedule for a part of the day, and zones that are ending say so first.
+- **MCP answers about a route right now carry its counts and stretches**: answers on the 504 kept missing where vehicles stood, bunched and empty stretches and the notes about them, buried under each direction's stop list; each direction's counts now come first and the stop lists last.
+- **Fleet's scheduled count at Now is the current hour's for agencies with one mode too**: with no live figure, its line gave the whole part of the day's count.
+- **Hovering Fleet's Scheduled names the hour its count is for**: at Now the figure is the current hour's, but the hover named the middle of the part of the day.
+- **Studio's Fleet shows the scheduled count on Saturdays and Sundays**: it was left out on weekends, though the schedule's weekend counts are there.
+- **A route that splits into different middle stretches by time of day shows its destination all day**: the card read only the morning's path and had no row from midday on (OC Transpo 62 to Stittsville).
+- **Overnight stop cards list every destination whose buses leave the stop**: a destination with no overnight figure at the stop was left off, so its trips appeared on no row; it now lists its trips.
+- **A stop card row names no narrower hours than it can place**: where a stop has more trips than the hours on hand cover, the row gives the whole part of the day instead of hours that leave some trips out.
+- **A shared Live route link opens its route card sooner**: it waited for the map to finish drawing the agency's routes, several seconds after the route's vehicles were in (TTC 504 opened at about 15 s, now about 6 s).
+- **With a route open in Studio's Live, the other routes keep their faint live colours in every view**: they turned grey outside the Frequency view, where Live always shows them in colour.
+- **The agency card says when an agency's schedule has ended**: it showed nothing, though its route cards already gave the notice, on the map and in Studio's Live page alike.
+- **Studio's Live route card starts as Live's does**: "Back to Live", with the agency's name under it.
+- **A stop picked in Studio's Live opens the map's own stop card**: its routes and how often they run, with the stop's recorded lateness and wait under it, in the panel instead of a small card on the map.
+- **Build stats counts only sessions that worked on Atlas**: Codex, Gemini and Muse counted every session on this Mac, so their totals included work for other projects; sessions that cannot be placed are now left out.
+- **Search finds a stop whether Saint is spelled out or abbreviated**: typing Saint-Denis missed the stops a feed writes as St-Denis, on the map's search and in the MCP.
+- **The map no longer draws a route's line in a part of the day when none of its trips run then**: Spokane 6's early-morning "Downtown Spokane Only" trips drew a grey line over the every-30 route at midday, the same rule the route card already uses to hide that row.
 - **One agency's broken new timetable no longer stops a data rebuild**: a rebuild that met a newly saved timetable failing its checks counted the agency as failed and stopped; it now keeps that agency's current map data and lists why, as it does for other refused feeds (TTC, December 18-20).
 - **The privacy policy says the "Go to my location" button is counted**: each press is counted as allowed, refused or failed, never with a position, so Atlas can see whether the button is used and how often it fails.
 - **History no longer lists an agency Atlas has removed**: South Portland, folded into Portland's METRO as a duplicate, stayed in History as its own agency because its old readings were still saved.

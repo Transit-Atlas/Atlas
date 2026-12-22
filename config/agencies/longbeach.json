@@ -12,7 +12,7 @@
   "lastFeedVersion": null,
   "region": "California",
   "ntdId": "90023",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Long Beach, California",
     "Lakewood, California",
@@ -33,7 +33,7 @@
     "Wilmington, California",
     "Santa Monica, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
@@ -46,7 +46,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 199,
+      "featureCount": 197,
       "feedExpiry": "20270206",
       "routeCount": 35,
       "problemShapes": 0,
@@ -64,7 +64,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "07bae448f51e2162",
+  "lastServiceWeek": "c196207b0694332b",
   "feedObtainedAt": "20260824",
   "lastFeedStart": "20260823",
   "lastRawArchiveKey": "20270206-7d68406f14ea2a3a",
@@ -76,5 +76,6 @@
     "attribution": "none",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "5f2dc5c763dbf72f"
+  "lastProcessConfigKey": "5f2dc5c763dbf72f",
+  "historyWaiting": "holiday"
 }

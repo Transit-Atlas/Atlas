@@ -43,8 +43,8 @@
   },
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -57,10 +57,10 @@
   "lastFeedSourceUrl": "https://passio3.com/jacksonville/passioTransit/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20271231",
   "lastServiceWeek": "0538c41af06db047",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270113-00304a4a844c76b7",
-  "lastFeedContentKey": "1520f319c30497cd",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastRawArchiveKey": "20270120-b2330494e01ba1ff",
+  "lastFeedContentKey": "a3c21a3bc27293d3",
   "lastTimetableKey": "c9dff3ab9995ac41",
   "timetableChangedAt": "20261123",
   "noFeedEndRolling": true,
@@ -72,5 +72,6 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "ced350d4a307f2e0"
+  "lastProcessConfigKey": "ced350d4a307f2e0",
+  "historyWaiting": "holiday"
 }

@@ -36,14 +36,14 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20261122-a9ead00107f2b233",
-  "lastFeedCheckAt": "20261215",
-  "expiredFeedCheckCount": 6,
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 7,
   "expiredFeedCheckSince": "20261122",
   "expiredFeedCheckExpiry": "20261122",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261122)",
-  "feedRefreshErrorAt": "20261215",
-  "feedRefreshRetryCount": 6,
+  "feedRefreshErrorAt": "20261221",
+  "feedRefreshRetryCount": 7,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://catchacat.org/wp-content/uploads/CAT_S70_GTFSExport_2026-08-27.zip",
   "feedQuality": {
@@ -67,7 +67,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-11-22",
-    "scoredAt": "2026-12-15"
+    "scoredAt": "2026-12-21"
   },
   "modeOverrides": [
     {

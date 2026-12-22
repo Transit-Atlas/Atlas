@@ -20,7 +20,7 @@
   "noFeedEnd": true,
   "noFeedEndFor": "20501001",
   "lastFeedVersion": "144",
-  "lastRefreshedAt": "2026-11-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Poughkeepsie, New York",
     "Beacon, New York",
@@ -43,7 +43,7 @@
     "Vassar College, New York",
     "Danbury, Connecticut"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501001",
@@ -77,7 +77,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "42025c52ba892527",
+  "lastServiceWeek": "ae826fd528e8b6e3",
   "feedObtainedAt": "20261115",
   "lastRawArchiveKey": "20501001-7dcda813ac943bda",
   "lastFeedContentKey": "26b7c05f507cf642",
@@ -107,5 +107,6 @@
     "credit": "powered by 511NY",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "a029c8f2f3b1a994"
+  "lastProcessConfigKey": "a029c8f2f3b1a994",
+  "historyWaiting": "holiday"
 }

@@ -19,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-905/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -48,12 +48,12 @@
   "lastPeekedExpiry": "20270102",
   "lastFeedStart": "20251224",
   "lastFeedVersion": "20251223",
-  "lastRefreshedAt": "2026-11-27",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "487072974936786f",
+  "lastServiceWeek": "5d86abe772f382e7",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "e3b2682a13c47743",
   "timetableChangedAt": "20261127",
@@ -73,5 +73,6 @@
     "Centerport, New York",
     "Brentwood, New York",
     "Levittown, New York"
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

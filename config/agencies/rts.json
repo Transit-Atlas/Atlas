@@ -26,14 +26,14 @@
   "lastFeedExpiry": "20270502",
   "lastFeedVersion": "Updated: Aug 24, 2026, 6:35 AM",
   "mdbFeedUrl": "https://go-rts.com/wp-content/uploads/2026/08/RTSGTFS_Fall2026-1.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://www.go-rts.com/",
   "cities": [
     "Gainesville, Florida"
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20270502-b273632dde42ba6d",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270502",
@@ -63,7 +63,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "4271bc63bae37484",
+  "lastServiceWeek": "18c99da5050aa6d7",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260817",
   "lastFeedContentKey": "6ee6530142fb8e21",
@@ -75,5 +75,6 @@
     "checkedOn": "2026-12-10"
   },
   "lastProcessConfigKey": "378791579e6eaed7",
-  "nextResumeDate": "20270104"
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

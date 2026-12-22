@@ -12,11 +12,11 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2281/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "1",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Detroit, Michigan"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,7 +41,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 3,
+      "featureCount": 4,
       "feedExpiry": "20271231",
       "routeCount": 1,
       "problemShapes": 0,
@@ -55,12 +55,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "368593d767e90b4b",
+  "lastServiceWeek": "c921580daeb8696e",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20241125",
   "lastRawArchiveKey": "20271231-b8669fcba7b93159",
   "lastFeedContentKey": "df3875ff7403073e",
   "lastTimetableKey": "f1652afd64004a3f",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "c2ca943b8bfec945"
+  "lastProcessConfigKey": "c2ca943b8bfec945",
+  "historyWaiting": "holiday"
 }

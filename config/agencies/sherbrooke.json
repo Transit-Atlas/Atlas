@@ -24,11 +24,11 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1996/latest.zip",
   "lastFeedExpiry": "20270103",
   "lastFeedVersion": "1.0",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Sherbrooke, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -37,20 +37,22 @@
   "lastFeedSourceUrl": "https://gtfs.sts.qc.ca:8443/gtfs/client/GTFS_clients.zip",
   "lastPeekedExpiry": "20270103",
   "feedQuality": {
-    "status": "healthy",
-    "score": 100,
-    "reasons": [],
+    "status": "review",
+    "score": 95,
+    "reasons": [
+      "3 route have stops whose frequency differs from the overall route schedule."
+    ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 1,
-      "featureCount": 269,
+      "routeHeadwayMismatches": 4,
+      "featureCount": 264,
       "feedExpiry": "20270103",
-      "routeCount": 58,
+      "routeCount": 56,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 0,
+      "mismatchRoutes": 3,
       "resumesOn": null
     },
     "checkedAt": "2026-12-21"
@@ -59,12 +61,18 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "3b711030467eb610",
+  "lastServiceWeek": "c6610c9c3166c225",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20260817",
   "lastTimetableKey": "55cdba16139a819d",
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270103-e190ee5374d48b07",
   "lastFeedContentKey": "862cc8a62a4f7a91",
-  "lastProcessConfigKey": "2a1073113366eba9"
+  "lastProcessConfigKey": "2a1073113366eba9",
+  "calendarSwitchMatch": {
+    "live": "3b711030467eb610",
+    "next": "c6610c9c3166c225",
+    "refreshedAt": "2026-12-21"
+  },
+  "historyWaiting": "holiday"
 }

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AREA_SAME_PLACE_METERS, areasForStops, inAreaBoundary, type AreaBoundaries } from '../areaBoundaries';
 import { areaAgencySummaries } from '../areaPages';
@@ -36,6 +38,16 @@ describe('area boundaries (CIV-274)', () => {
     expect(areasForStops([chain[0], chain[1]], coast)).toEqual([]);
     // Bus stops about 300 m apart along a street are separate places.
     expect(areasForStops([[-123.1, 49.26], [-123.096, 49.26]], coast)).toEqual(['vancouver']);
+  });
+});
+
+describe('the Montréal area page lists its public exo agencies', () => {
+  const montreal = JSON.parse(readFileSync(resolve(__dirname, '../../config/areas/montreal.json'), 'utf8')) as { agencies: string[] };
+  it('includes exo-chambly and exo-lassomption, and not the two held back as mac-only', () => {
+    expect(montreal.agencies).toContain('exo-chambly');
+    expect(montreal.agencies).toContain('exo-lassomption');
+    expect(montreal.agencies).not.toContain('exo-sainte-julie');
+    expect(montreal.agencies).not.toContain('exo-sorel-varennes');
   });
 });
 

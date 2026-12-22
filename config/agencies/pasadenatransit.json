@@ -14,10 +14,10 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-41/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261209",
+  "lastFeedVersion": "20261217",
   "region": "California",
   "ntdId": "99424",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Pasadena, California",
     "Altadena, California",
@@ -25,7 +25,7 @@
     "La Cañada Flintridge, California",
     "Arcadia, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -56,12 +56,13 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "a8632aff14598d08",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "7d03b3e7b719f3c1",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20261206",
-  "lastRawArchiveKey": "20271231-d10f8c0b99565ba6",
-  "lastFeedContentKey": "bc62370f351beb55",
-  "lastTimetableKey": "04dad065c21f24ef",
-  "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "b073eb198d5d4267"
+  "lastRawArchiveKey": "20271231-71c4d8e1bd95f25f",
+  "lastFeedContentKey": "6778d6e978718b80",
+  "lastTimetableKey": "84a68843e7788a92",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "b073eb198d5d4267",
+  "historyWaiting": "holiday"
 }

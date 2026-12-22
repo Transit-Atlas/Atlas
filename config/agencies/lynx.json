@@ -17,7 +17,7 @@
   "lastFeedVersion": null,
   "region": "Florida",
   "ntdId": "40035",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Orlando, Florida",
     "Pine Hills, Florida",
@@ -69,7 +69,7 @@
     "Gotha, Florida",
     "Williamsburg, Florida"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270417",
@@ -103,12 +103,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "37eb6679c29dd359",
+  "lastServiceWeek": "ce3fab2d209d93e4",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261125",
   "lastTimetableKey": "bf47f7e708c9f879",
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20270417-5abeb3bbd7505406",
   "lastFeedContentKey": "198fea8c0eb21d66",
-  "lastProcessConfigKey": "94d6bca1b7f936ea"
+  "lastProcessConfigKey": "94d6bca1b7f936ea",
+  "historyWaiting": "holiday"
 }

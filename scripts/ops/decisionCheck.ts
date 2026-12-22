@@ -52,7 +52,18 @@ export function hitText(h: Hit): string {
 
 /** The comment Questions posts on the item before asking: the matches, or that none was found. */
 export function checkComment(item: CheckItem, hits: Hit[]): string {
-  const head = `**Past-decision check (CIV-5841, find-rule)** for ${item.identifier}: read these before asking Ryan.`;
+  const head = `${POSTED_MARK} for ${item.identifier}: read these before asking Ryan.`;
   if (!hits.length) return `${head}\n\nNo settled rule, decision or recorded answer matches. Searched: ${checkQueries(item).map(q => `"${q}"`).join(', ')}.`;
   return `${head}\n\n${hits.map(h => `- ${hitText(h)}`).join('\n')}\n\nIf one settles it, follow it and don't ask; if one is superseded or only close, say so when asking.`;
+}
+
+/** CIV-5841: the line every posted check starts with, so the hourly job posts once per item. */
+export const POSTED_MARK = '**Past-decision check (CIV-5841, find-rule)**';
+
+/** CIV-5841: the cloud job reads only Atlas-Internal and Linear; it says so, as the Mac's run also reads the agent notes. */
+export const CLOUD_NOTE = '_Posted by the hourly cloud check: it reads DECISIONS, the topic rules, studies and Ryan\'s recorded Linear answers, not the agent notes on the Mac (run `npm run -s decision-check -- <id>` there for those)._';
+
+/** Whether an item already carries a posted check (one of its comment bodies starts with the mark). */
+export function alreadyChecked(commentBodies: readonly string[]): boolean {
+  return commentBodies.some(b => b.trimStart().startsWith(POSTED_MARK));
 }

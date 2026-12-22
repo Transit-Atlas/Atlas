@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { AUDIT_KINDS, auditAgencyFeatures, type AuditMismatch } from './headway-filter-audit-core';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
 const BASE = DEFAULT_R2_PUBLIC_URL;
 const args = process.argv.slice(2);
@@ -53,13 +54,13 @@ async function main() {
     warn(...parts);
   };
 
-  let release: { releaseId: string; agencyPrefix: string } | null = null;
+  let release: AgencyFilePointer | null = null;
   let slugs: string[];
   if (localDir) {
     slugs = requested.length > 0 ? requested : localSlugs(localDir);
     console.log(`Local ${localDir}: auditing ${slugs.length} agencies`);
   } else {
-    release = await (await fetch(`${BASE}/atlas/release.json`)).json() as { releaseId: string; agencyPrefix: string };
+    release = await (await fetch(`${BASE}/atlas/release.json`)).json() as AgencyFilePointer;
     const here = path.dirname(fileURLToPath(import.meta.url));
     const index = JSON.parse(readFileSync(path.join(here, '../../public/data/index.json'), 'utf8'));
     const entries: Array<{ slug: string }> = Array.isArray(index) ? index : (index.agencies ?? Object.values(index));
@@ -87,7 +88,7 @@ async function main() {
           if (!file) { totals.missing++; continue; }
           data = JSON.parse(readFileSync(file, 'utf8')) as { features?: any[] };
         } else {
-          const res = await fetch(`${BASE}/${release!.agencyPrefix}/${slug}.json`);
+          const res = await fetch(`${BASE}/${agencyFileKey(release!, slug)}`);
           if (!res.ok) { totals.missing++; continue; }
           data = await res.json() as { features?: any[] };
         }

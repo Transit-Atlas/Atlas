@@ -18,8 +18,8 @@
   "region": "Virginia",
   "ntdId": "30007",
   "lastFeedExpiry": "20281211",
-  "lastFeedVersion": "Wasena Bridge Opening",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedVersion": "12/19/2026",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Roanoke, Virginia",
     "Salem, Virginia",
@@ -29,7 +29,7 @@
     "Hollins, Virginia",
     "Christiansburg, Virginia"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -45,7 +45,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 65,
-      "feedExpiry": "20281220",
+      "feedExpiry": "20281221",
       "routeCount": 33,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -71,14 +71,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2274/latest.zip",
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "95a1690e43c18f43",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261128",
-  "lastRawArchiveKey": "unknown-40a19f4643b6988d",
-  "lastFeedContentKey": "2a89fa62f3b5ad26",
+  "lastServiceWeek": "7cd55b89c857bb27",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261218",
+  "lastRawArchiveKey": "unknown-24b49c7eb76de6a7",
+  "lastFeedContentKey": "fefaf4a9eca941d9",
   "noFeedEnd": true,
-  "lastTimetableKey": "d9450c286be5a2b3",
-  "timetableChangedAt": "20261208",
+  "lastTimetableKey": "fe19b88a120905f9",
+  "timetableChangedAt": "20261221",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
@@ -86,5 +86,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "37155b1a08cca169"
+  "lastProcessConfigKey": "37155b1a08cca169",
+  "historyWaiting": "holiday"
 }

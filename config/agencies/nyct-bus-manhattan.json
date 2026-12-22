@@ -26,7 +26,7 @@
   "parentAgency": "mta-new-york",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "20261009",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Manhattan, New York",
     "Queens, New York",
@@ -46,7 +46,7 @@
     "Union City, New Jersey",
     "Jackson Heights, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -60,7 +60,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 308,
+      "featureCount": 309,
       "feedExpiry": "20270102",
       "routeCount": 41,
       "problemShapes": 0,
@@ -77,9 +77,12 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "2195ce91b110587d",
+  "lastServiceWeek": "40c265c2b5fe41e6",
   "lastFeedStart": "20261012",
   "lastTimetableKey": "1fd10a08d7aeb261",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "da540ea9243b7ab4"
+  "lastProcessConfigKey": "da540ea9243b7ab4",
+  "lastRawArchiveKey": "20270102-90ec42315b57b218",
+  "lastFeedContentKey": "4fc59c1cf6793f5f",
+  "historyWaiting": "holiday"
 }

@@ -16,8 +16,8 @@
   ],
   "feedUrl": "http://metrolinx.tmix.se/gtfs/gtfs-simcoe.zip",
   "lastFeedExpiry": "20271119",
-  "lastFeedVersion": "1/20261208 22:00:00/20261209 00:00:00",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Collingwood, Ontario",
     "Bradford West Gwillimbury, Ontario",
@@ -37,7 +37,7 @@
     "Newmarket, Ontario",
     "Caledon, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271119",
@@ -68,12 +68,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-simcoe.zip",
   "lastPeekedExpiry": "20271119",
-  "lastServiceWeek": "9cffb0ddf2954307",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261208",
-  "lastRawArchiveKey": "20271119-13c8354a8d0fde79",
-  "lastFeedContentKey": "04a0b0901bfe1e80",
-  "lastTimetableKey": "7fd3922ef2efc10b",
-  "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "1377abda999af55b"
+  "lastServiceWeek": "b7f8dca7a55cdbf1",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261218",
+  "lastRawArchiveKey": "20271119-cf6fcbb579774e07",
+  "lastFeedContentKey": "cf8eb33bd020aca8",
+  "lastTimetableKey": "3e335b97c1532557",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "1377abda999af55b",
+  "historyWaiting": "holiday"
 }

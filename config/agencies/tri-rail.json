@@ -30,5 +30,47 @@
       "issue": "CIV-5862",
       "date": "2026-12-15"
     }
-  }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://gtfs.tri-rail.com/gtfs.zip",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20271231",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 15,
+      "feedExpiry": "20271231",
+      "routeCount": 3,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20261020-e27b9018c46fcea4",
+  "lastFeedContentKey": "ade648c09d57cd86",
+  "lastProcessConfigKey": "1f5652dca5c487c1",
+  "lastFeedExpiry": "20271231",
+  "lastPeekedExpiry": "20271231",
+  "lastFeedStart": "20230531",
+  "lastFeedVersion": "10",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "e24245a08b7e9fdc",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "8b1f9974292ffe27",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
 }

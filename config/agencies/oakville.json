@@ -25,13 +25,13 @@
   "lastFeedExpiry": "20270227",
   "lastFeedVersion": "S1000484_S1000487",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-725/latest.zip",
-  "lastRefreshedAt": "2026-12-19",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Oakville, Ontario",
     "Burlington, Ontario",
     "Mississauga, Ontario"
   ],
-  "lastFeedCheckAt": "20261219",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270227",
@@ -62,7 +62,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "6ee52cf38fa25eaa",
+  "lastServiceWeek": "b9b771924915b315",
   "feedObtainedAt": "20261219",
   "lastFeedStart": "20261101",
   "lastTimetableKey": "497655f2a6ecbaab",
@@ -70,5 +70,6 @@
   "lastProcessConfigKey": "762926ba70cb9aca",
   "lastRawArchiveKey": "20270227-e51ec5e7fecf7e40",
   "lastFeedContentKey": "18e645614d093ccc",
-  "nextResumeDate": "20261231"
+  "nextResumeDate": "20261231",
+  "historyWaiting": "holiday"
 }

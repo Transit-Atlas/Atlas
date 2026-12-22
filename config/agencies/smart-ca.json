@@ -27,7 +27,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3222/latest.zip",
   "lastFeedExpiry": "20270430",
   "lastFeedVersion": "20261125",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Novato, California",
     "Petaluma, California",
@@ -38,7 +38,7 @@
     "Rohnert Park, California",
     "Windsor, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
@@ -69,12 +69,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "57a1ccc824a2d418",
+  "lastServiceWeek": "1e4d6c4207a94bdc",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20260412",
   "lastRawArchiveKey": "20270430-8768575816abaf85",
   "lastFeedContentKey": "d57122d0498382aa",
   "lastTimetableKey": "51b9a123adf6f2bb",
   "timetableChangedAt": "20261114",
-  "lastProcessConfigKey": "7da933301345ad6d"
+  "lastProcessConfigKey": "7da933301345ad6d",
+  "historyWaiting": "holiday"
 }

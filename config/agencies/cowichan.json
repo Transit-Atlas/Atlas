@@ -17,9 +17,9 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=10",
   "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "202612140/20261213 21:00:00/20261214 04:00:00",
+  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2528/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "North Cowichan, British Columbia",
     "Ladysmith, British Columbia",
@@ -43,7 +43,7 @@
     "Squaw-Hay-One 11, British Columbia",
     "Nanaimo, British Columbia"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -74,12 +74,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=10",
   "lastPeekedExpiry": "20261231",
-  "lastServiceWeek": "009bff1b6c50dba2",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261212",
-  "lastRawArchiveKey": "20261231-0fdf75fcc1303a3a",
-  "lastFeedContentKey": "68f695c17b1ee644",
-  "lastTimetableKey": "4779f9fceb82fd45",
-  "timetableChangedAt": "20261123",
-  "lastProcessConfigKey": "7164f311d48a0df5"
+  "lastServiceWeek": "69ce25361d366e91",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20261231-5b87eecda580058c",
+  "lastFeedContentKey": "7d48d1a5494f464b",
+  "lastTimetableKey": "cd9ff69739bdffd1",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "7164f311d48a0df5",
+  "historyWaiting": "holiday"
 }

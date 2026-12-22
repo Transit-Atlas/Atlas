@@ -12,7 +12,7 @@
   "feedUrl": "https://www.cata.org/GTFS/google_transit.zip",
   "lastFeedExpiry": "20270117",
   "lastFeedVersion": "26-07 (Oct12-Jan17)_20261110",
-  "lastRefreshedAt": "2026-12-20",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Lansing, Michigan",
     "East Lansing, Michigan",
@@ -25,7 +25,7 @@
     "Williamston, Michigan",
     "Webberville, Michigan"
   ],
-  "lastFeedCheckAt": "20261220",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270117",
@@ -38,9 +38,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 136,
+      "featureCount": 121,
       "feedExpiry": "20270117",
-      "routeCount": 32,
+      "routeCount": 25,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
@@ -56,7 +56,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.cata.org/GTFS/google_transit.zip",
   "lastPeekedExpiry": "20270117",
-  "lastServiceWeek": "1aaf594ed2be109e",
+  "lastServiceWeek": "75aea9fa60fcc111",
   "feedObtainedAt": "20261220",
   "lastFeedStart": "20261012",
   "dataLicense": {
@@ -86,5 +86,7 @@
   },
   "lastProcessConfigKey": "7cbf5459363d3200",
   "lastRawArchiveKey": "20270117-2aadd2c3f567fa4d",
-  "lastFeedContentKey": "6ffc05d2ae651fbb"
+  "lastFeedContentKey": "6ffc05d2ae651fbb",
+  "lastServiceStart": "20261012",
+  "historyWaiting": "holiday"
 }

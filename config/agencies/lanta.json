@@ -14,7 +14,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-30010/latest.zip",
   "lastFeedExpiry": "20270124",
   "lastFeedVersion": "20261201",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Allentown, Pennsylvania",
     "Bethlehem, Pennsylvania",
@@ -60,7 +60,7 @@
     "Cetronia, Pennsylvania",
     "Old Orchard, Pennsylvania"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270124",
@@ -93,12 +93,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "316ed945400c1431",
+  "lastServiceWeek": "4563f24cd48ecce1",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261203",
   "lastTimetableKey": "e57b59ec5d865ac5",
   "timetableChangedAt": "20261014",
   "lastRawArchiveKey": "20270124-d5adca342db34402",
   "lastFeedContentKey": "8a9b596b9769a7bb",
-  "lastProcessConfigKey": "9d25aa23416d4dd6"
+  "lastProcessConfigKey": "9d25aa23416d4dd6",
+  "historyWaiting": "holiday"
 }

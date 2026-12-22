@@ -13,7 +13,7 @@
   "lastFeedVersion": "20260505",
   "region": "California",
   "ntdId": "90151",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Los Angeles, California",
     "Riverside, California",
@@ -69,7 +69,7 @@
     "Northridge, California",
     "Placentia, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20360501",
@@ -86,7 +86,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 52,
+      "featureCount": 55,
       "feedExpiry": "20271231",
       "routeCount": 7,
       "problemShapes": 0,
@@ -100,10 +100,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "22052ba2d23e4834",
+  "lastServiceWeek": "6489cb5768fa55d4",
   "feedObtainedAt": "20260521",
   "lastFeedStart": "20260505",
   "lastTimetableKey": "bd1dffd8124d7b8b",
   "timetableChangedAt": "20260521",
-  "lastProcessConfigKey": "e3b7030a80361c30"
+  "lastProcessConfigKey": "e3b7030a80361c30",
+  "lastRawArchiveKey": "20360501-d793a08b962f168f",
+  "lastFeedContentKey": "ac49e70bee514f10",
+  "historyWaiting": "holiday"
 }

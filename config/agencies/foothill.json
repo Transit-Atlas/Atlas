@@ -13,7 +13,7 @@
   "lastFeedVersion": "20261214",
   "region": "California",
   "ntdId": "90146",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Pomona, California",
     "West Covina, California",
@@ -62,7 +62,7 @@
     "Boyle Heights, California",
     "Placentia, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270710",
@@ -95,7 +95,7 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270710",
-  "lastServiceWeek": "e8c7352b10c42f4a",
+  "lastServiceWeek": "93885dbfad9a5fa2",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261214",
   "lastRawArchiveKey": "20270710-0334d3932f4eb008",
@@ -163,5 +163,6 @@
       "date": "2026-12-07"
     }
   },
-  "lastProcessConfigKey": "c1ddaa12b25f1c3a"
+  "lastProcessConfigKey": "c1ddaa12b25f1c3a",
+  "historyWaiting": "holiday"
 }

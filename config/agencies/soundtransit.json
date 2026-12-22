@@ -35,7 +35,7 @@
   "nextServiceDatesSkipWeekendEvents": true,
   "lastFeedExpiry": "20270328",
   "lastFeedVersion": "20261207_1539",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Seattle, Washington",
     "Tacoma, Washington",
@@ -60,7 +60,7 @@
     "Burien, Washington",
     "South Hill, Washington"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270328",
@@ -111,7 +111,7 @@
     }
   ],
   "lastPeekedExpiry": "20270328",
-  "lastServiceWeek": "8eff1abbef87a2d3",
+  "lastServiceWeek": "44aeaa79a8385c43",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261207",
   "lastRawArchiveKey": "20270326-360b2c1ce8a9dd65",
@@ -124,5 +124,6 @@
     "name": "Transit Data Terms of Use",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "2aa702e678473cbe"
+  "lastProcessConfigKey": "2aa702e678473cbe",
+  "historyWaiting": "holiday"
 }

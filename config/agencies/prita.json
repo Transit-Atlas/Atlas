@@ -21,7 +21,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 40094). Dry run: 38 routes, schedule to 20271231.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://docs.pr.gov/files/ATI/DATOS_ABIERTOS/GTFS/PRITA_GTFS.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,8 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20271231-d8bfe68a28c574bd",
   "lastFeedContentKey": "2e16e68e70b4e2d7",
@@ -51,12 +50,12 @@
   "lastPeekedExpiry": "20271231",
   "lastFeedStart": "20260720",
   "lastFeedVersion": "Updated: Nov 23, 2026, 10:47 AM",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "d8823595e6c06439",
+  "lastServiceWeek": "f1b9b523402edace",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "062ab1774254b25f",
   "timetableChangedAt": "20261208",
@@ -78,5 +77,7 @@
     "Mansión del Sol, Puerto Rico",
     "Vieques, Puerto Rico",
     "Villa Hugo II, Puerto Rico"
-  ]
+  ],
+  "lastProcessConfigKey": "57a6b3359f192c1b",
+  "historyWaiting": "holiday"
 }

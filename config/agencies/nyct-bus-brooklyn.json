@@ -26,7 +26,7 @@
   "parentAgency": "mta-new-york",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "20261009",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Brooklyn, New York",
     "Queens, New York",
@@ -62,7 +62,7 @@
     "New York City, New York",
     "South Ozone Park, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -93,9 +93,12 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "a30a504b1fcd3c70",
+  "lastServiceWeek": "c0c6586189268b28",
   "lastFeedStart": "20261012",
   "lastTimetableKey": "39eba784e020668c",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "24baa4d604f25525"
+  "lastProcessConfigKey": "24baa4d604f25525",
+  "lastRawArchiveKey": "20270102-d3d1113cbb4038d8",
+  "lastFeedContentKey": "813a2e9b786601f4",
+  "historyWaiting": "holiday"
 }

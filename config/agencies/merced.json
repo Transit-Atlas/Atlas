@@ -13,7 +13,7 @@
   "lastFeedVersion": "PASAT 8 Route Update",
   "region": "California",
   "ntdId": "90173",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Merced, California",
     "Atwater, California",
@@ -29,7 +29,7 @@
     "El Nido, California",
     "Bear Creek, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -49,7 +49,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 69,
-      "feedExpiry": "20281220",
+      "feedExpiry": "20281221",
       "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -62,7 +62,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c6cf41d8d55ddc9d",
+  "lastServiceWeek": "529a4ea30e10b345",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20260126",
   "lastRawArchiveKey": "unknown-c3e253c39bc7fce5",
@@ -84,5 +84,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "8c2298eb37a9fc31"
+  "lastProcessConfigKey": "8c2298eb37a9fc31",
+  "historyWaiting": "holiday"
 }

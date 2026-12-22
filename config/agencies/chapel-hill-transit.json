@@ -12,12 +12,12 @@
   "lastFeedVersion": "Fall 2026 Update (No Special Services)",
   "region": "North Carolina",
   "ntdId": "40051",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Chapel Hill, North Carolina",
     "Carrboro, North Carolina"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -34,7 +34,7 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 74,
-      "feedExpiry": "20281220",
+      "feedExpiry": "20281221",
       "routeCount": 21,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
@@ -48,10 +48,10 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "189f75d8dd0aa391",
+  "lastServiceWeek": "951e62df0c4e672e",
   "feedObtainedAt": "20261031",
   "lastFeedStart": "20261008",
-  "lastRawArchiveKey": "unknown-621622e2efcea431",
+  "lastRawArchiveKey": "unknown-8417eebafc62347d",
   "lastFeedContentKey": "a08d827ebe719619",
   "dataLicense": {
     "url": "https://gotriangle.org/developer-resources/",
@@ -69,5 +69,6 @@
       "date": "2026-12-11"
     }
   },
-  "lastProcessConfigKey": "8d97b337deb84284"
+  "lastProcessConfigKey": "8d97b337deb84284",
+  "historyWaiting": "holiday"
 }

@@ -19,8 +19,8 @@
   "feedUrl": "https://gtfs.rvtd.cadavl.com/RVTD/GTFS/GTFS_RVTD.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3219/latest.zip",
   "lastFeedExpiry": "20270607",
-  "lastFeedVersion": "12-14-26  02:35",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedVersion": "12-20-26  02:35",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Medford, Oregon",
     "Ashland, Oregon",
@@ -30,7 +30,7 @@
     "Talent, Oregon",
     "Jacksonville, Oregon"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270607",
@@ -61,12 +61,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.rvtd.cadavl.com/RVTD/GTFS/GTFS_RVTD.zip",
   "lastPeekedExpiry": "20270607",
-  "lastServiceWeek": "6fb3825244e61c52",
-  "feedObtainedAt": "20261214",
+  "lastServiceWeek": "eb0e859b0df28f4b",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20260605",
-  "lastRawArchiveKey": "20261122-4cbf78dbaf6e0b11",
-  "lastFeedContentKey": "d24fdc460956f865",
+  "lastRawArchiveKey": "20261122-9021afdc24b22618",
+  "lastFeedContentKey": "6e4b2a88c1ee7068",
   "lastTimetableKey": "ebfef62497534096",
   "timetableChangedAt": "20261208",
-  "lastProcessConfigKey": "380eae0712a709a3"
+  "lastProcessConfigKey": "380eae0712a709a3",
+  "historyWaiting": "holiday"
 }

@@ -328,7 +328,7 @@ export interface FeatureDedupeContext {
   options: Pick<ProcessOptions, 'slug' | 'unratedTieMoreTrips' | 'sharedLineNamesBranches'> | undefined;
   routeById: Map<string, NonNullable<GtfsData['routes']>[number]>;
   stopsById: Map<string, { lat: number; lon: number }>;
-  stopTimesByTripId: Map<string, GtfsData['stopTimes']>;
+  stopTimesByTripId: ReadonlyMap<string, GtfsData['stopTimes']>;
   shapeById: ShapeSelectionContext['shapeById'];
   headsignDisplayShape: ShapeSelectionContext['headsignDisplayShape'];
   headsignDisplayShapeByDay: ShapeSelectionContext['headsignDisplayShapeByDay'];

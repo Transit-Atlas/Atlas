@@ -19,7 +19,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-67/latest.zip",
   "lastFeedExpiry": "20270109",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "San Francisco, California",
     "Novato, California",
@@ -42,7 +42,7 @@
     "Lucas Valley-Marinwood, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -75,12 +75,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip",
   "lastPeekedExpiry": "20270109",
-  "lastServiceWeek": "f48f26413382fcdf",
+  "lastServiceWeek": "d72c67d63e03e07d",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261213",
   "lastTimetableKey": "83f466c248d5f589",
   "timetableChangedAt": "20261214",
   "lastRawArchiveKey": "20270109-de38e3acb8fd5d76",
   "lastFeedContentKey": "e15eae69e18dccc7",
-  "lastProcessConfigKey": "8bd7e0c2f71427f2"
+  "lastProcessConfigKey": "8bd7e0c2f71427f2",
+  "historyWaiting": "holiday"
 }

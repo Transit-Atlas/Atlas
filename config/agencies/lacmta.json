@@ -21,7 +21,7 @@
   "lastFeedVersion": null,
   "region": "California",
   "ntdId": "90154",
-  "lastRefreshedAt": "2026-12-19",
+  "lastRefreshedAt": "2026-12-21",
   "supplementalFeedUrls": [
     "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip"
   ],
@@ -147,7 +147,7 @@
     "La Habra, California",
     "Baldwin Park, California"
   ],
-  "lastFeedCheckAt": "20261219",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280401",
@@ -162,7 +162,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 993,
+      "featureCount": 999,
       "feedExpiry": "20280401",
       "routeCount": 111,
       "problemShapes": 0,
@@ -188,7 +188,7 @@
     }
   ],
   "lastPeekedExpiry": "20280401",
-  "lastServiceWeek": "9f9e7d6303462919",
+  "lastServiceWeek": "fe627f4f32f7b66a",
   "feedObtainedAt": "20261215",
   "lastFeedStart": "20261014",
   "lastRawArchiveKey": "20280401-e4d3e2ac7364d069",
@@ -234,5 +234,6 @@
       "date": "2026-12-05"
     }
   },
-  "lastProcessConfigKey": "0f8c74b8b19de287"
+  "lastProcessConfigKey": "0f8c74b8b19de287",
+  "historyWaiting": "holiday"
 }

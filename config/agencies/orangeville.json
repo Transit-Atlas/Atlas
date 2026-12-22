@@ -22,7 +22,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 4,
+      "featureCount": 2,
       "feedExpiry": "20261231",
       "routeCount": 2,
       "problemShapes": 0,
@@ -33,9 +33,9 @@
     "checkedAt": "2026-12-21"
   },
   "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "1/20261208 22:00:00/20261209 00:00:00",
-  "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -47,12 +47,42 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-orangeville.zip",
   "lastPeekedExpiry": "20261231",
-  "lastServiceWeek": "6f84c62cd2809791",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261208",
-  "lastRawArchiveKey": "20261231-10152719d565bfd5",
-  "lastFeedContentKey": "01eaeb6c595e87fe",
-  "lastTimetableKey": "5a2c02802c606be9",
-  "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "3c0e6bfd938e5e25"
+  "lastServiceWeek": "6bcf2c77c1cc792b",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261218",
+  "lastRawArchiveKey": "20261231-5baeac2253df5e1f",
+  "lastFeedContentKey": "0eb8e27dc4e81a1e",
+  "lastTimetableKey": "f9391c1f998d7dab",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "3c0e6bfd938e5e25",
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/orangeville/20261231-10152719d565bfd5.zip",
+    "weekStart": "20261221",
+    "counts": {
+      "stops": 72,
+      "stopPoints": 72,
+      "routes": 2,
+      "lines": 2,
+      "stopsServed": {
+        "Weekday": 72
+      },
+      "departures": {
+        "Weekday": 38
+      }
+    },
+    "forCounts": {
+      "stops": 72,
+      "stopPoints": 72,
+      "routes": 2,
+      "lines": 2,
+      "stopsServed": {
+        "Weekday": 72
+      },
+      "departures": {
+        "Weekday": 38
+      }
+    }
+  },
+  "lastServiceStart": "20261218",
+  "historyWaiting": "holiday"
 }

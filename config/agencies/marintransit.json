@@ -20,7 +20,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2937/latest.zip",
   "lastFeedExpiry": "20270110",
   "lastFeedVersion": "UTC: 04-Feb-2026 00:08",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Novato, California",
     "San Rafael, California",
@@ -50,7 +50,7 @@
     "Chinatown, California",
     "Petaluma, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",
@@ -59,7 +59,7 @@
   "lastFeedSourceUrl": "https://marintransit.gov/data/google_transit.zip",
   "feedQuality": {
     "status": "review",
-    "score": 95,
+    "score": 93,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
@@ -68,9 +68,9 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 118,
+      "featureCount": 110,
       "feedExpiry": "20270110",
-      "routeCount": 20,
+      "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
@@ -83,7 +83,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "0591a9859b84b561",
+  "lastServiceWeek": "6a30706f64d03a3d",
   "feedObtainedAt": "20261020",
   "lastFeedStart": "20260412",
   "lastRawArchiveKey": "20270109-6190d89f9e601601",
@@ -96,5 +96,7 @@
   },
   "lastTimetableKey": "a2f8354e6966e333",
   "timetableChangedAt": "20261020",
-  "lastProcessConfigKey": "efd83d26bdf966b3"
+  "lastProcessConfigKey": "efd83d26bdf966b3",
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

@@ -318,6 +318,16 @@ export function piecesByTripsEnabled(envValue: string | undefined): boolean {
 }
 
 /**
+ * CIV-6370 phase 2: the storage switch ATLAS_AGENCY_REUSE=1, exactly (build-pmtiles reads the env; the publish job takes it
+ * from the repo variable). On, a release uploads only the agencies whose files changed and names the release holding each
+ * other one in its manifest's agencyReuse (pipeline/agencyReusePlan.ts). Off (unset), every agency file is uploaded as
+ * before. Nothing anyone sees changes either way; a dry run measures the plan with it off.
+ */
+export function agencyReuseEnabled(envValue: string | undefined): boolean {
+  return envValue === '1';
+}
+
+/**
  * CIV-4537 (Ryan, 2026-12-09, picked 1: "A trip that runs alone on its pattern but serves exactly the stops of the route's
  * regular pattern, in order, picking up and dropping off at each, counts as one more trip of that pattern."): such a trip folds
  * into that pattern and counts as one of its trips (Kingston 602's 6:50 AM). A fold never removes or moves a trip and never

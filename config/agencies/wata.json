@@ -24,10 +24,10 @@
     "Newport News, Virginia",
     "Hampton, Virginia"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270114",
+  "expiredFeedCheckExpiry": "20270121",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -45,10 +45,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -62,5 +63,8 @@
   "lastFeedContentKey": "5d9ac86a80cfd53f",
   "lastTimetableKey": "9c897fb601ae9747",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "bff37c8e5dca79f3"
+  "lastProcessConfigKey": "bff37c8e5dca79f3",
+  "refusedFeedSha256": "314ff466103580d3b14d03b5032e92e258aeb32f626918f14520de13d5d106f8",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "f3d762f1a2123289"
 }

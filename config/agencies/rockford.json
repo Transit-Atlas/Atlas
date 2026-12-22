@@ -29,8 +29,8 @@
     "Machesney Park, Illinois",
     "Cherry Valley, Illinois"
   ],
-  "lastFeedCheckAt": "20261215",
-  "expiredFeedCheckCount": 11,
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 12,
   "expiredFeedCheckSince": "20261010",
   "expiredFeedCheckExpiry": "20261010",
   "timezone": "America/Chicago",
@@ -38,8 +38,8 @@
   "lastFeedSourceUrl": "https://rmtd.org/rmtdgtfs/GTFS_FILES.zip",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20261010)",
-  "feedRefreshErrorAt": "20261215",
-  "feedRefreshRetryCount": 11,
+  "feedRefreshErrorAt": "20261221",
+  "feedRefreshRetryCount": 12,
   "lastPeekedExpiry": "20261010",
   "feedQuality": {
     "status": "degraded",
@@ -60,7 +60,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastFeedStart": "20260705",
   "lastTimetableKey": "373a0edbe07d5e1d",
