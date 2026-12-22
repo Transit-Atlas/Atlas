@@ -64,6 +64,8 @@ export interface CardSharedRow {
   unevenTop?: number;
   /** CIV-5368: the shorter end where the stretch's trips come unevenly; the row reads "about unevenLow–headway min". */
   unevenLow?: number;
+  /** CIV-6758: the frequency filter dims the row, as it dims a destination row: the map draws none of the stretch. */
+  dimmed?: true;
   hover: HoveredBranch;
 }
 

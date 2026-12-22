@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtStampOf, configMismatches } from './check-built-release-config';
+import { builtStampOf, configMismatches, fetchProblem } from './check-built-release-config';
 
 describe('publish-built-release config check (CIV-5946)', () => {
   it('reads the builtFrom stamp at the head of an agency file, and none from an older file', () => {
@@ -19,5 +19,17 @@ describe('publish-built-release config check (CIV-5946)', () => {
     // The refresh's config pull request (#2399).
     const refreshed: Record<string, string | null> = { 'cata-state-college': '326b7a22552d8838', ttc: null, 'butler-county-rta': 'aaaa' };
     expect(configMismatches(stamps, s => refreshed[s] ?? null)).toEqual([]);
+  });
+});
+
+describe('the config check refuses when it read nothing (CIV-6659)', () => {
+  it('fails when every fetch 404s (wrong release id or R2_PUBLIC_URL), and on any non-404 failure', () => {
+    expect(fetchProblem(0, new Map([['ttc', '404'], ['go', '404']]))).toMatch(/no agency file/);
+    expect(fetchProblem(40, new Map([['ttc', '403']]))).toMatch(/ttc: 403/);
+    expect(fetchProblem(40, new Map([['ttc', 'fetch failed']]))).toMatch(/couldn't be read/);
+  });
+  it('passes when files were read and the rest are simply not in the release', () => {
+    expect(fetchProblem(40, new Map([['hidden-agency', '404']]))).toBeNull();
+    expect(fetchProblem(40, new Map())).toBeNull();
   });
 });
