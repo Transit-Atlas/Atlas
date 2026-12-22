@@ -95,6 +95,18 @@ export function sharedStopIdsForBranches(branches: ShapeProperties[]): string[] 
   return sharedStopIds(branches.filter(d => !isLimitedBranch(d)));
 }
 
+/**
+ * #1622: the stops every real, non-limited branch serves, in the first branch's order: the stretch all of them run together.
+ * sharedStopIdsForBranches keeps any stop two branches share, so with three branches it ran on along the two that stay
+ * together (TransLink Expo Line eastbound: Waterfront to Braid, though King George leaves the line at Columbia).
+ */
+export function stopIdsEveryBranchServes(branches: ShapeProperties[]): string[] {
+  const withStops = branches.filter(d => !isLimitedBranch(d) && (d.stopOrder?.length ?? 0) >= 2);
+  if (withStops.length < 2) return [];
+  const sets = withStops.map(d => new Set(d.stopOrder));
+  return [...new Set(withStops[0].stopOrder)].filter(id => sets.every(set => set.has(id)));
+}
+
 // CIV-4879: medianHeadway lives in segmentStats beside the one median, so effectiveHeadway can read it without an import cycle.
 export { medianHeadway } from './segmentStats';
 
