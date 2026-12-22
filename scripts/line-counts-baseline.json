@@ -863,7 +863,7 @@
     "src/apps/Interval.tsx": 535,
     "src/apps/ResearchPage.tsx": 46,
     "src/apps/history/HistoryAgencyPanel.tsx": 181,
-    "src/apps/history/HistoryChooserPanel.tsx": 83,
+    "src/apps/history/HistoryChooserPanel.tsx": 76,
     "src/apps/history/HistoryScrubber.tsx": 38,
     "src/apps/history/RouteHistoryCard.tsx": 200,
     "src/apps/history/RouteHistoryChart.tsx": 187,
