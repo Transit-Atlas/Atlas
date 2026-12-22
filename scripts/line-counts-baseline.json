@@ -347,7 +347,7 @@
     "pipeline/transforms/wvu-prt-line.ts": 108,
     "pipeline/transforms/wvu-prt-shapes.ts": 44,
     "pipeline/transit-calendar.ts": 483,
-    "pipeline/transit-corridors.ts": 126,
+    "pipeline/transit-corridors.ts": 121,
     "pipeline/transit-logic.ts": 15,
     "pipeline/transit-phase1.ts": 365,
     "pipeline/transit-phase2.ts": 540,

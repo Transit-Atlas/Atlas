@@ -164,7 +164,8 @@ describe('the folded copies are gone from their files', () => {
     expect(src).not.toMatch(/refresh_token/);
   });
 
-  it.each(['trip-duration.ts', 'preprocess/merge-terminal-bays.ts', 'transforms/wvu-prt-line.ts', 'transforms/interpolate-untimed-stops.ts'])('%s reads the shared stopTimesByTripId', file => {
-    expect(source(file)).toMatch(/from '(?:\.\.?\/)+stopTimesByTripId\.js'/);
+  // CIV-6515: trip-duration moved on to the stop_times view, the next shared source (CIV-6497); still no local group-by.
+  it.each(['trip-duration.ts', 'preprocess/merge-terminal-bays.ts', 'transforms/wvu-prt-line.ts', 'transforms/interpolate-untimed-stops.ts'])('%s reads the shared stopTimesByTripId or the stop_times view', file => {
+    expect(source(file)).toMatch(/from '(?:\.\.?\/)+(?:stopTimesByTripId|stopTimesView)\.js'/);
   });
 });
