@@ -162,7 +162,10 @@ describe('peakIndex (CIV-5782)', () => {
 });
 
 // CIV-4928 (Questions, on the MCP tools scatter: the dots had no names): each dot's name goes beside it, never on another.
-import { placeDotLabels, popupPlace, scatterLayout } from '../ScatterPlot';
+import { nameRect, placeDotLabels, popupPlace, scatterLayout } from '../ScatterPlot';
+// Build stats' chats on Dec 22 (total and output tokens, millions).
+const CHATS: [string, number, number][] = [['main checkout', 12.58, 0.0379], ['Other Atlas MCP sessions', 4432, 8.846], ['data', 10915, 22.33], ['live', 8651, 15.66], ['manager', 17385, 29.35], ['questions', 2204, 6.45], ['strategy', 1855, 8.554], ['studio', 4147, 8.494], ['ux', 7145, 15.94], ['admin', 10135, 22.29], ['mcp', 5410, 12.38], ['editorial', 2667, 5.528], ['marketing', 892.3, 1.893], ['outreach', 618.2, 4.439], ['product', 122.3, 1.047], ['api', 816.8, 2.136], ['history', 13.64, 0.064], ['research', 1017, 2.576], ['testing', 67.48, 0.2911], ['demo', 0.4382, 0.005]];
+const CHAT_DOTS = CHATS.map(([label, x, y]) => ({ key: label, label, x: x * 1e6, y: y * 1e6, sentence: '' }));
 describe('Dot names beside the dots (CIV-4928)', () => {
   it('places names apart, on another side when the first is taken, and inside the plot', () => {
     const box = { left: 0, right: 400, top: 0, bottom: 300 };
@@ -200,22 +203,17 @@ describe('Dot names beside the dots (CIV-4928)', () => {
   });
   // CIV-6679: Build stats' chats on Dec 22 (total and output tokens, millions), as the page draws them on phones and wider.
   it('names all 20 Claude chats at phone widths', () => {
-    const chats: [string, number, number][] = [['main checkout', 12.58, 0.0379], ['Other Atlas MCP sessions', 4432, 8.846], ['data', 10915, 22.33], ['live', 8651, 15.66], ['manager', 17385, 29.35], ['questions', 2204, 6.45], ['strategy', 1855, 8.554], ['studio', 4147, 8.494], ['ux', 7145, 15.94], ['admin', 10135, 22.29], ['mcp', 5410, 12.38], ['editorial', 2667, 5.528], ['marketing', 892.3, 1.893], ['outreach', 618.2, 4.439], ['product', 122.3, 1.047], ['api', 816.8, 2.136], ['history', 13.64, 0.064], ['research', 1017, 2.576], ['testing', 67.48, 0.2911], ['demo', 0.4382, 0.005]];
-    const points = chats.map(([label, x, y]) => ({ key: label, label, x: x * 1e6, y: y * 1e6, sentence: '' }));
     for (const width of [280, 320, 335, 350, 358, 390, 700]) {
-      const { labels } = scatterLayout(points, { width, height: 280, xLog: true, labelDots: true });
-      expect([width, labels!.size]).toEqual([width, chats.length]);
+      const { labels } = scatterLayout(CHAT_DOTS, { width, height: 280, xLog: true, labelDots: true });
+      expect([width, labels!.size]).toEqual([width, CHAT_DOTS.length]);
     }
-    // And no dot's pop-up opens over its own name (CIV-4927), where the chart has room for both.
-    for (const width of [700, 1000]) {
-      const { px, py, labels } = scatterLayout(points, { width, height: 280, xLog: true, labelDots: true });
-      const covered = points.filter(p => {
-        const name = labels!.get(p.key)!, w = p.label.length * 6.6;
-        const { box } = popupPlace({ x: px(p.x), y: py(p.y), name, label: p.label, texts: [[p.label, 'Total 17.4B, Output 29.3M', '']], width, height: 280 });
-        const x = name.anchor === 'start' ? name.x : name.anchor === 'end' ? name.x - w : name.x - w / 2;
-        return box.x1 < x + w && x < box.x2 && box.y1 < name.y && name.y - 11 < box.y2;
-      });
-      expect([width, covered.map(p => p.key)]).toEqual([width, []]);
+  });
+  it('opens each chat\'s pop-up clear of the axis numbers and its own name (CIV-4927, CIV-6747)', () => {
+    for (const width of [280, 320, 358, 700, 1000]) {
+      const { px, py, labels } = scatterLayout(CHAT_DOTS, { width, height: 280, xLog: true, labelDots: true });
+      const boxOf = (p: typeof CHAT_DOTS[number]) => popupPlace({ x: px(p.x), y: py(p.y), names: [nameRect(p.label, labels!.get(p.key)!)], texts: [[p.label, 'Total 17.4B, Output 29.3M', '']], width, height: 280 }).box;
+      expect([width, CHAT_DOTS.filter(p => boxOf(p).y2 > 280 - 34).map(p => p.key)]).toEqual([width, []]);
+      expect([width, CHAT_DOTS.filter(p => { const b = boxOf(p), n = nameRect(p.label, labels!.get(p.key)!); return b.x1 < n.x2 && n.x1 < b.x2 && b.y1 < n.y2 && n.y1 < b.y2; }).map(p => p.key)]).toEqual([width, []]);
     }
   });
   it('names all 10 dots of a tight cluster like the MCP tools plot, none by a line through another dot', () => {

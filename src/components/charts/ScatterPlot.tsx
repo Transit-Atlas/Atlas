@@ -59,7 +59,6 @@ interface LabelBox { left: number; right: number; top: number; bottom: number }
 /** One try at placeDotLabels, naming the dots in the order given; `finer` divides the search's steps, and above 1 a
  *  name further out may also sit centred over or under its line's end. */
 function placeInOrder(dots: readonly LabelDot[], order: readonly LabelDot[], box: LabelBox, finer = 1) {
-  type Rect = { x1: number; y1: number; x2: number; y2: number };
   const hit = (a: Rect, b: Rect) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
   // A leader line may not pass another dot (it would look like that dot's name).
   const nearSegment = (px: number, py: number, x1: number, y1: number, x2: number, y2: number) => {
@@ -162,42 +161,47 @@ export function scatterLayout(points: readonly ScatterPoint[], { width, height, 
 
 /** CIV-4927: the popup's width, so it can open on the dot's left where the right side has no room. */
 const POPUP_W = 224;
-/** A dot this close to the axis has its popup stand on the axis line instead of level with the dot. */
-const POPUP_NEAR_AXIS = 48;
 /** How far the popup sits from the dot's centre, clear of the dot and its halo. */
 const POPUP_GAP = 14;
 
-type PopupSide = 'right' | 'left' | 'under' | 'over';
 type PlacedName = { x: number; y: number; anchor: 'start' | 'end' | 'middle' };
+type Rect = { x1: number; x2: number; y1: number; y2: number };
+const overlaps = (a: Rect, b: Rect) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+
+/** The room a dot's name takes, as drawn. */
+export function nameRect(label: string, at: PlacedName): Rect {
+  const w = label.length * LABEL_CHAR_W;
+  const x1 = at.anchor === 'start' ? at.x : at.anchor === 'end' ? at.x - w : at.x - w / 2;
+  return { x1, x2: x1 + w, y1: at.y - LABEL_H + 3, y2: at.y + 3 };
+}
 
 /**
- * Where a dot's popup opens: beside it, away from its name, else under or over it (CIV-6679: no room on either side on a
- * phone). The first place that fits and covers neither the dot's own name nor the axis numbers wins (CIV-6747, CIV-4927).
+ * Where a dot's popup opens (CIV-4927, CIV-6679, CIV-6747): inside the chart's width, off the dot, clear of the axis numbers
+ * first and of the names of the dots it is about second, and otherwise as near the dot as it can be,
+ * beside it rather than over or under it.
  */
-export function popupPlace({ x, y, name, label, texts, width, height }: { x: number; y: number; name?: PlacedName; label: string; texts: readonly (readonly string[])[]; width: number; height: number }) {
+export function popupPlace({ x, y, names, texts, width, height }: { x: number; y: number; names: readonly Rect[]; texts: readonly (readonly string[])[]; width: number; height: number }) {
   const lines = (t: string) => Math.ceil((t.length * LABEL_CHAR_W) / (POPUP_W - 24));
-  // Its height, from its text: 16px lines, 8px between dots and around the text.
-  const tall = 8 + texts.reduce((h, [who, says, note]) => h + 8 + 16 * (lines(`${who} ${says}`) + lines(note)), 0);
+  // Its size, from its text: 16px lines, 8px between dots and around the text.
+  const tall = 10 + texts.reduce((h, [who, says, note]) => h + 8 + 16 * (lines(`${who} ${says}`) + lines(note)), 0);
+  const w = Math.min(POPUP_W, width);
   const axis = height - PAD.bottom;
-  // CIV-6747: beside a low dot it stands on the axis line, so the axis numbers stay readable.
-  const nearAxis = y > axis - POPUP_NEAR_AXIS;
-  const beside = nearAxis ? { y1: axis - tall, y2: axis } : { y1: y - tall / 2, y2: y + tall / 2 };
-  const middle = Math.max(0, Math.min(x - POPUP_W / 2, width - POPUP_W));
-  const box: Record<PopupSide, { x1: number; x2: number; y1: number; y2: number }> = {
-    right: { x1: x + POPUP_GAP, x2: x + POPUP_GAP + POPUP_W, ...beside },
-    left: { x1: x - POPUP_GAP - POPUP_W, x2: x - POPUP_GAP, ...beside },
-    under: { x1: middle, x2: middle + POPUP_W, y1: y + POPUP_GAP, y2: y + POPUP_GAP + tall },
-    over: { x1: middle, x2: middle + POPUP_W, y1: y - POPUP_GAP - tall, y2: y - POPUP_GAP },
-  };
-  const w = label.length * LABEL_CHAR_W;
-  const nameX = !name ? 0 : name.anchor === 'start' ? name.x : name.anchor === 'end' ? name.x - w : name.x - w / 2;
-  const onName = (b: typeof box.right) => !!name && b.x1 < nameX + w && nameX < b.x2 && b.y1 < name.y + 3 && name.y - LABEL_H + 3 < b.y2;
-  const fits = (b: typeof box.right) => b.x1 >= 0 && b.x2 <= width;
-  const order: PopupSide[] = [...(name?.anchor === 'end' ? ['right', 'left'] as const : ['left', 'right'] as const), ...(y > height / 2 ? ['over', 'under'] as const : ['under', 'over'] as const)];
-  const side = order.find(s => fits(box[s]) && !onName(box[s]) && box[s].y2 <= axis) ?? order.find(s => fits(box[s]) && !onName(box[s])) ?? order.find(s => fits(box[s])) ?? order[2];
-  const across = side === 'left' ? { right: width - x + POPUP_GAP } : side === 'right' ? { left: x + POPUP_GAP } : { left: middle };
-  const down = side === 'under' ? { top: y + POPUP_GAP } : side === 'over' ? { bottom: height - y + POPUP_GAP } : nearAxis ? { bottom: PAD.bottom } : { top: y, transform: 'translateY(-50%)' };
-  return { side, box: box[side], across, down };
+  const lefts = [x + POPUP_GAP, x - POPUP_GAP - w, Math.max(0, Math.min(x - w / 2, width - w)), ...names.flatMap(n => [n.x2 + 6, n.x1 - 6 - w]), 0, width - w];
+  const tops = [y - tall / 2, axis - tall, y + POPUP_GAP, y - POPUP_GAP - tall, ...names.flatMap(n => [n.y2 + 4, n.y1 - 4 - tall])];
+  const dot = { x1: x - 7, x2: x + 7, y1: y - 7, y2: y + 7 };
+  let best = { box: { x1: 0, x2: w, y1: y + POPUP_GAP, y2: y + POPUP_GAP + tall }, cost: Infinity };
+  for (const x1 of lefts) for (const y1 of tops) {
+    const box = { x1, x2: x1 + w, y1, y2: y1 + tall };
+    if (x1 < 0 || box.x2 > width || overlaps(box, dot)) continue;
+    const away = Math.hypot(Math.max(x1 - x, 0, x - box.x2), Math.max(y1 - y, 0, y - box.y2));
+    const cost = (box.y2 > axis ? 10_000 + box.y2 - axis : 0) + (x1 < PAD.left ? 200 : 0) + 1000 * names.filter(n => overlaps(box, n)).length + Math.max(0, -y1) + away + (box.x1 >= x || box.x2 <= x ? 0 : 20);
+    if (cost < best.cost) best = { box, cost };
+  }
+  const { box } = best;
+  // Tied by the edge nearest the dot, so a popup smaller than its estimate still sits beside it.
+  const across = box.x2 <= x ? { right: width - box.x2 } : { left: box.x1 };
+  const down = box.y1 === y - tall / 2 ? { top: y, transform: 'translateY(-50%)' } : box.y2 <= y || box.y2 === axis ? { bottom: height - box.y2 } : { top: box.y1 };
+  return { box, across, down };
 }
 
 export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, formatXEnd, height = 280, xMin, yMin, labelDots = false, xLog = false }: {
@@ -283,7 +287,8 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
         {shown && width > 0 && (() => {
           const x = px(shown.x), y = py(shown.y);
           const here = [shown, ...points.filter(p => p.key !== shown.key && Math.hypot(px(p.x) - x, py(p.y) - y) < OVERLAP_PX)];
-          const { across, down } = popupPlace({ x, y, name: labels?.get(shown.key), label: shown.label, texts: here.map(p => [p.label, p.sentence, p.note ?? '']), width, height });
+          const names = here.flatMap(p => { const at = labels?.get(p.key); return at ? [nameRect(p.label, at)] : []; });
+          const { across, down } = popupPlace({ x, y, names, texts: here.map(p => [p.label, p.sentence, p.note ?? '']), width, height });
           return (
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none ${CURSOR_ARROW} px-3 py-2 ${CHART_TEXT}`}
               style={{ width: 'max-content', maxWidth: POPUP_W, ...down, ...across }}>
