@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1267 config exceptions across 415 agencies (262 with reason, link and date); 39 in code.
+1266 config exceptions across 415 agencies (262 with reason, link and date); 39 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -22,7 +22,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
-| Correction notice on cards | `correctionNotices` | 11 | 11 | 2 | 2 | 2 |
+| Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
 | Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
@@ -1187,7 +1187,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | cata-state-college | type excludedNonRevenueTrips | — | — | — |
 | edmonton | type excludedNonRevenueTrips | — | — | — |
 | fairfax | type excludedNonRevenueTrips | — | — | — |
-| kingston | type excludedNonRevenueTrips | — | — | — |
 | norta | type excludedNonRevenueTrips | Routes 47 and 48 run Not in Service trips; Atlas leaves them out and the card says so. | #2291 | 2026-12-07 |
 | saskatoon | type excludedNonRevenueTrips | — | — | — |
 | timmins | type excludedNonRevenueTrips | — | — | — |
