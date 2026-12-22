@@ -10,6 +10,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A route card's Shared stretch row dims when it misses the frequency filter**: it stayed at full strength while the destinations under it dimmed.
 - **Kingston 2 shows its buses to the VIA station again**: its schedule heads them "Not In Service", so Atlas dropped that whole direction as garage runs, though their stops are signed "Train Station".
 - **The MCP counts a stop once when the feed also lists it as its own station**: Lowell's Middlesex Plaza was said to be 4 stops, and is 2; its bus times were already right.
+- **The "% match" figure leaves out routes the map has hidden as irregular**: a few hidden routes were still counted (Space Coast 25 in the weekday AM peak: 60% where half the routes were drawn).
 - **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
 - **An agency's unchanged holiday timetable no longer stops the map's update**: routes that run only in the holiday week were counted as normal service lost.
 - **A four-week timetable that crosses the March clock change is read as four weeks**: it came out an hour short, so the map could pass over it for an older timetable.
