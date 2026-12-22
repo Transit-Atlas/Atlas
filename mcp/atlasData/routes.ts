@@ -1,5 +1,6 @@
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
 import { routeName as mapRouteName } from '../routeName';
+import { rowFullFirsts } from '../../shared/timetable';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
 import { edgeWaitBit } from '../../shared/rules/frequency';
@@ -129,7 +130,15 @@ export function summarize(r: RouteRows): RouteSummary {
     bounds: runs ? { first: runs.first ?? (runs.hours.length ? runs.hours[0] * 60 : null), last: runs.last ?? (runs.hours.length ? runs.hours[runs.hours.length - 1] * 60 + 59 : null) } : null,
 
     night: nightGradeOf(r.rows),
+    ...hourOnlyFullFirsts(r, runs),
   };
+}
+
+/** CIV-6783: RouteSummary.fullFirsts, where the rows give the day's first trip only by the hour and every direction has a full-route bus. */
+function hourOnlyFullFirsts(r: RouteRows, runs: { first?: number } | null | undefined): Pick<RouteSummary, 'fullFirsts'> {
+  const firsts = runs && runs.first == null ? rowFullFirsts(r.rows as never) : null;
+  const known = [...firsts ?? []].filter((e): e is [number, number] => e[1] != null);
+  return firsts && known.length === firsts.size ? { fullFirsts: known } : {};
 }
 
 /** Each route on a day as a summary: read ready-made where the store has them, else made from its rows. */

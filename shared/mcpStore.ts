@@ -65,6 +65,8 @@ export interface RouteSummary {
   bounds: { first: number | null; last: number | null } | null;
   /** The Night Service page's grade for the route (shared/nightService.ts): every 30, 60 or 90 min or better from 2 to 5 AM, null when it doesn't run through the night. Absent in files built before CIV-2080. */
   night?: NightServiceFrequency | null;
+  /** CIV-6783: each direction's first full-route bus, [direction, minutes], given only where the span's first is said by the hour. Absent in files built before it. */
+  fullFirsts?: Array<[direction: number, minutes: number]>;
 }
 
 /** One agency in the ranking list: what the size and kind filters read, without its routes. */

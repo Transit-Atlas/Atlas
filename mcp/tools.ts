@@ -10,6 +10,7 @@ import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { timeRange } from '../shared/timeText';
 import * as data from './atlasData';
+import { rowFullFirsts } from '../shared/timetable';
 import { cardPeriodFor, directionSpansFor } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
 import { headwayEvery, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
@@ -381,7 +382,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       combinedReading: trips.combinedReading,
     };
     // The exact first trip service gives below (not "during the 5 AM hour"), for the Overnight words (Atlas-Internal#1581).
-    const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null));
+    const fullFirsts = allNight ? null : await trips.routeFullFirsts(a.slug, found.routeIds, dayType, rowFullFirsts(r.rows as never)).catch(() => null);
+    const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null), fullFirsts?.byDirection);
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await routeServiceSpan(a.slug, found, dayType)), tripStarts = allNight ? null : await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
@@ -409,7 +411,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       runsAllNight: allNight,
       // CIV-4985: breaks read from the rows now, not the release's prebuilt summary, so a fix to them ships with the MCP.
       // Atlas-Internal#1653 (CIV-5380): the line's first is never later than a direction's own first (GO Barrie, Saturday).
-      service: allNight ? await data.allNightServiceOf(a, found) : data.withDirectionFirsts(await routeServiceSpan(a.slug, { ...found, span: found.span && { ...found.span, breaks: data.serviceSpan(r)?.breaks ?? [] } }, dayType), directionSpans),
+      service: allNight ? await data.allNightServiceOf(a, found) : data.withDirectionFirsts(await routeServiceSpan(a.slug, { ...found, span: found.span && { ...found.span, breaks: data.serviceSpan(r)?.breaks ?? [] } }, dayType), directionSpans, fullFirsts?.line),
       branches: await data.branchesOf(a, dayType, r),
       branchesNote: MCP_ANSWER_NOTES.branches,
       ...(args.stops === true ? { stops: await data.stopsInOrderOf(a, dayType, r), stopsNote: MCP_ANSWER_NOTES.stopsInOrder } : {}),

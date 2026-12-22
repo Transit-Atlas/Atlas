@@ -277,6 +277,48 @@ export function dayFirstAfterNightTail(list: readonly number[]): number | null {
   return null;
 }
 
+/**
+ * CIV-6783: a trip this many stops shorter than its direction's full-route bus is still a normal trip (one terminal more or
+ * less: TTC 21's Sunday trips call at 44 or 45 stops); any shorter is a short trip.
+ */
+const TERMINAL_STOP_SLACK = 1;
+
+/** Each direction's first full-route bus as its rows have it (fullTripFirst, CIV-4165), null where a row has none in the day window; null when any row lacks the field. */
+export function rowFullFirsts(rows: ReadonlyArray<{ directionId?: unknown; fullTripFirst?: number | null }>): Map<number, number | null> | null {
+  const out = new Map<number, number | null>();
+  for (const row of rows) {
+    if (row.fullTripFirst === undefined) return null;
+    const dir = Number(row.directionId ?? 0), had = out.get(dir);
+    out.set(dir, had === null || row.fullTripFirst === null ? null : Math.min(had ?? row.fullTripFirst, row.fullTripFirst));
+  }
+  return out.size ? out : null;
+}
+
+/** The first full-route bus of the whole line and of each direction, where the timetable bears it out. */
+export interface FullRouteFirsts { line: number | null; byDirection: ReadonlyMap<number, number> }
+
+/**
+ * CIV-6783 (Atlas-Internal#2013): the first bus that runs a route's whole line, where the day opens with short trips (Decatur
+ * 52: 33 stops at 5:45 AM, then the 48-stop line from 6:15). The rows give each direction's first full-route bus but can't say
+ * what the earlier trips are, so the timetable checks: a time is given only where every earlier trip is short. MBTA 60's rows
+ * say 12:30 PM after a morning of normal trips, so it gets none. None either without trip directions, or with no trip then.
+ */
+export function fullRouteFirstsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: Iterable<string>, day: DayType, firsts: ReadonlyMap<number, number | null> | null): FullRouteFirsts {
+  const dirs = t.tripDirections;
+  const byDirection = new Map<number, number>();
+  if (!firsts || !dirs || dirs.length !== t.trips.length) return { line: null, byDirection };
+  const want = new Set(routeIds);
+  const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
+  const own = t.trips.flatMap(([route, , mask, visits, start], i) => (start != null && routes.has(route) && mask & DAY_BIT[day] ? [{ dir: dirs[i], visits, start }] : []));
+  const fullVisits = new Map([...firsts].map(([dir, at]) => [dir, Math.max(0, ...own.filter(x => x.dir === dir && x.start === at).map(x => x.visits))]));
+  const isShort = (x: { dir: number; visits: number }) => x.visits < (fullVisits.get(x.dir) ?? 0) - TERMINAL_STOP_SLACK;
+  for (const [dir, at] of firsts) if (at != null && fullVisits.get(dir)! > 0 && own.every(x => x.dir !== dir || x.start >= at || isShort(x))) byDirection.set(dir, at);
+  const times = [...firsts.values()];
+  const first = times.every(at => at != null) ? Math.min(...(times as number[])) : null;
+  const line = first != null && [...fullVisits.values()].every(n => n > 0) && own.every(x => x.start >= first || isShort(x)) ? first : null;
+  return { line, byDirection };
+}
+
 /** CIV-3557: a leg a reported feed problem names: [trip, from position, to position, minutes allowed, km]. */
 export type FlaggedLeg = [trip: number, from: number, to: number, minutes?: number, km?: number];
 

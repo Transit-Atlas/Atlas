@@ -55,12 +55,19 @@ export function withTimetableFirst<S extends { first: string | null }>(span: S |
   return { ...span, first: serviceClock(first) };
 }
 
+/** CIV-6783: a span said by the hour with its first full-route bus (fullRouteFirstsOf) in place of the hour; null where it has none, or the span has an exact first. */
+export function withFullRouteFirst<S extends { first: string | null }>(span: S | null, fullFirst: number | null | undefined): S | null {
+  return span?.first?.startsWith(DURING_HOUR) && fullFirst != null ? { ...span, first: serviceClock(fullFirst) } : null;
+}
+
 /**
  * Atlas-Internal#1653 (CIV-5380): a line's first trip from its directions' own firsts (directionSpansFor), where one is earlier:
  * GO Barrie on a Saturday read "first 3:17 PM", a time at a stop along the line, beside its southbound's 2:05 PM from Allandale
  * Waterfront. An hour-only first ("during the 3 PM hour") is replaced by a direction's exact first before that hour ends.
+ * CIV-6783: a line read at its first full-route bus (`fullLine`) keeps it: an earlier direction first is then a short trip (TTC 154, Sunday).
  */
-export function withDirectionFirsts<S extends { first: string | null }>(span: S | null, directions: ReadonlyArray<{ first: string | null }>): S | null {
+export function withDirectionFirsts<S extends { first: string | null }>(span: S | null, directions: ReadonlyArray<{ first: string | null }>, fullLine?: number | null): S | null {
+  if (span && fullLine != null && span.first === serviceClock(fullLine)) return span;
   const exact = directions.map(d => exactFirstMinutes(d)).filter((t): t is number => t != null);
   if (!span || !exact.length) return span;
   const earliest = Math.min(...exact);
