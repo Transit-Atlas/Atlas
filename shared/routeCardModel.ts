@@ -86,12 +86,18 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     .sort((a, b) => b.realTier.length - a.realTier.length)[0];
   const activeRangeDirections = sparklineSourceDirections(directions, primaryMultiBranch?.realTier);
 
-  const allLackHeadsigns = directionGroups.every(g => g.realTier.every(d => !d.headsign));
+  const noHeadsignInTier = directionGroups.every(g => g.realTier.every(d => !d.headsign));
   const groupHeadway = (g: RouteCardDirectionGroup) => g.realTier[0]
     ? buildRouteServiceSummary(g.realTier[0]).branch.value
     : null;
-  const collapseGroups = allLackHeadsigns && directionGroups.length > 1 &&
+  const wouldCollapse = noHeadsignInTier && directionGroups.length > 1 &&
     directionGroups.every(g => groupHeadway(g) === groupHeadway(directionGroups[0]));
+  // CIV-6773: directions with no row at a regular frequency pass that test with destinations of their own, and folding them left one
+  // direction's trips on no row (Comox Valley 14 weekday midday: Union Bay's 10:44 AM trip). Each that runs in the period is listed.
+  const runningGroups = wouldCollapse ? directionGroups.map(g => ({ g, rows: runningRowsOf(g, directions, period) })).filter(x => x.rows.length > 0) : [];
+  const listedGroups = runningGroups.some(x => x.rows.some(d => d.headsign?.trim())) ? runningGroups.map(x => x.g) : null;
+  const collapseGroups = wouldCollapse && !listedGroups;
+  const allLackHeadsigns = noHeadsignInTier && !listedGroups;
   // The filter has no value and the route does not run in this period: no rows, no numbers, no "limited" (the map draws nothing).
   // #1277: a period the route only runs part of (TTC 110 Sunday AM, from 7:52 AM) still runs where a row reads its start or
   // end ("every 30 min from 7:53 AM", rowReadsPeriodEdge): the card shows those rows, and only those (no "limited" beside
@@ -112,7 +118,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     .map(group => [group.dirId, group] as const) : []);
   const partPeriodGroups = directionGroups.flatMap(group => tripsOnly.get(group.dirId) ?? wordedGroups.filter(w => w.dirId === group.dirId));
   const doesNotRun = noFilterValue && partPeriodGroups.length === 0;
-  const displayGroups = doesNotRun ? [] : partPeriodGroups.length > 0 ? partPeriodGroups : collapseGroups ? [directionGroups[0]] : directionGroups;
+  const displayGroups = doesNotRun ? [] : partPeriodGroups.length > 0 ? partPeriodGroups : collapseGroups ? [directionGroups[0]] : listedGroups ?? directionGroups;
   const needsNumbered = allLackHeadsigns && !collapseGroups && directionGroups.length > 1;
   const showDirectionSections = shouldShowDirectionSections(displayGroups);
   // A destination's name under its direction, the same in the rows and the issue report.

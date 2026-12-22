@@ -3,8 +3,11 @@ import { cardLinesFor, cardModelFor } from '../../mcp/atlasData/cardLines';
 import type { ShapeProperties } from '../cardTypes';
 import { TIME_PERIODS, type PeriodKey } from '../config';
 import { noServiceInPeriodText } from '../noticeCopy';
+import { buildDirectionGroups } from '../routeCardDirectionGroups';
 import { routeCardNotices } from '../routeCardNotices';
+import { buildRouteCardModel } from '../routeCardRows';
 import { departuresInPeriodClockHours } from '../routeRuns';
+import comox14 from './fixtures/comox-14-weekday-6773.json';
 import routes from './fixtures/running-direction-6218.json';
 
 /** CIV-6218 (#1883): a direction with a trip in the part of the day is on the card and never reads "No trips". Real weekday rows, release-mxp2f3yr. */
@@ -22,6 +25,17 @@ describe('a running direction stays on the route card', () => {
     expect(lines(rowsOf('cta X9'), 'midday').flat()).toEqual([
       'to Ashland & 95th Street Terminal: every 10 min until 11:24 AM', 'to Irving Park & Fremont: 11 trips from 9–10 AM and 1–3 PM']);
     expect(lines(rowsOf('ttc 99'), 'pmPeak').flat()).toEqual(['Arrow Rd: 8 trips from 3–4 PM and 5–7 PM', 'to Jane: every 14 min from 5:11 PM']);
+  });
+
+  // CIV-6773: neither way has a regular frequency, so the card folded them into the first and left the other's trips out.
+  it('Comox Valley 14: two ways with only a few trips each are both listed, and only where they run', () => {
+    const directions = comox14 as unknown as ShapeProperties[];
+    const card = (period: PeriodKey) => buildRouteCardModel({
+      directions, routeShortName: '14', routeLongName: null, directionGroups: buildDirectionGroups({ directions, routeShortName: '14', routeLongName: null }, period),
+      period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    }).groups.flatMap(g => g.rows.map(r => plain(`${r.label}: ${r.display(null).limitedLabel}`)));
+    expect(card('midday')).toEqual(['to Downtown: 2 trips from 9–10 AM and 11 AM–12 PM', 'to Union Bay: 1 trip from 10–11 AM']);
+    expect(card('amPeak')).toEqual(['to Union Bay: 1 trip from 8–9 AM']);
   });
 
   it('OC Transpo 24 Saturday late: trips under another sign count in their direction, with no destination named', () => {

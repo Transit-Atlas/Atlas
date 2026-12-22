@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The route card lists each direction that runs at that time of day, and only those**: where neither direction had a regular frequency it showed one of them, sometimes the one with no trips then (AC Transit 22 left out Downtown Berkeley at midday).
+- **Routes that run one or two weekdays name the hours of their trips**: the card said only "Irregular", because the data left those trips out (Comox Valley 14), once the data is rebuilt.
 - **Routes that run only some weekdays read "Irregular" on agency pages and in route lists, not a blank**: the lists read them as not running at all (Comox Valley 14).
 - **The route card no longer says a route has no trips when it runs on some weekdays**: it now gives the hours of those trips, or "Irregular" where the hours aren't known (Comox Valley 14).
 - **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
