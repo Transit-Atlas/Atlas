@@ -30,6 +30,7 @@ import { routeReading } from '../shared/routeReading.js';
 import { readCardAtMapStop } from '../shared/routeCardMapStop.js';
 import { routeCardHourSeries } from '../src/utils/routeCardHourSeries.js';
 import type { ShapeProperties } from '../src/hooks/useIntervalStats.js';
+import { readStopTimes } from './stopTimesView.js';
 
 export type PeriodFigures = Partial<Record<PeriodKey, number | null>>;
 /** A drawn line as [lng, lat] pairs, rounded to ROUTE_LINE_DECIMALS. */
@@ -345,7 +346,7 @@ export async function readFeedSide(buf: Buffer, date: string | null, options: Pr
   // Each trip's departure from its first stop, for a route's first trip where the hours bar has none (#1582).
   const firstDeparture = new Map<string, number>();
   const seqOf = new Map<string, number>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     const seq = Number(st.stop_sequence), raw = gtfsTimeToMinutes(st.departure_time) ?? gtfsTimeToMinutes(st.arrival_time), t = raw == null ? null : Math.floor(raw);
     if (t == null || !Number.isFinite(seq)) continue;
     if (!seqOf.has(st.trip_id) || seq < seqOf.get(st.trip_id)!) { seqOf.set(st.trip_id, seq); firstDeparture.set(st.trip_id, t); }
