@@ -18,7 +18,9 @@
   "region": "New Mexico",
   "ntdId": "60215",
   "cities": [
-    "Los Alamos, New Mexico"
+    "Los Alamos, New Mexico",
+    "White Rock, New Mexico",
+    "Santa Fe, New Mexico"
   ],
   "timezone": "America/Denver",
   "lastFeedExpiry": "20261231",
@@ -41,9 +43,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",

@@ -11,11 +11,11 @@
   "feedUrl": "https://www.arcgis.com/sharing/rest/content/items/ef1ab495ed9348ed9d90e3e00ebd34f0/data",
   "lastFeedExpiry": "20280408",
   "lastFeedVersion": "6",
-  "lastRefreshedAt": "2026-12-13",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://moosejaw.ca",
   "timezone": "America/Regina",
   "lastRawArchiveKey": "20280408-4fbef0c90b3ba2a3",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280408",
@@ -42,12 +42,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedContentKey": "2e6f919af5fa5e90",
   "lastPeekedExpiry": "20280408",
   "lastFeedStart": "20260101",
-  "lastServiceWeek": "c3b09d0b8911695f",
+  "lastServiceWeek": "49c9a056fee76056",
   "feedObtainedAt": "20261212",
   "lastTimetableKey": "d1e5a8a28af5e069",
   "timetableChangedAt": "20261212",
@@ -60,5 +60,8 @@
       "issue": "CIV-6258",
       "date": "2026-12-16"
     }
-  }
+  },
+  "cities": [
+    "Moose Jaw, Saskatchewan"
+  ]
 }

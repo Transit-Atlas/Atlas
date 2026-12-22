@@ -19,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2286/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -40,7 +40,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20271231-66ace354c275776e",
   "lastFeedContentKey": "9f0cb74399f2ad73",
@@ -48,14 +48,26 @@
   "lastPeekedExpiry": "20271231",
   "lastFeedStart": "20260101",
   "lastFeedVersion": "20261119",
-  "lastRefreshedAt": "2026-11-27",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "34c6903fcc9f8e02",
+  "lastServiceWeek": "34777886a2c9a5c9",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "055293131848a05f",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "959c22128bfc8b56"
+  "lastProcessConfigKey": "959c22128bfc8b56",
+  "cities": [
+    "Hagerstown, Maryland",
+    "Robinwood, Maryland",
+    "Fountainhead-Orchard Hills, Maryland",
+    "Funkstown, Maryland",
+    "Halfway, Maryland",
+    "Maugansville, Maryland",
+    "Smithsburg, Maryland",
+    "Williamsport, Maryland",
+    "Frederick, Maryland"
+  ],
+  "historyWaiting": "holiday"
 }

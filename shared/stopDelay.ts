@@ -29,6 +29,8 @@ export interface RunDelays {
   date: string;
   directionId: number;
   tripId: string;
+  /** CIV-5823: the vehicle that ran it, for the lasting trip record only; no figure reads it. */
+  vehicleId?: string;
   /** In travel order. */
   stops: RunStopDelay[];
 }

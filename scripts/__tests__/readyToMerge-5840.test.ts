@@ -1,6 +1,6 @@
 /** CIV-5840: the ready-to-merge board's rules, on made-up branches and runs (no git, gh or Linear). */
 import { describe, expect, it } from 'vitest';
-import { type AsMergeRun, batchLines, branchCiv, branchSummary, buildRow, parseTrialMerge, runVerdict } from '../ops/readyToMerge';
+import { type AsMergeRun, batchLines, branchCiv, branchSummary, buildRow, parseLinearStatuses, parseTrialMerge, runVerdict } from '../ops/readyToMerge';
 
 const MAIN = 'a'.repeat(40), OLD_MAIN = 'b'.repeat(40), TIP = 'c'.repeat(40);
 const run = (over: Partial<AsMergeRun> = {}): AsMergeRun => ({ id: 1, url: 'https://x/runs/1', headSha: 'd'.repeat(40), conclusion: 'success', createdAt: '2026-12-14T10:00:00Z', ...over });
@@ -45,5 +45,25 @@ describe('ready-to-merge (CIV-5840)', () => {
     const a = buildRow({ ...base, branch: 'a/civ-2', check: { run: run({ createdAt: '2026-12-14T12:00:00Z' }), trial, verdict: 'pass' } });
     const b = buildRow({ ...base, branch: 'b/civ-3', check: { run: run({ createdAt: '2026-12-14T09:00:00Z' }), trial, verdict: 'pass' } });
     expect(batchLines([a, b]).map(l => l.split('|')[0])).toEqual(['b/civ-3', 'a/civ-2']);
+  });
+});
+
+describe('ready-to-merge holds every PASS when Linear was not read (CIV-6661)', () => {
+  const pass = { run: run(), trial, verdict: 'pass' as const };
+  const item = (id: string, state: string) => ({ identifier: id, state: { name: state }, inverseRelations: { nodes: [] } });
+  it('reads nothing from a failed, errored or empty reply, so no empty map passes for "nothing held"', () => {
+    expect(parseLinearStatuses(false, { data: { i0: item('CIV-1', 'Todo') } })).toBeNull();
+    expect(parseLinearStatuses(true, { errors: [{ message: 'Authentication required' }], data: null })).toBeNull();
+    expect(parseLinearStatuses(true, { errors: [{ message: 'rate limited' }] })).toBeNull();
+    expect(parseLinearStatuses(true, { data: { i0: null } })).toBeNull();
+    expect(parseLinearStatuses(true, null)).toBeNull();
+    expect(parseLinearStatuses(true, { data: { i0: item('CIV-1', 'Waiting on Ryan'), i1: null } })?.get('CIV-1')).toEqual({ status: 'Waiting on Ryan', blocked: false });
+  });
+  it('a PASS whose status is unknown is held, out of the batch, and says why', () => {
+    const row = buildRow({ ...base, check: pass, linearUnread: true });
+    expect(row.ready).toBe(false);
+    expect(row.note).toMatch(/Linear not read/);
+    expect(batchLines([row])).toEqual([]);
+    expect(buildRow({ ...base, check: pass, status: 'In Progress' }).ready).toBe(true);
   });
 });

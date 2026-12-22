@@ -1,4 +1,5 @@
 import type { GtfsData } from '../../types/gtfs.js';
+import { readStopTimes } from '../stopTimesView';
 
 /**
  * CTA Brown Line (#1525): the 2015-2019 feeds give every Brown Line trip direction 0 (Kimball, round the Loop and
@@ -16,7 +17,7 @@ import type { GtfsData } from '../../types/gtfs.js';
  */
 export function relabelCtaSameWayLoops(gtfs: GtfsData): { gtfs: GtfsData; relabelled: Record<string, number> } {
   const seqByTrip = new Map<string, Array<{ seq: number; stopId: string }>>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     let list = seqByTrip.get(st.trip_id);
     if (!list) { list = []; seqByTrip.set(st.trip_id, list); }
     list.push({ seq: Number(st.stop_sequence), stopId: st.stop_id });

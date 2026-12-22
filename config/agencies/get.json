@@ -13,11 +13,26 @@
   "lastFeedVersion": "20261214",
   "region": "California",
   "ntdId": "90004",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Bakersfield, California"
+    "Bakersfield, California",
+    "Oildale, California",
+    "East Niles, California",
+    "Potomac Park, California",
+    "Hillcrest, California",
+    "La Cresta, California",
+    "East Bakersfield, California",
+    "Greenfield, California",
+    "Greenacres, California",
+    "Rosedale, California",
+    "Cottonwood, California",
+    "Bakersfield Country Club, California",
+    "Casa Loma, California",
+    "Rexland Acres, California",
+    "Benton Park, California",
+    "Old Stine, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,19 +56,20 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "60e1ff3ecc886187",
+  "lastServiceWeek": "f813bcaf3fdfca17",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20260908",
   "lastTimetableKey": "89042f25fe3989b2",
   "timetableChangedAt": "20261214",
   "lastRawArchiveKey": "20271231-cff6edad3963555f",
   "lastFeedContentKey": "845f85396797d54d",
-  "lastProcessConfigKey": "e3d4254e4592d851"
+  "lastProcessConfigKey": "e3d4254e4592d851",
+  "historyWaiting": "holiday"
 }

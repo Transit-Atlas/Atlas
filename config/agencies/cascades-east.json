@@ -22,9 +22,17 @@
   "lastFeedVersion": "20260917",
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "Bend, Oregon"
+    "Bend, Oregon",
+    "Warm Springs, Oregon",
+    "Redmond, Oregon",
+    "Madras, Oregon",
+    "Sisters, Oregon",
+    "La Pine, Oregon",
+    "Prineville, Oregon",
+    "Culver, Oregon",
+    "Metolius, Oregon"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -52,7 +60,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "held",
   "feedRefreshError": null,
@@ -65,7 +74,7 @@
   "lastFeedContentKey": "e0ec3b18b2adf513",
   "lastTimetableKey": "4bf6e9fe4c21bd6c",
   "timetableChangedAt": "20261130",
-  "refusedFeedSha256": "5120d536d87271bf5e0f772548d33da8c28d15f743b613f3eb42f7d4fad7574e",
+  "refusedFeedSha256": "27a4b460edf318be117c2221fc4c8cadab79ed33e44e7ed0b52efb14b6bfbd5d",
   "dataLicense": {
     "url": "https://cascadeseasttransit.com/gtfs/",
     "attribution": "none",
@@ -81,5 +90,6 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "2245bc379c948ad5"
+  "lastProcessConfigKey": "2245bc379c948ad5",
+  "refusedConfigKey": "3663db956907facf"
 }

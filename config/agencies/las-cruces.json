@@ -20,8 +20,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2075/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -48,19 +48,19 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "d763ffde3e484757",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270113-0f68e3c057a5120a",
-  "lastFeedContentKey": "8d2847b9857f2475",
-  "lastTimetableKey": "80bed62a82296a2f",
-  "timetableChangedAt": "20261214",
+  "lastServiceWeek": "ca59c4a0d8a56bd8",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastRawArchiveKey": "20270120-e8eaa9fffdd3b077",
+  "lastFeedContentKey": "142b36cf359223a7",
+  "lastTimetableKey": "778b7575ea007ac2",
+  "timetableChangedAt": "20261221",
   "noFeedEndRolling": true,
   "noFeedEnd": true,
   "exceptionNotes": {
@@ -70,5 +70,10 @@
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "5fc0971690994c2d"
+  "lastProcessConfigKey": "5fc0971690994c2d",
+  "cities": [
+    "Las Cruces, New Mexico",
+    "University Park, New Mexico"
+  ],
+  "historyWaiting": "holiday"
 }

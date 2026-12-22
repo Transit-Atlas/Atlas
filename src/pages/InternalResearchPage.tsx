@@ -16,16 +16,17 @@ import { PageTitle } from '../components/ui/PageTitle';
 import { INTERNAL_RESEARCH_COPY as C, RESEARCH_INDEX_DEV_URL, newestFirst, publicResearch, storyLinks, type ResearchIndexResponse } from '../../shared/internalResearch';
 import { tabTitle } from '../../shared/pageNames';
 import { RESEARCH_DRAFTS } from '../apps/researchDrafts';
+import PageLoadState from '../components/ui/PageLoadState';
 
 export default function InternalResearchPage() {
-  const { state, data } = useFetchJson(RESEARCH_INDEX_DEV_URL, d => d as ResearchIndexResponse);
+  const { state, data, retry } = useFetchJson(RESEARCH_INDEX_DEV_URL, d => d as ResearchIndexResponse);
   useEffect(() => { document.title = tabTitle(C.title); }, []);
   return (
     <DocsPageLayout width="wide">
       <PageTitle>{C.title}</PageTitle>
       <p className={PAGE_LEAD}>{C.lead}</p>
-      {state === 'loading' ? <p className={PAGE_LEAD}>{C.loading}</p>
-        : data == null ? <p className={PAGE_LEAD}>{C.unavailable}</p>
+      {state === 'loading' ? <PageLoadState state="loading" what="research" loading={C.loading} onRetry={retry} />
+        : data == null ? <PageLoadState state="error" what="research" failed={C.unavailable} onRetry={retry} />
           : (
             <>
               {data.missing.length > 0 && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(data.missing.map(s => C.sources[s]).join(' and '))}</p>}

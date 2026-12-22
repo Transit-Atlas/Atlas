@@ -11,7 +11,7 @@ import { NOW_WINDOW_MIN } from '../shared/liveNow.js';
 import { liveRouteIdNames } from '../shared/livePollingConfig.js';
 import { liveAgencyDayHour } from '../shared/liveScheduledHeadway.js';
 import { periodKeyForHour } from '../shared/config.js';
-import { routeGapsNow, type NetworkGapsNow } from '../shared/liveGapsNow.js';
+import { routeGapsNow, snapshotsByRoute, type NetworkGapsNow } from '../shared/liveGapsNow.js';
 import { liveGapsFileName, unpackRouteGaps, type LiveGapsFile } from '../shared/liveGapsFile.js';
 import { LIVE_WHOLE_FILES_MAX } from '../shared/rules/live.js';
 import { liveRouteNumber, type AgencySummary } from '../shared/liveAgency.js';
@@ -56,8 +56,9 @@ async function handler(req: Request): Promise<Response> {
     const period = periodKeyForHour(liveAgencyDayHour(slug, new Date(now * 1000)).hour);
     const names = await timed(routeNames(slug));
     const idNames = [...liveRouteIdNames(slug, names), ...names];
+    // CIV-6302: each snapshot's cars listed by route once, for every route below. CIV-6402: the read is timed on its own.
     const readAt = performance.now();
-    const snapshots = await source.snapshots(slug, now - NOW_WINDOW_MIN * 60, now);
+    const snapshots = snapshotsByRoute(await source.snapshots(slug, now - NOW_WINDOW_MIN * 60, now));
     const snapshotsMs = performance.now() - readAt;
     const routes: NetworkGapsNow['routes'] = {};
     const idsOf = (short: string) => new Set(idNames.filter(([, n]) => n.shortName === short).map(([id]) => id));
@@ -91,7 +92,7 @@ async function handler(req: Request): Promise<Response> {
     const calcMs = performance.now() - calcAt;
     const body = JSON.stringify({ agency: slug, now, routes } satisfies NetworkGapsNow);
     cache.set(slug, { at: Date.now(), body });
-    return json(body, 200, 'public, max-age=0, s-maxage=30', gapsTiming({ snapshots: snapshots.length, snapshotsMs, filesMs, calcMs }));
+    return json(body, 200, 'public, max-age=0, s-maxage=30', gapsTiming({ snapshots: snapshots.snapshots.length, snapshotsMs, filesMs, calcMs }));
   } catch {
     return json({ error: 'archive unavailable' }, 503);
   }

@@ -104,3 +104,22 @@ describe('slow end with one long gap: "then every M, with one G min gap" (#1724)
     expect(slowEndEdge(kingston701, EVENING.start, EVENING.end, 30)?.thenGap).toBeUndefined();
   });
 });
+
+// CIV-6567 (CIV-4372, Ryan 2026-12-11: "The wait before the first bus or after the last bus is never counted as a gap").
+describe('slow end: waits before the first bus and after the last are not gaps (CIV-6567)', () => {
+  const MIDDAY = { start: 9 * 60, end: 15 * 60 };
+  // RFTA BRT toward Glenwood-27th St at Rubey Park, weekday midday: 9:20, every 15 to 10:50, then every 30 to 12:50, none to 3 PM.
+  const rubey = [...every(15, 560, 650), ...every(30, 680, 770)];
+
+  it('Rubey Park reads every 15 until 10:50 AM, then every 30 (not every 20, then every 130)', () => {
+    expect(slowEndEdge(rubey, MIDDAY.start, MIDDAY.end, 130)).toEqual({ until: 650, every: 15, then: 30 });
+  });
+
+  it('a first bus well after the period starts still reads the steady run (measuring stop 33 min in)', () => {
+    expect(slowEndEdge(rubey.map(x => x + 13), MIDDAY.start, MIDDAY.end, 117)).toEqual({ until: 663, every: 15, then: 30 });
+  });
+
+  it('a wait to the period end that is the later cadence still counts (Kingston 701 unchanged)', () => {
+    expect(slowEndEdge(kingston701, EVENING.start, EVENING.end, 30)).toEqual({ until: 1245, every: 15, then: 30 });
+  });
+});
