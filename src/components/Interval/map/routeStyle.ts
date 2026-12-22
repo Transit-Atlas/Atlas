@@ -1,8 +1,8 @@
 import * as maplibregl from 'maplibre-gl';
 import { getHeadwayTiers, getTierColor, buildDefaultRouteLineOpacityExpression, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
-import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
-import { splitRouteKey } from '../../../../shared/routeKey';
+import { routeKeyMatchExpression, tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
+import { buildRouteKey } from '../../../../shared/routeKey';
 import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
 import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildPartialMatchFilterExpression } from '../../../../shared/frequencySegmentFilters';
@@ -320,12 +320,6 @@ export function concatFilters(...parts: any[]): any {
   return clauses.length === 1 ? clauses[0] : ['all', ...clauses];
 }
 
-export function routeKeyMatchExpression(key: string): any {
-  const { agencySlug, routeId, routeBranch } = splitRouteKey(key);
-  if (routeBranch) return ['==', tileRouteKeyExpr(), key];
-  return ['==', ['concat', ['coalesce', ['get', 'agencySlug'], ''], '::', ['coalesce', ['get', 'routeId'], '']], `${agencySlug}::${routeId}`];
-}
-
 /**
  * True when a route feature serves any sibling stop of the selected hub.
  *
@@ -355,7 +349,7 @@ export function buildServingStopMatchExpression(
       if (!routeId || !stopHeadways) continue;
       for (const id of stopIds) {
         if (Object.prototype.hasOwnProperty.call(stopHeadways, id)) {
-          keys.add(`${slug}::${routeId}`);
+          keys.add(buildRouteKey(slug, routeId, p?.routeBranch as string | null | undefined));
           break;
         }
       }

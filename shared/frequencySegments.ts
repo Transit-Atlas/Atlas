@@ -56,6 +56,9 @@ export interface RoutePieceProperties {
   routeShortName: string | null;
   routeLongName: string | null;
   routeType: number | null;
+  routeBranch: string | null;
+  /** The line's pattern: a hovered card row matches on it (hoveredLineMatch, CIV-6749). */
+  routeVariant: string | null;
   directionId: number;
   headsign: string | null;
   day: string | null;
@@ -74,6 +77,9 @@ export function routePieceProperties(
     routeShortName: p.routeShortName ?? null,
     routeLongName: p.routeLongName ?? null,
     routeType: (p as { routeType?: number }).routeType ?? null,
+    // CIV-6692: with the branch, a piece matches its route's key wherever the tiles' own line does.
+    routeBranch: (p as { routeBranch?: string | null }).routeBranch ?? null,
+    routeVariant: (p as { routeVariant?: string | null }).routeVariant ?? null,
     directionId,
     headsign: p.headsign ?? null,
     day: p.day ?? null,
@@ -611,7 +617,6 @@ function addFailingRouteSharedStretches(
           properties: {
             // Same tier palette as every route line; the colour changes only at a branch split or short turn (CIV-1565).
             color: headwayToTierColor(piece.headway || maxHeadway, colorMode),
-            routeBranch: (p as any).routeBranch ?? null,
             ...routePieceProperties(p, slug),
           },
         });
@@ -696,7 +701,6 @@ export function computeFrequencySegmentOverlay(
             geometry: { type: 'LineString', coordinates: clipped },
             properties: {
               color: headwayToTierColor(piece.headway, colorMode),
-              routeBranch: (p as any).routeBranch ?? null,
               ...routePieceProperties(p, slug),
             },
           });

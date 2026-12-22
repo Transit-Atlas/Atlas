@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import { applyLiveOnlyFilters, LIVE_ONLY_FILTERED_LAYERS, liveRoutesFilter, onlyRoutesFilter } from '../useRouteStyling';
+import { hoveredDirectionOf } from '../../../../../shared/routeTileFilter';
 import { DRAWN_ROUTE_LAYERS } from '../drawnRoutes';
 
 function fakeMap(layers: readonly string[]) {
@@ -52,6 +53,24 @@ describe('Live draws only its own routes (CIV-1090)', () => {
       'selected-route-segments-layer', 'selected-route-stretch-layer', 'night-service-routes-layer', 'frequent-service-routes-layer']);
     const rest = DRAWN_ROUTE_LAYERS.filter(id => !ownFilter.has(id));
     expect(rest.every(id => (LIVE_ONLY_FILTERED_LAYERS as readonly string[]).includes(id))).toBe(true);
+  });
+});
+
+describe('a hovered card row keeps the section colours to the directions the lines are drawn in (CIV-6749)', () => {
+  const hovered = hoveredDirectionOf({ routeKey: 'rideon::F::branch:Orange', directionId: 1 }, null);
+  it('filters the section colours only: the hovered route in its direction, every other route in direction 0', () => {
+    const map = fakeMap(LIVE_ONLY_FILTERED_LAYERS);
+    applyLiveOnlyFilters(map, false, null, null, hovered);
+    expect(map.setFilter.mock.calls.map(([id]) => id)).toEqual(['route-segments-layer', 'route-segments-hit-layer']);
+    const shows = (routeBranch: string, directionId: number) => featureFilter(map.setFilter.mock.calls[0][1] as never, {} as never)
+      .filter({ zoom: 12 } as never, { properties: { agencySlug: 'rideon', routeId: 'F', routeBranch, directionId } } as never);
+    expect([shows('Orange', 1), shows('Orange', 0), shows('Blue', 0), shows('Blue', 1)]).toEqual([true, false, true, false]);
+    applyLiveOnlyFilters(map, false, null, null, null);
+    expect(map.setFilter).toHaveBeenLastCalledWith('route-segments-hit-layer', null);
+  });
+  it("reads the picked route for a route card's rows, and no direction for a whole-route row", () => {
+    expect(hoveredDirectionOf({ directionId: 0 }, 'ttc::7')).toEqual({ routeKey: 'ttc::7', directionId: 0 });
+    expect(hoveredDirectionOf({ routeKey: 'ttc::7' }, null)).toBeNull();
   });
 });
 
