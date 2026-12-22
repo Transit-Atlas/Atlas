@@ -10,9 +10,10 @@ import type * as maplibregl from 'maplibre-gl';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import { addMapLayers } from '../mapLayers';
 import { MAP_HIT_PRIORITY } from '../mapHitTargets';
-import { ROUTE_LINE_LAYER_FADE } from '../routeStyle';
-import { agencyFocusShown, routeHitFilter } from '../routeHitFilter';
-import type { SelectedRouteFadeState } from '../selectedRouteFadeMatch';
+import { ROUTE_LINE_LAYER_FADE, setRouteLayerFade } from '../routeStyle';
+import { FOCUS_DIM_OPACITY } from '../../../../utils/routeFocus';
+import { agencyFocusShown, routeHitFilter, zoomGateApplies } from '../routeHitFilter';
+import { selectedRouteFadeMatch, type SelectedRouteFadeState } from '../selectedRouteFadeMatch';
 import { nearestLineHit } from '../nearestLineHit';
 import { historyOwnShapeFeatures } from '../useHistoryLayer';
 import { historyFeatureKey } from '../../../../../shared/historyYearMap';
@@ -31,15 +32,22 @@ describe('the click target follows what is drawn (CIV-6693)', () => {
     // Still only the lines the year draws.
     expect(clickable(history(), 99999, 10, '102', ['==', ['get', 'routeShortName'], '1'])).toBe(false);
   });
-  it('with a History route picked, that route takes the click and the rest follow the gate they are drawn by', () => {
-    expect(clickable(history('102'), 99999, 10)).toBe(true);
-    expect(clickable(history('102'), 99999, 10, '39')).toBe(false);
-    expect(clickable(history('102'), 5, 10, '39')).toBe(true);
+  it('with a History route picked, the rest are faded, not hidden, and still take the click (CIV-6796)', () => {
+    for (const route of ['102', '39']) for (const hw of [5, 99999]) expect(clickable(history('102'), hw, 10, route)).toBe(true);
+    const painted = new Map<string, unknown>();
+    const map = { getLayer: () => ({}), setPaintProperty: (id: string, prop: string, value: unknown) => { painted.set(`${id} ${prop}`, value); } };
+    setRouteLayerFade(map as never, selectedRouteFadeMatch(history('102')));
+    // No zoom or frequency in the strength: the pick at full, every other line at the shared fade.
+    const opacity = painted.get('routes-layer line-opacity');
+    expect(opacity).toEqual(['case', selectedRouteFadeMatch(history('102')), 1, FOCUS_DIM_OPACITY]);
   });
   it('the main map keeps its gate: no invisible target over a route with no service (GO 37 at midday)', () => {
     expect(clickable(NONE, 99999, 10)).toBe(false);
     expect(clickable({ ...NONE, selectedRoute: 'ttc::39' }, 99999, 10)).toBe(false);
     expect(clickable(NONE, 5, 10)).toBe(true);
+  });
+  it('the gate hides lines on the main map and never in History', () => {
+    expect([NONE, { ...NONE, selectedRoute: 'ttc::39' }, history(), history('102')].map(zoomGateApplies)).toEqual([true, true, false, false]);
   });
   it('an agency focus is shown for an open History agency with no route picked, and never on the plain map', () => {
     expect([agencyFocusShown(history()), agencyFocusShown(history('102')), agencyFocusShown(NONE)]).toEqual([true, false, false]);
@@ -91,6 +99,7 @@ describe('guard: every drawn route line has a click target', () => {
     const styling = readFileSync(join(import.meta.dirname, '../useRouteStyling.ts'), 'utf8');
     expect(styling).toContain('} else if (agencyFocusShown(fadeState)) {');
     expect(styling).toContain('routeHitFilter(routeFilter, gateHeadwayExpr, fadeState)');
+    expect(styling).toContain('const headway = zoomGateApplies(fadeState) ? ');
     expect(styling).not.toContain('buildZoomHeadwayGateExpression');
   });
 });

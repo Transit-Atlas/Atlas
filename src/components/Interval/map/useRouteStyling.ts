@@ -10,7 +10,7 @@ import { tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr } from '../../../../s
 import { buildFocusCase, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
 import { selectedRouteFadeMatch } from './selectedRouteFadeMatch';
-import { agencyFocusShown, routeHitFilter } from './routeHitFilter';
+import { agencyFocusShown, routeHitFilter, zoomGateApplies } from './routeHitFilter';
 import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedSharedStretchRoutes } from '../../../../shared/frequencySegmentFilters';
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
@@ -431,7 +431,7 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
   setSelectedRouteOpacity(map, 1);
   // The focused route's width and opacity and the faded lines': one rule for a picked route,
   // a search hover and History's route (CIV-1117), routeStyle's selectedRouteFade (CIV-3837).
-  const headway = { expr: gateHeadwayExpr, mode: colorMode };
+  const headway = zoomGateApplies(fadeState) ? { expr: gateHeadwayExpr, mode: colorMode } : undefined;
   if (historyOverlay?.routeShortName) {
     // History uses its own route selection state; its route gets the Frequency map's fade.
     setRouteLayerFade(map, fadeMatch, headway);
