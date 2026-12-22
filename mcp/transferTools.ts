@@ -13,6 +13,7 @@ import { caseTwinKeyOf, stopById, withoutCaseTwins } from './atlasData/stopsNear
 import { routesByName } from './atlasData/routes';
 import { cutList, needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
 import type { McpStop } from '../shared/mcpStore';
+import { withoutOwnStationRecords } from '../shared/ownStationRecords';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
 import { MAX_SHARD_READS } from './tripData';
 import { inputError } from '../shared/mcpInputError';
@@ -81,7 +82,7 @@ async function stationStops(a: Awaited<ReturnType<typeof needAgency>>, names: re
   const all = await data.stopsOf(a);
   const keyOf = caseTwinKeyOf(all);
   const keys = new Set(names.map(keyOf));
-  const stops = all.filter(s => keys.has(keyOf(s.name)));
+  const stops = withoutOwnStationRecords(all.filter(s => keys.has(keyOf(s.name))), all);
   if (stops.length < 2) return null;
   return stops.every((x, i) => stops.slice(i + 1).every(y => metresBetween(x, y) <= STATION_STOPS_MAX_APART_M)) ? stops : null;
 }
@@ -94,7 +95,8 @@ async function otherAgencyStops(b: Awaited<ReturnType<typeof needAgency>>, stopQ
     const station = m.choices.length && !m.more ? await stationStops(b, m.choices) : null;
     if (station) return station;
   }
-  return (await data.stopsOf(b)).filter(s => near.some(p => metresBetween(p, s) <= OTHER_AGENCY_STOP_M));
+  const all = await data.stopsOf(b);
+  return withoutOwnStationRecords(all.filter(s => near.some(p => metresBetween(p, s) <= OTHER_AGENCY_STOP_M)), all);
 }
 
 /** One agency's timetable visits at these stops' places (a stop's station counts as one place); null with no timetable here. */

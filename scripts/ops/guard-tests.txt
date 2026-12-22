@@ -52,6 +52,7 @@ mcp/onDemandHolidayNote-1820.test.ts
 mcp/onDemandNoRiderRules-1836.test.ts
 mcp/overnightFirst-1581.test.ts
 mcp/ownFigureNote-4501.test.ts
+mcp/ownStationRecords-6764.test.ts
 mcp/plainAnswerText-5525.test.ts
 mcp/questionsLateLimit-4735.test.ts
 mcp/rangeMeaning-1590.test.ts
