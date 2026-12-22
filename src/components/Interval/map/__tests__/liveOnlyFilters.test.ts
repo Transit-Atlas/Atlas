@@ -49,7 +49,7 @@ describe('Live draws only its own routes (CIV-1090)', () => {
   it('covers every drawn route layer that has no filter of its own', () => {
     // routeFilter covers these; the selected-route and Night / Frequent Service layers draw their own sets.
     const ownFilter = new Set(['overview-routes-layer', 'routes-layer', 'part-period-routes-layer', 'selected-route-layer', 'selected-local-route-layer',
-      'selected-route-segments-layer', 'night-service-routes-layer', 'frequent-service-routes-layer']);
+      'selected-route-segments-layer', 'selected-route-stretch-layer', 'night-service-routes-layer', 'frequent-service-routes-layer']);
     const rest = DRAWN_ROUTE_LAYERS.filter(id => !ownFilter.has(id));
     expect(rest.every(id => (LIVE_ONLY_FILTERED_LAYERS as readonly string[]).includes(id))).toBe(true);
   });

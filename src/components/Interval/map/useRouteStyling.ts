@@ -10,8 +10,8 @@ import { tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr } from '../../../../s
 import { buildFocusCase, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
 import { selectedRouteFadeMatch, studioAgencyFocus } from './selectedRouteFadeMatch';
-import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
-import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedSharedStretchRoutes } from '../../../../shared/frequencySegmentFilters';
+import type { computeFrequencySegmentOverlay, SharedStretchRouteKey } from '../../../../shared/frequencySegments';
+import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedStretchFilter } from '../../../../shared/frequencySegmentFilters';
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
 import type { OnDemandFocusTarget } from './onDemandFocus';
 import { FEATURES } from '../../../../shared/config';
@@ -154,7 +154,7 @@ export function applyLiveOnlyFilters(map: Pick<maplibregl.Map, 'getLayer' | 'set
 const DIM_OPACITY = 0.18;
 
 /** The selected route drawn again above every line (selected-route-layer, #1064). */
-const SELECTED_ROUTE_LAYERS = ['selected-route-layer', 'selected-local-route-layer'];
+const SELECTED_ROUTE_LAYERS = ['selected-route-layer', 'selected-local-route-layer', 'selected-route-stretch-layer'];
 
 type RouteLayerPresence = ReturnType<typeof routeLayerPresence>;
 
@@ -190,7 +190,7 @@ function matchSearchAgency(ql: string, agencies: Agency[]): string | null {
 }
 
 type RouteFilterInput = Pick<RouteStylingInput,
-  'agencies' | 'tileFilter' | 'frequencySegmentOverlay' | 'selectedRoute' | 'showRouteLayers' | 'nightServiceView'
+  'agencies' | 'tileFilter' | 'frequencySegmentOverlay' | 'showRouteLayers' | 'nightServiceView'
   | 'frequentServiceView' | 'filterToAgencies' | 'agencyFilterSlugs' | 'historyOverlay' | 'liveRoutesOnly' | 'onlyRoutes'> & { ql: string };
 
 /**
@@ -198,7 +198,7 @@ type RouteFilterInput = Pick<RouteStylingInput,
  * agency match the line colours reuse.
  */
 function buildRouteFilter({
-  ql, agencies, tileFilter, frequencySegmentOverlay, selectedRoute, showRouteLayers, nightServiceView,
+  ql, agencies, tileFilter, frequencySegmentOverlay, showRouteLayers, nightServiceView,
   frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes,
 }: RouteFilterInput): { routeFilter: any; historyYearAgencyMatch: any } {
   const matchedAgencySlug = matchSearchAgency(ql, agencies);
@@ -211,12 +211,7 @@ function buildRouteFilter({
 
   // See broadenFilterForPartialMatches' doc comment: pulls #317 partial-match routes back into
   // routes-layer's filter, which tileFilter's own headway clause otherwise excludes them from.
-  // A selected route that passes only on its shared stretch (CIV-82) also needs its features in
-  // the layer, or selecting it draws nothing (#850).
-  const effectiveTileFilter: any = broadenFilterForPartialMatches(tileFilter, [
-    ...frequencySegmentOverlay.partialMatches,
-    ...selectedSharedStretchRoutes(frequencySegmentOverlay.sharedStretchRoutes, selectedRoute),
-  ]);
+  const effectiveTileFilter: any = broadenFilterForPartialMatches(tileFilter, frequencySegmentOverlay.partialMatches);
 
   // Base filter from useIntervalStats — covers agency allowlist, day, direction, span, headway.
   // MapCanvas only adds map-state-specific clauses on top.
@@ -255,12 +250,16 @@ function buildRouteFilter({
 }
 
 /** The selected route's line and section pieces, within the map's route filter. */
-function applySelectedRouteFilters(map: maplibregl.Map, routeFilter: any, selectedRoute: string | null, liveRoutesOnly: boolean) {
+function applySelectedRouteFilters(
+  map: maplibregl.Map, routeFilter: any, selectedRoute: string | null, liveRoutesOnly: boolean, stretchKeys: readonly SharedStretchRouteKey[],
+) {
   const selectedRouteFilter = selectedRoute
     ? concatFilters(routeFilter, routeKeyMatchExpression(selectedRoute))
     : ['==', ['get', 'routeId'], ''];
   if (map.getLayer('selected-route-layer')) map.setFilter('selected-route-layer', selectedRouteFilter as any);
   if (map.getLayer('selected-local-route-layer')) map.setFilter('selected-local-route-layer', selectedRouteFilter as any);
+  // CIV-6767: a route that passes only on its shared stretch has no line of its own in routeFilter; it draws the stretch.
+  if (map.getLayer('selected-route-stretch-layer')) map.setFilter('selected-route-stretch-layer', selectedStretchFilter(stretchKeys, selectedRoute));
   if (map.getLayer('selected-route-segments-layer')) {
     // #1504: the selected route's section pieces obey the map's filters like its line does (selectedRouteFilter). The
     // pieces carry none of the tile fields routeFilter reads, so its frequency, day and limited-service clauses are
@@ -668,11 +667,12 @@ export function useRouteStyling(
     // CIV-4678: the zoom gate (opacity and click target) reads this, so a limited or irregular line the filter shows draws whole.
     const gateHeadwayExpr: any = tileDrawGateHeadwayExpr(period);
     const { routeFilter, historyYearAgencyMatch } = buildRouteFilter({
-      ql, agencies, tileFilter, frequencySegmentOverlay, selectedRoute, showRouteLayers, nightServiceView,
+      ql, agencies, tileFilter, frequencySegmentOverlay, showRouteLayers, nightServiceView,
       frequentServiceView, filterToAgencies, agencyFilterSlugs, historyOverlay, liveRoutesOnly, onlyRoutes,
     });
 
-    applySelectedRouteFilters(map, routeFilter, selectedRoute, liveRoutesOnly);
+    // Live and History draw their own routes, never the frequency filter's stretches.
+    applySelectedRouteFilters(map, routeFilter, selectedRoute, liveRoutesOnly, liveRoutesOnly || historyOverlay ? [] : frequencySegmentOverlay.sharedStretchRoutes);
     // CIV-3824: the lines a selected-route fade picks out (History's route, a picked route, ...), one answer for the route
     // lines and the section colours over them.
     const fadeState = { historyOverlay, focusAgencySlugs, focusRoutes, selectedRoute, hoveredSearchRoute, onDemandFocus };

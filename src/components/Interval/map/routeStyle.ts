@@ -500,6 +500,7 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'selected-route-layer': 'the-selection',
   'selected-local-route-layer': 'the-selection',
   'selected-route-segments-layer': 'the-selection',
+  'selected-route-stretch-layer': 'the-selection',
   'shared-hover-segments-layer': 'the-selection',
   'overview-routes-hit-layer': 'click-target',
   'routes-hit-layer': 'click-target',

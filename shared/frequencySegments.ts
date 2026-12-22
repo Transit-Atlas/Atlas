@@ -37,7 +37,7 @@ export interface FrequencySegmentOverlay {
    *  these get their base line dimmed so the bright overlay reads as "the real qualifying part." */
   partialMatches: FrequencySegmentRouteKey[];
   /** Route features that fail the filter but draw a passing shared stretch (CIV-82). Not partial
-   *  matches: they stay out of the base layer, except for the selected route (#850). */
+   *  matches: they stay out of the base layer; a selected one draws its stretch alone (CIV-6767). */
   sharedStretchRoutes: SharedStretchRouteKey[];
 }
 
