@@ -485,7 +485,6 @@
     "scripts/lib/liveStepRunner.ts": 67,
     "scripts/live/live-agency-config.ts": 15,
     "scripts/live/live-agency-summary.ts": 111,
-    "scripts/live/live-check-surface-feed.ts": 36,
     "scripts/live/live-check.ts": 59,
     "scripts/live/live-fetch-archive.ts": 197,
     "scripts/live/live-gtfs-feeds.ts": 118,
