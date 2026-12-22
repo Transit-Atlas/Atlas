@@ -18,6 +18,7 @@ import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
+import { withoutOwnStationRecords } from '../../shared/ownStationRecords';
 import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
@@ -293,7 +294,7 @@ export async function matchForRoute(agency: CatalogAgency, m: Awaited<ReturnType
   }
   if (served.length !== 1) return m;
   const others = [...(m.matched === null ? [] : [m.matched]), ...candidates].filter(n => n !== served[0]);
-  return { matched: served[0], at: stops.filter(s => keyOf(s.name) === keyOf(served[0])), ...(others.length ? alsoNamedOf(withoutCaseTwins(others, keyOf)) : {}) };
+  return { matched: served[0], at: withoutOwnStationRecords(stops.filter(s => keyOf(s.name) === keyOf(served[0])), stops), ...(others.length ? alsoNamedOf(withoutCaseTwins(others, keyOf)) : {}) };
 }
 
 /**
@@ -366,11 +367,11 @@ const alsoNamedOf = (names: readonly string[]) => { const cut = cutList(names, S
  * and stop_now find them; or the names to choose from when the place matches several.
  */
 export async function matchStopPlace(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[]; alsoNamedMore?: number } | { matched: null; choices: string[]; more?: number }> {
-  const found = await matchStopPlaceAs(agency, place);
+  const typed = await matchStopPlaceAs(agency, place);
   // CIV-5445: as placeStops, a trailing city or agency is dropped only where the place as typed matches no stop.
-  if (found.matched !== null || found.choices.length) return found;
-  const bare = withoutPlaceSuffix(agency, place);
-  return bare === place ? found : matchStopPlaceAs(agency, bare);
+  const bare = typed.matched !== null || typed.choices.length ? place : withoutPlaceSuffix(agency, place);
+  const found = bare === place ? typed : await matchStopPlaceAs(agency, bare);
+  return found.matched === null ? found : { ...found, at: withoutOwnStationRecords(found.at, await stopsOf(agency)) };
 }
 
 async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[]; alsoNamedMore?: number } | { matched: null; choices: string[]; more?: number }> {
@@ -536,7 +537,8 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   // toward its last stop, as route_frequency's branches name it (MiWay 108 at Kipling Terminal Platform 11: Argentia Rd At
   // Creditview Rd, not null). Never this stop itself.
   const stopNames = new Map(((await store.stops(agency.slug)) ?? []).map(s => [s.id, s.name] as const));
-  const atIds = new Set(at.map(s => s.id));
+  // CIV-6764: a row can end at the stop's own station record, which is this stop too.
+  const atIds = new Set(at.flatMap(s => (s.parent ? [s.id, s.parent] : [s.id])));
   const endTowards = (b: { endStopId?: string }) => (b.endStopId && !atIds.has(b.endStopId) ? stopNames.get(b.endStopId) ?? null : null);
   // CIV-5730 (Atlas-Internal#1801): each route's periods with trips at these stops, as the app's stop card passes them, so a
   // route with trips here but no number in the period gets its no-number row (MiWay 307 at Kipling Platform 11, weekday AM).
