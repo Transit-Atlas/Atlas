@@ -11,7 +11,6 @@ import { getCachedAgencyGeo } from '../../../lib/agencyGeo';
 import { tripTimeSeriesFor, type PublishedRunningTimes } from '../../../utils/tripTime';
 import RouteCardTitle from '../../RouteCardTitle';
 import {
-  CardDirectionRow,
   CardDivider,
   CardSectionLabel,
   CardHelpNotice,
@@ -26,6 +25,7 @@ import {
   REPORT_REASON,
   SidebarCardSection,
 } from '../cardUi';
+import CardDirectionRow from '../RouteDirectionRow';
 import { CARD_NOTE, CARD_NOTICE, CARD_NOTICE_FOOTER } from '../../../styles';
 import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
 import CardFigureRow from '../CardFigureRow';
