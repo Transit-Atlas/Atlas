@@ -508,6 +508,7 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'frequent-service-routes-hit-layer': 'click-target',
   'frequency-qualifying-segments-hit-layer': 'click-target',
   'route-segments-hit-layer': 'click-target',
+  'history-routes-hit-layer': 'click-target',
   'on-demand-service-area-line': 'not-a-route-line',
   'debug-highlight-layer': 'not-a-route-line',
   // CIV-4269: hidden while a route is picked (useRouteStyling), so only the selection stands out.

@@ -49,13 +49,15 @@ export function useHistoryLayer(
 
     // Only the year routes with their own shape draw here; the rest are today's map lines,
     // filtered and coloured by useRouteStyling. The colour is already the shared tier colour.
+    const slug = historyOverlay ? historyOverlaySlugs(historyOverlay)[0] : undefined;
     const features = (historyOverlay?.yearRoutes ?? [])
       .filter(r => isDrawableLineCoordinates(r.coordinates))
       .map(r => ({
         type: 'Feature' as const,
         geometry: { type: 'LineString' as const, coordinates: r.coordinates! },
         // CIV-6429: a line drawn from the stop order, not a published shape, is dashed (mapLayers).
-        properties: { color: r.color, routeShortName: r.routeShortName, ...(r.approximate ? { [HISTORY_APPROXIMATE_PROP]: true } : {}) },
+        // CIV-6693: the agency, as today's lines carry it, so a click opens the route (useMapClick).
+        properties: { agencySlug: slug, color: r.color, routeShortName: r.routeShortName, ...(r.approximate ? { [HISTORY_APPROXIMATE_PROP]: true } : {}) },
       }));
     source.setData({ type: 'FeatureCollection', features });
   }, [historyOverlay, mapLoaded, mapRef]);
