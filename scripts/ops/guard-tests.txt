@@ -552,3 +552,4 @@ workers/atlas-mcp/src/readOnlyBuckets.test.ts
 workers/atlas-mcp/src/requestMore.test.ts
 scripts/__tests__/macSlept-5842.test.ts
 mcp/routeNowSummaryFirst-6645.test.ts
+scripts/__tests__/liveCurrentSurface-6738.test.ts
