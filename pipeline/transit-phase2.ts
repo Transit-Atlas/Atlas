@@ -17,7 +17,7 @@ import { forCrossMidnightWindow } from './headway-utils';
 import { determineTierWithEdgeGapAllowance, determineTierWithEdgeGapAllowanceDetail, type TierDeterminer } from '../shared/tierDeterminer';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, BURST_SIBLING_WINDOW_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, peakBlockHoldsTier } from './scheduleShapeRules';
 import { computeHeadwayStats, computeResourceStats } from './headwayStats';
-import { representativeRollupEntry, representativeWeekdayIndex } from './representativeWeekday';
+import { representativeRollupEntry, representativeWeekdayIndex, sameTripHours } from './representativeWeekday';
 import { previousNightTailDays } from './previousNightTail';
 
 /**
@@ -459,10 +459,12 @@ export function applyAnalysisCriteria(
         const rollupStatsBase = rep.times;
         const stats = computeHeadwayStats(rollupStatsBase);
         const rollupTimes = noTimetable ? [] : rollupStatsBase;
-        // CIV-4820: a partial-weekday row keeps no timetable, but a row whose one trip is its whole service (Codiac 81 weekday
-        // toward 1110 Main, one 9:30 PM trip on two weekdays) counts it, so its trip count and trip words agree with its
-        // first and last trip. Rows with two or more trips keep the no-timetable reading.
-        const ownTripTimes = partialWeekday && !previousNightTailOnly && rollupStatsBase.length === 1 ? rollupStatsBase : undefined;
+        // CIV-4820: a partial-weekday row keeps no timetable, so no headway, but its trips are counted, so its trip count and
+        // hours agree with its first and last trip. With two or more trips they are counted only where every weekday it runs
+        // has trips in the same hours (Comox Valley 14): the count is one day's, and a route that runs Monday mornings and
+        // Tuesday afternoons would name Monday's hours for both.
+        const ownTripTimes = partialWeekday && !previousNightTailOnly
+            && (rollupStatsBase.length === 1 || sameTripHours(ownServiceEntries.map(e => e.result.times))) ? rollupStatsBase : undefined;
         const avgTrips = Math.round(totalDepartures(entries.map(e => e.result.tripCount)) / entries.length);
         const allStarts = entries.map(e => e.result.serviceSpan?.start ?? 0);
         const allEnds = entries.map(e => e.result.serviceSpan?.end ?? 0);
