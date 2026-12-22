@@ -16,6 +16,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Clicking a stop shared by several agencies no longer shows an unrelated stop**: when zoomed out, another agency's stop with the same ID as one of the clicked stops appeared too.
 - **The MCP names every route that runs only a few trips in part of the day**: it counted them all but named only the first 10 (10 of the TTC's 13 on weekday evenings), so an answer couldn't list the rest.
 - **MCP answers use about 13% less text**: every answer was sent with layout spaces an assistant had to read; the figures and words are the same.
+- **Build stats shows the Claude chats as a scatter plot**: a dot per chat, with numbered chats of one role joined, shows which write the most for what they read, in place of a long table.
+- **Build stats' “Tokens by day” is easier to read**: the bars are twice as tall, so small days stand apart, and the hover line is short enough to fit (“Dec 15: Claude 2.8B, Muse 3.6B”).
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
 - **Stop cards list a direction whose only buses at the stop are a side pattern**: those buses were left off the card, leaving a bare "Irregular" or no row for that direction (SEPTA 98 at stop 246: 12 midday buses to Norristown Transit Center).
 - **Hovering a route on a stop card no longer breaks the map's line styling**: after opening a route from a stop card with the mouse still on its row, the map rejected the route lines' styling.
