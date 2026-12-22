@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apiSpendFigure, parseSpendLines, spendFileName, spendMonthOf, type SpendRecord } from '../apiSpend';
+import { apiSpendFigure, isSpendDay, parseSpendLines, spendDayOfYmd, spendFileName, spendMonthOf, type SpendRecord } from '../apiSpend';
 import { usdShortText, usdText } from '../numberText';
 
 const line = (over: Record<string, unknown> = {}) => JSON.stringify({
@@ -24,6 +24,12 @@ describe('API spend records', () => {
     expect(spendFileName('2026-12-10')).toBe('2026-12.jsonl');
   });
 
+  it('turns a YYYYMMDD day into the record\'s YYYY-MM-DD and leaves other days alone (CIV-6389)', () => {
+    expect(spendDayOfYmd('20261221')).toBe('2026-12-21');
+    expect(spendDayOfYmd('2026-12-21')).toBe('2026-12-21');
+    expect(isSpendDay('20261221')).toBe(false);
+    expect(isSpendDay(spendDayOfYmd('20261221'))).toBe(true);
+  });
   it('a tile figure stays short enough to set as large as a count (CIV-6105)', () => {
     expect(usdShortText(0.37)).toBe('$0.37');
     expect(usdShortText(99.99)).toBe('$99.99');

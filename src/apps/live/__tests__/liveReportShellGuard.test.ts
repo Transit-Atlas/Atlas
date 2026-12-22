@@ -29,7 +29,8 @@ describe('Live report pages share one shell', () => {
   it('the shell owns the loading line, the error page and the name fallback', () => {
     const src = read('LiveReportShell.tsx');
     expect(src).toMatch(/<EmptyPage\b/);
-    expect(src).toMatch(/loadingText\(loadingTitle\)/);
+    // CIV-6163: its loading line and failed-load line are the shared PageLoadState, naming loadingTitle.
+    expect(src).toMatch(/<PageLoadState state="loading" what=\{loadingTitle\}/);
     expect(src).toMatch(/export function withNiceNamesOrRaw\(/);
     expect(src).toMatch(/catch \{ return v3; \}/);
   });
