@@ -2,7 +2,8 @@
  * Helpers the MCP's tool handlers share (CIV-1864): reading an agency, a period or a time window from the arguments,
  * map links, and the notes answers carry.
  */
-import { timeRange } from '../shared/timeText';
+import { hasEstimatedClockTime, timeRange } from '../shared/timeText';
+import type { RouteEstimates } from '../shared/routeEstimatedMinutes';
 import * as data from './atlasData';
 import { agencyNow, agencyTodayIso, isNow, todayIso, type NowInfo } from './nowClock';
 import type { PeriodKey } from '../shared/config';
@@ -67,6 +68,22 @@ export const pageOf = (args: Args): { from: number; size: number } => ({
 });
 /** The shared list cut (listCut.ts, apart so atlasData can use it without a cycle), re-exported here with the other shared helpers. */
 export { cutList } from './listCut.js';
+/** CIV-6221: the stop card's explanation of a time Atlas worked out, as a note, when `estimated` says an answer gives one. */
+/**
+ * CIV-6221: whether route_frequency gives a clock time Atlas worked out: in a card line's words, or a direction's last departure at
+ * its line stop. `est` is what the route's rows name (data.routeEstimatedTimes), read per line by the edge that wrote its words.
+ */
+export function estimatedLinesShown(
+  est: RouteEstimates,
+  periods: ReadonlyArray<{ period: PeriodKey; cardLines?: Array<{ lines: Array<{ value: string }> }> }>,
+  directionSpans: ReadonlyArray<{ lastAtLineStop?: { time: string } }>,
+): boolean {
+  const lineHit = periods.some(p => (p.cardLines ?? []).flatMap(d => d.lines).some(l => hasEstimatedClockTime(l.value, est.all || est.ofLine(p.period, l.value))));
+  return lineHit || directionSpans.some(d => !!d.lastAtLineStop && hasEstimatedClockTime(d.lastAtLineStop.time, est.all || est.spans));
+}
+
+export const estimatedTimesField = (estimated: boolean): { estimatedTimesNote: string } | Record<string, never> =>
+  estimated ? { estimatedTimesNote: MCP_ANSWER_NOTES.estimatedTimes } : {};
 /**
  * Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered
  * for named. A route asked for by its own name (routeAskedByOwnName) carries no such note.

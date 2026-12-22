@@ -18,6 +18,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **An on-demand zone that is ending always comes with its hours in the MCP**: Edmonton's Glenora West was named with its last day, but its hours were cut from the long list.
 - **The MCP names every route that runs only a few trips in part of the day**: it counted them all but named only the first 10 (10 of the TTC's 13 on weekday evenings), so an answer couldn't list the rest.
 - **MCP answers use about 13% less text**: every answer was sent with layout spaces an assistant had to read; the figures and words are the same.
+- **Stop times Atlas worked out read "about" on the stop card**: where an agency's schedule times only some stops, a stop's filled-in times show as "about 7:42 AM" with the reason on hover, and the MCP gives the same note.
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
 - **Stop cards list a direction whose only buses at the stop are a side pattern**: those buses were left off the card, leaving a bare "Irregular" or no row for that direction (SEPTA 98 at stop 246: 12 midday buses to Norristown Transit Center).
 - **Hovering a route on a stop card no longer breaks the map's line styling**: after opening a route from a stop card with the mouse still on its row, the map rejected the route lines' styling.

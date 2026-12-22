@@ -12,7 +12,7 @@ import { headwayEvery } from '../../shared/headwayText';
 import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { branchNamesStop } from '../../shared/format';
-import { attachStopEdges } from '../../shared/stopEdges';
+import { attachStopEdges, stopTimesEstimated } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
@@ -22,6 +22,11 @@ import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalo
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
 import { store } from './state';
+import { cardRows } from './cardRows';
+import { hasEstimatedClockTime } from '../../shared/timeText';
+import type { ShapeProperties } from '../../shared/cardTypes';
+import { rowReadStop } from '../../shared/measuringStop';
+import { estimatedMinutesOfCardText, routeSpanEstimatedMinutes, type RouteEstimates } from '../../shared/routeEstimatedMinutes';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cutList } from '../listCut.js';
 import { matchedStopsOf } from '../matchedStops.js';
@@ -504,6 +509,23 @@ export async function stopById(agency: CatalogAgency, stopId: string): Promise<M
   return (await stopsOf(agency)).find(s => s.id === want) ?? null;
 }
 
+/**
+ * CIV-6221: which of a route's card times (the lines' "from 4:19 PM", a direction's last at its line stop) Atlas worked out: the
+ * minutes the edge that wrote each line's words names (estimatedMinutesOfCardText) and the measuring-stop spans (RouteDepartureSpan.est). All where every time at
+ * a stop the rows are read at was (stopTimesEstimated, the fallback for files built before the per-time flags). The trips' own
+ * start times (a route's first and last) are at the trip's first stop, which a feed always times, so they are never marked.
+ */
+export async function routeEstimatedTimes(agency: CatalogAgency, rows: readonly ShapeProperties[]): Promise<RouteEstimates> {
+  const cards = cardRows(rows);
+  const stops = new Set(cards.map(p => rowReadStop(p as never)).filter((s): s is string => !!s));
+  const edgesFile = stops.size ? await store.stopEdges?.(agency.slug).catch(() => null) : null;
+  return {
+    all: [...stops].some(id => stopTimesEstimated(edgesFile, id)),
+    spans: routeSpanEstimatedMinutes(cards),
+    ofLine: (period, text) => estimatedMinutesOfCardText(cards, period, text) ?? false,
+  };
+}
+
 export async function stopFrequency(agency: CatalogAgency, place: string, day: DayType, routeName?: string | null, stopId?: string | null) {
   let m: Awaited<ReturnType<typeof matchStopPlace>>;
   if (stopId) {
@@ -526,6 +548,10 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   const routeIds = new Set(at.flatMap(s => s.routeIds).filter(id => !wanted || routeNames.get(id)?.name === wanted));
   const atNames = new Set([...routeIds].map(id => routeNames.get(id)?.name).filter(Boolean));
   const layers = await stopCardLayers(agency, day, at.map(s => s.id), routeIds, routeNames);
+  // CIV-6221: every stop read has all its times worked out by Atlas (stopTimesEstimated): the fallback for a row that names none of its own.
+  const edgesFile = await store.stopEdges?.(agency.slug).catch(() => null);
+  const estimatedTimes = at.length > 0 && at.every(s => stopTimesEstimated(edgesFile, s.id));
+  let estimatedShown = false;
   const routes = new Map<string, { route: string; name: string | null; destinations: Map<string, { towards: string | null; loopsBackHere?: true; direction: number; periods: Record<string, string> }>; allDestinations: Record<string, string> }>();
   // #2272 (CIV-4430): every name a route with rows here goes by (its number and its long name), so a route the stop's
   // route list names by its long name (Metro Transit's "METRO Gold Line", rows as 905) isn't also listed as having none.
@@ -561,6 +587,10 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
         const low = hw != null ? stopRowRangeLow(b, period) : null;
         const text = stopRowText(b, hw, low);
         if (text) d.periods[label] = b.sharedEdge ? `${line(text)}; ${line(b.sharedEdge.text)}` : line(text);
+        // CIV-6221: the note only where a clock time the answer gives is one Atlas worked out (the row's own estimatedMinutes; where it
+        // names none, every time at the stop being estimated still counts).
+        if (text && hasEstimatedClockTime(text, b.estimatedMinutes ?? estimatedTimes)) estimatedShown = true;
+        if (b.sharedEdge && hasEstimatedClockTime(b.sharedEdge.text, b.sharedEdge.estimated ?? estimatedTimes)) estimatedShown = true;
       }
     }
   }
@@ -593,6 +623,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
       ? `Departures at stop ${at[0].id} (${name}) only, toward each destination. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`
       : `Departures at ${name}, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`,
     ...([...routes.values()].some(r => [...r.destinations.values()].some(d => d.loopsBackHere)) ? { loopsBackHereNote: MCP_ANSWER_NOTES.loopsBackHere(name) } : {}),
+    ...(estimatedShown ? { estimatedTimesNote: MCP_ANSWER_NOTES.estimatedTimes } : {}),
     ...(eachStop ? { eachStop, eachStopNote: MCP_ANSWER_NOTES.eachStop(at) } : {}),
     ...(wanted == null && routeName ? { routeNotFound: routeName } : {}),
     ...(servingHere ? { routeNotHere: wanted, routeNotHereNote: MCP_ANSWER_NOTES.routeNotHere(wanted, name, servingHere) } : {}),

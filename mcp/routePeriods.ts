@@ -1,0 +1,39 @@
+import * as data from './atlasData';
+import { cardPeriodFor } from './atlasData/cardLines';
+import { branchSharedFor } from './atlasData/branchShared';
+import { PERIOD_KEYS, type PeriodKey } from '../shared/config';
+
+type CardArgs = Parameters<typeof cardPeriodFor>;
+
+/** What route_frequency has read of the route before its parts of the day are built. */
+interface RoutePeriodsInput {
+  /** The first trip the answer's service gives; null where the route runs all night. */
+  serviceFirst: Parameters<typeof data.periodFigure>[2];
+  tripStarts: Parameters<typeof data.periodFigure>[4];
+  cardContext: CardArgs[2];
+  stopName: CardArgs[3];
+  branchSource: Parameters<typeof branchSharedFor>[2];
+}
+
+/**
+ * route_frequency's figure and card lines for each part of the day, and the lines on their own for the worked-out-times note
+ * (CIV-6221). The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
+ */
+export async function routePeriods(r: data.RouteRows, { serviceFirst, tripStarts, cardContext, stopName, branchSource }: RoutePeriodsInput) {
+  const linesByPeriod: Array<{ period: PeriodKey; cardLines: Array<{ lines: Array<{ value: string }> }> }> = [];
+  const periods = await Promise.all(PERIOD_KEYS.map(async p => {
+    // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
+    // CIV-5171 (#1602): read with the card's direction context, so a meaning quotes the card's own labels, never "Direction 1".
+    const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst, cardContext, tripStarts) : data.periodFigure(r, p, null, cardContext, tripStarts);
+    // CIV-4734: the route card's own direction and branch lines beside the grade (cardLinesNote says which measure is which).
+    const { cardLines, schedule } = cardPeriodFor(r, p, cardContext, stopName);
+    linesByPeriod.push({ period: p, cardLines });
+    // CIV-4789: where branches share a stretch, its stops, its combined frequency and each branch's own, with no stop asked for.
+    const branchShared = await branchSharedFor(r, p, branchSource, cardContext);
+    // CIV-5287: a grade slower than every direction's first card line, with nothing else saying why, names the line it comes from.
+    const slower = figure.meaning || figure.warning ? null : data.gradeSlowerThanCardLines(figure.waitMinutes, cardLines);
+    // CIV-5967 (Ryan): the schedule in plain words first; the map's figure last, for a question about the map.
+    return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(slower ? { meaning: slower } : {}) }, schedule, { ...(cardLines.length ? { cardLines } : {}), ...(branchShared.length ? { branchShared } : {}) });
+  }));
+  return { periods, linesByPeriod };
+}

@@ -17,6 +17,7 @@ import { longDate } from '../shared/dateText';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
 import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
+import { ESTIMATED_TIME_HINT } from '../shared/noticeCopy/cards';
 import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
@@ -435,6 +436,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-4719: with no route asked, TTC 63 at stop 5916 read "no trip leaves from this stop" while allRoutes counted its departures.
   noCardRowsHere: (routes: readonly string[]) => `The map's stop card has no row for ${routes.length === 1 ? 'route' : 'routes'} ${routes.join(', ')} at this stop, so Atlas gives no figure for ${routes.length === 1 ? 'it' : 'them'} here, but the timetable lists ${routes.length === 1 ? 'its' : 'their'} departures from this stop and allRoutes counts them. Ask with the route for its own departures.`,
   noCardRowHere: (route: string) => `The map's stop card has no row for route ${route} at this stop, so there is no card figure for it here, but the timetable lists its departures from this stop: give thisRoute.`,
+  /** CIV-6221: the stop's times are all ones Atlas worked out: the stop card's explanation, word for word. */
+  estimatedTimes: ESTIMATED_TIME_HINT,
   otherStops: 'These stops also match the words asked for. Name them, and ask which one is meant if the question could mean another.',
   loopsBackHere: (name: string) => `A row with loopsBackHere has trips headed back to ${name} itself (a loop), so it names no other destination.`,
   eachStop: (at: { length: number }) => `${at.length} stops share this name (often each side of the street or each platform); the figures read them together, as the map's stop card does. To ask about one of them alone, call again with its stop_id.`,
