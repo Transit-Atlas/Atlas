@@ -24,6 +24,7 @@ import { createRequire } from 'node:module';
 import { addTokens, atlasSessionCounts, BUILD_STATS_COPY, buildStatsDay, claudeChatName, claudeFolderPath, isAtlasMcpName, launcherChats, joinedMinutes, mergeWork, NO_TOKENS, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type UnplacedTokens, type WorkCounts } from '../shared/buildStats.js';
 import { apiSpendFigure, parseSpendLines, type ApiSpendFigure, type SpendRecord } from '../shared/apiSpend.js';
 import { atlasInternalDir } from '../scripts/lib/atlasInternal.js';
+import { readCostReport } from './anthropicCost.js';
 
 /** One counted answer or step: an id to count it once (Claude), its day, its time (ms, for busy time) and its tokens. */
 interface Entry { id?: string; day: string; at: number; tokens: TokenCounts }
@@ -314,14 +315,14 @@ export function readApiSpend(home = homedir(), dir = atlasInternalDir(home === h
 }
 
 /** Reads the logs, saves the merged totals and returns them. */
-export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER, commits: () => string[] = commitDays, spend: () => ApiSpendFigure | null = () => readApiSpend(home)): Promise<BuildStatsResponse> {
+export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER, commits: () => string[] = commitDays, spend: () => ApiSpendFigure | null | Promise<ApiSpendFigure | null> = () => readApiSpend(home)): Promise<BuildStatsResponse> {
   const fresh = await readLogs(home);
   const saved = readLedger(ledger);
   const days = mergeLedger(saved.days, fresh.days, fresh.countedDays);
   // A day's work once counted stays after its log is deleted.
   const work = mergeWork(saved.work, fresh.work);
   writeJson(ledger, { days, work });
-  return { readAt: new Date().toISOString(), days, unplaced: fresh.unplaced, work: workDays(work, commits()), launcherChats: readLauncherChats(home), apiSpend: spend() };
+  return { readAt: new Date().toISOString(), days, unplaced: fresh.unplaced, work: workDays(work, commits()), launcherChats: readLauncherChats(home), apiSpend: await spend() };
 }
 
 /** CIV-5968: the fresh logs' work counts by day: Ryan's joined messages, each chat's joined busy time summed, his message count. */
@@ -434,9 +435,9 @@ export function commitDays(cwd = process.cwd()): string[] {
 /** CIV-6006: the saved figures the page reads, written by the scheduled job (scripts/ops/save-build-stats.ts). */
 export const BUILD_STATS_SAVED = join(homedir(), '.atlas/build-stats.json');
 
-/** The daily job's read: the one place that fetches, so the saved figures carry the latest recorded spend. */
+/** The daily job's read: the one place that fetches. CIV-6676: the spend is Anthropic's cost report, every Atlas key. */
 async function countedBuildStats(): Promise<BuildStatsResponse> {
-  return readBuildStats(homedir(), BUILD_STATS_LEDGER, commitDays, () => readApiSpend(homedir(), atlasInternalDir(), true));
+  return readBuildStats(homedir(), BUILD_STATS_LEDGER, commitDays, () => readCostReport());
 }
 
 /** Counts the logs and saves the answer whole, so the page never reads a half-written file. */

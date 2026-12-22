@@ -4,10 +4,10 @@ import { AGENCY_LIST_FILTERS, PILL_SCROLL_ROW } from '../../styles';
 import RegionFilterPills from '../../components/RegionFilterPills';
 import Panel, { PanelTitleBar } from '../../components/ui/Panel';
 import { AgencyList, AgencyListRow, AgencyRegionSection } from '../../components/ui/AgencyList';
-import ArrowLink from '../../components/ui/ArrowLink';
 import PanelEmpty from '../../components/ui/PanelEmpty';
-import { HISTORY_LOAD_FAILED, HISTORY_TITLE, loadingText, NO_AGENCIES_MATCH, RETRY_HINT, RETRY_LABEL } from '../../../shared/noticeCopy';
+import { HISTORY_LOAD_FAILED, HISTORY_TITLE, NO_AGENCIES_MATCH, RETRY_HINT } from '../../../shared/noticeCopy';
 import type { AgencyHistory } from './types';
+import PageLoadState from '../../components/ui/PageLoadState';
 
 export function HistoryChooserPanel({ chooserFrameClassName, frameStyle, historyData, historyLoadFailed, historyRegions, regionFilter, setRegionFilter, loadHistoryConfig, agenciesByRegion, agencyListNameParts, onAgencyPick }: {
   chooserFrameClassName: string;
@@ -44,16 +44,9 @@ export function HistoryChooserPanel({ chooserFrameClassName, frameStyle, history
                   </div>
                 </div>
               )}
-              {historyData === null && (
-                <PanelEmpty kind="loading">{loadingText('history')}</PanelEmpty>
-              )}
-              {historyData !== null && historyLoadFailed && (
-                <PanelEmpty
-                  kind="error"
-                  action={<ArrowLink as="button" tone="inline" size="xs" onClick={loadHistoryConfig} className="shrink-0 whitespace-nowrap">{RETRY_LABEL}</ArrowLink>}
-                >
-                  {HISTORY_LOAD_FAILED} {RETRY_HINT}
-                </PanelEmpty>
+              {/* CIV-6163 (Ryan picked 1): the shared page load look, with its Retry button. */}
+              {(historyData === null || historyLoadFailed) && (
+                <PageLoadState state={historyData === null ? 'loading' : 'error'} what="history" place="panel" failed={`${HISTORY_LOAD_FAILED} ${RETRY_HINT}`} onRetry={loadHistoryConfig} />
               )}
               {historyData !== null && !historyLoadFailed && agenciesByRegion.length === 0 && (
                 <PanelEmpty>{NO_AGENCIES_MATCH}</PanelEmpty>

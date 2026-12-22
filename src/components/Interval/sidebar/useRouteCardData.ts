@@ -6,9 +6,9 @@ import { buildDirectionGroups, routeDirectionOverrides } from '../../../../share
 import type { CompareSide } from '../../../utils/compareSides';
 
 /** The selected route's card data: the route, its variant family and direction rows, and map B's own copy when comparing. */
-export function useRouteCardData({ selectedRoute, nonCorridorLayers, currentDay, period, agencies, compareActive, compareSideB, nightServiceView }: {
+export function useRouteCardData({ selectedRoute, layers, currentDay, period, agencies, compareActive, compareSideB, nightServiceView }: {
   selectedRoute: string | null;
-  nonCorridorLayers: Record<string, GeoJSON.FeatureCollection>;
+  layers: Record<string, GeoJSON.FeatureCollection>;
   currentDay: DayType;
   period: TimePeriod;
   agencies: Agency[];
@@ -17,14 +17,14 @@ export function useRouteCardData({ selectedRoute, nonCorridorLayers, currentDay,
   nightServiceView: boolean;
 }) {
   const currentRoute = useMemo(
-    () => buildCurrentRoute(selectedRoute, nonCorridorLayers, currentDay, period),
-    [selectedRoute, nonCorridorLayers, currentDay, period],
+    () => buildCurrentRoute(selectedRoute, layers, currentDay, period),
+    [selectedRoute, layers, currentDay, period],
   );
 
   // Lettered variant family (GRTC 1/1A/1B/1C style) for the selected route
   const variantFamily = useMemo(
-    () => routeVariantFamily(currentRoute, nonCorridorLayers, currentDay, period),
-    [currentRoute, nonCorridorLayers, currentDay, period],
+    () => routeVariantFamily(currentRoute, layers, currentDay, period),
+    [currentRoute, layers, currentDay, period],
   );
 
   const { directionLabels: directionLabelOverrides, directionHeadsigns } = useMemo(
@@ -35,12 +35,12 @@ export function useRouteCardData({ selectedRoute, nonCorridorLayers, currentDay,
   // Compare (CIV-844): map B's own card, from the same route on B's day and time.
   const sideB = compareActive ? compareSideB : null;
   const currentRouteB = useMemo(
-    () => (sideB ? buildCurrentRoute(selectedRoute, nonCorridorLayers, sideB.day, sideB.period) : null),
-    [sideB, selectedRoute, nonCorridorLayers],
+    () => (sideB ? buildCurrentRoute(selectedRoute, layers, sideB.day, sideB.period) : null),
+    [sideB, selectedRoute, layers],
   );
   const variantFamilyB = useMemo(
-    () => (sideB ? routeVariantFamily(currentRouteB, nonCorridorLayers, sideB.day, sideB.period) : null),
-    [sideB, currentRouteB, nonCorridorLayers],
+    () => (sideB ? routeVariantFamily(currentRouteB, layers, sideB.day, sideB.period) : null),
+    [sideB, currentRouteB, layers],
   );
 
   // Group directions by directionId so outbound/inbound are visually separated,
