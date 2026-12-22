@@ -3,6 +3,7 @@ import DocsPageLayout from '../components/ui/DocsPageLayout';
 import PageSection, { PageTable, PAGE_LEAD } from '../components/ui/PageSection';
 import { PageTitle } from '../components/ui/PageTitle';
 import FigureTile, { FigureGrid, type SparkDay } from '../components/ui/FigureTile';
+import { SPARKLINE_CARD_HEIGHT } from '../components/Interval/HeadwaySparkline';
 import DataTable, { type DataTableColumn } from '../components/ui/DataTable';
 import { useFetchJson } from '../hooks/useFetchJson';
 import { tabTitle } from '../../shared/pageNames';
@@ -51,6 +52,9 @@ function tokenColumns(first: string): DataTableColumn<Row>[] {
   ];
 }
 
+/** CIV-6677 (Ryan picked 2): the "Tokens by day" bars are twice the route card's height, so days are easy to tell apart. */
+const TOKEN_CHART_HEIGHT = SPARKLINE_CARD_HEIGHT * 2;
+
 export default function BuildStatsPage() {
   const load = useFetchJson(BUILD_STATS_DEV_URL, d => d as BuildStatsResponse);
   useEffect(() => { document.title = tabTitle(C.title); }, []);
@@ -68,9 +72,10 @@ export default function BuildStatsPage() {
       const parts = tools.map(tool => tokenTotal(byDay.get(`${date}|${tool}`) ?? NO_TOKENS));
       return { date, value: parts.reduce((n, v) => n + v, 0), parts };
     });
-  const tokenDayText = (d: SparkDay) => C.dayTokens(dayName(d.date), tools.flatMap(tool => {
+  // CIV-6677 (Ryan picked 2): the day without its year and short figures, "Dec 15: Claude 2.8B, Muse 3.6B".
+  const tokenDayText = (d: SparkDay) => C.dayTokens(monthDay(d.date) ?? d.date, tools.flatMap(tool => {
     const t: TokenCounts | undefined = byDay.get(`${d.date}|${tool}`);
-    return t && tokenTotal(t) ? [C.toolTokens(tool, compactCountText(tokenTotal(t)))] : [];
+    return t && tokenTotal(t) ? [C.toolTokens(tool, compactCountShort(tokenTotal(t)))] : [];
   }).join(', '));
   // CIV-5970: the counted days, oldest first (days before the oldest log have no figures).
   const workByDay = new Map((data?.work ?? []).map(w => [w.day, w]));
@@ -133,7 +138,7 @@ export default function BuildStatsPage() {
               </PageSection>
               <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label}>
                 {/* CIV-5971 (Ryan: "this could be a stacked bar sparkline or smth"): one bar per day stacked by tool; hovering a bar names each tool's tokens. */}
-                <FigureGrid tiles={[<FigureTile key="tokens" name={C.tokensByDay} sparkline={{ days: tokenDays, parts: tools.map(toolPart), dayText: tokenDayText }} />]} />
+                <FigureGrid tiles={[<FigureTile key="tokens" name={C.tokensByDay} sparkline={{ days: tokenDays, parts: tools.map(toolPart), dayText: tokenDayText, height: TOKEN_CHART_HEIGHT }} />]} />
                 <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">{C.smallToolsNote}</p>
               </PageSection>
               <PageSection id={SECTIONS[2].id} title={SECTIONS[2].label}>
