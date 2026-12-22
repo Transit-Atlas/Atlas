@@ -58,6 +58,7 @@ describe('with a measured width the charts draw their marks', () => {
   });
 
   it('scatter: the popup opens on the side away from the dot\'s name', () => {
+    HTMLElement.prototype.getBoundingClientRect = () => ({ width: 800, height: 200, top: 0, left: 0, right: 800, bottom: 200, x: 0, y: 0, toJSON: () => ({}) });
     render(<ScatterPlot label="Tools" xTitle="Calls" yTitle="Average time" formatX={String} formatY={String} labelDots
       points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 50, y: 15, sentence: 'two' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);
     fireEvent.focus(screen.getByRole('img', { name: 'B: two' }));
@@ -65,6 +66,22 @@ describe('with a measured width the charts draw their marks', () => {
     const nameAt = [...document.querySelectorAll('svg text')].find(t => t.textContent === 'B')!;
     const nameLeft = nameAt.getAttribute('text-anchor') === 'end';
     expect(nameLeft ? popup.style.left : popup.style.right).not.toBe('');
+  });
+
+  it('scatter: with no room on either side, the popup stays inside the chart (CIV-6679)', () => {
+    render(<ScatterPlot label="Chats" xTitle="Total" yTitle="Output" formatX={String} formatY={String}
+      points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 50, y: 15, sentence: 'two' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);
+    fireEvent.focus(screen.getByRole('img', { name: 'B: two' }));
+    const left = parseFloat(screen.getByTestId('scatter-popup').style.left);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(left + 224).toBeLessThanOrEqual(400);
+  });
+
+  it('scatter: a dot covering another names both in its popup (CIV-6679)', () => {
+    render(<ScatterPlot label="Chats" xTitle="Total" yTitle="Output" formatX={String} formatY={String}
+      points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 1, y: 10, sentence: 'two' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);
+    fireEvent.focus(screen.getByRole('img', { name: 'B: two' }));
+    expect(screen.getByTestId('scatter-popup')).toHaveTextContent(/^B two\s*A one$/);
   });
 
   it('scatter: a focused dot says what it is and fades the others', () => {
@@ -167,6 +184,10 @@ describe('Dot names beside the dots (CIV-4928)', () => {
         expect(Math.hypot(o.x - (d.x + t * dx), o.y - (d.y + t * dy))).toBeGreaterThanOrEqual(8);
       }
     }
+  });
+  it('names two dots that sit on each other, where no line can clear the other (CIV-6679)', () => {
+    const dots = [{ key: 'a', label: 'main checkout', x: 100, y: 200 }, { key: 'b', label: 'history', x: 102, y: 200 }, { key: 'c', label: 'testing', x: 118, y: 200 }];
+    expect(placeDotLabels(dots, { left: 40, right: 340, top: 12, bottom: 206 }).size).toBe(3);
   });
   it('names all 10 dots of a tight cluster like the MCP tools plot, none by a line through another dot', () => {
     const box = { left: 40, right: 700, top: 12, bottom: 346 };

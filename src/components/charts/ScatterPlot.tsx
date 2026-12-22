@@ -25,6 +25,8 @@ const PAD = { top: 24, right: 12, bottom: 34, left: AXIS_W + 12 };
 /** Label text's rough width per character and height, at the chart's 12px, for keeping names apart. */
 const LABEL_CHAR_W = 6.6;
 const LABEL_H = 14;
+/** Dots closer than this cover each other, so the pointer can reach only the top one: its popup names them all (CIV-6679). */
+const OVERLAP_PX = 8;
 /** The last x tick's nudge right, when it carries the axis's unit (formatXEnd). */
 const END_DX = 6;
 
@@ -42,8 +44,9 @@ export function placeDotLabels(dots: readonly { key: Key; label: string; x: numb
     const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
     return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
   };
+  // A dot sitting on this one can't be avoided by any line, so it doesn't count (CIV-6679: both went unnamed).
   const leaderCrosses = (from: { key: Key; x: number; y: number }, x2: number, y2: number) =>
-    dots.some(o => o.key !== from.key && nearSegment(o.x, o.y, from.x, from.y, x2, y2) < 8);
+    dots.some(o => o.key !== from.key && Math.hypot(o.x - from.x, o.y - from.y) >= OVERLAP_PX && nearSegment(o.x, o.y, from.x, from.y, x2, y2) < 8);
   const taken: Rect[] = dots.map(d => ({ x1: d.x - 6, y1: d.y - 6, x2: d.x + 6, y2: d.y + 6 }));
   const placed = new Map<Key, { x: number; y: number; anchor: 'start' | 'end' | 'middle'; leader?: { x: number; y: number } }>();
   for (const d of dots) {
@@ -220,11 +223,20 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
           const below = anchor === 'middle';
           const roomRight = x + POPUP_GAP + POPUP_W <= width, roomLeft = x - POPUP_GAP - POPUP_W >= 0;
           const left = nameOnRight ? roomLeft || !roomRight : !roomRight;
+          // CIV-6679: no room on either side (a phone): over or under the dot, kept inside the chart.
+          const stacked = !roomRight && !roomLeft;
+          const across = stacked ? { left: Math.max(0, Math.min(x - POPUP_W / 2, width - POPUP_W)) } : left ? { right: width - x + POPUP_GAP } : { left: x + POPUP_GAP };
+          const down = stacked && y > height / 2 ? { bottom: height - y + POPUP_GAP } : stacked ? { top: y + POPUP_GAP } : below ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' };
+          const here = [shown, ...points.filter(p => p.key !== shown.key && Math.hypot(px(p.x) - x, py(p.y) - y) < OVERLAP_PX)];
           return (
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none ${CURSOR_ARROW} px-3 py-2 ${CHART_TEXT}`}
-              style={{ width: 'max-content', maxWidth: POPUP_W, ...(below ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' }), ...(left ? { right: width - x + POPUP_GAP } : { left: x + POPUP_GAP }) }}>
-              <span className={CHART_COUNT}>{shown.label}</span> {shown.sentence}
-              {shown.note && <span className="mt-1 block text-[var(--text-muted)]">{shown.note}</span>}
+              style={{ width: 'max-content', maxWidth: POPUP_W, ...down, ...across }}>
+              {here.map((p, i) => (
+                <div key={p.key} className={i ? 'mt-2' : undefined}>
+                  <span className={CHART_COUNT}>{p.label}</span> {p.sentence}
+                  {p.note && <span className="mt-1 block text-[var(--text-muted)]">{p.note}</span>}
+                </div>
+              ))}
             </Panel>
           );
         })()}
