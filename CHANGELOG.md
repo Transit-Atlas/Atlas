@@ -6,10 +6,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Stop times Atlas worked out read "about" on the stop card**: where an agency's schedule times only some stops, a stop's filled-in times show as "about 7:42 AM" with the reason on hover, and the MCP gives the same note.
-- **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
-- **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
-- **A shared stretch no longer stops partway along the map's frequency filter**: Metro Transit's 54 ended short of downtown Saint Paul at every 15 on weekday evenings, because one long wait at the end of the evening was counted at some stops and not at others.
-- **The Settings button stays put when you leave Studio for the map**: it used to blink out and back because each screen drew its own copy; now one button stays while the chips around it fold.
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
 - **Part-day routes count all their trips**: a route whose trips run on several paths counted only one path's (SEPTA 115 to Airport: 3 of its 23 weekday trips).
 - **Studio Live's "min apart now" for Toronto answers sooner**: each route now reads only its own vehicles instead of re-reading every vehicle in the city, with the same figures.
