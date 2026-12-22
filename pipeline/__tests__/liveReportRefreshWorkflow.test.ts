@@ -60,6 +60,16 @@ describe('live report refresh workflow contract', () => {
     expect(tripRecordJob).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
   });
 
+  it('hands the trip files between jobs only encrypted: a public run artifact anyone can download (CIV-5823)', () => {
+    const uploads = buildJob.split('uses: actions/upload-artifact@').slice(1).map(u => u.split('\n      - name:')[0]);
+    expect(uploads).toHaveLength(2);
+    for (const u of uploads) expect(u).not.toContain('trips-out');
+    expect(uploads[1]).toContain('path: ${{ runner.temp }}/trips.tar.enc');
+    expect(buildJob).toMatch(/openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:R2_SECRET_ACCESS_KEY/);
+    expect(tripRecordJob).toMatch(/openssl enc -d -aes-256-cbc -pbkdf2 -pass env:TRIPS_KEY/);
+    expect(tripRecordJob).toContain('TRIPS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}');
+  });
+
   it('never passes the flags that are for a person at a keyboard', () => {
     expect(workflow).not.toMatch(/run: .*--first-publish/);
     expect(workflow).not.toMatch(/run: .*--allow-older/);

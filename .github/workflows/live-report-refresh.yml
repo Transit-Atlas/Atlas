@@ -224,6 +224,7 @@ jobs:
       # writes them; this job never sees a write key. A failure here must not stop the report from publishing, so the step
       # continues on error (scripts/ops/hidden-failures.json). Older dates: live-trip-record.yml (backfill).
       - name: Build the trip record
+        id: trips
         continue-on-error: true
         run: npx tsx scripts/live/live-trip-record.ts build --slug ttc --obs "$LIVE_DATA/out" --out "$LIVE_DATA/trips-out"
 
@@ -254,16 +255,25 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      # The trip record's files for the trip-record job, kept a week. None exist while LIVE_TRIP_RECORD_WRITES is off (the build
-      # step saves nothing then), so the public run carries no trip files until Ryan's go (CIV-5823).
-      - name: Upload the trip record
-        if: always()
+      # The trip record's files for the trip-record job. This repository is public, so anyone can download a run artifact: the files
+      # are encrypted with the read-only R2 key, which opens the private bucket holding the same recordings (CIV-5823). A failed
+      # build uploads nothing, so the trip-record job fails and shows it; a run with no new dates hands on an empty set.
+      - name: Encrypt the trip record
+        id: seal
+        if: always() && steps.trips.outcome == 'success'
+        run: |
+          set -o pipefail
+          mkdir -p "$LIVE_DATA/trips-out"
+          tar -C "$LIVE_DATA/trips-out" -cf - . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:R2_SECRET_ACCESS_KEY -out "$RUNNER_TEMP/trips.tar.enc"
+
+      - name: Upload the encrypted trip record
+        if: always() && steps.seal.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: live-trip-record-${{ github.run_id }}
-          path: ${{ runner.temp }}/live-data/trips-out
-          if-no-files-found: ignore
-          retention-days: 7
+          path: ${{ runner.temp }}/trips.tar.enc
+          if-no-files-found: error
+          retention-days: 1
 
   # ---------------------------------------------------------------------------------------
   # Publish. main only. Uploads exactly the files the build job made; the analysis never runs here.
@@ -359,8 +369,8 @@ jobs:
         run: npx tsx mcp/releaseLivePrivate.ts --days 15 --only ttc --work "$RUNNER_TEMP/mcp-live"
 
   # ---------------------------------------------------------------------------------------
-  # The trip record's write (CIV-5823). main only, after the report publishes. Uploads exactly the files the build job made, never
-  # over an existing key, and only while LIVE_TRIP_RECORD_WRITES (shared/rules/live.ts) is true: until then it prints counts
+  # The trip record's write (CIV-5823). main only, after the report publishes. Uploads exactly the files the build job made
+  # (handed over encrypted), never over an existing key, and only while LIVE_TRIP_RECORD_WRITES (shared/rules/live.ts) is true: until then it prints counts
   # and sizes and writes nothing. The only job with the write keys beside publish; the analysis never runs here. Nothing waits
   # for it, so a failure here leaves the report as published.
   # ---------------------------------------------------------------------------------------
@@ -389,7 +399,15 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: live-trip-record-${{ github.run_id }}
-          path: ${{ runner.temp }}/trips
+          path: ${{ runner.temp }}/sealed
+
+      - name: Decrypt the trip record
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/trips"
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:TRIPS_KEY -in "$RUNNER_TEMP/sealed/trips.tar.enc" | tar -C "$RUNNER_TEMP/trips" -xf -
+        env:
+          TRIPS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       - name: Record the trips
         run: npx tsx scripts/live/live-trip-record.ts upload --slug ttc --from "$RUNNER_TEMP/trips"
