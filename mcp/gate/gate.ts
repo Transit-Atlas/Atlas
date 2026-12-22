@@ -20,6 +20,7 @@ import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { mayRedistribute } from '../../shared/rules/redistribution';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { mcpAnswerLines } from '../../shared/mcpAnswerLines';
 import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
 
 const flags = process.argv.slice(2);
@@ -157,7 +158,7 @@ async function runCalls(split: string, recording: boolean): Promise<GatePin[]> {
       if (only && !only.includes(c.id)) continue;
       const handler = handlers[c.tool];
       const result = handler ? await runTool(handler, c.args) : { ok: false, text: `No tool named ${c.tool}.` };
-      out.push({ id: c.id, ok: result.ok, text: result.text });
+      out.push({ id: c.id, ok: result.ok, text: mcpAnswerLines(result.text) });
     }
     return out;
   } finally { restore(); }
