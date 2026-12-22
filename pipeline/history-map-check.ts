@@ -15,6 +15,7 @@ import { dirname, resolve } from 'node:path';
 import { flagValue } from './cliFlags.js';
 import { compareWithMap, type MapCheck } from './historyMapCheck.js';
 import { isEntryPoint } from './historyPublishLib.js';
+import { agencyFileKey, type AgencyFilePointer } from '../shared/agencyReuse.js';
 
 type Features = Array<{ properties: Record<string, unknown> }>;
 
@@ -24,9 +25,9 @@ async function check(slug: string, allow: number): Promise<MapCheck> {
   const agency = index.agencies.find(a => a.slug === slug);
   if (!agency) return none('not in the agency index');
   const { r2Get, r2GetArchiveBuffer } = await import('./r2.js');
-  const release = JSON.parse(await r2Get('atlas/release.json') ?? 'null') as { releaseId: string; generatedAt: string; agencyPrefix: string } | null;
+  const release = JSON.parse(await r2Get('atlas/release.json') ?? 'null') as (AgencyFilePointer & { generatedAt: string }) | null;
   if (!release) return none('atlas/release.json is missing');
-  const raw = await r2Get(`${release.agencyPrefix}/${slug}.json`);
+  const raw = await r2Get(agencyFileKey(release, slug));
   if (!raw) return none(`no file in ${release.releaseId}`);
   const live = JSON.parse(raw) as { features: Features; builtFrom?: { feed?: string } };
   const zip = agency.lastRawArchiveKey ? await r2GetArchiveBuffer(`gtfs/archive/${slug}/${agency.lastRawArchiveKey}.zip`) : null;

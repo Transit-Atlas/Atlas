@@ -34,15 +34,19 @@ export { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAge
 export { OnDemandHoursRows } from './agencyCard/onDemandHours';
 export { agencyEmptyMessage } from './agencyCard/RouteListSection';
 
-interface Props {
-  agency: Agency;
-  layers: AgencyLayers;
+/** The map's filters the card reads its routes by; SelectionCards passes them through as they are. */
+export interface AgencyCardFilters {
   day: DayType;
   period: TimePeriod;
   maxHeadway: number;
   selectedModes: Set<number>;
   hideSpan: boolean;
   hideLimitedService: boolean;
+}
+
+interface Props extends AgencyCardFilters {
+  agency: Agency;
+  layers: AgencyLayers;
   onRouteSelect: (key: string) => void;
   sidebarLeft?: number;
   searchBarWidth?: number;

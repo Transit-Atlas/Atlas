@@ -8,6 +8,12 @@ export const HOUR_TO_PERIOD: Record<number, string> = Object.fromEntries(
   SPARKLINE_HOURS.map(h => [h, periodKeyForHour(h)]).filter(([, p]) => p != null),
 ) as Record<number, string>;
 
+/** CIV-6532: the chart's own hour for a clock hour (0 to 23): 3 AM is the chart's 27, after the service day's 2 AM. */
+export const sparklineHourOf = (clockHour: number): number => {
+  const h = ((Math.floor(clockHour) % 24) + 24) % 24;
+  return SPARKLINE_HOURS.find(x => x % 24 === h) ?? h;
+};
+
 /**
  * CIV-2973: one figure per time of day spread over the chart's hours, each hour taking its time of day's figure (Studio
  * Fleet's charts: its files carry one figure per time of day). Hours outside every time of day, or with no figure, are null.
