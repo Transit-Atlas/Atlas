@@ -65,9 +65,13 @@ describe('live report refresh workflow contract', () => {
     expect(uploads).toHaveLength(2);
     for (const u of uploads) expect(u).not.toContain('trips-out');
     expect(uploads[1]).toContain('path: ${{ runner.temp }}/trips.tar.enc');
-    expect(buildJob).toMatch(/openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:R2_SECRET_ACCESS_KEY/);
-    expect(tripRecordJob).toMatch(/openssl enc -d -aes-256-cbc -pbkdf2 -pass env:TRIPS_KEY/);
-    expect(tripRecordJob).toContain('TRIPS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}');
+    expect(buildJob).toMatch(/openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:LIVE_TRIP_HANDOFF_KEY/);
+    expect(tripRecordJob).toMatch(/openssl enc -d -aes-256-cbc -pbkdf2 -pass env:LIVE_TRIP_HANDOFF_KEY/);
+    // One key for this one job, and no upload at all without it (an empty key would encrypt nothing worth the name).
+    for (const job of [buildJob, tripRecordJob]) {
+      expect(job.match(/LIVE_TRIP_HANDOFF_KEY: \$\{\{ secrets\.LIVE_TRIP_HANDOFF_KEY \}\}/g)).toHaveLength(1);
+      expect(job).toContain('if [ -z "$LIVE_TRIP_HANDOFF_KEY" ]');
+    }
   });
 
   it('never passes the flags that are for a person at a keyboard', () => {

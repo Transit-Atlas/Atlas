@@ -256,15 +256,19 @@ jobs:
           retention-days: 30
 
       # The trip record's files for the trip-record job. This repository is public, so anyone can download a run artifact: the files
-      # are encrypted with the read-only R2 key, which opens the private bucket holding the same recordings (CIV-5823). A failed
-      # build uploads nothing, so the trip-record job fails and shows it; a run with no new dates hands on an empty set.
+      # are encrypted with LIVE_TRIP_HANDOFF_KEY, a secret for this hand-off only (CIV-5823); with no key nothing is uploaded. A failed
+      # build uploads nothing either, so the trip-record job fails and shows it; a run with no new dates hands on an empty set.
       - name: Encrypt the trip record
         id: seal
+        continue-on-error: true # the report must still publish; the trip-record job then fails and shows it
         if: always() && steps.trips.outcome == 'success'
         run: |
           set -o pipefail
+          if [ -z "$LIVE_TRIP_HANDOFF_KEY" ]; then echo "Missing the repository secret LIVE_TRIP_HANDOFF_KEY."; exit 1; fi
           mkdir -p "$LIVE_DATA/trips-out"
-          tar -C "$LIVE_DATA/trips-out" -cf - . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:R2_SECRET_ACCESS_KEY -out "$RUNNER_TEMP/trips.tar.enc"
+          tar -C "$LIVE_DATA/trips-out" -cf - . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:LIVE_TRIP_HANDOFF_KEY -out "$RUNNER_TEMP/trips.tar.enc"
+        env:
+          LIVE_TRIP_HANDOFF_KEY: ${{ secrets.LIVE_TRIP_HANDOFF_KEY }}
 
       - name: Upload the encrypted trip record
         if: always() && steps.seal.outcome == 'success'
@@ -404,10 +408,11 @@ jobs:
       - name: Decrypt the trip record
         run: |
           set -o pipefail
+          if [ -z "$LIVE_TRIP_HANDOFF_KEY" ]; then echo "Missing the repository secret LIVE_TRIP_HANDOFF_KEY."; exit 1; fi
           mkdir -p "$RUNNER_TEMP/trips"
-          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:TRIPS_KEY -in "$RUNNER_TEMP/sealed/trips.tar.enc" | tar -C "$RUNNER_TEMP/trips" -xf -
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:LIVE_TRIP_HANDOFF_KEY -in "$RUNNER_TEMP/sealed/trips.tar.enc" | tar -C "$RUNNER_TEMP/trips" -xf -
         env:
-          TRIPS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          LIVE_TRIP_HANDOFF_KEY: ${{ secrets.LIVE_TRIP_HANDOFF_KEY }}
 
       - name: Record the trips
         run: npx tsx scripts/live/live-trip-record.ts upload --slug ttc --from "$RUNNER_TEMP/trips"
