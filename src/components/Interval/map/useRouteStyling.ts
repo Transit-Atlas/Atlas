@@ -1,7 +1,7 @@
 import { routeNumberSpellings, searchFold } from '../../../../shared/searchFold';
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, buildZoomHeadwayGateExpression, type ColorVisionMode } from '../../../../shared/colors';
+import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { Agency } from '../../../App';
 import type { TimePeriod, HoveredBranch } from '../../../hooks/useIntervalStats';
 import { historyOverlaySlugs, type HistoryMapOverlay } from '../../../context/HistoryMapOverlay';
@@ -9,7 +9,8 @@ import { LIVE_ANALYSE_ALL_ROUTES } from '../../../../shared/rules/live';
 import { routeKeyMatchExpression, tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr } from '../../../../shared/tileFilterExprs';
 import { buildFocusCase, hoveredRowOverlayOpacity, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
-import { selectedRouteFadeMatch, studioAgencyFocus } from './selectedRouteFadeMatch';
+import { selectedRouteFadeMatch } from './selectedRouteFadeMatch';
+import { agencyFocusShown, routeHitFilter } from './routeHitFilter';
 import type { computeFrequencySegmentOverlay, SharedStretchRouteKey } from '../../../../shared/frequencySegments';
 import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedStretchFilter } from '../../../../shared/frequencySegmentFilters';
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
@@ -22,7 +23,7 @@ import type { NetworkGapsNow } from '../../../../shared/liveGapsNow';
 
 import { historyTileKeyExpression, historyYearColorExpression, onTodaysLines } from '../../../../shared/historyYearMap';
 import { hoveredLineMatch } from './hoveredLineMatch';
-import { stopDotPaint } from './stopStyle';
+import { STOP_KEY_EXPR, stopDotPaint } from './stopStyle';
 
 /** The routes serving the selected stop, which the map keeps lit (MapCanvas passes it through). */
 export interface RoutesForStop {
@@ -323,6 +324,7 @@ interface RouteLayerFilterInput {
   period: TimePeriod;
   maxHeadway: number;
   fadeMatch: any;
+  fadeState: FadeState;
   liveRoutesOnly: boolean;
   onlyRoutes?: OnlyRoutes | null;
   hoveredDirection: HoveredDirection | null;
@@ -338,7 +340,7 @@ interface RouteLayerFilterInput {
 
 /** The route lines' filters and draw order, the part-period lines and the click targets. */
 function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
-  routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes, historyOverlay, hoveredDirection,
+  routeFilter, lightMode, period, maxHeadway, fadeMatch, fadeState, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes, historyOverlay, hoveredDirection,
 }: RouteLayerFilterInput) {
   if (has.hasOverviewRoutes) map.setFilter('overview-routes-layer', routeFilter as any);
   if (has.hasRoutes) map.setFilter('routes-layer', routeFilter as any);
@@ -357,10 +359,7 @@ function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
   if (has.hasRoutes) map.setLayoutProperty('routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasLocalRoutes) map.setLayoutProperty('local-routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasOverviewRoutesHit || has.hasRoutesHit) {
-    // Keep the transparent hit target in sync with the route line's zoom/headway
-    // visibility gate. Without this, a route with no service in the active period
-    // has an invisible but clickable 18px-wide hitbox (e.g. GO 37 at midday).
-    const gated = concatFilters(routeFilter, buildZoomHeadwayGateExpression(gateHeadwayExpr));
+    const gated = routeHitFilter(routeFilter, gateHeadwayExpr, fadeState);
     const hitRouteFilter = nightServiceView || frequentServiceView ? routeFilter
       : FEATURES.partPeriodLines ? withPartPeriodHits(gated, period, routeFilter, maxHeadway, !!fadeMatch) : gated;
     if (has.hasOverviewRoutesHit) map.setFilter('overview-routes-hit-layer', hitRouteFilter as any);
@@ -452,7 +451,7 @@ export function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, in
       map.setPaintProperty('history-routes-layer', 'line-opacity', ownShapeFade.opacity as any);
       setLineWidth(map, 'history-routes-layer', ownShapeFade.width);
     }
-  } else if (historyOverlay?.slug || studioAgencyFocus(fadeState)) {
+  } else if (agencyFocusShown(fadeState)) {
     // History agency selection keeps the whole agency visible while dimming
     // the surrounding network, matching route-level focus without hiding context. Studio with no page open does the
     // same for its remembered agency (#1744).
@@ -624,9 +623,9 @@ export function applyStopVisibility(
       // CIV-2025: at regional zoom, hubs show whatever their mode (rail stops showed there because they were rail).
       const showHubs = stopZoomTier === 1;
 
-      const allSiblingStopIds = routesForStop?.siblingIdsByAgency
-        ? Object.values(routesForStop.siblingIdsByAgency).flatMap(set => Array.from(set))
-        : [];
+      // CIV-6694: agency and stop ID together, so another agency's stop with the same ID stays hidden.
+      const siblingStopKeys = Object.entries(routesForStop?.siblingIdsByAgency ?? {})
+        .flatMap(([slug, ids]) => Array.from(ids, id => `${slug}::${id}`));
 
       const baseVisibility = showAllDetailed
         ? ['all']
@@ -636,16 +635,8 @@ export function applyStopVisibility(
             ? ['==', ['get', 'isHub'], true]
             : ['==', ['get', 'stopId'], ''];
 
-      const filterExpr = (selectedStop && allSiblingStopIds.length > 0)
-        ? [
-            'any',
-            baseVisibility,
-            [
-              'all',
-              ['in', ['get', 'agencySlug'], ['literal', Object.keys(routesForStop?.siblingIdsByAgency || {})]],
-              ['in', ['get', 'stopId'], ['literal', allSiblingStopIds]]
-            ]
-          ]
+      const filterExpr = (selectedStop && siblingStopKeys.length > 0)
+        ? ['any', baseVisibility, ['in', STOP_KEY_EXPR, ['literal', siblingStopKeys]]]
         : baseVisibility;
 
       map.setFilter('stops-layer', ['all', filterExpr] as any);
@@ -706,7 +697,7 @@ export function useRouteStyling(
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', liveRoutesOnly ? 'none' : 'visible');
     }
     applyRouteLayerFilters(map, has, {
-      routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
+      routeFilter, lightMode, period, maxHeadway, fadeMatch, fadeState, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
       liveRankExpr: mainLive?.rank, onlyRoutes, historyOverlay, hoveredDirection,
     });
 

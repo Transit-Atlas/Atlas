@@ -12,16 +12,23 @@ import { headwayEvery } from '../../shared/headwayText';
 import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { branchNamesStop } from '../../shared/format';
-import { attachStopEdges } from '../../shared/stopEdges';
+import { attachStopEdges, stopTimesEstimated } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
+import { withoutOwnStationRecords } from '../../shared/ownStationRecords';
+import { withoutUndrawnTwins } from '../../shared/undrawnStopTwins';
 import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
 import { store } from './state';
+import { cardRows } from './cardRows';
+import { hasEstimatedClockTime } from '../../shared/timeText';
+import type { ShapeProperties } from '../../shared/cardTypes';
+import { rowReadStop } from '../../shared/measuringStop';
+import { estimatedMinutesOfCardText, routeSpanEstimatedMinutes, type RouteEstimates } from '../../shared/routeEstimatedMinutes';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cutList } from '../listCut.js';
 import { matchedStopsOf } from '../matchedStops.js';
@@ -268,6 +275,10 @@ export const withoutCaseTwins = (names: readonly string[], keyOf: (name: string)
   return names.filter(n => { const k = keyOf(n); if (seen.has(k)) return false; seen.add(k); return true; });
 };
 
+/** The stops a place matched, each once: no station record of a stop's own (CIV-6764), and no second id for a stop whose routes aren't drawn (CIV-6763). */
+export const onePerStop = async (agency: CatalogAgency, matched: readonly McpStop[]): Promise<McpStop[]> =>
+  withoutUndrawnTwins(withoutOwnStationRecords(matched, await stopsOf(agency)), await routeIdNames(agency));
+
 /**
  * CIV-5278 (Atlas-Internal#1637): a stop match narrowed to a route asked for. Where the matched stop (or the names to choose
  * from, with the other names alike) has exactly one name the route stops at, that name's stops; else the match unchanged.
@@ -293,7 +304,7 @@ export async function matchForRoute(agency: CatalogAgency, m: Awaited<ReturnType
   }
   if (served.length !== 1) return m;
   const others = [...(m.matched === null ? [] : [m.matched]), ...candidates].filter(n => n !== served[0]);
-  return { matched: served[0], at: stops.filter(s => keyOf(s.name) === keyOf(served[0])), ...(others.length ? alsoNamedOf(withoutCaseTwins(others, keyOf)) : {}) };
+  return { matched: served[0], at: await onePerStop(agency, stops.filter(s => keyOf(s.name) === keyOf(served[0]))), ...(others.length ? alsoNamedOf(withoutCaseTwins(others, keyOf)) : {}) };
 }
 
 /**
@@ -366,11 +377,11 @@ const alsoNamedOf = (names: readonly string[]) => { const cut = cutList(names, S
  * and stop_now find them; or the names to choose from when the place matches several.
  */
 export async function matchStopPlace(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[]; alsoNamedMore?: number } | { matched: null; choices: string[]; more?: number }> {
-  const found = await matchStopPlaceAs(agency, place);
+  const typed = await matchStopPlaceAs(agency, place);
   // CIV-5445: as placeStops, a trailing city or agency is dropped only where the place as typed matches no stop.
-  if (found.matched !== null || found.choices.length) return found;
-  const bare = withoutPlaceSuffix(agency, place);
-  return bare === place ? found : matchStopPlaceAs(agency, bare);
+  const bare = typed.matched !== null || typed.choices.length ? place : withoutPlaceSuffix(agency, place);
+  const found = bare === place ? typed : await matchStopPlaceAs(agency, bare);
+  return found.matched === null ? found : { ...found, at: await onePerStop(agency, found.at) };
 }
 
 async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[]; alsoNamedMore?: number } | { matched: null; choices: string[]; more?: number }> {
@@ -504,6 +515,23 @@ export async function stopById(agency: CatalogAgency, stopId: string): Promise<M
   return (await stopsOf(agency)).find(s => s.id === want) ?? null;
 }
 
+/**
+ * CIV-6221: which of a route's card times (the lines' "from 4:19 PM", a direction's last at its line stop) Atlas worked out: the
+ * minutes the edge that wrote each line's words names (estimatedMinutesOfCardText) and the measuring-stop spans (RouteDepartureSpan.est). All where every time at
+ * a stop the rows are read at was (stopTimesEstimated, the fallback for files built before the per-time flags). The trips' own
+ * start times (a route's first and last) are at the trip's first stop, which a feed always times, so they are never marked.
+ */
+export async function routeEstimatedTimes(agency: CatalogAgency, rows: readonly ShapeProperties[]): Promise<RouteEstimates> {
+  const cards = cardRows(rows);
+  const stops = new Set(cards.map(p => rowReadStop(p as never)).filter((s): s is string => !!s));
+  const edgesFile = stops.size ? await store.stopEdges?.(agency.slug).catch(() => null) : null;
+  return {
+    all: [...stops].some(id => stopTimesEstimated(edgesFile, id)),
+    spans: routeSpanEstimatedMinutes(cards),
+    ofLine: (period, text) => estimatedMinutesOfCardText(cards, period, text) ?? false,
+  };
+}
+
 export async function stopFrequency(agency: CatalogAgency, place: string, day: DayType, routeName?: string | null, stopId?: string | null) {
   let m: Awaited<ReturnType<typeof matchStopPlace>>;
   if (stopId) {
@@ -526,6 +554,10 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   const routeIds = new Set(at.flatMap(s => s.routeIds).filter(id => !wanted || routeNames.get(id)?.name === wanted));
   const atNames = new Set([...routeIds].map(id => routeNames.get(id)?.name).filter(Boolean));
   const layers = await stopCardLayers(agency, day, at.map(s => s.id), routeIds, routeNames);
+  // CIV-6221: every stop read has all its times worked out by Atlas (stopTimesEstimated): the fallback for a row that names none of its own.
+  const edgesFile = await store.stopEdges?.(agency.slug).catch(() => null);
+  const estimatedTimes = at.length > 0 && at.every(s => stopTimesEstimated(edgesFile, s.id));
+  let estimatedShown = false;
   const routes = new Map<string, { route: string; name: string | null; destinations: Map<string, { towards: string | null; loopsBackHere?: true; direction: number; periods: Record<string, string> }>; allDestinations: Record<string, string> }>();
   // #2272 (CIV-4430): every name a route with rows here goes by (its number and its long name), so a route the stop's
   // route list names by its long name (Metro Transit's "METRO Gold Line", rows as 905) isn't also listed as having none.
@@ -536,7 +568,8 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   // toward its last stop, as route_frequency's branches name it (MiWay 108 at Kipling Terminal Platform 11: Argentia Rd At
   // Creditview Rd, not null). Never this stop itself.
   const stopNames = new Map(((await store.stops(agency.slug)) ?? []).map(s => [s.id, s.name] as const));
-  const atIds = new Set(at.map(s => s.id));
+  // CIV-6764: a row can end at the stop's own station record, which is this stop too.
+  const atIds = new Set(at.flatMap(s => (s.parent ? [s.id, s.parent] : [s.id])));
   const endTowards = (b: { endStopId?: string }) => (b.endStopId && !atIds.has(b.endStopId) ? stopNames.get(b.endStopId) ?? null : null);
   // CIV-5730 (Atlas-Internal#1801): each route's periods with trips at these stops, as the app's stop card passes them, so a
   // route with trips here but no number in the period gets its no-number row (MiWay 307 at Kipling Platform 11, weekday AM).
@@ -561,6 +594,10 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
         const low = hw != null ? stopRowRangeLow(b, period) : null;
         const text = stopRowText(b, hw, low);
         if (text) d.periods[label] = b.sharedEdge ? `${line(text)}; ${line(b.sharedEdge.text)}` : line(text);
+        // CIV-6221: the note only where a clock time the answer gives is one Atlas worked out (the row's own estimatedMinutes; where it
+        // names none, every time at the stop being estimated still counts).
+        if (text && hasEstimatedClockTime(text, b.estimatedMinutes ?? estimatedTimes)) estimatedShown = true;
+        if (b.sharedEdge && hasEstimatedClockTime(b.sharedEdge.text, b.sharedEdge.estimated ?? estimatedTimes)) estimatedShown = true;
       }
     }
   }
@@ -593,6 +630,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
       ? `Departures at stop ${at[0].id} (${name}) only, toward each destination. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`
       : `Departures at ${name}, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).`,
     ...([...routes.values()].some(r => [...r.destinations.values()].some(d => d.loopsBackHere)) ? { loopsBackHereNote: MCP_ANSWER_NOTES.loopsBackHere(name) } : {}),
+    ...(estimatedShown ? { estimatedTimesNote: MCP_ANSWER_NOTES.estimatedTimes } : {}),
     ...(eachStop ? { eachStop, eachStopNote: MCP_ANSWER_NOTES.eachStop(at) } : {}),
     ...(wanted == null && routeName ? { routeNotFound: routeName } : {}),
     ...(servingHere ? { routeNotHere: wanted, routeNotHereNote: MCP_ANSWER_NOTES.routeNotHere(wanted, name, servingHere) } : {}),

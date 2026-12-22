@@ -3,7 +3,7 @@
  * day's archived vehicle positions match the timetable that day uses.
  *
  *   npx tsx scripts/live/live-gtfs-for-window.ts --days 15 --feeds-dir <dir> --surface <dir> --archive <dir>
- *                                           [--report <file.json>] [--cache <dir>] [--min-share 0.9]
+ *                                           [--report <file.json>] [--cache <dir>] [--min-share 0.9] [--keep-new <dir>]
  *
  * 1. The window is the last --days Toronto service dates before today (the dates scripts/live/live-fetch-archive.ts --days fetches).
  * 2. For each date it picks the stored surface zip with the rule scripts/live/live-gtfs-for-date.ts uses (surfaceKeyForDate),
@@ -11,6 +11,7 @@
  *    spans a timetable change, each with its stop times cut by route for the analysis (stopTimesByRoute.ts). The newest one also goes into --surface, which the agency summary reads route names from.
  *    CIV-6738: when a date has no stored timetable (the TTC has started a new one), the TTC's current zip is downloaded from
  *    Toronto Open Data, or from its Mobility Database copy, and used for the dates it covers. Step 3 checks it like any other.
+ *    --keep-new <dir> also leaves that zip there, for live-report-refresh.yml to store.
  * 3. For each date it takes the trip ids the vehicles reported during that SERVICE date (6 a.m. to 6 a.m. Toronto, so
  *    two UTC archive files) and counts how many are in the timetable the analysis will use for it (feedForDate, the
  *    analysis's own rule), and in every other unpacked timetable. A day with positions and no timetable, a match below
@@ -162,22 +163,25 @@ async function downloadZip(url: string): Promise<Buffer> {
  * CIV-6738: the TTC's current surface timetable, unpacked into <feedsDir>/<feed start>-current/, when it covers any of
  * `missing` (dates no stored timetable covers); null when it covers none or neither copy can be read, so the date is still
  * reported as having no timetable. The second copy is tried when the first fails or covers none of the dates.
+ * `keepZipIn`: a folder the zip used is also written to, for the job that stores it (live-store-surface-gtfs.ts).
  */
 export async function currentSurfaceFeed(
-  missing: readonly string[], feedsDir: string, download: (url: string) => Promise<Buffer> = downloadZip,
+  missing: readonly string[], feedsDir: string, download: (url: string) => Promise<Buffer> = downloadZip, keepZipIn?: string,
 ): Promise<FeedCoverage | null> {
   if (!missing.length) return null;
   const tmp = join(feedsDir, 'current');
   for (const url of CURRENT_SURFACE_URLS) {
     rmSync(tmp, { recursive: true, force: true });
     try {
-      const files = await unzipTxt(await download(url), tmp);
+      const zip = await download(url);
+      const files = await unzipTxt(zip, tmp);
       if (!files.includes('trips.txt')) throw new Error('has no trips.txt');
       const feed = readFeedCoverage(tmp, p => readCsv(readFileSync(p, 'utf8')));
       if (uncoveredDates([feed], missing).length < missing.length) {
         const dir = join(feedsDir, `${feed.start.slice(0, 4)}-${feed.start.slice(4, 6)}-${feed.start.slice(6, 8)}-current`);
         rmSync(dir, { recursive: true, force: true });
         renameSync(tmp, dir);
+        if (keepZipIn) { mkdirSync(keepZipIn, { recursive: true }); writeFileSync(join(keepZipIn, 'surfacegtfs.zip'), zip); }
         console.log(`live-gtfs-window: ${missing.join(', ')} not in a stored timetable; using the TTC's current one from ${url} (${feed.key}, ${feed.start}-${feed.end})`);
         return { ...feed, dir };
       }
@@ -233,7 +237,7 @@ async function main() {
     tripIds.set(feed.key, tripsTxtIds(readFileSync(join(dir, 'trips.txt'), 'utf8')));
     console.log(`live-gtfs-window: ${key} -> ${dir} (${feed.key}, ${feed.start}-${feed.end})`);
   }
-  const current = await currentSurfaceFeed(uncoveredDates(feeds, dates), feedsDir);
+  const current = await currentSurfaceFeed(uncoveredDates(feeds, dates), feedsDir, downloadZip, args['keep-new'] && resolve(args['keep-new']));
   if (current) {
     feeds.push(current);
     tripIds.set(current.key, tripsTxtIds(readFileSync(join(current.dir, 'trips.txt'), 'utf8')));

@@ -117,7 +117,11 @@ const near = (stops: McpStop[], points: ReadonlyArray<{ lat: number; lon: number
 
 /** One side of the street or platform at a stop: its most common destinations and every departure from it, in minutes. */
 /** byRoute (#1686, CIV-5404): each route's own starts here, so the every-route reading is held to the best route's own wait at this stop. */
-export interface StopDepartures { towards: string[]; starts: number[]; byRoute?: ReadonlyMap<string, number[]> }
+export interface StopDepartures {
+  towards: string[]; starts: number[]; byRoute?: ReadonlyMap<string, number[]>;
+  /** CIV-6221: the side's first or last departure, the times the answer gives (stopSideSpan), is one Atlas worked out. */
+  estimated?: true;
+}
 
 /**
  * #2184: a departure's destination through the cards' cleanup with its own route's name (so "36 Finch West Station" and
@@ -178,10 +182,16 @@ function startsByRoute(deps: ReadonlyArray<{ route?: string | null; start: numbe
   for (const d of deps) if (d.route) (out.get(d.route) ?? out.set(d.route, []).get(d.route)!).push(d.start);
   return out;
 }
+/** CIV-6221: whether a departure at the earliest or latest start in the list, the two times a stop side's answer gives, is an estimated one. */
+function endsEstimated(deps: ReadonlyArray<{ start: number; estimated?: true }>): boolean {
+  if (!deps.length) return false;
+  const lo = Math.min(...deps.map(d => d.start)), hi = Math.max(...deps.map(d => d.start));
+  return deps.some(d => d.estimated && (d.start === lo || d.start === hi));
+}
 export async function departuresAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<StopDepartures[] | null> {
   const raw = await rawDeparturesAtStop(slug, stopName, day, stopId, onlyRoutes, stopIds);
   const longNames = raw ? await routeLongNames(slug) : null;
-  const out = raw?.map(deps => ({ towards: mostCommon(deps.map(d => towardsOfDeparture(d.headsign, d.route, d.route ? longNames?.get(d.route) ?? null : null))), starts: deps.map(d => d.start), byRoute: startsByRoute(deps) })).filter(e => e.starts.length);
+  const out = raw?.map(deps => ({ towards: mostCommon(deps.map(d => towardsOfDeparture(d.headsign, d.route, d.route ? longNames?.get(d.route) ?? null : null))), starts: deps.map(d => d.start), byRoute: startsByRoute(deps), ...(endsEstimated(deps) ? { estimated: true as const } : {}) })).filter(e => e.starts.length);
   return out?.length ? out : null;
 }
 
@@ -192,7 +202,7 @@ export async function timetableRouteNames(slug: string): Promise<ReadonlySet<str
 }
 
 /** departuresAtStop's own read, before it keeps only each side's destinations and minutes: every departure with its feed headsign and route (CIV-4789 keeps one direction's by headsign). */
-export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null }>> | null> {
+export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null; estimated?: true }>> | null> {
   const store = currentStore();
   const index = (await store.timetableIndex?.(slug)) ?? null;
   if (!index || !store.timetableShard) return null;
@@ -389,7 +399,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   if (!toPts.length) throw inputError(`No stop matching "${toQuery}" in ${names}.${closest(toQuery) || ' Try a station or stop name as the agency writes it.'}`);
   const many = agencies.length > 1;
   const want = new Set(routes.map(r => r.trim().toLowerCase()));
-  const byRoute = new Map<string, Array<{ start: number; minutes: number; flagged?: true; flaggedLegs?: Array<{ minutes: number; km: number }> }>>();
+  const byRoute = new Map<string, Array<{ start: number; minutes: number; estimated?: true; flagged?: true; flaggedLegs?: Array<{ minutes: number; km: number }> }>>();
   /** CIV-153: each answer route's agency and feed route ids, so combined_frequency can name its mode. */
   const routeIdsOf = new Map<string, { slug: string; ids: Set<string> }>();
   const from: string[] = [], to: string[] = [], ends: string[] = [], noTimetable: string[] = [];
@@ -432,7 +442,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
     const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
     if (!many) for (const r of runs) routeShortNames.set(label(r.route), r.route);
-    for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (routeIdsOf.get(n) ?? routeIdsOf.set(n, { slug: a.slug, ids: new Set() }).get(n)!).ids.add(r.routeId); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
+    for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (routeIdsOf.get(n) ?? routeIdsOf.set(n, { slug: a.slug, ids: new Set() }).get(n)!).ids.add(r.routeId); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.estimated ? { estimated: true as const } : {}), ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
   }
   const every = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)];
   const fromAll = every(from, matchedFrom), toAll = every(to, matchedTo);

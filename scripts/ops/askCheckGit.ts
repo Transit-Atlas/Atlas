@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { canMoveFigures, canShow, itemsOf, MERGED, partOf, type AskRecord } from './askCheck';
+import { canMoveFigures, canShow, itemsOf, MERGED, partOf, type AskRecord, type BranchCommit } from './askCheck';
 
 /** CIV-6029: what ask-check and the merge read from git. Run from any worktree of the repo. */
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 << 20 });
@@ -15,7 +15,7 @@ export function readRecord(item: string): AskRecord | null {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as AskRecord : null;
 }
 
-export interface BranchChange { commit: string; /** The files that can show on the site. */ files: string[]; /** Those that can change a figure. */ figures: string[]; /** The site files' diff against main, with no context lines. */ diff: string; messages: string; items: string[]; patch: string }
+export interface BranchChange { commit: string; /** The files that can show on the site. */ files: string[]; /** Those that can change a figure. */ figures: string[]; /** The site files' diff against main, with no context lines. */ diff: string; commits: BranchCommit[]; items: string[]; patch: string }
 
 /** The branch's own change (against where it left main, so merging main in doesn't count as a change). */
 export function branchChange(branch: string, given: string): BranchChange {
@@ -27,7 +27,11 @@ export function branchChange(branch: string, given: string): BranchChange {
   // Line numbers and blob ids move when main is merged in; the changed lines don't.
   const lines = diff.split('\n').filter(l => !/^(@@|index )/.test(l)).join('\n');
   const messages = git('log', '--format=%B', `main..${branch}`);
-  return { commit: git('rev-parse', branch).trim(), files, figures: all.filter(canMoveFigures), diff, messages, items: itemsOf(given, subjects, partOf(messages)), patch: createHash('sha256').update(lines).digest('hex').slice(0, 16) };
+  // CIV-6826: merges are listed for their own Visible line; what one brings in from main is not the branch's change.
+  const showing = new Set(files.length ? git('log', '--no-merges', '--format=%h', `main..${branch}`, '--', ...files).split('\n').filter(Boolean) : []);
+  const commits = git('log', '--format=%h%x01%B%x00', `main..${branch}`).split('\0').map(c => c.trim()).filter(Boolean)
+    .map(c => { const [sha, message] = c.split('\x01'); return { sha, message, canShow: showing.has(sha) }; });
+  return { commit: git('rev-parse', branch).trim(), files, figures: all.filter(canMoveFigures), diff, commits, items: itemsOf(given, subjects, partOf(messages)), patch: createHash('sha256').update(lines).digest('hex').slice(0, 16) };
 }
 
 /**

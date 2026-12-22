@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { briefOf, canMoveFigures, itemsOf, MERGED, newRecord, partOf, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
+import { branchNotVisible, briefOf, canMoveFigures, itemsOf, MERGED, newRecord, partOf, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
 
 // CIV-6029: a visible change isn't merged while a difference from Ryan's ask has no outcome. The cases are real ones,
 // with the item text and the reviewer's report as they were (CIV-6027's study).
@@ -90,6 +90,8 @@ describe('the reviewer\'s brief', () => {
   it('carries every quote, every step and the whole item', () => {
     const r = newRecord(CIV_5554, BRANCH, AT);
     const brief = briefOf(r, '/x/CIV-5554.json', 1);
+    // CIV-6221: a check passed a hint box its card had cut off.
+    expect(brief).toContain('Open every hover or hint box too');
     for (const part of [...r.quotes.map(q => q.words), ...STEPS, CIV_5554.description]) expect(brief).toContain(part);
   });
 });
@@ -123,6 +125,23 @@ describe('what counts as visible', () => {
   it('reads the commit line', () => {
     expect(saysNotVisible('Split the file\n\nVisible: no - moves code only')).toBe('moves code only');
     expect(saysNotVisible('Visible: no')).toBeNull();
+  });
+  // CIV-6826: CIV-6453's stop-card change passed as "memory only", an older commit's line.
+  it('reads a "Visible: no" line as speaking for its own commit only', () => {
+    const no = { sha: 'aaa', message: 'CIV-1: share a list\n\nVisible: no - memory only', canShow: true };
+    const unsaid = { sha: 'bbb', message: 'CIV-1: stop cards leave out arrivals', canShow: true };
+    const yes = { sha: 'ccc', message: 'CIV-1: figures\n\nVisible: yes - stop card figures', canShow: false };
+    expect(branchNotVisible([no])).toEqual({ why: 'memory only', unsaid: [], yes: [] });
+    expect(branchNotVisible([unsaid, no])).toEqual({ why: null, unsaid: ['bbb'], yes: [] });
+    expect(branchNotVisible([no, unsaid])).toMatchObject({ why: null, unsaid: ['bbb'] });
+    expect(branchNotVisible([no, yes])).toEqual({ why: null, unsaid: [], yes: ['ccc'] });
+    expect(branchNotVisible([no, { ...unsaid, canShow: false }]).why).toBe('memory only');
+    expect(branchNotVisible([no, { ...no, sha: 'ddd', message: 'x\n\nVisible: no - moves code only' }]).why).toBe('memory only; moves code only');
+    expect(branchNotVisible([]).why).toBeNull();
+  });
+  it('sees a notice whose words include "from", and still skips a re-export', () => {
+    expect(shownChanges(diff('shared/noticeCopy/a.ts', '+export const n = (p: string) => `No routes pick up riders here from ${p}.`;'))).not.toEqual([]);
+    for (const line of ["+export { a, b } from './long name';", '+export * from "./x y";', "+export type { A } from './a b';"]) expect(shownChanges(diff('shared/a.ts', line)), line).toEqual([]);
   });
 });
 
@@ -243,6 +262,15 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     expect(status()).toMatchObject({ status: 0, stdout: expect.stringContaining('still open: no bus list (CIV-9001). Keep it In Progress.') });
     save([]);
     expect(status().stdout).toContain('CIV-5297: the check is complete.');
+  });
+  it('wants a check when a later commit changes a site file without its own "Visible: no" (CIV-6826)', () => {
+    branch('const n = 3;\n<p>3 buses</p>\n', 'CIV-1: share a list\n\nVisible: no - memory only');
+    expect(merge('b', 'CIV-1', '--check-only').status).toBe(0);
+    git('switch', '-q', 'b'); write('src/card.tsx', 'const n = 4;\n<p>3 buses</p>\n'); git('commit', '-qam', 'CIV-1: another count'); git('switch', '-q', 'main');
+    const r = merge('b', 'CIV-1', '--check-only');
+    expect(r.status).toBe(10);
+    expect(r.stdout).toContain('CIV-1: no check record');
+    expect(r.stdout).toMatch(/Missing on [0-9a-f]{7}/);
   });
   it('lets a refactor through without a record, but not one whose words changed', () => {
     branch('<p>4 buses</p>\n', 'CIV-1: tidy\n\nVisible: no - moves code only');

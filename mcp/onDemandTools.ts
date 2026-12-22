@@ -127,12 +127,14 @@ export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
     if (zone != null) g.names.push(String(zone));
   }
   const entries = [...groups.values()].map(g => (g.names.length > 1 ? { zones: g.names, ...g.details } : { ...(g.names.length ? { zone: g.names[0] } : {}), ...g.details }));
-  const cut = cutList(entries, ON_DEMAND_ZONES_MAX);
+  // Atlas-Internal#1837: a zone with a last day is never cut, so its hours are there beside the date (Glenora West was 21st).
+  const cut = cutList([...entries.filter(e => 'lastDay' in e), ...entries.filter(e => !('lastDay' in e))], ON_DEMAND_ZONES_MAX);
+  const listed = entries.filter(e => cut.rows.includes(e));
   const named = (e: (typeof entries)[number]) => ('zones' in e ? (e.zones as string[]).length : 1);
   const left = entries.reduce((n, e) => n + named(e), 0) - cut.rows.reduce((n, e) => n + named(e), 0);
   const note = sharedHoursNote(entries);
   return {
-    zoneCount: list.length, ...zonesEnding(entries), ...(note ? { hoursNote: note, ...holidayHoursNote(note) } : {}), zones: withoutSharedNote(cut.rows, note),
+    zoneCount: list.length, ...zonesEnding(entries), ...(note ? { hoursNote: note, ...holidayHoursNote(note) } : {}), zones: withoutSharedNote(listed, note),
     ...(left ? { more: `${left} more zones not listed here; ask with a place to get the zones there.` } : {}),
   };
 }

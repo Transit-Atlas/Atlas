@@ -6,8 +6,10 @@
 import type { RankAgency, RankWait } from '../shared/mcpStore';
 import type { DayType } from '../shared/rules/days';
 import { groupAgencies, groupHome } from '../shared/agencyGroups';
+import { RANK_PLACES_MAX } from '../shared/rules/limits';
 import { PARENT_AGENCIES } from '../shared/parentAgencyList';
 import * as data from './atlasData';
+import { cutList } from './listCut';
 
 export interface RankEntry { slug: string; name: string; region: string | null; country: string | null; partOf: string | null; kind: 'bus' | 'rail' | 'ferry'; hasRail: boolean; weekdayRoutes: number; members: RankAgency[] }
 export interface RankCount { a: RankEntry; routesOnDay: number; /** Routes running in the part of the day (hasPeriodWait, as routes_at_frequency counts): the base of a share. */ running: number; meeting: Array<{ slug: string; i: number; wait: number | null }> }
@@ -57,6 +59,17 @@ export function countRankEntries(pool: readonly RankEntry[], waits: Record<strin
     }
     return { a, routesOnDay, running, meeting: meeting.sort((x, y) => x.wait! - y.wait!) };
   }));
+}
+
+/**
+ * Atlas-Internal#1776 (CIV-6602): the places a ranking gives past the rows it spells out, up to the number asked for and to
+ * the end of the last one's tie, so no agency of a tie is left out; a tie running past RANK_PLACES_MAX (every agency with no
+ * route at the bar, fewest first) stops at the number asked for, and the answer names the rest. `counted` is in rank order.
+ */
+export function placesPastRows<T>(counted: readonly T[], rowsShown: number, asked: number, metric: (c: T) => number): T[] {
+  if (asked <= rowsShown) return [];
+  const cut = cutList(counted, Math.min(asked, RANK_PLACES_MAX), metric);
+  return [...cut.rows.slice(rowsShown), ...(cut.shown + cut.tiedAtCut.length <= RANK_PLACES_MAX ? cut.tiedAtCut : [])];
 }
 
 /** A share of the routes running in the part of the day, as a whole percent, or null when none run. */

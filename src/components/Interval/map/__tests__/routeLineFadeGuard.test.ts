@@ -98,6 +98,7 @@ describe('Studio and History pick out their route with the same fade (CIV-3824)'
     expect(fades.filter(arg => arg !== 'fadeMatch'), 'every setRouteLayerFade takes fadeMatch').toEqual([]);
     expect(styling).toMatch(/'route-segments-layer', 'line-opacity', \(fadeMatch\s*\? selectionFadeOverlayOpacity\(fadeMatch\)/);
     expect(styling).toContain("'route-segments-layer', 'line-opacity', hoveredRowOverlayOpacity(branchMatch, routeMatch)");
-    expect(styling).toContain('historyOverlay?.slug || studioAgencyFocus(fadeState)');
+    // CIV-6693: the agency focus's one rule (routeHitFilter.ts), which the click target reads too.
+    expect(styling).toContain('} else if (agencyFocusShown(fadeState)) {');
   });
 });
