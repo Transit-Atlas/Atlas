@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **The MCP answers for CATA (Lansing), Broward County Transit, Embark, Whitehorse Transit and the six 511NY agencies again**: a fresh read of their data terms found they allow it.
 - **The MCP counts a stop once when the feed also lists it as its own station**: Lowell's Middlesex Plaza was said to be 4 stops, and is 2; its bus times were already right.
+- **The MCP counts a stop once when the feed also holds the agency's next timetable**: STL lists every stop again under January's ids, so a stop in Laval was said to be 8 stops, half with no routes, and is 4; its bus times were already right.
 - **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
 - **An agency's unchanged holiday timetable no longer stops the map's update**: routes that run only in the holiday week were counted as normal service lost.
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
