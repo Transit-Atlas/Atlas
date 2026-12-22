@@ -30,4 +30,8 @@ describe('the estimated-time copy has one source (CIV-6221)', () => {
   it('the "about " prefix is typed nowhere else in src, shared or mcp', () => {
     expect(sources.filter(f => PREFIX_LITERAL.test(f.text)).map(f => f.rel)).toEqual([]);
   });
+  it("every page's stop card gets the agencies whose times Atlas worked out, through the one shared props build", () => {
+    const hook = readFileSync(join(ROOT, 'src/components/Interval/sidebar/useStopCardData.ts'), 'utf8');
+    expect(hook.slice(hook.indexOf('export function stopCardDataProps'))).toContain('estimatedAgencies: d.estimatedAgencies');
+  });
 });

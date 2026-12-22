@@ -45,6 +45,7 @@ import { pathToFileURL } from 'node:url';
 import { diffSummaries, routeRowKey, runDateCheck, sideRunDate, type Summary } from './diff-period-figures.js';
 import { normalizeAgencyCollection } from './normalize-agency-json.js';
 import { diffOverlays, loadOverlayFn, overlayShapes, type OverlayFn } from './overlayDiffs.js';
+import { emptyCounts, mergeCounts, routeDayCountLines, sideCounts } from './routeDayCounts.js';
 import { diffStopCards, loadStopCardCode, stopCardRows, type StopCardCode } from './stopCardDiffs.js';
 import type { AgencyStopEdges } from '../../shared/stopEdges.js';
 
@@ -268,7 +269,7 @@ export function cardRowFieldCounts(diffs: readonly Diff[]): Array<[string, numbe
 }
 
 /** The summary: agencies changed outside the target first, then counts by kind, then up to 20 examples of each. */
-export function renderSummary(diffs: readonly Diff[], opts: { target?: readonly string[]; compared: number; notes?: readonly string[]; sizes?: readonly string[] }): string {
+export function renderSummary(diffs: readonly Diff[], opts: { target?: readonly string[]; compared: number; notes?: readonly string[]; sizes?: readonly string[]; counts?: readonly string[] }): string {
   const target = new Set(opts.target ?? []);
   const agencies = [...new Set(diffs.map(d => d.slug))].sort();
   const outside = agencies.filter(s => !target.has(s));
@@ -280,6 +281,8 @@ export function renderSummary(diffs: readonly Diff[], opts: { target?: readonly 
     : `**${n(agencies.length, 'agency', 'agencies')} changed** (no target named). ${n(opts.compared, 'agency', 'agencies')} compared.`);
   if (target.size && outside.length) lines.push('', `Outside the target: ${outside.join(', ')}`);
   for (const note of opts.notes ?? []) lines.push('', note);
+  // CIV-6432: infrequent flips, filter levels, History joins and leaves, and all-day figures better than every part of the day.
+  if (opts.counts?.length) lines.push('', '### All-day figures, filters and History (CIV-6432)', '', ...opts.counts);
   if (opts.sizes?.length) lines.push('', '### Sizes (CIV-4437)', '', ...opts.sizes.map(l => (l.startsWith('  ') ? `- ${l.trim()}` : `**${l}**`)));
   lines.push('', '| Kind | Agencies | Changes |', '|---|---|---|');
   for (const kind of KINDS) {
@@ -368,7 +371,7 @@ function append<T>(to: T[], list: readonly T[]): void {
   for (const x of list) to.push(x);
 }
 
-export function compareSides(base: Side, change: Side, overlays?: { base: OverlayFn; change: OverlayFn; sameCode?: boolean }, stopCards?: { base: StopCardCode; change: StopCardCode; sameCode?: boolean }): { diffs: Diff[]; compared: number; notes: string[]; sizes: string[] } {
+export function compareSides(base: Side, change: Side, overlays?: { base: OverlayFn; change: OverlayFn; sameCode?: boolean }, stopCards?: { base: StopCardCode; change: StopCardCode; sameCode?: boolean }): { diffs: Diff[]; compared: number; notes: string[]; sizes: string[]; counts: string[] } {
   const notes: string[] = [];
   const diffs: Diff[] = [];
   if (base.periodFigures && change.periodFigures) {
@@ -391,10 +394,18 @@ export function compareSides(base: Side, change: Side, overlays?: { base: Overla
   const overlayFailed: string[] = [];
   const stopCardFailed: string[] = [];
   let stopCardRowsChanged = 0;
+  const counts = { base: emptyCounts(), change: emptyCounts() };
+  // CIV-6432: an agency on one side only still counts toward that side's History and filter figures.
+  for (const slug of oneSide) {
+    const side = base.agencies.has(slug) ? 'base' : 'change';
+    mergeCounts(counts[side], sideCounts(slug, read((side === 'base' ? base : change).agencies.get(slug)!, side).features ?? []));
+  }
   for (const slug of both) {
     const b = read(base.agencies.get(slug)!, 'base');
     const c = read(change.agencies.get(slug)!, 'change');
     append(diffs, diffAgencyRows(slug, b.features ?? [], c.features ?? []));
+    mergeCounts(counts.base, sideCounts(slug, b.features ?? []));
+    mergeCounts(counts.change, sideCounts(slug, c.features ?? []));
     if (stopCards) {
       try {
         const edges = (side: Side) => readJson<AgencyStopEdges>(side.stopEdges.get(slug)) ?? null;
@@ -446,7 +457,7 @@ export function compareSides(base: Side, change: Side, overlays?: { base: Overla
     const check = runDateCheck(sideRunDate(base.settingsDir), sideRunDate(change.settingsDir));
     if (check.error) notes.push(`**Warning:** ${check.error}`);
   }
-  return { diffs, compared: both.length, notes, sizes };
+  return { diffs, compared: both.length, notes, sizes, counts: both.length || oneSide.length ? routeDayCountLines(counts.base, counts.change) : [] };
 }
 
 /** CIV-5556: a file kind compared by content: how many agencies' files changed (the first named), and any on one side only. */
@@ -472,12 +483,12 @@ async function main(): Promise<void> {
   const overlays = { base: baseSrc ? await loadOverlayFn(resolve(baseSrc)) : changeFn, change: changeFn, sameCode: !baseSrc };
   const changeCards = await loadStopCardCode();
   const stopCards = { base: baseSrc ? await loadStopCardCode(resolve(baseSrc)) : changeCards, change: changeCards, sameCode: !baseSrc };
-  const { diffs, compared, notes, sizes } = compareSides(readSide(resolve(baseDir)), readSide(resolve(changeDir)), overlays, stopCards);
-  const summary = renderSummary(diffs, { target, compared, notes, sizes });
+  const { diffs, compared, notes, sizes, counts } = compareSides(readSide(resolve(baseDir)), readSide(resolve(changeDir)), overlays, stopCards);
+  const summary = renderSummary(diffs, { target, compared, notes, sizes, counts });
   const out = arg('out');
   const json = arg('json');
   if (out) writeFileSync(resolve(out), summary);
-  if (json) writeFileSync(resolve(json), JSON.stringify({ target, compared, notes, sizes, diffs }));
+  if (json) writeFileSync(resolve(json), JSON.stringify({ target, compared, notes, sizes, counts, diffs }));
   console.log(summary);
   // In a workflow, an annotation on the run page as well as the summary.
   if (compared === 0 && process.env.GITHUB_ACTIONS) console.log(`::warning title=Dry-run compare::${EMPTY_WARNING}`);

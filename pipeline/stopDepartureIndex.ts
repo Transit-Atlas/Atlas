@@ -26,6 +26,7 @@ import { isSingleTripWindow, isStretchedBlockTrip, frequencyDepartureCounts, exp
 import type { TripVisit } from './tripSets.js';
 import { routeGroupName } from './terminalReadings.js';
 import type { TripStartEntry } from './fullRouteBoardings.js';
+import { stopTimesOf, TripStopTimes } from './stopTimesView.js';
 
 export type StopTripGroup = {
   routeId: string; shortName: string; dirId: string; dayType: DayType; headsign: string | null;
@@ -309,18 +310,18 @@ export function createStopDepIndex(ctx: StopDepIndexContext) {
   // departures to stop-level metrics after the ordinary stop_times pass below.
   const firstDepartureByTripId = new Map<string, number>();
   const lastDepartureByTripId = new Map<string, number>();
-  const stopTimesByTripId = new Map<string, typeof gtfs.stopTimes>();
-  for (const st of gtfs.stopTimes ?? []) {
-    const mins = t2m(st.departure_time || st.arrival_time);
+  // CIV-6514: each trip's rows come from the stop_times view (stopTimesView.ts), not a map of row lists kept here.
+  const stopTimesView = stopTimesOf(gtfs);
+  const stopTimesByTripId = new TripStopTimes(stopTimesView);
+  for (let i = 0; i < stopTimesView.length; i++) {
+    const mins = t2m(stopTimesView.departureTime(i) || stopTimesView.arrivalTime(i));
     if (mins !== null) {
-      const previous = firstDepartureByTripId.get(st.trip_id);
-      if (previous === undefined || mins < previous) firstDepartureByTripId.set(st.trip_id, mins);
-      const previousLast = lastDepartureByTripId.get(st.trip_id);
-      if (previousLast === undefined || mins > previousLast) lastDepartureByTripId.set(st.trip_id, mins);
+      const tripId = stopTimesView.tripId(i);
+      const previous = firstDepartureByTripId.get(tripId);
+      if (previous === undefined || mins < previous) firstDepartureByTripId.set(tripId, mins);
+      const previousLast = lastDepartureByTripId.get(tripId);
+      if (previousLast === undefined || mins > previousLast) lastDepartureByTripId.set(tripId, mins);
     }
-    const tripStops = stopTimesByTripId.get(st.trip_id) ?? [];
-    tripStops.push(st);
-    stopTimesByTripId.set(st.trip_id, tripStops);
   }
   // A bus that ends one trip at a stop and leaves it again on the next trip of the same block,
   // route and direction is one vehicle passing, not two: TTC splits each 47 Lansdowne run at

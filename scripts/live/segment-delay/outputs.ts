@@ -9,7 +9,7 @@ import { TRIP_STOP_STATUS_LABELS, bandForHour, segmentKey } from '../../../share
 import { stopGapsRow, type StopGapsRow } from '../../../shared/bunching.js';
 import { AGENCY, FEEDS, GTFS, OBS_OUT, OUT, ROUTE, RUNTIMES_OUT, SPEED_OUT, SPEED_SUMMARY_OUT, STRINGS_DIR, STUCK_SPOTS_OUT, TZ, hourOf, readCsvFile, serviceDayStart } from './setup.js';
 import { MULTI, directionLabels, rawShapeIdOf, rawTripIdOf, rawTripId_, stopsById, trips } from './gtfs.js';
-import { delaysExcluded, observations, outages, runsExcluded, runsMatched, runsTotal, runsUnmatched, speedRuns, speedStretchesByPattern } from './runs.js';
+import { delaysExcluded, unmatchedRuns, observations, outages, runsExcluded, runsMatched, runsTotal, runsUnmatched, speedRuns, speedStretchesByPattern } from './runs.js';
 import { busiest, dates, headwayByStop, headways, nextStop, segGeom, sharedSectionStats, slice, stats, terminalStops, windowsKept, windowsTotal } from './headways.js';
 import { degradedEmpty, degradedStale, degradedThin, feedDown, holdStats, missed, shortTurns, standingStillDegraded, tripInstances, tripsFeedGap, tripsNotSeen, tripsShortExcluded, tripsShortTurned, tripsUnlistedCover } from './v2.js';
 import { goodWindowDates, inGoodDays, orderIndex, recentDates, recentGood, recentSegments, stopInfo, stopOrder, windowDates, windowRuns } from './v3-core.js';
@@ -34,7 +34,15 @@ if (STRINGS_DIR) {
     }));
   }
 }
-if (OBS_OUT) writeFileSync(OBS_OUT, JSON.stringify(windowRuns.map(r => ({ ...r, tripId: rawTripId_(r.tripId) }))));
+// CIV-5823: also the vehicle on each run and the runs with no timetable trip, for the lasting trip record (scripts/live/live-trip-record.ts); output only.
+if (OBS_OUT) {
+  const inWin = new Set(windowDates);
+  writeFileSync(OBS_OUT, JSON.stringify({
+    schema: 2, agency: AGENCY, route: ROUTE,
+    runs: windowRuns.map(r => ({ ...r, tripId: rawTripId_(r.tripId) })),
+    unmatched: unmatchedRuns.filter(u => inWin.has(u.date)),
+  }));
+}
 if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
   // CIV-4074/4075: each traversal at its run's own pattern's first or last stop is marked lineEnd as it is built; here,
   // before any figure or file uses them, dropLineEnds leaves those out of Speed and Stuck alike and settles stuckSec.

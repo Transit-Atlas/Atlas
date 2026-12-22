@@ -20,7 +20,7 @@
   "timezone": "America/Vancouver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=39",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
@@ -41,22 +41,27 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270430-1c36792f2709e96d",
-  "lastFeedContentKey": "dc3d87fbdaef349e",
+  "lastRawArchiveKey": "20270430-35d35f7efb5b1c15",
+  "lastFeedContentKey": "7721147477d0346d",
   "lastFeedExpiry": "20270430",
   "lastPeekedExpiry": "20270430",
-  "lastFeedStart": "20261212",
-  "lastFeedVersion": "202612140/20261213 21:00:00/20261214 04:00:00",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedStart": "20261219",
+  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "950c3ea142e7efac",
-  "feedObtainedAt": "20261214",
+  "lastServiceWeek": "74483ee0e3b89056",
+  "feedObtainedAt": "20261221",
   "lastTimetableKey": "8587f392289d42fb",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "4a937c69e034e8b8"
+  "lastProcessConfigKey": "4a937c69e034e8b8",
+  "cities": [
+    "Saltspring Island, British Columbia",
+    "Saanich, British Columbia"
+  ],
+  "historyWaiting": "holiday"
 }
