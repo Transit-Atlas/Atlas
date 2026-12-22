@@ -55,7 +55,7 @@ function stretchSlot(d: ShapeProperties) {
 import { INFREQUENT_STRETCH_GAP_RATIO, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { pooledListIsEven, totalDepartures } from './combinedService';
 import { directionStretch, rowCardPeriodEdge, rowStretch, tailStretches } from './measuringStop';
-import { isLongWait } from './oneLongWait';
+import { isLongWait, namesTwoLongWaits } from './oneLongWait';
 
 /**
  * #1239 (Ryan, 2026-10-31): a main stretch's row reads the number the filter decides on: its direction's filter value
@@ -282,9 +282,10 @@ export function rowTrips(d: ShapeProperties, period: TimePeriod, opts: { ownTrip
   const twoGapWords = partPeriod == null && value != null && !waitNotCadence && !range && !gapWords;
   // A row's own steady service with two long waits (D6), up to an hour as CIV-2171's cap.
   if (twoGapWords && d6TwoGaps && d6TwoGaps.gap <= PERIOD_COVERAGE_MAX_HEADWAY && fitsOwn(d6TwoGaps.gaps ?? [d6TwoGaps.gap])) { partPeriod = headwayPeriodShape(d6TwoGaps); partPeriodEvery = d6TwoGaps.every; }
-  // A main row whose stretch runs steady but for two long waits, only where its number is already the stretch's usual wait.
+  // A main row whose stretch runs steady but for two long waits, where its number is the stretch's usual wait or, on the card's own rows,
+  // the longer of the two (CIV-6793; never for the Shared stretch line's comparison, ownTrips, so that line's number and colour stay).
   const twoGaps = twoGapWords && partPeriod == null && readsShape ? d.stretchPeriodTwoGaps?.[key] : undefined;
-  if (twoGaps && twoGaps.every === value && fitsOwn(twoGaps.gaps)) { partPeriod = headwayPeriodShape(twoGaps); partPeriodEvery = twoGaps.every; }
+  if (twoGaps && (opts.ownTrips ? twoGaps.every === value : namesTwoLongWaits(twoGaps, value)) && fitsOwn(twoGaps.gaps)) { partPeriod = headwayPeriodShape(twoGaps); partPeriodEvery = twoGaps.every; }
   const fromSlot = typeof slotGap === 'number' && (value == null || typeof slotValue !== 'number' || value === slotValue);
   const ownGap = d.maxGapByPeriod?.[key];
   const partPeriodEdge = partPeriod != null && edgeSource != null && periodEdgeText(edgeSource) === partPeriod ? edgeSource : undefined;

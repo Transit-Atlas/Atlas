@@ -5,6 +5,7 @@ import { hasDirectionPeriodService } from './effectiveHeadway';
 import { MIN_SHARED_STOPS_FOR_TRUNK, dirIdNum, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
 import { failingRouteSharedRanges, sharedStretchStopPass } from './frequencySegments';
 import { rowTrips } from './rowTrips';
+import { namesTwoLongWaits } from './oneLongWait';
 import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
@@ -215,8 +216,9 @@ export function stretchSharedGap(
   const gap = meta?.stretchPeriodGap?.[period];
   if (gap) return gap.every === headway && gap.gap > gap.every ? gap : undefined;
   // CIV-5037: two long waits are both named ("every 15 min, with gaps of 32 and 40 min"), on the line's own number.
+  // CIV-6793: also where the line reads the longer of the two; its value stays.
   const two = meta?.stretchPeriodTwoGaps?.[period];
-  if (two) return two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
+  if (two) return namesTwoLongWaits(two, headway) ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
   // CIV-6261: else the one long wait that starts in the period and ends after it.
   const across = waitAcross ? meta?.stretchPeriodWaitAcross?.[period] : undefined;
   return across && across.every === headway ? { ...across, acrossEnd: true } : undefined;
