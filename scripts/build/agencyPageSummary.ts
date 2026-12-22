@@ -8,7 +8,6 @@ import type { RouteProperties as ShapeProperties } from '../../shared/routePrope
 import type { AgencyPageRoute, AgencyPageSummary } from '../../shared/agencyPages';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { areasForStops, type AreaBoundaries } from '../../shared/areaBoundaries';
-import { routeWeekdayDays } from '../../shared/rules/days';
 import type { Feature } from './agencyPageRelease';
 
 export function agencyPageSummary(
@@ -74,9 +73,6 @@ export function agencyPageSummary(
       if (shown != null && shown !== reading.filterText(true)) text[col] = shown;
     }
     if (limited.length) r.limited = limited;
-    // #710: the weekdays it runs on, below five; its numbers above are unchanged.
-    const weekdayDays = routeWeekdayDays(ps);
-    if (weekdayDays) r.weekdayDays = weekdayDays;
     if (noRegular.length) r.noRegular = noRegular;
     if (Object.keys(shared).length) r.shared = shared;
     if (Object.keys(edge).length) r.edge = edge;

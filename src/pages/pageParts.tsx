@@ -5,7 +5,6 @@ import { CHART_COUNT } from '../components/charts/useActivePart';
 import { plural } from '../../shared/overflowText';
 import { routeLabels } from '../../shared/format';
 import { ROUTES_BY_MIDDAY_FREQUENCY_LABEL } from '../../shared/noticeCopy';
-import { weekdayOnlyLabel, type DayName } from '../../shared/rules/days';
 
 const BAND_PHRASES = FREQUENCY_BANDS.map(b => b.phrase);
 const BAND_SHORT = [...FREQUENCY_BANDS.map(b => b.short), NO_MIDDAY_SHORT];
@@ -40,26 +39,23 @@ export function FrequencyBar({ counts }: { counts: number[] }) {
 }
 
 /** A route's name cell in a routes table: the same cleaned names the map's lists show (bold part, then the lighter name). */
-export function RouteNameCell({ shortName, feedShortName, longName, mode, agencyName, weekdayDays }: {
+export function RouteNameCell({ shortName, feedShortName, longName, mode, agencyName }: {
   shortName: string;
   /** CIV-984: the feed's own short name ('' when it has none). Given, it labels the route as every other surface does. */
   feedShortName?: string;
   longName?: string | null;
   mode: number;
   agencyName: string;
-  /** #710: the weekdays it runs on, below five; shown under the name ("Thu–Fri only"). */
-  weekdayDays?: DayName[];
 }) {
-  const daysNote = weekdayDays?.length ? <span className="block font-normal text-[var(--text-muted)]">{weekdayOnlyLabel(weekdayDays)}</span> : null;
   // A route with neither a short nor a long name is named by its route ID (the page data's name).
   if (feedShortName !== undefined && (feedShortName || longName)) {
     const label = routeLabels({ shortName: feedShortName, longName: longName ?? null, mode, agencyName });
-    return <><span className="font-black">{label.primary}</span>{label.secondary ? <span className="text-[var(--text-muted)]"> {label.secondary}</span> : null}{daysNote}</>;
+    return <><span className="font-black">{label.primary}</span>{label.secondary ? <span className="text-[var(--text-muted)]"> {label.secondary}</span> : null}</>;
   }
   const named = routeLabels({ shortName, longName: longName ?? null, mode, agencyName });
   // The page data names a route with no short name by its long name, so the two match. Where that makes the long name show
   // twice (#1122: Orillia "West Ridge Via Coldwater Road  West Ridge"), label it as having no short name. A feed that
   // really gives both the same name ("CMAX", "USI") has no second part, so it keeps its label.
   const label = shortName === longName && named.secondary ? routeLabels({ shortName: '', longName, mode, agencyName }) : named;
-  return <><span className="font-black">{label.primary}</span>{label.secondary ? <span className="text-[var(--text-muted)]"> {label.secondary}</span> : null}{daysNote}</>;
+  return <><span className="font-black">{label.primary}</span>{label.secondary ? <span className="text-[var(--text-muted)]"> {label.secondary}</span> : null}</>;
 }

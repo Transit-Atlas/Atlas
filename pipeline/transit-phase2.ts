@@ -446,7 +446,7 @@ export function applyAnalysisCriteria(
         // runs on all five. A pattern of a full-week route keeps the typical served-day rollup.
         const partialWeekday = dayType === 'Weekday'
             && routeDirWeekdays(entries[0].result.route, entries[0].result.dir) < 3;
-        // The weekdays themselves, for the card, agency page and MCP to name (#710): the route
+        // The weekdays themselves, for the card and MCP to name (#710): the route
         // direction's set above, published below five weekdays (a 3-4 day route keeps its tier
         // and still says which days). Only where the set agrees with the count the partial
         // decision read, so a supplied count that overrules the raw days publishes nothing.

@@ -1,5 +1,4 @@
 import type { PeriodEdge } from '../periodEdge';
-import type { DayName } from '../rules/days';
 import type { PeriodKey } from '../rules/periods';
 import type { ShowsSetting } from '../agencyShows';
 
@@ -28,8 +27,6 @@ export interface AgencyPageRoute {
   overnight: number | null;
   /** Periods where the route runs but has no trustworthy cadence (the route card says "limited"). */
   limited?: Array<AgencyPageColumn>;
-  /** #710: the weekdays the route runs on, only below five (its numbers are unchanged); absent on older summaries and full-week routes. */
-  weekdayDays?: DayName[];
   /** #1249: periods where the route runs but the filter finds no regular cadence (the map list says "Irregular"). */
   noRegular?: Array<AgencyPageColumn>;
   /** Lower end of a shared-stretch range per period, where alternating branches combine (display only). */

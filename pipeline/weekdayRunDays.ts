@@ -1,5 +1,5 @@
 /**
- * CIV-6368: the weekdays a part-week route direction runs on, for the "Thu–Fri only" label (#710) on cards, agency pages
+ * CIV-6368: the weekdays a part-week route direction runs on, for the "Thu–Fri only" label (#710) on cards
  * and the MCP. Read from the feed's calendar over WEEKDAY_LABEL_WEEKS weeks from the reference date, not from the one
  * week the figures read, so a holiday or a semester's last week never reads as a part-week route:
  *  - a weekday counts when any trip of the direction runs that date (CCTA 344's one Wednesday trip is a Wednesday; the
