@@ -14,7 +14,9 @@
 #      Then, for a branch that changes something visible, it wants a complete check record for each of its Linear items
 #      (CIV-6029, scripts/ops/ask-check-gate.ts): every one of Ryan's quotes met, every step done, and every difference
 #      accepted in his own words or on an open Linear item. --yes doesn't skip this. A branch that changes nothing
-#      visible passes when a commit says "Visible: no - <why>" and its words, tags and styles bear that out.#      A branch that builds one part of an umbrella item says so in a commit, "Part of: CIV-6368" (CIV-6388): the umbrella
+#      visible passes when each of its commits that changes a site file says "Visible: no - <why>" (CIV-6826: the line
+#      speaks for its own commit only, and one "Visible: yes" overrules them) and its words, tags and styles bear that out.
+#      A branch that builds one part of an umbrella item says so in a commit, "Part of: CIV-6368" (CIV-6388): the umbrella
 #      is then context and only the part's own items are checked. Exit 10.
 #   3. Merges each branch in order with --no-ff ("Merge <branch> (<CIV-ID>: <summary>)"). The commit-msg hook's pipeline
 #      gate wants a "Validated:" line: the validated field gives it; without it, a branch whose own commits carry one gets
