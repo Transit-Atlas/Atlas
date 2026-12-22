@@ -4,6 +4,7 @@ import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, reportRowValueText } from '../../../shared/routeCardRows';
 import { buildCurrentRoute } from '../../../shared/routeCardRoute';
 import { buildRouteFacts } from '../../../shared/routeFacts';
+import { routeListDisplay } from '../../../shared/routeListDisplay';
 import { namesTwoLongWaits } from '../../../shared/oneLongWait';
 import akron from './fixtures/akron-16-weekday-6793.json';
 import translink from './fixtures/translink-250-saturday-6793.json';
@@ -32,6 +33,15 @@ describe('CIV-6793: two long waits are named where the line read only the longer
     expect(plain(reportRowValueText(before))).toBe('every 30 min');
     expect(plain(reportRowValueText(now))).toBe('every 15 min, with two 30 min gaps');
     expect(now.display(null).value.colorHeadway).toBe(before.display(null).value.colorHeadway);
+  });
+
+  it('the route list keeps its number and words (Akron 16 weekday AM peak)', () => {
+    const layer = structuredClone(akron) as unknown as GeoJSON.FeatureCollection;
+    for (const f of layer.features) (f.properties as Record<string, unknown>).agencySlug = 'akron';
+    const key = buildRouteFacts(layer.features[0].properties as unknown as ShapeProperties).key;
+    const shown = routeListDisplay(buildCurrentRoute(key, { akron: layer }, 'Weekday', 'amPeak')!.directions, 'amPeak');
+    expect(shown).toMatchObject({ headway: 30 });
+    expect(shown.edgeText).toBeUndefined();
   });
 
   it('a Shared stretch line: TransLink 250 Saturday AM peak, and its number (so its colour) stays', () => {
