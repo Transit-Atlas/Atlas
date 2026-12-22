@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
+import { routePieceProperties } from '../../../../../shared/frequencySegments';
 import { buildServingStopMatchExpression } from '../routeStyle';
 
 // CIV-6692 (#2001): Ride On's Flash Orange and Flash Blue share one routeId, and the tiles' route key carries the routeBranch.
@@ -29,5 +30,12 @@ describe('the routes serving a clicked stop (CIV-6692)', () => {
   it('still match a route without a branch', () => {
     expect(serves(['s1'], { routeId: '55' })).toBe(true);
     expect(serves(['s2'], { routeId: '55' })).toBe(false);
+  });
+
+  // The section colours (beta) take the same paint; without the branch, their pieces of a serving line faded.
+  it('match the coloured pieces cut from a serving line too', () => {
+    const [orange, blue] = layers.rideon.features.map(f => routePieceProperties(f.properties as never, 'rideon'));
+    expect(serves(['s1'], { ...orange })).toBe(true);
+    expect(serves(['s1'], { ...blue })).toBe(false);
   });
 });
