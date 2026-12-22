@@ -55,9 +55,14 @@ describe('the tools (Middlesex Plaza)', () => {
 
 describe('guard: every tool that lists matched stops leaves the records out', () => {
   const src = (f: string) => readFileSync(join(import.meta.dirname, f), 'utf8');
-  it('matchStopPlace, matchForRoute and transfer_waits go through withoutOwnStationRecords', () => {
-    expect(src('atlasData/stopsNear.ts').match(/withoutOwnStationRecords\(/g)).toHaveLength(2);
-    expect(src('transferTools.ts').match(/withoutOwnStationRecords\(/g)).toHaveLength(2);
+  it('matchStopPlace, matchForRoute and transfer_waits go through onePerStop', () => {
+    expect(src('atlasData/stopsNear.ts').match(/(?<!const )onePerStop\(/g)).toHaveLength(2);
+    expect(src('transferTools.ts').match(/onePerStop\(/g)).toHaveLength(2);
+  });
+  it('onePerStop is the only place either rule is applied', () => {
+    const files = readdirSync(import.meta.dirname, { recursive: true }).map(String).filter(f => f.endsWith('.ts') && !f.includes('.test.'));
+    for (const rule of ['withoutOwnStationRecords(', 'withoutUndrawnTwins(']) expect(files.filter(f => src(f).includes(rule))).toEqual(['atlasData/stopsNear.ts']);
+    expect(src('atlasData/stopsNear.ts').match(/withoutUndrawnTwins\(withoutOwnStationRecords\(/g)).toHaveLength(1);
   });
   it('only matchStopPlace calls the unfiltered match', () => {
     const files = readdirSync(import.meta.dirname, { recursive: true }).map(String).filter(f => f.endsWith('.ts') && !f.includes('.test.'));

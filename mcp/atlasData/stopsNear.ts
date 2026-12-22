@@ -19,6 +19,7 @@ import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, ST
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
 import { withoutOwnStationRecords } from '../../shared/ownStationRecords';
+import { withoutUndrawnTwins } from '../../shared/undrawnStopTwins';
 import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
 import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
@@ -274,6 +275,10 @@ export const withoutCaseTwins = (names: readonly string[], keyOf: (name: string)
   return names.filter(n => { const k = keyOf(n); if (seen.has(k)) return false; seen.add(k); return true; });
 };
 
+/** The stops a place matched, each once: no station record of a stop's own (CIV-6764), and no second id for a stop whose routes aren't drawn (CIV-6763). */
+export const onePerStop = async (agency: CatalogAgency, matched: readonly McpStop[]): Promise<McpStop[]> =>
+  withoutUndrawnTwins(withoutOwnStationRecords(matched, await stopsOf(agency)), await routeIdNames(agency));
+
 /**
  * CIV-5278 (Atlas-Internal#1637): a stop match narrowed to a route asked for. Where the matched stop (or the names to choose
  * from, with the other names alike) has exactly one name the route stops at, that name's stops; else the match unchanged.
@@ -299,7 +304,7 @@ export async function matchForRoute(agency: CatalogAgency, m: Awaited<ReturnType
   }
   if (served.length !== 1) return m;
   const others = [...(m.matched === null ? [] : [m.matched]), ...candidates].filter(n => n !== served[0]);
-  return { matched: served[0], at: withoutOwnStationRecords(stops.filter(s => keyOf(s.name) === keyOf(served[0])), stops), ...(others.length ? alsoNamedOf(withoutCaseTwins(others, keyOf)) : {}) };
+  return { matched: served[0], at: await onePerStop(agency, stops.filter(s => keyOf(s.name) === keyOf(served[0]))), ...(others.length ? alsoNamedOf(withoutCaseTwins(others, keyOf)) : {}) };
 }
 
 /**
@@ -376,7 +381,7 @@ export async function matchStopPlace(agency: CatalogAgency, place: string): Prom
   // CIV-5445: as placeStops, a trailing city or agency is dropped only where the place as typed matches no stop.
   const bare = typed.matched !== null || typed.choices.length ? place : withoutPlaceSuffix(agency, place);
   const found = bare === place ? typed : await matchStopPlaceAs(agency, bare);
-  return found.matched === null ? found : { ...found, at: withoutOwnStationRecords(found.at, await stopsOf(agency)) };
+  return found.matched === null ? found : { ...found, at: await onePerStop(agency, found.at) };
 }
 
 async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[]; alsoNamedMore?: number } | { matched: null; choices: string[]; more?: number }> {
