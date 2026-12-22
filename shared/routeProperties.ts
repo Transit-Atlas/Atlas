@@ -312,4 +312,10 @@ export interface RouteProperties {
  * CIV-1611, CIV-1605: a list's exact first and last departure (minutes), each left out when the list runs earlier or later
  * than the counted hours, and each empty run of hours inside the day as [last departure before, first after].
  */
-export interface RouteDepartureSpan { first?: number; last?: number; gaps?: Array<[number, number]> }
+export interface RouteDepartureSpan {
+  first?: number;
+  last?: number;
+  gaps?: Array<[number, number]>;
+  /** CIV-6221: of first and last, the minutes Atlas worked out between a trip's timed stops; written only where there is one (a stretch's span at its measuring stop). */
+  est?: number[];
+}

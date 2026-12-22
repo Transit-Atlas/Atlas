@@ -21,7 +21,7 @@
     44.02,
     -72.78
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270328",
@@ -44,7 +44,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -67,5 +68,26 @@
     "name": "Vermont GTFS terms and guidelines",
     "checkedOn": "2026-12-10"
   },
-  "lastProcessConfigKey": "a8f712062ac8151d"
+  "lastProcessConfigKey": "a8f712062ac8151d",
+  "cities": [
+    "Rutland, Vermont",
+    "Killington Village, Vermont",
+    "Proctor, Vermont",
+    "Brandon, Vermont",
+    "North Clarendon, Vermont",
+    "West Rutland, Vermont",
+    "Castleton, Vermont",
+    "Middlebury, Vermont",
+    "Fair Haven, Vermont",
+    "Pittsford, Vermont",
+    "Castleton Four Corners, Vermont",
+    "Manchester Center, Vermont",
+    "Manchester, Vermont",
+    "Poultney, Vermont",
+    "Wallingford, Vermont",
+    "Danby, Vermont",
+    "East Dorset, Vermont",
+    "East Middlebury, Vermont",
+    "Ludlow, Vermont"
+  ]
 }

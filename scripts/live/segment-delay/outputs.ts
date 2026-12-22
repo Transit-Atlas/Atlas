@@ -3,13 +3,13 @@ import { SPEED_FILE_SCHEMA, isWeekday, speedStretchKey, summarizeSpeed, type Spe
 import { countedSpells, dropLineEnds } from '../../../shared/liveStuck.js';
 import { SPEED_MINIMUMS, STUCK_TIME, speedMinWeekdays } from '../../../shared/rules/live.js';
 import { LIVE_PERIOD_KEYS } from '../../../shared/rules/periods.js';
-import { writeFileSync, existsSync, mkdirSync, rmSync } from 'fs';
+import { writeFileSync, existsSync, mkdirSync } from 'fs';
 import { dirname, join } from 'path';
 import { TRIP_STOP_STATUS_LABELS, bandForHour, segmentKey } from '../../../shared/segmentDelay.js';
 import { stopGapsRow, type StopGapsRow } from '../../../shared/bunching.js';
-import { AGENCY, FEEDS, GTFS, OBS_OUT, OUT, ROUTE, RUNTIMES_OUT, SPEED_OUT, SPEED_SUMMARY_OUT, STRINGS_DIR, STUCK_SPOTS_OUT, TZ, hourOf, readCsvFile, serviceDayStart } from './setup.js';
+import { AGENCY, FEEDS, GTFS, OBS_OUT, OUT, ROUTE, RUNTIMES_OUT, SKIP_AGENCY_SUMMARY, SPEED_OUT, SPEED_SUMMARY_OUT, STRINGS_DIR, STUCK_SPOTS_OUT, TZ, hourOf, readCsvFile, serviceDayStart } from './setup.js';
 import { MULTI, directionLabels, rawShapeIdOf, rawTripIdOf, rawTripId_, stopsById, trips } from './gtfs.js';
-import { delaysExcluded, observations, outages, runsExcluded, runsMatched, runsTotal, runsUnmatched, speedRuns, speedStretchesByPattern } from './runs.js';
+import { delaysExcluded, unmatchedRuns, observations, outages, runsExcluded, runsMatched, runsTotal, runsUnmatched, speedRuns, speedStretchesByPattern } from './runs.js';
 import { busiest, dates, headwayByStop, headways, nextStop, segGeom, sharedSectionStats, slice, stats, terminalStops, windowsKept, windowsTotal } from './headways.js';
 import { degradedEmpty, degradedStale, degradedThin, feedDown, holdStats, missed, shortTurns, standingStillDegraded, tripInstances, tripsFeedGap, tripsNotSeen, tripsShortExcluded, tripsShortTurned, tripsUnlistedCover } from './v2.js';
 import { goodWindowDates, inGoodDays, orderIndex, recentDates, recentGood, recentSegments, stopInfo, stopOrder, windowDates, windowRuns } from './v3-core.js';
@@ -34,7 +34,15 @@ if (STRINGS_DIR) {
     }));
   }
 }
-if (OBS_OUT) writeFileSync(OBS_OUT, JSON.stringify(windowRuns.map(r => ({ ...r, tripId: rawTripId_(r.tripId) }))));
+// CIV-5823: also the vehicle on each run and the runs with no timetable trip, for the lasting trip record (scripts/live/live-trip-record.ts); output only.
+if (OBS_OUT) {
+  const inWin = new Set(windowDates);
+  writeFileSync(OBS_OUT, JSON.stringify({
+    schema: 2, agency: AGENCY, route: ROUTE,
+    runs: windowRuns.map(r => ({ ...r, tripId: rawTripId_(r.tripId) })),
+    unmatched: unmatchedRuns.filter(u => inWin.has(u.date)),
+  }));
+}
 if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
   // CIV-4074/4075: each traversal at its run's own pattern's first or last stop is marked lineEnd as it is built; here,
   // before any figure or file uses them, dropLineEnds leaves those out of Speed and Stuck alike and settles stuckSec.
@@ -163,16 +171,9 @@ for (const [key, m] of headwayByStop) {
 writeFileSync(OUT.replace(/-segments\.json$/, '-gaps.json'), JSON.stringify({ schema: 1, agency: AGENCY, route: ROUTE, dates: goodWindowDates, directions: gapsOut }));
 console.log(`dates ${usedDates.length} (${usedDates[0]}..${usedDates[usedDates.length - 1]}), runs matched ${runsMatched}/${runsTotal} (no timetable trip: ${runsUnmatched}${runsExcluded ? `, left out on purpose: ${runsExcluded}` : ""}), passes ${observations.length}, segments ${stats.length}, headway windows ${windowsKept}/${windowsTotal}, outages ${outages.length}`);
 
-// The agency page reads one summary of every route's analysis. Any run of this script rebuilds it, and drops it if the
-// rebuild fails, so a summary can never be older than the route files beside it (CIV-305). live-analyze.sh's parallel TTC
-// run sets LIVE_SKIP_AGENCY_SUMMARY=1 and builds it once after every route (CIV-5248).
-if (process.env.LIVE_SKIP_AGENCY_SUMMARY !== '1') {
-  const dir = dirname(OUT);
-  try {
-    const { writeAgencySummary } = await import('../live-agency-summary');
-    console.log(writeAgencySummary(AGENCY, GTFS, dir));
-  } catch (e) {
-    rmSync(join(dir, `${AGENCY}-agency.json`), { force: true });
-    console.error(`live-segment-delay: could not rebuild the agency summary (${(e as Error).message}); removed the old one so it cannot go stale. Run "npx tsx scripts/live/live-agency-summary.ts ${AGENCY}".`);
-  }
+// The agency page reads one summary of every route's analysis. A run of one route rebuilds it; a batch of routes passes
+// --skip-agency-summary and builds it once after the last one (CIV-5248, CIV-6682), as each rebuild reads every route's file.
+if (!SKIP_AGENCY_SUMMARY) {
+  const { rebuildAgencySummary } = await import('../live-agency-summary');
+  rebuildAgencySummary(AGENCY, GTFS, dirname(OUT));
 }

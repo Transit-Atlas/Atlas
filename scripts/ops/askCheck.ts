@@ -40,6 +40,12 @@ const ATTRIBUTED = /\bRyan\b|\b[Hh]is (?:exact )?words|\bQuote:/g;
 const NEAR = 160;
 /** What may sit between two of his quotes in a row: `"a" and "b"`, `"a" / "b"`, `"a". Then: "b"`, `"1", confirmed as "b"`. */
 const JOIN = /^[\s.,;:/*]*(?:(?:and|then|also|confirmed as)[\s.,;:/*]*)*$/i;
+/** CIV-6640: a sentence end. His name never reaches across one to a quote (CIV-6453: "...an answer from Ryan for item 2. The one chat line saying "x"..."). */
+const SENTENCE_END = /(?<!\b(?:St|Ste|Dr|Mt|Ave|Rd|Blvd|No|Jr|Sr|Mr|Ms|Mrs|vs|e\.g|i\.e))[.!?][)\]*]*\s+(?=[A-Z*\[(])/;
+/** CIV-6640: words that say a quote in the same sentence isn't his. */
+const NOT_HIS = /\b(?:claim(?:s|ed)?|chat line|not his|isn't his|no words of his|not Ryan's|isn't Ryan's)\b/i;
+/** A line's text with every quote blanked to the same length, so a quoted label's full stop or words never count. */
+const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(m.length));
 
 /**
  * Every quote attributed to Ryan in the text, in order, without repeats. A line can quote a label before it gets to him
@@ -48,13 +54,20 @@ const JOIN = /^[\s.,;:/*]*(?:(?:and|then|also|confirmed as)[\s.,;:/*]*)*$/i;
 export function ryanQuotes(text: string): string[] {
   const out: string[] = [];
   for (const line of text.split('\n')) {
+    const bare = unquoted(line);
     const quotes = [...line.matchAll(QUOTED)].map(q => ({ start: q.index, end: q.index + q[0].length, words: (q[1] ?? q[2]).replace(/\\(.)/g, '$1').trim() }));
     for (const lead of line.matchAll(ATTRIBUTED)) {
       const from = lead.index + lead[0].length;
       if (quotes.some(q => q.start < lead.index && q.end > lead.index)) continue; // his name inside a quote
+      // Only quotes in the lead's own sentence, and none in a sentence that says they aren't his.
+      const ends = bare.slice(from).search(SENTENCE_END);
+      const stop = ends < 0 ? line.length : from + ends + 1;
+      const begins = Math.max(0, ...[...bare.slice(0, lead.index).matchAll(new RegExp(SENTENCE_END.source, 'g'))].map(m => m.index + 1));
+      if (NOT_HIS.test(bare.slice(begins, stop))) continue;
+      // The first quote must sit in that sentence; JOIN may then carry on past it ("x". Then: "y").
       const after = quotes.filter(q => q.start >= from);
-      let at = after.findIndex(q => /:[\s*]*$/.test(line.slice(from - 1, q.start)));
-      if (at < 0) at = after.length && after[0].start - from <= NEAR ? 0 : after.length;
+      let at = after.findIndex(q => q.start < stop && /:[\s*]*$/.test(line.slice(from - 1, q.start)));
+      if (at < 0) at = after.length && after[0].start < stop && after[0].start - from <= NEAR ? 0 : after.length;
       for (let k = at; k < after.length && (k === at || JOIN.test(line.slice(after[k - 1].end, after[k].start))); k++) out.push(after[k].words);
     }
   }
@@ -159,6 +172,8 @@ The script can miss words of his, so read the whole item below. Add any it misse
 
 ${record.steps.map((s, i) => `${i + 1}. ${s.step}`).join('\n')}
 
+Open every hover or hint box too, and check it can be read in full inside its card. One that is cut off is a FAIL.
+
 ## Fill in ${file}
 
 - Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy".
@@ -183,6 +198,20 @@ export function canShow(path: string): boolean {
   return /^(src|public|shared)\//.test(path) || path === 'index.html';
 }
 
+/** A template literal's own text, with each ${...} expression (nested braces included) left out. */
+function templateText(t: string): string {
+  let out = '';
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === '$' && t[i + 1] === '{') {
+      let depth = 1;
+      for (i += 2; i < t.length && depth; i++) depth += t[i] === '{' ? 1 : t[i] === '}' ? -1 : 0;
+      i--;
+      out += ' ';
+    } else out += t[i];
+  }
+  return out;
+}
+
 /** The words, tags, classes and styles on one line of code: what a person could see change. */
 export function shownParts(line: string, path: string): string[] {
   const code = line.trim();
@@ -190,11 +219,14 @@ export function shownParts(line: string, path: string): string[] {
   if (/\.(css|html|svg|json|txt|webmanifest)$/.test(path)) return code ? [code] : [];
   const parts: string[] = [];
   for (const m of code.matchAll(/"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`([^`]*)`/g)) {
-    const s = m[1] ?? m[2] ?? m[3] ?? '';
+    // CIV-6521: a template's ${...} parts are code (a path built from names reads as words otherwise).
+    const s = m[1] ?? m[2] ?? (m[3] !== undefined ? templateText(m[3]) : '');
     if (/[A-Za-z]\S*\s+\S/.test(s)) parts.push(s.trim());
   }
   if (/\.tsx$/.test(path)) {
-    for (const m of code.matchAll(/<([A-Za-z][\w.]*)(?=[\s/>]|$)/g)) parts.push(`<${m[1]}`);
+    // CIV-6521: a JSX tag's `<` never follows a name or a closing bracket; a type argument's does (Set<number>, useState<T>(),
+    // Array<string>[]), so those are code, not tags.
+    for (const m of code.matchAll(/(?<![\w$.)\]])<([A-Za-z][\w.]*)(?=[\s/>]|$)/g)) parts.push(`<${m[1]}`);
     for (const m of code.matchAll(/\b(className|style|aria-label|title|placeholder|hidden|disabled|on[A-Z]\w+)=/g)) parts.push(`${m[1]}=`);
     for (const m of code.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)) parts.push(m[1].trim());
     if (/^[A-Z][^;={}()<>]*\s[^;={}()<>]*$/.test(code)) parts.push(code);

@@ -37,6 +37,7 @@
  * Returns the GTFS unchanged when nothing qualifies.
  */
 import type { GtfsData, GtfsRoute } from '../types/gtfs.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /** Share of the two routes' stations (Jaccard) both must serve. */
 export const MIN_STATION_OVERLAP = 0.8;
@@ -128,7 +129,7 @@ export function mergeDirectionSplitRoutes(gtfs: GtfsData): { gtfs: GtfsData; mer
   }
   const station = new Map(gtfs.stops.map(s => [s.stop_id, (s.parent_station ?? '').trim() || (s.stop_name ?? '').trim().toLowerCase()]));
   const stations = new Map<string, Set<string>>();
-  for (const st of gtfs.stopTimes) {
+  for (const st of readStopTimes(gtfs)) {
     const r = tripRoute.get(st.trip_id);
     if (r == null) continue;
     const set = stations.get(r) ?? new Set<string>();

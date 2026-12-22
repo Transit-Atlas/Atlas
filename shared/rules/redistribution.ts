@@ -24,7 +24,6 @@ export const REDISTRIBUTION_REASONS: Readonly<Record<string, string>> = {
   'nyc-ferry': 'NYC Ferry’s data terms don’t allow sharing its data with other tools.',
   // CIV-2124, group C: the terms need the agency's consent; out until it gives it in writing.
   'norta': 'New Orleans RTA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
-  'cata-lansing': 'CATA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   // CIV-5877 (Ryan, 2026-12-15: "The MCP is ok for scheduled data just not live"): Spokane's schedules are open to every
   // tool; its Live recordings stay on the Mac (config shows: liveAnalysis, liveMap "mac").
   'trimet': 'TriMet’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
@@ -35,25 +34,17 @@ export const REDISTRIBUTION_REASONS: Readonly<Record<string, string>> = {
   // CIV-4845 (Strategy's re-check on CIV-4824, 2026-12-09): UTA, MTA Flint, Cherriots and Bee-Line have terms that allow
   // use, so they are on the MCP with any credit line their terms ask for (config dataLicense).
   // CIV-5049: IndyGo has no written terms (its terms page is gone), so rule 1 puts it on the MCP.
-  // CIV-3100: Embark uses TriMet's terms template (site content usable only as displayed; any other use
-  // needs the agency's express written consent), so the TriMet ruling of 2026-11-22 applies: out until it gives it in writing.
-  'embark': 'Embark’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
-  // CIV-2125, group C: the City of Whitehorse's open data terms limit use to internal and personal purposes without its written consent.
-  'whitehorse': 'Whitehorse Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  // CIV-3721 (Strategy's browser re-read and sign-off, 2026-12-21): CATA Lansing (cata.org/gtfs offers the zip with no
+  // terms, rule 1), Broward (no data terms, rule 1), Embark (its terms grant "use, reproduce, redistribute and display", rule 2),
+  // Whitehorse (open-data terms bar only commercial dissemination and don't name the GTFS) and the six 511NY feeds (NYSDOT's
+  // agreement: "may redistribute, enhance, repackage", rule 2; no 511NY branding) are on the MCP again.
   // CIV-3245: Metro Bus's site terms (ridemetrobus.com/terms-of-use-privacy-policy, read 2026-11-28): "You also may not, without
   // Metro Bus's prior express written permission, "mirror" any material on any other server"; its content is for personal use only.
   // The TriMet ruling (2026-11-22) applies: on the map and in History, out of the MCP until it gives written permission.
   'stcloud': 'Metro Bus’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   // CIV-3500 (CIV-2957, Strategy 2026-11-30): "Does not fit" in the licence table (CIV-3014). The CIV-2124 rule applies:
-  // on the map and in History, out of the MCP until written permission. The six 511NY feeds come under NYSDOT's 511NY
-  // developer agreement, which needs an approved request; Broward, Sun Tran and Flint Hills need the agency's agreement.
-  'part': 'PART’s data comes through 511NY, whose terms don’t allow sharing it with other tools without NYSDOT’s approval, so it’s left out until written permission is given.',
-  'tor': 'Transport of Rockland’s data comes through 511NY, whose terms don’t allow sharing it with other tools without NYSDOT’s approval, so it’s left out until written permission is given.',
-  'dutchess': 'Dutchess County Public Transit’s data comes through 511NY, whose terms don’t allow sharing it with other tools without NYSDOT’s approval, so it’s left out until written permission is given.',
-  'hudsonlink': 'Hudson Link’s data comes through 511NY, whose terms don’t allow sharing it with other tools without NYSDOT’s approval, so it’s left out until written permission is given.',
-  'jfk-airtrain': 'JFK AirTrain’s data comes through 511NY, whose terms don’t allow sharing it with other tools without NYSDOT’s approval, so it’s left out until written permission is given.',
-  'chemung-county': 'Chemung County C-TRAN’s data comes through 511NY, whose terms don’t allow sharing it with other tools without NYSDOT’s approval, so it’s left out until written permission is given.',
-  'broward-transit': 'Broward County Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  // on the map and in History, out of the MCP until written permission. Sun Tran and Flint Hills need the agency's agreement
+  // (Flint Hills re-read on CIV-3721, 2026-12-21: "express written permission", rule 3).
   'sun-tran': 'Sun Tran’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   'flint-hills': 'Flint Hills ATA’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
   // CIV-4687 (Strategy, 2026-12-10, rules-licence rule 3): the site terms bar distributing the data without the agency's

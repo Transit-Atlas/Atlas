@@ -52,6 +52,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   branchLinesUnderNoNumberTrunk: 'Branch lines under a no-number trunk',
   sharedLineNamesBranches: 'Shared stretch names its branches',
   unratedTieMoreTrips: 'Unrated tie goes to more trips',
+  unratedPatternStopRoutes: 'Stops of patterns with too few trips to rate kept on the row',
   convergingOriginRows: 'Converging origins read together',
   fullRouteShapes: 'Full-route version under the short-turn cut-off read',
   originOwnTripRows: 'Origin read from its own trips',
@@ -96,7 +97,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'issueUrl', 'issueUrls', 'rolloutIssueUrl', 'internalNote', 'hiddenReason', 'overrideNote', 'overrideNoteRoutes', 'exceptionNotes',
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
   'expiredFeedCheckCount', 'expiredFeedCheckExpiry', 'expiredFeedCheckSince', 'lastFeedCheckAt', 'lastFeedContentKey',
-  'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastFeedVersion', 'lastPeekedExpiry',
+  'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastServiceStart', 'lastFeedVersion', 'lastPeekedExpiry',
   'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'nextResumeDate', 'temporaryService', 'temporaryUntil',
 ]);
 

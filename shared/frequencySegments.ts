@@ -4,6 +4,7 @@ import type { PeriodKey } from './config';
 import { clipBetweenStopIndices } from './lineClip';
 import { headwayToTierColor, type ColorVisionMode } from './colors';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
+import { rowHasNoOwnTrips } from './ownDepartures';
 import { filterHeadway } from './routeReadingFields';
 import { PERIOD_KEYS } from './config';
 import { publicTierIndex } from './publicTierIndex';
@@ -354,6 +355,9 @@ export function sharedStretchStopPass(
     const p = f.properties as unknown as StretchProps;
     if (!p.stopOrder || !p.stopPositions || p.stopPositions.length !== p.stopOrder.length) continue;
     if (!options.includePassing && featurePassesHeadwayFilter(p, period, maxHeadway)) continue; // passing routes: handled above
+    // CIV-6315: a row with no trips of its own in the period isn't drawn there (the filter's own-trips mark), so none of its
+    // stretches is drawn either: failing the filter for that reason never turns it into a part-row overlay.
+    if (period !== 'all' && rowHasNoOwnTrips(p as Parameters<typeof rowHasNoOwnTrips>[0], period)) continue;
     // #899: with an all-day threshold set, the route's midday cap decides pass or fail for its
     // stretches too (a direction with no midday service fails them all). It never changes the
     // values shown, and with no threshold it does nothing.
@@ -655,7 +659,6 @@ export function computeFrequencySegmentOverlay(
   };
 
   for (const [slug, fc] of Object.entries(layers)) {
-    if (slug.endsWith('-corridors')) continue;
     const groups = new Map<string, GeoJSON.Feature[]>();
     for (const feature of fc.features) {
       if (feature.geometry.type !== 'LineString') continue;
@@ -707,7 +710,6 @@ export function computeFrequencySegmentOverlay(
   // not partial matches: the route's own line stays filtered out and it still counts as failing.
   const sharedStretchStart = segments.length;
   for (const [slug, fc] of Object.entries(layers)) {
-    if (slug.endsWith('-corridors')) continue;
     addFailingRouteSharedStretches(slug, fc.features, (allLayers[slug] ?? fc).features, period, maxHeadway, colorMode, segments);
   }
   const sharedStretchKeys = new Map<string, SharedStretchRouteKey>();
@@ -728,11 +730,5 @@ export function computeFrequencySegmentOverlay(
   return { segments, partialMatches, sharedStretchRoutes };
 }
 
-// CIV-4261: the map-filter helpers (selected route, partial matches, card-irregular lines) live in frequencySegmentFilters.ts.
-export {
-  selectedSharedStretchRoutes,
-  buildPartialMatchFilterExpression,
-  broadenFilterForPartialMatches,
-  cardIrregularFeatures,
-  cardIrregularRouteKeys,
-} from './frequencySegmentFilters';
+// CIV-4261: the map-filter helpers (selected route, partial matches, card-irregular lines) live in frequencySegmentFilters.ts,
+// imported from there (CIV-6438: re-exporting them here put the route card's own model in a loop with the map's segments).

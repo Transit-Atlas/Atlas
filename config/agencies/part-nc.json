@@ -26,7 +26,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-373/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271115",
@@ -47,7 +47,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20271115-c9b7abc8aa851e6e",
   "lastFeedContentKey": "2b1943ee21fce865",
@@ -55,14 +55,28 @@
   "lastPeekedExpiry": "20271115",
   "lastFeedStart": "20261214",
   "lastFeedVersion": "20261214",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "8d0e29c0b323183a",
+  "lastServiceWeek": "b899bb497cb9782a",
   "feedObtainedAt": "20261214",
   "lastTimetableKey": "69d55576e5f5c77c",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "cb39754ce38ddf3b"
+  "lastProcessConfigKey": "cb39754ce38ddf3b",
+  "cities": [
+    "Greensboro, North Carolina",
+    "High Point, North Carolina",
+    "Winston-Salem, North Carolina",
+    "Chapel Hill, North Carolina",
+    "Asheboro, North Carolina",
+    "Kernersville, North Carolina",
+    "Graham, North Carolina",
+    "Burlington, North Carolina",
+    "Mebane, North Carolina",
+    "Randleman, North Carolina",
+    "Thomasville, North Carolina"
+  ],
+  "historyWaiting": "holiday"
 }

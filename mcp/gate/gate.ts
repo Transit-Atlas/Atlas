@@ -1,7 +1,7 @@
 /**
  * CIV-3199 (Ryan, 2026-12-10, picked 1: "Think long-term"): the MCP's fixed-answer deploy gate. No AI: every call in
  * calls.json runs against a frozen snapshot of open agencies' published files (data/), rebuilt into the MCP's split files
- * with this checkout's code, and its text must match its pin (pins/<id>.txt) exactly. The data never moves between rolls, so
+ * with this checkout's code, and its text, laid out one field per line, must match its pin (pins/<id>.txt) exactly. The data never moves between rolls, so
  * only a code change can change an answer; the daily deploy stops before the MCP deploys when one does.
  *
  *   npx tsx mcp/gate/gate.ts                 check every call against its pin (CI, the daily deploy)
@@ -19,7 +19,8 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { mayRedistribute } from '../../shared/rules/redistribution';
-import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, pinText, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
 
 const flags = process.argv.slice(2);
 assertKnownFlags(flags, { '--update': 'flag', '--roll': 'value', '--only': 'value' });
@@ -56,13 +57,13 @@ async function getText(url: string): Promise<string | null> {
 /** --roll: the snapshot agencies' route files (and timetables where listed), their catalog rows and History entries. */
 async function takeSnapshot(which: string): Promise<void> {
   const base = DEFAULT_R2_PUBLIC_URL;
-  const pointer = JSON.parse((await getText(`${base}/atlas/release.json`))!) as { releaseId: string; agencyPrefix: string };
+  const pointer = JSON.parse((await getText(`${base}/atlas/release.json`))!) as AgencyFilePointer;
   if (which !== 'live' && which !== pointer.releaseId) throw new Error(`Only the live release (${pointer.releaseId}) can be rolled to: older releases are pruned.`);
   rmSync(DATA, { recursive: true, force: true });
   mkdirSync(DATA, { recursive: true });
   const slugs = new Set(snapshot.agencies.map(a => a.slug));
   for (const a of snapshot.agencies) {
-    const route = await getText(`${base}/${pointer.agencyPrefix}/${a.slug}.json`);
+    const route = await getText(`${base}/${agencyFileKey(pointer, a.slug)}`); // CIV-6370: where the release holds it
     if (route == null) throw new Error(`${a.slug}: no route file in ${pointer.releaseId}.`);
     gz(`${a.slug}.json`, route);
     if (a.timetable) {
@@ -156,7 +157,7 @@ async function runCalls(split: string, recording: boolean): Promise<GatePin[]> {
       if (only && !only.includes(c.id)) continue;
       const handler = handlers[c.tool];
       const result = handler ? await runTool(handler, c.args) : { ok: false, text: `No tool named ${c.tool}.` };
-      out.push({ id: c.id, ok: result.ok, text: result.text });
+      out.push({ id: c.id, ok: result.ok, text: pinText(result.text) });
     }
     return out;
   } finally { restore(); }

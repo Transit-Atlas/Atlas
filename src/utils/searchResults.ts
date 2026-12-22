@@ -4,7 +4,7 @@ import { viewportCenter, type AgencySearchGroup } from './agencySearch';
 import { buildRouteFacts, labelShortNameOf, type RouteLabel } from '../../shared/routeFacts';
 import { ROUTE_TEXT_MATCH_MAX, routeTextMatchRank, stripLeadingZeros } from '../../shared/routeMatch';
 import { compareRouteNumber, compareSearchRelevance, compareText } from './sortCompare';
-import { compactRouteNumber, searchFold } from '../../shared/searchFold';
+import { compactRouteNumber, saintFold, searchFold } from '../../shared/searchFold';
 import type { SearchRoutesFile, SearchStopsFile } from '../../shared/searchIndex';
 import { metresBetween } from '../../shared/geoDistance';
 import { localDateIn } from '../../shared/onDemandAvailability';
@@ -407,6 +407,13 @@ export function matchesStopQuery(
   if (name === q) return 2;
   if (name.startsWith(q)) return 3;
   if (name.includes(q)) return 4;
+  // CIV-6427: "Saint-Denis" finds "St-Denis" and the other way round, at the same ranks; partial typing ("Sai") reads above.
+  const sq = saintFold(q), sName = saintFold(name);
+  if (sq !== q || sName !== name) {
+    if (sName === sq) return 2;
+    if (sName.startsWith(sq)) return 3;
+    if (sName.includes(sq)) return 4;
+  }
 
   return null;
 }

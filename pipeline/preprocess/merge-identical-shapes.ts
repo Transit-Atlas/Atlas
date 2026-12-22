@@ -1,5 +1,6 @@
 import type { GtfsData } from '../../types/gtfs.js';
 import { totalDepartures } from '../../shared/combinedService.js';
+import { readStopTimes } from '../stopTimesView';
 
 /**
  * #1446: one line written under two shape ids is one pattern.
@@ -71,7 +72,7 @@ export function mergeIdenticalShapes(gtfs: GtfsData): { gtfs: GtfsData; mergedGr
     candidateTrips.set(trip.trip_id, { groupKey, shapeId: trip.shape_id, serviceId: trip.service_id });
   }
   const tripStops = new Map<string, { seq: number; stop: string; time: string }[]>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     if (!candidateTrips.has(st.trip_id)) continue;
     let list = tripStops.get(st.trip_id);
     if (!list) tripStops.set(st.trip_id, list = []);

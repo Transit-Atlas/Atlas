@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { LIVE_SHARED_GAP_KEY, type LiveRowGap } from '../../../shared/liveWording';
-import { slowerDirectionGap } from '../../../shared/liveGapsNow';
+import { LIVE_SHARED_GAP_KEY } from '../../../shared/liveWording';
+import { routeListGaps as buildRouteListGaps } from '../../../shared/liveGapsNow';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 import { FilterPanel } from '../../components/Interval/FilterPanel';
@@ -16,14 +16,15 @@ import { useColorVision } from '../../context/ColorVisionContext';
 import { agencyNameBySlug } from '../../../shared/agencyName';
 import { countOf } from '../../../shared/overflowText';
 import { groupsAfterCard, orderDirectionGroups, splitGroupsByDirection } from '../../../shared/liveGrouping';
-import { CardDirectionRow, SidebarCardSection, SIDEBAR_CARD_BODY } from '../../components/Interval/cardUi';
+import { SidebarCardSection, SIDEBAR_CARD_BODY } from '../../components/Interval/cardUi';
+import CardDirectionRow from '../../components/Interval/RouteDirectionRow';
 import { buildRouteKey, splitRouteKey } from '../../../shared/routeKey';
 import { useLiveGapsNowMany } from '../../hooks/useLiveGapsNow';
 import { liveRouteKeyNow } from './liveVehicles/liveRouteKeyNow';
 import Panel, { PanelBody, PanelTitleBar } from '../../components/ui/Panel';
 import LiveRoutePerformance from './components/LiveRoutePerformance';
 import LiveRouteCardView from './components/LiveRouteCardView';
-import { vehicleCardBack } from './liveVehicles/vehicleCardBack';
+import { vehicleCardBack, vehicleCardOpening } from './liveVehicles/vehicleCardBack';
 import PanelEmpty from '../../components/ui/PanelEmpty';
 import { loadingText, LIVE_NO_ROUTE_MATCHES, LIVE_NO_VEHICLES_ON_ROUTE, ABOUT_ATLAS, LIVE_TAB_LABEL, liveListTitle } from '../../../shared/noticeCopy';
 import type { Props } from './liveVehicles/types';
@@ -34,7 +35,7 @@ import { useLiveStatusList } from './liveVehicles/useLiveStatusList';
 import { useLiveRouteCard } from './liveVehicles/useLiveRouteCard';
 import { useLiveMapOverlay } from './liveVehicles/useLiveMapOverlay';
 import { useLiveSelectionState } from './liveVehicles/useLiveSelectionState';
-import { useLiveFeedStatus } from './liveVehicles/useLiveFeedStatus';
+import { anyFeedUnanswered, useLiveFeedStatus } from './liveVehicles/useLiveFeedStatus';
 import { useLiveResolvedVehicles } from './liveVehicles/useLiveResolvedVehicles';
 import { useLiveMapActions } from './liveVehicles/useLiveMapActions';
 import { useLiveRouteList } from './liveVehicles/useLiveRouteList';
@@ -140,6 +141,9 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   const foundVehicles = useVehiclesByNumber(allVehicles, query);
   const totalVehicles = allVehicles.length;
   const hasAnyError = errors.length > 0 && totalVehicles === 0;
+  // CIV-6440: an agency in view whose first poll hasn't answered has no routes in the list yet, so the list shows the shared
+  // loading state, never "No routes match your search." or nothing running, until every one has answered.
+  const routesLoading = isLoading || anyFeedUnanswered(visibleSlugs, vehiclesBySlug, errorBySlug, loadingBySlug);
   const { liveStatusFeeds, liveListOpen, liveListRef } = useLiveStatusList(active, hasAnyError, nextPollAt);
 
   const liveCard = useLiveRouteCard(selectedGroup, selectedRoute, routeLayer, agencies);
@@ -153,18 +157,10 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
   // reading there is absent and keeps its vehicle count. The answer keys routes by their analysis key: the
   // shape's own route id for the short name (liveRouteKeyNow), else the short name itself, which most
   // agencies' analysis files are keyed by.
-  const routeListGaps = React.useMemo(() => {
-    const out = new Map<string, LiveRowGap>();
-    for (const g of sidebarRouteGroups) {
-      const agencyGaps = gapsByAgency[g.agencySlug];
-      if (!agencyGaps) continue;
-      const geoKey = liveRouteKeyNow(g.agencySlug, routeLayer(g.agencySlug), g.routeShortName);
-      const geoId = geoKey ? splitRouteKey(geoKey).routeId : null;
-      const gap = slowerDirectionGap((geoId ? agencyGaps.routes[geoId] : undefined) ?? agencyGaps.routes[g.routeShortName]);
-      if (gap) out.set(buildRouteKey(g.agencySlug, g.routeShortName), gap);
-    }
-    return out;
-  }, [sidebarRouteGroups, gapsByAgency, routeLayer]);
+  const routeListGaps = React.useMemo(() => buildRouteListGaps(sidebarRouteGroups.map(g => {
+    const geoKey = liveRouteKeyNow(g.agencySlug, routeLayer(g.agencySlug), g.routeShortName);
+    return { agency: g.agencySlug, shortName: g.routeShortName, keys: [geoKey ? splitRouteKey(geoKey).routeId : null, g.routeShortName] };
+  }), agency => gapsByAgency[agency], buildRouteKey), [sidebarRouteGroups, gapsByAgency, routeLayer]);
   // Hooks stay above this return (hooksBeforeEarlyReturn guard, #1812).
   if (!active) return null;
 
@@ -199,9 +195,11 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
       colorMode={colorMode}
       selectedRouteModeWord={selectedRouteModeWord}
       onVehicleClick={v => {
-        setVehicleFly({ lat: v.lat, lon: v.lon, ts: Date.now() });
-        setFocusedVehicle({ id: v.id, lat: v.lat, lon: v.lon, ts: Date.now() });
-        setVehicleCard({ routeKey: buildRouteKey(v.agencySlug, v.routeShortName), id: v.id, from: 'route' });
+        // A row of the open route's own list: opened from the route.
+        const open = vehicleCardOpening(v, true);
+        setVehicleFly(open.fly);
+        setFocusedVehicle(open.focus);
+        setVehicleCard({ routeKey: buildRouteKey(v.agencySlug, v.routeShortName), id: v.id, from: open.from });
       }}
     />
   );
@@ -387,7 +385,9 @@ export default function LiveVehicles({ agencies, settings, active, onInfoOpen, q
               // Retrying in 12s"; the panel adds no second line saying the same.
               null
             ) : displayedRouteGroups.length === 0 && routeGroups.length === 0 ? (
-              query ? (
+              routesLoading ? (
+                <PanelEmpty kind="loading">{loadingText('live vehicles')}</PanelEmpty>
+              ) : query ? (
                 <PanelEmpty>{LIVE_NO_ROUTE_MATCHES}</PanelEmpty>
               ) : (
                 <LiveNothingActive monitoredRoutes={monitoredRoutes} onInfoOpen={onInfoOpen} />

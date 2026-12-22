@@ -21,42 +21,46 @@
   "feedUrl": "https://cdn.rtcquebec.ca/Site_Internet/DonneesOuvertes/googletransit.zip",
   "lastFeedExpiry": "20270319",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "Québec, Quebec",
+    "Saint-Augustin-de-Desmaures, Quebec",
+    "L'Ancienne-Lorette, Quebec",
+    "Wendake, Quebec",
+    "Saint-Gabriel-de-Valcartier, Quebec",
     "Sainte-Foy, Quebec",
     "Les Rivières, Quebec",
     "La Haute-Saint-Charles, Quebec",
     "Beauport, Quebec",
     "Charlesbourg, Quebec",
-    "La Cité-Limoilou, Quebec",
-    "Québec, Quebec"
+    "La Cité-Limoilou, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270608",
+  "expiredFeedCheckExpiry": "20270615",
   "timezone": "America/Montreal",
   "feedQuality": {
     "status": "review",
-    "score": 89,
+    "score": 88,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
-      "2 route have stops whose frequency differs from the overall route schedule."
+      "3 route have stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 2,
-      "featureCount": 486,
+      "routeHeadwayMismatches": 3,
+      "featureCount": 449,
       "feedExpiry": "20270319",
-      "routeCount": 143,
+      "routeCount": 132,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 2,
+      "mismatchRoutes": 3,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -64,12 +68,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://cdn.rtcquebec.ca/Site_Internet/DonneesOuvertes/googletransit.zip",
-  "lastPeekedExpiry": "20270608",
-  "lastServiceWeek": "9f15da8080a38d76",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261212",
-  "lastRawArchiveKey": "20270608-247c0bdf31ab5133",
-  "lastFeedContentKey": "bc8c4a59eb01189b",
+  "lastPeekedExpiry": "20270615",
+  "lastServiceWeek": "0c411245c1df87cb",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20270615-20eb0a2cfd399cc7",
+  "lastFeedContentKey": "90f8a7cdf179c1a1",
   "dataLicense": {
     "url": "https://www.rtcquebec.ca/donnees-ouvertes",
     "attribution": "required",
@@ -78,7 +82,10 @@
     "updatedLabel": "mises à jour le",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "a065f2af7eb99a4a",
-  "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "538905c67e2e1004"
+  "lastTimetableKey": "9338c4dabe7dfb4e",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "538905c67e2e1004",
+  "lastServiceStart": "20261219",
+  "nextResumeDate": "20270105",
+  "historyWaiting": "holiday"
 }

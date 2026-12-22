@@ -13,6 +13,7 @@
  * half of its stop events.
  */
 import type { GtfsData } from '../types/gtfs.js';
+import { stopTimesOf } from './stopTimesView.js';
 
 export const BOOKED_SHARE_MIN = 0.85;
 
@@ -21,10 +22,11 @@ export function bookedShareByRoute(gtfs: Pick<GtfsData, 'trips' | 'stopTimes'>):
   const routeByTrip = new Map((gtfs.trips ?? []).map(t => [t.trip_id, t.route_id]));
   const total = new Map<string, number>();
   const booked = new Map<string, number>();
-  for (const st of gtfs.stopTimes ?? []) {
-    const routeId = routeByTrip.get(st.trip_id);
+  const stopTimes = stopTimesOf(gtfs);
+  for (let i = 0; i < stopTimes.length; i++) {
+    const routeId = routeByTrip.get(stopTimes.tripId(i));
     if (routeId == null) continue;
-    const pickup = st.pickup_type?.trim();
+    const pickup = stopTimes.field(i, 'pickup_type')?.trim();
     if (pickup === '1') continue;
     total.set(routeId, (total.get(routeId) ?? 0) + 1);
     if (pickup === '2') booked.set(routeId, (booked.get(routeId) ?? 0) + 1);
