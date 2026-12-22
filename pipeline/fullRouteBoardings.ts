@@ -37,7 +37,8 @@ export function rowLineEnds(row: { stopOrder?: readonly string[]; endStopId?: st
  * - (CIV-6739) both its ends are the same place as the row's (samePlace: a platform on the street outside the station counts, TTC
  *   25's early trips at Broadview) and it is no short turn of the row (SHORT_TURN_LEN_RATIO of its stops); or
  * - (CIV-6739) it runs an opposite row's line the other way, where the row is its direction's only one, so nothing else shows
- *   that line: MBTA 411 has a row to each of its two ends but one row back from both.
+ *   that line: MBTA CT3 has a row to each of its two ends but one row back from both. Never a short turn of the row: under that share
+ *   of its stops, with both ends on its line (Cleveland 26 from Westgate, 62 of 110 stops, whose first is at 3:20 AM).
  * Undefined when the row has no such trip; a null value where computeTripStart* gives none.
  */
 export function fullRouteBoardings(
@@ -51,9 +52,11 @@ export function fullRouteBoardings(
   if (!line || !starts?.length) return undefined;
   const station = (id: string) => places.parentOf?.get(id) ?? id;
   const sameEnds = (trip: LineEnds, first: string, last: string) => station(trip.first) === station(first) && station(trip.last) === station(last);
+  const isShort = (trip: LineEnds) => trip.stops < line.stops * SHORT_TURN_LEN_RATIO;
+  const onLine = (id: string) => row.stopOrder!.some(stop => samePlace(id, stop, places));
   const runsLine = (trip: LineEnds) => sameEnds(trip, line.first, line.last)
-    || (trip.stops >= line.stops * SHORT_TURN_LEN_RATIO && samePlace(trip.first, line.first, places) && samePlace(trip.last, line.last, places))
-    || oppositeLines.some(o => sameEnds(trip, o.last, o.first));
+    || (!isShort(trip) && samePlace(trip.first, line.first, places) && samePlace(trip.last, line.last, places))
+    || (oppositeLines.some(o => sameEnds(trip, o.last, o.first)) && !(isShort(trip) && onLine(trip.first) && onLine(trip.last)));
   const full = starts.filter(s => {
     const trip = endsOf(s.tripId);
     return trip !== undefined && runsLine(trip);

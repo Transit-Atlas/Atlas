@@ -105,14 +105,14 @@ describe('full-route trips at another platform, or back from the other branch', 
     )).toEqual([[312, 1156], [341, 1190]]);
   });
 
-  it('MBTA 411 and CT3: the one row back counts trips from both ends the other way has rows to', () => {
+  it('MBTA 411: the Kennedy Dr trips, on the longer row\'s own line, stay short turns; CT3\'s other end still counts', () => {
     expect(run(
-      [{ dir: '0', order: line('53271', '8336', 23) }, { dir: '0', order: line('53271', '4761', 61) }, { dir: '1', order: line('4761', '53271', 60) }],
+      [{ dir: '0', order: line('53271', '8336', 23) }, { dir: '0', order: line('53271', '4761', 61) }, { dir: '1', order: [...line('4761', '8336', 38), ...line('8336', '53271', 23).slice(1)] }],
       [
         { dir: '0', from: '53271', to: '8336', stops: 22, first: 360, last: 1167 }, { dir: '0', from: '53271', to: '4761', stops: 59, first: 565, last: 957 },
         { dir: '1', from: '4761', to: '53271', stops: 58, first: 561, last: 1044 }, { dir: '1', from: '8336', to: '53271', stops: 23, first: 380, last: 1197 },
       ], [],
-    )).toEqual([[360, 1167], [565, 957], [380, 1197]]);
+    )).toEqual([[360, 1167], [565, 957], [561, 1044]]);
     expect(run(
       [{ dir: '0', order: line('13', '11802', 11) }, { dir: '0', order: line('13', '1805', 12) }, { dir: '1', order: line('1805', '13', 12) }],
       [
@@ -120,6 +120,15 @@ describe('full-route trips at another platform, or back from the other branch', 
         { dir: '1', from: '1805', to: '13', stops: 10, first: 390, last: 833 }, { dir: '1', from: '11802', to: '13', stops: 11, first: 862, last: 1230 },
       ], [],
     )).toEqual([[840, 1200], [360, 800], [390, 1230]]);
+  });
+
+  it('Cleveland 26 weekday: trips from Westgate, on the row\'s own line and with a row the other way, are short turns', () => {
+    // Trips toward Downtown: from Tri-C Westshore (111 stops) and from Westgate (62), which the line passes.
+    const long = ['tric', ...line('x', 'y', 48), 'westgate', ...line('p', 'q', 59), 'rockwell'];
+    expect(run(
+      [{ dir: '0', order: long }, { dir: '1', order: line('rockwell', 'westgate', 62) }, { dir: '1', order: [...long].reverse() }],
+      [{ dir: '0', from: 'tric', to: 'rockwell', stops: 111, first: 352, last: 1186 }, { dir: '0', from: 'westgate', to: 'rockwell', stops: 62, first: 200, last: 1580 }], [],
+    )[0]).toEqual([352, 1186]);
   });
 
   it('Decatur 52: the 5:45 AM and 6:00 AM short trips still do not count', () => {
