@@ -130,6 +130,7 @@ pipeline/__tests__/refreshDropGuard.test.ts
 pipeline/__tests__/refreshSafetyStop-6063.test.ts
 pipeline/__tests__/refreshWorkflow.test.ts
 pipeline/__tests__/refusedConfigKey-5960.test.ts
+pipeline/__tests__/reprocessShards.test.ts
 pipeline/__tests__/restoreFeedInfo-parity-4870.test.ts
 pipeline/__tests__/resumeRerun-5221.test.ts
 pipeline/__tests__/runArtifacts.test.ts
@@ -399,6 +400,7 @@ src/apps/studio/__tests__/studioSharedGuard.test.ts
 src/apps/studio/__tests__/studioStopCard-6285.test.ts
 src/apps/studio/__tests__/studioVehicleStopFly.test.tsx
 src/components/Interval/__tests__/cardFigureRowGuard.test.tsx
+src/components/Interval/__tests__/cardUiNoRowCycle-5626.test.ts
 src/components/Interval/__tests__/civ987CardDump.test.tsx
 src/components/Interval/__tests__/hourBarColour-6065.test.tsx
 src/components/Interval/__tests__/liveRowTwoLines.test.tsx

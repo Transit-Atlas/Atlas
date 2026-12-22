@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
+- **An agency's unchanged holiday timetable no longer stops the map's update**: routes that run only in the holiday week were counted as normal service lost.
+- **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
 - **Part-day routes count all their trips**: a route whose trips run on several paths counted only one path's (SEPTA 115 to Airport: 3 of its 23 weekday trips).
 - **Studio Live's "min apart now" for Toronto answers sooner**: each route now reads only its own vehicles instead of re-reading every vehicle in the city, with the same figures.
 - **MCP answers about lists of routes no longer drop routes**: answers left out routes listed apart (left out by the map's rule, part of the period) or found by a second tool; each list now opens with the count of every group to name, the routes near a place can carry their schedule for a part of the day, and zones that are ending say so first.
@@ -13,6 +16,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Hovering Fleet's Scheduled names the hour its count is for**: at Now the figure is the current hour's, but the hover named the middle of the part of the day.
 - **Studio's Fleet shows the scheduled count on Saturdays and Sundays**: it was left out on weekends, though the schedule's weekend counts are there.
 - **A route that splits into different middle stretches by time of day shows its destination all day**: the card read only the morning's path and had no row from midday on (OC Transpo 62 to Stittsville).
+- **Overnight stop cards list every destination whose buses leave the stop**: a destination with no overnight figure at the stop was left off, so its trips appeared on no row; it now lists its trips.
+- **A stop card row names no narrower hours than it can place**: where a stop has more trips than the hours on hand cover, the row gives the whole part of the day instead of hours that leave some trips out.
+- **The MCP names a shared stretch only where every branch runs it**: the Expo Line's eastbound stretch read Waterfront to Braid, though King George trains leave the line at Columbia; it now reads Waterfront to Columbia.
+- **Route lists say when a route stops, not "Irregular", at agencies without shared-stretch data**: Sudbury 4 ran every 30 minutes until 6:11 PM yet read "Irregular" in the afternoon rush, because the "every N until" wording only read shared stretches.
 - **One agency's broken new timetable no longer stops a data rebuild**: a rebuild that met a newly saved timetable failing its checks counted the agency as failed and stopped; it now keeps that agency's current map data and lists why, as it does for other refused feeds (TTC, December 18-20).
 - **A shared Live route link opens its route card sooner**: it waited for the map to finish drawing the agency's routes, several seconds after the route's vehicles were in (TTC 504 opened at about 15 s, now about 6 s).
 - **The privacy policy says the "Go to my location" button is counted**: each press is counted as allowed, refused or failed, never with a position, so Atlas can see whether the button is used and how often it fails.
@@ -27,6 +34,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Build stats counts only sessions that worked on Atlas**: Codex, Gemini and Muse counted every session on this Mac, so their totals included work for other projects; sessions that cannot be placed are now left out.
 - **Search finds a stop whether Saint is spelled out or abbreviated**: typing Saint-Denis missed the stops a feed writes as St-Denis, on the map's search and in the MCP.
 - **The map no longer draws a route's line in a part of the day when none of its trips run then**: Spokane 6's early-morning "Downtown Spokane Only" trips drew a grey line over the every-30 route at midday, the same rule the route card already uses to hide that row.
+- **History no longer carries a figure across a change in how it was read, and a limited year's chart no longer draws another month's figure**: years between a single-direction save and a re-read save showed the older figure as if it were the grade, and Spokane 124's chart drew January's every 24 in its limited 2025 though the row stayed.
 
 ### Map and route behavior
 

@@ -38,6 +38,8 @@ import { runWithConcurrency } from './utils.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
 import {
   applyOverrides,
+  keepOnLive,
+  publishServiceStart,
   buildGateReport,
   cachedSummaryReader,
   acceptRecordedCalendarSwitch,
@@ -206,7 +208,16 @@ const pinnedExpiryBySlug = new Map(indexAgencies.map(a => [String(a.slug), pinne
 // and the live feed's expiry. Publish reads the same two: the start from the refreshed config, the live expiry from the
 // config at the commit the release was built from (the refresh's checkout, before it rewrote the configs). Either one
 // unknown leaves the line held, as before.
+// CIV-6671: the run's checkout is shallow, so an older commit (the live release's) is fetched once before it is read.
+const fetchedRevs = new Set<string>();
+function ensureRev(rev: string): void {
+  if (fetchedRevs.has(rev)) return;
+  fetchedRevs.add(rev);
+  try { execFileSync('git', ['cat-file', '-e', `${rev}^{commit}`], { stdio: 'ignore' }); return; } catch { /* not here yet */ }
+  try { execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', rev], { stdio: 'ignore' }); } catch { /* read falls back */ }
+}
 function configField(slug: string, field: string, rev?: string): string | null {
+  if (rev && rev !== 'HEAD') ensureRev(rev);
   try {
     const text = rev
       ? execFileSync('git', ['show', `${rev}:config/agencies/${slug}.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
@@ -224,9 +235,13 @@ const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(s
   // A snapshot missing from the new release counts as empty output.
   next: await readLiveSummary(slug, getPublic, [agencyPrefixFor(manifest, slug)]) ?? summarizeArtifact('{"features":[]}', null),
   service: {
-    start: configField(slug, 'lastFeedStart'),
+    // CIV-6671: the first calendar service date, as the refresh's hold and gate read it; feed_info's start where none is recorded.
+    start: publishServiceStart(configField(slug, 'lastServiceStart'), configField(slug, 'lastFeedStart')),
     end: expiryBySlug.get(slug) ?? null,
-    liveFeedExpiry: configField(slug, 'lastFeedExpiry', manifest.codeVersion ?? 'HEAD'),
+    // CIV-6671: read at the live release's commit first. A refresh merges its configs before it publishes, so an earlier run
+    // whose publish was refused leaves main ahead of the live data (exo, Dec 21: main 20270613, live 20270103).
+    liveFeedExpiry: (currentRelease?.codeVersion ? configField(slug, 'lastFeedExpiry', currentRelease.codeVersion) : null)
+      ?? configField(slug, 'lastFeedExpiry', manifest.codeVersion ?? 'HEAD'),
     pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null,
   },
   // CIV-3282: another agency's stops under this slug are held (wrong-place).
@@ -249,10 +264,24 @@ const gateFlags = acceptRecordedSameWeek(acceptRecordedCalendarSwitch(acceptReco
   // CIV-4814: a day-count drop the refresh answered by reading the live feed on the same week.
   indexAgencies as Array<{ slug: string; sameWeekDrop?: unknown }>,
   slug => candidates.find(c => c.slug === slug)?.next.counts ?? null);
-const gateReport = buildGateReport(manifest.releaseId, 'publish-data-release', includedSlugs, overrides, applyOverrides(gateFlags, overrides));
+const gateResult = applyOverrides(gateFlags, overrides);
+const gateReport = buildGateReport(manifest.releaseId, 'publish-data-release', includedSlugs, overrides, gateResult);
 console.log(formatGateSummary(gateReport, writeGateReport(gateReport)));
-if (gateReport.blocked.length) {
-  throw new Error(`Refusing to publish data release ${manifest.releaseId}: the release diff gate blocked ${gateReport.blocked.join(', ')}. `
+// CIV-6671: an agency held only by a future-start keeps its live files (the live release's, through agencyReuse) and the rest
+// publish, as the refresh's own holds do. One with no live file to keep stays blocked.
+const { keep, blocked: stillBlocked } = keepOnLive(gateResult);
+const kept: string[] = [];
+const keptFrom = currentRelease?.releaseId && currentRelease.agencyPrefix ? currentRelease as ReleaseManifest : null;
+for (const slug of keep) {
+  if (keptFrom && await releaseFileExists(`${base}/${agencyFileKey(keptFrom, slug, '')}?${bust}`)) kept.push(slug);
+  else stillBlocked.push(slug);
+}
+if (kept.length) {
+  manifest.agencyReuse = { ...(manifest.agencyReuse ?? {}), ...Object.fromEntries(kept.map(slug => [slug, agencyHolder(keptFrom!, slug)])) };
+  console.log(`Kept on live files (future-start): ${kept.map(slug => `${slug} from ${manifest.agencyReuse![slug]}`).join(', ')}`);
+}
+if (stillBlocked.length) {
+  throw new Error(`Refusing to publish data release ${manifest.releaseId}: the release diff gate blocked ${stillBlocked.sort().join(', ')}. `
     + 'Fix the data, or rerun publish-data-release with --allow <slug>:<flag> for each reviewed red flag.');
 }
 
