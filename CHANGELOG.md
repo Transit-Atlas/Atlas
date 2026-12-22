@@ -9,7 +9,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
 - **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
 - **A shared stretch no longer stops partway along the map's frequency filter**: Metro Transit's 54 ended short of downtown Saint Paul at every 15 on weekday evenings, because one long wait at the end of the evening was counted at some stops and not at others.
-- **The Settings button stays put when you leave Studio for the map**: it used to blink out and back because each screen drew its own copy; now one button stays while the chips around it fold.
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
 - **Part-day routes count all their trips**: a route whose trips run on several paths counted only one path's (SEPTA 115 to Airport: 3 of its 23 weekday trips).
 - **Studio Live's "min apart now" for Toronto answers sooner**: each route now reads only its own vehicles instead of re-reading every vehicle in the city, with the same figures.
@@ -92,7 +91,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The map legend is shorter and lines up with the buttons**: "Frequency (min)" sits beside the colour bar, and the key lines up with the bottom buttons even when no side card is open.
 - **The map's loading pill counts the agencies still loading: "Loading 2 agencies…"**: it read "Loading 10 of 12 agencies" when those 10 had already loaded.
 - **A route drawn only by its coloured sections can be clicked (Calgary MAX Purple to Chestermere)**: those sections had no click target, so the line showed but nothing opened.
-- **A shared stretch no longer stops partway along the map's frequency filter**: Metro Transit's 54 ended short of downtown Saint Paul at every 15 on weekday evenings, because one long wait at the end of the evening was counted at some stops and not at others.
 - **Map labels show the normal arrow on hover**: route counts, the map credit and other labels that aren't buttons no longer show a text cursor, so they don't look like something to type in.
 - **On the dark map, Infrequent routes no longer look like streets**: their grey is lighter there, in both colour settings, so they stand out from the dimmed streets; the light map and the cards keep the usual grey.
 - **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
@@ -250,7 +248,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live reads stop and trip names with commas correctly**: "DOWNTOWN BURLINGTON, JOHN ST" shifted the rest of the row, so Burlington's stops and MBTA 354's trips were read with the wrong place, direction or shape.
 - **Live's route card shows each destination like Studio does**: buses, the gap now and the timetable's gap on each destination's row, in place of the Vehicles / Longest gap / Shortest gap grid.
 - **Live uses the map's corrected stop names**: TTC's "Queen St East at Sudbury St" is corrected on the map but Speed and other Live figures used the feed's name; Atlas Studio's speed answer also says the 30-trip minimum is for the whole day, so a part of the day can show fewer.
-- **Explanations stay on screen on phones**: on the Live agency page at phone width, the Late column's explanations opened partly off the left edge, cutting their text off.
 - **Live figures and footnotes explain themselves at once, on touch and keyboard too**: their counts waited a second as browser tooltips and never showed on touch; they now open instantly, like the tiles' explanations.
 - **Live report titles name a route as the map card does**: a route addressed by a feed id ("02") read as one bold piece and a letter route as its name alone; both now show the number or code bold and the name lighter.
 
@@ -440,7 +437,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Search no longer leaves the whole map thin and pale after being cleared with nothing selected**: a search result hovered as the search was cleared kept its highlight, fading the whole map until the next map click.
 - **Typing in search no longer redraws the whole map on every key, and clicking in no longer freezes the page**: the map waits for the search to settle, and suggested routes were recounted in a way that grew with the square of the number of routes.
 - **Atlas Studio MCP has its own product page**: the AI tool's page moves beside Live and Studio under Products, and its old address still opens it.
-- **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
 - **Build stats shows what our AI jobs spend on the Claude API**: each job now records its tokens and cost after every run, and the page totals it from the first recorded day; until then the card stays hidden.
 - **Build stats API spend is no longer lost when two jobs record at once**: the second run now re-records its spend against the first run's lines instead of dropping its own, so the total stops undercounting.
 - **Build stats puts API spend with the other figures, and hand-run link checks count toward it**: the spend tile sat apart from Overview, and a manual link-finder run's spend was not recorded.

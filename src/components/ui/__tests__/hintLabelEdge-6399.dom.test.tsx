@@ -34,4 +34,17 @@ describe('a hint stays inside the page at phone width (CIV-6399)', () => {
     act(() => { fireEvent.click(screen.getByRole('button')); });
     expect(screen.getByRole('tooltip').style.transform).toBe('');
   });
+
+  // CIV-6221: "about 8:04 PM" on the map's card sits near its right edge; the card cut the explanation off.
+  it('a hint in a card that cuts off what sticks out stays inside the card', () => {
+    layout(150);
+    render(<div data-testid="card" style={{ overflowX: 'hidden' }}><HintLabel hint="Atlas worked this time out">about 8:04 PM</HintLabel></div>);
+    const card = { left: 20, right: 300 };
+    const rects = Element.prototype.getBoundingClientRect;
+    screen.getByTestId('card').getBoundingClientRect = () => ({ ...rects.call(document.body), ...card }) as DOMRect;
+    act(() => { fireEvent.click(screen.getByRole('button')); });
+    const r = screen.getByRole('tooltip').getBoundingClientRect();
+    expect(r.left).toBeGreaterThanOrEqual(card.left);
+    expect(r.right).toBeLessThanOrEqual(card.right);
+  });
 });

@@ -10,6 +10,19 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 /** The least room a hint box keeps from the page's edge, in px (CIV-6399). */
 const HINT_EDGE_GAP = 8;
 
+/** The left and right edges the box must stay between: the page's, or those of a box around it that cuts off what sticks out (CIV-6221). */
+function visibleEdges(el: HTMLElement, page: number): { left: number; right: number } {
+  let left = 0;
+  let right = page;
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (!/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)) continue;
+    const box = p.getBoundingClientRect();
+    left = Math.max(left, box.left);
+    right = Math.min(right, box.right);
+  }
+  return { left: left + HINT_EDGE_GAP, right: right - HINT_EDGE_GAP };
+}
+
 export default function HintLabel({ hint, children, align = 'left' }: { hint: string; children: ReactNode; /** Which edge the box hangs from; right for a figure at a table's right side. */ align?: 'left' | 'right' }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -18,7 +31,8 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
   const tip = useRef<HTMLSpanElement>(null);
   const [alignRight, setAlignRight] = useState(false);
   // CIV-6399: whichever edge it hangs from, the box is then nudged back inside the page: a right-aligned hint at a phone's left
-  // side (the Live agency page's Late column at 390px) opened 42px past the left edge, its text cut off.
+  // side (the Live agency page's Late column at 390px) opened 42px past the left edge, its text cut off. CIV-6221: and inside
+  // the map's card, which cuts off anything past its own edges.
   const [shift, setShift] = useState(0);
   useLayoutEffect(() => {
     if (!open || !tip.current) { setAlignRight(false); setShift(0); return; }
@@ -35,7 +49,8 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
     el.style.transform = '';
     const { left, right } = el.getBoundingClientRect();
     el.style.transform = before;
-    setShift(left < HINT_EDGE_GAP ? HINT_EDGE_GAP - left : right > page - HINT_EDGE_GAP ? Math.max(HINT_EDGE_GAP - left, page - HINT_EDGE_GAP - right) : 0);
+    const edges = visibleEdges(el, page);
+    setShift(left < edges.left ? edges.left - left : right > edges.right ? Math.max(edges.left - left, edges.right - right) : 0);
   }, [open, alignRight]);
   return (
     <span className="relative inline-block" onPointerEnter={e => { if (e.pointerType !== 'touch') setOpen(true); }} onPointerLeave={e => { if (e.pointerType !== 'touch') setOpen(false); }}>
