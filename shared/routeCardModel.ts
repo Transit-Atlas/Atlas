@@ -464,11 +464,15 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     const lineRows = rowsOnSharedStretch([...finalRows.map(r => r.feature), ...group.span]);
     const sharedCodes = !namesBranches(lineRows) ? [] : [...new Set(lineRows.map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
       .sort((x, y) => (x === base ? -1 : y === base ? 1 : x.localeCompare(y)));
+    const sharedRowDrawn = shared && { ...withPartOfRoute(shared, group, period), label: sharedStretchLabel(sharedCodes) };
     return {
       source: group,
       dirId: group.dirId,
       boundLabel: group.boundLabel,
-      shared: shared && { ...withPartOfRoute(shared, group, period), label: sharedStretchLabel(sharedCodes), ...(sharedDims(group) ? { dimmed: true as const } : {}) },
+      // CIV-6800: where the map draws none of the stretch, hovering its row draws none either: no stops to cut it by.
+      shared: sharedRowDrawn && sharedDims(group)
+        ? { ...sharedRowDrawn, dimmed: true as const, hover: { ...sharedRowDrawn.hover, sharedStopIds: undefined } }
+        : sharedRowDrawn,
       onlySharedPasses,
       rows: shortenUnderSameDestination(finalRows),
       spanRows,
