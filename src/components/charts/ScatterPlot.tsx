@@ -1,4 +1,4 @@
-import { useId, type Key } from 'react';
+import { useId, useMemo, type Key } from 'react';
 import DataTable from '../ui/DataTable';
 import Panel from '../ui/Panel';
 import { CURSOR_ARROW, Z_PANEL } from '../../styles';
@@ -35,7 +35,27 @@ const END_DX = 6;
  * name already placed, the dots and the plot's edges; where no side is clear, the nearest clear spot further out, with a
  * short leader line from the dot, so every dot is named and each name points to its own dot.
  */
-export function placeDotLabels(dots: readonly { key: Key; label: string; x: number; y: number }[], box: { left: number; right: number; top: number; bottom: number }) {
+export function placeDotLabels(dots: readonly LabelDot[], box: LabelBox) {
+  // CIV-6679: the last dots placed can find no clear spot left (a phone). Then the dots left without a name go first, and the
+  // search takes smaller steps and centred names too.
+  let best = placeInOrder(dots, dots, box);
+  let order = dots;
+  for (let tries = 0; best.size < dots.length && tries < RETRIES; tries++) {
+    const placed = placeInOrder(dots, order, box, 3);
+    if (placed.size > best.size) best = placed;
+    order = [...order.filter(d => !placed.has(d.key)), ...order.filter(d => placed.has(d.key))];
+  }
+  return best;
+}
+
+/** How many more tries placeDotLabels makes to name every dot; a chart too full to name them all stops here. */
+const RETRIES = 6;
+interface LabelDot { key: Key; label: string; x: number; y: number }
+interface LabelBox { left: number; right: number; top: number; bottom: number }
+
+/** One try at placeDotLabels, naming the dots in the order given; `finer` divides the search's steps, and above 1 a
+ *  name further out may also sit centred over or under its line's end. */
+function placeInOrder(dots: readonly LabelDot[], order: readonly LabelDot[], box: LabelBox, finer = 1) {
   type Rect = { x1: number; y1: number; x2: number; y2: number };
   const hit = (a: Rect, b: Rect) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
   // A leader line may not pass another dot (it would look like that dot's name).
@@ -49,7 +69,7 @@ export function placeDotLabels(dots: readonly { key: Key; label: string; x: numb
     dots.some(o => o.key !== from.key && Math.hypot(o.x - from.x, o.y - from.y) >= OVERLAP_PX && nearSegment(o.x, o.y, from.x, from.y, x2, y2) < 8);
   const taken: Rect[] = dots.map(d => ({ x1: d.x - 6, y1: d.y - 6, x2: d.x + 6, y2: d.y + 6 }));
   const placed = new Map<Key, { x: number; y: number; anchor: 'start' | 'end' | 'middle'; leader?: { x: number; y: number } }>();
-  for (const d of dots) {
+  for (const d of order) {
     const w = d.label.length * LABEL_CHAR_W;
     const sides = [
       { x: d.x + 9, y: d.y + 4, anchor: 'start' as const, r: { x1: d.x + 8, y1: d.y - LABEL_H / 2, x2: d.x + 9 + w, y2: d.y + LABEL_H / 2 } },
@@ -61,14 +81,18 @@ export function placeDotLabels(dots: readonly { key: Key; label: string; x: numb
     const ok = sides.find(s => clear(s.r));
     if (ok) { taken.push(ok.r); placed.set(d.key, { x: ok.x, y: ok.y, anchor: ok.anchor }); continue; }
     // Further out, ring by ring in eight directions, the label's near end tied to the dot by a leader line.
-    let far: { x: number; y: number; anchor: 'start' | 'end'; r: Rect; lx: number; ly: number } | null = null;
-    for (let dist = 24; dist <= 400 && !far; dist += 12) {
-      for (let k = 0; k < 16 && !far; k++) {
-        const ux = Math.cos((k * Math.PI) / 8), uy = Math.sin((k * Math.PI) / 8);
+    let far: { x: number; y: number; anchor: 'start' | 'end' | 'middle'; r: Rect; lx: number; ly: number } | null = null;
+    for (let dist = 24; dist <= 400 && !far; dist += 12 / finer) {
+      for (let k = 0; k < 16 * finer && !far; k++) {
+        const ux = Math.cos((k * Math.PI) / (8 * finer)), uy = Math.sin((k * Math.PI) / (8 * finer));
         const cx = d.x + ux * dist, cy = d.y + uy * dist * 0.6;
         const anchor = ux < 0 ? 'end' as const : 'start' as const;
         const r = anchor === 'start' ? { x1: cx, y1: cy - LABEL_H / 2, x2: cx + w, y2: cy + LABEL_H / 2 } : { x1: cx - w, y1: cy - LABEL_H / 2, x2: cx, y2: cy + LABEL_H / 2 };
         if (clear(r) && !leaderCrosses(d, cx, cy)) far = { x: anchor === 'start' ? cx + 2 : cx - 2, y: cy + 4, anchor, r, lx: cx, ly: cy };
+        if (far || finer === 1 || Math.abs(uy) < Math.abs(ux)) continue;
+        const up = uy < 0;
+        const m = { x1: cx - w / 2, x2: cx + w / 2, y1: up ? cy - LABEL_H : cy, y2: up ? cy : cy + LABEL_H };
+        if (clear(m) && !leaderCrosses(d, cx, cy)) far = { x: cx, y: up ? cy - 3 : cy + LABEL_H - 3, anchor: 'middle', r: m, lx: cx, ly: cy };
       }
     }
     if (!far) continue;
@@ -165,7 +189,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   const tableId = useId();
   const part = useActivePart();
   const [ref, width] = useElementWidth();
-  const { xa, ya, plotW, px, py, labels: placed } = scatterLayout(points, { width, height, xMin, yMin, xLog, labelDots });
+  const { xa, ya, plotW, px, py, labels: placed } = useMemo(() => scatterLayout(points, { width, height, xMin, yMin, xLog, labelDots }), [points, width, height, xMin, yMin, xLog, labelDots]);
   const shown = points.find(p => p.key === part.active);
   const labels = placed;
   return (
@@ -222,10 +246,10 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             takes the pointer, and the chart's text never shows a text cursor. */}
         {shown && width > 0 && (() => {
           const x = px(shown.x), y = py(shown.y);
-          const anchor = labels?.get(shown.key)?.anchor;
+          const name = labels?.get(shown.key), anchor = name?.anchor;
           const nameOnRight = anchor !== 'end';
           // A name above the dot ('middle'): the popup opens below the dot instead of level with it.
-          const below = anchor === 'middle';
+          const below = anchor === 'middle' && !!name && name.y < y;
           const roomRight = x + POPUP_GAP + POPUP_W <= width, roomLeft = x - POPUP_GAP - POPUP_W >= 0;
           const left = nameOnRight ? roomLeft || !roomRight : !roomRight;
           // CIV-6679: no room on either side (a phone): over or under the dot, kept inside the chart.

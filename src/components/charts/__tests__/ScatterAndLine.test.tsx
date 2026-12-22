@@ -198,6 +198,15 @@ describe('Dot names beside the dots (CIV-4928)', () => {
     const dots = [{ key: 'a', label: 'main checkout', x: 100, y: 200 }, { key: 'b', label: 'history', x: 102, y: 200 }, { key: 'c', label: 'testing', x: 118, y: 200 }];
     expect(placeDotLabels(dots, { left: 40, right: 340, top: 12, bottom: 206 }).size).toBe(3);
   });
+  // CIV-6679: Build stats' chats on Dec 22 (total and output tokens, millions), as the page draws them on phones and wider.
+  it('names all 20 Claude chats at phone widths', () => {
+    const chats: [string, number, number][] = [['main checkout', 12.58, 0.0379], ['Other Atlas MCP sessions', 4432, 8.846], ['data', 10915, 22.33], ['live', 8651, 15.66], ['manager', 17385, 29.35], ['questions', 2204, 6.45], ['strategy', 1855, 8.554], ['studio', 4147, 8.494], ['ux', 7145, 15.94], ['admin', 10135, 22.29], ['mcp', 5410, 12.38], ['editorial', 2667, 5.528], ['marketing', 892.3, 1.893], ['outreach', 618.2, 4.439], ['product', 122.3, 1.047], ['api', 816.8, 2.136], ['history', 13.64, 0.064], ['research', 1017, 2.576], ['testing', 67.48, 0.2911], ['demo', 0.4382, 0.005]];
+    const points = chats.map(([label, x, y]) => ({ key: label, label, x: x * 1e6, y: y * 1e6, sentence: '' }));
+    for (const width of [280, 320, 335, 350, 358, 390, 700]) {
+      const { labels } = scatterLayout(points, { width, height: 280, xLog: true, labelDots: true });
+      expect([width, labels!.size]).toEqual([width, chats.length]);
+    }
+  });
   it('names all 10 dots of a tight cluster like the MCP tools plot, none by a line through another dot', () => {
     const box = { left: 40, right: 700, top: 12, bottom: 346 };
     const names = ['route_frequency', 'list_agencies', 'find_route', 'stop_frequency', 'routes_near', 'route_reliability', 'on_demand_zones', 'buses_needed', 'route_history', 'trip_time'];
