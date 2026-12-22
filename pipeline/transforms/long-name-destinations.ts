@@ -1,5 +1,6 @@
 import type { GtfsData } from '../../types/gtfs.js';
 import { cleanHeadsign, isCodeDestination } from '../../shared/cleanHeadsign.js';
+import { readStopTimes } from '../stopTimesView';
 
 /**
  * CIV-5143 (#1528, Ryan 2026-12-11: "1 and next?"): for an agency whose feed has no headsigns and whose stops are named by
@@ -17,7 +18,7 @@ import { cleanHeadsign, isCodeDestination } from '../../shared/cleanHeadsign.js'
 export function headsignsFromLongName(gtfs: GtfsData): { gtfs: GtfsData; renamed: number; loops: number; numbersDropped: number } {
   const routeById = new Map((gtfs.routes ?? []).map(r => [r.route_id, r]));
   const ends = new Map<string, { first: { seq: number; stop: string }; last: { seq: number; stop: string } }>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     const seq = parseInt(st.stop_sequence);
     if (Number.isNaN(seq)) continue;
     const e = ends.get(st.trip_id);

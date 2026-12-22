@@ -20,6 +20,7 @@
 import type { GtfsData } from '../types/gtfs.js';
 import { STOP_DIRECTION_BEARING_SHARE } from '../shared/rules/limits.js';
 import { totalDepartures } from '../shared/combinedService.js';
+import { readStopTimes } from './stopTimesView.js';
 
 export interface StopMetaEntry {
   code: string | null;
@@ -88,7 +89,7 @@ export function buildStopsMeta(gtfs: GtfsData): StopsMetaFile {
   // One pass over stop_times: per stop, tally routes and headsign directions
   const tallies = new Map<string, { routes: Map<string, number>; dirs: Map<string, number> }>();
   const tripStops = new Map<string, { seq: number; stop: string }[]>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     const info = tripInfo.get(st.trip_id);
     if (!info) continue;
     let tally = tallies.get(st.stop_id);

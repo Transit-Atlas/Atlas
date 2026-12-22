@@ -8,6 +8,7 @@ import { noNumberRowLabel } from './noticeCopy';
 import { routeCardSharedStretchEdge } from './routeCardRows';
 import { hasRegularServiceInPeriod, hasStretchRoles, routeContract } from './stretchCard';
 import { overnightRowNumber } from './routeCardRowValue';
+import { ownOvernightTripsAt } from './stopOvernightOwn';
 import { agencyNames } from './agencyName';
 import { rowRuleWords, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { compareRouteNumber } from './sortCompare';
@@ -327,7 +328,8 @@ function stopRowSkipReason(
     if (unsteadyDirectionFallback(p, period, trips)) return 'unsteady-direction';
     return null;
   }
-  if (c.match.stopHw == null && !c.periodText && !c.keepLine && !fewOwnTripsAtStop(p, period, c.siblingIds)) return 'no-figure-at-stop';
+  if (c.match.stopHw == null && !c.periodText && !c.keepLine && !fewOwnTripsAtStop(p, period, c.siblingIds)
+    && !(c.match.matchingStopId && ownOvernightTripsAt(p, period, c.match.matchingStopId))) return 'no-figure-at-stop';
   if (!c.match.matchingStopId) return 'no-matching-stop';
   return null;
 }
@@ -595,7 +597,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
         const hw = metricValueForPeriod(service, period);
         const fewHere = !periodText && !keepLine && period !== 'all' && period !== 'overnight' && (p.stopOwnDepartures?.[sId]?.[period as PeriodKey] ?? 0) > 0
           && fewOwnTripsAtStop(p, period, siblingIds);
-        if (hw != null ? stopHw == null || hw < stopHw : !matchingStopId && (periodText || keepLine || fewHere) && p.stopHeadways?.[sId] != null) {
+        const ownOvernight = !periodText && !keepLine && ownOvernightTripsAt(p, period, sId);
+        if (hw != null ? stopHw == null || hw < stopHw : !matchingStopId && (((periodText || keepLine || fewHere) && p.stopHeadways?.[sId] != null) || ownOvernight)) {
           stopHw = hw ?? undefined;
           matchingStopId = sId;
         }
@@ -616,7 +619,9 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const branchKey = `${dirId}::${p.headsign ?? ''}`;
       if (late.has(f) && entry.branches.has(branchKey)) continue;
       // CIV-1764: Overnight reads the route card's Overnight row (the night verdict) where the data carries it, as the card does.
-      const overnight = period === 'overnight' && p.directionFilterHeadwayByPeriod !== undefined ? routeOvernight(slug, fc, p) : null;
+      // CIV-6506: kept only for its own overnight buses, it reads its trips, never the direction's verdict (ownOvernightTripsAt).
+      const ownOnly = stopHw == null && !periodText && !keepLine && ownOvernightTripsAt(p, period, matchingStopId);
+      const overnight = period === 'overnight' && !ownOnly && p.directionFilterHeadwayByPeriod !== undefined ? routeOvernight(slug, fc, p) : null;
       // Prefer stop-specific headway over feature headway; keep the best (lowest) when deduping.
       const service = buildRouteStopMetric(p, matchingStopId, sharedIndexBySlug.get(slug));
       // #1667: the range's low end only where the stop shows its own published value (not a shared-stretch pooled one).

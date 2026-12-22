@@ -8,6 +8,7 @@ import type { DayType } from '../shared/dayTypes.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { SHORT_TURN_LEN_RATIO } from '../shared/rules/limits.js';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /**
  * Real geographic length (meters), not raw point count — a shape's point count
@@ -321,7 +322,7 @@ export function buildShapeSelectionContext(
       for (const trip of gtfs.trips ?? []) if (trip.shape_id && !tripOfShape.has(trip.shape_id)) tripOfShape.set(trip.shape_id, trip.trip_id);
       const shapeOfTrip = new Map([...tripOfShape].map(([shapeId, tripId]) => [tripId, shapeId]));
       const seqStops = new Map<string, [number, string][]>();
-      for (const st of gtfs.stopTimes ?? []) {
+      for (const st of readStopTimes(gtfs)) {
         const shapeId = shapeOfTrip.get(st.trip_id);
         if (shapeId == null) continue;
         const list = seqStops.get(shapeId) ?? [];

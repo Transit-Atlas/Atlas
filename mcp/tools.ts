@@ -28,10 +28,10 @@ import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
 import { stopOwnTrips } from './stopOwnTrips';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
-import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongIso, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, endedRecentlyIso, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
-import { agencyTodayIso, isNow, timeZoneText } from './nowClock';
+import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
+import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
-import { redistributionExclusion } from '../shared/rules/redistribution';
+import { heldNote, listNotes, noHitAnswer } from './listAgenciesSteps';
 import { totalDepartures } from '../shared/combinedService';
 import { STUDIO_TARGETS, agencyFleet, fleetPartsByMode, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
 import { routeName } from './routeName';
@@ -42,15 +42,13 @@ import { historyHandlers } from './historyTools';
 import { vehiclesWord, vehiclesWordForLabels } from '../shared/modeVehicles';
 import { MODE_DEFINITIONS, modeLabel } from '../shared/modes';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
-import { leftOutIn, unknownCountry, unknownRegion, networkTotals } from './regionTotals';
+import { leftOutIn, unknownRegion, networkTotals } from './regionTotals';
 import { inputError } from '../shared/mcpInputError';
 import { historyShowsRange, routeServiceSpan, routeSpanHandlers } from './routeSpanTools';
 import { sixtiethsToTenth } from '../shared/liveFormat';
 
 /** CIV-3508: a route as the map and cards label it (mcp/routeName.ts). */
 
-/** #2135, CIV-5440: agencies a list found but leaves out by their data terms, each with its reason; one wording for the name and the near search. */
-const heldNote = (held: ReadonlyArray<{ slug: string; name: string }>, lead: string): { leftOutAgencies?: string } => { const cut = cutList(held, 8); return cut.shown ? { leftOutAgencies: `${lead}, but left out by their data terms, though the Atlas map shows them: ${cut.rows.map(a => `${a.name} (${redistributionExclusion(a.slug)?.reason ?? ''})`).join('; ')}.` } : {}; };
 /** CIV-5618: a share of routes, with the words saying what it is a share of; rank_agencies and compare_agencies both give it. */
 const shareOfDay = (n: number, base: number, day: DayType, k: PeriodKey) => ({ percent: sharePercent(n, base), of: MCP_ANSWER_NOTES.shareBase(n, base, day, periodWithHours(k)) });
 /** CIV-5618: the ranking entry an agency belongs to, or an error naming it. */
@@ -251,72 +249,12 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // #1192: on-demand-only services (no fixed-route schedule) the name or place matches, from the on-demand release.
     const onDemand = q ? (await onDemandOnlyAgencies(String(query))).filter(a => inRegionAndCountry(a.region, reg, ctry)) : [];
     const onDemandRows = cutList(onDemand, 40).rows.map(a => `${a.name} | ${a.region ?? ''} | on-demand only`);
-    if (!hits.length && ctry) {
-      const unknown = await unknownCountry(ctry);
-      if (unknown) return { matches: 0, ...unknown };
-    }
-    if (!hits.length && onDemand.length) return { matches: onDemand.length, agencies: onDemandRows, columns: 'name | region | on-demand only (no fixed-route schedule)', note: MCP_ANSWER_NOTES.onDemandOnly };
-    if (!hits.length && tie.otherMode) {
-      const near = tie.otherMode, kind = rankRows?.get(near.slug)?.kind;
-      return { matches: 0, note: MCP_ANSWER_NOTES.noAgencyOfMode(query, near.name, kind) };
-    }
-    if (!hits.length && q) {
-      const excluded = await data.excludedAgencyNote(q, false, x => inRegionAndCountry(x.region, reg, ctry));
-      if (excluded) return { matches: 0, note: excluded };
-    }
     if (!hits.length) {
-      // #1687: agencies Atlas has that this server carries no schedules for (the hosted pilot): say so instead of nothing.
-      const haveSlugs = new Set(all.map(a => a.slug));
-      const elsewhere = groupAgencies((await data.publicAgencies()).filter(a => !haveSlugs.has(a.slug))).filter(matches);
-      if (elsewhere.length) { const elsewhereCut = cutList(elsewhere, 5); return { matches: 0, note: await data.notOnThisServerNote(elsewhereCut.rows.map(g => agencyGroupName(g, a => a.name)), elsewhereCut.leftOut) }; }
+      const none = await noHitAnswer({ q, reg, ctry, query, region, all, entries, tie, rankRows, onDemand, onDemandRows, matches, namedBy, earliest });
+      if (none) return none;
     }
-    if (!hits.length && !q && (reg || ctry)) {
-      const leftOut = await leftOutIn('list', reg, ctry);
-      if (leftOut) return { matches: 0, leftOutAgencies: leftOut };
-    }
-    if (!hits.length && reg) {
-      const unknown = await unknownRegion(String(region ?? '').trim());
-      if (unknown) return { matches: 0, ...unknown };
-    }
-    if (!hits.length && q && !reg && !ctry) {
-      // Atlas-Internal#1806: an agency named with one of its routes ("RFTA BRT") found nothing. Where the leading words name
-      // exactly one agency and the rest is one of its route names, that agency is the match, with the route named.
-      const words = q.split(/\s+/), typed = String(query).trim().split(/\s+/);
-      for (let k = words.length - 1; k >= 1; k--) {
-        const head = words.slice(0, k).join(' '), rest = words.slice(k).join(' ');
-        const named = entries.filter(g => namedBy(g, head));
-        if (named.length !== 1) continue;
-        const own = (await data.agenciesWithRouteName(rest)).find(x => named[0].members.some(m => m.name === x.agency));
-        if (!own) continue;
-        const g = named[0], home = groupHome(g);
-        return { matches: 1, agencies: [`${agencyGroupName(g, a => a.name)} | ${home.region ?? ''} | ${earliest(g.members.map(m => validThrough(m))) ?? ''}`], columns: 'name | region | schedule valid through', routesNamed: own.routes, ...(own.routesMore ? { routesNamedMore: own.routesMore } : {}), routesNamedNote: MCP_ANSWER_NOTES.agencyWithRouteWords(typed.slice(0, k).join(' '), typed.slice(k).join(' '), own.routes) };
-      }
-      // A service brand is not an agency name (Viva is part of York Region Transit): look for it in route names.
-      const inRoutes = await data.agenciesWithRouteName(q);
-      if (inRoutes.length) { const inRouteCut = cutList(inRoutes, 8); return { matches: 0, note: MCP_ANSWER_NOTES.agencyInRouteNames(query, inRouteCut.rows.map(x => x.agency)), inRouteNames: inRouteCut.rows, ...(inRouteCut.truncated ? { inRouteNamesMore: MCP_ANSWER_NOTES.agenciesInRouteNamesMore(inRouteCut.leftOut) } : {}) }; }
-    }
-    // #1702 (MCP Breaker): a partial server (the hosted pilot) says how many more agencies the filter finds in Atlas that it
-    // has no schedules for ("ON" listed the pilot's 5 Ontario agencies and said nothing of the other 30).
-    const haveAll = new Set(all.map(a => a.slug));
-    const others = hits.length ? groupAgencies((await data.publicAgencies()).filter(a => !haveAll.has(a.slug))).filter(matches).length : 0;
-    const othersNote = others ? { notOnThisServer: await data.notOnThisServerNote([`The ${others} other ${others === 1 ? 'agency' : 'agencies'} this filter finds`]) } : {};
-    // #2135: a name search also says which agencies it finds that are left out by their data terms ("Lafayette" listed only
-    // Lafayette Transit System, not CityBus of Greater Lafayette).
-    const held = q && hits.length ? (await data.heldNamed(q)).filter(a => inRegionAndCountry(a.region, reg, ctry)) : [];
-    const heldMatching = heldNote(held, 'Also matching');
-    // CIV-4443 (Ryan picked 1): a listed agency whose schedule has been over 90 days ended says so; Atlas gives no figures for it.
-    const endedLong = cutList(hits.filter(h => endedLongIso(h.end, agencyTodayIso(h.slug, h.timezone))), 40).rows;
-    const endedNote = endedLong.length ? { endedSchedules: `${endedLong.map(h => `${h.name} (ended ${h.end})`).join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLong.length === 1 ? 'it' : 'them'} until a new schedule is published.` } : {};
-    // CIV-5280 (Atlas-Internal#1639): one whose schedule ended under 90 days ago still has figures, and says it has ended.
-    const endedRecently = cutList(hits.filter(h => endedRecentlyIso(h.end, agencyTodayIso(h.slug, h.timezone))), 40).rows;
-    const endedRecentlyNote = endedRecently.length ? { endedRecently: `${endedRecently.map(h => `${h.name} (ended ${h.end})`).join(', ')}: ${MCP_ANSWER_NOTES.scheduleEndedRecently(endedRecently.length)}` } : {};
-    const onDemandNote = onDemand.length ? { onDemandOnly: onDemandRows, onDemandOnlyNote: MCP_ANSWER_NOTES.onDemandOnly } : {};
-    const totals = !q && (reg || ctry) ? await networkTotals(reg, ctry) : null;
-    const ROUTE_NAME_AGENCIES_SHOWN = 8;
-    // #1656 (CIV-5383): a name search also says which other agencies have it in route names ("Express": TTC's 900s, MiWay's 101).
-    const inRouteNames = q && hits.length && !reg && !ctry ? (await data.agenciesWithRouteName(q).catch(() => [])).filter(x => !hits.some(h => h.name === x.agency)) : [];
-    const inRouteNamesCut = inRouteNames.length ? cutList(inRouteNames, ROUTE_NAME_AGENCIES_SHOWN) : null;
-    const inRoutesNote = inRouteNamesCut ? { alsoInRouteNames: inRouteNamesCut.rows, alsoInRouteNamesNote: MCP_ANSWER_NOTES.alsoInRouteNames(query, inRouteNames.length, ROUTE_NAME_AGENCIES_SHOWN) } : {}; const agencyCut = cutList(hits, 40);
+    const { othersNote, heldMatching, endedNote, endedRecentlyNote, onDemandNote, totals, inRoutesNote } = await listNotes({ q, reg, ctry, query, all, hits, matches, onDemand, onDemandRows });
+    const agencyCut = cutList(hits, 40);
     return { matches: hits.length + tieMore, ...(totals ? { totals } : {}), ...inRoutesNote, ...(tieMore ? { moreMatching: `${tieMore} more ${tieMore === 1 ? 'agency also matches' : 'agencies also match'} "${query}". Ask which is meant, or call again with more of the name.` } : {}), ...onDemandNote, ...othersNote, ...heldMatching, ...endedNote, ...endedRecentlyNote, agencies: await Promise.all(agencyCut.rows.map(async a => [a.name, a.region ?? '', a.end ?? '', timeZoneText(await data.timeZoneOf(a.slug))].join(' | '))), columns: 'name | region | schedule valid through | time zone (UTC offset now)', ...(hits.length ? { timeZoneNote: MCP_ANSWER_NOTES.agencyTimeZone } : {}), ...(parts && Object.keys(parts).length ? { parts, partsColumns: 'feed | schedule valid through' } : {}), ...(operator ? { operatorNote: MCP_ANSWER_NOTES.operatorRuns(operator.name, operator.members.map(a => a.name)) } : {}), ...(agencyCut.truncated ? { note: MCP_ANSWER_NOTES.firstAgenciesShown } : {}) };
   },
   rank_agencies: async (args) => {
