@@ -76,7 +76,7 @@ export function geminiEntry(line: string): Entry | null {
 /**
  * CIV-5968: one of Ryan's own messages in a Claude Code log: a line the log marks as typed by a person (origin kind "human"),
  * not a tool result, a peer chat's message, a task notice or a helper's prompt. Keyed by the line's id, since a resumed
- * session repeats it. Codex, Gemini and Muse run here only as the chats' helpers, so their logs hold no messages of his.
+ * session repeats it. Codex, Gemini, Muse and Copilot run here only as the chats' helpers, so their logs hold no messages of his.
  */
 export function claudeMessage(line: string): { id: string; at: number } | null {
   if (!line.includes('"human"')) return null;
@@ -109,6 +109,28 @@ export function museEntry(line: string): Entry | null {
     return { id: d.id, day: buildStatsDay(at), at: d.recorded_at / 1000, tokens: { input: Math.max(0, num(u.input_tokens) - cacheRead), cacheRead, cacheWrite: 0, output: num(u.output_tokens) } };
   }
   return null;
+}
+
+/**
+ * Copilot CLI (CIV-6697): each model call is one `session.usage_record` event in the session's events.jsonl, keyed by its
+ * usage id. Its inputTokens include the cached part (its own tokenDetails split them: input + cache_read), as Muse's do.
+ */
+export function copilotEntry(line: string): Entry | null {
+  if (!line.includes('"session.usage_record"')) return null;
+  let d: { type?: string; timestamp?: string; data?: { usage?: Record<string, unknown> & { accounting?: { usageId?: string } } } };
+  try { d = JSON.parse(line); } catch { return null; }
+  const u = d.data?.usage;
+  if (d.type !== 'session.usage_record' || !u || !d.timestamp) return null;
+  const at = Date.parse(d.timestamp);
+  if (!Number.isFinite(at)) return null;
+  const cacheRead = num(u.cacheReadTokens);
+  return { id: u.accounting?.usageId || undefined, day: buildStatsDay(d.timestamp), at, tokens: { input: Math.max(0, num(u.inputTokens) - cacheRead), cacheRead, cacheWrite: num(u.cacheWriteTokens), output: num(u.outputTokens) } };
+}
+
+/** Copilot CLI: the folder a session ran in, from its workspace.yaml's `cwd:` line. */
+export function copilotPlace(workspaceYaml: string): SessionPlace {
+  const m = /^cwd:\s*(.+)$/m.exec(workspaceYaml);
+  return { place: m ? m[1].trim() : null, usedAtlasMcp: false };
 }
 
 /** Where a session ran (its folder, when the tool records one) and whether it used the Atlas MCP server. Identifiers and paths only. */
@@ -207,6 +229,7 @@ const claudeRead = async (file: string) => (await readLines(file, l => l.include
 const codexRead = async (file: string) => codexEntries(await readLines(file, l => l.includes('"total_token_usage"')));
 const museRead = async (file: string) => (await readLines(file, l => l.includes('"usage"') && (l.includes('"model_completed"') || l.includes('"automated_review_completed"')))).map(museEntry).filter((e): e is Entry => e != null);
 const messageRead = async (file: string) => (await readLines(file, l => l.includes('"human"'))).map(claudeMessage).filter((m): m is { id: string; at: number } => m != null);
+const copilotRead = async (file: string) => (await readLines(file, l => l.includes('"session.usage_record"'))).map(copilotEntry).filter((e): e is Entry => e != null);
 const geminiRead = async (file: string) => (await readLines(file, l => l.includes('"output_tokens"'))).map(geminiEntry).filter((e): e is Entry => e != null);
 const codexPlaceRead = async (file: string): Promise<SessionPlace[]> => [codexPlace(await readLines(file, l => l.includes('"cwd"') || l.includes('atlas-studio')))];
 const geminiPlaceRead = async (file: string): Promise<SessionPlace[]> => [{ place: null, usedAtlasMcp: (await readLines(file, l => l.includes('"ServerName"'))).some(geminiUsesAtlasMcp) }];
@@ -363,6 +386,19 @@ async function readLogs(home: string): Promise<{ days: TokenDay[]; unplaced: Unp
         const place = roots.get(f) ?? roots.get(f.replace(/\/subagent\/.*$/, '/session.jsonl')) ?? null;
         addSession('Muse', undefined, f.replace(/\/subagent\/.*$/, ''), await entriesOf(f, museRead), atlasSessionCounts(place, p.usedAtlasMcp), museSeen);
       }
+    }
+  }
+  // Copilot CLI (CIV-6697): one folder per session, its events and where it ran.
+  const copilot = join(home, '.copilot/session-state');
+  if (existsSync(copilot)) {
+    const copilotSeen = new Set<string>();
+    for (const id of readdirSync(copilot)) {
+      const f = join(copilot, id, 'events.jsonl');
+      if (!existsSync(f)) continue;
+      let yaml = '';
+      try { yaml = readFileSync(join(copilot, id, 'workspace.yaml'), 'utf8'); } catch { /* no place: counted as unplaced */ }
+      const p = copilotPlace(yaml);
+      addSession('Copilot', undefined, f, await entriesOf(f, copilotRead), atlasSessionCounts(p.place, p.usedAtlasMcp), copilotSeen);
     }
   }
   for (const s of sessions) for (const e of s.entries) counted.add(`${s.tool}|${s.chat ?? ''}|${e.day}`);
