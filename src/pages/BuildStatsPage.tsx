@@ -68,12 +68,13 @@ export default function BuildStatsPage() {
   const work = shownDays.map(day => workByDay.get(day) ?? { day, yourMinutes: 0, aiMinutes: 0, messages: 0, commits: 0 });
   const workTotal = (k: 'yourMinutes' | 'aiMinutes' | 'commits') => work.reduce((n, w) => n + (w[k] ?? 0), 0);
   const workSpark = (k: 'yourMinutes' | 'aiMinutes' | 'commits') => work.map(w => ({ date: w.day, value: w[k] ?? 0 }));
+  // The pop-up's figures are short, as the day line's are (CIV-6747).
   // CIV-6679 (Ryan: "Admin and Admin2 are a single dot"): a dot per chat family, its chats' tokens added together. Families come
   // from the launcher's list (chatFamily).
   const byFamily = data ? sumBy(data.days, d => d.chat && chatFamily(d.chat, data.launcherChats ?? [])) : new Map<string, TokenCounts>();
   const chatDots = [...byFamily].filter(([, t]) => tokenTotal(t) > 0).map(([family, t]) => ({
     key: family, label: family, x: tokenTotal(t), y: t.output,
-    sentence: `${C.toolTokens(C.columns.total, compactCountText(tokenTotal(t)))}, ${C.toolTokens(C.columns.output, compactCountText(t.output))}`,
+    sentence: `${C.toolTokens(C.columns.total, compactCountShort(tokenTotal(t)))}, ${C.toolTokens(C.columns.output, compactCountShort(t.output))}`,
   }));
   // CIV-6070: the first counted day, read from the data, named once at the top of the page.
   const first = shownDays.length ? monthDay(shownDays[0]) ?? shownDays[0] : null;

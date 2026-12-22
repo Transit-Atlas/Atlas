@@ -135,6 +135,8 @@ export function scatterLayout(points: readonly ScatterPoint[], { width, height, 
 
 /** CIV-4927: the popup's width, so it can open on the dot's left where the right side has no room. */
 const POPUP_W = 224;
+/** A dot this close to the axis has its popup stand on the axis line instead of level with the dot. */
+const POPUP_NEAR_AXIS = 48;
 /** How far the popup sits from the dot's centre, clear of the dot and its halo. */
 const POPUP_GAP = 14;
 
@@ -225,8 +227,10 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
           const left = nameOnRight ? roomLeft || !roomRight : !roomRight;
           // CIV-6679: no room on either side (a phone): over or under the dot, kept inside the chart.
           const stacked = !roomRight && !roomLeft;
+          // CIV-6747: beside a low dot it stands on the axis line, so the axis numbers stay readable.
+          const nearAxis = y > height - PAD.bottom - POPUP_NEAR_AXIS;
           const across = stacked ? { left: Math.max(0, Math.min(x - POPUP_W / 2, width - POPUP_W)) } : left ? { right: width - x + POPUP_GAP } : { left: x + POPUP_GAP };
-          const down = stacked && y > height / 2 ? { bottom: height - y + POPUP_GAP } : stacked ? { top: y + POPUP_GAP } : below ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' };
+          const down = stacked && y > height / 2 ? { bottom: height - y + POPUP_GAP } : stacked ? { top: y + POPUP_GAP } : nearAxis ? { bottom: PAD.bottom } : below ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' };
           const here = [shown, ...points.filter(p => p.key !== shown.key && Math.hypot(px(p.x) - x, py(p.y) - y) < OVERLAP_PX)];
           return (
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none ${CURSOR_ARROW} px-3 py-2 ${CHART_TEXT}`}
