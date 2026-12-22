@@ -9,6 +9,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The MCP counts a stop once when the feed also holds the agency's next timetable**: STL lists every stop again under January's ids, so a stop in Laval was said to be 8 stops, half with no routes, and is 4; its bus times were already right.
 - **The MCP gives a route's first bus at the time it leaves**: on some routes it gave the time that bus passed a stop partway along (Union City 8 read 7:48 AM, not 7:31).
 - **Every line on History's year map can be clicked (beta)**: lines drawn from a past year's own shapes ignored clicks, and so did today's lines with little or no service at the time picked.
+- **The MCP names every on-demand zone an agency has**: Edmonton's last 5 were only counted, so asked about one of them it said there was none by that name.
+- **Long agency rankings in the MCP are easier to read**: one could list up to 601 agencies tied with no route at that frequency; it now gives their count.
 - **The MCP answers for CATA (Lansing), Broward County Transit, Embark, Whitehorse Transit and the six 511NY agencies again**: a fresh read of their data terms found they allow it.
 - **A route card's Shared stretch row dims when it misses the frequency filter**: it stayed at full strength while the destinations under it dimmed.
 - **Kingston 2 shows its buses to the VIA station again**: its schedule heads them "Not In Service", so Atlas dropped that whole direction as garage runs, though their stops are signed "Train Station".
@@ -22,7 +24,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Clicking a stop shared by several agencies no longer shows an unrelated stop**: when zoomed out, another agency's stop with the same ID as one of the clicked stops appeared too.
 - **The MCP answers a top 30 (up to 100) of agencies in one ranking**: it stopped at 20, so longer lists were pieced together from several rankings and lost tied agencies; ties are now given whole.
 - **An on-demand zone that is ending always comes with its hours in the MCP**: Edmonton's Glenora West was named with its last day, but its hours were cut from the long list.
-- **The MCP names every route that runs only a few trips in part of the day**: it counted them all but named only the first 10 (10 of the TTC's 13 on weekday evenings), so an answer couldn't list the rest.
+- **The MCP names every route that runs only a few trips in part of the day**: it counted them all but named only the first 10 (10 of the TTC's 13 on weekday evenings); each now has its name and trips.
 - **MCP answers use about 13% less text**: every answer was sent with layout spaces an assistant had to read; the figures and words are the same.
 - **Stop times Atlas worked out read "about" on the stop card**: where an agency's schedule times only some stops, a stop's filled-in times show as "about 7:42 AM" with the reason on hover, and the MCP gives the same note.
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
