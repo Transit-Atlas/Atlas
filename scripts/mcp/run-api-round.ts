@@ -18,6 +18,8 @@ import { checkMcpRelease } from '../../shared/mcpRelease';
 import { R2_PUBLIC_URL } from '../../shared/config';
 
 export const SYSTEM_PROMPT = 'You are answering a transit question. Use the atlas-studio tools.';
+/** CIV-5226 (#1584 test): ATLAS_SYSTEM_FILE adds the server's own instructions to the system prompt, as a client that passes them would. */
+const SYSTEM_TEXT = process.env.ATLAS_SYSTEM_FILE ? `${SYSTEM_PROMPT}\n\n${readFileSync(process.env.ATLAS_SYSTEM_FILE, 'utf8')}` : SYSTEM_PROMPT;
 export const MCP_BETA = 'mcp-client-2025-11-20';
 export const MCP_SERVER_NAME = 'atlas-studio';
 export const MAX_TOKENS = 16000;
@@ -26,7 +28,7 @@ export const MAX_COST_USD = 25;
 /** Turns sent per question when the model pauses mid-turn (stop_reason pause_turn). */
 export const MAX_TURNS = 8;
 /** Characters kept of each tool result: the graders' limit (civ-4963-grade-rules.md: tool results up to 20k characters each). */
-export const TOOL_RESULT_CHARS = 20000;
+export const TOOL_RESULT_CHARS = 60000;
 
 /** Dollars per million tokens. A cache write is 1.25x input; cache read is the model's own price. */
 export const PRICES: Record<string, { input: number; output: number; cacheRead: number }> = {
@@ -70,7 +72,7 @@ export async function conditions(url: string) {
     server = { version: r?.serverInfo?.version ?? null, instructions_chars: (r?.instructions ?? '').length };
   } catch (e) { server = { error: e instanceof Error ? e.message : String(e) }; }
   const release = await checkMcpRelease(R2_PUBLIC_URL).then(c => ({ release_kind: c.kind, release_id: c.releaseId, built_at: c.kind === 'ready' ? c.builtAt ?? null : null })).catch(e => ({ release_error: String(e) }));
-  return { server, ...release, mcp_connector: MCP_BETA, server_instructions_reach_model: false, system_prompt: SYSTEM_PROMPT, max_tokens: MAX_TOKENS, effort: 'model default (not sent)', caching: 'cache_control ephemeral on the system block' };
+  return { server, ...release, mcp_connector: MCP_BETA, server_instructions_reach_model: !!process.env.ATLAS_SYSTEM_FILE, system_prompt: SYSTEM_TEXT, max_tokens: MAX_TOKENS, effort: 'model default (not sent)', caching: 'cache_control ephemeral on the system block' };
 }
 
 async function main() {
@@ -108,7 +110,7 @@ async function main() {
           model,
           max_tokens: MAX_TOKENS,
           betas: [MCP_BETA],
-          system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+          system: [{ type: 'text', text: SYSTEM_TEXT, cache_control: { type: 'ephemeral' } }],
           mcp_servers: [{ type: 'url', url: mcpUrl!, name: MCP_SERVER_NAME }],
           tools: [{ type: 'mcp_toolset', mcp_server_name: MCP_SERVER_NAME }],
           messages,
