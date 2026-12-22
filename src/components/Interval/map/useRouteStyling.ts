@@ -7,7 +7,7 @@ import type { TimePeriod, HoveredBranch } from '../../../hooks/useIntervalStats'
 import { historyOverlaySlugs, type HistoryMapOverlay } from '../../../context/HistoryMapOverlay';
 import { LIVE_ANALYSE_ALL_ROUTES } from '../../../../shared/rules/live';
 import { routeKeyMatchExpression, tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr } from '../../../../shared/tileFilterExprs';
-import { buildFocusCase, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
+import { buildFocusCase, hoveredRowOverlayOpacity, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
 import { selectedRouteFadeMatch, studioAgencyFocus } from './selectedRouteFadeMatch';
 import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
@@ -477,9 +477,10 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
     } else if (hoveredBranch) {
       // #1064, CIV-5558, CIV-5564: the hovered row's own line, or the line its trips ride (hoveredLineMatch).
       const branchMatch: any = ['all', routeMatch, ...hoveredLineMatch(hoveredBranch)];
-      const hoverOpacity = ['case', branchMatch, 1.0, routeMatch, 0.4, DIM_OPACITY];
-      setRouteLayerPaint(map, 'line-opacity', hoverOpacity);
-      if (map.getLayer('route-segments-layer')) map.setPaintProperty('route-segments-layer', 'line-opacity', hoverOpacity as any);
+      setRouteLayerPaint(map, 'line-opacity', [
+        'case', branchMatch, 1.0, routeMatch, 0.4, DIM_OPACITY,
+      ]);
+      if (map.getLayer('route-segments-layer')) map.setPaintProperty('route-segments-layer', 'line-opacity', hoveredRowOverlayOpacity(branchMatch, routeMatch) as any);
       setRouteLayerWidth(map, hoveredBranchWidth(branchMatch, routeMatch));
       setSelectedRouteOpacity(map, ['case', branchMatch, 1, 0.25]);
     } else {

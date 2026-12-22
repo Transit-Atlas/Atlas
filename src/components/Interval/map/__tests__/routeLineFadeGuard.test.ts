@@ -97,6 +97,7 @@ describe('Studio and History pick out their route with the same fade (CIV-3824)'
     expect(fades.length).toBeGreaterThanOrEqual(4);
     expect(fades.filter(arg => arg !== 'fadeMatch'), 'every setRouteLayerFade takes fadeMatch').toEqual([]);
     expect(styling).toMatch(/'route-segments-layer', 'line-opacity', \(fadeMatch\s*\? selectionFadeOverlayOpacity\(fadeMatch\)/);
+    expect(styling).toContain("'route-segments-layer', 'line-opacity', hoveredRowOverlayOpacity(branchMatch, routeMatch)");
     expect(styling).toContain('historyOverlay?.slug || studioAgencyFocus(fadeState)');
   });
 });
