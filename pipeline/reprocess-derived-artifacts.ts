@@ -514,7 +514,7 @@ async function main(): Promise<void> {
   // publishing routes with no fare (#1535). A shard merge reprocesses nothing, so it skips the read.
   const fareOverrides = mergeShards ? {} : await loadFareOverrides();
   if (shard) {
-    const mine = shardTargets(targets, shard);
+    const mine = shardTargets(targets, shard, agency => agency.slug);
     console.log(`Shard ${shard.index}/${shard.count}: reprocessing ${mine.length} of ${targets.length} ${includeHidden ? 'named (hidden included)' : 'production-visible'} agencies from archived GTFS (concurrency ${concurrency}).`);
     const shardRows = await runWithConcurrency(mine.map(agency => () => processAgency(agency, fareOverrides)), concurrency);
     const result: ShardResult<ReportRow, unknown, unknown> = {
