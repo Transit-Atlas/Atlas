@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { routeRuns } from '../routeRuns';
+import cases from './fixtures/first-bus-6737.json';
 
 /** CIV-6737 (Atlas-Internal#2013): the first bus is the time a trip starts, never a time it passes a stop along the way. Rows from the Dec 2026 release. */
 type Rows = Parameters<typeof routeRuns>[0];
@@ -22,5 +23,12 @@ describe('routeRuns: the first bus (CIV-6737)', () => {
     ] as unknown as Rows;
     expect(routeRuns(rows, undefined)?.first).toBeUndefined();
     expect(routeRuns(rows, undefined)?.hours[0]).toBe(5);
+  });
+
+  // Every route-day that changed in the 10 agencies swept, pinned here because the MCP gate's snapshot holds older data. `was` is a time along the line.
+  it.each(cases.cases)('$agency $route $day: the first bus is a trip start', ({ was, first, rows }) => {
+    expect(routeRuns(rows as unknown as Rows, undefined)?.first).toBe(first);
+    expect(first).toBeLessThan(was);
+    expect(rows.flatMap(row => [row.tripStartFirst, (row as { fullTripFirst?: number | null }).fullTripFirst])).toContain(first);
   });
 });
