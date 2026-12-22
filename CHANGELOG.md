@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Beta: hovering a direction on a card hides the other direction's section colours**: its line went, but its coloured sections stayed on the map.
 - **Clicking a stop on Ride On's Flash Orange line highlights it**: the line faded with the routes that don't stop there, and at an Orange-only stop Flash Blue lit up instead. Hovering a row on the stop card now shows that direction's line too.
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
 - **Part-day routes count all their trips**: a route whose trips run on several paths counted only one path's (SEPTA 115 to Airport: 3 of its 23 weekday trips).
