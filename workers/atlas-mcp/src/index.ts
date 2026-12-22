@@ -28,7 +28,7 @@ import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOO
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
 import { bucketText } from '../../bucketReaders';
-import { countedCall, isInternalCheckFor, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
+import { countedCall, isInternalCheckFor, isMcpLinkKind, mcpDataKindsOf, mcpLinkExpired, mcpLinkExpiresAt, MCP_LINK_EXPIRED_MESSAGE, MCP_LINK_EXPIRY_DAYS_DEFAULT, MCP_AGENCY_CALLS_SHOWN, EXTERNAL_QUESTIONS_SQL, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, limitOf, externalQuestionPage, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_DEFAULT, MCP_LINK_KIND_KEPT, MCP_LINK_NAME, MCP_LINK_NAME_ERROR, MCP_ROW_CITY_MAX } from '../../../shared/mcpLinks';
 import { MCP_READER_FEATURES, jsonOrNull, packAware, splitStore, splitUrl, urlReader } from '../../../shared/mcpSplitStore';
 import { checkMcpRelease, noReleaseMessage } from '../../../shared/mcpRelease';
 import { ACCEPTED_RELEASE_VERSIONS } from '../../../shared/artifactSchema';
@@ -64,7 +64,7 @@ const dayAgo = () => new Date(Date.now() - DAY_MS).toISOString();
 /** A link's calls in the last 24 hours, as a column of a testers (t) query; one `?` for dayAgo(). */
 const CALLS_USED = `(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()}) AS used`;
 /** A ?limit= on an admin log read: the number asked for (else `fallback`), held to 1 to MCP_USAGE_LOG_LIMIT. */
-const limitParam = (url: URL, fallback: number) => Math.min(MCP_USAGE_LOG_LIMIT, Math.max(1, Number(url.searchParams.get('limit') ?? fallback)));
+const limitParam = (url: URL, fallback: number) => limitOf(url.searchParams.get('limit'), fallback, MCP_USAGE_LOG_LIMIT);
 
 /** Compares two secrets without leaking where they differ: their SHA-256 digests have equal length, so every byte is always visited. */
 async function sameSecret(a: string, b: string): Promise<boolean> {

@@ -14,13 +14,47 @@ import type { PeriodKey } from './config';
 import { tierOfHeadway } from './colors';
 import { copyPeriodEdge, type PeriodEdge } from './periodEdge';
 import { periodEdgeText } from './periodEdgeWords';
-import { directionStretch } from './measuringStop';
+import { allStretches, directionStretch } from './measuringStop';
 import { MINUTES_PER_DAY, PERIOD_MINUTES } from './rules/periods';
+import { periodFilterValue } from './periodEligibility';
+
+/**
+ * CIV-6502: a direction's reading for these tests. Its main stretch where the release has one; for a route with no stretch data
+ * at all (Sudbury 4, Yakima 3: one row per direction), the row's own fields read the same way: its filter value (periodFilterValue,
+ * as the pipeline stamps it), its own end or start (rowPeriodEdge, read like stretchPeriodEdge) and its first and last departure.
+ */
+type EdgeField = PeriodEdge & { partOfRoute?: boolean; stretch?: 'main' | number };
+interface DirectionReading {
+  value: (period: PeriodKey) => number | null | undefined;
+  edge: (period: PeriodKey) => EdgeField | undefined;
+  span: { first?: number | null; last?: number | null } | null | undefined;
+  departuresByHour?: Record<string, number | null | undefined>;
+  filter: (period: PeriodKey) => number | null | undefined;
+}
+function directionReading(p: ShapeProperties): DirectionReading | undefined {
+  const main = directionStretch(p);
+  if (main?.period) {
+    return {
+      value: k => main.period?.[k],
+      edge: k => p.stretchPeriodEdge?.[k] as EdgeField | undefined,
+      span: main.span,
+      departuresByHour: main.departuresByHour as DirectionReading['departuresByHour'],
+      filter: k => p.directionFilterHeadwayByPeriod?.[k],
+    };
+  }
+  if (allStretches(p).length > 0) return undefined;
+  const value = (k: PeriodKey) => periodFilterValue({
+    headway: p.headwayByPeriod?.[k] ?? null,
+    coverage: p.periodCoverageHeadway?.[k],
+    sustained: p.headwayByPeriodSustained?.[k] === true,
+  });
+  return { value, edge: k => p.rowPeriodEdge?.[k], span: p.departureSpan, filter: value };
+}
 
 /** A direction's main-stretch edge for the period when it is a plain end or start (no slower part after or before it). */
 type PartwayEdge = PeriodEdge & { partOfRoute?: true };
 function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PartwayEdge | undefined {
-  const e = p.stretchPeriodEdge?.[period] as (PartwayEdge & { stretch?: 'main' | number }) | undefined;
+  const e = directionReading(p)?.edge(period);
   if (!e?.every || (e.stretch !== undefined && e.stretch !== 'main')) return undefined;
   // #1888: a time other trips run on past without serving the stop stays marked as part of the route's.
   const part = e.partOfRoute ? { partOfRoute: true as const } : {};
@@ -29,14 +63,21 @@ function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PartwayEdge | und
   return undefined;
 }
 
-/** One row per direction: its main stretch row (the study's pick), else the first row carrying the main stretch. */
+/**
+ * One row per direction: its main stretch row (the study's pick), else the first row carrying the main stretch. CIV-6502: a route
+ * with no stretch data has no row standing for its direction, so each of its rows counts on its own and every test reads them all
+ * (Yakima 3 weekday midday: two rows toward 5th Ave., each every 60 until 1:51 PM).
+ */
 function mainRowByDirection(features: readonly ShapeProperties[]): Map<string, ShapeProperties> {
   const byDirection = new Map<string, ShapeProperties>();
-  for (const p of features) {
-    if (!directionStretch(p)?.period) continue;
+  // A route with stretch data anywhere reads only its stretches (Bangor 6113: a two-trip pattern without one stays out).
+  const rowsOnly = !features.some(p => allStretches(p).length > 0);
+  features.forEach((p, i) => {
+    if (!directionReading(p)) return;
+    if (!directionStretch(p)?.period) { if (rowsOnly) byDirection.set(`row ${i}`, p); return; }
     const dir = String(p.directionId ?? '0');
     if (!byDirection.has(dir) || p.stretchRole === 'main') byDirection.set(dir, p);
-  }
+  });
   return byDirection;
 }
 
@@ -45,7 +86,7 @@ const onServiceDay = (minute: number) => (minute < PERIOD_MINUTES.amPeak.start ?
 
 /** The minutes of the period a direction runs outside a route's stated time: after an end, or before a start. */
 function minutesPast(p: ShapeProperties, period: PeriodKey, edge: PeriodEdge): number {
-  const main = directionStretch(p);
+  const main = directionReading(p);
   const { start, end } = PERIOD_MINUTES[period];
   const own = partwayEdgeOf(p, period);
   const first = own?.from ?? main?.span?.first, last = own?.until ?? main?.span?.last;
@@ -64,13 +105,13 @@ function minutesPast(p: ShapeProperties, period: PeriodKey, edge: PeriodEdge): n
  * A direction's last (or first) trip where it falls inside the period and the direction runs at `every` or better until (or from) then, though
  * not early (or late) enough to be marked as an edge: Halifax 1 weekday Late ends at 12:42 AM one way and 1:07 AM the other.
  */
-const runsAt = (p: ShapeProperties, period: PeriodKey, every: number) => (p.directionFilterHeadwayByPeriod?.[period] ?? Infinity) <= every;
+const runsAt = (p: ShapeProperties, period: PeriodKey, every: number) => (directionReading(p)?.filter(period) ?? Infinity) <= every;
 function lastInside(p: ShapeProperties, period: PeriodKey, every: number): number | undefined {
-  const last = directionStretch(p)?.span?.last;
+  const last = directionReading(p)?.span?.last;
   return last != null && onServiceDay(last) < PERIOD_MINUTES[period].end - every && runsAt(p, period, every) ? last : undefined;
 }
 function firstInside(p: ShapeProperties, period: PeriodKey, every: number): number | undefined {
-  const first = directionStretch(p)?.span?.first;
+  const first = directionReading(p)?.span?.first;
   return first != null && onServiceDay(first) > PERIOD_MINUTES[period].start + every && runsAt(p, period, every) ? first : undefined;
 }
 
@@ -120,7 +161,7 @@ export function routePartwayEdge(features: readonly ShapeProperties[], period: T
   let worstNow = -Infinity, worstRunning = -Infinity;
   let pick: PartwayEdge | undefined;
   for (const p of byDirection.values()) {
-    const now = directionStretch(p)?.period?.[k];
+    const now = directionReading(p)?.value(k);
     if (now == null) continue;
     const edge = partwayEdgeOf(p, k);
     const running = edge ? edge.every : now;

@@ -9,6 +9,11 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Routes that run one or two weekdays name the hours of their trips**: the card said only "Irregular", because the data left those trips out (Comox Valley 14), once the data is rebuilt.
 - **Routes that run only some weekdays read "Irregular" on agency pages and in route lists, not a blank**: the lists read them as not running at all (Comox Valley 14).
 - **The route card no longer says a route has no trips when it runs on some weekdays**: it now gives the hours of those trips, or "Irregular" where the hours aren't known (Comox Valley 14).
+- **An agency's unchanged holiday timetable no longer stops the map's update**: routes that run only in the holiday week were counted as normal service lost.
+- **Stop cards list a direction whose only buses at the stop are a side pattern**: those buses were left off the card, leaving a bare "Irregular" or no row for that direction (SEPTA 98 at stop 246: 12 midday buses to Norristown Transit Center).
+- **Hovering a route on a stop card no longer breaks the map's line styling**: after opening a route from a stop card with the mouse still on its row, the map rejected the route lines' styling.
+- **Route lists say when a route stops, not "Irregular", at agencies without shared-stretch data**: Sudbury 4 ran every 30 minutes until 6:11 PM yet read "Irregular" in the afternoon rush, because the "every N until" wording only read shared stretches.
+- **"Every N until, then every M" names the real gaps**: the wait before the first bus and after the last no longer counts as one, so 2,000+ stop and route slowdowns read their actual spacing (Hamilton 27 in the PM peak read "every 17" where buses come every 15 until 5:47 PM, then every 30).
 - **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
 - **Part-day routes count all their trips**: a route whose trips run on several paths counted only one path's (SEPTA 115 to Airport: 3 of its 23 weekday trips).

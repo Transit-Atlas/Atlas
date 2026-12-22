@@ -89,6 +89,11 @@ export interface McpExternalQuestion { at: string; tester: string; question: str
 export interface McpExternalQuestionPage { questions: McpExternalQuestion[]; more?: boolean }
 /** CIV-5772: a request's offset, a whole number from 0. */
 export const offsetOf = (raw: string | null): number => Math.max(0, Math.floor(Number(raw ?? 0)) || 0);
+/** CIV-6673 (#2456): an admin log's ?limit=, held to 1..max; a missing or non-number one (?limit=abc) is `fallback`, never NaN to D1. */
+export const limitOf = (raw: string | null, fallback: number, max: number): number => {
+  const n = raw == null || raw.trim() === '' ? NaN : Math.floor(Number(raw));
+  return Math.min(max, Math.max(1, Number.isFinite(n) ? n : fallback));
+};
 /** CIV-5772: a page from rows read with LIMIT `limit + 1`: the first `limit`, and whether one more was there. */
 export const externalQuestionPage = <T>(rows: readonly T[], limit: number): { questions: T[]; more: boolean } =>
   ({ questions: rows.slice(0, limit), more: rows.length > limit });

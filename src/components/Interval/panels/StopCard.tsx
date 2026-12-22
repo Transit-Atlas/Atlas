@@ -5,7 +5,6 @@ import { nameCase } from '../../../../shared/format';
 import type { HoveredBranch, TimePeriod } from '../../../hooks/useIntervalStats';
 import {
   CardSummaryRow,
-  CardDirectionRow,
   SidebarCardHeader,
   SidebarCardHeaderBlock,
   SidebarCardList,
@@ -16,6 +15,7 @@ import {
   type CardReportButtonHandle,
   REPORT_REASON,
 } from '../cardUi';
+import CardDirectionRow from '../RouteDirectionRow';
 import { reportDetails } from '../../../utils/reportIssue';
 import StopRouteGroup from './StopRouteGroup';
 import { stopRouteListed } from './stopRouteListed';

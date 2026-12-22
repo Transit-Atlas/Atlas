@@ -7,15 +7,17 @@ import type { HoveredBranch } from '../../../../shared/cardTypes';
  */
 export function hoveredLineMatch(hoveredBranch: HoveredBranch): unknown[] {
   const line = hoveredBranch.mapLine;
+  // CIV-6569 (#1893): a stop card's route row hovers with only its routeKey; a test on a field the hover doesn't carry put
+  // `undefined` in the expression and the map rejected the line styling, as applyStopFocusPaint already leaves them out.
   const headsignMatch = line
-    ? ['==', ['get', 'headsign'], line.headsign]
+    ? [['==', ['get', 'headsign'], line.headsign]]
     : hoveredBranch.headsigns?.length
-      ? ['in', ['get', 'headsign'], ['literal', hoveredBranch.headsigns]]
-      : ['==', ['get', 'headsign'], hoveredBranch.headsign];
+      ? [['in', ['get', 'headsign'], ['literal', hoveredBranch.headsigns]]]
+      : hoveredBranch.headsign != null ? [['==', ['get', 'headsign'], hoveredBranch.headsign]] : [];
   const variant = line ? line.routeVariant : hoveredBranch.routeVariant;
   return [
-    ['==', ['get', 'directionId'], hoveredBranch.directionId],
-    headsignMatch,
+    ...(hoveredBranch.directionId != null ? [['==', ['get', 'directionId'], hoveredBranch.directionId]] : []),
+    ...headsignMatch,
     ...(variant != null ? [['==', ['coalesce', ['get', 'routeVariant'], ''], variant]] : []),
   ];
 }

@@ -1,5 +1,5 @@
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
-import { CardDirectionRow } from '../../../components/Interval/cardUi';
+import CardDirectionRow from '../../../components/Interval/RouteDirectionRow';
 import { CARD_NOTICE } from '../../../styles';
 import { getVehicleColors } from '../../../../shared/colors';
 import { speedText } from '../../../../shared/unitText';

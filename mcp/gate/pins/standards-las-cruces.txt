@@ -102,11 +102,11 @@ ok: true
    "name": "Route 2",
    "figures": [
     "every 30 min",
-    "Irregular"
+    "every 30 min until 9 PM"
    ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
-    "Evening: every 120 min (Irregular), not every 15 min or better"
+    "Evening: every 120 min (every 30 min until 9 PM), not every 15 min or better"
    ],
    "first": "6:30 AM",
    "last": "10 PM",

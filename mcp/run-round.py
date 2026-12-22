@@ -127,7 +127,7 @@ def ask_codex(q: str, ctx: dict):
 
 def ask_agy(q: str, ctx: dict):
     log = Path(ctx['tool_log']); start = log.stat().st_size if log.exists() else 0
-    cmd = ['agy', f'--print={q}', '--settings', str(ctx['agy_settings']), '--output-format', 'json', *(['--model', ctx['model']] if ctx['model'] else [])]
+    cmd = ['agy', f'--print={q}', '--settings', str(ctx['agy_settings']), '--output-format', 'json', *(['--model', ctx['model']] if ctx['model'] else []), *(['--effort', ctx['effort']] if ctx.get('effort') else [])]
     p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT, cwd=ctx['agy_settings'].parent)
     try: o = json.loads(p.stdout)
     except Exception: o = {}
@@ -137,6 +137,22 @@ def ask_agy(q: str, ctx: dict):
             f.seek(start)
             tools = [json.loads(l) for l in f if l.strip()]
     return tools, o.get('response'), p.stdout, p.stderr
+
+
+# CIV-6653 (Ryan, via the manager, 2026-12-21): agy may test the MCP, "but never on a top-tier model". An agy round names
+# its model and effort (the CLI's defaults are not taken), and never a High or XHigh model or a high, xhigh or max effort.
+AGY_EFFORTS = ('none', 'low', 'medium')
+AGY_TOP_TIER = re.compile(r'-(x?high|max)$', re.I)
+
+
+def agy_model_refusal(a) -> str | None:
+    if a.app != 'agy':
+        return '--effort is for --app agy' if a.effort else None
+    if not a.model: return 'agy needs --model (a Low or Medium model; the default is not taken)'
+    if AGY_TOP_TIER.search(a.model): return f'agy never runs a top-tier model: {a.model}'
+    if not a.effort: return 'agy needs --effort (none, low or medium; the default is not taken)'
+    if a.effort not in AGY_EFFORTS: return f'agy never runs at effort {a.effort}: use none, low or medium'
+    return None
 
 
 ASK = {'claude': ask_claude, 'codex': ask_codex, 'agy': ask_agy}
@@ -157,7 +173,7 @@ def ask_until_answered(app: str, q: str, ctx: dict, secrets: list[str], pause: f
 
 def setup(args, out: str, dry: bool):
     """Each app's flags for --server; returns (ctx, meta-thunk, cleanup). Nothing secret goes on a command line."""
-    ctx = {'env': dict(os.environ), 'model': args.model, 'claude_flags': [], 'codex_flags': []}
+    ctx = {'env': dict(os.environ), 'model': args.model, 'effort': getattr(args, 'effort', None), 'claude_flags': [], 'codex_flags': []}
     secrets, cleanups = [], []
     hosted = args.server == 'hosted'
     if hosted and not dry: secrets.append(hosted_link())
@@ -215,7 +231,7 @@ def setup(args, out: str, dry: bool):
         else:
             subprocess.run(add, check=True, capture_output=True)
             cleanups.append(lambda: subprocess.run(['agy', 'mcp', 'remove', 'atlas-studio-test'], capture_output=True))
-        client = f"agy {args.model or 'default'}"
+        client = f"agy {args.model} effort {args.effort}"
         meta = (lambda: meta_hosted(secrets[0], client)) if hosted else (lambda: meta_local(local_server(), client))
     return ctx, meta, secrets, cleanups
 
@@ -325,10 +341,13 @@ def main() -> int:
     ap.add_argument('--server', required=True, help='hosted, local, or a Claude MCP config file')
     ap.add_argument('--questions', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--model'); ap.add_argument('--locked', action='store_true'); ap.add_argument('--agy-settings')
+    ap.add_argument('--effort', help='agy only: none, low or medium (required for agy)')
     ap.add_argument('--resume', action='store_true'); ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--no-tally', action='store_true', help="don't rebuild shared/data/mcp-test-tally.json afterwards")
     a = ap.parse_args()
     if a.locked and a.app != 'claude': ap.error('--locked is for --app claude')
+    agy_refusal = agy_model_refusal(a)
+    if agy_refusal: ap.error(agy_refusal)
     return run(a)
 
 

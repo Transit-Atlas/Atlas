@@ -1022,7 +1022,7 @@
     "src/components/Interval/agencyCard/RouteListSection.tsx": 47,
     "src/components/Interval/agencyCard/agencyRoutes.ts": 138,
     "src/components/Interval/agencyCard/onDemandHours.tsx": 160,
-    "src/components/Interval/cardUi.tsx": 16,
+    "src/components/Interval/cardUi.tsx": 14,
     "src/components/Interval/cardUi/agencyTop.tsx": 94,
     "src/components/Interval/cardUi/badges.tsx": 143,
     "src/components/Interval/cardUi/cardStyles.tsx": 49,
