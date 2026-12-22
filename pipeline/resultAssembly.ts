@@ -25,6 +25,7 @@ import type { StopDepIndex } from './stopDepartureIndex.js';
 import type { ValidationReport } from './validation.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import type { ProcessResult } from './process-core.js';
+import { readStopTimes } from './stopTimesView.js';
 
 type Week = ReturnType<typeof readServiceWeek>;
 
@@ -154,10 +155,10 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
 /** CIV-6221: each stop with a time Atlas worked out (interpolateUntimedStops), as [estimated stop times, all its stop times]; null when none. */
 export function estimatedStopCounts(gtfs: Pick<GtfsData, 'stopTimes'>): Record<string, [number, number]> | null {
   const estimatedAt = new Set<string>();
-  for (const st of gtfs.stopTimes ?? []) if (st.atlasEstimated) estimatedAt.add(st.stop_id);
+  for (const st of readStopTimes(gtfs)) if (st.atlasEstimated) estimatedAt.add(st.stop_id);
   if (estimatedAt.size === 0) return null;
   const out: Record<string, [number, number]> = {};
-  for (const st of gtfs.stopTimes) {
+  for (const st of readStopTimes(gtfs)) {
     if (!estimatedAt.has(st.stop_id)) continue;
     const c = (out[st.stop_id] ??= [0, 0]);
     if (st.atlasEstimated) c[0]++;
