@@ -225,7 +225,10 @@ export function slowEndEdge(t: readonly number[], start: number, end: number, va
     const every = medianHeadwayInWindow([...head], start, head[head.length - 1], HEADLINE_MIN_DEPARTURES, true);
     if (every == null || every <= 0) continue;
     const gaps = head.slice(1).map((x, i) => x - head[i]);
-    const longest = Math.max(head[0] - start, ...gaps);
+    // CIV-6567 (CIV-4372, Ryan 2026-12-11: "The wait before the first bus or after the last bus is never counted as a gap"):
+    // the steady run is judged and named by the gaps between its buses, not the wait from the period's start to its first
+    // (RFTA BRT toward 27th St at Rubey Park, midday: first bus 9:20, then every 15 to 10:50 read "every 20").
+    const longest = Math.max(...gaps);
     if (longest > SLOW_START_STEADY_RATIO * every) continue;
     if (Math.ceil(longest) >= value) continue;
     // The value is set after T: by the wait to the period's end where the value counts it, else by a gap
@@ -239,7 +242,12 @@ export function slowEndEdge(t: readonly number[], start: number, end: number, va
     // that wait is not a cadence (BART Grey weekday late: every 7 until 11:51 PM, then trains 15–33 min apart until
     // 12:59 AM, and the 61 is 12:59 to 2 AM), so the card keeps its plain reading.
     const withEnd = continuesAfter ? [...inner, end - t[t.length - 1]] : inner;
-    const after = Math.ceil(Math.max(...withEnd)) === value ? withEnd : Math.ceil(Math.max(...inner)) === value ? inner : null;
+    // CIV-6567: a wait to the period's end that is a hole, not the later cadence (over SLOW_START_STEADY_RATIO times the
+    // longest gap between the later buses), is the wait after the last bus (CIV-4372): the later part reads its own gaps.
+    // RFTA BRT toward 27th St at Rubey Park, midday: every 30 from 10:50 to 12:50, then none to 3 PM read "then every 130".
+    const trailingHole = continuesAfter && end - t[t.length - 1] > SLOW_START_STEADY_RATIO * Math.max(...inner);
+    const after = trailingHole ? inner
+      : Math.ceil(Math.max(...withEnd)) === value ? withEnd : Math.ceil(Math.max(...inner)) === value ? inner : null;
     if (after == null) continue;
     const sorted = [...after].sort((a, b) => a - b);
     // A later T whose steady run already takes in the slower service reads that service's own spacing as
@@ -254,9 +262,9 @@ export function slowEndEdge(t: readonly number[], start: number, end: number, va
     const long = after.filter(w => w > typical * ROW_GAP_WORDS_RATIO);
     if (long.length === 1 && value <= PERIOD_COVERAGE_MAX_HEADWAY) {
       const rest = after.filter(w => w !== long[0]);
-      if (rest.length > 0) return { until: t[k], every: Math.ceil(longest), then: Math.ceil(Math.max(...rest)), thenGap: value };
+      if (rest.length > 0) return { until: t[k], every: Math.ceil(longest), then: Math.ceil(Math.max(...rest)), thenGap: trailingHole ? Math.ceil(long[0]) : value };
     }
-    return { until: t[k], every: Math.ceil(longest), then: value };
+    return { until: t[k], every: Math.ceil(longest), then: trailingHole ? Math.ceil(Math.max(...after)) : value };
   }
   return null;
 }

@@ -10,6 +10,7 @@ import { LIVE_AGENCY_TIMEZONES } from './livePollingConfig';
 import { localDow, localHour, localMinute } from './liveAgencyConfig';
 import { routeRuns } from './routeRuns';
 import { clockTime } from './timeText';
+import { estimatedMinutesOfCardText } from './routeEstimatedMinutes';
 import { ownDeparturesInPeriod } from './ownDepartures';
 import { liveNotRunningText, noServiceInPeriodText } from './noticeCopy';
 import { buildRouteCardModel, cardGroupLines, type RouteCardModel } from './routeCardRows';
@@ -283,6 +284,18 @@ export function liveCardModelNow(
   const { day, hour } = liveAgencyDayHour(slug, now);
   const period = periodKeyForHour(hour);
   return period ? liveCardModelAt(fc, agencies, slug, routeShortName, day, period) : null;
+}
+
+/**
+ * CIV-6221: which clock times in Live's route card words (the rows liveCardModelNow draws) Atlas worked out, asked of one line's
+ * words: the minutes the edge that wrote them names, none where it names none. The same function the map's card marks "about" by.
+ */
+export function liveCardEstimatedOf(fc: GeoJSON.FeatureCollection | undefined, slug: string, routeShortName: string, now: Date = new Date()): (text: string) => readonly number[] | undefined {
+  const { day, hour } = liveAgencyDayHour(slug, now);
+  const period = periodKeyForHour(hour);
+  const routeKey = fc && period ? routeKeyForShortName(slug, fc.features, routeShortName, day) : null;
+  const route = fc && period && routeKey ? buildCurrentRoute(routeKey, { [slug]: fc }, day, period) : null;
+  return text => (route && period ? estimatedMinutesOfCardText(route.directions, period, text) : undefined);
 }
 
 /** The same model for a given day and period. */

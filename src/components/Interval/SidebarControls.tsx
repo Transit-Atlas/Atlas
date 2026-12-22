@@ -163,15 +163,6 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   drawnAgencySlugs,
 }) => {
   const colorMode = useColorMode();
-  const nonCorridorLayers = useMemo(() => {
-    const result: Record<string, GeoJSON.FeatureCollection> = {};
-    for (const [slug, fc] of Object.entries(layers)) {
-      if (!slug.endsWith('-corridors')) {
-        result[slug] = fc;
-      }
-    }
-    return result;
-  }, [layers]);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   // The card body as state too, so the fade's observers follow it when it remounts (#1187).
@@ -188,7 +179,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
       setSelectedRoute(null);
       return;
     }
-    const allFeatures = Object.entries(nonCorridorLayers).flatMap(([slug, fc]) =>
+    const allFeatures = Object.entries(layers).flatMap(([slug, fc]) =>
       fc.features.map(f => ({ slug, properties: f.properties as unknown as ShapeProperties })),
     );
     const exact = allFeatures.find(({ slug, properties }) => buildRouteFacts(properties, slug).key === key);
@@ -207,7 +198,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
       matches.set(facts.key, facts.key);
     }
     setSelectedRoute(matches.size === 1 ? [...matches.values()][0] : key);
-  }, [nonCorridorLayers, setSelectedRoute]);
+  }, [layers, setSelectedRoute]);
 
   const pickRoute = useCallback((key: string) => {
     setSearchFocused?.(false);
@@ -249,7 +240,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   useEffect(() => {
     if (!selectedRoute) return;
     const [slug, routeId] = selectedRoute.split('::');
-    const fc = nonCorridorLayers[slug];
+    const fc = layers[slug];
     if (!fc) return;
     const feat = fc.features.find(f => {
       const p = f.properties as any;
@@ -281,10 +272,10 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
         console.error(e);
       }
     }
-  }, [selectedRoute, nonCorridorLayers, currentDay]);
+  }, [selectedRoute, layers, currentDay]);
 
   const { notableRoutes, suggestedRoutes, displayForRouteKey } = useSuggestedRoutes({
-    nonCorridorLayers, searchFocused, drawnAgencySlugs, currentDay, period, recentlyViewed, compareActive, compareSideB,
+    layers, searchFocused, drawnAgencySlugs, currentDay, period, recentlyViewed, compareActive, compareSideB,
   });
 
   const checkScroll = useCallback(() => {
@@ -303,18 +294,18 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   }, [selectedStop]);
 
   const { currentRoute, variantFamily, sideB, currentRouteB, variantFamilyB, cardPeriod, directionGroups, directionGroupsB } = useRouteCardData({
-    selectedRoute, nonCorridorLayers, currentDay, period, agencies, compareActive, compareSideB, nightServiceView,
+    selectedRoute, layers, currentDay, period, agencies, compareActive, compareSideB, nightServiceView,
   });
 
   const stopData = useStopCardData({
-    nonCorridorLayers, selectedStop, currentDay, period, agencies, stopAgencyFilter,
+    layers, selectedStop, currentDay, period, agencies, stopAgencyFilter,
   });
   const { currentStop } = stopData;
 
   const disambigDetails = useMemo(() => {
     if (!disambiguationRoutes) return null;
     const details = disambiguationRoutes
-      .map(key => chooserRouteRow(key, nonCorridorLayers, agencies, colorMode, currentDay, period))
+      .map(key => chooserRouteRow(key, layers, agencies, colorMode, currentDay, period))
       .filter((route, index, routes) => {
         const displayKey = `${route.agencyName.trim().toLowerCase()}::${routeLabels({ shortName: route.shortName, longName: route.longName, routeType: route.routeType, agencySlug: route.agencySlug, agencyName: route.agencyName }).text.trim().toLowerCase().replace(/\s+/g, ' ')}`;
         return routes.findIndex(candidate => {
@@ -325,16 +316,16 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
       .sort((a, b) => compareAgencyName(a.agencyName, b.agencyName)
         || compareRouteNumber(a.shortName, b.shortName, a.longName, b.longName));
     return details;
-  }, [disambiguationRoutes, nonCorridorLayers, colorMode, agencies, currentDay, period]);
+  }, [disambiguationRoutes, layers, colorMode, agencies, currentDay, period]);
 
   // A recent route saved by an older build has no route type; read it from the loaded route so the row names the route like every other list.
   const recentlyViewedWithType = useMemo(() => recentlyViewed.map(r => {
     if (r.routeType != null) return r;
     const { agencySlug, routeId } = splitRouteKey(r.key);
-    const f = nonCorridorLayers[agencySlug]?.features.find(feat => (feat.properties as ShapeProperties | null)?.routeId === routeId);
+    const f = layers[agencySlug]?.features.find(feat => (feat.properties as ShapeProperties | null)?.routeId === routeId);
     const routeType = (f?.properties as ShapeProperties | undefined)?.routeType;
     return routeType == null ? r : { ...r, routeType };
-  }), [recentlyViewed, nonCorridorLayers]);
+  }), [recentlyViewed, layers]);
 
   const hasSuggestions = recentSearches.length > 0 || recentlyViewed.length > 0 || notableRoutes.length > 0;
 
@@ -535,7 +526,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
               <>
                 <RouteCardHeadway
                   currentRoute={currentRoute}
-                  agencyFeatures={routeSlug ? nonCorridorLayers[routeSlug]?.features : undefined}
+                  agencyFeatures={routeSlug ? layers[routeSlug]?.features : undefined}
                   stableBranchColors={compareActive}
                   variantFamily={variantFamily}
                   routeSlug={routeSlug}
@@ -616,7 +607,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
         <div data-report-anchor="true" className={`${SIDEBAR_CARD_BODY} transition-colors ${TRANSITION_BASE}`}>
           <RouteCardHeadway
             currentRoute={currentRouteB!}
-            agencyFeatures={routeSlug ? nonCorridorLayers[routeSlug]?.features : undefined}
+            agencyFeatures={routeSlug ? layers[routeSlug]?.features : undefined}
             stableBranchColors
             variantFamily={variantFamilyB}
             routeSlug={routeSlug}

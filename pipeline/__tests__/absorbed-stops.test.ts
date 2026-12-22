@@ -56,6 +56,26 @@ describe('stops of patterns a row absorbs (CIV-3943)', () => {
     expect(row.stopOrder ?? []).not.toContain('1759');
   });
 
+  // CIV-6706: with one full-line trip a day the full line is not rated, and it is no short turn, so 1759 had no value. NJ
+  // Transit's Gladstone Branch trains from New York Penn are the real case; only the routes an agency names take this.
+  it('gives a stop only a one-trip full line serves a value, on the routes the agency names', async () => {
+    const zip = await thinFull();
+    const [head, ...rows] = (await zip.file('trips.txt')!.async('string')).trim().split(/\r?\n/);
+    const cols = head.split(',');
+    const at = (l: string, name: string) => l.split(',')[cols.indexOf(name)];
+    let kept = 0;
+    zip.file('trips.txt', [head, ...rows.filter(l => at(l, 'shape_id') !== 'shp-305-03' || (at(l, 'service_id') === '1' && kept++ < 1))].join('\n'));
+    const buf = await zip.generateAsync({ type: 'nodebuffer' });
+    const off = weekdayBroadview(await processGtfsBuffer(buf, undefined, { slug: 'ttc' }));
+    const on = weekdayBroadview(await processGtfsBuffer(buf, undefined, { slug: 'ttc', unratedPatternStopRoutes: ['305'] }));
+    const other = weekdayBroadview(await processGtfsBuffer(buf, undefined, { slug: 'ttc', unratedPatternStopRoutes: ['34'] }));
+    expect(off.stopPeriodCoverageHeadways).not.toHaveProperty('1759');
+    expect(on.stopPeriodCoverageHeadways).toHaveProperty('1759');
+    expect(on.stopOrder).toEqual(off.stopOrder);
+    expect([on.headway, on.tier, on.departuresInDay]).toEqual([off.headway, off.tier, off.departuresInDay]);
+    expect(other).toEqual(off);
+  });
+
   // Miami-Dade 272 and 288 (dry run 47707614722): two routes with the same two headsigns. 288's row gained values at stops only
   // 272 serves, as absorbed values read every trip on a shape. Here a made-up route 399 runs copies of 305's trips to stop 1759
   // on the same shapes, under the same headsign, 2 minutes later: 305's value there must stay its own 20, not the pair's.

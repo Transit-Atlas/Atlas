@@ -110,7 +110,7 @@ ok: true
      "minutes": 20
     },
     {
-     "leaving": "12–1 AM",
+     "leaving": "12–1 AM (after midnight)",
      "minutes": 20
     }
    ]
