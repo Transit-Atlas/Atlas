@@ -62,7 +62,7 @@ describe('a ranking of more agencies than its rows (CIV-6602)', () => {
   });
 
   it('the tool says to ask for the whole number in one call', () => {
-    const limit = (TOOLS.find(t => t.name === 'rank_agencies')!.inputSchema.properties as Record<string, { description: string }>).limit.description;
+    const limit = (TOOLS.find(t => t.name === 'rank_agencies')!.inputSchema.properties as unknown as Record<string, { description: string }>).limit.description;
     expect(limit).toContain('a top 30: limit 30');
   });
 });
