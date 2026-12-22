@@ -1,6 +1,7 @@
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files as text or walks the repo, so
 # `vitest related` never finds it. Worker checks (run-checks.sh, the cloud worker check) and merge checks run all of them.
 # scripts/ops/guardTests.test.ts fails when a test that looks like a guard is missing here: add its path, sorted.
+local-api/__tests__/anthropicCost-6676.test.ts
 local-api/__tests__/buildStatsApiSpend.test.ts
 # CIV-5074: the guard tests, one path per line, kept sorted. A guard reads repo files it doesn't import, walks the repo or
 # imports code by a built path, so `vitest related` never finds it. Worker checks (`vitest related` through run-checks.sh,
@@ -212,6 +213,7 @@ scripts/__tests__/mcpReleaseStudioFiles.test.ts
 scripts/__tests__/mcpScheduleEndEveryTool.test.ts
 scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
+scripts/__tests__/mergeLock-6662.test.ts
 scripts/__tests__/mergeReady.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
 scripts/__tests__/mondayRefreshStart-6237.test.ts
@@ -244,6 +246,7 @@ scripts/__tests__/scriptCopiesParity.test.ts
 scripts/__tests__/scriptsBundle.test.ts
 scripts/__tests__/scriptsCopies-5349.test.ts
 scripts/__tests__/sharedValueCopies.test.ts
+scripts/__tests__/shrinkBaselines-6660.test.ts
 scripts/__tests__/siteCompare-6008.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
@@ -447,6 +450,7 @@ src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/leftPanelTop-5996.test.ts
+src/components/ui/__tests__/pageLoadLook-6163.test.ts
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/pillLabelValue-5798.test.tsx
 src/components/ui/__tests__/sharedUiGuard.test.ts
@@ -476,6 +480,7 @@ src/data/__tests__/researchLinks-5333.test.ts
 src/data/releaseReadiness.test.ts
 src/hooks/__tests__/aboutToggleReopen-5553.dom.test.tsx
 src/hooks/__tests__/agencyFrameGuard-1618.test.ts
+src/hooks/__tests__/corridorsRetired-6473.test.ts
 src/hooks/__tests__/loadStateHome.test.ts
 src/hooks/__tests__/nearYouRadiusGuard.test.ts
 src/hooks/__tests__/useGroupSqueezed.dom.test.tsx

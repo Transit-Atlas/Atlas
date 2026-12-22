@@ -11,7 +11,6 @@ export const MAX_AGENCY_LAYERS_IN_REACT = 24;
 /**
  * Drop farthest-from-viewport agency layers when over the React memory cap.
  * Always keeps viewport-intersecting slugs and `pinned` (search / selection).
- * Corridor keys (`*-corridors`) are never pruned here (dropped with parent if present).
  * Returns null when no prune is needed.
  */
 export function pruneAgencyLayers(
@@ -21,7 +20,7 @@ export function pruneAgencyLayers(
   pinned: Set<string>,
   max: number = MAX_AGENCY_LAYERS_IN_REACT,
 ): { layers: AgencyLayers; dropped: string[] } | null {
-  const agencyKeys = Object.keys(layers).filter(k => !k.endsWith('-corridors'));
+  const agencyKeys = Object.keys(layers);
   if (agencyKeys.length <= max) return null;
 
   const bySlug = new Map(agencies.map(a => [a.slug, a]));
@@ -67,8 +66,7 @@ export function pruneAgencyLayers(
   const dropSet = new Set(dropped);
   const next: AgencyLayers = {};
   for (const [key, fc] of Object.entries(layers)) {
-    const base = key.endsWith('-corridors') ? key.slice(0, -10) : key;
-    if (dropSet.has(base) || dropSet.has(key)) continue;
+    if (dropSet.has(key)) continue;
     next[key] = fc;
   }
   return { layers: next, dropped };
