@@ -45,6 +45,8 @@ describe('a part of the day with a departure is never "no service" (CIV-6219)', 
     const flags = { amPeak: false, midday: false, pmPeak: false, evening: true, late: true, overnight: true };
     const r = route([{ day: 'Weekday', directionId: 1, partialWeekdayServiceByPeriod: flags, departuresByHour: {}, headwayByPeriod: {} }]);
     expect(periodFigure(r, 'evening').shown).toBe('Irregular');
+    // CIV-6769: its 2:00 AM trip is Friday's service day, so weekday Overnight runs, as the route card says.
+    expect(periodFigure(r, 'overnight').shown).toBe('Irregular');
     expect(periodFigure(r, 'midday').shown).toBe('no service');
     // The timetable's own words say more, so they stay.
     expect(periodFigure(r, 'evening', null, undefined, [22 * 60 + 30]).shown).toBe(MCP_ANSWER_NOTES.timetableOnlyTrips);

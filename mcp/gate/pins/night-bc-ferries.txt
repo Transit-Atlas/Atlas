@@ -10,7 +10,7 @@ ok: true
  "routesRunningThroughNight": 0,
  "routesOnDay": 23,
  "routes": [],
- "routesNotMeetingGrade": 2,
+ "routesNotMeetingGrade": 3,
  "routesWithSomeTripsNoRegularFrequency": [
   {
    "route": "Bowen Island - Vancouver (Snug Cove-Horseshoe Bay)",
@@ -18,13 +18,18 @@ ok: true
    "overnight": "some trips (1), but no regular frequency"
   },
   {
+   "route": "Inside Passage",
+   "name": "Inside Passage",
+   "overnight": "Irregular"
+  },
+  {
    "route": "Nanaimo Harbour - Gabriola Island (Vancouver Island - Descanso Bay)",
    "name": "Nanaimo Harbour - Gabriola Island (Vancouver Island - Descanso Bay)",
    "overnight": "some trips (1), but no regular frequency"
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 2 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
- "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 21 routes have no Overnight service.",
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 3 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 20 routes have no Overnight service.",
  "note": "No BC Ferries route runs every 60 min or better from 2–5 AM on a weekday.",
  "scheduleValidThrough": "2027-05-06",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 6, 2027.",
