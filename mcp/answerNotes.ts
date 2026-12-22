@@ -17,6 +17,7 @@ import { longDate } from '../shared/dateText';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
 import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
+import { ESTIMATED_TIME_HINT } from '../shared/noticeCopy/cards';
 import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
@@ -183,7 +184,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5063: a limit over the cap was cut to it with the note last, after the rows, so answers missed it; it now comes before the ranking and names the number asked.
   // Atlas-Internal#1897
   rankPeers: "Similar means half to double the agency's own weekday routes, and the same kind of agency. Say so with the ranking.",
-  rankShownLimit: (asked: number, max: number, compared: number) => `You asked for ${asked} agencies; the ranking shows ${max} at most, so it lists ${max} of the ${compared} compared. Say so. Each one's rank counts every agency compared, and tiedWith says how many others share it. Narrow it by country, region, kind or size to see others.`,
+  // Atlas-Internal#1776 (CIV-6602): a ranking of more agencies than its rows gives the rest as places and counts, ties whole.
+  rankPlacesPast: (asked: number, rows: number, past: number, compared: number, lastRank: number | null) => `You asked for ${asked} agencies: the first ${rows} are in ranking with their routes, the next ${past} in rankingContinued with their place and counts, ${rows + past} of the ${compared} compared. Give all ${rows + past}, in one list. ${lastRank != null ? `The last place given is ${lastRank}, and every agency tied at it is listed. ` : ''}tiedWith says how many others share a place. For the later ones' routes, call routes_at_frequency.`,
   // CIV-5869: the limit stops in the middle of a tie, so the last row shown reads as alone at its rank unless the rest are named.
   rankTiedAtCutoff: (rank: number, beyond: number, shown: number) => `The ranking stops at ${shown} agencies, in the middle of the tie at rank ${rank}: ${beyond} more ${beyond === 1 ? 'agency shares' : 'agencies share'} that rank, named in tiedAtCutoffAgencies past the rows shown. Name them when you name the last row shown; don't present that row as alone at its rank.`,
   /** Atlas-Internal#1555: a row names only its first routes meeting the bar; routesMeeting is the whole count. */
@@ -434,6 +436,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-4719: with no route asked, TTC 63 at stop 5916 read "no trip leaves from this stop" while allRoutes counted its departures.
   noCardRowsHere: (routes: readonly string[]) => `The map's stop card has no row for ${routes.length === 1 ? 'route' : 'routes'} ${routes.join(', ')} at this stop, so Atlas gives no figure for ${routes.length === 1 ? 'it' : 'them'} here, but the timetable lists ${routes.length === 1 ? 'its' : 'their'} departures from this stop and allRoutes counts them. Ask with the route for its own departures.`,
   noCardRowHere: (route: string) => `The map's stop card has no row for route ${route} at this stop, so there is no card figure for it here, but the timetable lists its departures from this stop: give thisRoute.`,
+  /** CIV-6221: the stop's times are all ones Atlas worked out: the stop card's explanation, word for word. */
+  estimatedTimes: ESTIMATED_TIME_HINT,
   otherStops: 'These stops also match the words asked for. Name them, and ask which one is meant if the question could mean another.',
   loopsBackHere: (name: string) => `A row with loopsBackHere has trips headed back to ${name} itself (a loop), so it names no other destination.`,
   eachStop: (at: { length: number }) => `${at.length} stops share this name (often each side of the street or each platform); the figures read them together, as the map's stop card does. To ask about one of them alone, call again with its stop_id.`,

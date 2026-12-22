@@ -6,6 +6,16 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Route cards name both long waits instead of showing only the longest**: Akron 16 on weekday mornings read "every 30 min" though most buses come every 15; it now reads "every 15 min, with two 30 min gaps".
+- **First and last bus count full trips that use another stop at the terminal**: some routes started hours late or ended early (TTC 25 on Sunday read 7:13 AM, not 5:43).
+- **The MCP counts a stop once when the feed also holds the agency's next timetable**: STL lists every stop again under January's ids, so a stop in Laval was said to be 8 stops, half with no routes, and is 4; its bus times were already right.
+- **The MCP gives a route's first bus at the time it leaves**: on some routes it gave the time that bus passed a stop partway along (Union City 8 read 7:48 AM, not 7:31).
+- **Every line on History's year map can be clicked (beta)**: lines drawn from a past year's own shapes ignored clicks, and so did today's lines with little or no service at the time picked.
+- **The MCP counts a stop once when the feed also lists it as its own station**: Lowell's Middlesex Plaza was said to be 4 stops, and is 2; its bus times were already right.
+- **The "% match" figure leaves out routes the map has hidden as irregular**: a few hidden routes were still counted (Space Coast 25 in the weekday AM peak: 60% where half the routes were drawn).
+- **The MCP answers a top 30 (up to 100) of agencies in one ranking**: it stopped at 20, so longer lists were pieced together from several rankings and lost tied agencies; ties are now given whole.
+- **An on-demand zone that is ending always comes with its hours in the MCP**: Edmonton's Glenora West was named with its last day, but its hours were cut from the long list.
+- **Stop times Atlas worked out read "about" on the stop card**: where an agency's schedule times only some stops, a stop's filled-in times show as "about 7:42 AM" with the reason on hover, and the MCP gives the same note.
+- **MCP answers say which morning an early-hours figure is**: TTC 320 asked for Saturday 5–6 AM gave Saturday's own first hour with no word on whether it meant Sunday's early hours; the night's hours now read "(after midnight)" and an early window says which is which.
 - **The MCP answers for CATA (Lansing), Broward County Transit, Embark, Whitehorse Transit and the six 511NY agencies again**: a fresh read of their data terms found they allow it.
 - **A route card's Shared stretch row dims when it misses the frequency filter**: it stayed at full strength while the destinations under it dimmed.
 - **Kingston 2 shows its buses to the VIA station again**: its schedule heads them "Not In Service", so Atlas dropped that whole direction as garage runs, though their stops are signed "Train Station".

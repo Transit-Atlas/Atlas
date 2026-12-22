@@ -2,7 +2,7 @@
  * CIV-5614: a route's service span (first and last trips, breaks) and the clock words it is said in, apart from figures.ts so
  * cardLines.ts can read them without an import cycle (figures.ts reads cardLines.ts for the card's lines).
  */
-import { clockTime } from '../../shared/timeText';
+import { clockTime, hourRange } from '../../shared/timeText';
 import { routeRuns } from '../../shared/routeRuns';
 import { MINUTES_PER_DAY, SPARKLINE_START_HOUR } from '../../shared/rules/periods';
 import { nightGradeOf, runsThroughNight } from './night';
@@ -11,7 +11,11 @@ import { cardRows } from './cardRows';
 
 /** The first and last departures of the day, and any break inside it, as clock times. */
 /** A clock time in the service day, said as a rider hears it: a trip at 28:23 leaves at 4:23 AM after midnight (CIV-1840: the 329's last trip read as before its first). */
-export const serviceClock = (minutes: number) => `${clockTime(minutes)}${minutes >= MINUTES_PER_DAY ? ' (after midnight)' : ''}`;
+/** The words a time past the service day's midnight carries ("1:16 AM (after midnight)"). */
+export const AFTER_MIDNIGHT = ' (after midnight)';
+/** One service-day hour as a range, marked as serviceClock marks a time past midnight ("2–3 AM (after midnight)"), so the night's hours aren't read as the day's own early hours (#1629). */
+export const serviceHourRange = (h: number) => `${hourRange(h, h + 1)}${h >= 24 ? AFTER_MIDNIGHT : ''}`;
+export const serviceClock = (minutes: number) => `${clockTime(minutes)}${minutes >= MINUTES_PER_DAY ? AFTER_MIDNIGHT : ''}`;
 
 const DURING_HOUR = 'during the ';
 /** Atlas-Internal#1581: a service span's first trip in minutes where it is an exact time (withTimetableFirst's), else null ("during the 5 AM hour"). */
