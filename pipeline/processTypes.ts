@@ -44,6 +44,8 @@ export interface ProcessOptions extends GtfsTransformOptions {
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
   unratedTieMoreTrips?: boolean;
+  /** CIV-6706: routes (short names) whose full-length patterns with too few trips to rate still give their own stops a value on the row. */
+  unratedPatternStopRoutes?: string[];
   /** CIV-3808: route directions whose converging origins are judged without the stop-share floor (pipeline/convergingOrigins.ts). */
   convergingOriginRows?: ConvergingOriginRow[];
   /** CIV-4854: hand-checked full-route shapes under the short-turn cut-off (pipeline/fullRouteShapes.ts). */

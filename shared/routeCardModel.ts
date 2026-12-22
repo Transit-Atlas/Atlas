@@ -9,7 +9,7 @@ import { unevenPeriodMaxGap } from './routeCardUneven';
 import { rowOwnTreatment, rowOwnTripsEven, rowRuleWords, rowTrips } from './rowTrips';
 import { routeCardRowValue, startingLegStopOrder, mapGivesNoValue } from './routeCardRowValue';
 import { rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
-import { dirIdNum, oneRowMainStretchHeadway, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
+import { dirIdNum, oneRowMainStretchHeadway, routePartMeetsFilter, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
 import { directionStretch } from './measuringStop';
 import { decodeStopRuns } from './stopRuns';
@@ -163,6 +163,16 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       singleLine: !(stableColors && value.rowNoRegular),
       valueEnd: stableColors && value.rowNoRegular,
     };
+  };
+
+  // CIV-6758: a Shared stretch row dims as a destination row does, where the map draws none of it: no line of its direction meets the
+  // filter, and neither does the stretch alone (CIV-82), by the check behind the card's "only the shared stretch runs" note.
+  let stretchMeets: number[] | undefined;
+  const sharedDims = (group: RouteCardDirectionGroup): boolean => {
+    const lines = [...group.realTier, ...(group.directionFeatures ?? [])];
+    if (nightView || maxHeadway === Infinity || lines.length === 0 || lines.some(d => featurePassesHeadwayFilter(d, period, maxHeadway))) return false;
+    stretchMeets ??= routePartMeetsFilter(agencyFeatures, directions, period, maxHeadway);
+    return !stretchMeets.some(dir => dirIdNum(dir) === dirIdNum(group.dirId));
   };
 
   const buildGroup = (directionGroup: RouteCardDirectionGroup, gi: number, readStamp = true): CardGroup => {
@@ -458,7 +468,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       source: group,
       dirId: group.dirId,
       boundLabel: group.boundLabel,
-      shared: shared && { ...withPartOfRoute(shared, group, period), label: sharedStretchLabel(sharedCodes) },
+      shared: shared && { ...withPartOfRoute(shared, group, period), label: sharedStretchLabel(sharedCodes), ...(sharedDims(group) ? { dimmed: true as const } : {}) },
       onlySharedPasses,
       rows: shortenUnderSameDestination(finalRows),
       spanRows,

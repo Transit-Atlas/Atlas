@@ -199,6 +199,8 @@ export {
   HISTORY_NO_TRIPS_LABEL,
   periodWithHourText,
   historyWeekendPeriodsMissingNote,
+  ESTIMATED_TIME_PREFIX,
+  ESTIMATED_TIME_HINT,
 } from './noticeCopy/cards';
 export {
   networksFailedText,
