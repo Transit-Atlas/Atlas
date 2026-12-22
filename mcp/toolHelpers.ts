@@ -2,10 +2,11 @@
  * Helpers the MCP's tool handlers share (CIV-1864): reading an agency, a period or a time window from the arguments,
  * map links, and the notes answers carry.
  */
-import { timeRange } from '../shared/timeText';
+import { hasEstimatedClockTime, timeRange } from '../shared/timeText';
+import type { RouteEstimates } from '../shared/routeEstimatedMinutes';
 import * as data from './atlasData';
 import { agencyNow, agencyTodayIso, isNow, todayIso, type NowInfo } from './nowClock';
-import type { PeriodKey } from '../shared/config';
+import { PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/config';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { PUBLIC_TIER_MAXES } from '../shared/rules/frequency';
 import { SITE_URL } from '../shared/rules/paths';
@@ -67,6 +68,22 @@ export const pageOf = (args: Args): { from: number; size: number } => ({
 });
 /** The shared list cut (listCut.ts, apart so atlasData can use it without a cycle), re-exported here with the other shared helpers. */
 export { cutList } from './listCut.js';
+/** CIV-6221: the stop card's explanation of a time Atlas worked out, as a note, when `estimated` says an answer gives one. */
+/**
+ * CIV-6221: whether route_frequency gives a clock time Atlas worked out: in a card line's words, or a direction's last departure at
+ * its line stop. `est` is what the route's rows name (data.routeEstimatedTimes), read per line by the edge that wrote its words.
+ */
+export function estimatedLinesShown(
+  est: RouteEstimates,
+  periods: ReadonlyArray<{ period: PeriodKey; cardLines?: Array<{ lines: Array<{ value: string }> }> }>,
+  directionSpans: ReadonlyArray<{ lastAtLineStop?: { time: string } }>,
+): boolean {
+  const lineHit = periods.some(p => (p.cardLines ?? []).flatMap(d => d.lines).some(l => hasEstimatedClockTime(l.value, est.all || est.ofLine(p.period, l.value))));
+  return lineHit || directionSpans.some(d => !!d.lastAtLineStop && hasEstimatedClockTime(d.lastAtLineStop.time, est.all || est.spans));
+}
+
+export const estimatedTimesField = (estimated: boolean): { estimatedTimesNote: string } | Record<string, never> =>
+  estimated ? { estimatedTimesNote: MCP_ANSWER_NOTES.estimatedTimes } : {};
 /**
  * Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered
  * for named. A route asked for by its own name (routeAskedByOwnName) carries no such note.
@@ -284,7 +301,13 @@ export async function withAlso(a: Awaited<ReturnType<typeof needAgency>>, args: 
   const more = await Promise.all((Array.isArray(args.also_agencies) ? args.also_agencies : []).map(q => needAgency(q)));
   return [a, ...more].filter((x, i, all) => all.findIndex(y => y.slug === x.slug) === i);
 }
-export const windowNote = (w: { label: string; periods: string[] }) => `The window ${w.label} overlaps these Atlas periods: ${w.periods.join(', ')}. Hourly figures are the typical wait in trips leaving that hour.`;
+/**
+ * #1629 point 5: a window before 6 AM reads two mornings, so the note says which is which (TTC 320 Saturday 5-6 AM read
+ * Saturday's own first hour while naming Overnight, which on Saturday's service day is Sunday morning).
+ */
+export const windowNote = (w: { start: number; label: string; periods: string[] }) => `The window ${w.label} overlaps these Atlas periods: ${w.periods.join(', ')}. Hourly figures are the typical wait in trips leaving that hour.${w.start < FIRST_PERIOD_START ? EARLY_WINDOW_NOTE : ''}`;
+const FIRST_PERIOD_START = PERIOD_MINUTES[PERIOD_KEYS[0]].start;
+const EARLY_WINDOW_NOTE = ' Before 6 AM a day type holds two mornings: an hour or time marked "(after midnight)" is the night after this day\'s evening, early the next calendar morning, as the service day runs, and the 5 AM hour is this day\'s own first hour. Say which morning each figure is.';
 
 /** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone. */
 export async function nowAt(a: { slug: string; name: string }): Promise<NowInfo> { return agencyNow(a, await data.timeZoneOf(a.slug)); }

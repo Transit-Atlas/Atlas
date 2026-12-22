@@ -24,7 +24,7 @@ import { useLiveTripDirections } from '../../hooks/useLiveTripDirections';
 import { resolveLiveVehicles } from '../../utils/liveResolveVehicles';
 import { LIVE_SHARED_GAP_KEY, STUDIO_ROUTE_PANEL_PENDING, type LiveRowGap } from '../../../shared/liveWording';
 import { sameLiveRowGap } from '../../utils/liveRowValue';
-import { liveCardDirections, liveCardModelNow, liveCardRowKeys } from '../../../shared/liveScheduledHeadway';
+import { liveCardDirections, liveCardEstimatedOf, liveCardModelNow, liveCardRowKeys } from '../../../shared/liveScheduledHeadway';
 import { cardRowKey, directionSectionGroups, focusDirectionKey, groupsAfterCard, groupVehiclesByDirection, mergeIntoCardRows, routeDirectionLabels } from '../../../shared/liveGrouping';
 import { streetJoin } from '../../../shared/stopLabel';
 import { liveRouteEmptyNotice } from '../../../shared/noticeCopy';
@@ -65,6 +65,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
   const onInfoOpen = useStudioInfo();
   const reportRef = useRef<CardReportButtonHandle>(null);
   const model = useMemo(() => liveCardModelNow(geo, agencies, slug, routeShortName), [geo, agencies, slug, routeShortName]);
+  const estimatedOf = useMemo(() => liveCardEstimatedOf(geo, slug, routeShortName), [geo, slug, routeShortName]);
   const routeId = useMemo(() => ({ agencySlug: slug, routeShortName }), [slug, routeShortName]);
   const routeFeature = useCallback((_slug: string, name: string) => (geo ? routeFeatureForShortName(geo.features, name) : undefined), [geo]);
   const { selectedRouteLongName, selectedRouteType, selectedRouteModeLabel, selectedRouteModeWord: modeWord } = useSelectedRouteInfo(routeId, routeFeature);
@@ -198,7 +199,7 @@ export default function RouteRightNow({ buses, slug, routeShortName, card, onRow
       {card?.header}
       {reading}
       {/* The map card's own list spacing around its direction headings. */}
-      <SidebarCardList><RouteCardRows model={model} reportRef={reportRef} rowLive={rowLive} sharedLive={dirId => gaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)} directionExtra={directionExtra} /></SidebarCardList>
+      <SidebarCardList><RouteCardRows model={model} reportRef={reportRef} rowLive={rowLive} sharedLive={dirId => gaps.get(dirId)?.get(LIVE_SHARED_GAP_KEY)} directionExtra={directionExtra} estimatedOf={estimatedOf} /></SidebarCardList>
       {afterCard(new Set(rowKeys.map(r => r.key)))}
       {card?.extra}
     </>

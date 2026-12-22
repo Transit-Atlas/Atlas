@@ -17,7 +17,6 @@ interface MapClickContext {
   mapRef: Ref<maplibregl.Map | null>;
   pageViewRef: Ref<boolean>;
   deckOverlayRef: Ref<MapboxOverlay | null>;
-  selectedRouteRef: Ref<string | null>;
   selectedAgencySlugRef: Ref<string | null | undefined>;
   setSelectedAgencySlugRef: Ref<((slug: string | null) => void) | undefined>;
   setSelectedRouteRef: Ref<React.Dispatch<React.SetStateAction<string | null>>>;
@@ -28,7 +27,6 @@ interface MapClickContext {
   onOnDemandStopClickRef: Ref<((slug: string) => void) | undefined>;
   onOnDemandZoneClickRef: Ref<((selection: { slug: string; zoneId: string }) => void) | undefined>;
   onMapDismissRef: Ref<(() => void) | undefined>;
-  resetRoutesLayerDefaultPaint: (map: maplibregl.Map) => void;
   clearMapSelection: () => void;
 }
 
@@ -36,9 +34,9 @@ interface MapClickContext {
 export function useMapClickHandler(handleMapClickRef: Ref<(e: maplibregl.MapMouseEvent) => void>, context: MapClickContext) {
   useLayoutEffect(() => {
     const {
-      mapRef, pageViewRef, deckOverlayRef, selectedRouteRef, selectedAgencySlugRef, setSelectedAgencySlugRef,
+      mapRef, pageViewRef, deckOverlayRef, selectedAgencySlugRef, setSelectedAgencySlugRef,
       setSelectedRouteRef, setSelectedStopRef, setDisambiguationRoutesRef, setQueryRef, onHistoryRouteClickRef,
-      onOnDemandStopClickRef, onOnDemandZoneClickRef, onMapDismissRef, resetRoutesLayerDefaultPaint, clearMapSelection,
+      onOnDemandStopClickRef, onOnDemandZoneClickRef, onMapDismissRef, clearMapSelection,
     } = context;
     handleMapClickRef.current = (e: maplibregl.MapMouseEvent) => {
       const map = mapRef.current;
@@ -135,10 +133,8 @@ export function useMapClickHandler(handleMapClickRef: Ref<(e: maplibregl.MapMous
           setDisambiguationRoutesRef.current(uniqueRouteKeys);
         } else {
           const key = routeKey({ ...props, agencySlug: props.agencySlug } as any);
-          const wasSelected = selectedRouteRef.current === key;
           setSelectedRouteRef.current(prev => prev === key ? null : key);
           setQueryRef.current?.('');
-          if (wasSelected) resetRoutesLayerDefaultPaint(map);
         }
         return;
       }

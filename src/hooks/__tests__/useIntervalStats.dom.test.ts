@@ -104,7 +104,6 @@ describe('useIntervalStats', () => {
       period: 'evening',
       hideSpan: true,
       livePollingOnly: false,
-      showCorridorBand: false,
       selectedRoute: null,
     }, null)).toBe(true);
   });
@@ -130,7 +129,6 @@ describe('useIntervalStats', () => {
       period: 'evening',
       hideSpan: true,
       livePollingOnly: false,
-      showCorridorBand: false,
       selectedRoute: null,
     }, null)).toBe(false);
   });

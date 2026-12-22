@@ -5,7 +5,6 @@ import { nameCase } from '../../../../shared/format';
 import type { HoveredBranch, TimePeriod } from '../../../hooks/useIntervalStats';
 import {
   CardSummaryRow,
-  CardDirectionRow,
   SidebarCardHeader,
   SidebarCardHeaderBlock,
   SidebarCardList,
@@ -16,6 +15,7 @@ import {
   type CardReportButtonHandle,
   REPORT_REASON,
 } from '../cardUi';
+import CardDirectionRow from '../RouteDirectionRow';
 import { reportDetails } from '../../../utils/reportIssue';
 import StopRouteGroup from './StopRouteGroup';
 import { stopRouteListed } from './stopRouteListed';
@@ -84,6 +84,8 @@ export interface StopCardProps {
   nearbyConnections: NearbyConnection[];
   /** Live arrivals lookup — set when the stop belongs to a live-capable agency. */
   liveStop?: { slug: string; stopId: string; lat: number; lon: number } | null;
+  /** CIV-6221: the agencies (slugs) whose times at this stop are all ones Atlas worked out; their rows' clock times read "about". */
+  estimatedAgencies?: ReadonlySet<string>;
   /** The map hover for the destination rows (CIV-918). */
   hoveredBranch?: HoveredBranch | null;
   setHoveredBranch?: (branch: HoveredBranch | null) => void;
@@ -116,6 +118,7 @@ export const StopCard: React.FC<StopCardProps> = ({
   day,
   nearbyConnections,
   liveStop,
+  estimatedAgencies,
   hoveredBranch,
   setHoveredBranch,
   extra,
@@ -216,6 +219,7 @@ export const StopCard: React.FC<StopCardProps> = ({
             onOpenRoute={openRoute}
             hoveredBranch={hoveredBranch}
             setHoveredBranch={setHoveredBranch}
+            estimatedTimes={!!route.agencySlug && !!estimatedAgencies?.has(route.agencySlug)}
           />
           ));
           return group.name

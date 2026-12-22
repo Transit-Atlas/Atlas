@@ -9,6 +9,21 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
  */
 /** The least room a hint box keeps from the page's edge, in px (CIV-6399). */
 const HINT_EDGE_GAP = 8;
+/** The space between the name and its box, in px (Tailwind's mt-1 and mb-1 below). */
+const HINT_NAME_GAP = 4;
+
+/** The edges the box must stay between: the page's, or those of a box around it that cuts off what sticks out (CIV-6221). */
+function visibleEdges(el: HTMLElement, page: { width: number; height: number }) {
+  const edges = { left: 0, right: page.width, top: 0, bottom: page.height };
+  const cutsOff = /auto|scroll|hidden|clip/;
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(p);
+    const box = p.getBoundingClientRect();
+    if (cutsOff.test(overflowX)) { edges.left = Math.max(edges.left, box.left); edges.right = Math.min(edges.right, box.right); }
+    if (cutsOff.test(overflowY)) { edges.top = Math.max(edges.top, box.top); edges.bottom = Math.min(edges.bottom, box.bottom); }
+  }
+  return { left: edges.left + HINT_EDGE_GAP, right: edges.right - HINT_EDGE_GAP, top: edges.top + HINT_EDGE_GAP, bottom: edges.bottom - HINT_EDGE_GAP };
+}
 
 export default function HintLabel({ hint, children, align = 'left' }: { hint: string; children: ReactNode; /** Which edge the box hangs from; right for a figure at a table's right side. */ align?: 'left' | 'right' }) {
   const id = useId();
@@ -18,24 +33,32 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
   const tip = useRef<HTMLSpanElement>(null);
   const [alignRight, setAlignRight] = useState(false);
   // CIV-6399: whichever edge it hangs from, the box is then nudged back inside the page: a right-aligned hint at a phone's left
-  // side (the Live agency page's Late column at 390px) opened 42px past the left edge, its text cut off.
+  // side (the Live agency page's Late column at 390px) opened 42px past the left edge, its text cut off. CIV-6221: and inside
+  // the map's card, which cuts off anything past its own edges.
   const [shift, setShift] = useState(0);
+  // CIV-6221: it opens above the name where the card has no room for it below.
+  const [above, setAbove] = useState(false);
   useLayoutEffect(() => {
-    if (!open || !tip.current) { setAlignRight(false); setShift(0); return; }
+    if (!open || !tip.current) { setAlignRight(false); setShift(0); setAbove(false); return; }
     const box = tip.current.parentElement?.closest('figure, section, main') ?? document.documentElement;
     const anchor = tip.current.parentElement!.getBoundingClientRect();
     setAlignRight(anchor.left + tip.current.offsetWidth > box.getBoundingClientRect().right);
   }, [open]);
   useLayoutEffect(() => {
     const el = tip.current;
-    const page = document.documentElement.clientWidth;
-    if (!open || !el || !page) return;
+    const { clientWidth: width, clientHeight: height } = document.documentElement;
+    if (!open || !el || !width) return;
     // Measured where it hangs on its own, without the last nudge.
     const before = el.style.transform;
     el.style.transform = '';
-    const { left, right } = el.getBoundingClientRect();
+    const { left, right, height: tall } = el.getBoundingClientRect();
     el.style.transform = before;
-    setShift(left < HINT_EDGE_GAP ? HINT_EDGE_GAP - left : right > page - HINT_EDGE_GAP ? Math.max(HINT_EDGE_GAP - left, page - HINT_EDGE_GAP - right) : 0);
+    const edges = visibleEdges(el, { width, height });
+    const name = el.parentElement!.getBoundingClientRect();
+    const roomAbove = name.top - edges.top;
+    const roomBelow = edges.bottom - name.bottom;
+    setAbove(roomBelow < tall + HINT_NAME_GAP && roomAbove > roomBelow);
+    setShift(left < edges.left ? edges.left - left : right > edges.right ? Math.max(edges.left - left, edges.right - right) : 0);
   }, [open, alignRight]);
   return (
     <span className="relative inline-block" onPointerEnter={e => { if (e.pointerType !== 'touch') setOpen(true); }} onPointerLeave={e => { if (e.pointerType !== 'touch') setOpen(false); }}>
@@ -51,7 +74,7 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
         {children}
       </button>
       {open && (
-        <span ref={tip} id={id} role="tooltip" style={shift ? { transform: `translateX(${shift}px)` } : undefined} className={`absolute ${align === 'right' || alignRight ? 'right-0' : 'left-0'} top-full z-20 mt-1 block w-56 max-w-[calc(100vw-2rem)] whitespace-normal break-words rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]`}>
+        <span ref={tip} id={id} role="tooltip" style={shift ? { transform: `translateX(${shift}px)` } : undefined} className={`absolute ${align === 'right' || alignRight ? 'right-0' : 'left-0'} ${above ? 'bottom-full mb-1' : 'top-full mt-1'} z-20 block w-56 max-w-[calc(100vw-2rem)] whitespace-normal break-words rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]`}>
           {hint}
         </span>
       )}
