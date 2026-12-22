@@ -12,6 +12,7 @@ import { useUsageDays } from './McpUsage';
 import { useEffect } from 'react';
 import { useFetchJson } from '../../hooks/useFetchJson';
 import { useMcpFiguresReadReport } from '../McpPageLayout';
+import PageLoadState from '../../components/ui/PageLoadState';
 
 const O = C.overview;
 const U = C.usage;
@@ -45,7 +46,7 @@ export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_C
   useEffect(() => { if (readAt) reportReadAt(readAt); }, [readAt, reportReadAt]);
   if (load.state === 'loading') return null; // The sections below say they're loading
   const data = load.data;
-  if (!data?.available || !Array.isArray(data.rows)) return <p className={PARAGRAPH}>{O.unavailable}</p>;
+  if (!data?.available || !Array.isArray(data.rows)) return <PageLoadState state="error" what="usage" failed={O.unavailable} onRetry={load.retry} />;
   const f = overviewFigures(data, include, days);
   const daily = overviewDaily(data, include, days);
   const sparkline = (key: 'questions' | 'calls') => ({ days: daily.map(d => ({ date: d.date, value: d[key] })), dayText: (d: SparkDay) => C.testers.linkUsage.day(shortDate(d.date) ?? d.date, d.value) });

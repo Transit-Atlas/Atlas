@@ -90,6 +90,8 @@ describe('the reviewer\'s brief', () => {
   it('carries every quote, every step and the whole item', () => {
     const r = newRecord(CIV_5554, BRANCH, AT);
     const brief = briefOf(r, '/x/CIV-5554.json', 1);
+    // CIV-6221: a check passed a hint box its card had cut off.
+    expect(brief).toContain('Open every hover or hint box too');
     for (const part of [...r.quotes.map(q => q.words), ...STEPS, CIV_5554.description]) expect(brief).toContain(part);
   });
 });

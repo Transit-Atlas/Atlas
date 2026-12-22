@@ -172,6 +172,8 @@ The script can miss words of his, so read the whole item below. Add any it misse
 
 ${record.steps.map((s, i) => `${i + 1}. ${s.step}`).join('\n')}
 
+Open every hover or hint box too, and check it can be read in full inside its card. One that is cut off is a FAIL.
+
 ## Fill in ${file}
 
 - Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy".
