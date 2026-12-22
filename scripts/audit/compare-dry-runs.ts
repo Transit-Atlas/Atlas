@@ -128,6 +128,13 @@ const STOP_EDGES_SUFFIX = '-stop-edges.json';
 // CIV-5556: the beta section colours' file and the combined stretches file (CIV-1092), compared by content and size.
 const SECTIONS_SUFFIX = '-sections.json';
 const STRETCHES_SUFFIX = '-stretches.json';
+/**
+ * CIV-6531: the report's names for those two files say what each holds. "Stretches files: 0 changed" was read as "no card
+ * Shared stretch row changed" (CIV-6520's dry run 50737197317), but the stretches file holds only the map's "Combine shared
+ * stretches" lines; card rows are in the route files and counted under 'card rows'.
+ */
+export const SECTIONS_FILES_LABEL = 'Section colour files (beta map, <slug>-sections.json)';
+export const STRETCHES_FILES_LABEL = 'Combined-stretch map files (<slug>-stretches.json; card Shared stretch rows are counted under card rows)';
 
 /** CIV-4437: the stop-edges file as published (shared/stopEdges.ts): stop id -> row key -> period -> [first, last, count]. */
 // CIV-5413: a row's entries are [first, last, count] per period, plus ownEdge (CIV-5390), an object of period edges.
@@ -448,9 +455,9 @@ export function compareSides(base: Side, change: Side, overlays?: { base: Overla
     append(diffs, diffStopEdges(slug, readJson<StopEdgesLike>(base.stopEdges.get(slug))!, readJson<StopEdgesLike>(change.stopEdges.get(slug))!));
   }
   // CIV-5556: the sections and stretches files: how many agencies' files changed, named, and their sizes.
-  for (const [label, b, c] of [['Sections files', base.sections, change.sections], ['Stretches files', base.stretches, change.stretches]] as const) notes.push(...fileChangeNotes(label, b, c));
+  for (const [label, b, c] of [[SECTIONS_FILES_LABEL, base.sections, change.sections], [STRETCHES_FILES_LABEL, base.stretches, change.stretches]] as const) notes.push(...fileChangeNotes(label, b, c));
   const sizes = [...sizeLines('Route files (the map download)', base.agencies, change.agencies), ...sizeLines('Stop-edges files (fetched when a stop card opens)', base.stopEdges, change.stopEdges),
-    ...sizeLines('Sections files', base.sections, change.sections), ...sizeLines('Stretches files', base.stretches, change.stretches)];
+    ...sizeLines(SECTIONS_FILES_LABEL, base.sections, change.sections), ...sizeLines(STRETCHES_FILES_LABEL, base.stretches, change.stretches)];
   append(diffs, diffTripsFiles(base.tripsSummary, change.tripsSummary));
   append(diffs, diffGate(base, change));
   if (base.settingsDir && change.settingsDir) {

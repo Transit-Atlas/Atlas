@@ -1,5 +1,6 @@
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../shared/config';
 import { headwayEvery } from '../../shared/headwayText';
+import type { HistoryReadingWay } from '../../shared/historyV2Reader';
 
 /** CIV-4791: route_history's two-date comparison: which schedule Atlas has for each date asked, and the change per part of the day. */
 
@@ -37,6 +38,8 @@ export interface DatedSchedule {
   today: boolean;
   /** v1: an older schedule saved only when the route's frequency changed (no v2 sidecar), so years between two of them carry the earlier figure. */
   v1: boolean;
+  /** How the figure was read (CIV-6036): a carried year only stands between two schedules read the same way. */
+  readingWay: HistoryReadingWay;
   /** minutes: the slowest regular wait (the figure the map's grade reads); trunk: the shared main stretch, only where stored and better. carriedFrom: the schedule a carried figure comes from. */
   cells: Partial<Record<PeriodKey, { text: string; minutes: number | null; trunk?: number | null; carriedFrom?: string; none: boolean; doubtful: boolean }>>;
 }
@@ -66,13 +69,19 @@ function carriedYear(year: number, all: DatedSchedule[]): DatedSchedule | null {
   const before = kept.filter(x => x.year < year), after = kept.filter(x => x.year > year);
   if (!before.length || !after.length) return null;
   const last = (xs: DatedSchedule[]) => [...xs].sort((a, b) => msOf(b) - msOf(a))[0];
-  if (!last(before).v1 || ![...after].sort((a, b) => msOf(a) - msOf(b))[0].v1) return null;
+  const latestBefore = last(before), earliestAfter = [...after].sort((a, b) => msOf(a) - msOf(b))[0];
+  if (!latestBefore.v1 || !earliestAfter.v1) return null;
+  // Both neighbours must have been read the same way (CIV-6036): across a single-to-re-read boundary the carried
+  // figures would read as the grade though the two schedules are never compared, and each part of the day below
+  // only carries from schedules read that same way as the latest earlier one.
+  if (latestBefore.readingWay !== earliestAfter.readingWay) return null;
+  const sameWayBefore = before.filter(x => x.readingWay === latestBefore.readingWay);
   const cells: DatedSchedule['cells'] = {};
   for (const k of PERIOD_KEYS) {
-    const src = [...before].sort((a, b) => msOf(b) - msOf(a)).find(x => x.cells[k]);
+    const src = [...sameWayBefore].sort((a, b) => msOf(b) - msOf(a)).find(x => x.cells[k]);
     if (src) cells[k] = { ...src.cells[k]!, carriedFrom: src.label };
   }
-  return { label: `${year} (no schedule kept)`, date: null, year, month: null, today: false, v1: true, cells };
+  return { label: `${year} (no schedule kept)`, date: null, year, month: null, today: false, v1: true, readingWay: latestBefore.readingWay, cells };
 }
 
 function carriedSide(asked: Exclude<AskedDate, { kind: 'now' }>, s: DatedSchedule, keysHeld: PeriodKey[]): PickedSide {
