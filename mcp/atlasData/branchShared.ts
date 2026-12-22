@@ -1,7 +1,7 @@
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { PERIOD_MINUTES } from '../../shared/rules/periods';
 import { cardGroupLines } from '../../shared/routeCardRows';
-import { sharedStopIdsForBranches } from '../../shared/routeCardTrunk';
+import { stopIdsEveryBranchServes } from '../../shared/routeCardTrunk';
 import { mainStretch } from '../../shared/routeReadingFields';
 import { feedPlaceName } from '../../shared/nameCase';
 import { cardModelFor, type CardDirectionContext } from './cardLines';
@@ -33,7 +33,7 @@ export interface BranchSharedSource {
  * day, each direction of the route card that has a shared stretch and two or more branches gives the stretch's first and last
  * stop, its combined frequency and each branch's own, with no stop named by the user. The branch figures are the card's own
  * lines (cardGroupLines, the one reading route_frequency's cardLines and Live use), the shared stretch's stops the ones every
- * branch serves (sharedStopIdsForBranches, as the hourly columns' sharedStretch), and the combined figure the card's Shared stretch line, else the one
+ * branch serves (stopIdsEveryBranchServes, as the hourly columns' sharedStretch), and the combined figure the card's Shared stretch line, else the one
  * stop-combining rule combined_frequency and stop_frequency use (combinedReading), at the stretch's own reference stop
  * (the one the card and the map read, else the middle of the stretch), only where the card shows no Shared stretch line.
  */
@@ -47,7 +47,7 @@ export async function branchSharedFor(r: Pick<RouteRows, 'rows'>, period: TimePe
   for (const [gi, g] of model.groups.entries()) {
     const features = g.rows.map(row => row.feature as ShapeProperties);
     if (features.length < 2 || !window) continue;
-    const ids = sharedStopIdsForBranches(features);
+    const ids = stopIdsEveryBranchServes(features);
     const from = ids.length ? src.nameOf(ids[0]) : null, to = ids.length ? src.nameOf(ids[ids.length - 1]) : null;
     if (!from || !to || from === to) continue;
     const lines = cardGroupLines(g, gi, model.limitedWord, false);
@@ -68,7 +68,7 @@ export async function branchSharedFor(r: Pick<RouteRows, 'rows'>, period: TimePe
 
 /**
  * #1679: each direction's card Shared stretch line in a part of the day, with the stops the stretch covers (every branch
- * serves them, sharedStopIdsForBranches) and the line's own value, so combined_frequency can say when its reading of a
+ * serves them, stopIdsEveryBranchServes) and the line's own value, so combined_frequency can say when its reading of a
  * stretch differs from the card's. Only directions whose card shows a Shared stretch line.
  */
 export function cardSharedStretches(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext): Array<{ stopIds: ReadonlySet<string>; every: string; unevenRange?: { low: number; high: number } }> {
@@ -80,6 +80,6 @@ export function cardSharedStretches(r: Pick<RouteRows, 'rows'>, period: TimePeri
     const shared = cardGroupLines(g, gi, model.limitedWord, false).find(l => l.shared);
     // CIV-5368: an uneven stretch's range (its Shared stretch line reads "about 3–5 min"), so combined_frequency gives the same.
     const uneven = g.shared?.unevenLow != null ? { low: g.shared.unevenLow, high: g.shared.headway } : null;
-    return shared ? [{ stopIds: new Set(sharedStopIdsForBranches(features)), every: shared.value, ...(uneven ? { unevenRange: uneven } : {}) }] : [];
+    return shared ? [{ stopIds: new Set(stopIdsEveryBranchServes(features)), every: shared.value, ...(uneven ? { unevenRange: uneven } : {}) }] : [];
   });
 }
