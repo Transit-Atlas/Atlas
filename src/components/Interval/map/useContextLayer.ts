@@ -93,7 +93,7 @@ export function useContextLayer(
       return layers.length ? map.queryRenderedFeatures(point, { layers })[0] : undefined;
     };
     const routeAt = (point: { x: number; y: number }) => {
-      const layers = ['stops-layer', 'overview-routes-hit-layer', 'routes-hit-layer', 'local-routes-hit-layer'].filter(id => map.getLayer(id));
+      const layers = ['stops-layer', 'overview-routes-hit-layer', 'routes-hit-layer', 'local-routes-hit-layer', 'history-routes-hit-layer'].filter(id => map.getLayer(id));
       return layers.length > 0 && map.queryRenderedFeatures([[point.x - 12, point.y - 12], [point.x + 12, point.y + 12]], { layers }).length > 0;
     };
     const finePointer = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches;
