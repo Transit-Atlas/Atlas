@@ -31,7 +31,7 @@ describe('a running direction stays on the route card', () => {
   it('Comox Valley 14: two ways with only a few trips each are both listed, and only where they run', () => {
     const directions = comox14 as unknown as ShapeProperties[];
     const card = (period: PeriodKey) => buildRouteCardModel({
-      directions, routeShortName: '14', routeLongName: null, directionGroups: buildDirectionGroups({ directions, routeShortName: '14', routeLongName: null }, period),
+      directions, routeShortName: '14', routeLongName: null, directionGroups: buildDirectionGroups({ directions }, period),
       period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
     }).groups.flatMap(g => g.rows.map(r => plain(`${r.label}: ${r.display(null).limitedLabel}`)));
     expect(card('midday')).toEqual(['to Downtown: 2 trips from 9–10 AM and 11 AM–12 PM', 'to Union Bay: 1 trip from 10–11 AM']);
