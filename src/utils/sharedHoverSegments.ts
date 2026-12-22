@@ -15,8 +15,9 @@ function runsAlong(piece: number[][], other: Branch, from: string, to: string): 
   if (a < 0 || b <= a) return false;
   const line = clipLinestring(other.coords, other.p.stopPositions[a], other.p.stopPositions[b]);
   if (!line) return false;
-  return [0.25, 0.5, 0.75].every(t => {
-    const point = clipLinestring(piece, 0, t)?.at(-1);
+  // Its quarter points: near the ends the two always meet at the stops.
+  return [1, 2, 3].every(quarter => {
+    const point = clipLinestring(piece, 0, quarter / 4)?.at(-1);
     if (!point) return false;
     const at = { lat: point[1], lon: point[0] };
     return line.some((c, i) => i > 0 && projectOntoSegment(at, line[i - 1], c).offM <= SAME_STREET_M);

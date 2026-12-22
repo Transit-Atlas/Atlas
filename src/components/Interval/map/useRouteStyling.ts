@@ -430,7 +430,7 @@ type RoutePaintInput = Pick<RouteStylingInput,
  * clickable (hit layer still covers them) so the network context stays readable and you can click another line to
  * switch — not a near-invisible ghost layer.
  */
-function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: RoutePaintInput) {
+export function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: RoutePaintInput) {
   const {
     historyOverlay, focusAgencySlugs, focusRoutes, selectedRoute, hoveredSearchRoute, onDemandFocus, hoveredBranch,
     selectedStop, routesForStop, colorMode, fadeState, fadeMatch, gateHeadwayExpr,
@@ -477,6 +477,12 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
         'case', routeMatch, 0.4, DIM_OPACITY,
       ]);
       setRouteLayerWidth(map, hoveredCoreRowWidth(routeMatch));
+      // CIV-6814: the picked route's own top layer and section colours fade too, or a street only one branch uses stayed lit.
+      // A row that names no shared stops draws no highlight, so the route keeps its strength.
+      if ((hoveredBranch.sharedStopIds?.length ?? 0) >= 2) {
+        if (map.getLayer('route-segments-layer')) map.setPaintProperty('route-segments-layer', 'line-opacity', hoveredRowOverlayOpacity(false, routeMatch) as any);
+        setSelectedRouteOpacity(map, 0.25);
+      }
     } else if (hoveredBranch) {
       // #1064, CIV-5558, CIV-5564: the hovered row's own line, or the line its trips ride (hoveredLineMatch).
       const branchMatch: any = ['all', routeMatch, ...hoveredLineMatch(hoveredBranch)];
