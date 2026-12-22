@@ -14,6 +14,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Colour-vision-friendly line widths stay after you close a route**: frequent routes went back to the regular widths once a route was picked and let go, or the empty map was clicked.
 - **Service dates at the edge of a schedule's date range count across the November clock change**: a date exactly 90 days away came out an hour too far and was left out.
 - **Clicking a stop shared by several agencies no longer shows an unrelated stop**: when zoomed out, another agency's stop with the same ID as one of the clicked stops appeared too.
+- **The MCP answers a top 30 (up to 100) of agencies in one ranking**: it stopped at 20, so longer lists were pieced together from several rankings and lost tied agencies; ties are now given whole.
+- **An on-demand zone that is ending always comes with its hours in the MCP**: Edmonton's Glenora West was named with its last day, but its hours were cut from the long list.
 - **The MCP names every route that runs only a few trips in part of the day**: it counted them all but named only the first 10 (10 of the TTC's 13 on weekday evenings), so an answer couldn't list the rest.
 - **MCP answers use about 13% less text**: every answer was sent with layout spaces an assistant had to read; the figures and words are the same.
 - **One agency's not-yet-started timetable no longer stops the map's daily update**: an agency whose new timetable starts later keeps its current one, and every other agency updates.
