@@ -130,7 +130,13 @@ export function routeRuns(
       // CIV-4165 (Ryan, 2026-12-07, picked 1): the first bus is the first full-route bus at its first stop, so a reference stop's
       // earlier departure (a short trip) no longer moves it; data without the full-route field keeps the earlier of the two.
       const fullRead = boardings === 'full' && listRows.every(p => p.fullTripFirst !== undefined);
-      first = start == null ? undefined : first != null && !fullRead ? Math.min(start, first) : start;
+      // CIV-6737 (Atlas-Internal#2013): where only some rows have the field, a reference stop's earlier departure is a trip no
+      // row's first bus counts, seen partway along: its start is given, never the time it passes (Union City 8 read 7:48 AM for
+      // its 7:31 AM trip).
+      const allStarts = listRows.map(p => boardingFirst(p, 'all'));
+      const seenEarlier = first != null && start != null && !fullRead && first < start ? first : null;
+      const itsStart = seenEarlier != null && allStarts.every(t => t != null) ? Math.min(...(allStarts as number[])) : null;
+      first = start == null ? undefined : seenEarlier != null ? Math.min(seenEarlier, itsStart ?? seenEarlier) : start;
       // The bar starts at the first boarding: the hours before the reference stops' first hour are service on the way
       // there, not a break.
       const lo = first != null ? Math.floor(first / 60) : undefined;
