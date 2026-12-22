@@ -441,24 +441,6 @@ function dropUnservedRows(routeMap: RouteMap, period: TimePeriod): void {
 }
 
 /** Every route that serves the stop (or its siblings) in the day and period, with one branch per direction and destination. */
-/**
- * CIV-1052, CIV-5730: each route's routePeriodBits across a stop and its siblings (undefined where a point has none), the
- * buildStopRoutes input that lists a route with trips here but no number. The app's stop card and the MCP both read it here.
- */
-export function stopRoutePeriodBits(points: ReadonlyArray<{ routeIds?: unknown; routePeriodBits?: unknown }>): Map<string, Array<number | undefined>> {
-  const byRoute = new Map<string, Array<number | undefined>>();
-  for (const p of points) {
-    const rids: string[] = Array.isArray(p.routeIds) ? p.routeIds.map(String) : [];
-    const bits: unknown[] | undefined = Array.isArray(p.routePeriodBits) ? p.routePeriodBits : undefined;
-    rids.forEach((rid, i) => {
-      const list = byRoute.get(rid) ?? [];
-      list.push(typeof bits?.[i] === 'number' ? bits[i] as number : undefined);
-      byRoute.set(rid, list);
-    });
-  }
-  return byRoute;
-}
-
 export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePeriodBitsByAgency, layers, day, period, branchReadings = BRANCH_READINGS_ENABLED }: {
   siblingIdsByAgency: Record<string, Set<string>>;
   routesByAgency: Record<string, Set<string>>;
@@ -789,6 +771,7 @@ export function stopCardAgencies(
 
 // CIV-5414: the edge words moved to stopEdgeWords.ts; these stay importable from here.
 export { rowOwnEdgeText, stopOwnEdgeText } from './stopEdgeWords';
+export { stopRoutePeriodBits } from './stopRoutePeriods';
 
 /**
  * CIV-5405: the stand-in until / from goes only beside a row the card gives a figure (rowTrips' value), never after "Irregular" or a
