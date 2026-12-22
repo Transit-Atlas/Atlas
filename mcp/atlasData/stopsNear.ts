@@ -15,7 +15,7 @@ import { branchNamesStop } from '../../shared/format';
 import { attachStopEdges, stopTimesEstimated } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
-import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
+import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
 import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
@@ -248,6 +248,31 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
   return { ...matched, ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : overlap ? { matchedAs: `No stop name matches every part of that place; the closest-matching stops are used: ${matched.matchedStops.join('; ')}.` } : {}), within: metres, withinNote: MCP_ANSWER_NOTES.within, ...(day === 'Weekday' ? { weekdayServiceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) } : { serviceNote: MCP_ANSWER_NOTES.serviceWholeRoute(day) }), routesTotal: routes.length, routesShown: routes.length, routesNote: MCP_ANSWER_NOTES.routesNearTotals(routes.length, routes.length, metres), routes };
 }
 
+/** CIV-6057 (Atlas-Internal#1616): names that differ only by letter case ("McCaul", "Mccaul") are one stop written two
+ *  ways. stopNameCaseKey folds case and spaces; it compares typed text with a name. */
+export const stopNameCaseKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+/** CIV-6368: the key that reads case twins as one stop, but only where they stand together: every stop of each spelling
+ *  within CASE_TWIN_MAX_APART_M of a stop of every other spelling. Twins farther apart (other corners, other streets: 47
+ *  pairs across 104 agencies) stay separate names, so each can still be picked. Other names keep their own text. */
+export function caseTwinKeyOf(stops: readonly { name: string; lat: number; lon: number }[]): (name: string) => string {
+  const byName = new Map<string, { lat: number; lon: number }[]>();
+  for (const s of stops) { const list = byName.get(s.name); if (list) list.push(s); else byName.set(s.name, [s]); }
+  const spellings = new Map<string, string[]>();
+  for (const name of byName.keys()) { const k = stopNameCaseKey(name); const list = spellings.get(k); if (list) list.push(name); else spellings.set(k, [name]); }
+  const together = new Set<string>();
+  for (const [k, names] of spellings) {
+    if (names.length < 2) continue;
+    const near = (a: string, b: string) => byName.get(a)!.every(x => byName.get(b)!.some(y => metresBetween(x, y) <= CASE_TWIN_MAX_APART_M));
+    if (names.every(a => names.every(b => a === b || near(a, b)))) together.add(k);
+  }
+  return (name: string) => { const k = stopNameCaseKey(name); return together.has(k) ? k : name; };
+}
+/** A name list that keeps the first spelling of each stop, by keyOf (caseTwinKeyOf). */
+export const withoutCaseTwins = (names: readonly string[], keyOf: (name: string) => string): string[] => {
+  const seen = new Set<string>();
+  return names.filter(n => { const k = keyOf(n); if (seen.has(k)) return false; seen.add(k); return true; });
+};
+
 /**
  * CIV-5278 (Atlas-Internal#1637): a stop match narrowed to a route asked for. Where the matched stop (or the names to choose
  * from, with the other names alike) has exactly one name the route stops at, that name's stops; else the match unchanged.
@@ -261,16 +286,19 @@ export async function matchForRoute(agency: CatalogAgency, m: Awaited<ReturnType
   const candidates = m.matched === null ? m.choices : (m.alsoNamed ?? []);
   if (!candidates.length) return m;
   const stops = await stopsOf(agency);
-  const served = candidates.filter(n => serves(stops.filter(s => s.name === n)));
+  const keyOf = caseTwinKeyOf(stops);
+  // CIV-6057: a name to choose from keeps one spelling, so the route's stops are found by the twin key, twins included.
+  const served = candidates.filter(n => serves(stops.filter(s => keyOf(s.name) === keyOf(n))));
   // None of the names to choose from is the route's: say so with its closest stops, instead of asking which (TTC 501 at
   // Queen and Yonge, where its stops are on Richmond and Adelaide).
   if (!served.length && m.matched === null) {
-    const at = stops.filter(s => m.choices.includes(s.name));
+    const choiceKeys = new Set(m.choices.map(keyOf));
+    const at = stops.filter(s => choiceKeys.has(keyOf(s.name)));
     return { ...m, routeNotHere: { route: r.name, nearest: await routeStopsNearest(agency, r.name, at) } };
   }
   if (served.length !== 1) return m;
   const others = [...(m.matched === null ? [] : [m.matched]), ...candidates].filter(n => n !== served[0]);
-  return { matched: served[0], at: stops.filter(s => s.name === served[0]), ...(others.length ? alsoNamedOf(others) : {}) };
+  return { matched: served[0], at: stops.filter(s => keyOf(s.name) === keyOf(served[0])), ...(others.length ? alsoNamedOf(withoutCaseTwins(others, keyOf)) : {}) };
 }
 
 /**
@@ -352,6 +380,7 @@ export async function matchStopPlace(agency: CatalogAgency, place: string): Prom
 
 async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{ matched: string; at: McpStop[]; alsoNamed?: string[]; alsoNamedMore?: number } | { matched: null; choices: string[]; more?: number }> {
   const stops = await stopsOf(agency);
+  const keyOf = caseTwinKeyOf(stops);
   const parts = placeParts(place);
   let seeds = stopsNamed(stops, parts);
   if (!seeds.length) seeds = cornerSeeds(stops, parts)?.stops ?? [];
@@ -360,32 +389,43 @@ async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{
   // #2231 (CIV-4369): a name typed as listed picks that stop, even where the folded text matches two names (SEPTA's "69th
   // St Transit Center" and "69th Street Transit Center" both fold to "69th street transit center"). Folded text
   // decides only when the typed name isn't one listed.
-  const typed = place.trim().replace(/\s+/g, ' ').toLowerCase();
-  const listed = names.filter(n => n.trim().replace(/\s+/g, ' ').toLowerCase() === typed);
+  const typed = stopNameCaseKey(place);
+  const listed = names.filter(n => stopNameCaseKey(n) === typed);
   const exact = listed.length === 1 ? listed : names.filter(n => stopMatchText(n) === stopMatchText(place));
   // #1616: names that differ only by letter case ("Dundas St West at McCaul St", "... Mccaul St") are one stop written two
   // ways, read together; the name as typed leads where it is one of them.
-  const caseOnly = exact.length > 1 && new Set(exact.map(n => n.trim().replace(/\s+/g, ' ').toLowerCase())).size === 1;
+  const caseOnly = exact.length > 1 && new Set(exact.map(keyOf)).size === 1;
   if (caseOnly) {
     const lead = exact.find(n => n.trim().replace(/\s+/g, ' ') === place.trim().replace(/\s+/g, ' ')) ?? exact[0];
-    const others = names.filter(n => !exact.includes(n));
+    const others = withoutCaseTwins(names.filter(n => !exact.includes(n)), keyOf);
     return { matched: lead, at: seeds.filter(s => exact.includes(s.name)), ...(others.length ? alsoNamedOf(others) : {}) };
+  }
+  // CIV-6368: case twins that stand apart are two stops: the spelling typed picks its own; otherwise both are offered.
+  if (exact.length > 1 && new Set(exact.map(stopNameCaseKey)).size === 1) {
+    const typedAs = exact.find(n => n.trim().replace(/\s+/g, ' ') === place.trim().replace(/\s+/g, ' '));
+    if (!typedAs) { const exactCut = cutList(exact, STOP_CHOICES_SHOWN); return { matched: null, choices: exactCut.rows, more: exactCut.leftOut }; }
+    const others = names.filter(n => n !== typedAs);
+    return { matched: typedAs, at: seeds.filter(s => s.name === typedAs), ...(others.length ? alsoNamedOf(others) : {}) };
   }
   // CIV-5278 (Atlas-Internal#1637): a name typed without its side ("Spadina Ave at College St") is every side of it ("...
   // North Side", "... South Side"), read together as one stop, as a station's platforms are.
   const sides = exact.length ? [] : names.filter(n => stopMatchText(withoutSide(n)) === stopMatchText(place));
-  if (sides.length > 1) return { matched: withoutSide(sides[0]), at: seeds.filter(s => sides.includes(s.name)), ...(names.length > sides.length ? alsoNamedOf(names.filter(n => !sides.includes(n))) : {}) };
+  if (sides.length > 1) return { matched: withoutSide(sides[0]), at: seeds.filter(s => sides.includes(s.name)), ...(names.length > sides.length ? alsoNamedOf(withoutCaseTwins(names.filter(n => !sides.includes(n)), keyOf)) : {}) };
   if (names.length > 1 && exact.length !== 1) {
     const station = oneStationName(seeds, names);
     if (station) return { matched: station, at: seeds };
     const bays = bayGroupNamed(seeds, names, place);
-    if (bays) return { matched: bays.name, at: bays.at, ...(names.length > bays.names.length ? alsoNamedOf(names.filter(n => !bays.names.includes(n))) : {}) };
-    const choiceCut = cutList(names, STOP_CHOICES_SHOWN);
+    if (bays) return { matched: bays.name, at: bays.at, ...(names.length > bays.names.length ? alsoNamedOf(withoutCaseTwins(names.filter(n => !bays.names.includes(n)), keyOf)) : {}) };
+    // CIV-6057: names that differ only by letter case are one stop (where they stand together, CIV-6368), so the choices
+    // list one entry for it; where that leaves a single stop, it is the match (both spellings' stops read together).
+    const choices = withoutCaseTwins(names, keyOf);
+    if (choices.length === 1) return { matched: choices[0], at: seeds.filter(s => keyOf(s.name) === keyOf(choices[0])) };
+    const choiceCut = cutList(choices, STOP_CHOICES_SHOWN);
     return { matched: null, choices: choiceCut.rows, more: choiceCut.leftOut };
   }
   const name = names.length === 1 ? names[0] : exact[0];
   // #2326: other stops whose names also hold every word typed are listed, so the answer can name them or ask which is meant.
-  const others = names.filter(n => n !== name);
+  const others = withoutCaseTwins(names.filter(n => n !== name), keyOf);
   return { matched: name, at: seeds.filter(s => s.name === name), ...(others.length ? alsoNamedOf(others) : {}) };
 }
 

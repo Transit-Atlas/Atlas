@@ -12,6 +12,7 @@ import { buildStopRoutes, stopCardAgencies, stopRoutePeriodBits } from '../../..
 import { buildRouteFacts, type RouteLabel } from '../../../../shared/routeFacts';
 import { attachStopEdges, stopTimesEstimated, type AgencyStopEdges } from '../../../../shared/stopEdges';
 import { fetchAgencyStopEdges } from '../../../lib/agencyGeo';
+import type { NearbyConnection, StopRoute } from '../panels/StopCard';
 
 /** The picked stop's card data: the stop with its hub siblings, its route rows, agency filter list and nearby connections. */
 export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, period, agencies, stopAgencyFilter }: {
@@ -241,4 +242,22 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
   }, [currentStop, nonCorridorLayers, currentDay, period, stopRoutes]);
 
   return { currentStop, stopRoutes, stopAgencies, filteredStopRoutes, nearbyConnections, estimatedAgencies };
+}
+
+/**
+ * The stop card's props drawn from this hook's data, one build for every page that shows the card (the main map and
+ * Studio's Live, CIV-6285): its route rows, agencies, nearby routes, whose times Atlas worked out, and Live's link for the stop.
+ */
+export function stopCardDataProps(d: ReturnType<typeof useStopCardData>) {
+  const s = d.currentStop;
+  return {
+    stopAgencies: d.stopAgencies,
+    filteredStopRoutes: d.filteredStopRoutes as StopRoute[],
+    stopRoutes: d.stopRoutes as StopRoute[],
+    nearbyConnections: d.nearbyConnections as NearbyConnection[],
+    estimatedAgencies: d.estimatedAgencies,
+    liveStop: FEATURES.live && s?.agencySlug && s.stopId
+      ? { slug: s.agencySlug as string, stopId: s.stopId as string, lat: s.lat as number, lon: s.lon as number }
+      : null,
+  };
 }

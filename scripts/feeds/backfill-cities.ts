@@ -6,8 +6,10 @@
  * CIV-5354: cities are ranked by the agency's stops inside each city's official boundary (pipeline/cityBoundaries.ts,
  * US and Canada), with a 5% floor; elsewhere the nearest-gazetteer count, else the list the agency already has
  * (citiesForAgency). Without --write it is a dry run: it prints each agency whose list or first city would change.
+ * CIV-6414: --missing touches only agencies with no list yet; the write refresh runs it (refresh-feeds.yml), so a new
+ * agency gets its list from the first refresh that publishes its stops, and existing lists only change by hand.
  *
- *   npx tsx scripts/feeds/backfill-cities.ts [--write] [slug ...]
+ *   npx tsx scripts/feeds/backfill-cities.ts [--write] [--missing] [slug ...]
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -18,7 +20,8 @@ import { R2_PUBLIC_URL } from '../../shared/config';
 const root = resolve(import.meta.dirname, '..', '..');
 const sourceDir = resolve(root, 'config/agencies');
 const write = process.argv.includes('--write');
-const onlySlugs = process.argv.slice(2).filter(a => a !== '--write');
+const missingOnly = process.argv.includes('--missing');
+const onlySlugs = process.argv.slice(2).filter(a => a !== '--write' && a !== '--missing');
 
 const files = readdirSync(sourceDir)
   .filter(name => name.endsWith('.json'))
@@ -35,6 +38,7 @@ for (const file of files) {
   const path = resolve(sourceDir, file);
   const agency = JSON.parse(readFileSync(path, 'utf8'));
   if (onlySlugs.length > 0 && !onlySlugs.includes(agency.slug)) continue;
+  if (missingOnly && Array.isArray(agency.cities) && agency.cities.length > 0) continue;
 
   const stopsUrl = `${R2_PUBLIC_URL}/atlas/${agency.slug}-stops.json`;
   try {

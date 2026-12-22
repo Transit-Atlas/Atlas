@@ -20,13 +20,18 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-107/latest.zip",
   "lastFeedExpiry": "20270101",
   "lastFeedVersion": "UTC: 29-Jun-2026 16:59",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "Big Bear Lake, California",
+    "Lake Arrowhead, California",
+    "Big Bear City, California",
+    "Crestline, California",
+    "San Bernardino, California",
+    "Running Springs, California",
     "Yucaipa, California",
-    "Highland, California",
-    "San Bernardino, California"
+    "Highland, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -53,13 +58,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "3b44550e3bbf843c",
+  "lastServiceWeek": "b2f79d7e004429ae",
   "feedObtainedAt": "20260629",
   "lastFeedStart": "20260629",
   "lastTimetableKey": "612ef2cebc272b0a",
@@ -69,5 +74,8 @@
     "attribution": "none",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "edc643144647e419"
+  "lastProcessConfigKey": "edc643144647e419",
+  "lastRawArchiveKey": "20270101-a6205f72f612da62",
+  "lastFeedContentKey": "4045381d38a1ba63",
+  "historyWaiting": "holiday"
 }

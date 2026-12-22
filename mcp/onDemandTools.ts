@@ -79,10 +79,11 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
   const out = {
     zone: areaName ?? z.serviceName ?? null,
     service: z.serviceName ?? null,
+    // #2344 (CIV-4973): a zone with a known last day says the date, not just that it ends "after its last day".
+    // CIV-6644 (#1837): ahead of its hours and hours note, so an older "expected to end" note never reads in its place.
+    ...(z.lastDay ? { lastDay: z.lastDay, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.lastDay) } : {}),
     serviceHours: hours.length ? hours : z.serviceHours ?? null,
     ...(z.hoursNote ? { hoursNote: z.hoursNote, ...holidayHoursNote(z.hoursNote) } : {}),
-    // #2344 (CIV-4973): a zone with a known last day says the date, not just that it ends "after its last day".
-    ...(z.lastDay ? { lastDay: z.lastDay, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.lastDay) } : {}),
     ...(!hours.length && !z.serviceHours && !z.hoursNote ? { noHours: NO_HOURS } : {}),
     pickup: onDemandPickupSentence(service, areaName),
     tripRules: z.tripRules ?? null,
@@ -106,6 +107,15 @@ function withoutSharedNote(entries: ReadonlyArray<Record<string, unknown>>, note
 }
 
 /**
+ * CIV-6644 (#1837): the zones with a known last day, named first in a list answer, so a date nested deep in a long list
+ * (Edmonton's Glenora East, 17 groups down) is carried.
+ */
+function zonesEnding(entries: ReadonlyArray<Record<string, unknown>>) {
+  const ending = entries.filter(e => typeof e.lastDay === 'string').map(e => ({ ...('zones' in e ? { zones: e.zones } : { zone: e.zone }), lastDay: e.lastDay as string }));
+  return ending.length ? { zonesEnding: ending } : {};
+}
+
+/**
  * #2247 (CIV-4385): zones with the same service, hours and rules listed once with all their names (Edmonton's ~100 zones),
  * at most ON_DEMAND_ZONES_MAX entries; the rest are counted and asked for by place.
  */
@@ -122,7 +132,7 @@ export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
   const left = entries.reduce((n, e) => n + named(e), 0) - cut.rows.reduce((n, e) => n + named(e), 0);
   const note = sharedHoursNote(entries);
   return {
-    zoneCount: list.length, ...(note ? { hoursNote: note, ...holidayHoursNote(note) } : {}), zones: withoutSharedNote(cut.rows, note),
+    zoneCount: list.length, ...zonesEnding(entries), ...(note ? { hoursNote: note, ...holidayHoursNote(note) } : {}), zones: withoutSharedNote(cut.rows, note),
     ...(left ? { more: `${left} more zones not listed here; ask with a place to get the zones there.` } : {}),
   };
 }
@@ -274,6 +284,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     return {
       ...base, place, ...matchedStopsOf(seeds), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
       ...(nearCut.truncated ? { more: `${nearCut.leftOut} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
+      ...zonesEnding(nearCut.rows.map(({ f }) => zoneText(service, areaName(f)))),
       ...(nearNote ? { hoursNote: nearNote, ...holidayHoursNote(nearNote) } : {}),
       zones: withoutSharedNote(nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })), nearNote),
       ...(near.length ? {} : { note: MCP_ANSWER_NOTES.noZoneNear(name, within) }),

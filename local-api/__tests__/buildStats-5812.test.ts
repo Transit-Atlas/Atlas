@@ -64,7 +64,13 @@ describe('build stats (CIV-5812)', () => {
     const row = (tool: string, day: string) => first.days.find(d => d.tool === tool && d.day === day);
     expect(row('Claude', '2026-12-10')).toMatchObject({ chat: 'data', tokens: { input: 4, cacheRead: 200, cacheWrite: 100, output: 16 } });
     expect(row('Claude', '2026-12-11')?.tokens.output).toBe(8);
-    expect(row('Gemini', '2026-12-13')?.tokens).toEqual({ input: 10, cacheRead: 5, cacheWrite: 0, output: 3 });
+    // The Gemini transcript names no Atlas MCP call and holds no folder, so its tokens are left out as unplaced, as is the
+    // other project's Claude answer.
+    expect(row('Gemini', '2026-12-13')).toBeUndefined();
+    expect(first.unplaced).toEqual([
+      { tool: 'Claude', tokens: { input: 2, cacheRead: 100, cacheWrite: 50, output: 8 } },
+      { tool: 'Gemini', tokens: { input: 10, cacheRead: 5, cacheWrite: 0, output: 3 } },
+    ]);
     expect(first.days.filter(d => d.tool === 'Claude')).toHaveLength(2);
     // Counts only: no log text reaches the saved file or the answer.
     expect(readFileSync(ledger, 'utf8')).not.toContain('secret');
@@ -77,9 +83,8 @@ describe('build stats (CIV-5812)', () => {
     expect(later.days.find(d => d.tool === 'Claude' && d.day === '2026-12-10')?.tokens.output).toBe(16);
     // Its work counts stay too.
     expect(later.work?.find(w => w.day === '2026-12-10')).toMatchObject({ yourMinutes: 8, aiMinutes: 10, messages: 2 });
-    // Dec 10: Ryan's 8-minute stretch and 2 messages, the chat's 10 busy minutes; lone answers on Dec 11 and 13 add none.
+    // Dec 10: Ryan's 8-minute stretch and 2 messages, the chat's 10 busy minutes; a lone answer on Dec 11 adds none.
     expect(first.work).toEqual([
-      { day: '2026-12-13', yourMinutes: 0, aiMinutes: 0, messages: 0, commits: 0 },
       { day: '2026-12-11', yourMinutes: 0, aiMinutes: 0, messages: 0, commits: 0 },
       { day: '2026-12-10', yourMinutes: 8, aiMinutes: 10, messages: 2, commits: 2 },
       { day: '2026-11-01', yourMinutes: null, aiMinutes: null, messages: null, commits: 1 },

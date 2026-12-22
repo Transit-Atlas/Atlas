@@ -17,6 +17,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
+import { historyKeepsAgency } from './historyKeepsAgency.js';
 import { config } from 'dotenv';
 import { r2ListArchive, r2Get, r2Put } from './r2.js';
 import { mergeAliasedRoutes, foldDirectionTripDurations, aliasesFromDirectionSplits, withGeneratedAliases, projectArchiveByDay, projectSidecarByDay, worseArchiveChange, worseSidecarEntry, type HistoryRouteAliases } from './historyIdentity.js';
@@ -35,7 +36,6 @@ import { artifactDirectionSplits, loadAllCurrentHeadways } from './historyBuildC
 import { applyRouteIdentitySplits } from './historyBuildIdentitySplit.js';
 import { buildHistoryData, type HistoryRegistryEntry } from './historyBuildAgencies.js';
 import { readHistoryHiddenFigures } from './historyHiddenFigures.js';
-import { agencyShows } from '../shared/agencyShows.js';
 
 config({ path: resolve('.env.local') });
 
@@ -123,7 +123,8 @@ async function main() {
     for (const key of Object.keys(routes)) archiveRoutes[slug][key] ??= [];
   }
   // CIV-4187: an agency whose setting says nowhere for History is left out (every agency says public today, hidden ones included).
-  for (const slug of Object.keys(archiveRoutes)) if (!agencyShows(slug, 'history', 'public')) delete archiveRoutes[slug];
+  // CIV-6404: so is one not in the agency index, which is built from config (southportlandme, removed as a duplicate, kept publishing from its sidecar).
+  for (const slug of Object.keys(archiveRoutes)) if (!historyKeepsAgency(slug, s => registryBySlug.has(s))) delete archiveRoutes[slug];
   // 3. Load current headways from the public Atlas artifact. This keeps the
   // history endpoint aligned with the current map after route redesigns or
   // refreshes, rather than trusting the archive diff baseline. Loaded before the

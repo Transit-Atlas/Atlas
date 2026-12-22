@@ -19,13 +19,16 @@
   "ntdId": "40110",
   "lastFeedExpiry": "20270527",
   "lastFeedVersion": "UTC: 05-Nov-2026 17:17",
-  "lastRefreshedAt": "2026-11-07",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "North Charleston, South Carolina",
     "Charleston, South Carolina",
-    "Mount Pleasant, South Carolina"
+    "North Charleston, South Carolina",
+    "Mount Pleasant, South Carolina",
+    "James Island, South Carolina",
+    "Hanahan, South Carolina",
+    "Folly Beach, South Carolina"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270527",
@@ -42,7 +45,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 101,
+      "featureCount": 94,
       "feedExpiry": "20270527",
       "routeCount": 23,
       "problemShapes": 0,
@@ -50,16 +53,19 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedStart": "20261105",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "650cedf133dfdb6d",
+  "lastServiceWeek": "8d7c92feda0c56aa",
   "feedObtainedAt": "20261107",
   "lastTimetableKey": "ababa5e3fa3bc21e",
   "timetableChangedAt": "20261107",
-  "lastProcessConfigKey": "c7fa4daf535c67e9"
+  "lastProcessConfigKey": "c7fa4daf535c67e9",
+  "lastRawArchiveKey": "20270427-7a6842cf1aef77c9",
+  "lastFeedContentKey": "18551064eb87364e",
+  "historyWaiting": "holiday"
 }

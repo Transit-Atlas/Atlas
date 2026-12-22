@@ -157,8 +157,8 @@ export const PART_PERIOD_LINES_ENABLED = true;
 // Its lines are the release's `<slug>-stretches.json`.
 export const CORRIDORS_ENABLED = true;
 // CIV-6334 (Ryan, 2026-12-16: "Should we track how many people use it", of "Go to my location"): count each press as allowed,
-// refused or failed. Off in every build until the privacy policy names the count.
-export const LOCATE_COUNT_ENABLED = false;
+// refused or failed. On in every build since the privacy policy names the count (Ryan, 2026-12-20, picked 1: "1 and next").
+export const LOCATE_COUNT_ENABLED = true;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
@@ -314,6 +314,16 @@ export function branchReadingsEnabled(envValue: string | undefined): boolean {
  * is byte-identical to what it was before the switch existed.
  */
 export function piecesByTripsEnabled(envValue: string | undefined): boolean {
+  return envValue === '1';
+}
+
+/**
+ * CIV-6370 phase 2: the storage switch ATLAS_AGENCY_REUSE=1, exactly (build-pmtiles reads the env; the publish job takes it
+ * from the repo variable). On, a release uploads only the agencies whose files changed and names the release holding each
+ * other one in its manifest's agencyReuse (pipeline/agencyReusePlan.ts). Off (unset), every agency file is uploaded as
+ * before. Nothing anyone sees changes either way; a dry run measures the plan with it off.
+ */
+export function agencyReuseEnabled(envValue: string | undefined): boolean {
   return envValue === '1';
 }
 

@@ -60,11 +60,14 @@ async function handler(req: Request): Promise<Response> {
     const quality = qualityHold(data.v3, routeKey);
     // CIV-2000: held with what can be trusted (gaps and bunching), which Studio shows; the delay figures never leave this file.
     if (quality) return json({ status: 'held', reason: `${await liveAgencyName(slug)} ${name} is held back: ${quality.charAt(0).toLowerCase()}${quality.slice(1)}`, agency: slug, route: name, generatedAt: data.generatedAt, v3: gapsOnlyV3(data.v3, routeKey), line: heldRouteLine(data.v3, routeKey) ?? undefined });
-    const routeTitle = await files.read(`${slug}-agency.json`)
-      .then(t => t == null ? null : (JSON.parse(t) as { routes?: Array<{ route: string; titleLabel?: string }> }).routes?.find(r => r.route === fileRoute)?.titleLabel ?? null)
+    const summaryRow = await files.read(`${slug}-agency.json`)
+      .then(t => t == null ? null : (JSON.parse(t) as { routes?: Array<{ route: string; shortName?: string; longName?: string | null; titleLabel?: string }> }).routes?.find(r => r.route === fileRoute) ?? null)
       .catch(() => null);
+    const routeTitle = summaryRow?.titleLabel ?? null;
+    // CIV-6166: the row's own names (its shortName only where it differs from the file's route), for the map card's title rule.
+    const routeName = summaryRow ? { shortName: summaryRow.shortName ?? summaryRow.route, longName: summaryRow.longName ?? null } : null;
     return json({
-      status: 'ready', agency: slug, route: name, routeTitle, generatedAt: data.generatedAt,
+      status: 'ready', agency: slug, route: name, routeTitle, routeName, generatedAt: data.generatedAt,
       replacementBuses: data.replacementBuses === true, v3: data.v3, note: LIVE_DASHBOARD_NOTES[`${slug}::${name}`] ?? null,
       uncertainStart: [...(LIVE_DASHBOARD_UNCERTAIN_START[`${slug}::${name}`] ?? [])],
     });

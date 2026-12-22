@@ -23,7 +23,7 @@
     44.36,
     -79.15
   ],
-  "feedUrl": "https://files.mobilitydatabase.org/mdb-728/latest.zip",
+  "feedUrl": "https://tirs.yrt.ca/google/google_transit.zip",
   "internalNote": "CIV-3931 (2026-12-03): YRT's own www.yrt.ca/google/google_transit.zip returns 404, and yrt.ca now hands out GTFS only through a form (forms.yrt.ca/YRT-GTFS-Data, after the Open Data Licence), so there is no direct official URL. The Mobility Database copy (mdb-728) carries the same version (2026.11.01_November_20261006, to 2026-12-19).",
   "lastFeedExpiry": "20261219",
   "lastFeedVersion": "2026.11.01_November_20261006",
@@ -31,26 +31,33 @@
   "lastRefreshedAt": "2026-11-30",
   "cities": [
     "Vaughan, Ontario",
-    "Richmond Hill, Ontario",
     "Markham, Ontario",
+    "Richmond Hill, Ontario",
     "Newmarket, Ontario",
-    "Willowdale East, Ontario",
     "Aurora, Ontario",
+    "Toronto, Ontario",
+    "Georgina, Ontario",
+    "Whitchurch-Stouffville, Ontario",
+    "East Gwillimbury, Ontario",
+    "King, Ontario",
+    "Brampton, Ontario",
+    "Willowdale East, Ontario",
     "Barrie, Ontario",
+    "Pickering, Ontario",
     "Willowdale, Ontario",
-    "Etobicoke, Ontario",
-    "Pickering, Ontario"
+    "Etobicoke, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
-  "expiredFeedCheckCount": 0,
-  "expiredFeedCheckSince": null,
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 1,
+  "expiredFeedCheckSince": "20261221",
   "expiredFeedCheckExpiry": "20261219",
   "timezone": "America/Toronto",
   "feedQuality": {
-    "status": "review",
-    "score": 96,
+    "status": "degraded",
+    "score": 61,
     "reasons": [
-      "5 route have stops whose frequency differs from the overall route schedule."
+      "5 route have stops whose frequency differs from the overall route schedule.",
+      "The schedule dates in this feed have passed."
     ],
     "metrics": {
       "validationErrors": 0,
@@ -65,15 +72,16 @@
       "mismatchRoutes": 5,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-15",
+    "scoredAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-728/latest.zip",
   "lastPeekedExpiry": "20261219",
-  "feedRefreshStatus": "current",
-  "feedRefreshError": null,
-  "feedRefreshErrorAt": null,
-  "feedRefreshRetryCount": 0,
+  "feedRefreshStatus": "stale",
+  "feedRefreshError": "all available feeds expired (latest 20261219)",
+  "feedRefreshErrorAt": "20261221",
+  "feedRefreshRetryCount": 1,
   "lastServiceWeek": "e8a2deb3cea81d16",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261101",
