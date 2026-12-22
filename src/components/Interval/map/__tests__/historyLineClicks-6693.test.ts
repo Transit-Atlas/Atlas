@@ -13,6 +13,9 @@ import { MAP_HIT_PRIORITY } from '../mapHitTargets';
 import { ROUTE_LINE_LAYER_FADE } from '../routeStyle';
 import { agencyFocusShown, routeHitFilter } from '../routeHitFilter';
 import type { SelectedRouteFadeState } from '../selectedRouteFadeMatch';
+import { nearestLineHit } from '../nearestLineHit';
+import { historyOwnShapeFeatures } from '../useHistoryLayer';
+import { historyFeatureKey } from '../../../../../shared/historyYearMap';
 
 const NONE: SelectedRouteFadeState = { historyOverlay: null, selectedRoute: null, hoveredSearchRoute: null, onDemandFocus: null };
 const history = (routeShortName = ''): SelectedRouteFadeState => ({ ...NONE, historyOverlay: { slug: 'ttc', routeShortName } });
@@ -41,6 +44,29 @@ describe('the click target follows what is drawn (CIV-6693)', () => {
   it('an agency focus is shown for an open History agency with no route picked, and never on the plain map', () => {
     expect([agencyFocusShown(history()), agencyFocusShown(history('102')), agencyFocusShown(NONE)]).toEqual([true, false, false]);
     expect(agencyFocusShown({ ...NONE, focusAgencySlugs: ['ttc'] })).toBe(true);
+  });
+});
+
+describe('a click opens the line under it (CIV-6693)', () => {
+  // Two lines about 5 px apart at zoom 10, both within the 12 px click distance, and a third on the first one's street.
+  const line = (id: string, lat: number) => ({ id, geometry: { type: 'LineString' as const, coordinates: [[-79.5, lat], [-79.3, lat]] } });
+  const a = line('80', 43.7), b = line('66', 43.703), shared = line('80B', 43.7);
+  it('the closest line wins, whatever order the map lists them in', () => {
+    for (const hits of [[a, b], [b, a]]) {
+      expect(nearestLineHit({ lat: 43.703, lng: -79.4 }, 10, hits).id).toBe('66');
+      expect(nearestLineHit({ lat: 43.7, lng: -79.4 }, 10, hits).id).toBe('80');
+    }
+  });
+  it('routes on one street keep the map order, and a line in several parts is read whole', () => {
+    expect(nearestLineHit({ lat: 43.7, lng: -79.4 }, 10, [shared, a]).id).toBe('80B');
+    const parts = { id: 'parts', geometry: { type: 'MultiLineString' as const, coordinates: [[[-79.5, 44], [-79.3, 44]], b.geometry.coordinates] } };
+    expect(nearestLineHit({ lat: 43.703, lng: -79.4 }, 10, [a, parts]).id).toBe('parts');
+  });
+  it("a year's own line carries the agency and route a click opens, a parent's first feed included", () => {
+    const [f, ...rest] = historyOwnShapeFeatures({ slug: 'mta', slugs: ['mta-bus', 'mta-subway'], routeShortName: '', yearRoutes: [
+      { routeShortName: 'B1', color: '#111', headway: 10, coordinates: [[0, 0], [1, 1]] }, { routeShortName: 'B2', color: '#222', headway: 10 }] });
+    expect(rest).toEqual([]);
+    expect([f.properties.agencySlug, historyFeatureKey(f.properties)]).toEqual(['mta-bus', 'B1']);
   });
 });
 
