@@ -15,8 +15,8 @@ import { fetchAgencyStopEdges } from '../../../lib/agencyGeo';
 import type { NearbyConnection, StopRoute } from '../panels/StopCard';
 
 /** The picked stop's card data: the stop with its hub siblings, its route rows, agency filter list and nearby connections. */
-export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, period, agencies, stopAgencyFilter }: {
-  nonCorridorLayers: Record<string, GeoJSON.FeatureCollection>;
+export function useStopCardData({ layers, selectedStop, currentDay, period, agencies, stopAgencyFilter }: {
+  layers: Record<string, GeoJSON.FeatureCollection>;
   selectedStop: string | null;
   currentDay: DayType;
   period: TimePeriod;
@@ -25,7 +25,7 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
 }) {
   const currentStop = useMemo(() => {
     if (!selectedStop) return null;
-    const allFeatures = Object.entries(nonCorridorLayers).flatMap(([slug, fc]) =>
+    const allFeatures = Object.entries(layers).flatMap(([slug, fc]) =>
       // The loader has already stamped the slug (useAgencyData), so a loaded feature is used as it is, never copied.
       fc.features.map(f => (f.properties?.agencySlug === slug ? f : { ...f, properties: { ...f.properties, agencySlug: slug } }))
     );
@@ -103,7 +103,7 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
       lat: clickLat,
       lon: clickLon,
     };
-  }, [selectedStop, nonCorridorLayers]);
+  }, [selectedStop, layers]);
 
   // CIV-4437: each row's own first / last / count at the card's stops, from the agency's stop-edges file, fetched only when a
   // card opens (once per agency). The card shows at once with the rows' own times and words them from the file as it arrives;
@@ -121,14 +121,14 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
     return () => { live = false; };
   }, [edgeSlugs, agencies]);
   const cardLayers = useMemo(() => {
-    if (!currentStop) return nonCorridorLayers;
-    const out = { ...nonCorridorLayers };
+    if (!currentStop) return layers;
+    const out = { ...layers };
     for (const [slug, ids] of Object.entries(currentStop.cardSiblingIdsByAgency as Record<string, Set<string>> || {})) {
-      const fc = nonCorridorLayers[slug];
+      const fc = layers[slug];
       if (fc && stopEdges[slug]) out[slug] = { ...fc, features: attachStopEdges(fc.features, stopEdges[slug], ids) };
     }
     return out;
-  }, [currentStop, nonCorridorLayers, stopEdges]);
+  }, [currentStop, layers, stopEdges]);
 
   // The stop card's routes and destination rows, built in one tested place (utils/stopRoutes.ts, CIV-997).
   const stopRoutes = useMemo(() => (currentStop
@@ -172,7 +172,7 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
     const seen = new Map<string, TransferEntry>();
     const connectionRows = new Map<string, ShapeProperties[]>();
 
-    for (const [slug, fc] of Object.entries(nonCorridorLayers)) {
+    for (const [slug, fc] of Object.entries(layers)) {
       // Routes at stops within walking distance, other than the card's own stops and routes (CIV-1305, CIV-1345, #1117).
       const routeIdToClosest = nearbyRouteClosestStops(
         fc.features, lat, lon, currentStop.cardSiblingIdsByAgency?.[slug], currentStop.cardRoutesByAgency?.[slug], NEARBY_ROUTES_METERS,
@@ -229,7 +229,7 @@ export function useStopCardData({ nonCorridorLayers, selectedStop, currentDay, p
 
     // CIV-3338 (Ryan's pick "1"): within the shared nearby distance, running in the picked period, most frequent first.
     return applyNearbyRoutesRule(Array.from(seen.values()).filter(conn => !departingKeys.has(conn.rKey)));
-  }, [currentStop, nonCorridorLayers, currentDay, period, stopRoutes]);
+  }, [currentStop, layers, currentDay, period, stopRoutes]);
 
   return { currentStop, stopRoutes, stopAgencies, filteredStopRoutes, nearbyConnections };
 }

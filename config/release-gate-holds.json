@@ -1651,6 +1651,18 @@
       "cause": "needs Ryan: drop: output would drop sharply against live data (Weekday departures 233 -> 105) (pass --allow-drop after review)",
       "sort": "ryan",
       "outcomeOn": "2026-12-21"
+    },
+    {
+      "slug": "yrt",
+      "check": "drop",
+      "firstHeld": "2026-12-22",
+      "lastHeld": "2026-12-22",
+      "runs": 1,
+      "message": "output would drop sharply against live data (lines 123 -> 69) (pass --allow-drop after review)",
+      "outcome": "let-through",
+      "cause": "needs Ryan: drop: output would drop sharply against live data (lines 123 -> 69) (pass --allow-drop after review)",
+      "sort": "ryan",
+      "outcomeOn": "2026-12-22"
     }
   ]
 }

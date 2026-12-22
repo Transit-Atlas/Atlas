@@ -1,5 +1,6 @@
 import { todayUtcYmd } from '../../../shared/feedAvailability';
 import { recordSpendRecords, runUrlFromEnv } from '../../agents/lib/spend.js';
+import { spendDayOfYmd } from '../../../shared/apiSpend.js';
 import { AGENCY_CONCURRENCY, ISSUE_TITLE, MAX_AGENCIES_PER_RUN, MAX_RUN_MINUTES, MODEL } from './config';
 import { rotateForWeek } from './dates';
 import { expiredAgencies } from './agencies';
@@ -86,7 +87,8 @@ export async function runLinkFinder(options: RunOptions): Promise<RunOutcome> {
     runTotalLines(usage).forEach(line => log(line));
     const sum = (pick: (s: (typeof usage)[number]) => number) => usage.reduce((n, s) => n + pick(s), 0);
     recordSpendRecords([{
-      date: today, job: 'link-finder', model: MODEL,
+      // CIV-6389: `today` is YYYYMMDD; the record's day is YYYY-MM-DD, or Atlas-Internal skips the line as malformed.
+      date: spendDayOfYmd(today), job: 'link-finder', model: MODEL,
       inputTokens: sum(s => s.inputTokens), outputTokens: sum(s => s.outputTokens),
       cacheReadTokens: sum(s => s.cacheReadTokens), cacheWriteTokens: sum(s => s.cacheWriteTokens),
       costUsd: Number(estimatedCostUsd(usage).toFixed(6)), runUrl: runUrlFromEnv(),
