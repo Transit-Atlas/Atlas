@@ -270,7 +270,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
               <circle
                 key={p.key} cx={px(p.x)} cy={py(p.y)} r={5} tabIndex={0} role="img" aria-label={`${p.label}: ${p.sentence}${p.note ? ` ${p.note}` : ''}`}
                 fill="var(--text-primary)" stroke="var(--bg-panel)" strokeWidth={1.5}
-                opacity={part.faded(p.key) ? FADED_OPACITY : 1} className="transition-opacity outline-none focus-visible:stroke-[var(--accent)]"
+                opacity={part.faded(p.key) ? FADED_OPACITY : 1} className="transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                 {...part.partEvents(p.key)}
                 // CIV-6752: a tap always opens the dot's popup and a tap elsewhere closes it. On a phone, a tap on one of two
                 // close dots can land on the other, so a second tap closing it left that dot showing nothing.

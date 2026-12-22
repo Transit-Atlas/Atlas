@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Escape clears a chart's highlighted part, and a chart dot reached by keyboard shows an outline**: a dot's pop-up couldn't be closed without moving away, and nothing marked the dot as focused.
 - **Build stats shows the Claude chats as a scatter plot**: a dot per chat, with numbered chats of one role joined, shows which write the most for what they read, in place of a long table.
 - **Build stats' “Tokens by day” is easier to read**: the bars are twice as tall, so small days stand apart, and the hover line is short enough to fit (“Dec 15: Claude 2.8B, Muse 3.6B”).
 - **The MCP gives a route's first bus at the time it leaves**: on some routes it gave the time that bus passed a stop partway along (Union City 8 read 7:48 AM, not 7:31).
