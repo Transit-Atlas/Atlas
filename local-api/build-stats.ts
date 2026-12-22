@@ -24,6 +24,7 @@ import { createRequire } from 'node:module';
 import { addTokens, atlasSessionCounts, BUILD_STATS_COPY, buildStatsDay, claudeChatName, claudeFolderPath, isAtlasMcpName, launcherChats, joinedMinutes, mergeWork, NO_TOKENS, tokenTotal, workDays, type BuildStatsResponse, type BuildStatsTool, type TokenCounts, type TokenDay, type UnplacedTokens, type WorkCounts } from '../shared/buildStats.js';
 import { apiSpendFigure, parseSpendLines, type ApiSpendFigure, type SpendRecord } from '../shared/apiSpend.js';
 import { atlasInternalDir } from '../scripts/lib/atlasInternal.js';
+import { readCostReport } from './anthropicCost.js';
 
 /** One counted answer or step: an id to count it once (Claude), its day, its time (ms, for busy time) and its tokens. */
 interface Entry { id?: string; day: string; at: number; tokens: TokenCounts }
@@ -76,7 +77,7 @@ export function geminiEntry(line: string): Entry | null {
 /**
  * CIV-5968: one of Ryan's own messages in a Claude Code log: a line the log marks as typed by a person (origin kind "human"),
  * not a tool result, a peer chat's message, a task notice or a helper's prompt. Keyed by the line's id, since a resumed
- * session repeats it. Codex, Gemini and Muse run here only as the chats' helpers, so their logs hold no messages of his.
+ * session repeats it. Codex, Gemini, Muse and Copilot run here only as the chats' helpers, so their logs hold no messages of his.
  */
 export function claudeMessage(line: string): { id: string; at: number } | null {
   if (!line.includes('"human"')) return null;
@@ -109,6 +110,28 @@ export function museEntry(line: string): Entry | null {
     return { id: d.id, day: buildStatsDay(at), at: d.recorded_at / 1000, tokens: { input: Math.max(0, num(u.input_tokens) - cacheRead), cacheRead, cacheWrite: 0, output: num(u.output_tokens) } };
   }
   return null;
+}
+
+/**
+ * Copilot CLI (CIV-6697): each model call is one `session.usage_record` event in the session's events.jsonl, keyed by its
+ * usage id. Its inputTokens include the cached part (its own tokenDetails split them: input + cache_read), as Muse's do.
+ */
+export function copilotEntry(line: string): Entry | null {
+  if (!line.includes('"session.usage_record"')) return null;
+  let d: { type?: string; timestamp?: string; data?: { usage?: Record<string, unknown> & { accounting?: { usageId?: string } } } };
+  try { d = JSON.parse(line); } catch { return null; }
+  const u = d.data?.usage;
+  if (d.type !== 'session.usage_record' || !u || !d.timestamp) return null;
+  const at = Date.parse(d.timestamp);
+  if (!Number.isFinite(at)) return null;
+  const cacheRead = num(u.cacheReadTokens);
+  return { id: u.accounting?.usageId || undefined, day: buildStatsDay(d.timestamp), at, tokens: { input: Math.max(0, num(u.inputTokens) - cacheRead), cacheRead, cacheWrite: num(u.cacheWriteTokens), output: num(u.outputTokens) } };
+}
+
+/** Copilot CLI: the folder a session ran in, from its workspace.yaml's `cwd:` line. */
+export function copilotPlace(workspaceYaml: string): SessionPlace {
+  const m = /^cwd:\s*(.+)$/m.exec(workspaceYaml);
+  return { place: m ? m[1].trim() : null, usedAtlasMcp: false };
 }
 
 /** Where a session ran (its folder, when the tool records one) and whether it used the Atlas MCP server. Identifiers and paths only. */
@@ -207,6 +230,7 @@ const claudeRead = async (file: string) => (await readLines(file, l => l.include
 const codexRead = async (file: string) => codexEntries(await readLines(file, l => l.includes('"total_token_usage"')));
 const museRead = async (file: string) => (await readLines(file, l => l.includes('"usage"') && (l.includes('"model_completed"') || l.includes('"automated_review_completed"')))).map(museEntry).filter((e): e is Entry => e != null);
 const messageRead = async (file: string) => (await readLines(file, l => l.includes('"human"'))).map(claudeMessage).filter((m): m is { id: string; at: number } => m != null);
+const copilotRead = async (file: string) => (await readLines(file, l => l.includes('"session.usage_record"'))).map(copilotEntry).filter((e): e is Entry => e != null);
 const geminiRead = async (file: string) => (await readLines(file, l => l.includes('"output_tokens"'))).map(geminiEntry).filter((e): e is Entry => e != null);
 const codexPlaceRead = async (file: string): Promise<SessionPlace[]> => [codexPlace(await readLines(file, l => l.includes('"cwd"') || l.includes('atlas-studio')))];
 const geminiPlaceRead = async (file: string): Promise<SessionPlace[]> => [{ place: null, usedAtlasMcp: (await readLines(file, l => l.includes('"ServerName"'))).some(geminiUsesAtlasMcp) }];
@@ -291,14 +315,14 @@ export function readApiSpend(home = homedir(), dir = atlasInternalDir(home === h
 }
 
 /** Reads the logs, saves the merged totals and returns them. */
-export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER, commits: () => string[] = commitDays, spend: () => ApiSpendFigure | null = () => readApiSpend(home)): Promise<BuildStatsResponse> {
+export async function readBuildStats(home = homedir(), ledger = BUILD_STATS_LEDGER, commits: () => string[] = commitDays, spend: () => ApiSpendFigure | null | Promise<ApiSpendFigure | null> = () => readApiSpend(home)): Promise<BuildStatsResponse> {
   const fresh = await readLogs(home);
   const saved = readLedger(ledger);
   const days = mergeLedger(saved.days, fresh.days, fresh.countedDays);
   // A day's work once counted stays after its log is deleted.
   const work = mergeWork(saved.work, fresh.work);
   writeJson(ledger, { days, work });
-  return { readAt: new Date().toISOString(), days, unplaced: fresh.unplaced, work: workDays(work, commits()), launcherChats: readLauncherChats(home), apiSpend: spend() };
+  return { readAt: new Date().toISOString(), days, unplaced: fresh.unplaced, work: workDays(work, commits()), launcherChats: readLauncherChats(home), apiSpend: await spend() };
 }
 
 /** CIV-5968: the fresh logs' work counts by day: Ryan's joined messages, each chat's joined busy time summed, his message count. */
@@ -365,6 +389,19 @@ async function readLogs(home: string): Promise<{ days: TokenDay[]; unplaced: Unp
       }
     }
   }
+  // Copilot CLI (CIV-6697): one folder per session, its events and where it ran.
+  const copilot = join(home, '.copilot/session-state');
+  if (existsSync(copilot)) {
+    const copilotSeen = new Set<string>();
+    for (const id of readdirSync(copilot)) {
+      const f = join(copilot, id, 'events.jsonl');
+      if (!existsSync(f)) continue;
+      let yaml = '';
+      try { yaml = readFileSync(join(copilot, id, 'workspace.yaml'), 'utf8'); } catch { /* no place: counted as unplaced */ }
+      const p = copilotPlace(yaml);
+      addSession('Copilot', undefined, f, await entriesOf(f, copilotRead), atlasSessionCounts(p.place, p.usedAtlasMcp), copilotSeen);
+    }
+  }
   for (const s of sessions) for (const e of s.entries) counted.add(`${s.tool}|${s.chat ?? ''}|${e.day}`);
   for (const s of sessions.filter(s => s.counts)) addDays(days, busy, s.busyKey, s.tool, s.chat, s.entries, s.seen);
   for (const s of sessions.filter(s => !s.counts)) {
@@ -398,9 +435,9 @@ export function commitDays(cwd = process.cwd()): string[] {
 /** CIV-6006: the saved figures the page reads, written by the scheduled job (scripts/ops/save-build-stats.ts). */
 export const BUILD_STATS_SAVED = join(homedir(), '.atlas/build-stats.json');
 
-/** The daily job's read: the one place that fetches, so the saved figures carry the latest recorded spend. */
+/** The daily job's read: the one place that fetches. CIV-6676: the spend is Anthropic's cost report, every Atlas key. */
 async function countedBuildStats(): Promise<BuildStatsResponse> {
-  return readBuildStats(homedir(), BUILD_STATS_LEDGER, commitDays, () => readApiSpend(homedir(), atlasInternalDir(), true));
+  return readBuildStats(homedir(), BUILD_STATS_LEDGER, commitDays, () => readCostReport());
 }
 
 /** Counts the logs and saves the answer whole, so the page never reads a half-written file. */

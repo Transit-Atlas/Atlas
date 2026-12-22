@@ -13,7 +13,6 @@ import { useHistoryLayer } from './map/useHistoryLayer';
 import { useCorridorsLayer } from './map/useCorridorsLayer';
 import { useContextLayer } from './map/useContextLayer';
 import { ContextPopup } from './ContextPopup';
-import { resetRoutesLayerDefaultPaint as resetRouteLayersPaint } from './map/routeStyle';
 import { useRouteStyling } from './map/useRouteStyling';
 import { useSelectionFraming } from './map/useSelectionFraming';
 import { useRouteLayerVisibility } from './map/useRouteLayerVisibility';
@@ -21,7 +20,6 @@ import { useOverviewHandoff } from './map/useOverviewHandoff';
 import { useViewSync } from './map/useViewSync';
 import { useColorVision } from '../../context/ColorVisionContext';
 import { useColorMode } from '../../hooks/useColorMode';
-import type { computeFrequencySegmentOverlay } from '../../../shared/frequencySegments';
 import { buildPartialMatchFilterExpression, cardIrregularFeatures, cardIrregularRouteKeys } from '../../../shared/frequencySegmentFilters';
 import { MapContextPanel } from './MapContextPanel';
 import MapExportDialog from '../MapExportDialog';
@@ -222,13 +220,8 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const onClearSelectionRef = useRef(onClearSelection);
   const onMapDismissRef = useRef(onMapDismiss);
   onMapDismissRef.current = onMapDismiss;
-  const selectedRouteRef = useRef(selectedRoute);
   const highlightRoutesRef = useRef(highlightRoutes);
   const handleMapClickRef = useRef<(e: maplibregl.MapMouseEvent) => void>(() => {});
-  // Read by resetRoutesLayerDefaultPaint (called from several places, not just the main filter
-  // effect) so the #317 partial-match dim survives a paint reset instead of being wiped back to
-  // an undimmed default -- see the frequencySegmentOverlay useMemo + its sync effect in useRouteOverlays.
-  const frequencySegmentOverlayRef = useRef<{ partialMatches: ReturnType<typeof computeFrequencySegmentOverlay>['partialMatches'] }>({ partialMatches: [] });
 
   useBasemapLoading(mapRef, mapLoaded, lightMode, onBasemapLoadingChangeRef);
   const { pmtilesRoutesAvailable, localRouteData } = useRouteTileStatus(mapRef, mapLoaded, {
@@ -239,11 +232,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     showMapContext, mapContextOpen, onMapContextOpenChange,
   });
 
-  const resetRoutesLayerDefaultPaint = (map: maplibregl.Map) => resetRouteLayersPaint(map, period, frequencySegmentOverlayRef.current.partialMatches);
-
   const clearMapSelection = () => {
-    const map = mapRef.current;
-    if (map) resetRoutesLayerDefaultPaint(map);
     if (onClearSelectionRef.current) {
       onClearSelectionRef.current();
       return;
@@ -254,10 +243,6 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   };
 
   useLayoutEffect(() => {
-    selectedRouteRef.current = selectedRoute;
-  }, [selectedRoute]);
-
-  useLayoutEffect(() => {
     highlightRoutesRef.current = highlightRoutes;
   }, [highlightRoutes]);
 
@@ -265,9 +250,9 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   pageViewRef.current = pageView;
 
   useMapClickHandler(handleMapClickRef, {
-    mapRef, pageViewRef, deckOverlayRef, selectedRouteRef, selectedAgencySlugRef, setSelectedAgencySlugRef,
+    mapRef, pageViewRef, deckOverlayRef, selectedAgencySlugRef, setSelectedAgencySlugRef,
     setSelectedRouteRef, setSelectedStopRef, setDisambiguationRoutesRef, setQueryRef, onHistoryRouteClickRef,
-    onOnDemandStopClickRef, onOnDemandZoneClickRef, onMapDismissRef, resetRoutesLayerDefaultPaint, clearMapSelection,
+    onOnDemandStopClickRef, onOnDemandZoneClickRef, onMapDismissRef, clearMapSelection,
   });
 
   useLayoutEffect(() => {
@@ -292,7 +277,6 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     layers, filteredLayers, mapFilteredLayers, period, day, maxHeadway, colorMode, showRouteLayers, selectedRoute, hoveredBranch,
     nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
     frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug,
-    frequencySegmentOverlayRef,
   });
 
   useMapInit(mapRef, mapContainerRef, mapLoaded, {
@@ -348,7 +332,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     agencies, layers, q, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
     selectedStop, routesForStop, lightMode, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
-    frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
+    colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
     // CIV-6107: Live's gaps-now answers (main Live's, Studio's), so its lines take the live gaps' colours; off outside Live,
     // where the schedule's colours return at once.
     liveGaps: liveRoutesOnly || pageView ? liveOverlay?.gapsByAgency : undefined,

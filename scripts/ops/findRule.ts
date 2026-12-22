@@ -7,7 +7,7 @@
  * source file:line (or issue / item ID) and the line itself, so a chat quotes his words rather than paraphrasing them.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { ISSUES_REPO } from '../agents/lib/github';
@@ -96,14 +96,15 @@ export const issuesStale = (mtimeMs: number | null, now: number): boolean => mti
 
 /**
  * When the titles' copy is missing or over a day old, starts a refresh in the background (gh, read-only) and returns at
- * once: this run reads the copy it has, the next one the fresh copy. The copy is written whole, then moved into place.
+ * once: this run reads the copy it has, the next one the fresh copy. The copy is written whole, then moved into place, each
+ * refresh through its own file, so two at once can't write over each other (CIV-6663).
  */
 export function refreshIssuesIfStale(now = Date.now()): boolean {
   const mtime = existsSync(ISSUES_FILE) ? statSync(ISSUES_FILE).mtimeMs : null;
   if (!issuesStale(mtime, now)) return false;
   mkdirSync(FIND_RULE_CACHE, { recursive: true });
-  const tmp = `${ISSUES_FILE}.tmp`;
-  const cmd = `gh issue list --repo ${ISSUES_REPO} --state all --limit 3000 --json number,title,state > "${tmp}" && mv "${tmp}" "${ISSUES_FILE}"`;
+  const tmp = `${ISSUES_FILE}.${process.pid}.tmp`;
+  const cmd = `gh issue list --repo ${ISSUES_REPO} --state all --limit 3000 --json number,title,state > "${tmp}" && mv "${tmp}" "${ISSUES_FILE}" || rm -f "${tmp}"`;
   spawn('/bin/sh', ['-c', cmd], { detached: true, stdio: 'ignore' }).unref();
   return true;
 }
@@ -114,6 +115,18 @@ export function refreshIssuesIfStale(now = Date.now()): boolean {
  */
 export const ATLAS_INTERNAL_DIR = ATLAS_INTERNAL_HOME_PATH;
 export const ATLAS_INTERNAL_STUDIES = ['studies'];
+
+/** The issue titles as chunks; none when the copy is missing. A copy that doesn't read is deleted, so the next run fetches it again (CIV-6663). */
+export function issueChunks(file = ISSUES_FILE): Chunk[] {
+  if (!existsSync(file)) return [];
+  let issues: Array<{ number: number; title: string; state: string }>;
+  try { issues = JSON.parse(readFileSync(file, 'utf8')); } catch {
+    rmSync(file, { force: true });
+    console.error('find-rule: the copy of the GitHub issue titles was damaged, so it was deleted and no issues were searched. The next run fetches it again.');
+    return [];
+  }
+  return issues.map(i => ({ kind: 'issues', file: `#${i.number}`, line: 0, text: `${i.title} (${i.state.toLowerCase()})` }));
+}
 
 /** Every source on this Mac, read fresh each run (a few MB of text; well under a second). */
 export function loadChunks(repo: string, home = homedir()): Chunk[] {
@@ -132,9 +145,7 @@ export function loadChunks(repo: string, home = homedir()): Chunk[] {
     for (const f of walk(join(projects, p, 'memory'), md)) chunks.push(...markdownChunks('memory', show(f), readFileSync(f, 'utf8')));
   }
   for (const f of walk(join(repo, 'shared'), p => p.endsWith('.ts') && !p.includes('__tests__') && !p.endsWith('.test.ts'))) chunks.push(...sharedChunks(show(f), readFileSync(f, 'utf8')));
-  if (existsSync(ISSUES_FILE)) for (const i of JSON.parse(readFileSync(ISSUES_FILE, 'utf8')) as Array<{ number: number; title: string; state: string }>) {
-    chunks.push({ kind: 'issues', file: `#${i.number}`, line: 0, text: `${i.title} (${i.state.toLowerCase()})` });
-  }
+  chunks.push(...issueChunks());
   const linear = join(FIND_RULE_CACHE, 'linear-answers.md');
   if (existsSync(linear)) chunks.push(...markdownChunks('linear', show(linear), readFileSync(linear, 'utf8')));
   return chunks;

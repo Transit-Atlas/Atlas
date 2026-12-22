@@ -22,6 +22,7 @@ import { dateRange, isoDate, shortDate } from '../../shared/dateText';
 import { MISSING_VALUE } from '../../shared/missingValue';
 import { HOME_PATH } from '../../shared/rules/paths';
 import { ANALYTICS_FILTER_MIN_CHANGES, filterRows, type AnalyticsFilterChoice } from '../../shared/analyticsFilters';
+import PageLoadState from '../components/ui/PageLoadState';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only, listed on /internal). Google Analytics figures read through the
@@ -284,8 +285,8 @@ export default function AnalyticsPage() {
       <PageTitle>{C.title}</PageTitle>
       {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
       <p className={PAGE_LEAD}>{C.intro(ANALYTICS_MAIN_DAYS)}</p>
-      {data == null ? <p className={PAGE_LEAD}>{C.loading}</p>
-        : !w ? <p className={PAGE_LEAD}>{!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable}</p>
+      {data == null ? <PageLoadState state="loading" what="analytics" loading={C.loading} onRetry={load.retry} />
+        : !w ? <PageLoadState state="error" what="analytics" failed={!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable} onRetry={load.retry} />
           : (
             <>
               {overCounted(w) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}

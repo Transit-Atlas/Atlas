@@ -10,7 +10,9 @@ describe('live report refresh workflow contract', () => {
   // CIV-1860: the MCP's Live files are built after the publish step, in their own job.
   const mcpLiveJob = workflow.slice(workflow.indexOf('\n  mcp-live:'), workflow.indexOf('\n  trip-record:'));
   // CIV-5823: the trip record's write, the only other job with the write keys; it never analyses.
-  const tripRecordJob = workflow.slice(workflow.indexOf('\n  trip-record:'));
+  const tripRecordJob = workflow.slice(workflow.indexOf('\n  trip-record:'), workflow.indexOf('\n  store-timetable:'));
+  // CIV-6738: stores a new TTC timetable; runs only on a day the build used one that isn't stored.
+  const storeJob = workflow.slice(workflow.indexOf('\n  store-timetable:'));
 
   it('runs daily off the hour (CIV-1690), and a manual run does not publish unless asked', () => {
     expect(workflow).toContain('  workflow_dispatch:');
@@ -58,6 +60,14 @@ describe('live report refresh workflow contract', () => {
     expect(tripRecordJob).not.toContain('live-fetch-archive');
     expect(tripRecordJob.match(/uses: actions\/checkout@/g)).toHaveLength(1);
     expect(tripRecordJob).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
+  });
+
+  it('stores a new TTC timetable (CIV-6738): main and publish only, after it matched the positions, with nothing else in the job', () => {
+    expect(storeJob).toContain("if: needs.build.outputs.new_timetable == 'true' && github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')");
+    expect(storeJob.match(/run: npx tsx .*/g)).toEqual(['run: npx tsx scripts/live/live-store-surface-gtfs.ts "$RUNNER_TEMP/new-timetable/surfacegtfs.zip"']);
+    expect(storeJob).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
+    expect(buildJob.indexOf('id: new-timetable')).toBeGreaterThan(buildJob.indexOf('live-gtfs-for-window.ts'));
+    expect(buildJob).not.toContain('live-store-surface-gtfs.ts');
   });
 
   it('never passes the flags that are for a person at a keyboard', () => {

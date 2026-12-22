@@ -1,6 +1,5 @@
 import type { McpAgency, McpStop } from '../../shared/mcpStore';
 import { type DayType } from '../../shared/rules/days';
-import { hourRange } from '../../shared/timeText';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { joinList } from '../../shared/overflowText';
 import { headwayEvery } from '../../shared/headwayText';
@@ -12,7 +11,7 @@ import { branchPlaceName, branchRepeatsRouteName } from '../../shared/format';
 import { directionHourly, tailStretches } from '../../shared/measuringStop';
 import { hourlyHeadways, mainStretch } from '../../shared/routeReadingFields';
 import { totalDepartures } from '../../shared/combinedService';
-import { sharedStopIdsForBranches } from '../../shared/routeCardTrunk';
+import { stopIdsEveryBranchServes } from '../../shared/routeCardTrunk';
 import { directionStopsInOrder, nowDirections, type NowRouteRow } from '../../shared/liveNow';
 import { NO_TRIPS_IN_HOUR, someTripsText } from './figures';
 import { directionLabelsOf } from './catalog';
@@ -28,6 +27,7 @@ import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRo
 import { stackBranches } from '../../shared/hourChartModel';
 import { SPARKLINE_HOURS } from '../../shared/rules/periods';
 import { firstRiderStop, lastRiderStop } from '../../shared/layoverStop';
+import { serviceHourRange } from './serviceSpan';
 
 type CatalogAgency = McpAgency;
 
@@ -243,7 +243,7 @@ function throughReaders(r: RouteRows, endOf: ((row: ShapeProperties) => string |
   const sharedStretchOf = (row: ShapeProperties, own: string | null) => {
     const patterns = throughPatterns(row, own);
     if (patterns.length < 2 || !nameOf) return null;
-    const ids = sharedStopIdsForBranches(patterns.map(p => p.row));
+    const ids = stopIdsEveryBranchServes(patterns.map(p => p.row));
     const from = ids.length ? nameOf(ids[0]) : null, to = ids.length ? nameOf(ids[ids.length - 1]) : null;
     return from && to && from !== to ? { between: `${from} and ${to}`, patterns } : null;
   };
@@ -330,7 +330,7 @@ export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?
     // #1788 (Ryan "1"): an hour with departures but no regular gap says how many, in the periods' own words.
     byHour: hours(row).map(([h, v]) => {
       const each = v != null ? eachBranch(h) : null;
-      return { hour: hourRange(h, h + 1), every: v != null ? headwayEvery(v) : (countsOf(row)[String(h)] ?? 0) > 0 ? someTripsText(countsOf(row)[String(h)]) : NO_TRIPS_IN_HOUR, ...(each ? { eachBranch: each } : {}) };
+      return { hour: serviceHourRange(h), every: v != null ? headwayEvery(v) : (countsOf(row)[String(h)] ?? 0) > 0 ? someTripsText(countsOf(row)[String(h)]) : NO_TRIPS_IN_HOUR, ...(each ? { eachBranch: each } : {}) };
     }),
     };
   });
