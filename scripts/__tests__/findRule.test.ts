@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ATLAS_INTERNAL_DIR, hitLine, issuesStale, loadChunks, markdownChunks, search, sharedChunks, stem, termsOf } from '../ops/findRule';
+import { ATLAS_INTERNAL_DIR, hitLine, issueChunks, issuesStale, loadChunks, markdownChunks, search, sharedChunks, stem, termsOf } from '../ops/findRule';
 
 // CIV-4412: the plain look-up chats run before asking Ryan or building a copy.
 describe('find-rule', () => {
@@ -51,5 +51,15 @@ describe('find-rule', () => {
     const [hit] = search(loadChunks(repo, home), 'zebra crossing headway', 8);
     expect(hit.file).toBe(`~/${ATLAS_INTERNAL_DIR}/studies/civ-1/README.md`);
     expect(hit.line).toBe(3);
+  });
+
+  it('deletes a damaged copy of the issue titles instead of failing every later run (CIV-6663)', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'find-rule-issues-')), 'github-issues.json');
+    expect(issueChunks(file)).toEqual([]);
+    writeFileSync(file, '[{"number":1,"title":"A route","state":"OPEN"}]');
+    expect(issueChunks(file)).toEqual([{ kind: 'issues', file: '#1', line: 0, text: 'A route (open)' }]);
+    writeFileSync(file, '[{"number":1,"title":"A ro');
+    expect(issueChunks(file)).toEqual([]);
+    expect(existsSync(file)).toBe(false);
   });
 });
