@@ -3,7 +3,7 @@
  * The only copy: the local schedule-zip twins were retired in CIV-3633 (Ryan picked the app's counting).
  */
 import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../shared/config';
-import { clockTime, hourRange, timeRange } from '../shared/timeText';
+import { clockTime, timeRange } from '../shared/timeText';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { plural } from '../shared/overflowText';
 import * as data from './atlasData';
@@ -188,7 +188,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
         route, trips: inWindow.length,
         ...(inWindow.some(x => x.flagged) ? { flaggedTrips: inWindow.filter(x => x.flagged).length } : {}),
         ...trips.runsRange(inWindow.map(x => x.minutes)),
-        byHour: s ? Object.entries(s.byHour).map(([h, m]) => ({ leaving: hourRange(+h, +h + 1), minutes: m })) : [],
+        byHour: s ? Object.entries(s.byHour).map(([h, m]) => ({ leaving: data.serviceHourRange(+h), minutes: m })) : [],
         ...outsidePeriodsNote(inWindow),
       };
     }).sort((x, y) => (x.typicalMinutes ?? 1e9) - (y.typicalMinutes ?? 1e9));
