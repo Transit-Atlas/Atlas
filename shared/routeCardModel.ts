@@ -440,6 +440,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       } }));
     }
 
+    // CIV-6820: a direction's only row that still says the line's very words needs no line.
+    if (shared?.edgeText && stretchValues && group.realTier.length === 1 && finalRows.length === 1 && finalRows[0].feature.stretchRole === 'main'
+      && !finalRows[0].night && finalRows[0].display(null).value.edgeText === shared.edgeText) shared = null;
+
     const realHeadsignKeys = new Set(
       group.realTier.map(d => (d.headsign ?? '').trim().toLowerCase()).filter(Boolean),
     );

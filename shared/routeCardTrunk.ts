@@ -1,20 +1,25 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { periodKeyForHour, toGtfsHour, type PeriodKey } from './config';
 import { branchDisplayPeriodHeadway, buildRouteServiceSummary } from './routeFacts';
-import { hasDirectionPeriodService } from './effectiveHeadway';
+import { hasDirectionPeriodService, mainStretchEdge } from './effectiveHeadway';
 import { MIN_SHARED_STOPS_FOR_TRUNK, dirIdNum, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
 import { failingRouteSharedRanges, sharedStretchStopPass } from './frequencySegments';
 import { rowTrips } from './rowTrips';
-import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
+import { routeFilterContract, SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
 import { medianHeadway } from './segmentStats';
 import { totalDepartures } from './combinedService';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
-import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
+import { MIN_CARD_ROW_DEPARTURES, THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
 import { mainStretchData, mainStretchTripsInHour } from './measuringStop';
 import { directionHourly, directionStretch } from './measuringStop';
+import { ownBusesReading, routeCardRowValue } from './routeCardRowValue';
+import { headwayPeriodShape } from './headwayText';
+import { departuresInPeriodClockHours } from './routeRuns';
+import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
+import type { PeriodEdge } from './periodEdge';
 import { minutesPerTrip } from './hourWait';
 
 // dirIdNum lives in routeBranchGeometry; re-exported so the card model's importers keep their path.
@@ -257,6 +262,47 @@ export function stretchSharedHeadway(
   // CIV-1143: no 4x limit here. This row names the shared stretch itself and the rows keep their own waits, so a slow
   // branch never makes it read faster than it is (TTC 52, SEPTA 63).
   return sharedValue <= medianHeadway(rowValues) * SHARED_STRETCH_RATIO ? sharedValue : null;
+}
+
+/**
+ * CIV-6820 (Ryan's CIV-4206: the Shared stretch line stays above a direction's only row; his CIV-4425: that row shows only its own
+ * buses): the line above a direction's only row where that row leaves out some of the main stretch's buses in the period, so they
+ * are on the card (Metra UP-N outbound weekday AM: one of the seven trains goes to Kenosha). Where the row shows a number of its
+ * own, only where the stretch is clearly more frequent (SHARED_STRETCH_RATIO). Null where the stretch has no figure, where its
+ * figure is past an hour from fewer than MIN_CARD_ROW_DEPARTURES buses, and where the row already shows the stretch's figure.
+ */
+export function onlyRowStretchLine(
+  group: { realTier: ShapeProperties[]; directionFeatures?: ShapeProperties[] },
+  period: TimePeriod,
+): { headway: number; edge?: PeriodEdge } | null {
+  if (period === 'all' || period === 'overnight' || group.realTier.length !== 1) return null;
+  const row = group.realTier[0];
+  // A branch's own row reads the range from the stretch to the branch (oneRowMainStretchHeadway, CIV-1447).
+  if (row.stretchRole === 'tail') return null;
+  const main = directionStretch(row);
+  const own = main?.refStop != null ? row.stopOwnDepartures?.[main.refStop]?.[period] : undefined;
+  const buses = main?.departuresByHour ? departuresInPeriodClockHours([{ departuresByHour: main.departuresByHour }], period) ?? 0 : 0;
+  // No own count at that stop: how many the row leaves out can't be told.
+  if (!own || own >= buses) return null;
+  const features = group.directionFeatures ?? group.realTier;
+  const meta = stretchMetaFeature(features) ?? row;
+  const figure = stretchRowsFromMeta(meta, period).find(r => r.role === 'main');
+  const edge = mainStretchEdge(meta, period);
+  const headway = edge?.every ?? (figure?.noRegular ? null : meta.stretchPeriodGap?.[period]?.every ?? figure?.value);
+  if (headway == null || (!edge && headway > PERIOD_COVERAGE_MAX_HEADWAY && buses < MIN_CARD_ROW_DEPARTURES)) return null;
+  const shown = onlyRowWait(row, features, period, headway);
+  return shown === null || headway <= shown * SHARED_STRETCH_RATIO ? { headway, ...(edge ? { edge } : {}) } : null;
+}
+
+/** The wait a direction's only row shows on the card beside the stretch's `headway`: null where it shows none (its trips and hours, or "Irregular"). */
+function onlyRowWait(row: ShapeProperties, features: readonly ShapeProperties[], period: PeriodKey, headway: number): number | null {
+  const contract = routeFilterContract([...features], period);
+  const value = routeCardRowValue(row, { period, hoveredHour: null, stretchMode: true, contract, noRegularService: contract != null && contract.filterValue == null && contract.runs, maxHeadway: Infinity });
+  if (value.isLimited || value.rowNoRegular) return null;
+  // CIV-3911: a row with the line's own gap words is read again from its own buses once the line is there.
+  const gap = value.edgeText ? stretchSharedGap({ directionFeatures: [...features] }, period, headway) : undefined;
+  const own = gap && value.edgeText === headwayPeriodShape(gap) ? ownBusesReading(row, period, headway) : undefined;
+  return own ? ('own' in own ? own.own : null) : value.shownHeadway ?? value.headway ?? null;
 }
 
 /**
