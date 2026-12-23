@@ -10,18 +10,19 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { localRouteHeadwayColor } from '../../shared/colors.js';
 import { PERIOD_KEYS } from '../../shared/config.js';
-import { routeFilterColourHeadway, type HeadwayFilterPeriod } from '../../shared/routeHeadwayFilter.js';
+import { featurePassesHeadwayFilter, routeFilterColourHeadway, type HeadwayFilterPeriod } from '../../shared/routeHeadwayFilter.js';
 
-export interface MapColourCode { routeFilterColourHeadway: typeof routeFilterColourHeadway; localRouteHeadwayColor: typeof localRouteHeadwayColor }
+export interface MapColourCode { routeFilterColourHeadway: typeof routeFilterColourHeadway; featurePassesHeadwayFilter: typeof featurePassesHeadwayFilter; localRouteHeadwayColor: typeof localRouteHeadwayColor }
 /** This checkout's rule: the change side's, and the base side's when no base checkout is given. */
-export const OWN_MAP_COLOURS: MapColourCode = { routeFilterColourHeadway, localRouteHeadwayColor };
+export const OWN_MAP_COLOURS: MapColourCode = { routeFilterColourHeadway, featurePassesHeadwayFilter, localRouteHeadwayColor };
 export const MAP_COLOUR_PERIODS: readonly HeadwayFilterPeriod[] = ['all', ...PERIOD_KEYS];
 export const NO_LINE = 'no line';
 
 /** The colour a row's line has on the map in one part of the day, or NO_LINE. */
 export function mapLineColour(code: MapColourCode, props: object, period: HeadwayFilterPeriod): string {
-  const headway = code.routeFilterColourHeadway(props, period);
-  return headway == null && period !== 'all' ? NO_LINE : code.localRouteHeadwayColor(headway, 'default');
+  // The map's own filter at "All" says whether the line is drawn: one with no trips of its own in the part of the day isn't (CIV-6315).
+  if (period !== 'all' && !code.featurePassesHeadwayFilter(props, period, Infinity)) return NO_LINE;
+  return code.localRouteHeadwayColor(code.routeFilterColourHeadway(props, period), 'default');
 }
 
 /** Each part of the day a row's line changes colour, appears or goes, with the figure each side colours by. */
@@ -39,6 +40,6 @@ export async function loadMapColourCode(srcDir?: string): Promise<MapColourCode>
   const from = (file: string) => import(pathToFileURL(resolve(srcDir, file)).href);
   const [filter, colours] = await Promise.all([from('shared/routeHeadwayFilter.ts'), from('shared/colors.ts')]);
   // A base from before the rule existed must not pass as "no change".
-  if (!filter.routeFilterColourHeadway || !colours.localRouteHeadwayColor) throw new Error(`${srcDir} has no map colour rule (routeFilterColourHeadway, localRouteHeadwayColor)`);
-  return { routeFilterColourHeadway: filter.routeFilterColourHeadway, localRouteHeadwayColor: colours.localRouteHeadwayColor };
+  if (!filter.routeFilterColourHeadway || !filter.featurePassesHeadwayFilter || !colours.localRouteHeadwayColor) throw new Error(`${srcDir} has no map colour rule (routeFilterColourHeadway, featurePassesHeadwayFilter, localRouteHeadwayColor)`);
+  return { routeFilterColourHeadway: filter.routeFilterColourHeadway, featurePassesHeadwayFilter: filter.featurePassesHeadwayFilter, localRouteHeadwayColor: colours.localRouteHeadwayColor };
 }
