@@ -6,7 +6,7 @@ import { agencyNames } from '../../../shared/agencyName';
 import { splitRouteKey } from '../../../shared/routeKey';
 import type { RouteLabel } from '../../../shared/routeFacts';
 import RouteListRow from '../RouteListRow';
-import { compareSideListText, IRREGULAR_PERIOD_SHORT_LABEL, routeListHeadwayText, type ListRangeFlags, type RouteListDisplay } from '../../../shared/effectiveHeadway';
+import { compareSideListText, IRREGULAR_PERIOD_SHORT_LABEL, listEdgeText, routeListHeadwayText, type ListRangeFlags, type RouteListDisplay } from '../../../shared/effectiveHeadway';
 import ListRow from '../ui/ListRow';
 import PanelEmpty from '../ui/PanelEmpty';
 import { CardDivider, HeadwayBadge, LimitedBadge } from './cardUi';
@@ -108,7 +108,7 @@ export function routeRowRight(agencyName: string, headway?: number | null, stack
       <span className={`${LIST_ROW_DIM} ${layout}`}>
         {agency}
         {SEP}
-        <HeadwayBadge secondLine headway={headway} colorHeadway={colorHeadway} label={edgeText ?? routeListHeadwayText(headway, sharedHeadway, false, range)} />
+        <HeadwayBadge secondLine headway={headway} colorHeadway={colorHeadway} label={listEdgeText(edgeText, range.estimated) ?? routeListHeadwayText(headway, sharedHeadway, false, range)} />
       </span>
     );
   }
