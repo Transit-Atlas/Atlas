@@ -1,4 +1,5 @@
 /** CIV-6875: how one round is drawn (Strategy's "Choosing agencies and routes") and written up for the grader. */
+import { givesNoEndDate } from '../../shared/feedAvailability';
 import { seededShuffle } from '../../shared/seededRandom';
 import type { Drawn } from './kit';
 import { TEMPLATES } from './templates';
@@ -48,7 +49,11 @@ export function planRound(agencies: ReadonlyArray<{ slug: string; size: number }
   };
 }
 
-const ymd = (d: string | null) => (d ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : 'not given');
+/** CIV-7025: the end date to grade against; null where Atlas reads none (flagged, or a far-off placeholder year). */
+export const gradedFeedEnd = (a: { noFeedEnd?: boolean; lastFeedExpiry?: string | null }, today: string): string | null =>
+  (givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, today) ? null : a.lastFeedExpiry ?? null);
+
+const ymd = (d: string | null) => (d ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : 'no end date');
 const cell = (s: string) => s.replace(/\|/g, '/').replace(/\n/g, ' ');
 
 /** The round for the person or chat grading it: Strategy's tolerances, then each question with the timetable's own answer. */

@@ -23,7 +23,7 @@ import * as data from '../../mcp/atlasData';
 import { useCurrentRelease } from '../../mcp/currentRelease';
 import { addDays, readFeed } from './feed';
 import { matchWeek, MIN_AGREEMENT, WEEKS_AHEAD } from './matchWeek';
-import { gradingNotes, planRound, type Question } from './round';
+import { gradedFeedEnd, gradingNotes, planRound, type Question } from './round';
 import type { Ctx } from './kit';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { n: { type: 'string', default: '40' }, seed: { type: 'string' }, agencies: { type: 'string' }, zips: { type: 'string' } } });
@@ -79,7 +79,7 @@ for await (const slug of plan.agencies()) {
     const got1 = t.draw(ctx);
     if (!got1 || (got1.route && questions.some(q => q.slug === slug && q.route === got1.route))) continue;
     const q: Question = {
-      id: `G${seed}-${questions.length + 1}`, template: t.id, templateName: t.name, agency: a.name, slug, feed: got.key, feedEnds: a.lastFeedExpiry ?? null, seed, ...got1,
+      id: `G${seed}-${questions.length + 1}`, template: t.id, templateName: t.name, agency: a.name, slug, feed: got.key, feedEnds: gradedFeedEnd(a, today), seed, ...got1,
       // A route whose trip count differs from Atlas's is where a wrong figure is likeliest: the grader sees both.
       atlasTripCounts: week.disagree.filter(d => d.route === got1.route),
     };
