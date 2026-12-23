@@ -7,7 +7,8 @@ import {
   CardSummaryRow,
   SidebarCardListRows,
 } from '../cardUi';
-import { stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../../shared/stopRoutes';
+import { stopRouteLineHeadway, stopRowRangeLow, type StopBranch } from '../../../../shared/stopRoutes';
+import { stopRowNumber } from '../../../../shared/stopRowFigures';
 import type { RouteLabel } from '../../../../shared/routeFacts';
 import { SHARED_STRETCH_LABEL } from '../../../../shared/noticeCopy';
 import { stopRowWords } from '../../../../shared/stopRowText';
@@ -54,7 +55,8 @@ export default function StopRouteGroup({
       // CIV-5426: a row whose headsign names no place goes toward its end stop (shared/stopRoutes.ts endStopName), never dropped.
       label: stopBranchLabel(branch, { shortName, longName, stopName }, hasMultipleDirections),
       // #934: part-period wording replaces the number. The row value never overstates (stopRowHeadway).
-      hw: stopRowHeadway(branch, period),
+      // CIV-6931: a row whose words only add a time to its number keeps that number's colour and place (stopRowNumber).
+      hw: stopRowNumber(branch, period),
       // #1667: the low end of a range where patterns share the stop unevenly (every 11–21).
       shownLow: stopRowRangeLow(branch, period),
     }))
@@ -135,7 +137,8 @@ export default function StopRouteGroup({
               // CIV-3966: a row with no number for the period (the stop has no figure of its own then) reads its trips and their
               // hours ("2 trips from 9–11 AM"; Ryan 2026-12-04 picked 1), or the card's "Irregular" (CIV-3136) where it has no trips
               // by hour; never a blank. Overnight rows keep the route card's Overnight reading.
-              limited={stopRowWords(item, period).limited}
+              headwayLabel={item.wordsAddTime ? item.periodText ?? undefined : undefined}
+              limited={!item.wordsAddTime && stopRowWords(item, period).limited}
               limitedLabel={stopRowWords(item, period).label}
               live={live}
               estimatedTimes={item.estimatedMinutes ?? estimatedTimes}
