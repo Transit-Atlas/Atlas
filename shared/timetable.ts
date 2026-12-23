@@ -328,7 +328,7 @@ export interface FullRouteFirsts {
   moved?: ReadonlySet<number>;
   /** CIV-6970: the directions whose first stays a short trip because the line can't start later with them (London 10 on Saturday) or it may be the night before's (Cincinnati 43). */
   stuck?: readonly StuckFirst[];
-  /** CIV-6970: the line's first bus where it is one of those, `full` being the first full-route bus of either direction. */
+  /** CIV-6970: the line's first bus where it is one of those, `full` being the next full-route bus of either direction. */
   stuckLine?: StuckFirst;
 }
 
@@ -447,11 +447,11 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     if (today !== full) moves.push(short);
   }
   if (!moved.size && !stuck.length) return null;
-  // The line's own first where it is one of them, with the first full-route bus either way.
+  // The line's first where it is one of them: the first an answer shows, which can come after a bus the rows miss (London 10 on Saturday).
   const stuckFields = (): Pick<FullRouteFirsts, 'stuck' | 'stuckLine'> => {
     if (!stuck.length) return {};
-    const earliest = Math.min(...own.map(x => x.start)), full = Math.min(...own.filter(x => !isShort(x)).map(x => x.start)), at = stuck.find(x => x.start === earliest);
-    return { stuck, ...(at && full > earliest ? { stuckLine: { ...at, full } } : {}) };
+    const lineFirst = shown(rows.line, own.map(x => x.start)), fulls = own.filter(x => !isShort(x)).map(x => x.start), at = stuck.find(x => x.start === lineFirst);
+    return { stuck, ...(at && !fulls.includes(lineFirst) ? { stuckLine: { ...at, full: Math.min(...fulls.filter(s => s > lineFirst)) } } : {}) };
   };
   const line = Math.min(...now.values());
   if (own.some(x => x.start < line)) {

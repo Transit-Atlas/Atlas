@@ -76,6 +76,13 @@ describe('the first full-route bus read from the timetable', () => {
     expect(past?.stuckLine).toMatchObject({ start: 359, stops: 11, full: 363 });
   });
 
+  it("says so of the line's first too, where the rows miss an earlier full-route bus (London 10 on Saturday)", () => {
+    const trips = [[75, 394, 0], [90, 416, 0], [90, 436, 0], [20, 403, 1], [95, 408, 1], [95, 439, 1]];
+    const past = firstsPastLoneShortTrips({ routes: [['r', 'R']], trips: trips.map(([stops, start]) => [0, -1, 7, stops, start, start + 30, null]), tripDirections: trips.map(x => x[2]) } as never,
+      ['r'], 'Saturday', { line: 403, directions: [[0, 416, 416, 90], [1, 403, null, null]] });
+    expect(past?.stuckLine).toMatchObject({ dir: 1, start: 403, stops: 20, full: 408 });
+  });
+
   it("nothing moves past a short bus that may be the night before's, but it is said to be short (Cincinnati 43)", () => {
     const past = read([[53, 206, 2], ...Array.from({ length: 24 }, (_, i) => [80, 220 + i * 60, 2])], [0, null, null, null]);
     expect(past?.byDirection.size).toBe(0);
