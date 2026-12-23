@@ -234,7 +234,7 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
     // The same reading the other route lists use (CIV-1447: the route card's own range), not the best branch.
     for (const [mapKey, rows] of connectionRows) {
       const display = routeReading(rows, period).list;
-      Object.assign(seen.get(mapKey)!, { headway: display.headway, sharedHeadway: display.sharedHeadway, wideRange: display.wideRange, colorHeadway: display.colorHeadway, edgeText: display.edgeText, limited: display.limited, noRegular: display.noRegular });
+      Object.assign(seen.get(mapKey)!, { headway: display.headway, sharedHeadway: display.sharedHeadway, wideRange: display.wideRange, colorHeadway: display.colorHeadway, edgeText: display.edgeText, estimated: display.estimated, limited: display.limited, noRegular: display.noRegular });
     }
 
     // CIV-3338 (Ryan's pick "1"): within the shared nearby distance, running in the picked period, most frequent first.
