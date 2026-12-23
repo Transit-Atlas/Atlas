@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The map's Agencies menu leaves out agencies whose schedule ended over 90 days ago**: Taft and GATRA could be switched on there, and nothing loaded.
+- **Route cards name both long waits instead of showing only the longest**: Akron 16 on weekday mornings read "every 30 min" though most buses come every 15; it now reads "every 15 min, with two 30 min gaps".
+- **MCP answers no longer name a shared stretch where branches don't run together**: branches running opposite ways, or meeting only inside one station, were given as one stretch (Norwalk Transit 4, PVTA G3).
+- **Part-week routes say which days they run**: a route running only on Tuesday and Thursday reads "Tue, Thu only" on its route card and its agency page, instead of "Some days only" or nothing, and one that also runs Saturdays says so; the MCP lists its weekdays.
 - **The longest wait the MCP gives for a route card line is never shorter than its usual wait**: it counted other branches' buses too (TTC 123 to Kipling via East Mall read every 14 min with a longest wait of 8, not 15).
 - **The MCP answers for Whitehorse Transit and the six 511NY agencies again**: a fresh read of their data terms found they allow it.
 - **Routes that run only some weekdays read "Irregular" on agency pages and in route lists, not a blank**: the lists read them as not running at all (Comox Valley 14).

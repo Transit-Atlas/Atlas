@@ -7,7 +7,7 @@ import type { AgencyDataLicense } from './agencyCatalog';
  */
 import type { NightServiceFrequency } from './nightService';
 import type { RouteFilterReading } from './routeHeadwayFilter';
-import type { DayType } from './rules/days';
+import type { DayName, DayType } from './rules/days';
 import type { AgencyStopEdges } from './stopEdges';
 import type { PeriodKey } from './config';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
@@ -70,6 +70,8 @@ export interface RouteSummary {
   night?: NightServiceFrequency | null;
   /** CIV-6783: each direction's first full-route bus, [direction, minutes], given only where the span's first is said by the hour. Absent in files built before it. */
   fullFirsts?: Array<[direction: number, minutes: number]>;
+  /** #710: the weekdays the route runs on (Weekday summaries only, below five); absent in files built before it and on full-week routes. */
+  weekdayDays?: DayName[];
 }
 
 /** One agency in the ranking list: what the size and kind filters read, without its routes. */

@@ -54,3 +54,37 @@ describe('a Shared stretch line always has its stretch (CIV-6665)', () => {
     }
   });
 });
+
+describe('no stretch where the branches share none (CIV-6830)', () => {
+  it('names no ends for branches that run opposite ways, and says so beside the card\'s own line', async () => {
+    let before = 0, said = 0;
+    for (const period of PERIOD_KEYS) {
+      const model = cardModelFor({ rows }, period);
+      before += (await branchSharedFor({ rows }, period, source)).filter(s => s.eachBranch.length >= 2).length;
+      // Turn one branch of each direction round.
+      const turned = new Set((model?.groups ?? []).filter(g => g.rows.length >= 2).map(g => g.rows[0].feature.headsign));
+      const data = rows.map(r => (turned.has(r.headsign) ? { ...r, stopOrder: [...(r.stopOrder ?? [])].reverse() } : r) as ShapeProperties);
+      for (const s of (await branchSharedFor({ rows: data }, period, source)).filter(s => s.eachBranch.length >= 2)) {
+        expect(s.from).toBeUndefined();
+        expect(s.stops).toBeUndefined();
+        expect(s.combinedAtStop).toBeUndefined();
+        expect(s.combined).toBeDefined();
+        expect(s.readAt).toMatch(/^stop /);
+        expect(s.someBranchesRunOppositeWays).toBe(true);
+        said++;
+      }
+    }
+    expect(before).toBeGreaterThan(0);
+    expect(said).toBeGreaterThan(0);
+  });
+
+  it('two bays of one station are the stop the figure is read at, never a from and a to', async () => {
+    const data = withMain(m => { m.first = 'BAY 13'; m.last = 'BAY 16'; });
+    let read = 0;
+    for (const period of PERIOD_KEYS) {
+      const got = (await branchSharedFor({ rows: data }, period, { ...source, parentOf: id => (id.startsWith('BAY') ? 'STATION' : null) })).filter(s => s.combined);
+      got.forEach(s => { expect(s.from).toBeUndefined(); expect(s.readAt).toMatch(/^stop /); read++; });
+    }
+    expect(read).toBeGreaterThan(0);
+  });
+});

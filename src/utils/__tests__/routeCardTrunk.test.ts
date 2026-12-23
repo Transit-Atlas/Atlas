@@ -387,7 +387,9 @@ describe('stretchSharedHeadway: the Shared stretch line where the chart shows it
     expect(stretchSharedHeadway(group, 'pmPeak')).toBe(stretchSharedHeadway({ realTier: plain, directionFeatures: plain }, 'pmPeak'));
     const words = stretchSharedGap(group, 'pmPeak', 15);
     expect(words && headwayPeriodShape(words)).toBe('every 15 min, with gaps of 32 and 40 min');
-    expect(stretchSharedGap(group, 'pmPeak', 40)).toBeUndefined();
+    // CIV-6793: a line reading the longer of the two names them the same way; any other number names none.
+    expect(stretchSharedGap(group, 'pmPeak', 40)).toEqual(words);
+    expect(stretchSharedGap(group, 'pmPeak', 32)).toBeUndefined();
   });
 
   it('leaves a row with no number of its own out of the comparison (TTC 927 weekday AM peak)', () => {
