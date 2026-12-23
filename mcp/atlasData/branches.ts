@@ -436,6 +436,12 @@ export async function stopNameOfRows(agency: CatalogAgency, day: DayType, r: Rou
   return id => name.get(id) ?? null;
 }
 
+/** CIV-6830: a stop's parent station by id, for telling two bays of one station from a stretch between two places. */
+export async function stopParentOfRows(agency: CatalogAgency, day: DayType, r: RouteRows): Promise<(stopId: string) => string | null> {
+  const parents = await stopParentsFor(agency, day, r);
+  return id => parents.get(id) ?? null;
+}
+
 /** Where each row of an agency's route ends (its last stop's name), for grouping branches that end at the same place. */
 export async function endOfRows(agency: CatalogAgency, day: DayType, r: RouteRows): Promise<(row: ShapeProperties) => string | null> {
   const name = await stopNamesFor(agency, day, r);

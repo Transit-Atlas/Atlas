@@ -372,6 +372,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-4789: a stop's departures by the same read stop_frequency makes, and the one stop-combining rule combined_frequency uses.
     const branchSource = {
       nameOf: stopName,
+      parentOf: await data.stopParentOfRows(a, dayType, r),
       startsAt: async (stopId: string, name: string, headsigns: { own: ReadonlySet<string>; other: ReadonlySet<string> }) => {
         const clean = (set: ReadonlySet<string>) => new Set([...set].map(h => trips.towardsOfDeparture(h, r.shortName, r.longName)));
         const own = clean(headsigns.own), other = clean(headsigns.other);
