@@ -50,6 +50,8 @@ export function keepRowsThatWouldGo(atMapStop: RouteCardModel, atLastStop: Route
   // CIV-6218: a filled-in direction gives way to the other reading's own rows, so a row kept before reads as it did.
   const model = withoutFilledInBeside(atMapStop, atLastStop), today = withoutFilledInBeside(atLastStop, atMapStop);
   const shown = new Set(model.groups.flatMap(g => [
+    // CIV-6940: a row that came off, or took another name, because none of its buses run then is never put back.
+    ...(g.borrowed ?? []).map(d => destinationKey(g.dirId, d)),
     ...g.rows.map(r => destinationKey(g.dirId, r.feature)),
     ...g.spanRows.flatMap(s => (s.feature ? [destinationKey(g.dirId, s.feature)] : [])),
   ]));

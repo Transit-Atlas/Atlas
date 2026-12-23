@@ -92,8 +92,18 @@ function settledListDisplay(features: readonly ShapeProperties[], period: TimePe
 
 /** The route list row from the card's own numbers (routeListDisplay before CIV-5966's partway words). */
 function cardRouteListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
+  const range = routeCardRange(features, period);
+  const display = listDisplayOf(features, period, range);
+  // CIV-6940: a row mended on the card (borrowedRowFixes) never turns the list to "Irregular" where the data's rows gave it a number and
+  // buses come evenly (GCRTA 19 Saturday 6-9 AM: two branches, an hour apart each). A mended card may show no number at all (NCTD 371).
+  if (!display.noRegular || (range && !range.mended)) return display;
+  const before = listDisplayOf(features, period, routeCardRange(features, period, 'mainStretch', true));
+  return before.noRegular ? display : before;
+}
+
+function listDisplayOf(features: readonly ShapeProperties[], period: TimePeriod, cardRange: RouteCardRange | undefined): RouteListDisplay {
   const filter = routeListFilterDisplay(features, period);
-  const card0 = filter.headway != null ? routeCardRange(features, period) : undefined;
+  const card0 = filter.headway != null ? cardRange : undefined;
   // CIV-5689 (held by the manager, 2026-12-14): a range of end times never changes the number a row's words name. Where the
   // filter's own edge names another spacing (Miami-Dade Metromover evening "every 2 min until 10:02 PM" beside the card's 5),
   // the row keeps today's words.

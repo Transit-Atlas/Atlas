@@ -21,6 +21,8 @@ export interface CardRow {
   id: string;
   dirId: number;
   feature: ShapeProperties;
+  /** CIV-6940: the data's line the row was read from, where `feature` carries the name of where its buses really go. */
+  line?: ShapeProperties;
   /** The destination text on the row (with its origin when two rows share a destination). */
   label: string;
   /** CIV-6218: its trips run under another sign than its destination, so nothing that lists the row names the destination. */
@@ -83,11 +85,17 @@ export interface CardGroup {
   hasVisibleRows: boolean;
   /** CIV-6218: the direction runs but had nothing to show, so its rows were filled in from its stretch or its trips. */
   filledIn?: true;
+  /** CIV-6940: the rows, as the data names them, that came off or took another name because none of their own buses run then. */
+  borrowed?: ShapeProperties[];
+  /** CIV-6940: any row of the group was put right (borrowedRowFixes). */
+  mended?: true;
 }
 
 export interface RouteCardModelInput {
   /** CIV-6261: false leaves the wait across the period's end out of every line's words (the lists add it last), and the Shared stretch line only the card adds (CIV-6820). */
   waitAcross?: boolean;
+  /** CIV-6940: the rows as the data gives them, for what the map draws and hides: a row whose number is other buses' (borrowedRowFixes) stays as it is. */
+  forMap?: true;
   directions: ShapeProperties[];
   routeShortName: string | null;
   routeLongName: string | null;
