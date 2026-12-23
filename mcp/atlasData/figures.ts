@@ -335,7 +335,8 @@ export function listFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
 /** A wait longer than every figure shown, where the shown text says service starts or stops in the period: the wait to the period's edge counted (settled rule 3). */
 export function edgeWait(shown: string | null, waitMinutes: number | null): boolean {
   if (!shown || waitMinutes == null || !/\b(until|from)\b/.test(shown)) return false;
-  const shownMins = minutesInShownText(shown);
+  // Atlas-Internal#2077: a range by both ends: TTC 17's evening wait of 22 is "every 16–22 min"'s own slower end, not an edge.
+  const shownMins = minutesInShownText(shown, { ranges: true });
   return shownMins.length > 0 && waitMinutes > Math.max(...shownMins);
 }
 

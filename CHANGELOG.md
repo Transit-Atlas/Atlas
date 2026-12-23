@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP finds the right stops when a street shares a station's name**: Westlake to Capitol Hill in Seattle counted only the buses on Westlake Ave N, and missed five that leave from beside the station.
+- **The MCP counts the ferries that leave a terminal, not the ones that arrive**: stops on routes with no route number gave the whole route's trips (Bainbridge Island before 6 AM: 2 sailings, not 1).
+- **The MCP names routes with an early trip instead of saying no service**: BC Ferries' 5:15 AM sailing to Duke Point was left out of its night and frequency answers.
+- **The MCP no longer says a route's service starts late or ends early when its waits only vary**: TTC 17's evening runs every 16 to 22 minutes throughout.
+- **The MCP no longer calls a route removed when today's schedule runs it**: YRT 360 read as gone on weekdays.
+- **The MCP says which part of the day changed most when asked if a route is getting later**: it gave both weeks' figures but not the biggest change (TTC 505, PM peak).
 - **First and last bus count full trips that use another stop at the terminal**: some routes started hours late or ended early (TTC 25 on Sunday read 7:13 AM, not 5:43).
 - **The MCP counts a stop once when the feed also holds the agency's next timetable**: STL lists every stop again under January's ids, so a stop in Laval was said to be 8 stops, half with no routes, and is 4; its bus times were already right.
 - **The MCP gives a route's first bus at the time it leaves**: on some routes it gave the time that bus passed a stop partway along (Union City 8 read 7:48 AM, not 7:31).

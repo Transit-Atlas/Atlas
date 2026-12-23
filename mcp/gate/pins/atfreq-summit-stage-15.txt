@@ -26,7 +26,7 @@ ok: true
    "schedule": "Irregular"
   }
  ],
- "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service.",
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service. One whose schedule there gives an \"every\" figure runs that often for only part of these hours: say so, not that it has no regular frequency.",
  "meetingCount": 1,
  "meeting": [
   {

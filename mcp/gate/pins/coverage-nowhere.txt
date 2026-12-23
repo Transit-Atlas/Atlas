@@ -2,7 +2,7 @@ ok: true
 {
  "city": "Nowhere",
  "metros": [],
- "note": "Atlas has no coverage figure for Nowhere. It has one only for the metros in its coverage table (whichMetrosNote below); say so rather than estimating.",
+ "note": "Atlas has no coverage figure for Nowhere. It has one only for the metros in its coverage table: say so rather than estimating, and say which metros the table holds. Per country: the 10 largest metros by population, plus any other metro over 250,000 people where at least 20% of people live within the walk of service every 30 min but nobody lives within the walk of service every 15 min (where the stricter cut-off wipes out frequent service). Each country’s own figures count every metro measured (metrosCounted), not only the ones listed.",
  "source": {
   "figuresAsOf": "2026-11-23",
   "run": "Coverage cloud run 45115615007 (rule window-frequent, code 63f6c3c0e), 2026-11-23",

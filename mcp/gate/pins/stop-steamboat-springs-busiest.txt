@@ -12,9 +12,9 @@ ok: true
    "name": "74381 — Regional",
    "destinations": [],
    "allDestinations": {
-    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠7 AM and 8⁠–⁠9 AM",
-    "Midday (9 AM–3 PM)": "1 trip from 9⁠–⁠10 AM",
-    "PM peak (3–7 PM)": "2 trips from 4⁠–⁠7 PM"
+    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠8 AM",
+    "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "2 trips from 4⁠–⁠6 PM"
    }
   },
   {

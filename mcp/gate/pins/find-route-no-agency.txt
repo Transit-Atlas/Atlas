@@ -16,5 +16,5 @@ ok: true
    "route": "29 — Guelph / Mississauga"
   }
  ],
- "note": "Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. If the conversation already named a city or agency, call find_route again with it."
+ "note": "Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. In the same reply, say what Atlas can't do whichever agency they mean: a late cut-off goes to 30 minutes at most, so a longer one can't be used; and Atlas can't tell which vehicle is the person's own. Say only the one the question touches. If the conversation already named a city or agency, call find_route again with it."
 }

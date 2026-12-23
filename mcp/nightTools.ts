@@ -4,13 +4,14 @@
  * (shared/nightService.ts: a departure every 30, 60 or 90 min or better from 2 to 5 AM), with each route's Late and
  * Overnight figures as route_frequency gives them.
  */
-import { NIGHT_GRADES, OVERNIGHT_NIGHT_GRADE, type NightServiceFrequency, NIGHT_HOURS_LABEL } from '../shared/nightService';
+import { NIGHT_GRADES, NIGHT_GRADE_WIDEST, OVERNIGHT_NIGHT_GRADE, type NightServiceFrequency, NIGHT_HOURS_LABEL } from '../shared/nightService';
 import { routeName } from './routeName';
 import { periodWithHours } from '../shared/config';
 import { compareRouteNumber } from '../shared/sortCompare';
 import { nightRuleText } from '../shared/researchRules';
 import { headwayOrBetter } from '../shared/headwayText';
 import * as data from './atlasData';
+import { timetableOnlyRoutes } from './timetableOnly';
 import { scheduleRow } from './atlasData/figures';
 import { needAgency, SOURCE, validThrough, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -41,7 +42,9 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const irregular = meets.filter(r => r.figures.overnight.waitMinutes == null);
     // CIV-5364 (#1675): the routes that run between 2 and 6 AM but don't meet the grade, by name, so a "which don't" question
     // is answered from Atlas, not from memory. Routes in neither list have no Overnight service.
-    const notMeeting = list.filter(r => !meets.includes(r) && r.figures.overnight.shown !== 'no service').sort(byNumber);
+    const leavesThen = await timetableOnlyRoutes(a.slug, list, day, 'overnight');
+    const overnightShown = (r: Route) => (leavesThen.has(r) ? MCP_ANSWER_NOTES.timetableOnlyTrips : r.figures.overnight.shown);
+    const notMeeting = list.filter(r => !meets.includes(r) && (r.figures.overnight.shown !== 'no service' || leavesThen.has(r))).sort(byNumber);
     const listMissing = args.not_meeting === true || args.not_meeting === 'true';
     // CIV-5510 (Atlas-Internal#1712 F6): the routes with some overnight trips but no regular frequency are named by default.
     const someTripsOnly = listMissing ? [] : notMeeting.filter(r => r.figures.overnight.waitMinutes == null);
@@ -51,11 +54,11 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
       routesRunningThroughNight: meets.length, routesOnDay: list.length, routes: regular.map(row),
       ...(irregular.length ? { routesMeetingRuleWithoutRegularOvernight: irregular.map(row), routesMeetingRuleWithoutRegularOvernightNote: MCP_ANSWER_NOTES.nightWithoutRegularOvernight } : {}),
       routesNotMeetingGrade: listMissing
-        ? notMeeting.map(r => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: r.figures.overnight.shown }))
+        ? notMeeting.map(r => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: overnightShown(r) }))
         : notMeeting.length,
-      ...(someTripsOnly.length ? { routesWithSomeTripsNoRegularFrequency: someTripsOnly.map(r => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: r.figures.overnight.shown })), routesWithSomeTripsNoRegularFrequencyNote: MCP_ANSWER_NOTES.nightSomeTripsOnly(someTripsOnly.length) } : {}),
+      ...(someTripsOnly.length ? { routesWithSomeTripsNoRegularFrequency: someTripsOnly.map(r => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: overnightShown(r) })), routesWithSomeTripsNoRegularFrequencyNote: MCP_ANSWER_NOTES.nightSomeTripsOnly(someTripsOnly.length) } : {}),
       routesNotMeetingGradeNote: MCP_ANSWER_NOTES.nightNotMeeting(every, list.length - meets.length - notMeeting.length, listMissing),
-      ...(meets.length ? (meets.length < list.length ? { note: MCP_ANSWER_NOTES.onlyNightRoutes(meets.length, list.length) } : {}) : { note: MCP_ANSWER_NOTES.noNightRoute(a, every, day) }),
+      ...(meets.length ? (meets.length < list.length ? { note: MCP_ANSWER_NOTES.onlyNightRoutes(meets.length, list.length) } : {}) : { note: MCP_ANSWER_NOTES.noNightRoute(a, every, day, list.some(r => r.night != null && r.night <= NIGHT_GRADE_WIDEST) ? null : NIGHT_GRADE_WIDEST) }),
       scheduleValidThrough: validThrough(a), source: SOURCE,
     };
   },

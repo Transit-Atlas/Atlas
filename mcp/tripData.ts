@@ -115,6 +115,12 @@ export const nearerTo = (stops: McpStop[], own: ReadonlyArray<{ lat: number; lon
 };
 const near = (stops: McpStop[], points: ReadonlyArray<{ lat: number; lon: number }>) => stops.filter(s => points.some(p => metresBetween(p, { lat: s.lat, lon: s.lon }) <= SAME_PLACE_METRES));
 
+/**
+ * Atlas-Internal#2072: the matched stops within a short walk of a stop named exactly the query, where any feed has one. Sound
+ * Transit's "Westlake" is the downtown station, while King County Metro's stops holding the word run 3 km up Westlake Ave N.
+ */
+export const atNamedPlace = (matched: McpStop[], exact: McpStop[]) => (exact.length ? near(matched, exact) : matched);
+
 /** One side of the street or platform at a stop: its most common destinations and every departure from it, in minutes. */
 /** byRoute (#1686, CIV-5404): each route's own starts here, so the every-route reading is held to the best route's own wait at this stop. */
 export interface StopDepartures {
@@ -195,10 +201,14 @@ export async function departuresAtStop(slug: string, stopName: string, day: DayT
   return out?.length ? out : null;
 }
 
-/** CIV-6045: the route names an agency's published timetable holds, or null with no timetable. */
-export async function timetableRouteNames(slug: string): Promise<ReadonlySet<string> | null> {
+/**
+ * CIV-6045: the route names an agency's published timetable holds, each by its name and by its route ID, or null with no
+ * timetable. Atlas-Internal#2078: a route with no short name is its ID on the stop card (Washington State Ferries "37") and
+ * its long name in the timetable ("Bainbridge Island ↔ Seattle"). A name always wins over another route's ID.
+ */
+export async function timetableRouteNames(slug: string): Promise<ReadonlyMap<string, string> | null> {
   const index = (await currentStore().timetableIndex?.(slug)) ?? null;
-  return index && new Set(index.routes.map(([, name]) => name));
+  return index && new Map([...index.routes.map(([id, name]) => [id, name] as const), ...index.routes.map(([, name]) => [name, name] as const)]);
 }
 
 /** departuresAtStop's own read, before it keeps only each side's destinations and minutes: every departure with its feed headsign and route (CIV-4789 keeps one direction's by headsign). */
@@ -390,8 +400,9 @@ type LoadedAgency = { a: TripAgency; stops: McpStop[]; index: TimetableIndex | n
 
 async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: readonly TripAgency[], fromQuery: string, toQuery: string, day: DayType, routes: readonly string[], budget: { reads: number }) {
   const store = currentStore();
-  const fromPts = loaded.flatMap(l => named(l.stops, fromQuery));
-  const toPts = loaded.flatMap(l => named(l.stops, toQuery));
+  const [fromExact, toExact] = [fromQuery, toQuery].map(q => loaded.flatMap(l => l.stops.filter(s => stopMatchText(s.name) === stopMatchText(q))));
+  const fromPts = atNamedPlace(loaded.flatMap(l => named(l.stops, fromQuery)), fromExact);
+  const toPts = atNamedPlace(loaded.flatMap(l => named(l.stops, toQuery)), toExact);
   const names = agencies.map(a => a.label).join(', ');
   // #1671 (CIV-5360): the closest stop names to try, from the stops already loaded.
   const closest = (q: string) => MCP_ANSWER_NOTES.closestNames(closestNamesIn(loaded.flatMap(l => l.stops.map(s => s.name)), q));
@@ -417,6 +428,10 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     const f: McpStop[] = [], t: McpStop[] = [];
     for (const g of byFeed(stops, index)) {
       let gf = named(g, fromQuery), gt = named(g, toQuery);
+      // Atlas-Internal#2072: another feed's stop is named exactly this, and here the words are also a street's, along which the
+      // stops run on: this feed is read at that stop, by distance, as a feed with no stop of the name is.
+      if (atNamedPlace(gf, fromExact).length < gf.length) gf = [];
+      if (atNamedPlace(gt, toExact).length < gt.length) gt = [];
       // CIV-5268 (#1627): a stop a short walk from both ends counts for the end it is closer to, so where the two are close
       // (Kipling Station and Dundas St West at Aukland Rd, about 300 m) MiWay's Aukland stops are not read as leaving Kipling.
       if (!gf.length) gf = nearerTo(near(g, fromPts), fromPts, toPts);

@@ -171,8 +171,7 @@ ok: true
     "filter": {
      "wait": 40,
      "keptAt": 60
-    },
-    "meaning": "Atlas grades this part of the day as every 40 min, not by the trips that run: service starts or stops partway through it, and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error."
+    }
    }
   },
   {
